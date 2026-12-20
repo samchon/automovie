@@ -1,25 +1,25 @@
-import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanBodyLaw,
   IAutoMovieHumanEyelid,
   IAutoMovieModelProducts,
   IAutoMovieResult,
-  IAutoMovieViewLoft,
-  IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { AutoMovieHumanHeadEyeMargin } from "../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
-import { finishHumanOrbitalTrim } from "../head/eyelid/finishHumanOrbitalTrim";
 import { humanFinding } from "../model/humanFinding";
-import { resolveHumanMasterLodGrid } from "../native-body/master-lod/resolveHumanMasterLodGrid";
 import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { registerHumanBodyEyes } from "../skin-rig/registerHumanBodyEyes";
 import { registerHumanBodyFace } from "../skin-rig/registerHumanBodyFace";
 import { registerHumanBodyFrames } from "../skin-rig/registerHumanBodyFrames";
 import { registerHumanBodyMesh } from "../skin-rig/registerHumanBodyMesh";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
+import { buildHumanCage } from "./buildHumanCage";
+import { humanCageLoops } from "./humanCageLoops";
+import { prepareHumanCageTable } from "./prepareHumanCageTable";
+import { realizeHumanCage } from "./realizeHumanCage";
+import { registeredConicMesh } from "./registeredConicMesh";
 import { registeredConstructionFindings } from "./registeredConstructionFindings";
 import { registeredHumanSources } from "./registeredHumanSources";
 
@@ -47,38 +47,23 @@ export function constructRegisteredHuman(
           errors.push(humanFinding(producer, "unsupported", [key, name],
             "a retained loft chart", "The neutral surface has no such sampled source.", name));
     if (errors.length) return { success: false, value: null, errors };
-    const lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> = new Map();
-    for (const { part, loft } of body.prepared.rawSources?.values() ?? [])
-      if (part && loft) lofts.set(part, loft);
 
-    path = ["grid"];
-    const grid: ReturnType<typeof resolveHumanMasterLodGrid> | undefined =
-      construction.grid && resolveHumanMasterLodGrid(
-        construction.grid, "trunk", (_name: string, station: number): number => station, plan.construction.root,
-      );
     path = ["construction"];
-    const host: IAutoMovieConstructionRealization.IRealization = AutoMovieGeometryConstruction.realize(
-      plan.construction, {
-        chord: construction.chord,
-        ...(construction.chords && { chords: new Map(Object.entries(construction.chords)) }),
-        ...(grid && { grid }),
-        sources: body.lane.sourceParts,
-        lofts,
-      },
-    );
-    for (const { node, contract, detail } of host.diagnostics)
-      errors.push(humanFinding(producer, "unsupported", path, contract, detail, node));
-    if (errors.length) return { success: false, value: null, errors };
-
-    // Solid cycles reuse physical indices across faces. The lid closure
-    // appends to the same rows, sharing the rim and a single pole per lid.
-    // Reflect once into forward/up/right without reindexing any chart.
-    const lidMargins: Record<string, NonNullable<IPrepareHumanSkinOptions["lidMargins"]>[string]> = {};
-    const mesh: IAutoMovieConstructionRealization.IMesh = registerHumanBodyMesh(
-      finishHumanOrbitalTrim(host, plan.openings, (owner, anterior, posterior): void => {
-        lidMargins[owner] = { anterior, posterior };
-      }),
-    );
+    const face: ReturnType<typeof registerHumanBodyFace> = registerHumanBodyFace(body.prepared);
+    let mesh: IAutoMovieConstructionRealization.IMesh;
+    let lidMargins: IPrepareHumanSkinOptions["lidMargins"];
+    let loops: Readonly<Record<string, Int32Array>> | undefined;
+    if (construction.construction === "cage") {
+      const cage: ReturnType<typeof buildHumanCage> = buildHumanCage(body, plan.openings, face.mouth);
+      const table: ReturnType<typeof prepareHumanCageTable> = prepareHumanCageTable(cage);
+      mesh = registerHumanBodyMesh(realizeHumanCage(cage, table));
+      lidMargins = cage.lidMargins;
+      loops = humanCageLoops(mesh, table.stencils.semanticLoops);
+    } else {
+      const result: ReturnType<typeof registeredConicMesh> = registeredConicMesh(body, construction, plan, producer);
+      if (!result.success) return result;
+      ({ mesh, lidMargins } = result.value);
+    }
     path = ["piecesChord"];
     // Bound meridian and parallel chord errors separately in millimetres.
     const eyePieces: ReturnType<typeof registerHumanBodyEyes> = registerHumanBodyEyes(
@@ -91,13 +76,14 @@ export function constructRegisteredHuman(
       success: true,
       value: {
         mesh, frames, skeleton, bind,
+        ...(loops && { loops }),
         options: {
           revision: input.identity,
           contact: construction.detail === "contact",
           leftFrames, eyePieces, lidMargins,
-          ...registerHumanBodyFace(body.prepared),
+          ...face,
           ...(input.jaw && { jaw: input.jaw }),
-          diagnostics: host.diagnostics,
+          diagnostics: [],
         },
       },
     };

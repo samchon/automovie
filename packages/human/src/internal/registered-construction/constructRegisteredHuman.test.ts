@@ -10,6 +10,7 @@ import type {
 import { test } from "vitest";
 
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { constructRegisteredHuman } from "./constructRegisteredHuman";
@@ -35,14 +36,13 @@ test("missing chart observations and incompatible sampling requests are reported
     "human.parameters.extremities.hands", "human.parameters.extremities.feet", "mouth", "eyeGrid.globe",
   ]);
   const cage: ReturnType<typeof constructRegisteredHuman> = constructRegisteredHuman({
-    ...input, construction: { ...input.construction, construction: "cage" },
+    ...input, construction: { ...input.construction, construction: "cage", grid: {}, chords: { trunk: 0.001 } },
   }, "human.encodeSkin");
   assert.ok(!cage.success);
-  assert.deepEqual(cage.errors.map((error) => error.segments), [
-    ["human", "observations"], ["human", "observations"], ["construction"],
+  assert.deepEqual(cage.errors.map((error) => error.segments.join(".")), [
+    ...paths, "chord", "grid", "chords.trunk",
   ]);
-  assert.match(cage.errors[1]!.expected, /ordered anatomical phases/u);
-  assert.match(cage.errors[2]!.expected, /branch ports/u);
+  assert.ok(cage.errors.every((error) => error.producer === "human.encodeSkin"));
 });
 
 test("registered head, limb and toe charts share directed rim edges and the original native frames", (): void => {
@@ -79,6 +79,46 @@ test("registered head, limb and toe charts share directed rim edges and the orig
   for (const unmatched of edges.values()) assert.equal(unmatched, 0);
   for (const side of ["left", "right"])
     for (let toe = 1; toe <= 5; ++toe) assert.ok(charts.has(`toe.${side}.${toe}`));
+});
+
+test("one closed cage retains its anatomical paths and ordered lip and lid boundaries", (): void => {
+  const input: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
+  const result: ReturnType<typeof constructRegisteredHuman> = constructRegisteredHuman({
+    ...input,
+    construction: { construction: "cage", detail: "coordinates", piecesChord: input.construction.piecesChord },
+  }, "human.skin");
+  assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+  const { mesh, loops, options } = result.value;
+  assert.ok(loops);
+  const count: number = mesh.positions.length / 3;
+  const directed: Set<number> = new Set();
+  for (let i = 0; i < mesh.indices.length; i += 3)
+    for (let k = 0; k < 3; ++k) {
+      const a: number = mesh.indices[i + k]!;
+      const b: number = mesh.indices[i + (k + 1) % 3]!;
+      assert.ok(a !== b && !directed.has(count * a + b));
+      directed.add(count * a + b);
+    }
+  for (const key of directed)
+    assert.ok(directed.has((key % count) * count + Math.floor(key / count)));
+  assert.equal(count - directed.size / 2 + mesh.indices.length / 3, 2);
+  for (const [name, loop] of Object.entries(loops))
+    for (let i = 1; i < loop.length; ++i) assert.ok(directed.has(loop[i - 1]! * count + loop[i]!), name);
+  assert.equal(deriveHumanLidMargins(mesh, options.lidMargins).margins.size, 2);
+  for (const side of ["left", "right"]) {
+    const upper: Int32Array = loops[`eyelid.upper.posterior.${side}`]!;
+    const lower: Int32Array = loops[`eyelid.lower.posterior.${side}`]!;
+    assert.equal(upper[0], lower[0]);
+    assert.equal(upper.at(-1), lower.at(-1));
+    assert.ok(mesh.positions[3 * upper[0]! + 2]! * (side === "left" ? -1 : 1) > 0);
+    for (let i = 1; i <= 5; ++i) assert.equal(loops[`toe.${side}.${i}`]!.length, 16);
+  }
+  const crease: Map<number, number> = new Map();
+  const signs: Int8Array = readHumanMouthRimSides(mesh.indices, mesh.coordinates, mesh.owners, crease);
+  const lip: Int32Array = loops["lip.wet"]!;
+  assert.equal(crease.size, lip.length);
+  assert.equal(signs[lip[0]!], 1);
+  assert.equal(signs[lip[lip.length / 2]!], -1);
 });
 
 test("a unilateral hand edit cannot reuse the other hand or stale finger landmarks", (): void => {

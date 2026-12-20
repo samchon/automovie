@@ -5,6 +5,7 @@ import type {
 
 import { humanBindFindings } from "../model/humanBindFindings";
 import { humanFinding } from "../model/humanFinding";
+import { skinSamplingFindings } from "../model/skinSamplingFindings";
 import { HUMAN_PARAMETER_FIELDS } from "../parameter-resolution/HUMAN_PARAMETER_FIELDS";
 
 export function registeredConstructionFindings(
@@ -16,15 +17,6 @@ export function registeredConstructionFindings(
   if (!input.bind?.length)
     errors.push(humanFinding(producer, "unsupported", ["human", "observations"],
       "paired native bind and T stations", "No native bind posture was registered."));
-  if (construction.construction === "cage") {
-    errors.push(humanFinding(producer, "unsupported", ["human", "observations"],
-      "registered section sketches with ordered anatomical phases",
-      "The station frames do not identify the skin triangles cut by each limb or digit."));
-    errors.push(humanFinding(producer, "unsupported", ["construction"],
-      "matched branch ports and directed facial boundary loops",
-      "Aligned sections do not define the branch junctions, eyelid margins or oral opening."));
-    return errors;
-  }
 
   // The detached request has already consumed its declared survey prior.
   // Passing gaps to the body resolver would silently run another prediction.
@@ -42,10 +34,12 @@ export function registeredConstructionFindings(
       "joined ankles", "The neutral leg and foot share one ankle section."));
   if (construction.mouth)
     errors.push(humanFinding(producer, "unsupported", ["mouth"],
-      "a registered oral aperture and lining", "The closed lip chart has no independent mouth piece grids."));
+      "a supported oral piece request", "The registered mouth has no independent piece grids."));
   for (const name of Object.keys(construction.eyeGrid ?? {}))
     errors.push(humanFinding(producer, "unsupported", ["eyeGrid", name],
       "a globe sampled by piece chord", "The biometric globe has no named loft grid.", name));
+  errors.push(...skinSamplingFindings(construction, producer));
+  if (construction.construction === "cage") return errors;
   for (const [name, grid] of Object.entries(construction.grid ?? {}))
     if (name !== "trunk")
       for (const [index, window] of grid.windows?.entries() ?? [])
