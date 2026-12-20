@@ -24,4 +24,3 @@ export type * from "./IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
 export type * from "./IAutoMovieRenderProductionSound";
 export type * from "./IAutoMovieRenderedProductionSound";
 export type * from "./IAutoMovieSoundPropagationProfile";
-export type * from "./IAutoMovieSubjectArtifact";

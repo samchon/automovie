@@ -40,10 +40,7 @@ import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign"
  * cues that the engine expands from count, layout, anchor, facing, and seed
  * rather than into per-member nodes.
  *
- * `AutoMovieCoreSubjects.mergeContributions` concatenates each field across
- * subjects in the order given and drops empty arrays. Its field list is typed
- * as a complete record of these keys, so a field added here fails to compile
- * until the merge names it too.
+ * Combine each field in subject order and omit empty arrays.
  */
 export interface IAutoMovieSubjectContribution {
   /** Source-authored models this subject makes available to the shot. */

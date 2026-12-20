@@ -3,7 +3,6 @@ export type * from "./IAutoMovieCompiledShotSource";
 export type * from "./IAutoMovieCoreShotRuntime";
 export type * from "./IAutoMovieCut";
 export type * from "./IAutoMovieMaterializeCompiledEffectsShot";
-export type * from "./IAutoMovieShotBuildContext";
 export type * from "./IAutoMovieShotContract";
 export type * from "./IAutoMovieShotEffectCue";
 export type * from "./IAutoMovieShotEventContract";
