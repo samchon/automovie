@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -148,7 +148,7 @@ export function courtFeatures(): readonly IMotionFeatureCase[] {
           playing: {
             id: "guard",
             location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 150, column: 13 },
-            ...AutoMovieMotionHumanCourt.guard({ opponent: "b", protect: BASKET, gap: GAP, seconds: 3 }),
+            ...AutoMovieMotionHumanCourt.guard({ opponent: "b", protect: { type: "world", transform: { position: BASKET, rotation: AutoMovieGeometryQuaternion.identity() } }, gap: GAP, seconds: 3 }),
           },
         },
       ] as const),

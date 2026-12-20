@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -28,7 +28,11 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
         composition: AutoMovieMotionHumanChain.subject("a").play({
           id: "throwObject",
           location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 30, column: 11 },
-          ...AutoMovieMotionHumanThrowing.throwBall({ style, ball: THROW_CASE_BALL.id, target: mark, side: "right" }),
+          ...AutoMovieMotionHumanThrowing.throwBall({
+            ball: THROW_CASE_BALL.id,
+            target: { type: "world", transform: { position: mark, rotation: AutoMovieGeometryQuaternion.identity() } },
+            side: "right",
+          }),
         }),
         promises: thrown("throwObject"),
       }),
@@ -37,13 +41,13 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     aimed("windmill"),
     {
       name: "throw-stride",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 40, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 44, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "strideThrow",
-        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 46, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 50, column: 9 },
         ...AutoMovieMotionHumanThrowing.strideThrow({
           side: "right",
           ball: THROW_CASE_BALL.id,
@@ -68,13 +72,13 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "throw-pass",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 71, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 75, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "pass",
-        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 77, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 81, column: 9 },
         ...AutoMovieMotionHumanThrowing.pass({
           side: "right",
           ball: THROW_CASE_BALL.id,
@@ -98,13 +102,13 @@ export function throwFeatures(): readonly IMotionFeatureCase[] {
     paired(),
     {
       name: "throw-catch-unplaced",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 101, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 105, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [THROW_CASE_BALL],
       solids: { ball: [THROW_CASE_SPHERE] },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "catchObject",
-        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 107, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 111, column: 9 },
         ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "delivery" }, ball: THROW_CASE_BALL.id, intercept: 1 }),
       }),
       promises: [{ type: "refuse", axis: "partner", value: "delivery" }],
@@ -118,16 +122,16 @@ function aimed(style: "overarm" | "windmill"): IMotionFeatureCase {
   const end: IMotionFeatureCase.IFilm = { type: "film", bound: "end" };
   return {
     name: `throw-object-${style}`,
-    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 121, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 125, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
       id: "throwObject",
-      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 127, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 131, column: 7 },
       ...AutoMovieMotionHumanThrowing.throwObject({
         target: { kind: "point", frame: "world", at: MARK },
-        style,
+        side: "right",
         prop: THROW_CASE_BALL.id,
       }),
     }),
@@ -169,7 +173,7 @@ function paired(): IMotionFeatureCase {
   });
   return {
     name: "throw-catch-paired",
-    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 172, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 176, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: 2.5 }, yaw: 180 },
@@ -180,12 +184,12 @@ function paired(): IMotionFeatureCase {
       AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "chestPass",
-          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 183, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 187, column: 11 },
           ...AutoMovieMotionHumanCourt.chestPass({ prop: THROW_CASE_BALL.id, at: CATCH, flightDuration: FLIGHT }),
         }),
       AutoMovieMotionHumanChain.subject("b").play({
           id: "catchObject",
-          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 188, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/throwFeatures.ts", line: 192, column: 11 },
           ...AutoMovieMotionHumanThrowing.catchObject({ partner: { performer: "a", action: "chestPass" }, ball: THROW_CASE_BALL.id, intercept: FLIGHT }),
         }),
     ],
@@ -246,7 +250,7 @@ function at(action: string, event: string): IMotionFeatureCase.IEvent {
 
 /** The marks the styles throw at, world metres, a chest's height ahead. */
 const STYLES: readonly (readonly [
-  AutoMovieMotionHumanThrowing.IStyledThrow["style"],
+  "overarm" | "underarm" | "toss",
   IAutoMovieVector3,
 ])[] = [
   ["overarm", { x: 0, y: 1.3, z: 5.5 }],
