@@ -2,7 +2,7 @@ import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader,
-  IAutoMovieMotionHumanObstacle, IAutoMovieResult,
+  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -19,6 +19,7 @@ import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
 import { terrainDrawing } from "./terrainDrawing";
+import { openingClearances } from "./openingClearances";
 import { walkableRegions } from "./walkableRegions";
 
 export function installEnvironment(
@@ -40,6 +41,13 @@ export function installEnvironment(
       if (errors.length) return { success: false, value: null, errors };
       return environmentAttempt("environment.layout", () => environmentLayout(input,
         (value: unknown): string => context.digest(value)));
+    },
+  });
+  const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieOpeningClearance[],
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.clearances", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.clearances", () => openingClearances(input));
     },
   });
   const terrain = registry.register<IEnvironmentState.ITerrain, IAutoMovieCompilerEnvironment.IDraw,
@@ -87,7 +95,11 @@ export function installEnvironment(
           state.layout.placements.map(({ id }) => drawings.get(id)!)));
       },
       supportReport: (key) => read(key, environmentReport),
-      clearances: (key) => read(key, (state) => state.clearances),
+      clearances(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        return request.run({}, (context) => sweeps(context, { type: "content", input: result.value.state.sweeps }));
+      },
       lights: (key) => read(key, (state) => {
         const images = state.sets.flatMap((set) => set.image ? [set.image] : []);
         if (images.length > 1 && images.some((image) => JSON.stringify(image) !== JSON.stringify(images[0])))

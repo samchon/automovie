@@ -99,7 +99,13 @@ export function environmentLift(
     publish(doorPath, door);
     state.fixtures.set(JSON.stringify(doorPath), { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
       frame: door, jointIds: body.doors.joints ?? [], stops: [] });
-    emit.push(() => builder.place([...key, "doors"], door, staged));
+    emit.push(() => {
+      builder.place([...key, "doors"], door, staged);
+      for (const leaf of fill.operation?.panels ?? []) state.sweeps.panels.push({
+        building: owner, opening: "stops/" + name + "/opening", leaf,
+        frame: prepareCompose(door)(environmentFrame(fill.origins.get(leaf.element)!)),
+      });
+    });
     if (button) {
       const { plate, press, px, py } = button;
       const seat = world(environmentFrame({ x: px, y: y + py, z: face }));

@@ -2,7 +2,8 @@ import type {
   IAutoMovieBuiltEnvironment, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentFixture,
   IAutoMovieEnvironmentLightSet, IAutoMovieEnvironmentRouteGraph, IAutoMovieEnvironmentSupport,
-  IAutoMovieEnvironmentTrack, IAutoMovieHeightRule, IAutoMovieOpeningClearance, IAutoMoviePropSpec,
+  IAutoMovieEnvironmentTrack, IAutoMovieHeightRule, IAutoMovieMovablePanel, IAutoMoviePropSpec,
+  IAutoMovieRigidTransform, IAutoMoviePhysicalShapeBox, IAutoMovieWorldBounds,
   IAutoMovieWallMount, IAutoMovieEnvironmentFinish, IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -23,10 +24,14 @@ export interface IEnvironmentState {
   readonly links: IAutoMovieEnvironmentRouteGraph.ILink[];
   readonly buildings: IAutoMovieBuiltEnvironment[];
   readonly mounts: IAutoMovieWallMount[];
-  readonly clearances: IAutoMovieOpeningClearance[];
+  readonly sweeps: IEnvironmentState.ISweeps;
 }
 
 export namespace IEnvironmentState {
+  export interface ISweeps {
+    readonly panels: { building: string; opening: string; leaf: IAutoMovieMovablePanel; frame: IAutoMovieRigidTransform }[];
+    readonly obstacles: { node: string; bounds: IAutoMovieWorldBounds; box: IAutoMoviePhysicalShapeBox }[];
+  }
   export interface ITerrain {
     readonly placement: string;
     readonly origin: IAutoMovieVector3;

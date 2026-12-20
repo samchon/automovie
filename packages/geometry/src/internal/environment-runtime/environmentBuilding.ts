@@ -6,6 +6,8 @@ import type {
 
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
+import { identity } from "../rigid-transforms/transform/identity";
+import { subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -140,11 +142,35 @@ export function environmentBuilding(
       const spaceId = qualify([id, level.id, opening.wall.from]);
       publish(path, base);
       if (model) {
-        builder.sites(path, base, model);
-        emit.push(() => builder.place(path, base, model.poses?.get(name) ?? model));
-        if (!record.models.some((m) => m.id === model.scene.id)) record.models.push(model.scene);
-        record.elements.push({ id: name, kind: opening.kind, parent: owner, model: model.scene.id, space: from,
-          transform: of(base.position, base.rotation) });
+        const staged = model.poses?.get(name) ?? model;
+        builder.sites(path, base, staged);
+        emit.push(() => {
+          builder.place(path, base, staged);
+          for (const leaf of operation?.panels ?? []) state.sweeps.panels.push({ building: owner, opening: name, leaf,
+            frame: local(environmentFrame(fill.origins.get(leaf.element)!)) });
+        });
+        const members = new Map<string, string>();
+        for (const panel of operation?.panels ?? []) {
+          const joint = model.joints.find((j) => j.id === panel.id)!;
+          for (const part of joint.parts) members.set(part, panel.element);
+        }
+        const frameId = operation ? name + "/frame" : name;
+        if (operation && operation.panels.length > 1)
+          record.elements.push({ id: name, kind: opening.kind, parent: owner, space: from, model: null,
+            transform: of(base.position, base.rotation) });
+        for (const element of [frameId, ...fill.origins.keys()]) {
+          const origin = fill.origins.get(element) ?? environmentFrame().position;
+          const parts = model.scene.parts.filter((p) => (members.get(p.id) ?? frameId) === element).map((p) => {
+            const transform = p.transform ?? identity();
+            return { ...p, transform: { ...transform, translation: subtract(transform.translation, origin) } };
+          });
+          const modelId = owner + "/" + element;
+          const nested = element !== frameId && element !== name;
+          const pose = nested ? environmentFrame(origin) : local(environmentFrame(origin));
+          record.models.push({ ...model.scene, id: modelId, parts });
+          record.elements.push({ id: element, kind: element === frameId && operation ? "frame" : opening.kind,
+            parent: nested ? name : owner, model: modelId, space: from, transform: of(pose.position, pose.rotation) });
+        }
       }
       record.openings.push({ id: name, kind: opening.kind, boundary: boundary.id, fill: model ? name : null,
         profile: { outline: rect(left, right, bottom, top) }, ...(operation ? { operation } : {}) });

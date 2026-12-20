@@ -50,7 +50,7 @@ export function environmentLayout(
   const state: IEnvironmentState = {
     layout: { id: source.id, scope, placements, spaces, key: "" }, anchors: [], patches: [], collisions: [],
     lights: [], sets: [], drawings: [], terrain: [], instances: [], props: [], fixtures: new Map(), tracks: new Map(),
-    portals: [], links: [], buildings: [], mounts: [], clearances: [],
+    portals: [], links: [], buildings: [], mounts: [], sweeps: { panels: [], obstacles: [] },
   };
   const root: Frame = source.frame ?? environmentFrame();
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
@@ -296,8 +296,16 @@ export function environmentLayout(
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
-    const bounds: IAutoMovieWorldBounds | null = model.scene.parts.length
-      ? placedExtent(restExtent(model.scene.parts), transform) : null;
+    const extent = model.scene.parts.length ? restExtent(model.scene.parts) : null;
+    const bounds: IAutoMovieWorldBounds | null = extent ? placedExtent(extent, transform) : null;
+    const type = entries.get(path[0])!.content.type;
+    if (extent && bounds && (type === "object" || type === "furnishing")) {
+      const { min, max } = extent;
+      const center = { x: min.x / 2 + max.x / 2, y: min.y / 2 + max.y / 2, z: min.z / 2 + max.z / 2 };
+      state.sweeps.obstacles.push({ node: id, bounds, box: { id, material: model.scene.id, kind: "box",
+        transform: prepareCompose(frame)(environmentFrame(center)),
+        halfExtents: { x: (max.x - min.x) / 2, y: (max.y - min.y) / 2, z: (max.z - min.z) / 2 } } });
+    }
     placements.push({ id, entryId: path[0], path, iterations, frame, model: model.publication,
       formKey: model.publication.key, bounds, anchored, anchoredParts: fixed });
     for (const [part, shapes] of Object.entries(model.solids))
