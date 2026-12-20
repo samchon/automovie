@@ -9,7 +9,7 @@ import type {
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { searchBracketedCrossing } from "../numeric-search/bracketedSearch/searchBracketedCrossing";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { ICorrespondenceConstructionPortCurveUnwrapped } from "./ICorrespondenceConstructionPortCurveUnwrapped";
 
 /**
@@ -115,7 +115,7 @@ export function correspondenceConstructionPortCurvePhases(
     const base: number = rim.angles[0]!;
     const x: number =
         base +
-        rim.sense * positiveModulo(rim.sense * (target - base), turn);
+        rim.sense * constructionPhase(rim.sense * (target - base), turn);
     let j: number = 0;
     while (j < samples - 1 && rim.sense * (rim.angles[j + 1]! - x) < 0) ++j;
     const from: number = rim.angles[j]!;
@@ -150,7 +150,7 @@ export function correspondenceConstructionPortCurvePhases(
   for (let k: number = 1; k < found.length; ++k) {
     const step: number =
       direction *
-      positiveModulo(direction * (found[k]! - out[k - 1]!), turn);
+      constructionPhase(direction * (found[k]! - out[k - 1]!), turn);
     if (!(step !== 0))
       return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);

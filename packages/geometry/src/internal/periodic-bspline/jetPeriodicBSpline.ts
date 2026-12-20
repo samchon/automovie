@@ -1,4 +1,4 @@
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 
 /**
  * Evaluate a closed uniform periodic cubic B-spline with its first and second
@@ -9,7 +9,7 @@ export function jetPeriodicBSpline(
   count: number,
   t: number,
 ): [number, number, number, number, number, number] {
-  const u: number = positiveModulo(t / (2 * Math.PI), 1) * count;
+  const u: number = constructionPhase(t / (2 * Math.PI), 1) * count;
   const i: number = Math.min(count - 1, Math.floor(u));
   const f: number = u - i;
   const g: number = 1 - f;

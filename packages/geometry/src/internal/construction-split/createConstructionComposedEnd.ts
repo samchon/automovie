@@ -8,7 +8,7 @@ import type {
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { CreateConstructionComposedEndV2 } from "./CreateConstructionComposedEndV2";
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
@@ -150,7 +150,7 @@ export function createConstructionComposedEnd(
           Math.abs(y - (turn * (b + w)) / m) > turn / m
         )
           return refuseGeometry("construction", `the sections of ${sections[i]!.name} and ${sections[k]!.name} touch where they cross, near phase ${(turn * (a + t)) / m} rad of the first`);
-        found.push([positiveModulo(x, turn), positiveModulo(y, turn)]);
+        found.push([constructionPhase(x, turn), constructionPhase(y, turn)]);
       }
     }
     return { success: true, value: found };
@@ -391,7 +391,7 @@ export function createConstructionComposedEnd(
         t: number,
       ): ReturnType<IAutoMovieConstructionComposedEnd.IOutline["at"]> {
         const x: number =
-          positiveModulo(t, pieces.length);
+          constructionPhase(t, pieces.length);
         const i: number = Math.min(pieces.length - 1, Math.floor(x));
         return read(pieces[i]!, x - i);
       },

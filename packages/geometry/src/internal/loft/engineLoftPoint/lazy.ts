@@ -2,7 +2,7 @@ import { AutoMovieGeometryInterpolationOperations } from "../../../operations/Au
 import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
 import { AutoMovieGeometryLoftCoefficientSourceOperations } from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
 import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
@@ -20,7 +20,6 @@ import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
 
 const cubicHermiteBasis = AutoMovieGeometryInterpolationOperations.cubicHermiteBasis;
-const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;
 const controls = AutoMovieGeometryLoftCoefficientSourceOperations.controls;
@@ -142,7 +141,7 @@ export function lazy(
     // The four controls `evaluatePeriodicBSpline` reads at t.
     const i: number = Math.min(
       N - 1,
-      Math.floor(positiveModulo(t / (2 * Math.PI), 1) * N),
+      Math.floor(constructionPhase(t / (2 * Math.PI), 1) * N),
     );
     for (let d: number = -1; d <= 2; d++) fill((i + d + N) % N);
     const p: [number, number, number, number] = AutoMovieGeometrySplineCurve.evaluate(

@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { locateSpan } from "../sorted-search/locateSpan";
 import type { ICorrespondenceConstructionPortCurveLengthsLap } from "./ICorrespondenceConstructionPortCurveLengthsLap";
 import type { ICorrespondenceConstructionPortCurveLengthsNewellResult } from "./ICorrespondenceConstructionPortCurveLengthsNewellResult";
@@ -78,13 +78,13 @@ export function correspondenceConstructionPortCurveLengths(
     return refuseGeometry("construction", "the child's rail ring or the loop has no length");
   // The phase and the point at an arclength round the ring, read linearly between its samples.
   function phaseAt(length: number): number {
-    const x: number = positiveModulo(length, total);
+    const x: number = constructionPhase(length, total);
     const j: number = locateSpan(along, x);
     const span: number = along[j + 1]! - along[j]!;
     return (turn * (j + (span > 0 ? (x - along[j]!) / span : 0))) / samples;
   }
   function pointAt(length: number): AutoMovieVector3Tuple {
-    const x: number = positiveModulo(length, total);
+    const x: number = constructionPhase(length, total);
     const j: number = locateSpan(along, x);
     const span: number = along[j + 1]! - along[j]!;
     const f: number = span > 0 ? (x - along[j]!) / span : 0;
@@ -124,7 +124,7 @@ export function correspondenceConstructionPortCurveLengths(
       continue;
     }
     const step: number =
-      sense * positiveModulo(sense * (psi - out[k - 1]!), turn);
+      sense * constructionPhase(sense * (psi - out[k - 1]!), turn);
     if (!(step !== 0))
       return refuseGeometry("construction", `the child's rail phase does not advance at column ${k}`);
     out.push(out[k - 1]! + step);
