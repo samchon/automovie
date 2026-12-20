@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 import type { IGalleryCard } from "./structures/IGalleryCard";
 
 /**
@@ -12,7 +12,7 @@ import type { IGalleryCard } from "./structures/IGalleryCard";
 export async function loadGalleryCard(
   subject: string,
   variant: string,
-): Promise<IAutoMovieResult<IGalleryCard, IAutoMovieArchetypeError, null>> {
+): Promise<IAutoMovieResult<IGalleryCard, IAutoMovieError, null>> {
   const { GalleryCard }: typeof import("./package/GalleryCard") =
     await import("./package/GalleryCard");
   return GalleryCard.build(subject, variant);

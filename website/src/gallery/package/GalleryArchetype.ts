@@ -1,12 +1,16 @@
 import {
   AutoMovieArchetypeArticulation,
-  type AutoMovieArchetypeDrawSession,
   AutoMovieArchetypeMarks,
-  type IAutoMovieArchetypeBand,
 } from "@automovie/archetypes";
-import { AutoMovieCoreAffordanceValidation } from "@automovie/core";
 import { ArchetypeRegistry } from "@automovie/gallery";
-import type { IAutoMovieArchetypeError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieError,
+  IAutoMovieMark,
+  IAutoMovieModelBand,
+  IAutoMovieModelProducts,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IGalleryRequest } from "../structures/IGalleryRequest";
 import type { IGalleryView } from "../structures/IGalleryView";
@@ -44,7 +48,7 @@ export namespace GalleryArchetype {
    *   state.
    * @returns The archetype and its listing, or the construction and articulation findings.
    */
-  export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieArchetypeError, IBuilt | null> {
+  export function build(request: IGalleryRequest): IAutoMovieResult<IBuilt, IAutoMovieError, IBuilt | null> {
     const producer: GalleryCatalogue.IProducer | undefined =
       GalleryCatalogue.producer(request.subject);
     if (producer === undefined) return ArchetypeRegistry.missingProducer(request.subject);
@@ -68,17 +72,25 @@ export namespace GalleryArchetype {
         rest.affordances.some((a): boolean => a.id === id),
       ),
     );
-    const posed = Object.keys(state).length === 0 ? prepared : rest.articulate(state);
-    const archetype = posed.value;
+    const posed = Object.keys(state).length === 0 ? prepared : ArchetypeRegistry.pose(rest, state);
+    const archetype: GalleryCatalogue.Model = posed.success ? posed.value : rest;
 
     // Each dimension is listed from the archetype's own record of where it came
     // from: a drawn one with the band it was drawn in, a picked model's figure
     // as that fixed value in its dimension's unit, named by the model it
     // belongs to. A derived value has only its recorded unit.
-    const provenance: AutoMovieArchetypeDrawSession.IProvenance<string> =
+    const provenance: IAutoMovieCompiledModel.IProvenance<string> =
       rest.provenance;
     const drawn: Readonly<Partial<Record<string, number>>> =
       archetype.dimensions;
+    const joints: ReadonlyMap<string, IAutoMovieModelProducts.IJoint> = new Map(
+      rest.reader.joints.map(
+        (joint: IAutoMovieModelProducts.IJoint): [string, IAutoMovieModelProducts.IJoint] => [
+          joint.id,
+          joint,
+        ],
+      ),
+    );
     const value: IBuilt = {
       archetype,
       view: {
@@ -86,7 +98,7 @@ export namespace GalleryArchetype {
         dimensions: Object.entries(drawn).flatMap(
           ([name, value]): IGalleryView.IDimension[] => {
             if (value === undefined) return [];
-            const band: IAutoMovieArchetypeBand | undefined =
+            const band: IAutoMovieModelBand | undefined =
               provenance.bands[name];
             if (band !== undefined)
               return [
@@ -97,7 +109,7 @@ export namespace GalleryArchetype {
                   maximum: band.maximum,
                   unit: band.unit,
                   source: band.source,
-                  provisional: band.provisional === true,
+                  provisional: false,
                 },
               ];
             const axis: string | undefined = provenance.figures[name];
@@ -118,19 +130,14 @@ export namespace GalleryArchetype {
           },
         ),
 
-        // The rest archetype states each articulation's range; the posed one
-        // carries the same travel. A follower is set by its leader, so it
-        // offers no travel of its own.
+        // The compiled model reader's joint table states each articulation's
+        // range and unit. A follower is set by its leader, so it offers no
+        // travel of its own.
         affordances: rest.affordances.map(
           (affordance): IGalleryView.IAffordance => {
-            const range: { minimum: number | null; maximum: number | null } =
-              AutoMovieCoreAffordanceValidation.affordanceTravelRange(affordance);
-            const turning: boolean = [
-              "hinge",
-              "knob",
-              "crank",
-              "wheel",
-            ].includes(affordance.kind);
+            const axis: IAutoMovieModelProducts.IAxis | undefined =
+              joints.get(affordance.id)?.axes[0];
+            const range: readonly [number, number] | null = axis?.range ?? null;
             return {
               id: affordance.id,
               kind: affordance.kind,
@@ -138,13 +145,12 @@ export namespace GalleryArchetype {
               travel:
                 AutoMovieArchetypeArticulation.kinds().includes(affordance.kind) &&
                 affordance.follows === undefined &&
-                range.minimum !== null &&
-                range.maximum !== null &&
-                range.maximum > range.minimum
+                range !== null &&
+                range[1] > range[0]
                   ? {
-                      minimum: range.minimum,
-                      maximum: range.maximum,
-                      unit: turning ? "degrees" : "m",
+                      minimum: range[0],
+                      maximum: range[1],
+                      unit: axis!.unit === "deg" ? "degrees" : "m",
                     }
                   : null,
             };
@@ -153,7 +159,9 @@ export namespace GalleryArchetype {
       },
     };
     const warnings = [...(prepared.warnings ?? []), ...(posed === prepared ? [] : posed.warnings ?? [])];
-    return { ...posed, value, warnings };
+    return posed.success
+      ? { success: true, value, warnings }
+      : { success: false, value, errors: posed.errors, warnings };
   }
 
   /**

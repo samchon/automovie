@@ -1,4 +1,4 @@
-import type { IAutoMovieArchetypeError, IAutoMovieResult } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 import type { IGalleryCatalogue } from "./structures/IGalleryCatalogue";
 import type { IGalleryRequest } from "./structures/IGalleryRequest";
 import type { IGalleryView } from "./structures/IGalleryView";
@@ -32,7 +32,7 @@ export namespace IGalleryAdapter {
      * @param frame Whether to put the camera back on the whole subject; false keeps the view while a seed or an articulation changes.
      * @returns What was built.
      */
-    show(request: IGalleryRequest, frame: boolean): Promise<IAutoMovieResult<IGalleryView, IAutoMovieArchetypeError, IGalleryView | null>>;
+    show(request: IGalleryRequest, frame: boolean): Promise<IAutoMovieResult<IGalleryView, IAutoMovieError, IGalleryView | null>>;
 
     /**
      * Turn the camera about the subject.
