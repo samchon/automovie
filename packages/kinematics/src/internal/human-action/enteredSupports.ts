@@ -22,7 +22,7 @@ interface IInitial {
   bones: IAutoMovieResolvedBones;
 }
 
-/** Measure requested initial plants, then transfer only incoming bearings. */
+/** Measure the standing entry once, then transfer only incoming bearings. */
 export function enteredSupports(
   { row, parts }: IHumanAction,
   part: Extract<IHumanAction.Part, { type: "entered" | "enteredStanding" | "standingEntry" }>,
@@ -35,9 +35,10 @@ export function enteredSupports(
   const incoming = previous.filter((contact) => contact.performer === performer &&
     contact.start < entry && contact.end >= entry && contact.kind !== "strike" &&
     (contact.kind !== "grip" || contact.support.kind !== "prop" || contact.support.carries === false));
-  if (initial && row.entryBase === "standing" && !previous.length && required?.planted?.length) {
+  if (initial && row.entryBase === "standing" && !previous.length) {
     const world = Rigid.preparePoint(initial.root);
-    for (const side of new Set(required.planted)) {
+    const feet = initial.rig.human ? ["left", "right"] as const : new Set(required?.planted);
+    for (const side of feet) {
       const site = rigSite(initial.rig, initial.bones, side === "left" ? "ballLeft" : "ballRight");
       if (site && Math.abs(world(site.position).y - initial.root.position.y) <= Tolerance.FILM_SITE)
         incoming.push({ performer, action, start: entry, end: entry, kind: "plant", part: `${side}Foot`,

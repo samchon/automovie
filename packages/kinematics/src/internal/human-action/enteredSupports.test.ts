@@ -1,3 +1,4 @@
+import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
@@ -5,7 +6,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IRig } from "../performance/retainedRigs";
 import { enteredSupports } from "./enteredSupports";
+import type { IHumanAction } from "./IHumanAction";
+import { prepareHumanTracks } from "./prepareHumanTracks";
 
 const row: Reader.IAction = {
   performer: "a", action: "rest", program: "rest", occurrence: { root: "rest", path: [], iterations: [] },
@@ -22,6 +26,41 @@ const foot: Reader.IContact = { ...seat, part: "leftFoot", kind: "plant", counte
   support: { kind: "ground", point: { x: 0, y: 0, z: 0 } } };
 const handle: Reader.IContact = { ...seat, part: "leftHand", kind: "grip",
   support: { kind: "prop", subject: "bench", point: "rail", carries: false } };
+
+test("a neutral stand and an entered gesture publish only measured plants and retain them across the seam", () => {
+  const socket: Frame = { ...fixed, position: { x: 0, y: -0.125, z: 0 } };
+  const rig: IRig = { human: true, parents: new Map(), sites: new Map([
+    ["ballLeft", { bone: "leftFoot", frame: socket }],
+    ["ballRight", { bone: "rightFoot", frame: socket }],
+  ]) };
+  function subject(height: number): Reader.ISubject {
+    return {
+      id: "a", root: fixed, placement: null, frames: [], motion: null, clinical: null, polygon: null,
+      velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [],
+      layers: [], coverage: null,
+      bones: K.indexResolvedBones((["leftFoot", "rightFoot"] as const).map((bone) => ({
+        bone, worldPosition: { x: bone === "leftFoot" ? 0.125 : -0.125,
+          y: bone === "leftFoot" ? height : 0.125, z: 0 },
+        worldRotation: fixed.rotation, localRotation: fixed.rotation,
+      }))),
+    };
+  }
+  const base: Reader.IAction = { ...row, entryBase: "standing", exitBase: "standing" };
+  const next: IHumanAction = { row: { ...base, action: "next", entry: 3, interval: { start: 3, end: 4 } },
+    parts: [{ type: "entered", props: {} }] };
+  for (const type of ["stand", "entered"] as const) {
+    const first: IHumanAction = { row: base, parts: [{ type, props: {} }] };
+    const bound = prepareHumanTracks(subject(0.125), rig, [first, next]);
+    assert.ok(bound.success);
+    assert.deepEqual(bound.value.contacts.map((c) => [c.part, c.kind, c.start, c.end, c.support]), [
+      ...[2, 3].flatMap((start) => ["leftFoot", "rightFoot"].map((part) =>
+        [part, "plant", start, start + 1, { kind: "ground", height: 1 }])),
+    ]);
+    const raised = prepareHumanTracks(subject(0.25), rig, [first]);
+    assert.ok(raised.success);
+    assert.deepEqual(raised.value.contacts.map((c) => c.part), ["rightFoot"]);
+  }
+});
 
 test("stationary entry checks even unloaded fixed grips and retains their actual shares", () => {
   const part = { type: "entered", props: { require: { stationary: true } } } as const;

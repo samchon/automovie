@@ -79,6 +79,7 @@ export function prepareHumanTracks(
   const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
+  const opening = ordered.find((action) => action.row.overlay === null);
   let root = subject.root;
   const joints = new Map(subject.motion?.pose.joints.map((joint) => [joint.bone, joint]));
   for (const action of ordered) {
@@ -119,24 +120,25 @@ export function prepareHumanTracks(
           if (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point")) continue;
         }
       }
-      if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") {
-        const required = part.props.require;
-        if ((part.type !== "entered" && row.entryBase !== "standing") ||
+      const base = part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side
+        ? { type: "enteredStanding", props: {} } as const : part;
+      if (base.type === "entered" || base.type === "enteredStanding" || base.type === "standingEntry") {
+        const required = "require" in base.props ? base.props.require : undefined;
+        if ((base.type !== "entered" && row.entryBase !== "standing") ||
             (required?.base && (!row.entryBase || (typeof required.base === "string"
               ? required.base !== row.entryBase : !required.base.includes(row.entryBase)))))
           return motionFailure("motion.entry", "parameter", subject.id,
             "a compatible base", "The previous action left a different support state.");
         if (pending || (!required?.partner?.length && !required?.free?.length && !required?.held?.length &&
             !required?.bearing?.length && !required?.hoist)) {
-          const entry = enteredSupports(action, part, contacts.slice(previousStart, previousEnd), fixed,
-            ordered[0] === action && rig && subject.bones && !subject.clinical && !subject.motion?.pose.root
+          const entry = enteredSupports(action, base, contacts.slice(previousStart, previousEnd), fixed,
+            opening === action && rig && subject.bones && !subject.clinical && !subject.motion?.pose.root
               ? { rig, root: placement, bones: subject.bones } : undefined);
           if (!entry.success) return entry;
           contacts.push(...entry.value);
           continue;
         }
       }
-      if (part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side) continue;
       if (part.type === "follow" && rig) {
         const result = prepareFollow(action, part, rig, placement, entered, tracks);
         if (!result.success) return result;
