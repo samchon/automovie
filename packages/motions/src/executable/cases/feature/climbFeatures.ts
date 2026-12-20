@@ -46,7 +46,9 @@ export interface IClimbStage {
  */
 export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureCase[] {
   const barProp = () => rim(need(stage.bar, "Ledge cases need pull-up bar dimensions and mass."));
-  const startHang = () => hung(need(stage.stay, "Ledge cases need hanging mount and pull-up cycle inputs."));
+  const stayEntry = () => need(stage.stay, "Ledge cases need hanging mount and pull-up cycle inputs.");
+  const startHang = () => hung(stayEntry());
+  const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip });
   return [
     {
       name: "climb-ledge-hang",
@@ -57,7 +59,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         return startHang().play({
           id: "hang",
           location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 59, column: 11 },
-          ...AutoMovieMotionHumanLedge.hang({ grips: GRIPS, hold: 1 }),
+          ...AutoMovieMotionHumanLedge.hang({ grips: gripsOf(), hold: 1 }),
         });
       },
       promises: [
@@ -280,12 +282,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           performers: [PERFORMER],
           get props() { return [barProp()]; },
           get composition() {
+            const grips = gripsOf();
             return startHang().play({
               id: "shimmy",
               location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 285, column: 15 },
               ...AutoMovieMotionHumanLedge.shimmy({
-                grips: GRIPS,
-                next: { left: ALONG, right: ALONG },
+                grips,
+                next: { left: along(grips.left), right: along(grips.right) },
                 lead,
                 shift: 0.3,
                 leadReach: 0.6,
@@ -418,7 +421,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
             id: "ascend",
             location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 418, column: 13 },
             ...template({
-              grips: GRIPS,
+              grips: gripsOf(),
               feet: { left: onTop(0.14), right: onTop(-0.14) },
               lead,
               pull: 0.5,
@@ -612,22 +615,21 @@ const SUBJECT: string = "apparatus";
 
 const RIM = { type: "site", entity: SUBJECT, site: "bar" } as const;
 
-/** Both hands keep the rim where the performer took it. */
-const GRIPS = { left: RIM, right: RIM } as const;
-
 /**
- * The next grip: the rim's place moved 0.2 m along the world's x axis, the
- * direction the bar runs across the performer.
+ * Shift one grip target 0.2 m along the world's x axis (the direction the bar
+ * runs across the performer), preserving its lateral separation and attitude.
  */
-const ALONG = {
-  type: "offset",
-  of: RIM,
-  transform: {
-    position: { x: 0.2, y: 0, z: 0 },
-    rotation: IDENTITY,
-  },
-  axes: "world",
-} as const;
+function along(of: ReturnType<typeof AutoMovieMotionHumanBar.grips>["left"]) {
+  return {
+    type: "offset",
+    of,
+    transform: {
+      position: { x: 0.2, y: 0, z: 0 },
+      rotation: IDENTITY,
+    },
+    axes: "world",
+  } as const;
+}
 
 const HANDS = ["leftHand", "rightHand"] as const;
 
