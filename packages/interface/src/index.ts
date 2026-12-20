@@ -13,6 +13,7 @@ export type * from "./environment";
 export type * from "./errors";
 export type * from "./export";
 export type * from "./expression";
+export type * from "./film";
 export type * from "./fluid";
 export type * from "./garment";
 export type * from "./geometry";

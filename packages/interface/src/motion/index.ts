@@ -1,3 +1,4 @@
+export type * from "./IAutoMovieMotionPerformance";
 export type * from "./chain";
 export type * from "./command";
 export type * from "./contact";

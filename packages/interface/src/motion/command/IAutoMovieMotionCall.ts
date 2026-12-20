@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerUse } from "../../compiler";
 import type { IAutoMovieMotionArgument } from "./IAutoMovieMotionArgument";
 import type { IAutoMovieMotionDefinition } from "./IAutoMovieMotionDefinition";
 
@@ -10,16 +11,13 @@ export interface IAutoMovieMotionCall {
   readonly source: string;
 
   /** Called definition, which may be shared by several occurrences. */
-  readonly definition: IAutoMovieMotionDefinition;
+  readonly definition: IAutoMovieCompilerUse<IAutoMovieMotionDefinition>;
 
   /** Each callee parameter has exactly one binding. */
   readonly bindings: readonly IAutoMovieMotionArgument[];
 
   /**
-   * Select one scalar by its index in the child's outputs. Absent requests the complete output list.
-   *
-   * @minimum 0
-   * @multipleOf 1
+   * Select one scalar by its published command id. Omit for every output.
    */
-  readonly port?: number;
+  readonly port?: string;
 }

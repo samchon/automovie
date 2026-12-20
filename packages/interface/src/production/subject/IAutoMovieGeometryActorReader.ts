@@ -3,6 +3,7 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
+import type { IAutoMovieSceneNode } from "../../scene/IAutoMovieSceneNode";
 import type { IAutoMovieGeometrySelector } from "../scene/IAutoMovieGeometrySelector";
 import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 import type { IAutoMovieCompiledShotSource } from "../shot/IAutoMovieCompiledShotSource";
@@ -112,7 +113,7 @@ export namespace IAutoMovieGeometryActorReader {
      * Borrowed scene node whose ID is the queried actor; supplies node TRS and
      * authored pose/motion references.
      */
-    node: IAutoMovieCompiledShotSource["scene"]["nodes"][number];
+    node: IAutoMovieSceneNode;
 
     /**
      * Borrowed resident model whose ID equals node.model; supplies the rig or a
