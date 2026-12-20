@@ -14,19 +14,32 @@ export function admitHands(
   { row, parts }: IHumanAction,
   history: readonly IHold[],
   supports: readonly Reader.IContact[],
+  terminal: number,
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const { entry, performer } = row;
   for (const part of parts) {
     if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "standingEntry") continue;
     const require = part.props.require;
-    if (!require?.free?.length && !require?.held?.length) continue;
+    if (!require) continue;
+    for (const [index, { part: body, kind }] of (require.bearing ?? []).entries())
+      if (!supports.some((c) => c.performer === performer && c.action !== row.action &&
+          c.start < entry && entry <= c.end && c.part === body && c.kind === kind))
+        return motionFailure("motion.entry", "base", body, "an incoming " + kind + " support",
+          "No preceding support bears on this body part.", ["require", "bearing", index]);
+    if (require.hoist) return motionFailure("motion.entry", "service", require.hoist.textile,
+      "a retained hoist attachment to " + require.hoist.staff, "No attached textile edge is established on entry.",
+      ["require", "hoist"]);
+    if (!require.free?.length && !require.held?.length) continue;
     const occupied = new Map<Side, string>();
     for (const item of history) {
       if (item.performer !== performer) continue;
       for (const grip of item.grips)
-        if (grip.start <= entry && entry < grip.end) occupied.set(grip.side, item.prop);
+        if (grip.start <= entry && (entry < grip.end || (terminal === 0 && entry === 0 && grip.end === 0))) occupied.set(grip.side, item.prop);
     }
-    for (const [index, { prop, side }] of (require.held ?? []).entries()) {
+    for (const [index, { prop, side, takenBy }] of (require.held ?? []).entries()) {
+      if (takenBy) return motionFailure("motion.entry", "service", prop,
+        "an achieved parry against the entered held attack", "The blade meeting has no verified contact.",
+        ["require", "held", index, "takenBy"]);
       if (side ? occupied.get(side) === prop : occupied.get("left") === prop || occupied.get("right") === prop)
         continue;
       return motionFailure("motion.entry", "participant", prop, "a matching grip on entry",

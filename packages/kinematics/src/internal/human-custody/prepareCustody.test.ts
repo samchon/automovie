@@ -295,3 +295,29 @@ test("a placement distance needs one applicable source with a nonempty basis", (
   assert.equal(placeWith([{ ...use, source: { type: "cited", citation: "  " } }]), false);
   assert.equal(placeWith([{ ...use, source: { type: "derived", formula: "", from: [] } }]), false);
 });
+
+test("an entered bearing needs the named prior surface even without a hand predicate", () => {
+  const task = action("assist", 2, 4, [{ type: "entered", props: {
+    require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] },
+  } }]);
+  const back: Reader.IContact = {
+    performer: "a", action: "rest", start: 0, end: 2, kind: "lie", part: "back",
+    counterpart: null, support: { kind: "ground", point: origin.position },
+  };
+  assert.ok(prepare([task], props, rigs, [], [back]).success);
+  assert.equal(prepare([task], props, rigs, [], [{ ...back, part: "chest" }]).success, false);
+  assert.equal(prepare([task], props, rigs, [], [{ ...back, end: 1 }]).success, false);
+});
+
+test("an entered grip alone cannot establish a hoist attachment or a blade meeting", () => {
+  const retained = { ...props, declarations: [{ ...props.declarations[0]!,
+    held: { subject: "a", side: "right" as const, site: "R" } }, { id: "flag", points: {}, frame: origin }] };
+  const held = { side: "right" as const, prop: "box" };
+  for (const staff of ["box", "wrong"])
+    assert.equal(prepare([action("wave", 0, 1, [{ type: "entered", props: {
+      require: { hoist: { textile: "flag", staff } },
+    } }])], retained).success, false);
+  assert.equal(prepare([action("turn", 0, 1, [{ type: "entered", props: {
+    require: { held: [{ ...held, takenBy: { performer: "b", action: "parry" } }] },
+  } }])], retained).success, false);
+});

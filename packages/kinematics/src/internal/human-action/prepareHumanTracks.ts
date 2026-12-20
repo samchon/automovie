@@ -73,7 +73,8 @@ export function prepareHumanTracks(
           return motionFailure("motion.entry", "parameter", subject.id,
             "a compatible base", "The previous action left a different support state.");
         if (!part.props.releaseArm && !required?.partner?.length && !required?.stationary &&
-            !required?.planted?.length && (pending || (!required?.free?.length && !required?.held?.length))) continue;
+            !required?.planted?.length && (pending || (!required?.free?.length && !required?.held?.length &&
+              !required?.bearing?.length && !required?.hoist))) continue;
       }
       if (part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side) continue;
       if (part.type === "travel" && travel && rig) {

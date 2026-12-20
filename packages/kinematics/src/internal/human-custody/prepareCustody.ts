@@ -212,7 +212,7 @@ export function prepareCustody(
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const action of actions) {
     const { row, parts } = action;
-    const entry = admitHands(action, history, supports);
+    const entry = admitHands(action, history, supports, terminal);
     if (!entry.success) {
       for (const error of entry.errors) errors.push({ ...error,
         segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
