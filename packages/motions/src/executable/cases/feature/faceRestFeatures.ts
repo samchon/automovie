@@ -183,8 +183,8 @@ function rest(
   name: string,
   params: IAutoMovieMotionHumanRest.IParams,
 ): IMotionFeatureCase {
-  const claspedBehind = params.left === "claspedBehind" || params.right === "claspedBehind";
-  const crossed = params.left === "crossed" || params.right === "crossed";
+  const claspedBehind = params.left === "claspedBehind";
+  const crossed = params.left === "crossed";
   return {
     name,
     location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 187, column: 5 },
