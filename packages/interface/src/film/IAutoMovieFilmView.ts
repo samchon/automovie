@@ -1,7 +1,13 @@
-import type { IAutoMovieResolvedCamera, IAutoMovieShotExposure, IAutoMovieShotLens } from "../cinematics";
+import type {
+  IAutoMovieFlameCue,
+  IAutoMovieResolvedCamera,
+  IAutoMovieShotExposure,
+  IAutoMovieShotLens,
+} from "../cinematics";
 import type { IAutoMovieCompilerEnvironment } from "../compiler";
-import type { IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } from "../environment";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
+import type { IAutoMovieMesh } from "../model";
 import type { IAutoMoviePerformanceReader } from "../motion";
 
 /** A resolved shot at one source instant, with no dependency on an edit. */
@@ -17,6 +23,10 @@ export interface IAutoMovieFilmView {
   readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
   /** Selected or unfiltered lighting. Null for a shot with no illumination sources. */
   readonly lighting: Omit<IAutoMovieEnvironmentLightSet, "id"> | null;
+  /** One evaluated surface per flame cue, including emitters currently off. */
+  readonly flames: readonly IAutoMovieFilmView.IFlame[];
+  /** Selected materials at the same shot second and limit side as the picture. */
+  readonly practicalSurfaces: readonly IAutoMovieFilmView.ISurface[];
   /** Actual pose after clearance. All optical reads use this pose. */
   readonly camera: IAutoMovieResolvedCamera;
   readonly projection: IAutoMovieFilmView.IProjection;
@@ -34,6 +44,31 @@ export interface IAutoMovieFilmView {
 }
 
 export namespace IAutoMovieFilmView {
+  /** A flame ready to draw on a particular moving placement. */
+  export interface IFlame {
+    /** Shot-local cue id. */
+    readonly id: string;
+    /** Stable placement id. */
+    readonly node: string;
+    /** Emitter frame relative to the placement, in metres. */
+    readonly frame: IAutoMovieRigidTransform;
+    /** Detached emitter-local geometry in metres. */
+    readonly mesh: IAutoMovieMesh;
+    /** Evaluated chromaticity and luminance including any glow modulation. */
+    readonly emission: IAutoMovieFlameCue.IEmission;
+    /** Whether the requested side of this instant lies in the burning interval. */
+    readonly visible: boolean;
+  }
+
+  /** Resolved material assignment for one placed model part. */
+  export interface ISurface {
+    /** Stable placement id. */
+    readonly node: string;
+    /** Part and material ids belong to the placed model. */
+    readonly part: string;
+    readonly material: string;
+  }
+
   /**
    * Shifted aperture edges at the near plane in camera metres.
    *

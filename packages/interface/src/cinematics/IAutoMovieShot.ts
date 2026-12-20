@@ -2,6 +2,8 @@ import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler"
 import type { IAutoMovieShotEventContract } from "../production";
 import type { IAutoMovieScene } from "../scene";
 import type { IAutoMovieEditorialMarker } from "./IAutoMovieEditorialMarker";
+import type { IAutoMovieFlameCue } from "./IAutoMovieFlameCue";
+import type { IAutoMoviePracticalSurfaceTrack } from "./IAutoMoviePracticalSurfaceTrack";
 import type {
   IAutoMovieShotBound,
   IAutoMovieShotClearance,
@@ -32,6 +34,15 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly events?: readonly IAutoMovieShot.IEvent[];
   /** Named source points and ranges in shot-local seconds, before trimming. */
   readonly editorialMarkers?: readonly IAutoMovieEditorialMarker[];
+  /**
+   * Emitter cues in shot seconds.
+   *
+   * Each node names one placement. A bound light must belong to the selected
+   * lighting and name the same practical socket. Refuse unsupported flame laws.
+   */
+  readonly flames?: readonly IAutoMovieFlameCue[];
+  /** One material track per placed part, keyed in shot seconds. */
+  readonly practicalSurfaces?: readonly IAutoMoviePracticalSurfaceTrack[];
   readonly placement: IAutoMovieShotPlacement;
   readonly solve: IAutoMovieShotSolve;
   readonly lens: IAutoMovieShotLens;
