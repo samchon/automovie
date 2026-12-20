@@ -1,10 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { ROUNDABOUT_BANDS } from "../../../internal/mounted-fixtures/ROUNDABOUT_BANDS";
 import { ROUNDABOUT_UNITS } from "../../../internal/mounted-fixtures/ROUNDABOUT_UNITS";
-import { createRoundaboutArchetype } from "../../../internal/mounted-fixtures/createRoundaboutArchetype";
-import { discRoundaboutArchetype } from "../../../internal/mounted-fixtures/discRoundaboutArchetype";
+import { declareRoundabout } from "../../../internal/mounted-fixtures/declareRoundabout";
+import { declareRoundaboutDisc } from "../../../internal/mounted-fixtures/declareRoundaboutDisc";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -17,24 +16,22 @@ export namespace AutoMovieArchetypeRoundabout {
    * ground level, so a rotation of its frame about `+y` turns it.
    *
    * @param params Fixed dimensions.
-   * @param seed The seed for any unfixed dimension.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The fixed assembly declaration.
    */
   export function create(
-    params: AutoMovieArchetypeRoundabout.IParams | undefined = undefined,
-    seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+    params: AutoMovieArchetypeRoundabout.IParams,
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRoundabout.Affordance,
     AutoMovieArchetypeRoundabout.Dimension
   > {
-    return createRoundaboutArchetype(params, seed);
+    return declareRoundabout(params);
   }
 
   /* The roundabout's dimensions and its rotating disc. */
   /**
    * The base's affordance id `ground`: the ground round the spindle, an
    * unrotated surface frame at the origin with `+Y` up, a square the disc's
-   * diameter plus 2 m on a side, where riders stand, step on and push off.
+   * diameter plus both apron widths on a side, where riders stand, step on and push off.
    */
   export type Affordance = "ground";
 
@@ -48,20 +45,28 @@ export namespace AutoMovieArchetypeRoundabout {
    *   unrotated surface frame the disc's diameter across, where riders stand or
    *   sit.
    * - `bar0` to `bar3`: the four grab bars, bar `k` at `k` quarter turns from
-   *   `+Z` toward `+X`, 0.1 m inboard of the rim and 0.7 m above the platform.
-   *   Each is a 0.2 m upright handle a hand grips in a power grip round its 30
-   *   mm, its `+X` up and its `+Y` pointing out toward the rim; any turn about
-   *   it is the same grasp.
+   *   `+Z` toward `+X`, inboard of the rim. Each grip follows its post and ends at its top.
    */
   export type DiscAffordance = "platform" | "bar0" | "bar1" | "bar2" | "bar3";
 
   /** The disc's radius and height in metres and mass in kilograms. */
   export type DiscDimension = "radius" | "height" | "mass";
 
-  /** The dimensions the author fixes inside their bands. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Installed and moving parts, in metres and kilograms. */
+  export interface IParams extends Readonly<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     /** The scene's model identifier, `roundabout` when omitted. */
     id?: string;
+    /** Maximum platform height specified for this installation. */
+    maximumHeight: number;
+    discMass: number;
+    spindleRadius: number;
+    deck: number;
+    inboard: number;
+    barHeight: number;
+    barDiameter: number;
+    gripLength: number;
+    apron: number;
   }
 
   /** Units recorded in the model's draw provenance. */
@@ -69,9 +74,6 @@ export namespace AutoMovieArchetypeRoundabout {
     Record<Dimension, AutoMovieModelUnit>
   > = ROUNDABOUT_UNITS;
 
-  /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    ROUNDABOUT_BANDS;
 
   /**
    * The disc with its four grab bars as one rigid model whose origin is on the
@@ -83,8 +85,8 @@ export namespace AutoMovieArchetypeRoundabout {
    * @returns The disc model.
    */
   export function disc(
-    roundabout: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
-  ): AutoMovieArchetype<DiscAffordance, DiscDimension> {
-    return discRoundaboutArchetype(roundabout);
+    roundabout: IParams,
+  ): IAutoMovieModelDeclaration<DiscAffordance, DiscDimension> {
+    return declareRoundaboutDisc(roundabout);
   }
 }

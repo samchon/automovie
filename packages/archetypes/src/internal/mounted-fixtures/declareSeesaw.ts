@@ -1,33 +1,37 @@
+import { SEESAW_UNITS } from "./SEESAW_UNITS";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
 
 /** The fixed post a seesaw's beam rocks on, with the ground under the beam. */
 export function declareSeesaw(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSeesaw.Dimension,
-    object
-  >,
-  id: string | undefined,
+  params: AutoMovieArchetypeSeesaw.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSeesaw.Affordance,
   AutoMovieArchetypeSeesaw.Dimension
 > {
-  const { pivot, length, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeSeesaw.Dimension, number>
-  >;
+  const { pivot, length, mass, beamDepth, postWidth, groundWidth } = params;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "seesaw",
     name: "seesaw",
-    dimensions,
+    draw: {
+      family: "seesaw",
+      units: SEESAW_UNITS,
+      fixed: { pivot, length, mass },
+      limits: {
+        pivot: { unit: "m", required: true, minimum: beamDepth / 2, open: "minimum", maximum: null, source: "Beam above the ground" },
+        length: { unit: "m", required: true, minimum: postWidth, open: "minimum", maximum: null, source: "Beam extends beyond the support" },
+      },
+    },
     parts: [
       {
         id: "post",
         color: "#c1121f",
-        shape: { type: "box", width: 0.2, height: pivot, depth: 0.2 },
+        shape: { type: "box", width: postWidth, height: pivot - beamDepth / 2, depth: postWidth },
       },
     ],
     connections: [
@@ -38,7 +42,7 @@ export function declareSeesaw(
         id: "ground",
         kind: "surface",
         at: { part: null },
-        width: 1,
+        width: groundWidth,
         depth: length,
       },
     ],
