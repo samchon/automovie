@@ -28,8 +28,11 @@ export function prepareStrideFigures(
     tip: Point;
     fold: number;
   }
+  interface IFigurePose extends Pose {
+    links: Partial<Record<string, Rotation>>;
+  }
   type Shape = (time: number, id: string, target: ITarget) => void;
-  type Turn = (time: number, pose: Pose) => void;
+  type Turn = (time: number, pose: IFigurePose) => void;
   const shapes: Shape[] = [];
   const turns: Turn[] = [];
   const bones = new Map(rig.entity.rig.bones.map((bone) => [bone.bone, bone]));
@@ -46,7 +49,7 @@ export function prepareStrideFigures(
   function cycle(x: number): number {
     return x - Math.floor(x);
   }
-  function blend(pose: Pose, link: string, goal: Rotation, weight: number): void {
+  function blend(pose: IFigurePose, link: string, goal: Rotation, weight: number): void {
     pose.links[link] = Q.prepareSlerp(pose.links[link] ?? Q.identity(), goal)(weight);
   }
   function tilt(pose: Pose, angle: number, pivot: Point): void {
@@ -272,7 +275,7 @@ export function prepareStrideFigures(
       return target;
     },
     pose(t: number, base: Pose): Pose {
-      const pose: Pose = { ...base, root: { ...base.root, position: { ...base.root.position } }, links: { ...base.links } };
+      const pose: IFigurePose = { ...base, root: { ...base.root, position: { ...base.root.position } }, links: { ...base.links } };
       for (const turn of turns) turn(t, pose);
       return pose;
     },
