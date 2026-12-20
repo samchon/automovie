@@ -1,344 +1,376 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionGoal,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartCustodyPlace,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
-  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPour,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPutDown,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanCarrierDraw } from "../../../internal/carrier-draw/prepareHumanCarrierDraw";
-import { prepareHumanPlay } from "../../../internal/instrument-performance/prepareHumanPlay";
-import { bindBySide } from "../../../internal/layered-action/bindBySide";
-import { CARRIER_PICKUP_CUTS } from "../../../internal/pickup/CARRIER_PICKUP_CUTS";
-import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
-import { prepareHumanPickUp } from "../../../internal/pickup/prepareHumanPickUp";
-import { POUR } from "../../../internal/prop-handling/POUR";
-import { prepareHumanSiteBring } from "../../../internal/prop-handling/prepareHumanSiteBring";
-import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
-import { prepareHumanPutDown } from "../../../internal/put-down/prepareHumanPutDown";
-import { prepareHumanPutDownAperture } from "../../../internal/put-down/prepareHumanPutDownAperture";
+import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/** Taking, placing, pouring and playing things with the hands. */
+/** One-hand acquisition, placement and use of named prop sites. */
 export namespace AutoMovieMotionHumanHandling {
-  /**
-   * Pour from a held vessel into a placed receiver.
-   *
-   * The vessel comes over the receiver's mouth upright, tips about its lip and
-   * stays tipped from `flowStart`, the decisive event, to `flowEnd`. It then
-   * rights, and the hand carries it back.
-   *
-   * @param context The vessels, the holding hand, the tilt, the gap and the
-   *   stages' seconds.
-   * @returns The prepared pour or its findings.
-   * @mechanics delegated
-   */
-  export function pour(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const {
-      source,
-      target,
-      hand,
-      tilt,
-      gap,
-      timing,
-    }: IAutoMovieMotionHumanPour.IParams = context.params;
-    const lip: IAutoMovieMotionHumanEffectorHeld = {
-      type: "held",
-      prop: source,
-      site: "lip",
+  export type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+
+  function action(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    work: readonly IAutoMovieMotionHumanOperand[],
+    policy: IPlay["law"]["policy"],
+  ): IPlay {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy,
+      },
+      binding: { timing, groups: { work } },
     };
-    const mouth: IAutoMovieMotionFrameTargetSite = {
-      type: "site",
-      entity: target,
-      site: "mouth",
+  }
+
+  /** A walk can carry the prop once it has cleared its initial support. */
+  export function pickUpCuts(carrier = false): IAutoMovieMotionHumanPreparedCuts {
+    const lifted: IAutoMovieMotionHumanInterruptRow = {
+      window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"],
     };
-    const above: IAutoMovieMotionFrameTargetProportional = {
-      type: "proportional",
-      of: { type: "site", entity: source, site: "lip" },
-      axes: "heading",
-      x: { from: mouth },
-      y: { from: mouth, metres: gap },
-      z: { from: mouth },
+    const held: IAutoMovieMotionHumanInterruptRow = {
+      ...lifted, window: { start: "gripClosed", end: 1 },
     };
-    const upright: IAutoMovieMotionHumanEffectorGoal = {
-      effector: lip,
-      target: above,
-      align: "frame",
-      freedom: { type: "fixed" },
-      track: "frozen",
+    return {
+      stand: [
+        { window: { start: 0, end: "gripClosed" }, kind: "inertialize", entry: 0 },
+        carrier ? held : lifted,
+      ],
+      ...(carrier ? { takeFromCarrier: [held] } : {}),
+      walk: [lifted],
     };
-    return POUR(
-      context,
-      bindBySide(hand ?? { type: "holder", prop: source }, (side: AutoMovieHumanSide) => ({
-        timing: {
-          phases: [
-            { name: "approachStart", length: timing.approach },
-            { name: "tipStart", length: timing.tip },
-            { name: "flowStart", length: timing.flow },
-            { name: "flowEnd", length: timing.right },
-            { name: "retreatStart", length: timing.retreat },
-          ],
-        },
-        groups: [
-          [
+  }
+
+  /** The hand must finish opening before walking away. */
+  export function putDownCuts(): IAutoMovieMotionHumanPreparedCuts {
+    const released: IAutoMovieMotionHumanInterruptRow = {
+      window: { start: "release", end: 1 }, kind: "inertialize", entry: 0,
+    };
+    return { stand: [released], walk: [released] };
+  }
+
+  export type IPickUp = IAutoMovieMotionHumanPickUp.IParams & { hand: AutoMovieHumanSide; lift: number };
+
+  /** Close at the handle, lift vertically and finish in the carrying posture. */
+  export function pickUp(props: IPickUp): IPlay {
+    return acquire(props, false);
+  }
+
+  /** Allow an extraction to follow the closure on a carrier. */
+  export function takeFromCarrier(props: IPickUp): IPlay {
+    return acquire(props, true);
+  }
+
+  function acquire(props: IPickUp, carrier: boolean): IPlay {
+    const { prop, handle, hand: side, lift, along, use } = props;
+    const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: handle };
+    const reach: IAutoMovieMotionHumanPhases.Length = {
+      type: "aimed",
+      reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target },
+      target: { type: "grip", target, side },
+    };
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
+      { name: "reach", length: reach, event: false },
+    ];
+    if (lift === 0)
+      phases.push({ name: "gripClosed", length: 0 }, { name: "lifted", length: 0 });
+    else
+      phases.push(
+        { name: "gripClosed", length: { type: "default", key: "grip.load" }, still: true },
+        { name: "liftOff", length: { type: "aimed", reach: lift, target: 0 } },
+        { name: "lifted", length: reach },
+        { name: "upright", length: 0 },
+      );
+    return action(carrier ? "takeFromCarrier" : "pickUp", { phases }, [{
+      type: "gripOn",
+      props: {
+        target, side, time: "gripClosed", take: true,
+        ...(along === undefined ? {} : { along }),
+        ...(use === undefined ? {} : { use }),
+        ...(lift === 0 ? {} : {
+          stages: [
             {
-              type: "reachArm",
-              props: {
-                side,
-                stages: [
-                  { type: "goal", goal: upright, start: "tipStart" },
-                  {
-                    type: "goal",
-                    goal: { ...upright, target: { ...above, pitch: tilt } },
-                    start: "flowStart",
-                    end: "flowEnd",
+              type: "goal", start: "lifted",
+              goal: {
+                effector: { type: "held", prop },
+                target: {
+                  type: "offset", of: { type: "root", entity: prop }, axes: "world",
+                  transform: {
+                    position: { x: 0, y: lift, z: 0 },
+                    rotation: { x: 0, y: 0, z: 0, w: 1 },
                   },
-                  { type: "goal", goal: upright, start: "retreatStart" },
-                ],
-                back: "end",
+                },
+                align: "frame", track: "frozen",
               },
             },
             {
-              type: "custodyCarry",
-              props: { prop: source, sides: [side], start: "start", end: "end" },
+              type: "goal", start: "upright",
+              goal: {
+                effector: { type: "held", prop, site: handle },
+                target: { type: "place", name: "carry", side },
+              },
             },
           ],
-        ],
-      })),
-    );
+        }),
+      },
+    }], { family: "pickUp", decisive: "gripClosed", interrupts: pickUpCuts(carrier) });
   }
 
-  /**
-   * Before closure the hand may abandon the pickup. After lifting it keeps the grip.
-   *
-   * @returns A fresh copy of the cut table.
-   */
-  export function pickUpCuts(): IAutoMovieMotionHumanPreparedCuts {
-    return structuredClone(PICKUP_CUTS);
-  }
+  export type IPutDown = IAutoMovieMotionHumanPutDown.IParams & {
+    hand: AutoMovieHumanSide;
+    /** Seconds from placement to fully open fingers. Omit for compiler grip timing. */
+    releaseSeconds?: number;
+  };
 
-  /**
-   * The empty hand may leave for standing or walking once the fingers have opened.
-   *
-   * @returns A fresh copy of the cut table.
-   */
-  export function putDownCuts(): IAutoMovieMotionHumanPreparedCuts {
-    return structuredClone(PUT_DOWN_CUTS);
-  }
-
-  /**
-   * Take a prop by one of its handles, lift it and bring it to a carry.
-   *
-   * `gripClosed` is decisive. The hand loads the prop, raises it from `liftOff`
-   * to `lifted` and has it at the carry at `upright`. With a lift of 0 the hand
-   * takes the grip in place and `lifted` coincides with `gripClosed`. State a
-   * lift of 0 for a second hand that steadies a prop the other hand holds.
-   *
-   * @param context The prop, its handle, the hand and the lift.
-   * @returns The prepared pickup or its findings.
-   * @mechanics delegated
-   */
-  export function pickUp(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanPickUp(context);
-  }
-
-  /**
-   * Take a displayed object from a carrier with the grip of {@link pickUp}.
-   *
-   * A cut to a stand or to another carrier pickup keeps the grip from
-   * `gripClosed` on, so state a lift of 0 when a later action moves the prop off
-   * the display.
-   *
-   * @param context The displayed object, its handle, the hand and the lift.
-   * @returns The prepared pickup or its findings.
-   * @mechanics delegated
-   */
-  export function takeFromCarrier(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanPickUp(context, CARRIER_PICKUP_CUTS);
-  }
-
-  /**
-   * Draw a held object out of its carrier along the carrier's line, such as a
-   * sword out of its scabbard.
-   *
-   * The hand already holds the seated object (`takeFromCarrier` with no lift).
-   * The object moves from the carrier's seat to its opening, which it reaches at
-   * `drawn`, the decisive event.
-   *
-   * @param context The object, the hand and the carrier's seat and opening.
-   * @returns The prepared draw or its findings.
-   * @mechanics delegated
-   */
-  export function drawFromCarrier(
-    context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull">>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanCarrierDraw(context);
-  }
-
-  /**
-   * Set a held prop at a world mark, on one of the performer's bones or on
-   * another prop's socket.
-   *
-   * The prop bears on its destination at `placed`, the decisive event, where a
-   * bone or a socket takes custody of it. The fingers have opened by `release`,
-   * and the hand returns.
-   *
-   * @param context The held prop, the hand and the destination.
-   * @returns The prepared placement or its findings.
-   * @mechanics delegated
-   */
-  export function putDown(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanPutDown(context);
-  }
-
-  /**
-   * Put a held prop through a receptacle's opening into its seat, such as a blade
-   * back into its scabbard.
-   *
-   * The prop passes the receptacle's `approach` stops, its opening at `aperture`
-   * and its `insertion` stops in order, and mounts on the seat at `placed`, the
-   * decisive event. The fingers have opened by `release`.
-   *
-   * @param context The held prop, the hand and the receptacle's sites.
-   * @returns The prepared placement or its findings.
-   * @mechanics delegated
-   */
-  export function putDownAperture(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanPutDownAperture(context);
-  }
-
-  /**
-   * State {@link putDown} as a step of a chain.
-   *
-   * @param params The held prop, the hand and the destination.
-   * @returns The playing.
-   */
-  export function putDownPlaying(
-    params: IAutoMovieMotionHumanPutDown.IParams,
-  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanPutDown.IParams> {
-    return { name: "putDown", template: putDown, params };
-  }
-
-  /**
-   * Play an instrument's keys or strings, with an optional pedal.
-   *
-   * The hands approach until `play`, from which the score's seconds count. They
-   * press `press1` through `pressN`, and `press1` is decisive. Name a piano's keys
-   * by MIDI number, such as `key60` for middle C. A fretted instrument may ride a
-   * seated thigh or a shoulder strap, which the player enters with.
-   *
-   * Leave the playing hands free and put the pedal foot on the released pedal. Its
-   * presses count from the action's start and emit `down<n>` and `up<n>`.
-   *
-   * @param context The instrument, the notes and the optional pedal and support.
-   * @returns The prepared passage or its findings.
-   * @mechanics delegated
-   */
-  export function play(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanPlay(context, context.params);
-  }
-
-  /**
-   * Pluck a passage on an open-string harp, as {@link play} plays a score.
-   *
-   * Its sites are named by MIDI number, such as `string69` for A4. A hand that the
-   * score does not use keeps what it holds.
-   *
-   * @param context The harp, the notes and the hands.
-   * @returns The prepared passage or its findings.
-   * @see https://github.com/cuthbertLab/music21/blob/40e95ae567fe8b8e35317447dc74d5cdbb2fb83d/music21/pitch.py#L2368-L2399 for MIDI pitch numbering.
-   * @mechanics delegated
-   */
-  export function harp(
-    context: IAutoMovieMotionHumanActionContext<IHarp>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const { prop, ...passage }: IHarp = context.params;
-    return prepareHumanPlay(context, {
-      ...passage,
-      instrument: { type: "strings", prop },
+  /** Rest on a world mark, wear on a bone or mount at a socket. */
+  export function putDown(props: IPutDown): IPlay {
+    const { prop, hand } = props;
+    if (props.on !== undefined) {
+      const on: IAutoMovieMotionFrameTarget = { type: "link", link: props.on.bone };
+      return place(props, { type: "offset", of: on, transform: props.on.offset }, {
+        prop, side: hand, target: { type: "wear", on, offset: props.on.offset },
+      });
+    }
+    if (props.onto !== undefined) {
+      const { prop: entity, point: site, via } = props.onto;
+      return place(props, { type: "site", entity, site }, {
+        prop, side: hand, target: { type: "mount", entity, site },
+        ...(via === undefined ? {} : { via }),
+      });
+    }
+    const mark: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: { position: props.to, rotation: props.rotation ?? { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const on: IAutoMovieMotionFrameTarget = props.yaw === undefined || props.rotation !== undefined
+      ? mark : { type: "proportional", of: mark, axes: "world", yaw: props.yaw };
+    return place(props, on, {
+      prop, side: hand, target: { type: "rest", on },
+      ...(props.rotation !== undefined || props.yaw !== undefined ? {} : {
+        freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 }, of: mark },
+      }),
     });
   }
 
-  /**
-   * Bring a site of each held prop to a frame and hold it there, such as a pen's
-   * tip above the paper or a knife's blade onto the food while the fork goes in
-   * beside it.
-   *
-   * The sites arrive together at `brought`, the decisive event, and stay for
-   * `hold` seconds. Play the held tool's own action next.
-   *
-   * @param context The held props, their sites and targets, and the hold.
-   * @returns The prepared movement or its findings.
-   * @mechanics delegated
-   */
-  export function bring(
-    context: IAutoMovieMotionHumanActionContext<IBring>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return prepareHumanSiteBring(context);
+  /** A chain-ready placement with the same clock as a standalone placement. */
+  export function putDownPlaying(props: IPutDown): IPlay {
+    return putDown(props);
   }
 
-  /** Held sites brought to frames, by hand. */
+  interface IStop {
+    name: string;
+    at: IAutoMovieMotionFrameTarget;
+    event: boolean;
+  }
+
+  /** Traverse the receiver's approach, opening and insertion sites in order. */
+  export function putDownAperture(
+    props: IAutoMovieMotionHumanCustody.IPutDownAperture & { hand: AutoMovieHumanSide; releaseSeconds?: number },
+  ): IPlay {
+    const { prop, hand, onto } = props;
+    const { point, aperture, via, approach = [], insertion = [] } = onto;
+    function on(site: string): IAutoMovieMotionFrameTargetSite {
+      return { type: "site", entity: onto.prop, site };
+    }
+    const stops: IStop[] = [
+      ...approach.map((site, i) => ({ name: `approach${i + 1}`, at: on(site), event: false })),
+      { name: "aperture", at: on(aperture), event: true },
+      ...insertion.map((site, i) => ({ name: `insertion${i + 1}`, at: on(site), event: false })),
+    ];
+    return place(props, on(point), {
+      prop, side: hand, target: { type: "mount", entity: onto.prop, site: point },
+      ...(via === undefined ? {} : { via }),
+      stages: stops.map(({ name, at }) => ({
+        type: "goal", start: name,
+        goal: {
+          effector: { type: "held", prop, ...(via === undefined ? {} : { site: via }) },
+          target: at, align: "frame", freedom: { type: "fixed" },
+        },
+      })),
+      setback: 0, retreat: { type: "default", key: "place.setback" },
+    }, stops);
+  }
+
+  function place(
+    { releaseSeconds }: { releaseSeconds?: number },
+    at: IAutoMovieMotionFrameTarget,
+    placement: Omit<IAutoMovieMotionHumanPartCustodyPlace["props"], "start" | "time" | "end">,
+    stops: readonly IStop[] = [],
+  ): IPlay {
+    const { prop, via } = placement;
+    const held: IAutoMovieMotionFrameTarget = via === undefined
+      ? { type: "root", entity: prop } : { type: "site", entity: prop, site: via };
+    const entry: IAutoMovieMotionHumanPhases.Length = {
+      type: "aimed", reach: { type: "frames", from: held, to: stops[0]?.at ?? at }, target: 0,
+    };
+    return action("putDown", {
+      phases: [
+        { name: "carry", length: entry, event: false },
+        ...stops.map(({ name, at: from, event }, index): IAutoMovieMotionHumanPhases.IPhase => ({
+          name, event,
+          length: {
+            type: "aimed", reach: { type: "frames", from, to: stops[index + 1]?.at ?? at }, target: 0,
+          },
+        })),
+        { name: "placed", length: releaseSeconds ?? { type: "default", key: "grip.open" }, fixed: true },
+        { name: "release", length: entry },
+      ],
+    }, [{
+      type: "custodyPlace",
+      props: { ...placement, start: "start", time: "placed", end: "end" },
+    }], { family: "putDown", decisive: "placed", interrupts: putDownCuts() });
+  }
+
+  /** Carry the lip above the receiving mouth and tilt it there through the flow interval. */
+  export function pour(props: IAutoMovieMotionHumanPour.IParams & { hand: AutoMovieHumanSide }): IPlay {
+    const { source, target, hand: side, tilt, gap, timing } = props;
+    const mouth: IAutoMovieMotionFrameTargetSite = { type: "site", entity: target, site: "mouth" };
+    const above: IAutoMovieMotionFrameTarget = {
+      type: "proportional", of: { type: "site", entity: source, site: "lip" },
+      axes: "heading", x: { from: mouth }, y: { from: mouth, metres: gap }, z: { from: mouth },
+    };
+    const upright: IAutoMovieMotionHumanEffectorGoal = {
+      effector: { type: "held", prop: source, site: "lip" },
+      target: above, align: "frame", freedom: { type: "fixed" }, track: "frozen",
+    };
+    return action("pour", { phases: [
+      { name: "approachStart", length: timing.approach },
+      { name: "tipStart", length: timing.tip },
+      { name: "flowStart", length: timing.flow },
+      { name: "flowEnd", length: timing.right },
+      { name: "retreatStart", length: timing.retreat },
+    ] }, [
+      {
+        type: "reachArm",
+        props: {
+          side,
+          stages: [
+            { type: "goal", goal: upright, start: "tipStart" },
+            {
+              type: "goal", goal: { ...upright, target: { ...above, pitch: tilt } },
+              start: "flowStart", end: "flowEnd",
+            },
+            { type: "goal", goal: upright, start: "retreatStart" },
+          ],
+          back: "end",
+        },
+      },
+      { type: "custodyCarry", props: { prop: source, sides: [side], start: "start", end: "end" } },
+    ], { decisive: "flowStart" });
+  }
+
+  /** Draw a held object from the carrier's seat to its opening. */
+  export function drawFromCarrier(
+    props: Omit<IAutoMovieMotionHumanDrawFromCarrier, "pull"> & { hand: AutoMovieHumanSide },
+  ): IPlay {
+    const { from, prop, hand } = props;
+    const opening: IAutoMovieMotionFrameTargetSite = { type: "site", entity: from.prop, site: from.aperture };
+    return action("drawFromCarrier", {
+      phases: [{
+        name: "draw", event: false,
+        length: {
+          type: "aimed", target: 0,
+          reach: { type: "frames", from: { type: "site", entity: from.prop, site: from.point }, to: opening },
+        },
+      }],
+      names: { end: "drawn" },
+    }, [{
+      type: "custodyMove",
+      props: {
+        prop, lead: hand, frame: opening,
+        path: [{
+          time: "end",
+          pose: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }],
+      },
+    }], { decisive: "drawn" });
+  }
+
+  /** Bring one or both held sites to their marks together and hold them there. */
+  export function bring({ hands, width, hold }: Required<IBring>): IPlay {
+    const travel: IAutoMovieMotionHumanPhases.Length[] = [];
+    const work: IAutoMovieMotionHumanOperand[] = [];
+    for (const side of ["left", "right"] as const) {
+      const hand = hands[side];
+      if (hand === undefined) continue;
+      const { prop, site, target, align } = hand;
+      const effector: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop, site };
+      travel.push({
+        type: "aimed", target: width,
+        reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target, effector },
+      });
+      work.push({
+        type: "reachArm",
+        props: {
+          side, stages: [{ type: "goal", goal: { effector, target, align: align ?? "frame" }, start: "brought" }],
+        },
+      }, { type: "custodyCarry", props: { prop, sides: [side], start: "start", end: "end" } });
+    }
+    return action("bring", { phases: [
+      { name: "bring", length: { type: "longest", of: travel }, event: false },
+      { name: "brought", length: hold, fixed: true },
+    ] }, work, { decisive: "brought" });
+  }
+
+  /** State the approach and total duration separately from the note onsets. */
+  export function play(
+    props: IAutoMovieMotionHumanPlay & { approach: number; duration: number },
+  ): IPlay {
+    const { approach, duration, pedal, support, ...passage } = props;
+    const voice = AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "play", end: "end" });
+    const work: IAutoMovieMotionHumanOperand[] = [voice];
+    if (support !== undefined)
+      work.push({
+        type: "contact",
+        props: {
+          part: support.type === "lap" ? (support.side === "left" ? "leftUpperLeg" : "rightUpperLeg") : "chest",
+          kind: "bear",
+          support: support.type === "lap"
+            ? { kind: "prop", subject: passage.instrument.prop, point: support.site }
+            : { kind: "prop", subject: support.strap, point: support.shoulder },
+          start: "start", end: "end",
+        },
+      });
+    if (pedal !== undefined) work.push(AutoMovieMotionHumanFoot.pedal(pedal));
+    return action("play", { phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      {
+        name: "play", fixed: true,
+        length: {
+          type: "operation",
+          operation: AutoMovieMotionHumanHand.voice({ ...passage, start: "start", time: "start" }),
+        },
+      },
+      { name: "recover", length: { type: "at", time: duration }, event: false, fixed: true },
+    ] }, work, { decisive: "play" });
+  }
+
+  /** Pluck open strings by their named pitches. */
+  export function harp({ prop, ...props }: IHarp & { approach: number; duration: number }): IPlay {
+    return play({ ...props, instrument: { type: "strings", prop } });
+  }
+
   export interface IBring {
     /** Each bringing hand's held prop, its site and the frame it goes to. */
     hands: Partial<Record<AutoMovieHumanSide, IBringHand>>;

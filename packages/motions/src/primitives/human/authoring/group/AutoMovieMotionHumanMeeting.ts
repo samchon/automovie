@@ -4,12 +4,10 @@ import type {
   IAutoMovieMotionHumanPartHandClose,
   IAutoMovieMotionHumanPartMeetingLink,
   IAutoMovieMotionHumanPartMeetingPose,
-  IAutoMovieMotionHumanPhasesRanged,
+  IAutoMovieMotionFrameTargetMeeting,
   IAutoMovieMotionHumanPhasesUntil,
+  IAutoMovieMotionPerformance,
 } from "@automovie/interface";
-
-import { HUMAN_MEETING_KINDS } from "../../../../internal/meeting-contacts/HUMAN_MEETING_KINDS";
-import { declareHumanMeetingShare } from "../../../../internal/meeting-contacts/declareHumanMeetingShare";
 
 /**
  * Declares what performers do together: where they touch, how long, and what each
@@ -22,7 +20,7 @@ import { declareHumanMeetingShare } from "../../../../internal/meeting-contacts/
  * @example
  *   // A high five: both palms arrive, rebound and part.
  *   const shared = AutoMovieMotionHumanMeeting.share({
- *     kind: "highFive",
+ *     kind: "highFive", width, dwell,
  *     roles: [
  *       { name: "initiator", subject: "ada", side: "right" },
  *       { name: "responder", subject: "ben", side: "right" },
@@ -46,32 +44,28 @@ import { declareHumanMeetingShare } from "../../../../internal/meeting-contacts/
  *   });
  */
 export namespace AutoMovieMotionHumanMeeting {
-  /**
-   * List the kinds of contact made together: each kind's roles, the surface and
-   * height each role offers, and how long the contact lasts, with its source.
-   *
-   * @returns A fresh copy of the table.
-   */
-  export function kinds(): Record<
-    IAutoMovieMotionHumanMeeting.Kind,
-    IAutoMovieMotionHumanMeeting.IKind
-  > {
-    return structuredClone(HUMAN_MEETING_KINDS);
+  /** Keep the supplied contact descriptions independent of the author's table. */
+  export function kinds(
+    entries: Readonly<Record<IAutoMovieMotionHumanMeeting.Kind, IAutoMovieMotionHumanMeeting.IKind>>,
+  ): Record<IAutoMovieMotionHumanMeeting.Kind, IAutoMovieMotionHumanMeeting.IKind> {
+    return structuredClone(entries);
   }
 
-  /**
-   * Name the place where each role makes a contact of one kind.
-   *
-   * The hands meet between the two bodies, at the kind's height and the same
-   * share of both reaches, unless `at` names the point. Use `width` as the goal of
-   * the `aimed` approach and `dwell` as the length of the contact.
-   *
-   * @param props The kind, its roles, and the prop or the point.
-   */
+  /** Name all role frames together. Width is in metres and dwell is in seconds or a sourced range. */
   export function share(
-    props: IAutoMovieMotionHumanMeeting.IShare,
+    props: IAutoMovieMotionHumanMeeting.IShare &
+      Pick<IAutoMovieMotionHumanMeeting.IShared, "width" | "dwell" | "amplitude">,
   ): IAutoMovieMotionHumanMeeting.IShared {
-    return declareHumanMeetingShare(props);
+    const { width, dwell, amplitude, ...meeting } = props;
+    return {
+      frames: Object.fromEntries(meeting.roles.map(
+        ({ name }): [string, IAutoMovieMotionFrameTargetMeeting] => [
+          name, { type: "meeting", meeting, role: name },
+        ],
+      )),
+      width, dwell,
+      ...(amplitude === undefined ? {} : { amplitude }),
+    };
   }
 
   /**
@@ -82,7 +76,7 @@ export namespace AutoMovieMotionHumanMeeting {
    */
   export function dwell(
     shared: IAutoMovieMotionHumanMeeting.IShared,
-  ): IAutoMovieMotionHumanPhasesRanged {
+  ): IAutoMovieMotionHumanMeeting.IShared["dwell"] {
     return shared.dwell;
   }
 
@@ -138,13 +132,15 @@ export namespace AutoMovieMotionHumanMeeting {
    * @param props The partner, its event and the delay.
    */
   export function wait(
-    { partner, event, delay }: IAutoMovieMotionHumanMeeting.IWait,
+    { partner, event, delay }: Omit<IAutoMovieMotionHumanMeeting.IWait, "partner"> & {
+      partner: IAutoMovieMotionPerformance.IActionKey;
+    },
   ): IAutoMovieMotionHumanPhasesUntil {
     return {
       type: "until",
       against: partner,
       event,
-      after: delay ?? { type: "latency", stimulus: `${partner}.${event}` },
+      after: delay ?? { type: "latency", stimulus: `${partner.performer}.${partner.action}.${event}` },
     };
   }
 

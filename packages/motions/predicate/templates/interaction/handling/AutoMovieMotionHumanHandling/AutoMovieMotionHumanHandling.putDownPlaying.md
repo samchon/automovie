@@ -1,12 +1,8 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.putDownPlaying
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdA chain-ready placement uses the same site, grip and opening interval as putDown.
 
-Motion template. It names the put-down template as one `putDown` play of a chain with the supplied parameters; the chain carries the template identity and params for later compiler preparation.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It calls no helper and returns a literal `{ name, template, params }` playing descriptor without computing anything.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanHandling.putDownPlaying binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
