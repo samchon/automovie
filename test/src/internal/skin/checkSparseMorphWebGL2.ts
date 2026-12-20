@@ -1,4 +1,4 @@
-import { AutoMovieCoreRenderMeasure } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -28,7 +28,7 @@ import type { ISparseMorphWebGL2Report } from "./ISparseMorphWebGL2Report";
  * switching (`useProgram(null)`), RGBA16F normal deltas, worn + unskinned +
  * outline morph paths, post-`applyShape` (`positions` + `morphDeltas` +
  * `restTransforms` and `morphDeltas`-only) GPU readback parity, 1,000-step
- * `renderer.info.memory` leak invariance, and `measureAutoMovieRenderInventory`
+ * `renderer.info.memory` leak invariance, and `compiler.film.inventory`
  * VRAM agreement up to a 60k-vertex master-LOD workload (#5149, #5154, #5151 B7).
  */
 export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
@@ -202,6 +202,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     });
   }
 
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   function measureInventoryMorphBytes(model: IAutoMovieModel): number {
     const subject: IAutoMovieRenderSubject = {
       scene: {
@@ -229,7 +230,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       unaddressed: [],
       digest: "test",
     };
-    const measured = AutoMovieCoreRenderMeasure.measureAutoMovieRenderInventory(
+    const measured = compiler.film.inventory(
       {
         subject,
         mask,
@@ -946,6 +947,7 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
   } finally {
     reader.dispose();
     instance.dispose();
+    compiler.close();
     prepared.dispose();
     freshInstance.dispose();
     freshPrepared.dispose();
