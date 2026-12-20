@@ -73,6 +73,42 @@ test("invalid trees and active requests refuse before any passive simulation", (
   assert.ok(!motor.success && motor.errors[0]!.kind === "target" && motor.value === null);
 });
 
+test("a simulation-only pad transmits floor load to its segment without adding another mass", () => {
+  const profile = F.sphere();
+  const root = profile.segments[0]!;
+  const pad = structuredClone(root.shapes[0]!);
+  pad.id = "sole";
+  pad.transform.position.y = -0.5;
+  root.contactShapes = [pad];
+  const input = F.input([F.body("foot", profile, 1 / 120)], 1 / 120);
+  input.floor = 0.401;
+  input.substeps = 1;
+  const result = simulateRigidScene(input);
+  assert.ok(result.success);
+  const hit = result.value.contacts[0]!;
+  assert.equal(hit.b.shape, "sole");
+  assert.ok(hit.impulse! > 0);
+  assert.ok(Math.abs(result.value.frames[1]!.bodies.foot!.root!.velocity.y - hit.impulse!) < 1e-12);
+  root.shapes.push(pad);
+  assert.equal(simulateRigidScene(input).success, false);
+});
+
+test("overlapping shapes on one rigid mass never collide and every shape must stay over the floor", () => {
+  const profile = F.sphere();
+  const root = profile.segments[0]!;
+  const pad = structuredClone(root.shapes[0]!);
+  pad.id = "pad";
+  pad.transform.position.x = 0.1;
+  root.shapes.push(pad);
+  const input = F.input([F.body("compound", profile, 1 / 120)], 1 / 120);
+  const result = simulateRigidScene(input);
+  assert.ok(result.success);
+  assert.equal(result.value.contacts.length, 0);
+  input.floorBounds.max.x = 0.15;
+  const escape = simulateRigidScene(input);
+  assert.ok(!escape.success && escape.errors[0]!.kind === "floor-domain");
+});
+
 test("a one-newton-second blow away from the mass centre changes both momenta before the first step", () => {
   const input = F.input([F.body("cube", cube(), 1 / 120)], 1 / 120);
   input.impulses.push({ body: "cube", bone: "root", step: 1, point: { x: 0.5, y: 1, z: 0 },

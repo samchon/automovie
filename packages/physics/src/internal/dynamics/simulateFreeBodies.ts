@@ -58,7 +58,7 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
   const width: number = 1 + input.bodies.reduce((n, body) => n + body.profile.segments.length, 0);
   const principalFrames: Pose[] = [];
   const origins: ((frame: Pose) => Pose)[] = [];
-  const bounds: ReturnType<typeof Geometry.preparePhysicalShapeBounds>[] = [];
+  const bounds: ReturnType<typeof Geometry.preparePhysicalShapeBounds>[][] = [];
   const issues = new AutoMovieGeometryViolationCollector();
   for (const [i, body] of input.bodies.entries()) {
     const path: string = "bodies[" + i + "]";
@@ -83,28 +83,39 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         return refuse("target", path + ".targets[" + k + "]", "Require a complete passive subtree.");
     }
     const base: number = bodies.length;
+    const shapeIds = new Set<string>();
+    const materials = new Map(profile.materials.map((row) => [row.id, row]));
+    if (materials.size !== profile.materials.length)
+      return refuse("body", path + ".profile.materials", "Material identities must be unique.");
     for (const segment of profile.segments) {
-      const shape = segment.shapes[0];
-      if (bones.has(segment.bone) || !shape || segment.shapes.length !== 1 || segment.contactShapes?.length)
-        return refuse("body", path, "Each segment needs a distinct bone and a single massive collider.");
+      if (bones.has(segment.bone) || !segment.shapes.length)
+        return refuse("body", path, "Each segment needs a distinct bone and at least one massive collider.");
       const { bone, mass, inertia, centerOfMass, inertiaRotation } = segment;
-      const material = profile.materials.find((m) => m.id === shape.material);
-      if (!material || !material.id.trim() || !shape.id.trim() || !bone.trim() ||
-          material.compliance !== 0 || material.restitution !== 0 || !(material.friction >= 0 && material.friction <= 1) ||
-          !(material.damping >= 0 && material.damping <= Number.MAX_VALUE) || !representable(centerOfMass) ||
-          !representable(segment.neutral.position) || !representable(shape.transform.position) ||
+      if (!bone.trim() || !representable(centerOfMass) || !representable(segment.neutral.position) ||
           !(mass > 0 && inertia.x <= inertia.y + inertia.z && inertia.y <= inertia.z + inertia.x &&
             inertia.z <= inertia.x + inertia.y))
         return refuse("body", path + ".profile", "Require an admitted principal tensor and rigid inelastic material.");
-      if (shape.kind === "box" ? !representable(shape.halfExtents) ||
-          !(Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) > 0)
-        : shape.kind === "hull" ? !shape.hull || !shape.points.every(representable)
-        : !(shape.radius > 0 && shape.radius <= Number.MAX_VALUE) ||
-          (shape.kind === "capsule" && !(shape.halfLength >= 0 && shape.halfLength <= Number.MAX_VALUE)))
-        return refuse("body", path + ".profile.segments", "Require positive convex dimensions or a compiled hull.");
       issues.unitQuaternion(path, segment.neutral.rotation, "neutral frame");
       issues.unitQuaternion(path, inertiaRotation, "inertia frame");
-      issues.unitQuaternion(path, shape.transform.rotation, "shape frame");
+      const principal: Pose = { position: centerOfMass, rotation: inertiaRotation };
+      const relative = Rigid.prepareRelative(principal);
+      const colliders: NonNullable<IBody["attachments"]> = [];
+      for (const shape of [...segment.shapes, ...segment.contactShapes ?? []]) {
+        const material = materials.get(shape.material);
+        if (!material || !material.id.trim() || !shape.id.trim() || shapeIds.has(shape.id) ||
+            material.compliance !== 0 || material.restitution !== 0 || !(material.friction >= 0 && material.friction <= 1) ||
+            !(material.damping >= 0 && material.damping <= Number.MAX_VALUE) || !representable(shape.transform.position))
+          return refuse("body", path + ".profile.segments", "Require unique colliders with rigid inelastic materials.");
+        if (shape.kind === "box" ? !representable(shape.halfExtents) ||
+            !(Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) > 0)
+          : shape.kind === "hull" ? !shape.hull || !shape.points.every(representable)
+          : !(shape.radius > 0 && shape.radius <= Number.MAX_VALUE) ||
+            (shape.kind === "capsule" && !(shape.halfLength >= 0 && shape.halfLength <= Number.MAX_VALUE)))
+          return refuse("body", path + ".profile.segments", "Require positive convex dimensions or a compiled hull.");
+        issues.unitQuaternion(path, shape.transform.rotation, "shape frame");
+        shapeIds.add(shape.id);
+        colliders.push({ shape: { ...shape, transform: relative(shape.transform) }, friction: material.friction });
+      }
       for (const [k, target] of targets.entries()) {
         const pose: Pose | undefined = target.segments[bone];
         if (!Object.hasOwn(target.segments, bone) || !pose || !representable(pose.position) ||
@@ -113,27 +124,26 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         issues.unitQuaternion(path, pose.rotation, "segment rotation");
       }
       if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
-      const principal: Pose = { position: centerOfMass, rotation: inertiaRotation };
       const start: Pose = Rigid.prepareCompose(targets[0]!.segments[bone]!)(principal);
-      const local: IAutoMoviePhysicalShape = { ...shape, transform: Rigid.prepareRelative(principal)(shape.transform) };
+      const shape = segment.shapes[0]!;
       const aligned: boolean = V.equals(centerOfMass, shape.transform.position) &&
         V.equals(inertiaRotation, shape.transform.rotation) && inertiaRotation.w === shape.transform.rotation.w;
       const index: number = bodies.length;
       try {
         bodies.push(massBody({
-          center: start.position, orientation: start.rotation, mass, shape: local,
-          friction: material.friction, restitution: material.restitution,
+          center: start.position, orientation: start.rotation, mass, ...colliders[0]!, restitution: 0,
           ...(aligned && shape.kind === "box" ? { halfExtents: shape.halfExtents } : {}),
         }, index, inertia));
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         return refuse("body", path, error.message);
       }
-      bounds.push(Geometry.preparePhysicalShapeBounds(local));
+      bodies[index]!.attachments = colliders.slice(1);
+      bounds.push(colliders.map((row) => Geometry.preparePhysicalShapeBounds(row.shape)));
       origins.push(Rigid.prepareParent(principal));
       principalFrames.push(principal);
       bones.set(bone, index);
-      sides.push({ body: id, bone, shape: shape.id, material: material.id });
+      sides.push({ body: id, bone, shape: shape.id, material: shape.material });
       ownership.push({ body: id, bone, kind: "dynamic", time: 0 });
     }
     const parents: Map<number, number> = new Map();
@@ -184,9 +194,11 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
   function inside(): boolean {
     for (let i: number = 1; i < bodies.length; ++i) {
       const body: IBody = bodies[i]!;
-      const box = bounds[i - 1]!({ position: body.center, rotation: body.orientation });
-      if (!(box.min.x >= min.x && box.max.x <= max.x && box.min.z >= min.z && box.max.z <= max.z &&
-          box.max.y >= floor - thickness)) return false;
+      for (const measure of bounds[i - 1]!) {
+        const box = measure({ position: body.center, rotation: body.orientation });
+        if (!(box.min.x >= min.x && box.max.x <= max.x && box.min.z >= min.z && box.max.z <= max.z &&
+            box.max.y >= floor - thickness)) return false;
+      }
     }
     return true;
   }
@@ -225,8 +237,12 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         for (const row of advance()) {
           if (!row.impulse) continue;
           const { a, b, point, normal, separation, impulse } = row;
+          const first = row.shapeA ?? a.shape!;
+          const second = row.shapeB ?? b.shape!;
           contacts.push({
-            id: JSON.stringify([a.index, b.index, tick, contacts.length]), a: sides[a.index]!, b: sides[b.index]!,
+            id: JSON.stringify([a.index, b.index, tick, contacts.length]),
+            a: { ...sides[a.index]!, shape: first.id, material: first.material },
+            b: { ...sides[b.index]!, shape: second.id, material: second.material },
             source: "solver", start, end, point, normal, separation, compression: 0, impulse,
             samples: [{ start, end, point, normal, separation, compression: 0, impulse,
               appliedImpulse: { a: row.impulseA, b: row.impulseB } }],

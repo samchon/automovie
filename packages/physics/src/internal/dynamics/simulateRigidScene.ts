@@ -56,7 +56,8 @@ export function simulateRigidScene(
     return refuse("budget", "maximumSegments", "The scene exceeds the segment limit.");
   if (!body || !segment || !shape)
     return refuse("body", "bodies", "A physical playback requires a nonempty body and collider set.");
-  if (input.bodies.length > 1 || body.profile.segments.length > 1 || shape.kind !== "sphere" || V.length(segment.centerOfMass) !== 0 ||
+  if (input.bodies.length > 1 || body.profile.segments.length > 1 || segment.shapes.length > 1 ||
+      shape.kind !== "sphere" || V.length(segment.centerOfMass) !== 0 ||
       V.length(shape.transform.position) !== 0 || segment.contactShapes?.length ||
       (body.mode.kind === "simulated" && input.impulses.length && body.profile.materials.some(
         (m) => m.id === shape.material && !m.compliance && !m.restitution)))

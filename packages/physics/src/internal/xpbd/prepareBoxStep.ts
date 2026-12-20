@@ -21,23 +21,29 @@ export function prepareBoxStep(
 ): () => IContact[] {
   if (!(dt > 0 && dt <= Number.MAX_VALUE && 1 / dt <= Number.MAX_VALUE) || !representable(gravity))
     throw new RangeError("The native timestep, its reciprocal and gravity must be representable.");
-  const sweep: ReturnType<typeof prepareSweepAndPrune> = prepareSweepAndPrune(bodies.length);
-  const bounds: Float64Array = new Float64Array(bodies.length * 6);
-  const readBounds = bodies.map((body) => !body.halfExtents && body.shape
-    ? Geometry.preparePhysicalShapeBounds(body.shape) : undefined);
+  // Newton xpbd/kernels.py:1883-1901,2352-2379 and test_solver_xpbd.py:2715-2755.
+  // Sweep per shape, but accumulate impulses and Jacobi weights per mass.
+  const colliders = bodies.flatMap((body) => [
+    { body, shape: body.shape, friction: body.friction, extent: body.halfExtents },
+    ...(body.attachments ?? []).map((entry) => ({ body, ...entry, extent: undefined })),
+  ]);
+  const sweep: ReturnType<typeof prepareSweepAndPrune> = prepareSweepAndPrune(colliders.length);
+  const bounds: Float64Array = new Float64Array(colliders.length * 6);
+  const readBounds = colliders.map(({ extent, shape }) => !extent && shape
+    ? Geometry.preparePhysicalShapeBounds(shape) : undefined);
   const pairs = new Map<number, ReturnType<typeof Geometry.prepareShapePairContact>>();
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const basis: Vector[] = [{ ...zero, x: 1 }, { ...zero, y: 1 }, { ...zero, z: 1 }];
-  function updateBounds(body: IBody): void {
-    const { center, orientation, halfExtents: e, axes } = body;
+  function updateBounds(index: number): void {
+    const { body: { center, orientation, axes }, extent: e } = colliders[index]!;
     if (!e) {
-      const { min, max } = readBounds[body.index]!({ position: center, rotation: orientation });
-      bounds.set([min.x, min.y, min.z, max.x, max.y, max.z], 6 * body.index);
+      const { min, max } = readBounds[index]!({ position: center, rotation: orientation });
+      bounds.set([min.x, min.y, min.z, max.x, max.y, max.z], 6 * index);
       return;
     }
     for (let i: number = 0; i < 3; ++i) axes[i] = Q.rotateVector(orientation, basis[i]!);
     for (let i: number = 0; i < 3; ++i) {
-      const offset: number = 6 * body.index + i;
+      const offset: number = 6 * index + i;
       const extent: number = Math.abs(V.component(axes[0]!, i)) * e.x +
         Math.abs(V.component(axes[1]!, i)) * e.y + Math.abs(V.component(axes[2]!, i)) * e.z;
       if (!(Math.abs(V.component(center, i)) + extent <= Number.MAX_VALUE))
@@ -46,20 +52,22 @@ export function prepareBoxStep(
       bounds[offset + 3] = V.component(center, i) + extent;
     }
   }
-  for (const body of bodies) if (!body.inverseMass) updateBounds(body);
+  for (const [i, { body }] of colliders.entries()) if (!body.inverseMass) updateBounds(i);
   return (): IContact[] => {
-    for (const body of bodies) if (body.inverseMass) updateBounds(body);
+    for (let i = 0; i < colliders.length; ++i) if (colliders[i]!.body.inverseMass) updateBounds(i);
     const contacts: IContact[] = [];
     sweep(bounds, (i, j) => {
-      const a: IBody = bodies[i]!;
-      const b: IBody = bodies[j]!;
-      const key: number = i * bodies.length + j;
-      if (excluded.has(key)) return;
+      const first = colliders[i]!;
+      const second = colliders[j]!;
+      const a: IBody = first.body;
+      const b: IBody = second.body;
+      const key: number = i * colliders.length + j;
+      if (a === b || excluded.has(a.index * bodies.length + b.index)) return;
       if (!a.inverseMass && !b.inverseMass) return;
-      if (a.halfExtents && b.halfExtents) return boxWitnesses(a, b, contacts);
+      if (first.extent && second.extent) return boxWitnesses(a, b, contacts);
       let pair = pairs.get(key);
       if (!pair) {
-        pair = Geometry.prepareShapePairContact(a.shape!, b.shape!);
+        pair = Geometry.prepareShapePairContact(first.shape!, second.shape!);
         pairs.set(key, pair);
       }
       const { pointA, pointB, normal, distance } = pair(
@@ -67,6 +75,8 @@ export function prepareBoxStep(
       );
       if (distance > 0) return;
       contacts.push({
+        shapeA: first.shape, shapeB: second.shape,
+        friction: !a.inverseMass && a.shape ? second.friction : (first.friction + second.friction) / 2,
         a, b, normal, point: V.prepareLerp(pointA, pointB)(0.5), separation: distance,
         localA: Q.rotateVector(Q.inverse(a.orientation), V.subtract(pointA, a.center)),
         localB: Q.rotateVector(Q.inverse(b.orientation), V.subtract(pointB, b.center)),
