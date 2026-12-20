@@ -1,0 +1,204 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieHumanLimbGoal as Goal,
+  IAutoMovieMotionHumanWeapon as Weapon,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { initialCustody } from "../performance/initialCustody";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { IRig } from "../performance/retainedRigs";
+import { prepareStrike } from "./prepareStrike";
+
+const zero: Vector = { x: 0, y: 0, z: 0 };
+const up: Vector = { ...zero, y: 1 };
+const down: Vector = { ...zero, y: -1 };
+const forward: Vector = { ...zero, z: 1 };
+const origin: Frame = { position: zero, rotation: { ...zero, w: 1 } };
+const mark: Frame = { ...origin, position: down };
+const interval = { start: 0, end: 4 };
+// Roundoff for metre-scale products, Drake a09e1934 math/test/rigid_transform_test.cc:462-472.
+const precision: number = 32 * Number.EPSILON;
+const row: Reader.IAction = {
+  performer: "actor", action: "blow", program: "strike", role: null, overlay: null,
+  occurrence: { root: "strike", path: ["blow"], iterations: [0] }, interval,
+  entry: 0, entryBase: "standing", exitBase: "standing", defaults: [], variations: [],
+  instants: ["start", "wind", "hit", "turn", "back"].map((name, filmSecond) => ({ name, filmSecond })),
+  events: [], decisive: 2, requested: undefined,
+};
+const tool: IHumanAction.Part = {
+  type: "custodyTool", props: { prop: "blade", tip: "point", from: "grip" },
+};
+
+function actor(): Reader.ISubject {
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (const bone of ["rightHand", "rightLowerArm", "leftFoot", "leftLowerLeg"] as const)
+    bones[Index[bone]] = { bone, worldPosition: bone.includes("Lower") ? up : zero,
+      localRotation: origin.rotation, worldRotation: origin.rotation };
+  return { id: "actor", root: origin, bones, motion: null, placement: null, frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [] };
+}
+
+function context(): IGoalContext {
+  const rig: IRig = {
+    parents: new Map([["rightHand", "rightLowerArm"], ["leftFoot", "leftLowerLeg"]]),
+    sites: new Map([
+      ["gripRight", { bone: "rightHand", frame: origin }],
+      ["palmRight", { bone: "rightHand", frame: origin }],
+      ["heelLeft", { bone: "leftFoot", frame: { ...origin, position: { ...zero, z: -0.125 } } }],
+    ]),
+  };
+  const rigs = new Map([["actor", rig]]);
+  const props: IRetainedProps = {
+    declarations: [{ id: "blade", frame: origin, points: {}, held: { subject: "actor", side: "right", site: "grip" } }],
+    sites: new Map([["blade", new Map([
+      ["grip", origin], ["point", { ...origin, position: forward }],
+      ["edge", { ...origin, position: { ...zero, z: 0.5 } }],
+    ])]]),
+  };
+  const hold = initialCustody(props, rigs, interval);
+  assert.ok(hold.success);
+  return { rigs, props, custody: hold.value, terminal: interval.end, actors: new Set(["actor"]),
+    declarations: new Map([["blade", props.declarations[0]!]]), driven: new Map(), base: actor };
+}
+
+function snapshot(...humans: IHumanAction[]): IPerformanceSnapshot {
+  return { selection: { target: "performance", id: "strike" }, environment: undefined, groupContacts: [],
+    performers: [], simulations: [], props: [], forces: [],
+    timing: { interval, humans, performers: ["actor"], actions: humans.map((item) => item.row),
+      tracks: [], calls: [], cues: [], events: [], interactions: [] } };
+}
+
+function blow(options: Partial<Weapon.IStrike<string>> = {}): IHumanAction.Part {
+  return { type: "strike", props: {
+    start: "wind", time: "hit", limb: "rightArm", outcome: { type: "land" },
+    target: { type: "world", transform: mark }, speed: 2, follow: 0, ...options,
+  } };
+}
+
+function read(track: IGoalTrack, filmSecond: number): Goal {
+  const result = track.at({ filmSecond }, actor());
+  assert.ok(result.success && result.value);
+  return result.value;
+}
+
+function placed(goal: Goal, contact: Vector): Vector {
+  assert.ok(goal.rotation);
+  return Rigid.preparePoint({ position: goal.point, rotation: goal.rotation })(contact);
+}
+
+test("a metre from rest in one second at constant acceleration reaches two m/s and brakes over the next metre", () => {
+  const strike = blow({ follow: 1, throughTime: "turn", end: "back" });
+  const result = prepareStrike(snapshot({ row, parts: [strike] }), context());
+  assert.ok(result.success);
+  const track: IGoalTrack = result.value.arms[0]!;
+  for (const [t, y] of [[3, -2], [1.5, -0.25], [2.5, -1.75], [2, -1], [4, 0], [1.5, -0.25]] as const) {
+    const goal: Goal = read(track, t);
+    assert.ok(nclose(goal.point.y, y, precision));
+    assert.equal(goal.touch, t === 2 ? true : undefined);
+  }
+  assert.ok(vclose(result.value.locators[0]!.point!.velocity, { ...zero, y: -2 }, precision));
+});
+
+test("a thrust aims the measured point and keeps the same grip after the authored stop", () => {
+  const ctx: IGoalContext = context();
+  const grip: Reader.ICustody = ctx.custody![0]!;
+  let reads: number = 0;
+  const counted: Reader.ICustody = { ...grip, get frame(): Frame { ++reads; return grip.frame; } };
+  const thrust = blow({ effector: { type: "held", prop: "blade", site: "point" }, taken: true });
+  const result = prepareStrike(snapshot({ row, parts: [thrust, tool] }), { ...ctx, custody: [counted] });
+  assert.ok(result.success);
+  const locator = result.value.locators[0]!;
+  assert.equal(locator.tool?.side, "right");
+  assert.ok(locator.taken);
+  for (const time of [4, 2, 3, 2]) {
+    const goal: Goal = read(result.value.arms[0]!, time);
+    assert.ok(vclose(placed(goal, forward), down, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), down, precision));
+  }
+  assert.equal(reads, 1);
+});
+
+test("a cut stages the edge above the mark and lands it facing down with the point forward", () => {
+  const cut = blow({ start: "start", windupTime: "wind", swing: 90,
+    windup: { target: { type: "world", transform: { ...origin, position: up } } },
+    effector: { type: "held", prop: "blade", site: "edge" } });
+  const result = prepareStrike(snapshot({ row, parts: [cut,
+    { type: "custodyTool", props: { prop: "blade", tip: "point", from: "grip", edge: "edge" } },
+  ] }), context());
+  assert.ok(result.success);
+  const track: IGoalTrack = result.value.arms[0]!;
+  const wind: Goal = read(track, 1);
+  const hit: Goal = read(track, 2);
+  assert.ok(vclose(placed(wind, { ...zero, z: 0.5 }), up, precision));
+  assert.ok(vclose(Q.rotateVector(wind.rotation!, forward), up, precision));
+  assert.ok(vclose(placed(hit, { ...zero, z: 0.5 }), down, precision));
+  assert.ok(vclose(Q.rotateVector(hit.rotation!, forward), forward, precision));
+  assert.ok(vclose(Q.rotateVector(hit.rotation!, up), down, precision));
+});
+
+test("a reached heel uses its ankle offset and a feint never publishes a hit", () => {
+  const reached: IHumanAction.Part = { type: "reachStrike", props: {
+    limb: "leftLeg", side: "left", drive: { type: "speed", speed: 2 }, start: "wind", time: "hit",
+    end: "back", through: down, follow: 0, goal: { effector: { type: "foot", side: "left", point: "heel" },
+      target: { type: "world", transform: mark }, align: "frame" },
+  } };
+  const heel = prepareStrike(snapshot({ row, parts: [reached] }), context());
+  assert.ok(heel.success);
+  assert.ok(vclose(read(heel.value.arms[0]!, 2).point, { ...down, z: 0.125 }, precision));
+  const shown = prepareStrike(snapshot({ row, parts: [blow({ outcome: { type: "feint", share: 0.5 }, end: "back" })] }), context());
+  assert.ok(shown.success);
+  assert.ok(nclose(read(shown.value.arms[0]!, 2).point.y, -0.5, precision));
+  assert.equal(shown.value.locators.length, 0);
+});
+
+test("cutting one repeated thrust before impact preserves the tool and withholds that occurrence's permission", () => {
+  const thrust = blow({ effector: { type: "held", prop: "blade", site: "point" }, taken: true });
+  const first: Reader.IAction = { ...row, interval: { start: 0, end: 1.5 } };
+  const next: Reader.IAction = { ...row, entry: 1.5, interval: { start: 1.5, end: 4 },
+    occurrence: { ...row.occurrence, iterations: [1] },
+    instants: [{ name: "wind", filmSecond: 2 }, { name: "hit", filmSecond: 3 }] };
+  const result = prepareStrike(snapshot({ row: first, parts: [tool, thrust] }, { row: next, parts: [tool, thrust] }), context());
+  assert.ok(result.success);
+  const [a, b] = result.value.locators;
+  assert.ok(a?.tool && !a.taken && !a.struck && a.contact === undefined);
+  assert.ok(b?.taken && b.row === next && nclose(b.contact!, 3, precision));
+  assert.equal(result.value.arms[0]!.at({ filmSecond: 2 }, actor()).value, null);
+});
+
+test("incomplete clocks, ambiguous grips and permission without a stopped held landing refuse", () => {
+  const blade = blow({ effector: { type: "held", prop: "blade", site: "point" }, taken: true });
+  const ctx: IGoalContext = context();
+  const grip: Reader.ICustody = ctx.custody![0]!;
+  for (const [parts, kind, scope] of [
+    [[blow({ follow: 1 })], "timing", ctx],
+    [[blow({ follow: 0.25, throughTime: "turn" })], "timing", ctx],
+    [[blow({ windupTime: "wind", windup: { target: { type: "world", transform: mark } } })], "timing", ctx],
+    [[blow({ through: { ...zero, x: 2 } })], "range", ctx],
+    [[blow({ taken: true })], "conflict", ctx],
+    [[blade], "reference", ctx],
+    [[tool, blade], "side", { ...ctx, custody: [grip, grip] }],
+    [[tool, blade], "reference", { ...ctx, custody: [{ ...grip, interval: { start: 0, end: 1.5 } }] }],
+    [[{ type: "custodyTool", props: { prop: "blade", tip: "absent" } }], "reference", ctx],
+    [[blow({ outcome: { type: "stop" } })], "service", ctx],
+  ] as const) {
+    const result = prepareStrike(snapshot({ row, parts }), scope);
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]?.kind, kind);
+  }
+});
