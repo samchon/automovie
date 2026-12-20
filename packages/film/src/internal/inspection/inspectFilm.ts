@@ -17,6 +17,7 @@ import { gridSamples } from "../reader/gridSamples";
 import { standalone } from "../reader/standalone";
 import { certifyCamera } from "./certifyCamera";
 import { inspectSample } from "./inspectSample";
+import { inspectionFindings } from "./inspectionFindings";
 
 export function inspectFilm(
   request: IAutoMovieCompilerRequest,
@@ -66,7 +67,8 @@ export function inspectFilm(
       { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }));
     verdict = samples.length ? { type: "sampled" } : { type: "empty" };
   } else if (check.check === "clearance" && check.representation === "proxy") {
-    verdict = certifyCamera(request.motion, reader, film(start), film(end), check.terminal === true, evidence);
+    verdict = certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
   } else if (check.check === "exposure") verdict = { type: "proof", representation: check.representation };
-  return { success: true, value: { request: check, verdict, samples, evidence, findings: [] } };
+  return { success: true, value: { request: check, verdict, samples, evidence,
+    findings: inspectionFindings(check, verdict, samples, evidence) } };
 }

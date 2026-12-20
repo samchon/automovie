@@ -1,14 +1,17 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieCompilerMotion, IAutoMovieCompilerVerdict, IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieCompilerRequest, IAutoMovieCompilerVerdict, IAutoMovieEnvironmentCollisionShape,
   IAutoMoviePerformanceReader, IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearance } from "@automovie/physics";
 
 import { displayTime } from "../edit-clock/displayTime";
+import type { filmQueries } from "../binding/filmQueries";
+import { candidates } from "../reader/candidates";
 import type { IShotReader } from "../reader/IShotReader";
 
 export function certifyCamera(
-  motion: IAutoMovieCompilerMotion,
+  request: IAutoMovieCompilerRequest,
+  queries: ReturnType<typeof filmQueries>,
   reader: IShotReader,
   start: number,
   end: number,
@@ -16,6 +19,7 @@ export function certifyCamera(
   evidence: IAutoMoviePerformanceReader.IEvidence[],
 ): IAutoMovieCompilerVerdict {
   const { binding } = reader;
+  const { motion } = request;
   const { shot } = binding;
   const placement: typeof shot.placement = shot.placement.type === "aim" ? shot.placement.origin : shot.placement;
   const radius: number = shot.clearance.radius;
@@ -40,7 +44,17 @@ export function certifyCamera(
     evidence.push({ shapes: [shot.id, id], domain, verdict: result });
     if (result.type === "violation" || (result.type === "undecided" && verdict.type === "proof")) verdict = result;
   }
-  for (const shape of reader.obstacles) {
+  const fixed: IAutoMovieVector3 | undefined = speed === 0 ? camera(start) : undefined;
+  if (speed === 0 && !fixed) return unknown;
+  if (fixed) {
+    const obstacles: IAutoMovieEnvironmentCollisionShape[] = candidates(reader.obstacles, fixed, fixed, radius);
+    if (obstacles.length) {
+      const result: ReturnType<typeof queries.continuous> = queries.continuous(request,
+        { position: fixed, start, end, radius, obstacles });
+      for (const [i, shape] of obstacles.entries())
+        record(shape.id, { start, end }, result.success ? result.value[i]! : unknown);
+    }
+  } else for (const shape of reader.obstacles) {
     record(shape.id, { start, end }, AutoMoviePhysicsClearance.certify(start, end, speed, 0, radius, 0,
       (t: number): number | null => {
         const point: IAutoMovieVector3 | undefined = camera(t);
@@ -50,14 +64,23 @@ export function certifyCamera(
   for (const performer of [...binding.performers, ...binding.props]) {
     const window: IAutoMoviePerformanceReader.IWindow = { performance: reader.reader, performer, interval: { start, end } };
     const bound: ReturnType<typeof motion.boundWindow> = motion.boundWindow(window);
+    if (!bound.success) {
+      record(performer, { start, end }, unknown);
+      continue;
+    }
+    if (fixed) {
+      const { min, max } = bound.value.bounds;
+      if ((["x", "y", "z"] as const).some((axis): boolean =>
+        fixed[axis] + radius < min[axis] || fixed[axis] - radius > max[axis])) continue;
+    }
     const shapes: ReturnType<typeof motion.shapeWindow> = motion.shapeWindow(window);
-    if (!bound.success || !shapes.success) {
+    if (!shapes.success) {
       record(performer, { start, end }, unknown);
       continue;
     }
     const selected: IAutoMoviePerformanceReader = shapes.value;
     function distance(id: string, instant: IAutoMoviePerformanceReader.IInstant): number | null {
-      const point: IAutoMovieVector3 | undefined = camera(instant.filmSecond);
+      const point: IAutoMovieVector3 | undefined = fixed ?? camera(instant.filmSecond);
       const shape: IAutoMovieEnvironmentCollisionShape | undefined =
         selected.read(instant).value?.shapes.find((item): boolean => item.id === id);
       return point && shape ? AutoMoviePhysicsClearance.point(point, shape) : null;
