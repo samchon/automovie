@@ -103,6 +103,18 @@ export interface IAutoMovieCompilerMotion {
     IAutoMoviePhysicalSimulation.IPrefix | null
   >;
 
+  /**
+   * Admit an external physical playback archive.
+   *
+   * Check identity, protocol, integrity and limits before expanding records.
+   * The returned reader owns its bytes and needs no live simulation.
+   */
+  decodeSimulation(
+    bytes: Uint8Array,
+    identity: string,
+    limits: IAutoMovieCompilerMotion.IArchiveLimits,
+  ): IAutoMovieResult<IAutoMoviePhysicalPlayback, IAutoMoviePhysicalPlaybackError | IAutoMovieCompilerFinding<"stale">, null>;
+
   /** Check coverage, source and track order, then reconstruct held props. */
   replay(
     recording: IAutoMovieCompilerMotion.IRecording,
@@ -111,6 +123,28 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Independent allocation limits, including frames omitted by held runs. */
+  export interface IArchiveLimits {
+    /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly maximumBytes: number;
+    /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly maximumFrames: number;
+    /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly maximumSegments: number;
+  }
+
   /** Publication bytes owned by the caller and the matching manifest fields. */
   export interface IArchive {
     readonly bytes: Uint8Array<ArrayBuffer>;

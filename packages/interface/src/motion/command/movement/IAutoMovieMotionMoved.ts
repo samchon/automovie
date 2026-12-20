@@ -50,6 +50,18 @@ export namespace IAutoMovieMotionMoved {
     /** The displayed rig. Absent when the movement declared none. */
     readonly entity?: IAutoMovieEntity;
 
+    /**
+     * Read a local frame in world metres on the same clock as pose.
+     *
+     * Hold the end poses outside the movement. Return null for an absent
+     * rig or an unknown id in the requested family.
+     */
+    frame(
+      type: "site" | "link" | "effector",
+      id: string,
+      filmSecond: number,
+    ): IAutoMovieRigidTransform | null;
+
     /** What broke out of a prop. Absent for a whole body. */
     readonly piece?: IPiece;
   }
