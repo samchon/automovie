@@ -36,7 +36,7 @@ export interface IArchetypeFamily {
    * own consumer: a swing's seat, a door's hinge resistance. Absent when the
    * model alone shows every dimension.
    */
-  consumers?: (compiler: AutoMovieCompiler, publication: IAutoMovieModelPublication) => unknown;
+  consumers?: (compiler: Pick<AutoMovieCompiler, "model">, publication: IAutoMovieModelPublication) => unknown;
 
   /**
    * The dimensions the family declares as records that shape no part: the

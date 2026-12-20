@@ -1,5 +1,4 @@
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { CUP_INPUTS } from "./internal/CUP_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
@@ -39,28 +38,6 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
       },
     },
   };
-}
-
-/** How far the furled umbrella's runner slides, as the model publishes it. */
-function umbrellaRunnerTravel(): number {
-  const umbrella = compiler.model.compile(
-    AutoMovieArchetypeUmbrella.create(
-      {
-        location: {
-          file: "src/executable/cases/containerCases.ts",
-          line: 45,
-          column: 5,
-        },
-        model: "classic",
-        ...ACCESSORY_INPUTS.umbrella,
-      },
-      2,
-    ),
-  );
-  return umbrella.success
-    ? (umbrella.value.model.affordances.find(({ id }) => id === "runner")
-        ?.travel ?? 0)
-    : 0;
 }
 
 /** The facts that make each container right beyond what every model keeps. */
@@ -227,7 +204,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         2,
       ),
     // The runner pushed to the end of its own slide opens the ribs.
-    state: { runner: umbrellaRunnerTravel() },
+    state: (model) => ({ runner: model.affordances.find(({ id }) => id === "runner")!.travel! }),
     promises: [
       ...UMBRELLA_RIBS.flatMap((k: number): IArchetypePromise[] => [
         {

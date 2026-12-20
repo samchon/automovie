@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelPublication } from "@automovie/interface";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
 /**
@@ -20,7 +20,7 @@ export namespace IArchetypeCase {
      * Joint values the facts are read at, by joint id: degrees for a turn,
      * metres for a slide. At rest when absent.
      */
-    state?: Readonly<Record<string, number>>;
+    state?: Readonly<Record<string, number>> | ((model: IAutoMovieModelPublication.IRest) => Readonly<Record<string, number>>);
   }
 
   /** A model that stands and keeps its promises. */

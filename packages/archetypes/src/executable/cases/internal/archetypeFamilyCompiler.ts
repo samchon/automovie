@@ -1,6 +1,23 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import { afterAll } from "vitest";
+import { AutoMovieCompilerModel } from "@automovie/compiler";
+import { afterAll, onTestFinished, TestRunner } from "vitest";
 
-/** Keep comparison reads in the test file's compiler session. */
-export const archetypeFamilyCompiler = new AutoMovieCompiler();
-afterAll((): void => archetypeFamilyCompiler.close());
+let model: AutoMovieCompilerModel | undefined;
+
+/**
+ * Vitest shares this module across serial files. A fixture built during
+ * collection lives through its suite. A test that builds its own fixture
+ * releases the session after its last comparison, including on failure.
+ */
+export const archetypeFamilyCompiler = {
+  get model(): AutoMovieCompilerModel {
+    if (!model) {
+      const release = TestRunner.getCurrentTest() ? onTestFinished : afterAll;
+      release((): void => {
+        model?.close();
+        model = undefined;
+      });
+      model = new AutoMovieCompilerModel();
+    }
+    return model;
+  },
+};

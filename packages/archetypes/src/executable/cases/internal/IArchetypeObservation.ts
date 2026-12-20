@@ -6,7 +6,7 @@ import type {
 
 /** Prepared model observation context for reading one archetype measure. */
 export interface IArchetypeObservation {
-  readonly compiler: AutoMovieCompiler;
+  readonly compiler: Pick<AutoMovieCompiler, "model">;
   readonly publication: IAutoMovieModelPublication;
   readonly reader: IAutoMovieModelReader;
   readonly state: IAutoMovieModelReader.IState;

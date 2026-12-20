@@ -21,7 +21,7 @@ export function checkArchetypeCase(one: IArchetypeCase): string[] {
     if (!built.success && one.refused) return [];
     const publication = requireArchetypeFixture(built);
     const state = Object.fromEntries(
-      Object.entries(one.state ?? {}).map(([id, value]) => [id, [value]]),
+      Object.entries(typeof one.state === "function" ? one.state(publication.model) : one.state ?? {}).map(([id, value]) => [id, [value]]),
     );
     const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
       tables: requestedTables(one.promises ?? []),
