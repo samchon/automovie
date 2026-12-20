@@ -1,32 +1,54 @@
-import type { AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanTouch } from "../../../templates/interaction/touch/AutoMovieMotionHumanTouch";
+import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+type Timing = Pick<AutoMovieMotionHumanTouch.ITouch, "approach" | "hold" | "withdraw">;
+
+interface ITouchStage {
+  approachWithdraw?: Pick<Timing, "approach" | "withdraw">;
+  timing?: Timing;
+  blownKiss?: Pick<Timing, "approach" | "hold">;
+  blownKissSend?: Timing & { to: IAutoMovieMotionFrameTarget };
+  partnerTouch?: Record<
+    "pat" | "tap",
+    Timing & { repeat?: AutoMovieMotionHumanTouch.IHand["repeat"] }
+  >;
+  five?: Timing & { width: number };
+}
 
 /**
  * A hand is laid on a place of a partner or of the performer's own body, stays
  * there from `ready` to `relax`, and the high five and the kiss meet at one
  * shared second.
  */
-export function touchFeatures(): readonly IMotionFeatureCase[] {
+export function touchFeatures(stage: ITouchStage = {}): readonly IMotionFeatureCase[] {
   return [
     ...SELF_REGIONS.map(
       (region): IMotionFeatureCase => ({
         name: `touch-self-fingertips-${region}`,
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 20, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
-        composition: stood(0.3).play({
-          id: "touch",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 24, column: 11 },
-          ...AutoMovieMotionHumanTouch.touch({
-            hands: [{ side: "right", surface: "indexTip", target: { type: "site", site: region } }],
-            hold: 0.15,
-          }),
-        }),
+        get composition() {
+          const timing = need(stage.approachWithdraw, "Self touch cases need authored approach and withdraw seconds.");
+          return stood(0.3).play({
+            id: "touch",
+            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 24, column: 11 },
+            ...AutoMovieMotionHumanTouch.touch({
+              ...timing,
+              hands: [{ side: "right", surface: "indexTip", target: { type: "site", site: region } }],
+              hold: 0.15,
+            }),
+          });
+        },
         promises: [
           orderedHold("a", "touch"),
           {
@@ -48,15 +70,18 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
         performers: [
           { subject: "a", body: "m-average", dominance: { hand: dominant } },
         ],
-        composition: stood(0.3).play({
-          id: "touch",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 53, column: 11 },
-          ...AutoMovieMotionHumanTouch.touch({
-            // Leave the hand to the performer’s dominance policy.
-            hands: [{ surface: "palm", target: { type: "site", site: "forehead" } }],
-            hold: 0.4,
-          }),
-        }),
+        get composition() {
+          const timing = need(stage.approachWithdraw, "Self touch cases need authored approach and withdraw seconds.");
+          return stood(0.3).play({
+            id: "touch",
+            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 53, column: 11 },
+            ...AutoMovieMotionHumanTouch.touch({
+              ...timing,
+              hands: [{ side: dominant, surface: "palm", target: { type: "site", site: "forehead" } }],
+              hold: 0.4,
+            }),
+          });
+        },
         promises: [
           orderedHold("a", "touch"),
           {
@@ -87,14 +112,18 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
       name: "touch-self-forearm-presented",
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 88, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: stood(0.3).play({
-        id: "touch",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 92, column: 9 },
-        ...AutoMovieMotionHumanTouch.touch({
-          hands: [{ side: "right", surface: "palm", target: { type: "site", site: "forearmLeft" } }],
-          hold: 0.4,
-        }),
-      }),
+      get composition() {
+        const timing = need(stage.approachWithdraw, "Self touch cases need authored approach and withdraw seconds.");
+        return stood(0.3).play({
+          id: "touch",
+          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 92, column: 9 },
+          ...AutoMovieMotionHumanTouch.touch({
+            ...timing,
+            hands: [{ side: "right", surface: "palm", target: { type: "site", site: "forearmLeft" } }],
+            hold: 0.4,
+          }),
+        });
+      },
       promises: [
         orderedHold("a", "touch"),
         {
@@ -109,11 +138,14 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
       name: "touch-hand-on-heart",
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 110, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: stood(0.3).play({
-        id: "handOnHeart",
-        location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 114, column: 9 },
-        ...AutoMovieMotionHumanTouch.handOnHeart({}),
-      }),
+      get composition() {
+        const timing = need(stage.timing, "Hand on heart needs authored approach, hold, and withdraw seconds.");
+        return stood(0.3).play({
+          id: "handOnHeart",
+          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 114, column: 9 },
+          ...AutoMovieMotionHumanTouch.handOnHeart(timing),
+        });
+      },
       promises: [
         orderedHold("a", "handOnHeart"),
         {
@@ -128,17 +160,21 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
       name: "touch-blown-kiss",
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 129, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: stood(0.3)
-        .play({
-          id: "blownKiss",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 134, column: 11 },
-          ...AutoMovieMotionHumanTouch.blownKiss({}),
-        })
-        .play({
-          id: "blownKissSend",
-          location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 139, column: 11 },
-          ...AutoMovieMotionHumanTouch.blownKissSend({}),
-        }),
+      get composition() {
+        const kiss = need(stage.blownKiss, "Blown kiss needs authored approach and hold seconds.");
+        const send = need(stage.blownKissSend, "Blown kiss send needs authored timing and destination target.");
+        return stood(0.3)
+          .play({
+            id: "blownKiss",
+            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 134, column: 11 },
+            ...AutoMovieMotionHumanTouch.blownKiss(kiss),
+          })
+          .play({
+            id: "blownKissSend",
+            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 139, column: 11 },
+            ...AutoMovieMotionHumanTouch.blownKissSend(send),
+          });
+      },
       promises: [
         orderedHold("a", "blownKiss"),
         {
@@ -174,18 +210,28 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
         name: `touch-partner-${name}`,
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 175, column: 9 },
         performers: FACING_PAIR,
-        composition: [
-          stood(0.4)
-            .play({
-              id: "touch",
-              location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 181, column: 15 },
-              ...AutoMovieMotionHumanTouch.touch({
-                target: { kind: "person", subject: "b", region },
-                kind,
+        get composition() {
+          const spec = need(stage.partnerTouch?.[kind], `Partner ${kind} touch needs authored timing.`);
+          return [
+            stood(0.4)
+              .play({
+                id: "touch",
+                location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 181, column: 15 },
+                ...AutoMovieMotionHumanTouch.touch({
+                  approach: spec.approach,
+                  hold: spec.hold,
+                  withdraw: spec.withdraw,
+                  hands: [{
+                    side: hand === "palmLeft" ? "left" : "right",
+                    surface: "palm",
+                    target: { type: "site", entity: "b", site: region },
+                    ...(spec.repeat === undefined ? {} : { repeat: spec.repeat }),
+                  }],
+                }),
               }),
-            }),
-          AutoMovieMotionHumanChain.subject("b").play(STAND_4),
-        ],
+            AutoMovieMotionHumanChain.subject("b").play(STAND_4),
+          ];
+        },
         promises: [
           orderedHold("a", "touch"),
           {
@@ -207,15 +253,21 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
       name: "touch-kiss-cheek",
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 208, column: 7 },
       performers: FACING_PAIR,
-      composition: [
-        stood(0.4)
-          .play({
-            id: "kiss",
-            location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 214, column: 13 },
-            ...AutoMovieMotionHumanTouch.kiss({ target: { type: "site", entity: "b", site: "cheekRight" } }),
-          }),
-        AutoMovieMotionHumanChain.subject("b").play(STAND_4),
-      ],
+      get composition() {
+        const timing = need(stage.timing, "Kiss cheek needs authored approach, hold, and withdraw seconds.");
+        return [
+          stood(0.4)
+            .play({
+              id: "kiss",
+              location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 214, column: 13 },
+              ...AutoMovieMotionHumanTouch.kiss({
+                ...timing,
+                target: { type: "site", entity: "b", site: "cheekRight" },
+              }),
+            }),
+          AutoMovieMotionHumanChain.subject("b").play(STAND_4),
+        ];
+      },
       promises: [
         orderedHold("a", "kiss"),
         {
@@ -231,7 +283,9 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
         name: `touch-high-five-${kind}`,
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 232, column: 9 },
         performers: ARMS_LENGTH_PAIR,
-        composition: highFive(kind, 0.3, 0.3),
+        get composition() {
+          return highFive(kind, 0.3, 0.3, need(stage.five, "High-five cases need authored timing and meeting surface width."));
+        },
         promises: highFivePromises(kind),
       }),
     ),
@@ -241,7 +295,9 @@ export function touchFeatures(): readonly IMotionFeatureCase[] {
       name: "touch-high-five-later-arrival",
       location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 242, column: 7 },
       performers: ARMS_LENGTH_PAIR,
-      composition: highFive("fist", 0.3, 2),
+      get composition() {
+        return highFive("fist", 0.3, 2, need(stage.five, "High-five cases need authored timing and meeting surface width."));
+      },
       promises: [
         ...highFivePromises("fist"),
         {
@@ -260,6 +316,7 @@ function highFive(
   kind: "high" | "low" | "fist",
   first: number,
   second: number,
+  five: NonNullable<ITouchStage["five"]>,
 ): IMotionFeatureCase["composition"] {
   const participants: AutoMovieMotionHumanTouch.IFive["participants"] = [
     { performer: "a", action: "highFive", role: "initiator", side: "right" },
@@ -276,6 +333,7 @@ function highFive(
         id: "highFive" as const,
         location: { file: "packages/motions/src/executable/cases/feature/touchFeatures.ts", line: 277, column: 9 },
         ...AutoMovieMotionHumanTouch.highFive({
+          ...five,
           participants, role,
           kind: kind === "high" ? "highFive" : kind === "low" ? "lowFive" : "fistBump",
         }),

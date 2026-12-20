@@ -1,9 +1,11 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
+  AutoMovieHumanSide,
   AutoMovieHumanoidSocket,
   IAutoMovieAffordance,
   IAutoMovieBody,
   IAutoMovieMotionHumanHandover,
+  IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -19,6 +21,15 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IExchangeStage {
   bottle?: IAutoMovieBody;
+  lift?: number;
+  handoverMeeting?: IAutoMovieMotionHumanMeeting.IShared;
+  handshake?: {
+    meeting: IAutoMovieMotionHumanMeeting.IShared;
+    hold: number;
+    count: number;
+    cycleSeconds: number;
+    amplitude: number;
+  };
 }
 
 /**
@@ -28,6 +39,8 @@ interface IExchangeStage {
  */
 export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFeatureCase[] {
   const bottleProp = () => bottle(need(stage.bottle, "Handover needs a measured bottle body."));
+  const handshakeStage = () =>
+    need(stage.handshake, "Handshake cases need authored shared meeting, hold, count, cycleSeconds and amplitude.");
   return [
     ...HANDSHAKE_PAIRS.map(
       ([first, second]): IMotionFeatureCase => ({
@@ -37,7 +50,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           { subject: "a", body: first },
           { subject: "b", body: second },
         ],
-        composition: shaking({}, {}),
+        get composition() { return shaking(handshakeStage(), "right", "right"); },
         promises: handshaking(),
       }),
     ),
@@ -48,7 +61,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
       ],
-      composition: shaking({ count: 3 }, { count: 3 }),
+      get composition() { return shaking({ ...handshakeStage(), count: 3 }, "right", "right"); },
       promises: pumping(3),
     },
     {
@@ -58,7 +71,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average", dominance: { hand: "left" } },
         { subject: "b", body: "m-average" },
       ],
-      composition: shaking({}, {}),
+      get composition() { return shaking(handshakeStage(), "left", "left"); },
       promises: [
         {
           type: "meet",
@@ -75,7 +88,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
       ],
-      composition: shaking({ outcome: "offer" }, { outcome: "refuse" }),
+      get composition() { return offeringShake(handshakeStage().hold); },
       promises: offering(),
     },
     {
@@ -85,7 +98,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "a", body: "m-average" },
         { subject: "b", body: "m-average" },
       ],
-      composition: shaking({ count: 0 }, { count: 0 }),
+      get composition() { return shaking({ ...handshakeStage(), count: 0 }, "right", "right"); },
       promises: [{ type: "refuse", axis: "count", value: 0 }],
     },
     ...HANDOVER_PAIRS.map(
@@ -97,7 +110,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
           { subject: "b", body: second },
         ],
         get props() { return [bottleProp()]; },
-        composition: handingOver("transfer"),
+        get composition() { return handingOver("transfer", stage); },
         promises: handing(),
       }),
     ),
@@ -109,7 +122,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "b", body: "m-average" },
       ],
       get props() { return [bottleProp()]; },
-      composition: handingOver("withdraw"),
+      get composition() { return handingOver("withdraw", stage); },
       promises: kept({ type: "event", subject: "b", event: "stopped", action: "receive" }),
     },
     {
@@ -120,7 +133,7 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
         { subject: "b", body: "m-average" },
       ],
       get props() { return [bottleProp()]; },
-      composition: handingOver("decline"),
+      get composition() { return handingOver("decline", stage); },
       promises: [
         ...kept(offered()),
         // A decline keeps the receiver's entry pose.
@@ -130,10 +143,11 @@ export function exchangeFeatures(stage: IExchangeStage = {}): readonly IMotionFe
   ];
 }
 
-/** Both partners stand, then shake with these parts of the pair's outcome. */
+/** Both partners stand, then shake with the authored shared meeting and pump parameters. */
 function shaking(
-  first: Omit<AutoMovieMotionHumanExchange.IHandshakeParams, "partner">,
-  second: Omit<AutoMovieMotionHumanExchange.IHandshakeParams, "partner">,
+  spec: NonNullable<IExchangeStage["handshake"]>,
+  firstHand: AutoMovieHumanSide,
+  secondHand: AutoMovieHumanSide,
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.together(
     (["a", "b"] as const).map((subject) => ({
@@ -146,8 +160,36 @@ function shaking(
         id: "handshake",
         location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 147, column: 9 },
         ...AutoMovieMotionHumanExchange.handshake({
+          ...spec,
           subject,
-          ...(subject === "a" ? { partner: "b", ...first } : { partner: "a", ...second }),
+          partner: subject === "a" ? "b" : "a",
+          hand: subject === "a" ? firstHand : secondHand,
+          outcome: "shake",
+          role: subject === "a" ? "initiator" : "responder",
+        }),
+      },
+    })),
+  );
+}
+
+/** Initiator offers a handshake and responder refuses. */
+function offeringShake(hold: number): IMotionFeatureCase["composition"] {
+  return AutoMovieMotionHumanChain.together(
+    (["a", "b"] as const).map((subject) => ({
+      chain: AutoMovieMotionHumanChain.subject(subject).play({
+        id: "stand",
+        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 142, column: 9 },
+        ...AutoMovieMotionHumanEveryday.stand({ hold: 0.4 }),
+      }),
+      playing: {
+        id: "handshake",
+        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 147, column: 9 },
+        ...AutoMovieMotionHumanExchange.handshake({
+          subject,
+          partner: subject === "a" ? "b" : "a",
+          hand: "right",
+          hold,
+          outcome: subject === "a" ? "offer" : "refuse",
         }),
       },
     })),
@@ -161,10 +203,13 @@ function shaking(
  */
 function handingOver(
   outcome: IAutoMovieMotionHumanHandover.Outcome,
+  stage: IExchangeStage,
 ): IMotionFeatureCase["composition"] {
+  const lift = need(stage.lift, "Handover needs authored pickup lift in metres.");
   const handover: AutoMovieMotionHumanExchange.IHandover = {
     giver: "a", receiver: "b", giverAction: "handOver", receiverAction: "receive",
     giverHand: "right", receiverHand: "right", prop: "bottle", handle: "high", outcome,
+    meeting: need(stage.handoverMeeting, "Handover needs an authored shared meeting frame and dwell."),
   };
   return AutoMovieMotionHumanChain.together([
     {
@@ -189,7 +234,7 @@ function handingOver(
         .play({
           id: "pickUp",
           location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 191, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "low", hand: "right" }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "low", hand: "right", lift }),
         }),
       playing: {
         id: "handOver",
