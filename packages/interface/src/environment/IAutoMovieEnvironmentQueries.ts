@@ -17,11 +17,15 @@ import type { IAutoMovieEnvironmentWalkable } from "./IAutoMovieEnvironmentWalka
 import type { IAutoMovieOpeningClearance } from "./IAutoMovieOpeningClearance";
 import type { IAutoMovieSetPieceSupport } from "./IAutoMovieSetPieceSupport";
 import type { IAutoMovieWallMount } from "./IAutoMovieWallMount";
+import type { IAutoMovieEnvironmentDeclaration } from "./declaration/IAutoMovieEnvironmentDeclaration";
 
 /** Independently tracked products. OpenUSD testPcpChanges.py:169–188 preserves unused projections. */
 export interface IAutoMovieEnvironmentQueries {
   /** E6 checked placements without motion or film. Drake geometry_state.cc:435–468. */
-  readonly publish: IAutoMovieEnvironmentQueries.IProduct<IAutoMovieCompiledEnvironment>;
+  readonly compile: IAutoMovieEnvironmentQueries.IRead<
+    string | IAutoMovieEnvironmentDeclaration,
+    IAutoMovieCompiledEnvironment
+  >;
 
   /** Named rest frame. SDFormat FrameSemantics.cc:1745–1783. */
   readonly anchor: IAutoMovieEnvironmentQueries.IRead<

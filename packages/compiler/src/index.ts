@@ -4,12 +4,39 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-/** One database per host. Loading this entry installs no family implementations. */
+/**
+ * One database per host, initially addressing an empty anonymous module.
+ *
+ * All edits stage owned copies of mutable values. Check identities and field
+ * constraints before committing one batch. On refusal the forest and all
+ * earlier readers stay intact. A valid deletion can leave a reference missing.
+ * Only reads needing it refuse. Reintroducing the id invalidates that miss.
+ * See OpenUSD ab07024aeea8, pxr/usd/sdf/layer.cpp lines 2488–2508 and
+ * 4140–4174 for preflight and fine-grained replacement.
+ */
 export declare class AutoMovieCompiler {
   constructor(options?: AutoMovieCompiler.IOptions);
 
-  /** Reopening a module addresses its current forest. A new entry starts empty. */
-  open(entry: string): AutoMovieCompiler.IEntry;
+  /** Append one declaration. A duplicate refuses with both locations. */
+  add(node: IAutoMovieDeclaration): AutoMovieCompiler.Change;
+
+  /** Replace an existing root in place. A missing target refuses. */
+  update(node: IAutoMovieDeclaration): AutoMovieCompiler.Change;
+
+  /** Remove exactly this root. A missing target refuses. */
+  remove(type: IAutoMovieDeclaration["type"], id: string): AutoMovieCompiler.Change;
+
+  /** Commit disjoint changes together. Omitted roots remain in place. */
+  edit(change: AutoMovieCompiler.IEdit): AutoMovieCompiler.Change;
+
+  /** Submit the entire ordered forest. Omitted roots disappear. Empty clears it. */
+  replace(nodes: readonly IAutoMovieDeclaration[]): AutoMovieCompiler.Change;
+
+  /** Open another module in this database without changing the current view. */
+  open(entry: string): this;
+
+  /** Retain this source across edits. Release after multi-request work. */
+  pin(): AutoMovieCompiler.IPin<this>;
 
   /** Release database storage. Already prepared readers retain their data. */
   close(): void;
@@ -35,35 +62,20 @@ export declare namespace AutoMovieCompiler {
     readonly entry: string;
   }
 
-  /**
-   * A live entry. A family call reads its last accepted forest at call start.
-   * Admission copies mutable data. Duplicate identities or conflicting edits
-   * refuse the whole change. An unchanged forest advances no revision.
-   * A valid deletion may leave a reference unresolved until the next edit.
-   * Only reads requiring it refuse, including cached misses after deletion.
-   */
-  interface IEntry {
-    readonly entry: string;
-    /** Replace in order. Omitted roots disappear. An empty list clears the entry. */
-    replace(nodes: readonly IAutoMovieDeclaration[]): IAutoMovieCompilerResult<void, AutoMovieCompilerFindingKind>;
-    /** Update only named roots, preserving the order of untouched siblings. */
-    edit(change: IEdit): IAutoMovieCompilerResult<void, AutoMovieCompilerFindingKind>;
-    /** Retain the current forest across edits, including for branch comparison. */
-    pin(): IPin;
-  }
+  /** False means the accepted forest was unchanged and no revision advanced. */
+  type Change = IAutoMovieCompilerResult<boolean, AutoMovieCompilerFindingKind>;
 
-  /** An immutable source for multi-request work. Release after use or cancellation. */
-  interface IPin {
-    readonly entry: string;
-    /** Subsequent requests on this pin refuse. Prepared readers remain usable. */
+  /** A read-only view of the same families. Released views refuse new requests. */
+  type IPin<Compiler extends AutoMovieCompiler> = Omit<Compiler, keyof AutoMovieCompiler> & {
     release(): void;
-  }
+  };
 
-  /** All operations in a change commit together. Empty lists have no effect. */
+  /** Duplicate or conflicting targets refuse. Omitted or empty lists do nothing. */
   interface IEdit {
-    /** Replace existing roots in place and append new roots in the given order. */
-    readonly put?: readonly IAutoMovieDeclaration[];
-    /** Missing ids have no effect. A shared and a declared model occupy one model id. */
+    /** New roots in insertion order. Declared and supplied models share an id space. */
+    readonly add?: readonly IAutoMovieDeclaration[];
+    /** Existing roots retain their positions. */
+    readonly update?: readonly IAutoMovieDeclaration[];
     readonly remove?: readonly Pick<IAutoMovieDeclaration, "type" | "id">[];
   }
 }

@@ -3,12 +3,17 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 import type { IAutoMovieModelPublication } from "./IAutoMovieModelPublication";
 import type { IAutoMovieModelReader } from "./IAutoMovieModelReader";
+import type { IAutoMovieSuppliedModel } from "./IAutoMovieSuppliedModel";
+import type { IAutoMovieModelDeclaration } from "./declaration/IAutoMovieModelDeclaration";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 
 /** Demand independent projections of a declared or supplied model. */
 export interface IAutoMovieModelQueries {
-  /** Admit, draw, order, form, place and assemble only the requested model. */
-  publish(key: IAutoMovieModelQueries.IKey): IAutoMovieCompilerResult<
+  /**
+   * A string selects a submitted model. A declaration is local to this call.
+   * Its dependencies resolve in the current forest without replacing any root.
+   */
+  compile(model: string | IAutoMovieModelDeclaration | IAutoMovieSuppliedModel): IAutoMovieCompilerResult<
     IAutoMovieModelPublication,
     IAutoMovieModelReader.Finding
   >;
