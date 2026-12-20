@@ -228,6 +228,36 @@ function five(subject: "a" | "b", at?: Target, end = "release"): IHumanAction {
   } });
 }
 
+test("clasped palms pump together in world up and stay opposed through release", () => {
+  const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
+  const meeting = { kind: "handshake", roles, at: { type: "world", transform: origin } } as const;
+  const frames = {
+    first: { type: "meeting", role: "first", meeting },
+    second: { type: "meeting", role: "second", meeting },
+  } as const;
+  function pump(role: keyof typeof frames, amplitude = 0.08, count = 2) {
+    return action(role === "first" ? "a" : "b", { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "next", touch: true,
+        goal: { effector: right, align: "frame", target: frames[role] } }],
+    } }, { type: "of", props: {
+      start: "meet", end: "release", effector: right, count,
+      stroke: { type: "meeting", meeting: { frames, dwell: 2, width: 0.08 }, amplitude },
+    } });
+  }
+  const result = prepare(pump("first"), pump("second"));
+  assert.ok(result.success);
+  for (const t of [3, 1.75, 1.5, 1.25, 2.5, 1]) {
+    const y = t === 1.25 || t === 1.75 ? 0.08 : 0;
+    const a = read(result.value.arms[0]!, t);
+    const b = read(result.value.arms[1]!, t);
+    assert.ok(vclose(a.point, { ...zero, y: y - palm.y }, precision));
+    assert.ok(vclose(b.point, { ...zero, y: y + palm.y }, precision));
+    assert.deepEqual(b.rotation, { ...zero, x: 1, w: 0 });
+  }
+  assert.ok(!prepare(pump("first"), pump("second", -0.08)).success);
+  assert.ok(!prepare(pump("first"), pump("second", 0.08, 1)).success);
+});
+
 test("a declined handshake reaches the authored offer without claiming the responder's palm", () => {
   const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
   const point = { x: 0.1, y: 1.1, z: 0.4 };

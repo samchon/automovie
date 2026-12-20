@@ -38,7 +38,8 @@ export function prepareReach(
   const { performer, action } = row;
   const { side, elbow } = props;
   const [first, second] = props.stages;
-  if (repeat && (first?.type !== "goal" || second || repeat.end !== first.end))
+  if (repeat && (first?.type !== "goal" || second || (repeat.stroke.type === "meeting"
+      ? first.goal.target.type !== "meeting" || !first.touch : repeat.end !== first.end)))
     return motionFailure("motion.reach", "service", action, "one matching hand stroke",
       "The repeated stroke must occupy the complete hand goal.", [action, side]);
   // A stroke's setup names its frame and effector. With no hold between

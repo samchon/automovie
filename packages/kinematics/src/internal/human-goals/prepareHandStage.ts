@@ -153,7 +153,7 @@ export function prepareHandStage(
     goalFrame(context, target, instant, owner));
   const live = track === "live" || (track === undefined && entity !== undefined && context.actors.has(entity));
   let retract: ((at: Frame, time: number) => Frame) | undefined;
-  if (repeat) {
+  if (repeat && repeat.stroke.type !== "meeting") {
     const { stroke, count, events, envelope } = repeat;
     if (stroke.type !== "between" || stroke.to.target.type !== "offset" ||
         target.type !== "site" || !live || !entity || !context.actors.has(entity) ||
@@ -200,6 +200,24 @@ export function prepareHandStage(
     if (!frame) return motionFailure("motion.reach", "reference", target.role, "a shared contact frame",
       "The meeting has no paired placement.", [action, stage.start]);
     fixed = wrist(frame);
+    if (repeat?.stroke.type === "meeting") {
+      // prepareMeetings has paired the counts, amplitude and film window.
+      // Translation commutes with the wrist offset. Keep the fitted axes.
+      const rest = fixed;
+      const stop = row.instants.find((item) => item.name === repeat.end)!.filmSecond;
+      const { amplitude } = repeat.stroke;
+      const { share } = Sampling.prepareMinimumJerk();
+      return { success: true, value: {
+        start, end, contact, limits, touch: stage.touch,
+        wrist({ filmSecond }) {
+          if (filmSecond <= start || filmSecond >= stop) return { success: true, value: rest };
+          const phase = (filmSecond - start) / (stop - start) * repeat.count;
+          const fraction = phase - Math.floor(phase);
+          const y = rest.position.y + amplitude * share(2 * Math.min(fraction, 1 - fraction));
+          return { success: true, value: { position: { ...rest.position, y }, rotation: rest.rotation } };
+        },
+      } };
+    }
   } else if (target.type === "world") fixed = wrist(target.transform);
   else if (!live) {
     const instant: Reader.IInstant = { filmSecond: start };

@@ -32,9 +32,9 @@ export function prepareMeetings(
       // An unaccepted offer has only the first palm. There is no opposed
       // contact and the responder has no arm goal to pair with it.
       const offer = meeting.kind === "handshake" && !stage.touch && role === meeting.roles[0]?.name;
-      if ((!offer && meeting.kind !== "highFive") || target.contact === "elbow" || meeting.prop !== undefined ||
+      if ((meeting.kind !== "handshake" && meeting.kind !== "highFive") || target.contact === "elbow" || meeting.prop !== undefined ||
           !meeting.at || (stage.goal.track === "live" && meeting.at.type !== "world"))
-        return motionFailure("motion.meeting", "service", meeting.kind, "an authored high-five or hand offer frame",
+        return motionFailure("motion.meeting", "service", meeting.kind, "an authored high-five or handshake frame",
           "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
       if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject ||
@@ -78,21 +78,40 @@ export function prepareMeetings(
         at.set(target, frame);
         continue;
       }
-      const key = JSON.stringify([meeting.roles.map(({ name, subject, side }) => [name, subject, side]), start, end]);
+      const stroke = parts.find((p) => p.type === "of" && p.props.effector?.type === "hand" &&
+        p.props.effector.side === actor.side && p.props.start === stage.start);
+      const pump = stroke?.type === "of" ? stroke.props : undefined;
+      const stop = pump && row.instants.find((item) => item.name === pump.end)?.filmSecond;
+      if (meeting.kind === "handshake" && first.side !== second.side)
+        return motionFailure("motion.meeting", "conflict", role, "a same-side clasp",
+          "The handshake roles have different hands.", [row.action, role]);
+      if (pump && (meeting.kind !== "handshake" || pump.stroke.type !== "meeting" ||
+          pump.effector?.type !== "hand" || (pump.effector.surface ?? "palm") !== "palm" ||
+          pump.events !== undefined || pump.envelope === "sine2" ||
+          JSON.stringify(pump.stroke.meeting.frames[role]) !== JSON.stringify(target) ||
+          !Number.isFinite(pump.stroke.amplitude) || !Number.isSafeInteger(pump.count) || pump.count <= 0 ||
+          stop === undefined || stop <= start || stop > end))
+        return motionFailure("motion.meeting", "conflict", role, "a palm pump within the clasp",
+          "The stroke must follow the meeting on its contact window.", [row.action, role]);
+      const key = JSON.stringify([meeting.kind, meeting.roles.map(({ name, subject, side }) =>
+        [name, subject, side]), start, end, stop, pump?.count,
+        pump?.stroke.type === "meeting" ? pump.stroke.amplitude : undefined]);
       const pair = pairs.get(key) ?? new Map<string, Frame>();
       const reference = pair.values().next().value;
       const sign = reference && Q.dot(reference.rotation, rotation) < 0 ? -1 : 1;
       if (pair.has(role) || (reference && (!V.equals(reference.position, frame.position) ||
           reference.rotation.x !== sign * rotation.x || reference.rotation.y !== sign * rotation.y ||
           reference.rotation.z !== sign * rotation.z || reference.rotation.w !== sign * rotation.w)))
-        return motionFailure("motion.meeting", "conflict", role, "one shared high-five placement",
+        return motionFailure("motion.meeting", "conflict", role, "one shared palm placement",
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
       // A repeated declaration may reach a different place on each occurrence.
       at.set(target, role === first.name ? frame : {
         position: frame.position,
-        rotation: Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 }),
+        // A clasp reverses both the normal and the direction of the fingers.
+        rotation: Q.multiply(frame.rotation, meeting.kind === "handshake"
+          ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 }),
       });
     }
   }
