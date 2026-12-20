@@ -1,9 +1,9 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
 
 /**
@@ -19,23 +19,20 @@ export function inspectArchetypeKindRefusals<K extends string>(
   create: (
     kind: K,
     dimensions: Readonly<Record<string, number>>,
-  ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>,
+  ) => IAutoMovieModelDeclaration,
 ): string[] {
   return (Object.keys(bands) as K[]).flatMap((kind: K): string[] =>
     Object.entries(bands[kind]).flatMap(
       ([dimension, band]: [string, IAutoMovieModelBand | undefined]): string[] => {
         if (band === undefined) return [];
         const value: number = band.maximum > 0 ? band.maximum * 2 : band.maximum + 1;
-        const built: AutoMovieArchetype.IAdmission<AutoMovieArchetype> = create(
+        const built = compiler.model.compile(create(
           kind,
           { [dimension]: value },
-        );
+        ));
         if (built.success) return [`${kind} ${dimension} at ${value} is accepted`];
         return built.errors.some(
-          (error: IAutoMovieArchetypeError): boolean =>
-            error.axis === dimension ||
-            error.path === dimension ||
-            error.reason.includes(dimension),
+          ({ segments }) => segments.includes(dimension),
         )
           ? []
           : [

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelPublication } from "@automovie/interface";
 
 /**
  * One public family as the sweep calls it: the producer and the bands of the
@@ -11,7 +12,7 @@ export interface IArchetypeFamily {
   create: (
     params?: Record<string, unknown>,
     seed?: number,
-  ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>;
+  ) => IAutoMovieModelDeclaration;
 
   /**
    * Other forms of the same family that read dimensions the default form does
@@ -32,7 +33,7 @@ export interface IArchetypeFamily {
    * own consumer: a swing's seat, a door's hinge resistance. Absent when the
    * model alone shows every dimension.
    */
-  consumers?: (model: AutoMovieArchetype) => unknown;
+  consumers?: (compiler: AutoMovieCompiler, publication: IAutoMovieModelPublication) => unknown;
 
   /**
    * The dimensions the family declares as records that shape no part: the

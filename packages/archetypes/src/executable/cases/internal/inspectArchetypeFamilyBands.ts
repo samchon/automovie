@@ -1,6 +1,6 @@
+import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
@@ -35,8 +35,7 @@ export function inspectArchetypeFamilyBands(
             continue;
           }
           const where: string = `${dimension} at ${value}${form === "" ? "" : ` (${form})`}`;
-          const built: AutoMovieArchetype.IAdmission<AutoMovieArchetype> =
-            create({ [dimension]: value }, 1);
+          const built = compiler.model.compile(create({ [dimension]: value }, 1));
           if (!built.success) {
             // A read model fixes some dimensions: the family refuses a value
             // for one with the model's own figure as the reason, and that
@@ -51,9 +50,9 @@ export function inspectArchetypeFamilyBands(
             );
             continue;
           }
-          bodies.push(measureArchetypeBody(built.value, family.consumers));
+          bodies.push(measureArchetypeBody(compiler, built.value, family.consumers));
           findings.push(
-            ...inspectArchetypeModel(built.value).map(
+            ...inspectArchetypeModel(compiler, built.value).map(
               (finding: string): string => `${where}: ${finding}`,
             ),
           );
@@ -79,12 +78,11 @@ export function inspectArchetypeFamilyBands(
 
 /** Whether every reason of a refusal names a model's own figure. */
 function fixedByModel(
-  refused: AutoMovieArchetype.IAdmission<AutoMovieArchetype>,
+  refused: { readonly errors: readonly { readonly reason: string }[] },
 ): boolean {
   return (
-    !refused.success &&
-    (refused.errors ?? []).length > 0 &&
-    (refused.errors ?? []).every((error) => /'s own figure, /.test(error.reason))
+    refused.errors.length > 0 &&
+    refused.errors.every((error) => error.reason === "A selected option fixes this measurement.")
   );
 }
 

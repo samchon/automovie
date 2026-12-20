@@ -1,9 +1,8 @@
+import { archetypeFamilyCompiler as compiler } from "./archetypeFamilyCompiler";
 import type {
-  IAutoMovieArchetypeError,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { explainArchetypeRefusal } from "./explainArchetypeRefusal";
 
@@ -28,14 +27,10 @@ export function inspectArchetypeFamilyRefusals(
           : []),
       ];
       return outside.flatMap((value: number): string[] => {
-        const built: AutoMovieArchetype.IAdmission<AutoMovieArchetype> =
-          family.create({ [dimension]: value }, 1);
+        const built = compiler.model.compile(family.create({ [dimension]: value }, 1));
         if (built.success) return [`${dimension} at ${value} is accepted`];
         return built.errors.some(
-          (error: IAutoMovieArchetypeError): boolean =>
-            error.axis === dimension ||
-            error.path === dimension ||
-            error.reason.includes(dimension),
+          ({ segments }) => segments.includes(dimension),
         )
           ? []
           : [
