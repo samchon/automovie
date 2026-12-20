@@ -28,7 +28,7 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
-import { handSiteInput, handSiteMesh, humanHandSite } from "./humanHandSite";
+import { materialSiteInput, materialSiteMesh, humanMaterialSite } from "./humanMaterialSite";
 import { humanHumanoid } from "./humanHumanoid";
 import { humanPolygonContacts } from "./humanPolygonContacts";
 import { humanPolygonModules } from "./humanPolygonModules";
@@ -78,19 +78,19 @@ export function installHumanModel(
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<Parameters<typeof humanRings>[0]>): ReturnType<typeof humanRings> =>
       humanRings(key.input),
   });
-  type Hand = ReturnType<typeof handSiteInput>;
-  const hand = registry.register<
-    Hand, Extract<ReturnType<typeof handSiteMesh>, { success: true }>["value"], IAutoMovieModelReader.Finding, "content"
+  type Surface = ReturnType<typeof materialSiteInput>;
+  const siteMesh = registry.register<
+    Surface, Extract<ReturnType<typeof materialSiteMesh>, { success: true }>["value"], IAutoMovieModelReader.Finding, "content"
   >({
-    name: "human.handSiteMesh", keying: "content",
-    execute: (_context, key) => handSiteMesh(key.input),
+    name: "human.materialSiteMesh", keying: "content",
+    execute: (_context, key) => materialSiteMesh(key.input),
   });
   const material = registry.register<
-    { site: IAutoMovieCompilerModel.IHumanoidSite["site"]; hand: Hand },
+    { site: IAutoMovieCompilerModel.IHumanoidSite["site"]; surface: Surface },
     IAutoMovieModelProducts.IHumanoidSite, IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.humanoidSite", keying: "content",
-    execute: (context, key) => humanHandSite(key.input.site, hand(context, { type: "content", input: key.input.hand })),
+    execute: (context, key) => humanMaterialSite(key.input.site, siteMesh(context, { type: "content", input: key.input.surface })),
   });
   const contacts = registry.register<
     humanPolygonContacts.IInput, IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding, "content"
@@ -311,13 +311,13 @@ export function installHumanModel(
             },
             humanoidSite: (): IProjection<"humanoidSite"> => {
               if (demand.type !== "humanoidSite" ||
-                  !/^(palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented hand or digit surface");
+                  demand.site !== "sternum" && !/^(palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                return unavailable("humanoidSite", "an oriented sternum, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
               const observations = member.field("observations")?.value ?? [];
               return material(context, { type: "content", input: {
-                site: demand.site, hand: handSiteInput(demand.site, observations),
+                site: demand.site, surface: materialSiteInput(demand.site, observations),
               } });
             },
             polygonBind: (): IProjection<"polygonBind"> => {
