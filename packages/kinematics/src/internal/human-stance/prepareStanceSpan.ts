@@ -30,6 +30,12 @@ export function prepareStanceSpan(
   fit: ReturnType<typeof prepareStanceFit>, rest: Sampling.IMinimumJerk,
 ) {
   const n = model.middle.length;
+  const hips = rig.skeleton!.bones.find((b) => b.bone === "hips" && !b.parent)?.rest.translation;
+  function pelvis(key: IStanceKey): Vector {
+    const rotation = Q.multiply(entry.rotation,
+      Q.multiply(yaw(key.yaw), Q.multiply(pitch(key.x[0]!), roll(key.x[1]!))));
+    return V.add(key.position, Q.rotateVector(rotation, hips!));
+  }
   const offsets = new Map(rig.skeleton!.bones.map((b) => [b.bone, V.length(b.rest.translation)]));
   const variables = new Map(model.links.map((link) => [link.bone, link.active.map((_, i) => link.from + i)]));
   function chain(site: string | NonNullable<IStanceTask["relative"]>, reach?: number) {
@@ -58,6 +64,8 @@ export function prepareStanceSpan(
       const side = bearing.part === "leftFoot" ? "Left" : bearing.part === "rightFoot" ? "Right" : undefined;
       return side ? [chain(bearing.site), chain("heel" + side), chain("toe" + side)] : [chain(bearing.site, shin?.reach)];
     });
+    const from = guide && held.length === 1 && hips ? pelvis(start) : undefined;
+    const chordVector = from && V.subtract(pelvis(end), from);
     let nodes = [point(0, start), point(1, end)];
     // Solve in progress, not film time. Refinement introduces no extra stops.
     // SciPy e29dcb65 scipy/interpolate/_cubic.py:248-307 and
@@ -110,7 +118,8 @@ export function prepareStanceSpan(
           if (!(a.time < time && time < b.time)) return undefined;
           const mid = evaluate(i, 0.5, 0);
           const preferred = mid.slice(0, n);
-          const solved = fit(guide ? guide(time, held) : held, mid[n]!, preferred, preferred, false, false);
+          const solved = fit(guide ? guide(time, held) : held, mid[n]!, preferred, preferred, false, false,
+            from && chordVector ? V.addScaled(from, chordVector, time) : undefined);
           if (!solved.accepted) return undefined;
           next.push(point(time, { x: solved.x, yaw: mid[n]!, second: time, position: solved.root.position }));
         }

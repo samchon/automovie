@@ -61,12 +61,13 @@ export function prepareStanceFit(
   });
   return function fit(
     tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
-    prior: readonly number[], entered: boolean, equilibrium: boolean = true,
+    prior: readonly number[], entered: boolean, equilibrium: boolean = true, pelvis?: Vector,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
     const first = (pin ?? tasks[0])!;
     const transfer = tasks.some((t) => t.tangent);
+    const bracing = equilibrium && tasks.some((t) => t.tangent === "relative");
     const feet = transfer ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
       ? [t.target.position] : []) : [];
     const turn = Q.multiply(root.rotation, yaw(heading));
@@ -158,6 +159,19 @@ export function prepareStanceFit(
           miss = penetration;
           where = name;
         }
+      }
+      // A lifted leg can satisfy the same target by thrusting the
+      // pelvis past its fixed foot. Keep the hips on the transfer chord.
+      if (pelvis) {
+        const actual = world(Rigid.bone(bones[Index.hips]!)).position;
+        primary.push(actual.x - pelvis.x, actual.z - pelvis.z);
+      }
+      // A palm on the front of a thigh can be reached by bending
+      // forward. Avoid winding the spine into the free arm.
+      if (bracing) for (const { bone, active, from } of model.links) {
+        if (bone !== "spine" && bone !== "chest") continue;
+        for (const [i, axis] of active.entries())
+          if (axis !== "flexion") primary.push((x[from + i]! - preferred[from + i]!) * Q.DEG2RAD * lever);
       }
       const outside: number = equilibrium ? supportBalance(rig, frame, bones, points,
         transfer ? { residual: primary, feet } : undefined,
