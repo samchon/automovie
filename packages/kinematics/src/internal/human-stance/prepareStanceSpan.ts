@@ -52,7 +52,8 @@ export function prepareStanceSpan(
   ): ((second: number) => ITravelPose) | undefined {
     const duration = end.second - start.second;
     if (!(duration > 0 && duration <= Number.MAX_VALUE) || !held.length) return undefined;
-    const paths = held.flatMap(({ bearing, shin }) => {
+    const paths = held.flatMap(({ bearing, shin, relative }) => {
+      if (relative) return [chain(bearing.site), chain(relative)];
       const side = bearing.part === "leftFoot" ? "Left" : bearing.part === "rightFoot" ? "Right" : undefined;
       return side ? [chain(bearing.site), chain("heel" + side), chain("toe" + side)] : [chain(bearing.site, shin?.reach)];
     });

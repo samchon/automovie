@@ -306,6 +306,35 @@ function bracedRig(observe: () => void): IRig {
   };
 }
 
+test("a stretch holds the palm against a body site without adding an external support", () => {
+  const source = placed({ stances: [{ duration: 4, contacts: feet }] });
+  const part = { type: "support", props: { ends: "standing", contacts: [
+    { effector: { type: "foot", side: "left", point: "ball" } },
+    { effector: { type: "foot", side: "right", point: "ball" } },
+  ], selfContacts: [{
+    effector: { type: "hand", side: "right" }, on: { type: "site", site: "hip" },
+    start: "hold", end: "release",
+  }], keys: [{ time: "hold", posture: "entered" }, { time: "release", posture: "entered" },
+    { time: "end", posture: "entered" }] } } as const;
+  const move: IHumanAction = { parts: [part], row: { ...source.row, instants: [
+    ...source.row.instants, { name: "hold", filmSecond: 3 }, { name: "release", filmSecond: 5 },
+  ] } };
+  const body = bracedRig(() => {});
+  const sites = new Map(body.sites);
+  sites.set("hip", { bone: "hips", frame: { ...origin, position: { x: -0.25, y: -0.375, z: 0.125 } } });
+  const rig = { ...body, sites };
+  const track = prepareSupport(move, part, rig, origin, [], []);
+  assert.ok(track.success, JSON.stringify(track.success ? [] : track.errors));
+  assert.equal(track.value.contacts.filter((c) => !c.counterpart).length, 2);
+  assert.ok(track.value.contacts.some((c) => c.counterpart === "a" && c.part === "rightHand"));
+  for (const t of [3, 4, 5]) {
+    const sample = track.value.at(t, false);
+    const pose = rig.resolve!({ skeleton: "actor", root: null, joints: [...sample.joints] });
+    assert.ok(vclose(rigSite(rig, pose, "palmRight")!.position, rigSite(rig, pose, "hip")!.position,
+      Film.FILM_REFINEMENT));
+  }
+});
+
 test("a hand-braced transfer fits the swing apex without an authored posture there", () => {
   const source = placed({ stances: [{ duration: 4, contacts: feet }] });
   const part = { type: "support", props: { ends: "leaning", contacts: [

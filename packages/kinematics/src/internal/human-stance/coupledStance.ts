@@ -2,6 +2,8 @@ import type { IAutoMovieMotionHumanPartSupport as Support } from "@automovie/int
 
 /** A knee, palm or seat can constrain the pelvis and limbs together. */
 export function coupledStance(props: Support<string>["props"]): boolean {
+  if (props.selfContacts?.length && props.balance !== "free" && props.keys?.length && !props.flights?.length)
+    return true;
   if (props.contacts && props.balance !== "free" && props.keys?.length &&
       !props.flights?.length &&
       props.contacts.every((c) => c.effector.type === "hand" || c.effector.type === "foot") &&

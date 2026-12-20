@@ -9,6 +9,8 @@ export interface IStanceTask {
   readonly target?: Frame;
   /** A swinging limb reaches its apex without adding to the support hull. */
   readonly moving?: boolean;
+  /** A body-local goal follows the other chain and carries no external load. */
+  readonly relative?: string;
   /** Ground knees use the measured shank exterior and its planted boundary. */
   readonly shin?: NonNullable<ReturnType<typeof prepareStanceShin>>;
   readonly patch?: readonly Vector[];

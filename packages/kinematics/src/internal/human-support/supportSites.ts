@@ -36,6 +36,11 @@ export function supportSites(action: IHumanAction): readonly string[] {
     } else if (part.type === "support") {
       const { contacts, stances } = part.props;
       const footprint: boolean = coupledStance(part.props);
+      for (const { effector, on } of part.props.selfContacts ?? []) {
+        const name = supportSite(effector);
+        if (name) names.add(name);
+        if ("type" in on && on.type === "site") visit(on);
+      }
       const { row } = action;
       const begins = (name?: string) => name === undefined ||
         row.instants.some((i) => i.name === name && i.filmSecond === row.interval.start);

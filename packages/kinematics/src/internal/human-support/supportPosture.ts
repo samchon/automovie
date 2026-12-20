@@ -1,3 +1,4 @@
+import { AutoMovieGeometryJointRomOperations as Rom } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
@@ -7,10 +8,13 @@ import type {
   IAutoMovieMotionHumanPose as Pose,
 } from "@automovie/interface";
 
+import type { IRig } from "../performance/retainedRigs";
+
 export function supportPosture(
   key: Base.ISupportKey<string>,
   entry: ReadonlyMap<Bone, IAutoMovieJointPose>,
   bones: ReadonlyMap<Bone, Bone | null>,
+  rig?: IRig,
 ) {
   if (key.angles?.length || key.centre || key.facing || key.mirrored) return undefined;
   const posture = key.posture;
@@ -21,9 +25,18 @@ export function supportPosture(
     if (!bones.has(bone)) return false;
     const prior = entry.get(bone);
     const base = AutoMovieHumanoidRestFrame[bone];
-    const values = [a ?? prior?.flexion ?? base?.flexion?.neutral ?? 0,
-      b ?? prior?.abduction ?? base?.abduction?.neutral ?? 0,
-      c ?? prior?.twist ?? base?.twist?.neutral ?? 0] as const;
+    function angle(value: Pose.Angle | undefined, axis: "flexion" | "abduction" | "twist") {
+      if (value === undefined) return prior?.[axis] ?? base?.[axis]?.neutral ?? 0;
+      if (typeof value === "number") return value;
+      if (!("type" in value) || value.type !== "jointRange" || typeof value.share !== "number") return undefined;
+      const joint = rig?.skeleton?.bones.find((b) => b.bone === bone);
+      if (!joint) return undefined;
+      const range = (rig?.human ? Rom.readJointRomConstraint(bone, joint.constraint) : joint.constraint)?.[axis];
+      if (!range) return undefined;
+      const minimum = (value.share < 0) !== (value.toward === "minimum");
+      return Math.abs(value.share) * (minimum ? range.min : range.max);
+    }
+    const values = [angle(a, "flexion"), angle(b, "abduction"), angle(c, "twist")] as const;
     if (typeof values[0] !== "number" || typeof values[1] !== "number" || typeof values[2] !== "number" ||
         !(Math.hypot(values[0], values[1], values[2]) <= Number.MAX_VALUE)) return false;
     joints[bone] = [values[0], values[1], values[2]];

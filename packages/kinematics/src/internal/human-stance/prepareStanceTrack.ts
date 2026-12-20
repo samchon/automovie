@@ -19,6 +19,7 @@ import type { IBearing } from "../human-support/IBearing";
 import type { ISupportInput } from "../human-support/ISupportInput";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { supportPosture } from "../human-support/supportPosture";
+import { supportSite } from "../human-support/supportSite";
 import { supportSwing } from "../human-support/supportSwing";
 import { supportWindows } from "../human-support/supportWindows";
 import type { ITravelPose } from "../human-travel/ITravelPose";
@@ -42,7 +43,8 @@ export function prepareStanceTrack(
   const fail = (kind: string, value: string | number, reason: string, where: string | number): Result =>
     motionFailure("motion.stanceSupport", kind, value, "simultaneously fitted material bearings",
       reason, ["props", "contacts", where]);
-  const plan = supportWindows(input, props);
+  const { selfContacts, ...external } = props;
+  const plan = supportWindows(input, external);
   if (!plan.success) return plan;
   const { bearings, boundaries } = plan.value;
   const profile = rig.segments ?? rig.profile;
@@ -76,6 +78,33 @@ export function prepareStanceTrack(
   const shins = new Map<string, NonNullable<IStanceTask["shin"]>>();
   const floorKnees = new Map<IBearing, IStanceTask>();
   const materials = new Map<IBearing, Reader.IContact["material"]>();
+  const relative: IStanceTask[] = [];
+  const contacts: Reader.IContact[] = [];
+  for (const [i, goal] of (selfContacts ?? []).entries()) {
+    const { effector, on } = goal;
+    const a = times.get(goal.start), b = times.get(goal.end);
+    const site = supportSite(effector);
+    if (a === undefined || b === undefined || !(start <= a && a <= b && b <= input.end) ||
+        !site || "point" in effector && effector.point === "wrist" ||
+        !("type" in on) || on.type !== "site" || (on.entity ?? performer) !== performer)
+      return motionFailure("motion.stanceSupport", "service", i, "a timed contact with a measured body site",
+        "The relative limb goal cannot be resolved.", ["props", "selfContacts", i]);
+    const target = rig.sites.get(on.site);
+    const source = rig.sites.get(site);
+    if (!target || !source || !bones[Index[source.bone]] || !bones[Index[target.bone]])
+      return motionFailure("motion.stanceSupport", "reference", i, "two measured sites",
+        "The relative limb goal lacks a carrier.", ["props", "selfContacts", i]);
+    for (const socket of [source, target])
+      for (let bone: Bone | null = socket.bone; bone && bone !== "hips"; bone = rig.parents.get(bone) ?? null)
+        selected.add(bone);
+    const part = effector.type === "foot" ? `${effector.side}Foot` as const : `${effector.side}Hand` as const;
+    relative.push({ bearing: { site, part, start: a, end: b }, relative: on.site });
+    events.add(a).add(b);
+    if (goal.role !== "pose") contacts.push({
+      performer, action, counterpart: performer, part, start: a, end: b, kind: "bear",
+      support: { kind: "person", subject: performer, type: "bone", bone: target.bone },
+    });
+  }
   const task = (bearing: IBearing): IStanceTask =>
     floorKnees.get(bearing) ?? { bearing, target: bearing.frame };
   for (const [i, item] of bearings.entries()) {
@@ -140,7 +169,7 @@ export function prepareStanceTrack(
   }
   for (const key of props.keys ?? []) {
     const second = times.get(key.time);
-    const posture = supportPosture(key, entry, rig.parents);
+    const posture = supportPosture(key, entry, rig.parents, rig);
     if (second === undefined || !posture || keys.has(second))
       return fail("reference", key.time, "A posture or its placed instant cannot be resolved.", key.time);
     for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
@@ -180,7 +209,6 @@ export function prepareStanceTrack(
   const span = prepareStanceSpan(rig, root, model, fit, rest);
   const knots = [...events].sort((a, b) => a - b);
   const spans: ((second: number) => ITravelPose)[] = [];
-  const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
   const neutral: Joints.Angles = {};
   let previous: IStanceKey | undefined;
@@ -191,6 +219,8 @@ export function prepareStanceTrack(
     const standing = second === input.end && props.ends === "standing" && held.every((b) => b.part.endsWith("Foot"));
     const preferred = model.angles(posture?.pitch ?? 0, posture?.roll ?? 0, posture?.joints ?? neutral, standing);
     const tasks = held.map(task);
+    for (const item of relative)
+      if (item.bearing.start <= second && second <= item.bearing.end) tasks.push(item);
     for (const { from, to } of apex.get(second) ?? []) {
       if (!from.frame) return fail("support", from.site, "Missing step departure.", second);
       // A different material site lands where its new posture meets
@@ -249,6 +279,8 @@ export function prepareStanceTrack(
     const current: IStanceKey = { second, position: solved.root.position, yaw: heading, x: solved.x };
     if (previous) {
       const through = held.filter((b) => b.start < second).map(task);
+      for (const item of relative)
+        if (item.bearing.start < second && second <= item.bearing.end) through.push(item);
       const curve = span(previous, current, through);
       if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
       spans.push(curve);

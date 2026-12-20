@@ -67,7 +67,7 @@ export function prepareStanceFit(
       tasks.find((t) => t.target && !t.moving);
     const first = (pin ?? tasks[0])!;
     const turn = Q.multiply(root.rotation, yaw(heading));
-    const free = soles.filter((name) => !tasks.some((task) => !task.moving &&
+    const free = soles.filter((name) => !tasks.some((task) => !task.moving && !task.relative &&
       task.bearing.part === (name.endsWith("Left") ? "leftFoot" : "rightFoot")));
     function read(x: readonly number[]): IReading {
       const joints = model.unpack(x);
@@ -84,7 +84,8 @@ export function prepareStanceFit(
       let miss: number = 0;
       let where: string = "";
       for (const task of tasks) {
-        const { bearing, target, moving, shin, patch } = task;
+        const { bearing, moving, shin, patch, relative } = task;
+        const target = relative ? world(rigSite(rig, bones, relative)!) : task.target;
         const actual = world(task === first ? local : site(task, bones));
         const goal = target?.position ?? { ...actual.position, y: floor };
         const delta = V.subtract(actual.position, goal);
@@ -96,7 +97,7 @@ export function prepareStanceFit(
           const angle = V.scale(V.add(normal, face), lever);
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
-          points.push(goal);
+          if (!relative) points.push(goal);
           if (shin) {
             // Even a small tilt can put a different solid below the
             // retained feature. Check the actual minimum at every fit.
@@ -113,7 +114,7 @@ export function prepareStanceFit(
               points.push(fixed);
             }
           }
-          if (bearing.part === "leftFoot" || bearing.part === "rightFoot") {
+          if (!relative && (bearing.part === "leftFoot" || bearing.part === "rightFoot")) {
             const side: string = bearing.part === "leftFoot" ? "Left" : "Right";
             // The heel and ball share the sole datum. The terminal toe
             // can sit above it. A raised toe supplies no bearing area.
@@ -163,6 +164,7 @@ export function prepareStanceFit(
     if (!entered && !valid(result)) {
       const seeds: (readonly number[])[] = [];
       if (equilibrium) {
+        if (tasks.some((t) => t.relative)) seeds.push(x);
         // At full extension a knee has zero derivative along the leg.
         // Solve the sagittal triangle to the lifted socket. Removing
         // its horizontal travel would seed a vertical lift even when
