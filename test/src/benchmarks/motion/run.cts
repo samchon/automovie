@@ -27,7 +27,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
-  IAutoMoviePhysicalShape,
   IAutoMovieResolveContactEvents,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -2041,10 +2040,13 @@ async function measureCollisionSync(
   }
 }
 
+type PrepareBoxes = typeof import("../../../../packages/physics/src/internal/benchmarks/prepareBoxes").prepareBoxes;
+
 function measureXpbdSettle(
   count: number,
   seed: number,
   engine: IEngineSources,
+  prepareBoxes: PrepareBoxes,
 ): void {
   const workload = "xpbd-settle";
   const settleSteps = 120;
@@ -2056,74 +2058,56 @@ function measureXpbdSettle(
   );
   print("start", { workload, count, inputHash });
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const makeBox = (halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShape => ({
-    id: "box",
-    material: "solid",
-    kind: "box",
-    halfExtents,
-    transform: { position: origin, rotation: identity },
-  });
   const fixture = measure(() => {
-    const world = new engine.core.AutoMovieCoreXpbdWorld({ x: 0, y: -9.81, z: 0 });
-    world.timestep = 1 / fps;
-    const floor = world.createBody(false, {
-      position: { x: 0, y: -0.5, z: 0 },
-      rotation: identity,
-    });
-    world.createCollider(
-      floor,
-      makeBox({ x: 30, y: 0.5, z: 30 }),
-      0.7,
-      0.0,
-      false,
-    );
     const stacksPerSide = Math.max(1, Math.ceil(Math.sqrt(count / 3)));
-    const moment = (2 * half) ** 2 / 6;
-    const bodies: Core.AutoMovieCoreXpbdBody[] = [];
-    for (let index = 0; index < count; ++index) {
+    const contact = { orientation: identity, friction: 0.7, restitution: 0 };
+    const boxes = Array.from({ length: count }, (_, index) => {
       const layer = Math.floor(index / (stacksPerSide * stacksPerSide));
       const inLayer = index % (stacksPerSide * stacksPerSide);
       const col = inLayer % stacksPerSide;
       const row = Math.floor(inLayer / stacksPerSide);
       const jitter = (engine.geometry.AutoMovieGeometryMath.seededValue(seed, index) - 0.5) * 0.01;
-      const body = world.createBody(true, {
-        position: {
+      return {
+        ...contact,
+        center: {
           x: col * (half * 2.5) + jitter,
           y: half + 0.02 + layer * (half * 2.05),
           z: row * (half * 2.5) - jitter,
         },
-        rotation: identity,
-      });
-      body.setMass(1, origin, { x: moment, y: moment, z: moment }, identity);
-      world.createCollider(
-        body,
-        makeBox({ x: half, y: half, z: half }),
-        0.7,
-        0.0,
-        false,
-      );
-      bodies.push(body);
-    }
-    return { world, bodies };
+        halfExtents: { x: half, y: half, z: half },
+        mass: 1,
+      };
+    });
+    return {
+      gravity: { x: 0, y: -9.81, z: 0 },
+      timestep: 1 / fps,
+      steps: totalSteps,
+      boxes: [
+        {
+          ...contact, mass: null, center: { x: 0, y: -0.5, z: 0 },
+          halfExtents: { x: 30, y: 0.5, z: 30 },
+        },
+        ...boxes,
+      ],
+      // Index zero is the fixed floor. Wake the final dynamic box.
+      velocities: [{ step: settleSteps, box: count, velocity: { x: 2.5, y: 0.5, z: -1.5 } }],
+    };
   });
-  const build = measure(() => fixture.value.world.prepareStep());
-  const stepWorld = build.value;
+  const build = measure(() => prepareBoxes(fixture.value));
   const stepTimes = Array.from({ length: totalSteps }, (_, index) => index);
   const frameWall = new Float64Array(totalSteps);
   const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
   const settle = measure(() => {
     for (let index = 0; index < settleSteps; ++index) {
       const before = performance.now();
-      stepWorld();
+      build.value.step();
       frameWall[index] = performance.now() - before;
     }
   });
-  const topBody = fixture.value.bodies[fixture.value.bodies.length - 1]!;
-  topBody.velocity = { x: 2.5, y: 0.5, z: -1.5 };
   const wake = measure(() => {
     for (let index = settleSteps; index < totalSteps; ++index) {
       const before = performance.now();
-      stepWorld();
+      build.value.step();
       frameWall[index] = performance.now() - before;
     }
   });
@@ -2141,16 +2125,11 @@ function measureXpbdSettle(
     heapUsedBeforeBytes,
     heapUsedAfterBytes,
   };
-  const verify = measure(() =>
-    hash(
-      evidenceJson(
-        fixture.value.bodies.map((body) => ({
-          center: body.center,
-          orientation: body.orientation,
-        })),
-      ),
-    ),
-  );
+  const verify = measure(() => {
+    const bodies = build.value.read();
+    assert.equal(bodies.length, count);
+    return hash(evidenceJson(bodies.map(({ center, orientation }) => ({ center, orientation }))));
+  });
   print("result", {
     workload,
     count,
@@ -2823,7 +2802,9 @@ async function runWorkload(
       return { kind: "strike-contacts" as const, engine };
     }
     if (workload === "xpbd-settle") {
-      return { kind: "xpbd-settle" as const, engine };
+      const { prepareBoxes }: { prepareBoxes: PrepareBoxes } =
+        fromRoot("./packages/physics/src/internal/benchmarks/prepareBoxes.ts");
+      return { kind: "xpbd-settle" as const, engine, prepareBoxes };
     }
     if (workload === "collision-sync") {
       assert(diagnostics !== undefined, "The collision-sync workload reads its probe");
@@ -2950,7 +2931,7 @@ async function runWorkload(
       for (const count of counts)
         measureStrikeContacts(count, seed, source.engine);
     } else if (source.kind === "xpbd-settle") {
-      for (const count of counts) measureXpbdSettle(count, seed, source.engine);
+      for (const count of counts) measureXpbdSettle(count, seed, source.engine, source.prepareBoxes);
     } else if (source.kind === "collision-sync") {
       for (const count of counts)
         await measureCollisionSync(count, seed, source);
