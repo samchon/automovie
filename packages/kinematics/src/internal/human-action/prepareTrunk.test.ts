@@ -50,6 +50,26 @@ function action(part: IHumanAction.Part, entry = 0): IHumanAction {
 }
 const span = { start: "start", end: "end", rise: 1, fall: 1 };
 
+test("an additive phone bow preserves the entered head and the rest of the pose", () => {
+  const pose = { skeleton: skeleton.id, root: null, joints: [
+    { bone: "head" as const, flexion: 4, abduction: 2, twist: -5 },
+  ] };
+  const owner = { ...actor, motion: { pose, expression: null }, bones: rig.resolve!(pose) };
+  const add: IHumanAction.Part = { type: "add", props: { ...span,
+    rise: { start: "start", end: "peak" }, fall: { start: "release", end: "end" },
+    angles: { head: [18, 0, 0] } } };
+  const plan = prepareHumanTracks(owner, rig, [action(add)]);
+  assert.ok(plan.success);
+  for (const [time, flexion] of [[1, 22], [0.5, 13], [3, 4], [2.5, 13], [1, 22]] as const) {
+    const sample = plan.value.at(time, false);
+    assert.deepEqual(sample.motion!.pose.joints, [{ ...pose.joints[0], flexion }]);
+  }
+  for (const angles of [{ head: [180, 0, 0] }, { leftEye: [1, 0, 0] }] as const) {
+    const refused = prepareHumanTracks(owner, rig, [action({ type: "add", props: { ...span, angles } })]);
+    assert.ok(!refused.success);
+  }
+});
+
 test("hip-relative turns saturate the chest, preserve head facing and never accumulate", () => {
   function turn(degrees: number): IHumanAction.Part {
     return { type: "trunkTurn", props: { ...span, fall: 0, by: { type: "yaw", from: "hips", degrees }, righting: true } };

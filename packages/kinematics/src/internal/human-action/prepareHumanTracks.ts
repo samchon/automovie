@@ -269,7 +269,8 @@ export function prepareHumanTracks(
           performer: subject.id, action: row.action, counterpart: null });
         continue;
       }
-      const trunk = part.type === "trunkTurn" || part.type === "trunkLean" || part.type === "trunkCrouch";
+      const trunk = part.type === "trunkTurn" || part.type === "trunkLean" || part.type === "trunkCrouch" ||
+        part.type === "add";
       const look = part.type === "lookAt" || part.type === "lookTilt";
       if ((look || trunk || (pending && part.type === "reachArm" && part.props.shape === "flat") ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
@@ -301,6 +302,10 @@ export function prepareHumanTracks(
           ? poseKeys(row, part.props, placement, entered, rig.parents.keys()) : hand?.value;
         if (!keys) return motionFailure("motion.pose", "parameter", row.action,
           "ordered keys with an available frame and supports", "Could not bind the requested pose keys.");
+        if (part.type === "add" && tracks.some((track) => track.stop > keys.start &&
+            track.keys.start < keys.end && [...keys.rates.keys()].some((bone) => track.keys.rates.has(bone))))
+          return motionFailure("motion.pose", "service", row.action, "a stationary joint underneath the addition",
+            "An overlapping joint track needs a live additive blend.");
         if (keys.start > row.interval.end) continue;
         const stop = Math.min(row.interval.end, keys.end);
         const final = keys.read(stop, true);

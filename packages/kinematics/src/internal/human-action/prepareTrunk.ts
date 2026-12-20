@@ -4,7 +4,7 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
+import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
@@ -29,7 +29,7 @@ type Angles = IAutoMovieMotionHumanPosture["joints"];
 
 /** Bind the two minimum-jerk ramps and the peak joint angles once per occurrence. */
 export function prepareTrunk(
-  part: Extract<IHumanAction.Part, { type: "trunkTurn" | "trunkLean" | "trunkCrouch" }>,
+  part: Extract<IHumanAction.Part, { type: "trunkTurn" | "trunkLean" | "trunkCrouch" | "add" }>,
   times: ReadonlyMap<string, number>,
   root: Frame,
   entered: readonly IAutoMovieJointPose[],
@@ -59,6 +59,7 @@ export function prepareTrunk(
     return fail("parameter", "The peak needs a resolved weight in [0,1].");
   const entry = new Map(entered.map((joint) => [joint.bone, joint]));
   const angles: Angles = {};
+  const baseline: Angles = {};
   const bones: Bone[] = [];
   function range(bone: Bone, axis: "twist" | "flexion") {
     const item = rig.skeleton?.bones.find((row) => row.bone === bone);
@@ -88,7 +89,40 @@ export function prepareTrunk(
     bones.push(bone);
   }
   let pitch = 0, shift = 0, knee = 0, ankle = 0;
-  if (part.type === "trunkTurn") {
+  if (part.type === "add") {
+    // On an independent channel a minimum-jerk blend is a convex
+    // combination of the entered and peak poses. Box limits therefore
+    // need only two checks, regardless of the number of displayed frames.
+    for (const bone of rig.parents.keys()) {
+      const delta = part.props.angles[bone];
+      if (!delta) continue;
+      const item = rig.skeleton?.bones.find((row) => row.bone === bone);
+      const limits = item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
+      if (!item || limits?.swingTwist || limits?.twistFlexed)
+        return fail("service", "A coupled addition needs a constrained path.");
+      const from: [number, number, number] = [0, 0, 0];
+      const to: [number, number, number] = [0, 0, 0];
+      const initial = entry.get(bone);
+      for (const [i, axis] of (["flexion", "abduction", "twist"] as const).entries()) {
+        const amount = delta[i];
+        if (typeof amount !== "number" || !Number.isFinite(amount))
+          return fail("service", "A joint addition needs resolved clinical angles.");
+        const origin = initial?.[axis] ?? AutoMovieHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
+        const target = origin + peak * amount;
+        const bound = limits?.[axis];
+        if (!Number.isFinite(target) || (limits && (bound
+          ? Math.min(origin, target) < bound.min || Math.max(origin, target) > bound.max
+          : origin !== 0 || target !== 0))) return fail("range", "The joint addition exceeds its clinical range.");
+        from[i] = origin;
+        to[i] = target;
+      }
+      baseline[bone] = from;
+      angles[bone] = to;
+      bones.push(bone);
+    }
+    if (bones.length !== Object.keys(part.props.angles).length)
+      return fail("reference", "The added joint is missing from the rig.");
+  } else if (part.type === "trunkTurn") {
     const { by, righting, share } = part.props;
     if (share === "hips") return fail("service", "This turn needs a planted pivot.");
     let degrees: number;
@@ -168,9 +202,11 @@ export function prepareTrunk(
   const instants = Array.from(new Set([a, full, release, b]), (filmSecond) => ({ filmSecond, name: String(filmSecond) }));
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = instants.map(({ filmSecond, name }) => ({
     time: name, posture: { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {},
-      joints: filmSecond >= full && filmSecond <= release ? angles : {} },
+      joints: filmSecond >= full && filmSecond <= release ? angles : baseline },
   }));
-  const track = poseKeys({ instants }, { frame: "entry", channels: ["trunk", "head"], keys },
+  const track = poseKeys({ instants }, { frame: "entry",
+    channels: part.type === "add" ? ["trunk", "head", "leftArm", "rightArm", "leftHand", "rightHand", "leftLeg", "rightLeg"]
+      : ["trunk", "head"], keys },
     root, entered, bones, Sampling.prepareMinimumJerk());
   if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
     return fail("range", "The joint curve has no representable rate.");
