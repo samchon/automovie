@@ -2,9 +2,9 @@ import type { IAutoMovieEnvironmentCollisionShape, IAutoMovieWorldBounds } from 
 
 // Jolt QuadTree.cpp:1137-1188 and AABox.h:164-168. Keep touching bounds
 // and restore publication order after traversing spatially partitioned leaves.
-export function collisionIndex(
-  shapes: readonly IAutoMovieEnvironmentCollisionShape[],
-): (query: IAutoMovieWorldBounds) => readonly IAutoMovieEnvironmentCollisionShape[] {
+export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShape, "bounds"> = IAutoMovieEnvironmentCollisionShape>(
+  shapes: readonly T[],
+): (query: IAutoMovieWorldBounds) => readonly T[] {
   interface IBranch {
     readonly bounds: IAutoMovieWorldBounds;
     readonly index: number;
@@ -12,7 +12,7 @@ export function collisionIndex(
   }
   const axes = ["x", "y", "z"] as const;
   const root = shapes.length ? build(shapes.map((_, i: number): number => i)) : null;
-  return (query: IAutoMovieWorldBounds): readonly IAutoMovieEnvironmentCollisionShape[] => {
+  return (query: IAutoMovieWorldBounds): readonly T[] => {
     for (const key of axes)
       if (!(Number.isFinite(query.min[key]) && Number.isFinite(query.max[key]) && query.min[key] <= query.max[key]))
         throw new RangeError("Expected finite ordered world bounds");

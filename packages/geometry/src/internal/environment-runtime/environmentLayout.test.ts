@@ -17,6 +17,7 @@ import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
+import { environmentReport } from "./environmentReport";
 import { firstBlock } from "./firstBlock";
 import { stepCount } from "./stepCount";
 import { terrainDrawing } from "./terrainDrawing";
@@ -27,6 +28,21 @@ function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentSt
   return environmentLayout({ source: { type: "environment", id: "yard", entries }, scope: [], models: new Map() },
     (data: unknown): string => "sha256:" + createHash("sha256").update(serialize(data)).digest("hex"));
 }
+
+test("support reports distinguish contact above, below and a displaced shelf occupant", (): void => {
+  const slab = (id: string, y: number, x: number, height: number) => ({
+    type: "place", id, place: { offset: { x, y, z: 0 } }, content: { type: "mass", height,
+      finish: { color: "#bbbbbb" }, outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 } },
+  } as const);
+  const state = layout([slab("top", 1, 0, 0.2), slab("book", 1.2, 0, 0.3),
+    slab("roof", 2, 2, 0.2), slab("lamp", 1.5, 2, 0.5), slab("shelf", 0, 4, 1), slab("cup", 1.005, 4, 0.2)]);
+  const report = environmentReport(state);
+  assert.equal(report[1]!.status, "resting");
+  assert.equal(report[3]!.status, "hanging");
+  assert.equal(report[5]!.status, "floating");
+  assert.equal(report[5]!.support, "yard/shelf/facade");
+  assert.ok(Math.abs(report[5]!.gap! - 0.005) < 1e-9);
+});
 
 test("support probes include small patches and exclude a footprint wholly inside a hole", (): void => {
   const square = (a: number, b: number) => [{ x: a, y: 0, z: a }, { x: b, y: 0, z: a },

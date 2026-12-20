@@ -2,7 +2,7 @@ import type {
   AutoMovieEnvironmentFindingKind, IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding, IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentDeclaration, IAutoMovieEnvironmentReader,
-  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult,
+  IAutoMovieMotionHumanObstacle, IAutoMovieOpeningClearance, IAutoMovieResult, IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -30,7 +30,7 @@ export function installEnvironment(
   interface IRetained {
     readonly state: IEnvironmentState;
     readonly instances: readonly IAutoMovieCompilerEnvironment.IInstances[];
-    readonly query: ReturnType<typeof collisionIndex>;
+    readonly query: ReturnType<typeof collisionIndex<IEnvironmentState["collisions"][number]>>;
     readonly worldKey: string;
   }
   const retained: WeakMap<IAutoMovieCompiledEnvironment, IRetained> = new WeakMap();
@@ -41,6 +41,13 @@ export function installEnvironment(
       if (errors.length) return { success: false, value: null, errors };
       return environmentAttempt("environment.layout", () => environmentLayout(input,
         (value: unknown): string => context.digest(value)));
+    },
+  });
+  const report = registry.register<Parameters<typeof environmentReport>[0], IAutoMovieSetPieceSupport[],
+    AutoMovieEnvironmentFindingKind, "content">({
+    name: "environment.supportReport", keying: "content",
+    execute(_, { input }) {
+      return environmentAttempt("environment.supportReport", () => environmentReport(input));
     },
   });
   const sweeps = registry.register<IEnvironmentState.ISweeps, IAutoMovieOpeningClearance[],
@@ -94,7 +101,13 @@ export function installEnvironment(
         return environmentAttempt("environment.display", () => structuredClone(
           state.layout.placements.map(({ id }) => drawings.get(id)!)));
       },
-      supportReport: (key) => read(key, environmentReport),
+      supportReport(key) {
+        const result = resolve(key);
+        if (!result.success) return result;
+        const { layout, patches, drawings, terrain, mounts, props } = result.value.state;
+        return request.run({}, (context) => report(context, { type: "content",
+          input: { layout, patches, drawings, terrain, mounts, props } }));
+      },
       clearances(key) {
         const result = resolve(key);
         if (!result.success) return result;

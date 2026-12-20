@@ -1,33 +1,108 @@
-import type { IAutoMovieSetPieceSupport } from "@automovie/interface";
+import type {
+  IAutoMovieModel, IAutoMovieSetPieceSupport, IAutoMovieVector3, IAutoMovieWorldBounds,
+} from "@automovie/interface";
 
+import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
+import { tessellate } from "../primitive-meshing/tessellate";
+import { preparePoint } from "../rigid-transforms/rigidTransform";
+import { identity } from "../rigid-transforms/transform/identity";
+import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import { cross, dot, subtract } from "../vectors/vector3";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { environmentGround } from "./environmentGround";
+import { collisionIndex } from "./collisionIndex";
+import { supportProbes } from "./supportProbes";
 
-export function environmentReport(state: IEnvironmentState): IAutoMovieSetPieceSupport[] {
-  const spaces: Set<string> = new Set(state.layout.spaces.map((space) => space.id));
-  const sample = environmentGround(state.patches, spaces);
-  return state.layout.placements.map(({ id, bounds, model }): IAutoMovieSetPieceSupport => {
-    if (!model) return { node: id, status: "declared", support: null, gap: null };
-    const mount = state.mounts.find((m) => m.node === id);
-    if (mount) return { node: id, status: "wall-borne", support: mount.wall, gap: 0 };
-    if (state.props.some((p) => p.node === id && p.placement))
-      return { node: id, status: "declared", support: null, gap: null };
+export function environmentReport(state: Pick<IEnvironmentState, "patches" | "layout" | "mounts" | "props" |
+  "terrain" | "drawings">): IAutoMovieSetPieceSupport[] {
+  type V = IAutoMovieVector3;
+  type Face = [V, V, V];
+  const eps = SURFACE_EDGE_TOLERANCE;
+  const declared = new Set(state.props.filter((p) => p.placement).map((p) => p.node));
+  const terrain = new Set(state.terrain.map((t) => t.placement));
+  const mounts = new Map(state.mounts.map((m) => [m.node, m]));
+  const surfaces = state.patches.filter((p) => p.walkable).map(({ support, rule }) =>
+    ({ support, ground: prepareGroundRule(rule) }));
+  const scenes = new Map(state.drawings.map((row) => [row.placement, row.model]));
+  const meshes = new Map<IAutoMovieModel["parts"], Face[]>();
+  const parts = state.layout.placements.flatMap(({ id, frame, bounds }) => {
+    const scene = scenes.get(id);
+    if (!scene || !bounds) return [];
+    const world = preparePoint(frame);
+    let faces: Face[] | undefined;
+    return [{ id, bounds, read: (): Face[] => faces ??= triangles(scene).map(([a, b, c]): Face =>
+      [world(a), world(b), world(c)]) }];
+  });
+  const nearby = collisionIndex(parts);
+  return state.layout.placements.map(({ id, bounds }): IAutoMovieSetPieceSupport => {
+    if (declared.has(id)) return { node: id, status: "declared", support: null, gap: null };
+    if (terrain.has(id)) return { node: id, status: "resting", support: id, gap: 0 };
     if (!bounds) return { node: id, status: "unresolved", support: null, gap: null };
-    const x: number = bounds.min.x / 2 + bounds.max.x / 2;
-    const z: number = bounds.min.z / 2 + bounds.max.z / 2;
-    let gap: number | null = null;
-    let support: string | null = null;
-    for (const spaceId of spaces) {
-      const hit = sample({ spaceId, x, z });
-      if (!hit || state.patches.some((p) => p.support.surfaceId === hit.surfaceId && p.support.entryId === id)) continue;
-      const delta: number = bounds.min.y - hit.height;
-      if (gap === null || Math.abs(delta) < Math.abs(gap)) {
-        gap = delta;
-        support = hit.surfaceId;
+    const { min, max } = bounds;
+    const clip = prepareClipConvexPlan([min, { ...min, x: max.x }, max, { ...max, x: min.x }]);
+    const bearing: { gap: number | null; support: string | null } = { gap: null, support: null };
+    let ceiling: IAutoMovieSetPieceSupport | undefined;
+    for (const { support, ground } of surfaces) {
+      if (support.entryId === id) continue;
+      const probes = supportProbes(bounds, support.boundary, support.holes);
+      if (probes.length) {
+        const y = probes.reduce((y, p) => Math.max(y, ground.height(p.x, p.z)), -Infinity);
+        if (y <= max.y + eps) consider(support.surfaceId, min.y - y);
       }
     }
-    return { node: id, gap, support, status: gap === null ? "unresolved" :
-      Math.abs(gap) <= SURFACE_EDGE_TOLERANCE ? "resting" : gap > 0 ? "floating" : "sunk" };
+    const column: IAutoMovieWorldBounds = { min: { ...min, y: -Number.MAX_VALUE }, max: { ...max, y: Number.MAX_VALUE } };
+    for (const other of nearby(column)) {
+      if (other.id === id) continue;
+      for (const face of other.read()) {
+        const [a, b, c] = face;
+        const normal = cross(subtract(b, a), subtract(c, a));
+        if (!normal.y) continue;
+        const piece = clip(face);
+        if (!piece.length) continue;
+        const height = dot(normal, a);
+        const heights = piece.map((p) => (height - normal.x * p.x - normal.z * p.z) / normal.y);
+        if (normal.y > 0) {
+          const y = Math.max(...heights);
+          if (y <= max.y + eps) consider(other.id, min.y - y);
+        } else {
+          const gap = Math.min(...heights) - max.y;
+          if (Math.abs(gap) <= eps && (!ceiling || Math.abs(gap) < Math.abs(ceiling.gap!)))
+            ceiling = { node: id, status: "hanging", support: other.id, gap };
+        }
+      }
+    }
+    const { gap, support } = bearing;
+    if (gap !== null && Math.abs(gap) <= eps) return { node: id, gap, support, status: "resting" };
+    const mount = mounts.get(id);
+    if (mount) return { node: id, status: "wall-borne", support: mount.wall, gap: 0 };
+    if (ceiling) return ceiling;
+    return { node: id, gap, support, status: gap !== null && gap < 0 ? "sunk" : "floating" };
+
+    function consider(id: string, gap: number): void {
+      if (bearing.gap === null || Math.abs(gap) < Math.abs(bearing.gap)) {
+        bearing.gap = gap;
+        bearing.support = id;
+      }
+    }
   });
+
+  function triangles(scene: IAutoMovieModel): Face[] {
+    const known = meshes.get(scene.parts);
+    if (known) return known;
+    const faces: Face[] = [];
+    for (const { geometry, transform } of scene.parts) {
+      if (geometry.type !== "mesh" && geometry.type !== "primitive") throw new RangeError("Unrealized bearing geometry");
+      const mesh = geometry.type === "mesh" ? geometry.mesh : tessellate(geometry.shape);
+      const pose = transform ?? identity();
+      const point = preparePoint({ position: pose.translation, rotation: pose.rotation });
+      const { positions, indices } = mesh;
+      const vertices: V[] = [];
+      for (let i = 0; i < positions.length; i += 3) vertices.push(point({ x: positions[i]! * pose.scale.x,
+        y: positions[i + 1]! * pose.scale.y, z: positions[i + 2]! * pose.scale.z }));
+      for (let i = 0; i < (indices?.length ?? vertices.length); i += 3)
+        faces.push([vertices[indices?.[i] ?? i]!, vertices[indices?.[i + 1] ?? i + 1]!, vertices[indices?.[i + 2] ?? i + 2]!]);
+    }
+    meshes.set(scene.parts, faces);
+    return faces;
+  }
 }
