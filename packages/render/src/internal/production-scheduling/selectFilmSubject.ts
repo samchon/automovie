@@ -82,14 +82,14 @@ export function selectFilmSubject<VerdictSource>(
       if (reader !== undefined) {
         const compiler: AutoMovieCompiler = new AutoMovieCompiler();
         try {
-          timeline = productionTimeline(reader);
+          timeline = productionTimeline(reader.layout);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
             playedCues = [];
             for (const event of cues.value) {
               if (!event.interaction) continue;
-              const entry: number = reader.layout.entries.findIndex((item) => item.entryId === event.entryId);
-              if (entry < 0) throw new Error("Unknown event occurrence " + event.entryId);
+              const entry = reader.entryIndex(event.entryId);
+              if (entry === undefined) throw new Error("Unknown event occurrence " + event.entryId);
               const { velocity, normal, impulse, exit, filmSecond: _second, occurrence: _occurrence, force: _force, ...source } = event.interaction;
               playedCues.push({
                 ...source, entry, shot: event.shotId, shotTime: event.shotSecond,

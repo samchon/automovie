@@ -53,6 +53,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
     return this.indices.get(entryId);
   }
 
+  public playId(index: number, shotId?: string): string | undefined {
+    const entry = this.bound.edit.spans[index]?.entry;
+    return entry?.type === "play" && (shotId === undefined || entry.play.shotId === shotId)
+      ? entry.entryId : undefined;
+  }
+
   public performance(entryId: string): ReturnType<IAutoMovieProductionReader["performance"]> {
     const play: IShotReader | undefined = this.plays.get(entryId);
     if (!play) return refuse("film.performance", "edit", ["entryId"], entryId,

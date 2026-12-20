@@ -15,6 +15,12 @@ export function inspectionKey(
   witnessWindow?: IAutoMovieRenderDrawScene.IPlacedSample["witnessWindow"],
 ): IStoredDrawInspection["key"] {
   const { scene, camera, cut, production, trailDiscontinuities } = subject;
+  let local: number | undefined;
+  if (placed !== null && production !== undefined) {
+    const entryId = production.playId(placed.entry);
+    if (entryId === undefined) throw new Error("No shot at sequence entry " + placed.entry);
+    local = readLayerTime(production, entryId, seconds);
+  }
   return [
     scene,
     camera,
@@ -36,9 +42,7 @@ export function inspectionKey(
     byShot,
     placed?.entry,
     placed?.shot,
-    placed === null || production === undefined
-      ? undefined
-      : readLayerTime(production, placed.entry, seconds),
+    local,
     camera.near,
     camera.far,
     camera.layers.mask,

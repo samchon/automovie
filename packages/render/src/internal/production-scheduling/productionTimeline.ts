@@ -1,13 +1,13 @@
 import type {
   IAutoMoviePlaybackEntry,
   IAutoMoviePlaybackTimeline,
-  IAutoMovieProductionReader,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
 /** Detach play metadata for capture reports. Gaps keep their layout indices. */
-export function productionTimeline(production: IAutoMovieProductionReader): IAutoMoviePlaybackTimeline {
+export function productionTimeline(production: IAutoMovieSequenceDisplay): IAutoMoviePlaybackTimeline {
   const entries: IAutoMoviePlaybackEntry[] = [];
-  for (const [index, entry] of production.layout.entries.entries()) {
+  for (const [index, entry] of production.entries.entries()) {
     if (entry.type !== "play") continue;
     entries.push({
       entry: index,

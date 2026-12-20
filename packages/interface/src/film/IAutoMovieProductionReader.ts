@@ -26,6 +26,13 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   readonly sequenceId: string;
   /** Retained occurrence order and active spans. Entry indices include gaps. */
   readonly layout: IAutoMovieSequenceDisplay;
+  /** Retained position including gaps, or undefined for an unknown entry. */
+  entryIndex(entryId: string): number | undefined;
+  /**
+   * Identify a play without copying the edit. A gap, absent index or
+   * mismatch with the requested shot has no matching play.
+   */
+  playId(index: number, shotId?: string): string | undefined;
   readonly rate: IAutoMovieProductionFrameRate;
   readonly duration: number;
   /**

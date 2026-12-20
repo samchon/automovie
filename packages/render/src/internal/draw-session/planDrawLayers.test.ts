@@ -6,6 +6,7 @@ import type { IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@autom
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
 import { planDrawPicture } from "./planDrawPicture";
+import { placeDrawLayer } from "./placeDrawLayer";
 
 function edit(): IAutoMovieProductionReader {
   return createTestProduction([
@@ -14,6 +15,30 @@ function edit(): IAutoMovieProductionReader {
   ]);
 }
 async function seekShot(): Promise<void> {}
+
+test("repeated seeks and transition handles never copy the retained edit", async () => {
+  let layouts = 0;
+  const production = new Proxy(edit(), {
+    get(target, key) {
+      if (key === "layout") ++layouts;
+      return Reflect.get(target, key);
+    },
+  });
+  const handles: number[] = [];
+  const scene = {
+    production, seek: async () => {},
+    seekShot: async (_shot: string, time: number) => { handles.push(time); },
+  };
+  for (const second of [1.25, 0.5, 1.25, 2, 0.25]) {
+    const plan = planDrawPicture("film", scene, second);
+    for (const layer of plan.layers ?? [plan.placed])
+      await placeDrawLayer("film", scene, layer, second);
+  }
+  assert.deepEqual(handles, [1.25, 1.25]);
+  assert.equal(layouts, 0);
+  assert.equal(production.playId(0, "b"), undefined);
+  assert.equal(production.entryIndex("absent"), undefined);
+});
 
 test("plans no layers for an uncut subject or a single full live shot", () => {
   assert.equal(planDrawLayers("film", {}, 1.25), null);
