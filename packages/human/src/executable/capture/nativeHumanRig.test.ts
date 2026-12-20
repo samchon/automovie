@@ -2,8 +2,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
-import { createHumanSkinTubeFrames } from "../../test/skin-rig/createHumanSkinTubeFrames";
+import { createHumanSkinTubeFace } from "../../internal/test/skin-rig/createHumanSkinTubeFace";
+import { createHumanSkinTubeFrames } from "../../internal/test/skin-rig/createHumanSkinTubeFrames";
 import { nativeHumanRig } from "./nativeHumanRig";
 
 test("native placement carries both wrists and fingertips through the bind in metres", () => {

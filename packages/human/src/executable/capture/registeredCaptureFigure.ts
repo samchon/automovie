@@ -19,7 +19,7 @@ import { humanParameterRig } from "../../internal/model/humanParameterRig";
 import { constructRegisteredHuman } from "../../internal/registered-construction/constructRegisteredHuman";
 import { registeredConstructionFindings } from "../../internal/registered-construction/registeredConstructionFindings";
 import { registeredHumanSources } from "../../internal/registered-construction/registeredHumanSources";
-import { HUMAN_REFERENCE_SAMPLING } from "../humanCaptureSkinSpec";
+import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { AutoMovieHumanCaptureFigure } from "./AutoMovieHumanCaptureFigure";
 import { sampleHumanConicInput } from "./sampleHumanConicInput";
 

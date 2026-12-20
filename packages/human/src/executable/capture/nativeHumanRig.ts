@@ -5,11 +5,11 @@ import type {
   IAutoMovieHumanOralAnatomy,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
-import { humanCalibrationRig } from "../../model/humanCalibrationRig";
-import { deriveHumanJawRig } from "../../skin-rig/deriveHumanJawRig";
-import { deriveHumanSkinSkeleton } from "../../skin-rig/deriveHumanSkinSkeleton";
-import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../internal/foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import { humanCalibrationRig } from "../../internal/model/humanCalibrationRig";
+import { deriveHumanJawRig } from "../../internal/skin-rig/deriveHumanJawRig";
+import { deriveHumanSkinSkeleton } from "../../internal/skin-rig/deriveHumanSkinSkeleton";
+import type { IAutoMovieHumanF1 } from "../../internal/native-body/f1-contracts/IAutoMovieHumanF1";
 
 /**
  * Project a symmetric native assembly's placement frames onto the shared

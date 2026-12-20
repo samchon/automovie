@@ -2,9 +2,9 @@ import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type { IAutoMovieHumanNativeFields, IAutoMovieMark } from "@automovie/interface";
 
 import { AutoMovieHumanF1 } from "../../internal/native-body/f1/AutoMovieHumanF1";
-import { nativeHumanRig } from "../../internal/native-body/placement/nativeHumanRig";
+import { nativeHumanRig } from "./nativeHumanRig";
 import type { IRegisteredHumanConstruction } from "../../internal/registered-construction/IRegisteredHumanConstruction";
-import { HUMAN_REFERENCE_SAMPLING } from "../humanCaptureSkinSpec";
+import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { AutoMovieHumanCaptureFigure } from "./AutoMovieHumanCaptureFigure";
 import { markHumanConicInputs } from "./markHumanConicInputs";
 import { sectionFigure } from "./registeredCaptureFigure";
