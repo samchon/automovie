@@ -35,8 +35,7 @@ export namespace IAutoMovieSceneCollision {
   }
 
   /**
-   * Authored allowed penetration for one exact pair in a half-open local time
-   * interval.
+   * Allowed penetration for one exact pair over a local time interval.
    */
   export interface IAllowance {
     /** First part path. Pair orientation is immaterial. */
@@ -45,8 +44,10 @@ export namespace IAutoMovieSceneCollision {
     second: string;
     /** Included start second. */
     startSeconds: number;
-    /** Excluded end second. */
+    /** Closing second, excluded by default. */
     endSeconds: number;
+    /** Include the terminal left limit when the retained play owns it. */
+    endInclusive?: boolean;
     /**
      * Nonnegative allowed penetration in metres. The tightest active allowance
      * wins.

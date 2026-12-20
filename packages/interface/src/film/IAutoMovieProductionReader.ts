@@ -4,7 +4,7 @@ import type {
   IAutoMovieCompilerReader,
 } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMoviePerformanceReader } from "../motion";
+import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
@@ -37,6 +37,16 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
   performance(
     entryId: string,
   ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  /**
+   * Map a performance interval to this play's visible production seconds.
+   *
+   * Include transition handles, the source origin, trim and playback rate.
+   * An empty intersection yields null. Refuse gaps and unknown plays.
+   */
+  project(
+    entryId: string,
+    interval: IAutoMovieMotionInterval,
+  ): IAutoMovieResult<IAutoMovieProductionReader.IProjection | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /** Address an encoded frame by integer index without a seconds round trip. */
   frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
@@ -63,6 +73,23 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
 }
 
 export namespace IAutoMovieProductionReader {
+  /** Visible portion of a single play in production seconds. */
+  export interface IProjection {
+    /** Included opening second. */
+    readonly start: number;
+    /** Closing second, excluded unless endInclusive is true. */
+    readonly end: number;
+    /**
+     * Corresponding interval on the original performance clock.
+     *
+     * Preserve uncut endpoints exactly. A smaller end than the input end
+     * means the play cut away the observation's closing witness.
+     */
+    readonly source: IAutoMovieMotionInterval;
+    /** True only for the play owning the final left limit at production duration. */
+    readonly endInclusive: boolean;
+  }
+
   export interface IFrame {
     readonly productionSecond: number;
     /** Entry owning this instant on the central edit, null in a gap. */
