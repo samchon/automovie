@@ -11,7 +11,7 @@ const HEAD: AutoMovieArchetypeHalter.IHead = { length: 0.6, radius: 0.1 };
  */
 export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
   "halter-fits-a-head": {
-    create: () => AutoMovieArchetypeHalter.create(HEAD),
+    create: () => AutoMovieArchetypeHalter.create(HEAD, { location: { file: "src/executable/cases/halterCases.ts", line: 14, column: 19 } }),
     promises: [
       {
         name: "its straps clear the head's width and lie close to it",
@@ -52,7 +52,7 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-refuses-a-head-without-size": {
-    create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }),
+    create: () => AutoMovieArchetypeHalter.create({ length: 0, radius: 0 }, { location: { file: "src/executable/cases/halterCases.ts", line: 55, column: 19 } }),
     refused: true,
   },
 };
