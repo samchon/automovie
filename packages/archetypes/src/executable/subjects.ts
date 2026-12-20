@@ -2,7 +2,6 @@ import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
-  IAutoMovieModelPart,
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -17,9 +16,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import type { AutoMovieArchetype } from "../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeMarks } from "../models/core/AutoMovieArchetypeMarks";
-import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
@@ -144,15 +141,8 @@ function build(
   scene.add(set);
 
   // Each member's bounds, and the largest diagonal, which scales the gap, the margin and the grid.
-  const boxes: THREE.Box3[] = entry.members.map(
-    (member: IArchetypeCaptureMember): THREE.Box3 => {
-      const probe: IAutoMovieRenderModelObject =
-        AutoMovieRenderSceneLayout.buildModel(member.archetype);
-      const box: THREE.Box3 = new THREE.Box3().setFromObject(probe.object);
-      release(probe);
-      return box;
-    },
-  );
+  const current = entry.members.map(buildCaptureMember);
+  const boxes = current.map(({ object }) => new THREE.Box3().setFromObject(object));
   const scale: number = Math.max(
     0,
     ...boxes.map((box: THREE.Box3): number =>
@@ -186,7 +176,6 @@ function build(
     depth += box.max.z - box.min.z + GAP * scale;
   }
 
-  const current: IAutoMovieRenderModelObject[] = [];
   const marks: IAutoMovieMark[] = [];
   entry.members.forEach(
     (member: IArchetypeCaptureMember, index: number): void => {
@@ -199,10 +188,7 @@ function build(
         rotation: member.placement?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
         scale: { x: 1, y: 1, z: 1 },
       };
-      const built: IAutoMovieRenderModelObject =
-        geometry === undefined
-          ? AutoMovieRenderSceneLayout.buildModel(member.archetype)
-          : buildArticulatedMember(member.archetype);
+      const built = current[index]!;
       built.object.name = member.name;
       built.object.position.set(
         placement.translation.x,
@@ -218,11 +204,10 @@ function build(
       built.object.updateMatrixWorld(true);
       set.add(built.object);
       set.updateMatrixWorld(true);
-      current.push(built);
       marks.push(
         ...AutoMovieArchetypeMarks.of(
           `set/${member.name}`,
-          member.archetype.affordances,
+          member.affordances,
           placement,
           arrows[index]!,
         ),
@@ -314,29 +299,24 @@ function build(
 }
 
 /** Draw a fixed member with its collision assembly bound before posing. */
-function buildArticulatedMember(
-  posed: AutoMovieArchetype,
+function buildCaptureMember(
+  { scene, pose }: IArchetypeCaptureMember,
 ): IAutoMovieRenderModelObject {
-  const neutral: AutoMovieArchetype = requireArchetypeFixture(posed.articulate({}));
-  if (
-    posed.parts.length !== neutral.parts.length ||
-    posed.parts.some(
-      (part: IAutoMovieModelPart, index: number): boolean =>
-        part.id !== neutral.parts[index]!.id ||
-        part.geometry !== neutral.parts[index]!.geometry,
+  if (pose !== undefined && (
+    pose.parts.length !== scene.parts.length ||
+    pose.parts.some((part, index) =>
+      part.id !== scene.parts[index]!.id ||
+      part.geometry !== scene.parts[index]!.geometry,
     )
-  )
-    throw new Error(
-      "Placed capture requires fixed geometry across articulation",
-    );
-  const built: IAutoMovieRenderModelObject =
-    AutoMovieRenderSceneLayout.buildModel(neutral);
-  for (const part of posed.parts)
-    if (part.transform !== null)
-      AutoMovieRenderSceneMotion.applyTransform(
-        built.parts.get(part.id)!,
-        part.transform,
-      );
+  ))
+    throw new Error("Placed capture requires fixed geometry across articulation");
+  const built = AutoMovieRenderSceneLayout.buildModel(scene);
+  if (pose !== undefined) {
+    for (const part of pose.parts)
+      if (part.transform !== null)
+        AutoMovieRenderSceneMotion.applyTransform(built.parts.get(part.id)!, part.transform);
+    built.object.updateMatrixWorld(true);
+  }
   return built;
 }
 

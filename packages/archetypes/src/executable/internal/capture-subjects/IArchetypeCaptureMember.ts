@@ -1,18 +1,16 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieModel,
+  IAutoMovieModelPoseSample,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
-
-/** One model as a capture draws it. */
+/** One published scene, with collision geometry bound at rest before posing. */
 export interface IArchetypeCaptureMember {
-  /**
-   * The object's name in the scene, the first segment of its parts' and
-   * marks' paths.
-   */
-  name: string;
-
-  /** The model at its drawn pose. */
-  archetype: AutoMovieArchetype;
-
-  /** Where its root stands; on the floor grid when absent. */
-  placement?: IAutoMovieTransform | undefined;
+  /** First path segment under the set. */
+  readonly name: string;
+  readonly scene: IAutoMovieModel;
+  readonly pose?: IAutoMovieModelPoseSample;
+  readonly affordances: readonly IAutoMovieAffordance[];
+  readonly placement?: IAutoMovieTransform | undefined;
 }
