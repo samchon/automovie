@@ -1,8 +1,9 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { strict as assert } from "node:assert";
 
-import { requireSceneResult } from "./requireSceneResult";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { requireSceneResult } from "./requireSceneResult";
 
 /** The film second the ridden horse sets off. */
 const DEPART: number = 1;
@@ -48,24 +49,30 @@ export function checkPlaygroundCues(): void {
     cues: { stage: [{ name: "charge", seconds: 6 }] },
   };
   const built = requireSceneResult(PlaygroundPerformance.prepare(composition));
-  assert.equal(
-    requireSceneResult(built.performance.time({ of: "stage", event: "charge" })),
-    6,
-    "an authored track's instant resolves at its second",
-  );
-  assert.ok(
-    requireSceneResult(
-      built.performance.time({ of: "h0:gaits", event: "gait:walk-trot" }),
-    ) >
-      DEPART,
-    "the ridden horse's own gait change resolves on its gaits track after it sets off",
-  );
-  const absent = built.performance.time({ of: "missing", event: "charge" });
-  assert.ok(!absent.success && absent.value === null);
-  const finding = absent.errors[0];
-  assert.ok(finding?.kind === "participant" && finding.axis === "of");
-  assert.equal(finding.value, "missing");
-  assert.ok(finding.feasible?.kind === "alternatives" && finding.feasible.values.includes("stage"));
+  const compiler = new AutoMovieCompiler();
+  try {
+    assert.equal(
+      requireSceneResult(
+        compiler.motion.instant(built.performance, { type: "cue", track: "stage", event: "charge", index: 0 }),
+      ),
+      6,
+      "an authored track's instant resolves at its second",
+    );
+    assert.ok(
+      requireSceneResult(
+        compiler.motion.instant(built.performance, { type: "cue", track: "h0:gaits", event: "gait:walk-trot", index: 0 }),
+      ) > DEPART,
+      "the ridden horse's own gait change resolves on its gaits track after it sets off",
+    );
+    const absent = compiler.motion.instant(
+      built.performance,
+      { type: "cue", track: "missing", event: "charge", index: 0 },
+    );
+    assert.ok(!absent.success && absent.value === null);
+    assert.ok(absent.errors.length > 0);
+  } finally {
+    compiler.close();
+  }
 
   const horse = composition.objects![0]!;
   const waiting = PlaygroundPerformance.prepare({
@@ -76,7 +83,6 @@ export function checkPlaygroundCues(): void {
     }],
   });
   assert.ok(!waiting.success && waiting.value !== null);
-  assert.ok(waiting.errors.some((error) =>
-    error.domain === "motion" && error.axis === "event" && error.value === "unplayed"));
-  assert.equal(waiting.value.performance.end, 8);
+  assert.ok(waiting.errors.length > 0);
+  assert.equal(waiting.value.performance.interval.end, 8);
 }

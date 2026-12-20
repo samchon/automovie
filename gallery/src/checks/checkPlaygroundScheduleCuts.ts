@@ -175,7 +175,7 @@ function checkActionParameters(): void {
   assert(bindSaved({ name: "jab", params: { at: { kind: "none" } } }).success);
   const missing = bindSaved({ name: "unknownAction", params: {} });
   assert(!missing.success);
-  assert.deepEqual(missing.value, { type: "sequence", parts: [] });
+  assert.deepEqual(missing.value.get("actor")?.actions, []);
   const [finding] = missing.errors;
   assert(finding?.domain === "constraint");
   assert.equal(finding.path, "action.name");
