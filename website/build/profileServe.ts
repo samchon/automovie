@@ -7,8 +7,7 @@ import {
   sceneCoverage,
 } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
-import type { IAutoMoviePreparationHost } from "@automovie/interface";
-import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
+import type { IAutoMoviePerformanceReader, IAutoMoviePreparationHost } from "@automovie/interface";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { createHash } from "node:crypto";
 
@@ -96,10 +95,10 @@ async function measure(
     if (job.prepare) return await direct(job.prepare);
     const composition: IPlaygroundComposition = job.composition!;
     let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
-    let built: AutoMovieMotionHumanPerformance | undefined;
+    let built: IAutoMoviePerformanceReader | undefined;
     const prepared: TakeCompute.IPrepared = TakeCompute.prepare(
       composition,
-      (human: AutoMovieMotionHumanPerformance | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
+      (human: IAutoMoviePerformanceReader | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
         built = human;
         phases = { preparationMs, samplingMs, packingMs };
       },
@@ -155,7 +154,7 @@ function judge(
   composition: IPlaygroundComposition,
   prepared: TakeCompute.IPrepared,
   film: ITake,
-  built: AutoMovieMotionHumanPerformance | undefined,
+  built: IAutoMoviePerformanceReader | undefined,
 ): IProfileCheck {
   const start: number = performance.now();
   const readers: number = sceneCoverage.readers(job).length;
