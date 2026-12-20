@@ -93,7 +93,7 @@ describe("AutoMovieMotionHumanBend", () => {
           { name: "part", length: 0.6, event: true },
           { name: "rest", length: 0.2, event: true },
         ],
-        declare: () => [AutoMovieMotionHumanBend.crossed({ folded: "folded", part: "part", back: "rest" })],
+        declare: () => [AutoMovieMotionHumanBend.crossed({ shares: { left: 0.5, right: 1 }, folded: "folded", part: "part", back: "rest" })],
       }),
       promises: [
         ...(["leftHand", "rightHand"] as const).map((part): IMotionFeaturePromise => ({

@@ -4,78 +4,66 @@ import type {
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
 
-import { defineHumanCutRow } from "../../../../internal/action-cuts/defineHumanCutRow";
-import { defineHumanCuts } from "../../../../internal/action-cuts/defineHumanCuts";
-import { defineHumanPhaseCut } from "../../../../internal/action-cuts/defineHumanPhaseCut";
-import { readHumanCutBlendSeconds } from "../../../../internal/action-cuts/readHumanCutBlendSeconds";
+const WINDOWS: Readonly<Record<
+  IAutoMovieMotionHumanCut.Window,
+  IAutoMovieMotionHumanInterruptRow.IWindow
+>> = {
+  anytime: { start: 0, end: 1 },
+  fromStroke: { start: "stroke", end: 1 },
+  fromStrokeEnd: { start: "strokeEnd", end: 1 },
+  fromRelax: { start: "relax", end: 1 },
+};
 
-/**
- * Declares where an action may be cut into another: the legal window in the
- * source, how the change runs, where the target is entered and what it keeps.
- *
- * Give the table to the policy of a composition. A cut the table does not
- * declare is refused when the film is compiled.
- */
+/** Declare the legal transitions from one action, leaving event times to the compiler. */
 export namespace AutoMovieMotionHumanCut {
-  /**
-   * The seconds of a named blend, the default `cut.<name>`.
-   *
-   * @param name The blend's name.
-   * @returns Its seconds.
-   */
-  export function blend(name: IAutoMovieMotionHumanCut.Blend): number {
-    return readHumanCutBlendSeconds(name);
+  /** Scene-authored seconds for each named transition. */
+  export type IBlends = Readonly<Record<IAutoMovieMotionHumanCut.Blend, number>>;
+
+  /** Read the scene's duration for a named transition. */
+  export function blend(name: IAutoMovieMotionHumanCut.Blend, seconds: IBlends): number {
+    return seconds[name];
   }
 
-  /**
-   * State one cut.
-   *
-   * A window may name shares of the source, its events or one of its phrase's
-   * instants (`fromStroke`). An absent kind is `inertialize` and an absent
-   * entry the target's start.
-   *
-   * @param props The target, the window, the kind, the entry, what the cut
-   *   keeps and the blend.
-   * @returns The row, without its target.
-   */
+  /** Name a legal source window and the instant to enter in the next action. */
   export function row(
     props: IAutoMovieMotionHumanCut.IRow,
+    seconds: IBlends,
   ): IAutoMovieMotionHumanInterruptRow {
-    return defineHumanCutRow(props);
+    const { window, kind = "inertialize", entry = 0, keep, marker } = props;
+    return {
+      window: typeof window === "string" ? { ...WINDOWS[window] } : window,
+      kind, entry,
+      ...(keep === undefined ? {} : { keep }),
+      ...(marker === undefined ? {} : { marker }),
+      ...(props.blend === undefined ? {} : {
+        blend: typeof props.blend === "number" ? props.blend : blend(props.blend, seconds),
+      }),
+    };
   }
 
-  /**
-   * State an action's cuts, grouped by the action each leads into.
-   *
-   * Give one target one row per window, and windows that share no moment.
-   *
-   * @param props The rows.
-   * @returns The table.
-   */
+  /** Keep each target's windows in the order the scene gives them. */
   export function table(
     props: IAutoMovieMotionHumanCut.ITable,
+    seconds: IBlends,
   ): IAutoMovieMotionHumanActionLaw["interrupts"] {
-    return defineHumanCuts(props);
+    const result: Record<string, IAutoMovieMotionHumanInterruptRow[]> = {};
+    for (const action of props.rows) {
+      const target = action.target;
+      if (!Object.hasOwn(result, target))
+        Object.defineProperty(result, target, { value: [], enumerable: true });
+      result[target]!.push(row(action, seconds));
+    }
+    return result;
   }
 
-  /**
-   * State a cut from one cycle to another at an event both publish.
-   *
-   * Schedule the source cut at an occurrence of `marker`, for example
-   * `until({ type: "event", event: "leftHeelStrike2" })`. The target enters at
-   * its earliest matching event. Give the two motions matching support goals at
-   * that boundary. Unless stated, the cut keeps the stance foot and takes the
-   * `smooth` blend.
-   *
-   * Follows the shared markers of Unreal Engine Sync Groups and Godot's
-   * `AnimationNodeSync` (`8bcb798`, `scene/animation/animation_blend_tree.h`).
-   *
-   * @param props The target, the marker, the window, the blend and what it keeps.
-   * @returns The row for {@link table}.
-   */
+  /** Keep the planted foot through a shared phase marker unless directed otherwise. */
   export function phase(
     props: IAutoMovieMotionHumanCut.IPhase,
   ): IAutoMovieMotionHumanCut.IRow {
-    return defineHumanPhaseCut(props);
+    return {
+      target: props.target, kind: "phase", window: props.window ?? "anytime",
+      marker: props.marker, entry: props.marker, blend: props.blend ?? "smooth",
+      keep: props.keep ?? ["stanceFoot"],
+    };
   }
 }

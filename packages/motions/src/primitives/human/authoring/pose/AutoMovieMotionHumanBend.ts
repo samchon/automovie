@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanReach,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanPartReachBoth,
@@ -8,8 +10,6 @@ import type {
   IAutoMovieMotionHumanReachPreset,
   IAutoMovieMotionHumanReachStrain,
 } from "@automovie/interface";
-
-import { declareCrossedArms } from "../../../../internal/reach/declareCrossedArms";
 
 /**
  * States where an elbow or a knee bends.
@@ -80,8 +80,44 @@ export namespace AutoMovieMotionHumanBend {
    * @returns The reach of both arms.
    */
   export function crossed<Instant extends string>(
-    props: IAutoMovieMotionHumanBend.ICrossed<Instant>,
+    props: IAutoMovieMotionHumanBend.ICrossed<Instant> & {
+      /** Each palm's contact along the opposing upper arm, shoulder to elbow. */
+      shares: Readonly<Record<AutoMovieHumanSide, number>>;
+    },
   ): IAutoMovieMotionHumanPartReachBoth<Instant> {
-    return declareCrossedArms(props);
+    return {
+      type: "reachBoth",
+      props: {
+        left: arm("left", "rightUpperArm", props.shares.left),
+        right: {
+          ...arm("right", "leftUpperArm", props.shares.right),
+          rests: [{ part: "lowerArm", on: "leftLowerArm" }],
+        },
+      },
+    };
+  
+    function arm(
+      side: AutoMovieHumanSide,
+      link: string,
+      share: number,
+    ): Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases"> {
+      return {
+        side,
+        elbow: { type: "preset", preset: "folded" },
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side, surface: "palm" },
+              target: { type: "segment", link, share, face: "front" },
+              align: "contact",
+            },
+            start: props.folded,
+            ...(props.part === undefined ? {} : { end: props.part }),
+          },
+        ],
+        ...(props.back === undefined ? {} : { back: props.back }),
+      };
+    }
   }
 }
