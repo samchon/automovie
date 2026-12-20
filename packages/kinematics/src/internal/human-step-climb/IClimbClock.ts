@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 export interface IClimbClock {
@@ -22,5 +23,6 @@ export interface IClimbClock {
     readonly nosing: number;
     readonly station: number;
     readonly height: number;
+    readonly position: IAutoMovieVector3;
   }[];
 }

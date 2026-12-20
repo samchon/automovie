@@ -8,6 +8,7 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -80,11 +81,12 @@ export function prepareClimbClock({
   const anchors: Record<string, number> = { [end]: arrival };
   const events: Reader.IAnchor[] = [];
   const plan: IClimbClock["steps"][number][] = [];
+  const world = Rigid.preparePoint(entry);
+  let position: Vector = entry.position;
   let advance: number = 0;
   let side: AutoMovieHumanSide = lead;
   let previous: number = 0;
-  for (let i = 1; i <= size; ++i) {
-    const level: number = paired ? Math.ceil(i / 2) : Math.min(count, i);
+  for (let level = 1; level <= count; ++level) {
     const nosing: number = first + (level - 1) * tread;
     // Short treads permit overhang only on the downhill side. The last
     // nosing opens onto a landing, so both heels can pass it.
@@ -94,31 +96,35 @@ export function prepareClimbClock({
     const height: number = level * (up ? riser : -riser);
     const prior: IClimbClock["steps"][number] | undefined = plan.at(-1);
     const span: number = station - (prior?.station ?? 0);
-    const closing: boolean = paired ? i % 2 === 0 : i === size;
     if (!(station <= Number.MAX_VALUE && Math.abs(height) <= Number.MAX_VALUE &&
-        (closing || (nosing > (prior?.nosing ?? 0) && span > 0 && height !== (prior?.height ?? 0))) &&
+        nosing > (prior?.nosing ?? 0) && span > 0 && height !== (prior?.height ?? 0) &&
         station > nosing && (level === count || station < nosing + tread)))
       return motionFailure(owner, "support", level, "a distinct tread under the ankle",
         "The flight or sole setback leaves no standing station.", ["props", "tread"]);
-    const leave: number = previous + (1 - swing) * period;
-    const touch: number = i * period;
-    if (!(previous < leave && leave < touch))
-      return motionFailure(owner, "timing", i, "distinct support and swing windows",
-        "The operation clock loses a support change.", ["props", "steps", "swing"]);
-    anchors["toeOff" + i] = leave;
-    anchors["treadContact" + i] = touch;
-    events.push({ name: "toeOff" + i, filmSecond: leave }, { name: "treadContact" + i, filmSecond: touch });
-    plan.push({ side, leave, touch, station, height, nosing });
-    previous = touch;
-    side = side === "left" ? "right" : "left";
+    const next: Vector = world({ x: 0, y: height, z: station });
+    if (!(V.length(next) <= Number.MAX_VALUE && next.y !== position.y &&
+        (next.x !== position.x || next.z !== position.z)))
+      return motionFailure(owner, "range", level, "a distinct world tread",
+        "The entered placement loses a step.", ["props", "count"]);
+    position = next;
     advance = Math.max(advance, span);
+    const landings: number = paired || level === count ? 2 : 1;
+    for (let j = 0; j < landings; ++j) {
+      const i: number = plan.length + 1;
+      const leave: number = previous + (1 - swing) * period;
+      const touch: number = i * period;
+      if (!(previous < leave && leave < touch))
+        return motionFailure(owner, "timing", i, "distinct support and swing windows",
+          "The operation clock loses a support change.", ["props", "steps", "swing"]);
+      anchors["toeOff" + i] = leave;
+      anchors["treadContact" + i] = touch;
+      events.push({ name: "toeOff" + i, filmSecond: leave }, { name: "treadContact" + i, filmSecond: touch });
+      plan.push({ side, leave, touch, station, height, nosing, position });
+      previous = touch;
+      side = side === "left" ? "right" : "left";
+    }
   }
-  const { station, height } = plan.at(-1)!;
-  const exit: Frame = { rotation: entry.rotation, position: Rigid.preparePoint(entry)({ x: 0, y: height, z: station }) };
-  if (!(V.length(exit.position) <= Number.MAX_VALUE && exit.position.y !== entry.position.y &&
-      (exit.position.x !== entry.position.x || exit.position.z !== entry.position.z)))
-    return motionFailure(owner, "range", count, "a distinct world landing",
-      "The entered placement cannot represent the flight.", ["props", "count"]);
+  const exit: Frame = { rotation: entry.rotation, position };
   return { success: true, value: { entry, exit, arrival, end, seconds, anchors, events,
     advance, clearance, steps: plan } };
 }

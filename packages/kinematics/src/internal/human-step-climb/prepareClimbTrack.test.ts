@@ -185,6 +185,9 @@ test("invalid flight inputs are reported together and lost settle or placement i
   }
   const lost = prepareClimbClock(flight({ steps: { ...steps, settle: Number.MIN_VALUE } }));
   assert.ok(!lost.success && lost.errors[0]!.kind === "timing");
+  // At 2^51 m a 0.51 m landing is distinct but the 0.17 m first rise vanishes.
+  const distant = prepareClimbClock({ ...flight(), entry: { ...entry, position: { ...entry.position, y: 2 ** 51 } } });
+  assert.ok(!distant.success && distant.errors[0]!.kind === "range" && distant.errors[0]!.value === 1);
   const shifted = place();
   const result = prepareClimbTrack(shifted.climb, walker(), { ...shifted,
     row: { ...shifted.row, instants: [{ name: "together", filmSecond: 5.75 }] } });

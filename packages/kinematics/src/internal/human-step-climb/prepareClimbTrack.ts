@@ -121,7 +121,7 @@ export function prepareClimbTrack(
     plant(from, leave);
     standing[side] = to;
     if (interval.start <= touch && touch <= interval.end) {
-      const position: Vector = V.add(point(station, height), foot.leg.ankle);
+      const position: Vector = V.add(step.position, foot.leg.ankle);
       footfalls.push({ performer, foot: `${side}Foot`, filmSecond: touch, velocity: zero,
         point: Rigid.preparePoint({ position, rotation: foot.rotation })(contact),
         id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "stepClimb", i]) });
