@@ -1,0 +1,24 @@
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBase as Base,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import type { IRig } from "../performance/retainedRigs";
+
+export interface ISupportInput {
+  readonly row: Reader.IAction;
+  readonly root: Frame;
+  readonly joints: readonly IAutoMovieJointPose[];
+  readonly bones: IAutoMovieResolvedBones;
+  readonly rig: IRig;
+  readonly entry: readonly Reader.IContact[];
+  readonly times: ReadonlyMap<string, number>;
+  readonly end: number;
+  station(target: NonNullable<Base.ISupportContact<string>["target"]>): {
+    frame: Frame;
+    support: Reader.IContact["support"];
+  } | undefined;
+}
