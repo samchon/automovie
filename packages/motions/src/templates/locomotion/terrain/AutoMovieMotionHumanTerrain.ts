@@ -1,219 +1,163 @@
 import type {
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanClimbStairs,
-  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanOperationLength,
+  IAutoMovieMotionHumanPartStanceSupport,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResult,
+  IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_SUPPORT_SCRAMBLE } from "../../../internal/ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
-import { HUMAN_SUPPORT_SLIDE_OFF } from "../../../internal/ground-contact/support-transitions/HUMAN_SUPPORT_SLIDE_OFF";
-import { performMediumWalk } from "../../../internal/terrain/performMediumWalk";
-import { performStairClimb } from "../../../internal/terrain/performStairClimb";
-import { performStances } from "../../../internal/terrain/performStances";
-import { performTraverse } from "../../../internal/terrain/performTraverse";
+import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
-/**
- * Crossing ground that is not a plain level floor.
- *
- * Choose {@link mediumWalk} for wind, water or a soft layer, {@link traverse} for
- * uneven ground with a contact frame per step, {@link climbStairs} for a flight,
- * and {@link scramble}, {@link slideOff} or {@link support} when hands, knees or
- * the seat also bear the body.
- */
+/** Footfalls, stairs and changes of weight-bearing support. */
 export namespace AutoMovieMotionHumanTerrain {
-  /** A level walk with one or more simultaneous media. */
-  export interface IMediumWalk {
-    /** The floor destination at the midpoint of the final ankles, in world metres. */
+  type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
+  type Stances = IAutoMovieMotionHumanPartStanceSupport.IProps;
+  type Contact = IAutoMovieMotionHumanSupport.IContact;
+  type Clock = IAutoMovieMotionHumanPhases.ISequence<string, string>;
+
+  export interface IMediumWalk extends Omit<IAutoMovieMotionHumanStep.IMeasureLocomote,
+    "mode" | "path" | "straight" | "cycles"> {
     to: IAutoMovieVector3;
-
-    /** The floor points to pass before the destination, in world metres. */
     via?: readonly IAutoMovieVector3[];
-
-    /** The media along the route. Omit for firm ground with no wind. */
-    medium?: readonly IAutoMovieMotionHumanStep.IMedium[];
   }
 
-  /**
-   * Walk on a level route with the pace and posture adapted to its media.
-   *
-   * Water, snow, sand and mud slow the walk, and a soft layer raises each swing
-   * over it. To glide on ice, use {@link traverse} with a step's `slide`.
-   *
-   * @param context The route and its media.
-   * @returns The prepared walk, decisive at `arrived` with both feet planted.
-   * @see https://doi.org/10.1371/journal.pone.0138105
-   * @mechanics delegated
-   */
-  export function mediumWalk(
-    context: IAutoMovieMotionHumanActionContext<IMediumWalk>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performMediumWalk(context);
+  /** Keep wind, water and deformable ground on the compiler's locomotion request. */
+  export function mediumWalk({ to, via, ...p }: IMediumWalk): Play {
+    const walk = Step.prepareLocomote({ ...p, mode: "walk", path: [...(via ?? []), to] });
+    return play("mediumWalk", walk.operation, {
+      phases: [{ name: "travel", length: span(), event: false, fixed: true }],
+      names: { end: "arrived" },
+    }, "arrived");
   }
 
-  /**
-   * Transfer body weight through an ordered sequence of supported stances.
-   *
-   * Each stance names the parts that bear and may set its duration and its
-   * event. Parts that reach a new place land before the old ones leave.
-   * Stances stated for each side play the side their rule picks.
-   *
-   * @param context The stances and the surface they bear on.
-   * @returns The prepared sequence, which publishes each stance's event.
-   * @mechanics delegated
-   */
-  export function support(
-    context: IAutoMovieMotionHumanActionContext<
-      | IAutoMovieMotionHumanBase.ISupportStances
-      | IAutoMovieMotionHumanSupport.ISided<IAutoMovieMotionHumanBase.ISupportStances>
-    >,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performStances(context);
+  /** The selected stance sequence supplies its own timing and support events. */
+  export function support(p: Stances | IAutoMovieMotionHumanSupport.ISided<Stances>): Play {
+    return stancePlay("support", "sided" in p ? {
+      type: "sided", by: p.sided.by,
+      left: Base.support(p.sided.left), right: Base.support(p.sided.right),
+    } : Base.support(p));
   }
 
-  /**
-   * Scramble onto a ledge over the palms, right knee and left foot.
-   *
-   * The palms let go at `handsFree`, and the body stands at `stance3`. The six
-   * stances take four seconds, provisional.
-   *
-   * @param context The ledge, entered facing it within reach of its top.
-   * @returns The prepared climb.
-   * @mechanics delegated
-   */
-  export function scramble(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performStances({
-      ...context,
-      params: { ...context.params, stances: HUMAN_SUPPORT_SCRAMBLE.stances },
-    });
+  export interface IScramble extends IAutoMovieMotionHumanSupport.IRow {
+    on: IAutoMovieMotionTarget;
+    /** Positive seconds to each successive support. */
+    durations: readonly [number, number, number, number, number, number];
   }
 
-  /**
-   * Slide off the edge of a surface, plant both feet on the floor and stand.
-   *
-   * Enter seated facing away from the edge, both palms planted beside the seat
-   * half a forearm and hand's length behind it. Each of the three stances takes
-   * one second, provisional.
-   *
-   * @param context The surface.
-   * @returns The prepared descent, which ends standing.
-   * @mechanics delegated
-   */
-  export function slideOff(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performStances({
-      ...context,
-      params: {
-        ...context.params,
-        stances: HUMAN_SUPPORT_SLIDE_OFF.stances,
-        ends: { kind: "standing" },
-      },
-    });
+  /** Plant both palms, bring the right knee and left foot up, then rise clear. */
+  export function scramble({ durations, ...p }: IScramble): Play {
+    const palms: Contact[] = [top("leftHand"), top("rightHand")];
+    const knee = top("rightKnee");
+    const left = top("leftFoot");
+    const feet = [left, top("rightFoot")];
+    return stancePlay("scramble", Base.support({
+      ...p, ends: { kind: "standing" },
+      stances: [
+        { contacts: [...floor, ...palms], duration: durations[0], event: "palms" },
+        { contacts: [floor[0], ...palms, knee], duration: durations[1], event: "knee" },
+        { contacts: [...palms, knee, left], duration: durations[2], event: "step" },
+        { contacts: [...palms, ...feet], duration: durations[3], event: "feet" },
+        { contacts: feet, free: ["leftHand", "rightHand"], duration: durations[4], event: "handsFree" },
+        { contacts: feet, duration: durations[5], event: "stance3" },
+      ],
+    }));
   }
 
-  /** One authored footfall or bearing slide on the terrain. */
-  export interface ITraverseStep extends Omit<
-    IAutoMovieMotionHumanBase.IFootfall,
-    "leave" | "time"
-  > {
-    /**
-     * Seconds from the previous landing, or from entry for the first step.
-     * @exclusiveMinimum 0
-     */
+  export interface ISlideOff extends IAutoMovieMotionHumanSupport.IRow {
+    on: IAutoMovieMotionTarget;
+    /** Positive seconds to brace, land and stand. */
+    durations: readonly [number, number, number];
+    /** Signed seat and palm offset in forearm-and-hand lengths. */
+    inset: number;
+  }
+
+  /** Retain both hands on the ledge until both soles bear on the floor. */
+  export function slideOff({ durations, inset, ...p }: ISlideOff): Play {
+    const palms = [top("leftHand"), top("rightHand")].map((contact) => ({ ...contact, inset }));
+    return stancePlay("slideOff", Base.support({
+      ...p, ends: { kind: "standing" },
+      stances: [
+        { contacts: [{ ...top("seat"), inset }, ...palms], duration: durations[0], event: "braced" },
+        { contacts: [...palms, ...floor], duration: durations[1], event: "landed" },
+        { contacts: floor, duration: durations[2], event: "standing" },
+      ],
+    }));
+  }
+
+  const floor = [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }] as const;
+  function top(part: Contact["part"]): Contact {
+    return { part, kind: "bear", target: "on" };
+  }
+
+  export interface ITraverseStep extends Omit<IAutoMovieMotionHumanBase.IFootfall, "leave" | "time"> {
+    /** Seconds from the preceding landing or entry. */
     seconds: number;
   }
 
-  /** The contact sequence and exit hold of a terrain traversal. */
   export interface ITraverse {
-    /** Footfalls in execution order, each starting when the previous one ends. */
     steps: readonly [ITraverseStep, ...ITraverseStep[]];
-
-    /**
-     * Seconds to hold the final stance, greater than zero.
-     * @exclusiveMinimum 0
-     */
     settle: number;
-
-    /** Swing clearance in metres. Omit for the walking swing's default. */
     lift?: number;
-
-    /**
-     * The fixed terrain prop that carries all plants, including the stance at
-     * entry. Omit for level ground.
-     */
     on?: string;
   }
 
-  /**
-   * Traverse terrain over authored footfalls, then hold the last stance.
-   *
-   * Give each footfall's contact frame its +Y along the surface normal and its
-   * +Z along the foot's heading, so a slope, a curb or a stepping stone has its
-   * own height and tilt. Put every plant on one terrain prop. Set a step's
-   * `slide` to glide on ice with the foot still bearing.
-   *
-   * Each step publishes `footfall1`, `footfall2` and on.
-   *
-   * @param context The footfalls with their seconds, the terrain and the hold.
-   * @returns The prepared traversal, decisive at `arrived`, the last landing.
-   * @mechanics delegated
-   */
-  export function traverse(
-    context: IAutoMovieMotionHumanActionContext<ITraverse>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performTraverse(context);
+  /** Keep a sliding foot loaded through its step and hold the last contact frame. */
+  export function traverse({ steps, settle, ...p }: ITraverse): Play {
+    const at = (i: number): string => i === 0 ? "start" : `footfall${i}`;
+    return play("traverse", Base.footwork<string>({
+      ...p, start: "start", end: at(steps.length),
+      steps: steps.map(({ seconds: _seconds, ...step }, i) => ({
+        ...step, leave: at(i), time: at(i + 1),
+      })),
+    }), {
+      phases: [
+        ...steps.map(({ seconds }, i) => ({
+          name: i === 0 ? "approach" : at(i), length: seconds, fixed: true, event: i !== 0,
+        })),
+        { name: at(steps.length), length: settle, fixed: true },
+      ],
+      names: { [at(steps.length)]: "arrived" },
+    }, "arrived");
   }
 
-  /**
-   * Climb a flight of stairs up or down, ending on the last tread.
-   *
-   * Enter standing before the first nosing. Climb step over step, or step by step
-   * with both feet on each tread as a child or an elder does. Name a `rail` to
-   * slide one hand along it until the final stance. Use a climbing template for a
-   * ladder and `AutoMovieMotionHumanStep.over` for a single obstacle.
-   *
-   * The climb publishes `toeOff<n>` and `treadContact<n>` per step from 1.
-   *
-   * @param context The flight, the pattern, the lead, the prop, the rail and the
-   *   manner.
-   * @returns The prepared climb, decisive at `arrived`, the last landing.
-   * @see Mian, Narici, Minetti and Baltzopoulos 2007, Gait Posture 26:463
-   * @mechanics delegated
-   */
-  export function climbStairs(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return performStairClimb(context);
+  /** Time ascent and settling against the same stair request. */
+  export function climbStairs({ manner, ...params }: IAutoMovieMotionHumanClimbStairs.IParams): Play {
+    return play("climbStairs", Step.climb({ ...params, end: "arrived" }), {
+      ...(manner === undefined ? {} : { manner }),
+      phases: [
+        { name: "climb", length: { ...span(), end: "arrived" }, event: false },
+        { name: "arrived", length: { ...span(), start: "arrived" } },
+      ],
+    }, "arrived");
+  }
+
+  function span(): IAutoMovieMotionHumanOperationLength {
+    return { type: "operation", operation: { type: "input", name: "terrain" } };
+  }
+
+  function stancePlay(name: string, operation: IAutoMovieMotionHumanOperand): Play {
+    return play(name, operation, {
+      phases: [{ name: "transfer", length: span(), fixed: true, event: false }],
+    }, "end");
+  }
+
+  function play(name: string, terrain: IAutoMovieMotionHumanOperand, timing: Clock, decisive: string): Play {
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: terrain.type, name: "terrain" },
+        parts: [], policy: { decisive },
+      },
+      binding: { timing, operands: { terrain } },
+    };
   }
 }
+
