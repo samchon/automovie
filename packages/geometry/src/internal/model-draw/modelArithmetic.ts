@@ -29,7 +29,8 @@ export function modelArithmetic(
         : input.operator === "+" ? a.value + b.value : a.value - b.value;
       break;
     case "*":
-      if (a.unit && b.unit) {
+      if (a.unit === "m" && b.unit === "m") unit = "m2";
+      else if (a.unit && b.unit) {
         const pair: string = [a.unit, b.unit].sort().join("*");
         if (pair === "kg/m*m") unit = "kg";
         else if (pair === "kg/m2*m") unit = "kg/m";
@@ -42,6 +43,7 @@ export function modelArithmetic(
       if (!b.value) throw new RangeError("A dimension divisor is zero");
       if (!b.unit) unit = a.unit;
       else if (a.unit === b.unit) unit = "";
+      else if (a.unit === "m2" && b.unit === "m") unit = "m";
       else if (a.unit === "kg" && b.unit === "m") unit = "kg/m";
       else if (a.unit === "kg/m" && b.unit === "m") unit = "kg/m2";
       else if (a.unit === "J" && b.unit === "N") unit = "m";

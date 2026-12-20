@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { courseShare } from "../model-runtime/courseShare";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 import type { IModelMeasure } from "./IModelMeasure";
 
@@ -20,6 +21,17 @@ export function modelMeasure(
     if (run.unit !== "m" || !(run.value > 0) || angle.unit !== "degrees" || !(Math.abs(angle.value) < 90))
       throw new RangeError("Incline requires a positive run and pitch strictly inside a quarter turn");
     return { unit: "m", value: run.value / Math.cos(angle.value * (Math.PI / 180)) };
+  }
+  if (law.type === "octave") {
+    const length: IModelMeasure = read(law.length);
+    if (length.unit !== "m" || !(length.value > 0))
+      throw new RangeError("An octave requires a positive course length in metres");
+    if (!Number.isInteger(law.step) || law.step < 0 || law.step > 0xffff_ffff)
+      throw new RangeError("An octave stop requires an unsigned 32-bit step");
+    const value: number = length.value * courseShare(law.step, law.step + 1, law);
+    if (law.step > 0 && !(value > 0 && value < length.value))
+      throw new RangeError("The octave stop rounds to a course endpoint");
+    return { value, unit: "m" };
   }
   if (law.type === "projection") {
     const length: IModelMeasure = read(law.length);
