@@ -17,33 +17,24 @@ import { trackTransform } from "./trackTransform";
 
 // three.js 7817146 examples/jsm/loaders/GLTFLoader.js:2181-2261.
 // Keep exact key values, linear translation and shortest-arc rotations.
-function readTrack(track: Motion.ITrack, time: number): Frame {
-  const { filmSeconds: times, frames } = track;
-  let i: number = 0;
-  let j: number = times.length - 1;
-  while (i < j) {
-    const mid: number = Math.ceil((i + j) / 2);
-    if (times[mid]! <= time) i = mid;
-    else j = mid - 1;
-  }
-  const a: Frame = frames[i]!;
-  if (time === times[i] || i === frames.length - 1) return structuredClone(a);
-  const b: Frame = frames[i + 1]!;
-  const t: number = (time - times[i]!) / (times[i + 1]! - times[i]!);
+function readTrack(track: Motion.ITrack, i: number, t: number | null): Frame {
+  const a: Frame = track.frames[i]!;
+  if (t === null) return structuredClone(a);
+  const b: Frame = track.frames[i + 1]!;
   return { position: V.prepareLerp(a.position, b.position)(t), rotation: Q.prepareSlerp(a.rotation, b.rotation)(t) };
 }
 
 /** Preserve child offsets through a turning parent, including between recorded keys. */
 export function bindTracks(
   tracks: readonly Motion.ITrack[], rig?: IRig,
-): (source: Reader.ISubject, second: number) => Reader.ISubject {
+): (source: Reader.ISubject, key: number, blend: number | null) => Reader.ISubject {
   const rootTrack = tracks[0]!;
   const joints = rig && tracks.length > 1 ? [...rig.parents] : [];
-  return (source, second) => {
-    const root = readTrack(rootTrack, second);
+  return (source, key, blend) => {
+    const root = readTrack(rootTrack, key, blend);
     const bones: (IAutoMovieResolvedBone | undefined)[] = [];
     for (const [index, [bone, parent]] of joints.entries()) {
-      const local = readTrack(tracks[index + 1]!, second);
+      const local = readTrack(tracks[index + 1]!, key, blend);
       const frame = parent === null ? local : Rigid.prepareCompose(trackTransform(bones[Index[parent]]!))(local);
       bones[Index[bone]] = { bone, localRotation: local.rotation,
         worldPosition: frame.position, worldRotation: frame.rotation };
