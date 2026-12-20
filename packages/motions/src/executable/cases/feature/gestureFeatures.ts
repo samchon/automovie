@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieVector3,
@@ -6,38 +7,42 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+type Kind = IAutoMovieMotionHumanGestureStroke.Kind;
+type Stroke = IAutoMovieMotionHumanGesture.IStroke;
+type Stage = Partial<Record<Exclude<Kind, "point" | "palmsTogether">, Stroke>> & {
+  point?: { clock: Stroke["clock"]; side: AutoMovieHumanSide };
+  palmsTogether?: Omit<Exclude<Parameters<typeof AutoMovieMotionHumanEveryday.gesture>[0], Stroke>, "kind">;
+};
 
 /**
  * Each gesture keeps its four phases in order. A gesture that holds the hand on
  * the face or the palms together keeps that contact through its stroke, and a
  * nod or a head shake keeps its swing inside the range of a conversational one.
  */
-export function gestureFeatures(): readonly IMotionFeatureCase[] {
-  return KINDS.map(gesture);
+export function gestureFeatures(stage: Stage = {}): readonly IMotionFeatureCase[] {
+  return KINDS.map((kind) => gesture(kind, stage));
 }
 
 /** One gesture played from a stand. */
 function gesture(
-  kind: IAutoMovieMotionHumanGestureStroke.Kind,
+  kind: Kind,
+  stage: Stage,
 ): IMotionFeatureCase {
-  const params: IAutoMovieMotionHumanGesture.IParams = {
-    kind,
-    ...(kind === "point"
-      ? { target: { kind: "point", at: GOAL, frame: "world" } }
-      : {}),
-    ...(kind === "touchFace" ? { region: "forehead" } : {}),
-  };
   return {
     name: `gesture-${kind}`,
-    location: { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 34, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 36, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    composition: AutoMovieMotionHumanChain.subject("a").play({
-      id: "gesture",
-      location: { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 38, column: 7 },
-      ...AutoMovieMotionHumanEveryday.gesture(params),
-    }),
+    get composition() {
+      return AutoMovieMotionHumanChain.subject("a").play({
+        id: "gesture",
+        location: { file: "packages/motions/src/executable/cases/feature/gestureFeatures.ts", line: 41, column: 9 },
+        ...AutoMovieMotionHumanEveryday.gesture(stroke(stage, kind)),
+      });
+    },
     promises: [
       {
         type: "order",
@@ -46,6 +51,25 @@ function gesture(
       ...own(kind),
     ],
   };
+}
+
+function stroke(stage: Stage, kind: Kind): Parameters<typeof AutoMovieMotionHumanEveryday.gesture>[0] {
+  if (kind === "palmsTogether")
+    return { ...need(stage.palmsTogether, "Joined palms need a contact frame and hold."), kind };
+  if (kind === "point") {
+    const { clock, side } = need(stage.point, "Pointing needs a hand and stroke clock.");
+    return {
+      clock,
+      operations: [{
+        type: "reachPoint",
+        props: {
+          side, times: { point: "strokeStart", relax: "end" },
+          target: { type: "world", transform: { position: GOAL, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        },
+      }],
+    };
+  }
+  return need(stage[kind], `${kind} needs an authored gesture clock and operations.`);
 }
 
 /** The promises one gesture makes besides its phases. */

@@ -3,6 +3,8 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  medal?: Parameters<typeof import("./medalFeatures").medalFeatures>[0];
+  gesture?: Parameters<typeof import("./gestureFeatures").gestureFeatures>[0];
   bench?: Parameters<typeof import("./benchFeatures").benchFeatures>[0];
   apparatus?: Parameters<typeof import("./apparatusFeatures").apparatusFeatures>[0];
   bar?: Parameters<typeof import("./barFeatures").barFeatures>[0];
@@ -94,7 +96,7 @@ const FAMILIES: readonly Family[] = [
   ["swim", async () => (await import("./swimFeatures")).swimFeatures()],
   ["crouch", async () => (await import("./crouchFeatures")).crouchFeatures()],
   ["dress", async (stage) => (await import("./dressFeatures")).dressFeatures(stage.dress)],
-  ["gesture", async () => (await import("./gestureFeatures")).gestureFeatures()],
+  ["gesture", async (stage) => (await import("./gestureFeatures")).gestureFeatures(stage.gesture)],
   ["reaction", async (stage) => (await import("./reactionFeatures")).reactionFeatures(stage.reaction)],
   ["group", async () => (await import("./groupFeatures")).groupFeatures()],
   ["gait", async () => (await import("./gaitFeatures")).gaitFeatures()],
@@ -125,7 +127,7 @@ const FAMILIES: readonly Family[] = [
   ["bench", async (stage) => (await import("./benchFeatures")).benchFeatures(stage.bench)],
   ["scene", async () => (await import("./sceneFeatures")).sceneFeatures()],
   ["helmet", async (stage) => (await import("./helmetFeatures")).helmetFeatures(stage.helmet)],
-  ["medal", async () => (await import("./medalFeatures")).medalFeatures()],
+  ["medal", async (stage) => (await import("./medalFeatures")).medalFeatures(stage.medal)],
   ["floor", async () => (await import("./floorStationFeatures")).floorStationFeatures()],
   ["lineWalk", async () => (await import("./lineWalkFeatures")).lineWalkFeatures()],
   ["fasten", async (stage) => (await import("./fastenFeatures")).fastenFeatures(stage.fasten)],
