@@ -48,6 +48,8 @@ test("snapshot input buffers and order map keys without mutating the sender", ()
   assert.deepEqual([...saved.keys()], [2, 3, 10]);
   assert.deepEqual([...payload.keys()], [10, 2, 3]);
   assert.deepEqual(saved.get(2), new Uint8Array([2, 3]));
+  assert.equal(saved.get(2).byteOffset, 0);
+  assert.equal(saved.get(2).buffer.byteLength, 2);
   assert.deepEqual(saved.get(3), new Uint8Array([4, 5]));
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });

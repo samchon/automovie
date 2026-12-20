@@ -45,9 +45,11 @@ export function snapshotRoot(
       return;
     }
     if (value === null || typeof value !== "object") return value;
-    // structuredClone preserves shared storage. Admit those views from an
-    // owned byte snapshot so subsequent writes cannot change a revision.
-    if (ArrayBuffer.isView(value) && !(value.buffer instanceof ArrayBuffer)) return decode(encode(value).bytes);
+    // structuredClone preserves shared storage and copies the entire backing
+    // allocation for a slice. Only visible bytes participate in input identity.
+    if (ArrayBuffer.isView(value)
+        && (!(value.buffer instanceof ArrayBuffer) || value.byteLength !== value.buffer.byteLength))
+      return decode(encode(value).bytes);
     if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return structuredClone(value);
     if (active.has(value)) {
       errors.push(finding("cycle", [...segments, ...path], [...sources], null,
