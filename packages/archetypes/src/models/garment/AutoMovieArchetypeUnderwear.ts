@@ -1,11 +1,7 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
 import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentStretchFit,
+  IAutoMovieGarmentStretchSet,
   IAutoMovieGarmentSupport,
-  IAutoMovieGarmentWearer,
   IAutoMovieHumanUnderwear,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { declareUnderwear } from "../../internal/underwear/declareUnderwear";
@@ -114,31 +110,20 @@ export namespace AutoMovieArchetypeUnderwear {
   };
 
   /**
-   * Cut the chosen garments, put them on a neutral wearer, the lower one first,
-   * and let them follow the skin in every pose.
+   * Declare the chosen garments in dressing order, lower layer first.
    *
    * Draw the layers opaquely, and only in a pose whose coverage report
    * succeeds. The report covers the measured pose and not the motion between
    * poses. A garment chosen as `none` leaves its region uncovered.
    *
-   * @param wearer The neutral skin.
    * @param params The wearer's measures and the cloth.
    * @param underwear The garments and their colour.
-   * @returns The fitted layers with their update for a posed skin, or the
-   *   reasons why the wearer cannot take them.
+   * @returns The layers, support and coverage requirements for fitting.
    */
-  export function preparePose(
-    wearer: IAutoMovieGarmentWearer,
+  export function draft(
     params: IParams,
     underwear: IAutoMovieHumanUnderwear = SPORTS,
-  ): IAutoMovieResult<
-    IAutoMovieGarmentStretchFit,
-    IAutoMovieArchetypeError,
-    null
-  > {
-    return AutoMovieCoreGarmentCompiler.layer(
-      wearer,
-      declareUnderwear(params, underwear),
-    );
+  ): IAutoMovieGarmentStretchSet {
+    return declareUnderwear(params, underwear);
   }
 }

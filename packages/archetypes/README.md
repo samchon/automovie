@@ -25,14 +25,11 @@ The seed draws the dimensions the parameters leave free, so the same parameters 
 
 Keep a cut independent of its wearer. Work in metres with +Y up. On the neutral individual, +X points to the wearer's left and +Z to the front.
 
-1. Call `AutoMovieHumanGarmentWearer.prepare(skin)` from `@automovie/human`. Use the binding's `section(center)` at waist and hip height. Each cut must give one closed loop around the supplied centre. The four arcs exclude ease.
-2. Cut the garment from those arcs and its signed ease, and include the levels between the named sections. `AutoMovieArchetypeSkirt.fromSections` takes the two sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. Keep the cut for every wearer and pose. New measures need a new cut.
-3. Put the cut on with `AutoMovieCoreGarmentCompiler.wear` from `@automovie/core`. Give it the wearer's surface, the point that places the garment, the measured fabric and the least clearance. A skirt and trousers are placed by the centre of the waist they hang from, a shirt by the point midway between the shoulder tips. A ring or a bar serves as a hanger. The result is the cloth at rest, or the reasons why it does not fit.
-4. Cut single blocks of your own with `AutoMovieArchetypePattern.draft`, or declare a whole garment and cut it with `AutoMovieCoreGarmentCompiler.cut`.
+Use measured arcs before ease. Declare ease separately for each quarter and include the levels between the named sections. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. Use `AutoMovieArchetypePattern.draft` for individual blocks.
 
-Each fit holds for one wearer pose. Declare cloth that follows a moving body in [`@automovie/motions`](../motions/README.md#hang-cloth-from-a-moving-body).
+These functions return garment declarations. The compiler owns the cut, placement, fit and coverage checks. A skirt and trousers hang from the waist centre. A shirt hangs from the midpoint between the shoulder tips.
 
-For a fitted sports set, use `AutoMovieArchetypeUnderwear.preparePose` with the neutral wearer, the wearer's measures and the knitted cloth. Without a choice it cuts and fits a bra and boxer briefs. Update the Float32 layers from the displayed skin after deformation, and show them only when the coverage report succeeds. The report covers the measured pose. Elastic retention, full-body collisions and motion between poses require separate evidence.
+Use `AutoMovieArchetypeUnderwear.draft` with the wearer's measures and knitted cloth to declare a sports set. The default choice is a bra and boxer briefs. Show fitted layers only when coverage succeeds for the displayed pose. Elastic retention, full-body collisions and motion between poses require separate evidence.
 
 ## Learn more
 

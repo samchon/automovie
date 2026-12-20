@@ -1,9 +1,4 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentCut,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { declareTrousers } from "../../internal/garment-trousers/declareTrousers";
 
@@ -139,7 +134,7 @@ export namespace AutoMovieArchetypeTrousers {
   }
 
   /**
-   * Cut the trousers, each quarter from its own arcs.
+   * Declare the trousers, each quarter from its own arcs.
    *
    * The fork reaches as far as the crotch arcs ask, while the waist tilts with
    * it. The back takes more of the leg's girth than the front, and both of its
@@ -147,12 +142,9 @@ export namespace AutoMovieArchetypeTrousers {
    * the sewn waist keeps the arcs.
    *
    * @param params The wearer's measures with the trousers' signed ease.
-   * @returns The cut, ready for a support that holds its waist, or every
-   *   finding on the measures.
+   * @returns The four quarters, darts and seam constraints for the cut.
    */
-  export function draft(
-    params: IParams,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(declareTrousers(params));
+  export function draft(params: IParams): IAutoMovieGarmentDeclaration {
+    return declareTrousers(params);
   }
 }

@@ -1,9 +1,4 @@
-import { AutoMovieCoreGarmentCompiler } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieGarmentCut,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
 
@@ -137,7 +132,7 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /**
-   * Cut the open shirt, its buttons named as closures but not fastened.
+   * Declare an open shirt with unfastened button closures.
    *
    * Each quarter of the torso takes its own chest, and both faces of a side move
    * alike from there to the waist and the hem. The two halves of a sleeve have
@@ -146,11 +141,9 @@ export namespace AutoMovieArchetypeShirt {
    * A support places the shirt by the point midway between its shoulder tips.
    *
    * @param params The wearer's measures with the shirt's signed ease.
-   * @returns The cut, ready for a support, or every finding on the measures.
+   * @returns The shirt pieces, seam constraints and closures for the cut.
    */
-  export function draft(
-    params: IParams,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
-    return AutoMovieCoreGarmentCompiler.cut(declareShirt(params));
+  export function draft(params: IParams): IAutoMovieGarmentDeclaration {
+    return declareShirt(params);
   }
 }
