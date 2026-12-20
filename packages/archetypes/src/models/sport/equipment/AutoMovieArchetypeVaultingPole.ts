@@ -1,9 +1,8 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { VAULTING_POLE_BANDS } from "../../../internal/sport-implements/VAULTING_POLE_BANDS";
 import { VAULTING_POLE_BREAK } from "../../../internal/sport-implements/VAULTING_POLE_BREAK";
-import { VAULTING_POLE_HAND } from "../../../internal/sport-implements/VAULTING_POLE_HAND";
 import { VAULTING_POLE_SERIES } from "../../../internal/sport-implements/VAULTING_POLE_SERIES";
 import { VAULTING_POLE_STAGES } from "../../../internal/sport-implements/VAULTING_POLE_STAGES";
 import { VAULTING_POLE_TOLERANCE } from "../../../internal/sport-implements/VAULTING_POLE_TOLERANCE";
@@ -35,26 +34,20 @@ export namespace AutoMovieArchetypeVaultingPole {
    * deepest bend a fibreglass pole survives (`BREAK`).
    *
    * @param params The pole's series and any dimension the author fixes.
-   * @param seed The seed that draws the series when it is not given and every
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the series when it is not given and every
    *   dimension left free inside its band; absent, the first series and the
    *   middle of each band.
-   * @returns The pole, or the findings about its input.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeVaultingPole.IParams | undefined = undefined,
+    params: AutoMovieArchetypeVaultingPole.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeVaultingPole.Affordance,
     AutoMovieArchetypeVaultingPole.Dimension
   > {
     return createVaultingPoleArchetype(params, seed);
   }
-
-  /**
-   * A hand's breadth along the pole, metres: the run of one grip band. An
-   * estimate, not read at a source.
-   */
-  export const HAND: number = VAULTING_POLE_HAND;
 
   /**
    * The shortest chord a bending pole reaches, a share of its arc from the
@@ -145,6 +138,12 @@ export namespace AutoMovieArchetypeVaultingPole {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "length">, number>
   > {
+    location: IAutoMovieCompilerLocation;
+    hold: number;
+    spacing: number;
+    diameter: number;
+    mass: number;
+    handLength: number;
     /** UCS Spirit's series; drawn from the seed when absent. */
     series?: Series;
 
@@ -154,6 +153,6 @@ export namespace AutoMovieArchetypeVaultingPole {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "length">, IAutoMovieModelBand>
+    Partial<Record<Exclude<Dimension, "length">, IAutoMovieModelBand>>
   > = VAULTING_POLE_BANDS;
 }

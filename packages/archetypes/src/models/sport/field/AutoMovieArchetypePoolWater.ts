@@ -1,7 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { POOL_WATER_BANDS } from "../../../internal/field-and-court/POOL_WATER_BANDS";
 import { POOL_WATER_UNITS } from "../../../internal/field-and-court/POOL_WATER_UNITS";
 import { createPoolWaterArchetype } from "../../../internal/field-and-court/createPoolWaterArchetype";
 
@@ -12,17 +11,15 @@ export namespace AutoMovieArchetypePoolWater {
    * translucent material shows limbs below the swimming plane. The `water`
    * affordance gives a placement reader the same plane and extents.
    *
-   * @param params Optional fixed surface dimensions, in metres, and model id.
-   * @param seed The seed for omitted dimensions. With no seed, use each band's
+   * @param params Surface dimensions, in metres, and model id.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed for omitted dimensions. With no seed, use each band's
    *   midpoint.
-   * @returns The admitted model or findings about the authored inputs.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypePoolWater.IParams | undefined = undefined,
+    params: AutoMovieArchetypePoolWater.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IAdmission<
-    AutoMovieArchetype<"water", AutoMovieArchetypePoolWater.Dimension, null>
-  > {
+  ): IAutoMovieModelDeclaration<"water", AutoMovieArchetypePoolWater.Dimension> {
     return createPoolWaterArchetype(params, seed);
   }
 
@@ -31,10 +28,10 @@ export namespace AutoMovieArchetypePoolWater {
 
   /** Positive spans of the water surface and its optional model id. */
   export interface IParams {
-    /** Span along local X, in metres. Drawn when absent. */
-    width?: number;
-    /** Span along local Z, in metres. Drawn when absent. */
-    length?: number;
+    location: IAutoMovieCompilerLocation;
+    width: number;
+    length: number;
+
     /** Model id. Defaults to `poolWater`. */
     id?: string;
   }
@@ -43,8 +40,4 @@ export namespace AutoMovieArchetypePoolWater {
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = POOL_WATER_UNITS;
-
-  /** Provisional authoring spans from one lane to a full pool surface. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    POOL_WATER_BANDS;
 }

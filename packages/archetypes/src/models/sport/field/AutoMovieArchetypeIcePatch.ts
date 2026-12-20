@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createIcePatchArchetype } from "../../../internal/sport-implements/createIcePatchArchetype";
 
 /** A level patch of ice with a finite contact surface. */
@@ -9,13 +9,13 @@ export namespace AutoMovieArchetypeIcePatch {
    * down by its thickness. Place it as a fixed stage prop.
    *
    * @param params The scene identity and optional positive dimensions in metres.
-   * @param seed Retained in the model's recipe. Fixed slab dimensions stay exact.
-   * @returns The patch and its `surface` affordance, or independent dimension findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Retained in the model's recipe. Fixed slab dimensions stay exact.
+   * @returns The model declaration.
    */
   export function create(
-    params: IParams = {},
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<"surface", Dimension> {
+  ): IAutoMovieModelDeclaration<"surface", Dimension> {
     return createIcePatchArchetype(params, seed);
   }
 
@@ -24,6 +24,7 @@ export namespace AutoMovieArchetypeIcePatch {
 
   /** The rectangular footprint and scene identity. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
     /** Unique scene prop id. */
     id?: string;
     /** Extent along X, 2.4 metres by default. */

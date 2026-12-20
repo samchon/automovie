@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { GOAL_BUILD_NAMES } from "../../../internal/field-and-court/GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "../../../internal/field-and-court/GOAL_BUILD_NETS";
 import { GOAL_BUILD_UNITS } from "../../../internal/field-and-court/GOAL_BUILD_UNITS";
@@ -18,14 +18,14 @@ export namespace AutoMovieArchetypeGoal {
    *
    * @param params The saved kind, optional identifier and any dimensions or
    *   choices the author supplied.
-   * @param seed The seed used by the selected producer.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed used by the selected producer.
+   * @returns The model declaration.
 
    */
   export function create(
     params: AutoMovieArchetypeGoal.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeGoal.Affordance,
     AutoMovieArchetypeGoal.Dimension
   > {
@@ -179,13 +179,15 @@ export namespace AutoMovieArchetypeGoal {
    * fixed to a value inside its band.
    */
   export type IParams = {
-    [K in Kind]: IKindParams<K>;
+    [K in Kind]: IKindParams<K> & (K extends "volleyballNet" ? { postDiameter: number; meshDepth: number; antennaRadius: number } : K extends "iceHockeyGoal" ? { bar: number } : {});
   }[Kind];
 
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
   > {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Which goal. */
     kind: K;
 
@@ -208,74 +210,74 @@ export namespace AutoMovieArchetypeGoal {
   export interface IProducers {
     /** The named producer for the saved `footballGoal` selector. */
     footballGoal: (
-      params?: AutoMovieArchetypeFieldGoal.IParams,
+      params: AutoMovieArchetypeFieldGoal.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeFieldGoal.Affordance,
-      AutoMovieArchetypeFieldGoal.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `fieldHockeyGoal` selector. */
     fieldHockeyGoal: (
-      params?: AutoMovieArchetypeFieldGoal.IParams,
+      params: AutoMovieArchetypeFieldGoal.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeFieldGoal.Affordance,
-      AutoMovieArchetypeFieldGoal.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `iceHockeyGoal` selector. */
     iceHockeyGoal: (
-      params?: AutoMovieArchetypeFieldGoal.IParams,
+      params: AutoMovieArchetypeFieldGoal.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeFieldGoal.Affordance,
-      AutoMovieArchetypeFieldGoal.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `lacrosseGoal` selector. */
     lacrosseGoal: (
-      params?: AutoMovieArchetypeFieldGoal.IParams,
+      params: AutoMovieArchetypeFieldGoal.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeFieldGoal.Affordance,
-      AutoMovieArchetypeFieldGoal.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `handballGoal` selector. */
     handballGoal: (
-      params?: AutoMovieArchetypeFieldGoal.IParams,
+      params: AutoMovieArchetypeFieldGoal.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeFieldGoal.Affordance,
-      AutoMovieArchetypeFieldGoal.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `basketballHoop` selector. */
     basketballHoop: (
-      params?: AutoMovieArchetypeBasketballHoop.IParams,
+      params: AutoMovieArchetypeBasketballHoop.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeBasketballHoop.Affordance,
-      AutoMovieArchetypeBasketballHoop.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `volleyballNet` selector. */
     volleyballNet: (
-      params?: AutoMovieArchetypeVolleyballNet.IParams,
+      params: AutoMovieArchetypeVolleyballNet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeVolleyballNet.Affordance,
-      AutoMovieArchetypeVolleyballNet.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
 
     /** The named producer for the saved `tennisNet` selector. */
     tennisNet: (
-      params?: AutoMovieArchetypeTennisNet.IParams,
+      params: AutoMovieArchetypeTennisNet.IParams,
       seed?: number,
-    ) => AutoMovieArchetype.IConstruction<
+    ) => IAutoMovieModelDeclaration<
       AutoMovieArchetypeTennisNet.Affordance,
-      AutoMovieArchetypeTennisNet.Dimension
+      AutoMovieArchetypeGoal.Dimension
     >;
   }
 

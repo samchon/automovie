@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeWaterPoloBall {
    * ball's shape and mass for staging.
    *
    * @param params Scene identity and optional regulation dimensions.
-   * @param seed Draws free dimensions within their bands.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws free dimensions within their bands.
    * @returns The model declaration.
    */
   export function create(
@@ -52,6 +52,6 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     Record<Dimension, AutoMovieModelUnit>
   > = WATER_POLO_BALL_UNITS;
   /** Regulation circumference for the senior men's game and regulation mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     WATER_POLO_BALL_BANDS;
 }

@@ -1,42 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
-import { TRANSITION_RACK_BAR } from "./TRANSITION_RACK_BAR";
 import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
 
 /** A level bar along X on an A-frame at each end. */
 export function declareTransitionRack(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeTransitionRack.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeTransitionRack.Dimension>,
+  params: AutoMovieArchetypeTransitionRack.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTransitionRack.Affordance,
   AutoMovieArchetypeTransitionRack.Dimension
 > {
-  const { length, height, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeTransitionRack.Dimension, number>
-  >;
-  const radius: number = TRANSITION_RACK_BAR / 2;
-  const axis: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -radius }] },
-    { height },
-  );
-  const drop: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -1, powers: { height: 1 } }, { factor: radius }] },
-    { height },
-  );
-  const left: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { length: 1 } }] },
-    { length },
-  );
-  const right: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
-    { length },
-  );
+  const length = { dimension: "length" } as const;
+  const height = { dimension: "height" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius: number = params.barDiameter / 2;
+  const axis = ({ operator: "+", left: height, right: -radius } as const);
+  const drop = ({ operator: "+", left: { operator: "*", left: height, right: -1 }, right: radius } as const);
+  const left = ({ operator: "*", left: length, right: -0.5 } as const);
+  const right = ({ operator: "*", left: length, right: 0.5 } as const);
   const ends = [
     { name: "left", end: "min" },
     { name: "right", end: "max" },
@@ -48,9 +34,11 @@ export function declareTransitionRack(
     { name: "back", z: -0.4 },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "transitionRack",
     name: "transition rack",
-    dimensions,
+    draw,
     parts: [
       {
         id: "bar",
@@ -64,7 +52,7 @@ export function declareTransitionRack(
       },
       ...ends.flatMap(({ name: side, end }) =>
         legs.map(
-          ({ name: leg, z }): IAutoMovieModelElement => ({
+          ({ name: leg, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTransitionRack.Dimension> => ({
             id: `${side}-${leg}`,
             color: TRANSITION_RACK_STEEL,
             shape: {
@@ -97,7 +85,7 @@ export function declareTransitionRack(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         width: length,
-        depth: TRANSITION_RACK_BAR,
+        depth: params.barDiameter,
       },
     ],
     physics: { mass, material: "steel" },

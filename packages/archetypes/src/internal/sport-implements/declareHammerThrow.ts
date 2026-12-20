@@ -1,14 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
-import { HAMMER_THROW_HANDLE } from "./HAMMER_THROW_HANDLE";
-import { HAMMER_THROW_HANDLE_WIDTH } from "./HAMMER_THROW_HANDLE_WIDTH";
-import { HAMMER_THROW_WIRE } from "./HAMMER_THROW_WIRE";
 
 /**
  * A metal head on the floor with its wire upright and a two-hand handle across
@@ -16,34 +12,30 @@ import { HAMMER_THROW_WIRE } from "./HAMMER_THROW_WIRE";
  * end.
  */
 export function declareHammerThrow(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeHammerThrow.Dimension,
-    { kind: AutoMovieArchetypeHammerThrow.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeHammerThrow.Dimension>,
+  params: AutoMovieArchetypeHammerThrow.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHammerThrow.Affordance,
   AutoMovieArchetypeHammerThrow.Dimension
 > {
-  const { length, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeHammerThrow.Dimension, number>
-  >;
-  const x: number = HAMMER_THROW_HANDLE_WIDTH / 2;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const x: number = params.handleWidth / 2;
   // The handle lies across the wire's end, its inside on the end.
-  const across = (side: number): IAutoMovieModelAnchor => ({
+  const across = (side: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeHammerThrow.Dimension> => ({
     part: "wire",
     align: { y: "max" },
     axes: "model",
-    offset: { x: side * x, y: HAMMER_THROW_HANDLE / 2 },
+    offset: { x: side * x, y: params.handleDiameter / 2 },
   });
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id,
-    name: `${dimensions.choices.kind}'s hammer`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "hammerThrow",
+    name: `${(params.kind)}'s hammer`,
+    draw,
     parts: [
       {
         id: "head",
@@ -55,7 +47,7 @@ export function declareHammerThrow(
         color: "#8a8d91",
         shape: {
           type: "strut",
-          radius: HAMMER_THROW_WIRE / 2,
+          radius: params.wireDiameter / 2,
           from: { part: "head", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },
@@ -65,7 +57,7 @@ export function declareHammerThrow(
         color: "#2c2f33",
         shape: {
           type: "strut",
-          radius: HAMMER_THROW_HANDLE / 2,
+          radius: params.handleDiameter / 2,
           from: across(-1),
           to: across(1),
         },
@@ -85,8 +77,8 @@ export function declareHammerThrow(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "two-hand",
-        aperture: HAMMER_THROW_HANDLE,
-        length: HAMMER_THROW_HANDLE_WIDTH,
+        aperture: params.handleDiameter,
+        length: params.handleWidth,
       },
       {
         id: "head",

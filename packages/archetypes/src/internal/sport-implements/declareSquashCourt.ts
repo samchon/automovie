@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -18,8 +18,8 @@ import { SQUASH_COURT_WIDTH } from "./SQUASH_COURT_WIDTH";
  * falling from it to the back wall's, with the tin across the front.
  */
 export function declareSquashCourt(
-  dimensions: IAutoMovieModelDimensions<never>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<never>,
+  params: AutoMovieArchetypeSquashCourt.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSquashCourt.Affordance, never> {
   const thickness: number = 0.1;
   const front: number = SQUASH_COURT_LENGTH / 2;
@@ -29,9 +29,11 @@ export function declareSquashCourt(
     { name: "rightWall", x: (SQUASH_COURT_WIDTH + thickness) / 2 },
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "squashCourt",
     name: "squash court",
-    dimensions,
+    draw,
     parts: [
       {
         id: "frontWall",
@@ -55,7 +57,7 @@ export function declareSquashCourt(
       },
       ...sides.map(
         // Its outline runs from the back of the court (-X) to the front.
-        ({ name }): IAutoMovieModelElement => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, never> => ({
           id: name,
           color: plaster,
           shape: {
@@ -91,7 +93,7 @@ export function declareSquashCourt(
         child: { part: "backWall", align: { y: "min", z: "max" } },
       },
       ...sides.map(
-        ({ name, x }): IAutoMovieModelConnection => ({
+        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, never> => ({
           parent: { part: null, offset: { x }, turn: { y: -90 } },
           child: { part: name },
         }),
@@ -123,7 +125,6 @@ export function declareSquashCourt(
         at: { part: null, offset: { z: front - SQUASH_COURT_SHORT } },
       },
     ],
-    // A built court's nominal assembly mass; it never moves.
-    physics: { mass: 20000, material: "concrete" },
+    physics: { mass: params.mass, material: "concrete" },
   };
 }

@@ -1,15 +1,7 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { RUNNER_SLED_BAR } from "../../../internal/sport-implements/RUNNER_SLED_BAR";
-import { RUNNER_SLED_DECK } from "../../../internal/sport-implements/RUNNER_SLED_DECK";
-import { RUNNER_SLED_INSET } from "../../../internal/sport-implements/RUNNER_SLED_INSET";
-import { RUNNER_SLED_KNEE } from "../../../internal/sport-implements/RUNNER_SLED_KNEE";
 import { RUNNER_SLED_MODELS } from "../../../internal/sport-implements/RUNNER_SLED_MODELS";
-import { RUNNER_SLED_NOSE } from "../../../internal/sport-implements/RUNNER_SLED_NOSE";
-import { RUNNER_SLED_RUNNER } from "../../../internal/sport-implements/RUNNER_SLED_RUNNER";
-import { RUNNER_SLED_RUNNER_HEIGHT } from "../../../internal/sport-implements/RUNNER_SLED_RUNNER_HEIGHT";
-import { RUNNER_SLED_SEAT } from "../../../internal/sport-implements/RUNNER_SLED_SEAT";
 import { RUNNER_SLED_UNITS } from "../../../internal/sport-implements/RUNNER_SLED_UNITS";
 import { createRunnerSledArchetype } from "../../../internal/sport-implements/createRunnerSledArchetype";
 
@@ -27,42 +19,15 @@ export namespace AutoMovieArchetypeRunnerSled {
    * nose proportions are estimates.
    *
    * @param params The sled model and the scene id.
-   * @param seed Draws the model when it is not given; absent, the first model.
-   * @returns The sled at rest or a finding for an unavailable catalogue model.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws the model when it is not given; absent, the first model.
+   * @returns The model declaration.
    */
   export function create(
-    params: IParams | undefined = undefined,
+    params: IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<Affordance, Dimension> {
+  ): IAutoMovieModelDeclaration<Affordance, Dimension> {
     return createRunnerSledArchetype(params, seed);
   }
-
-  /**
-   * How far ahead of the deck's rear edge a seated rider's hips sit, metres: an
-   * estimate that leaves the shortest model's deck ahead for the legs.
-   */
-  export const SEAT: number = RUNNER_SLED_SEAT;
-
-  /** The runners' curled nose beyond the deck's front edge, metres: an estimate. */
-  export const NOSE: number = RUNNER_SLED_NOSE;
-
-  /** The deck's thickness, metres: an estimate. */
-  export const DECK: number = RUNNER_SLED_DECK;
-
-  /** A runner's width, metres: an estimate. */
-  export const RUNNER: number = RUNNER_SLED_RUNNER;
-
-  /** A runner's height above the snow, metres: an estimate. */
-  export const RUNNER_HEIGHT: number = RUNNER_SLED_RUNNER_HEIGHT;
-
-  /** Each runner's inset from the deck's side edge, metres: an estimate. */
-  export const INSET: number = RUNNER_SLED_INSET;
-
-  /** A knee brace's length along the runner, metres: an estimate. */
-  export const KNEE: number = RUNNER_SLED_KNEE;
-
-  /** The steering bar's depth along the sled, metres: an estimate. */
-  export const BAR: number = RUNNER_SLED_BAR;
 
   /**
    * The affordance ids:
@@ -105,6 +70,15 @@ export namespace AutoMovieArchetypeRunnerSled {
 
   /** The parameters: the sled model and the scene id. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    barDepth: number;
+    deckThickness: number;
+    inset: number;
+    kneeLength: number;
+    nose: number;
+    runnerWidth: number;
+    runnerHeight: number;
+    seat: number;
     /** Paricon's sled; drawn from the seed when absent. */
     model?: Model;
 

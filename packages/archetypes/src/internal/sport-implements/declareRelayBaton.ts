@@ -1,30 +1,28 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 
 /** A smooth round tube standing on its back end. */
 export function declareRelayBaton(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeRelayBaton.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeRelayBaton.Dimension>,
+  params: AutoMovieArchetypeRelayBaton.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRelayBaton.Affordance,
   AutoMovieArchetypeRelayBaton.Dimension
 > {
-  const { length, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeRelayBaton.Dimension, number>
-  >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "relayBaton",
     name: "relay baton",
-    dimensions,
+    draw,
     parts: [
       {
         id: "tube",

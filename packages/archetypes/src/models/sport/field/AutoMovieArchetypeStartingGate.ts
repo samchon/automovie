@@ -1,8 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { STARTING_GATE_ESTIMATE_SOURCE } from "../../../internal/field-and-court/STARTING_GATE_ESTIMATE_SOURCE";
 import { createStartingGateArchetype } from "../../../internal/track-apparatus/createStartingGateArchetype";
 
 /** Constructs the starting gate archetype from its recipe. */
@@ -26,14 +24,14 @@ export namespace AutoMovieArchetypeStartingGate {
    * `+Z`.
    *
    * @param params The number of stalls and any dimension the author fixes.
-   * @param seed The seed that draws every free dimension inside its band;
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws every free dimension inside its band;
    *   absent, the middle of each band.
-   * @returns The admitted model or findings about the authored inputs.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStartingGate.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStartingGate.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStartingGate.Affordance,
     AutoMovieArchetypeStartingGate.Dimension
   > {
@@ -70,7 +68,7 @@ export namespace AutoMovieArchetypeStartingGate {
    *   above the ground.
    * - `partition`: a partition's and a post's thickness; `leafThickness`: a door
    *   leaf's.
-   * - `mass`: the gate's mass per stall, kilograms.
+   * - `mass`: the complete gate's mass, kilograms.
    */
   export type Dimension =
     | "stalls"
@@ -132,6 +130,14 @@ export namespace AutoMovieArchetypeStartingGate {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "pitch">, number>
   > {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    depth: number;
+    height: number;
+    doorHeight: number;
+    doorFoot: number;
+    partition: number;
+    leafThickness: number;
     /**
      * The number of stalls, a whole number from 1 to `MOST_STALLS`; `STALLS`
      * when absent.
@@ -146,9 +152,9 @@ export namespace AutoMovieArchetypeStartingGate {
     id?: string;
   }
 
-  /** The band of each free dimension; every length and mass is an estimate. */
+  /** The supported stall counts. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "pitch">, IAutoMovieModelBand>
+    Record<"stalls", IAutoMovieModelBand>
   > = {
     stalls: {
       minimum: 1,
@@ -158,48 +164,5 @@ export namespace AutoMovieArchetypeStartingGate {
       source:
         "US RE40763, Horse race starting gate (https://patents.google.com/patent/USRE40763): up to twenty stalls for racing gates",
     },
-    depth: AutoMovieArchetypeBand.metres(
-      2.6,
-      3,
-      STARTING_GATE_ESTIMATE_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      2.6,
-      3,
-      STARTING_GATE_ESTIMATE_SOURCE,
-      true,
-    ),
-    doorHeight: AutoMovieArchetypeBand.metres(
-      1.2,
-      1.5,
-      STARTING_GATE_ESTIMATE_SOURCE,
-      true,
-    ),
-    doorFoot: AutoMovieArchetypeBand.metres(
-      0.3,
-      0.45,
-      STARTING_GATE_ESTIMATE_SOURCE,
-      true,
-    ),
-    partition: AutoMovieArchetypeBand.metres(
-      0.08,
-      0.12,
-      STARTING_GATE_ESTIMATE_SOURCE,
-      true,
-    ),
-    leafThickness: AutoMovieArchetypeBand.metres(
-      0.03,
-      0.05,
-      STARTING_GATE_ESTIMATE_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      250,
-      400,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   };
 }

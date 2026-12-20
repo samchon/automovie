@@ -14,9 +14,7 @@ export const STICK_BUILD_BANDS: Readonly<
   Record<
     AutoMovieArchetypeStick.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeStick.Dimension, IAutoMovieModelBand>
-      >
+      Partial<Record<AutoMovieArchetypeStick.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {
@@ -42,13 +40,6 @@ export const STICK_BUILD_BANDS: Readonly<
       0.025,
       `${STICK_IIHF_SOURCE}; the model takes the limit`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.4,
-      0.6,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   fieldHockey: {
     length: AutoMovieArchetypeBand.metres(
@@ -62,31 +53,11 @@ export const STICK_BUILD_BANDS: Readonly<
       0.051,
       `${STICK_FIH_SOURCE}; the model takes the ring`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.5,
-      0.737,
-      `${STICK_FIH_SOURCE}: at most 737 g; the lower end is ${AutoMovieArchetypeBand.TYPICAL_MASS}`,
-      true,
-    ),
   },
   lacrosse: {
     length: AutoMovieArchetypeBand.metres(0.9, 1.1, STICK_SIXES_SOURCE),
     head: AutoMovieArchetypeBand.metres(0.254, 0.254, STICK_SIXES_SOURCE),
     width: AutoMovieArchetypeBand.metres(0.15, 0.15, STICK_SIXES_SOURCE),
-    depth: AutoMovieArchetypeBand.metres(
-      0.025,
-      0.03,
-      "Coarse shaft diameter for grip placement",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.28,
-      0.45,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   cricketBat: {
     length: AutoMovieArchetypeBand.metres(
@@ -108,13 +79,6 @@ export const STICK_BUILD_BANDS: Readonly<
       0.067,
       0.067,
       `${STICK_MCC_SOURCE}; the model takes the limit`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.1,
-      1.4,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
 };

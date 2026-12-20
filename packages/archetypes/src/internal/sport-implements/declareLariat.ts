@@ -1,13 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
-import { LARIAT_COIL } from "./LARIAT_COIL";
 import { LARIAT_COIL_SLACK } from "./LARIAT_COIL_SLACK";
-import { LARIAT_HONDO } from "./LARIAT_HONDO";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 
 /**
@@ -15,36 +12,29 @@ import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
  * hand and, beyond the hand, the rest of the rope wound in coils.
  */
 export function declareLariat(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeLariat.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeLariat.Dimension>,
+  params: AutoMovieArchetypeLariat.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLariat.Affordance,
   AutoMovieArchetypeLariat.Dimension
 > {
-  const { length, diameter, loop, spoke, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeLariat.Dimension, number>
-    >;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const loop = { dimension: "loop" } as const;
+  const spoke = { dimension: "spoke" } as const;
+  const mass = { dimension: "mass" } as const;
   const rope: string = "#c9b48a";
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
-  const eye: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { loop: 1 } }] },
-    { loop },
-  );
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
+  const eye = ({ operator: "*", left: loop, right: 1 / 2 } as const);
   const rim = { part: "loop", align: { z: "max" } } as const;
   /** A hole or a span as a multiple of the rope's diameter. */
-  const ropes = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { diameter: 1 } }] },
-      { diameter },
-    );
+  const ropes = (factor: number) => ({ operator: "*", left: diameter, right: factor } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "lariat",
     name: "lariat",
-    dimensions,
+    draw,
     parts: [
       {
         id: "loop",
@@ -63,8 +53,8 @@ export function declareLariat(
           type: "strut",
           radius: ropes(0.75),
           // Out from the loop's far side, along its rope's middle.
-          from: { ...rim, offset: { z: -radius } },
-          to: { ...rim, offset: { z: LARIAT_HONDO - radius } },
+          from: { ...rim, offset: { z: ropes(-0.5) } },
+          to: { ...rim, offset: { z: { operator: "-", left: params.hondoLength, right: radius } } },
         },
       },
       {
@@ -88,10 +78,10 @@ export function declareLariat(
         color: rope,
         shape: {
           type: "torus",
-          radius: LARIAT_COIL,
+          radius: params.coilRadius,
           tube: radius,
           segments: LARIAT_SEGMENTS,
-          winds: { length, after: ["loop", "hondo", "spoke"] },
+          winds: { turns: params.turns, length, after: ["loop", "hondo", "spoke"] },
         },
       },
     ],
@@ -101,7 +91,7 @@ export function declareLariat(
         parent: {
           part: "spoke",
           align: { y: "min", z: "max" },
-          offset: { z: LARIAT_COIL_SLACK + LARIAT_COIL },
+          offset: { z: LARIAT_COIL_SLACK + params.coilRadius },
         },
         child: { part: "coil", align: { y: "min" } },
       },

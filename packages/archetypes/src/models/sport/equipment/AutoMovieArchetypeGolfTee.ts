@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createGolfTeeArchetype } from "../../../internal/sport-implements/createGolfTeeArchetype";
 
 /** The exposed portion of a planted golf tee. */
@@ -8,13 +8,13 @@ export namespace AutoMovieArchetypeGolfTee {
    * The buried part is outside the model. The origin is the turf line.
    *
    * @param params The scene id and any fixed seat height.
-   * @param seed Draws the seat height within its range when omitted.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws the seat height within its range when omitted.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeGolfTee.IParams = {},
+    params: AutoMovieArchetypeGolfTee.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<"seat", AutoMovieArchetypeGolfTee.Dimension> {
+  ): IAutoMovieModelDeclaration<"seat", AutoMovieArchetypeGolfTee.Dimension> {
     return createGolfTeeArchetype(params, seed);
   }
 
@@ -23,10 +23,10 @@ export namespace AutoMovieArchetypeGolfTee {
 
   /** Exposed tee dimensions and identity. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    height: number;
     /** A unique prop id. */
     id?: string;
 
-    /** Height of the ball's lower pole above the turf, in metres. */
-    height?: number;
   }
 }

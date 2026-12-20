@@ -1,24 +1,23 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { declareHighJump } from "./declareHighJump";
 
-/** Draw and compile a high jump's or a pole vault's apparatus. */
+/** Declare a high jump's or a pole vault's apparatus. */
 export function createHighJumpArchetype(
-  params: AutoMovieArchetypeHighJump.IParams = {},
+  params: AutoMovieArchetypeHighJump.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHighJump.Affordance,
   AutoMovieArchetypeHighJump.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeHighJump.Dimension,
-    { kind: AutoMovieArchetypeHighJump.Kind }
-  >({
+  return declareHighJump({
     family: "highJump",
     units: AutoMovieArchetypeHighJump.UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     choices: {
       kind: {
@@ -29,9 +28,5 @@ export function createHighJumpArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareHighJump(dimensions.value, params.id),
-  );
+  }, params);
 }

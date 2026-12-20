@@ -1,24 +1,20 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
 import { RUNNER_SLED_MODELS } from "./RUNNER_SLED_MODELS";
 import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
 import { declareRunnerSled } from "./declareRunnerSled";
 
-/** Choose and compile a steel-runner sled. */
+/** Declare a steel-runner sled. */
 export function createRunnerSledArchetype(
-  params: AutoMovieArchetypeRunnerSled.IParams = {},
+  params: AutoMovieArchetypeRunnerSled.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRunnerSled.Affordance,
   AutoMovieArchetypeRunnerSled.Dimension
 > {
   const models = RUNNER_SLED_MODELS;
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeRunnerSled.Dimension,
-    { model: AutoMovieArchetypeRunnerSled.Model }
-  >({
+  return declareRunnerSled({
     family: "runnerSled",
     units: RUNNER_SLED_UNITS,
     seed,
@@ -32,9 +28,5 @@ export function createRunnerSledArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareRunnerSled(dimensions.value, params.id),
-  );
+  }, params);
 }

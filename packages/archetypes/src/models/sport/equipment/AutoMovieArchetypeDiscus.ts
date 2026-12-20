@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
@@ -37,6 +37,7 @@ export namespace AutoMovieArchetypeDiscus {
    * inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
     /** Which category. */
     kind: Kind;
 
@@ -54,7 +55,7 @@ export namespace AutoMovieArchetypeDiscus {
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = DISCUS_BANDS;
 
   /**
@@ -66,13 +67,13 @@ export namespace AutoMovieArchetypeDiscus {
    * hook, toward `+Z`.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeDiscus.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDiscus.Affordance,
     AutoMovieArchetypeDiscus.Dimension
   > {

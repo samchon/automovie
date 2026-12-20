@@ -9,7 +9,7 @@ export const HAMMER_THROW_BANDS: Readonly<
   Record<
     AutoMovieArchetypeHammerThrow.Kind,
     Readonly<
-      Record<AutoMovieArchetypeHammerThrow.Dimension, IAutoMovieModelBand>
+      Partial<Record<AutoMovieArchetypeHammerThrow.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {

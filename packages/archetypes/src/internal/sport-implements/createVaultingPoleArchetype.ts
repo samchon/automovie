@@ -1,27 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { VAULTING_POLE_BANDS } from "./VAULTING_POLE_BANDS";
 import { VAULTING_POLE_SERIES } from "./VAULTING_POLE_SERIES";
 import { VAULTING_POLE_UNITS } from "./VAULTING_POLE_UNITS";
 import { declareVaultingPole } from "./declareVaultingPole";
 
-/** Draw and compile a vaulting pole. */
+/** Declare a vaulting pole. */
 export function createVaultingPoleArchetype(
-  params: AutoMovieArchetypeVaultingPole.IParams = {},
+  params: AutoMovieArchetypeVaultingPole.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVaultingPole.Affordance,
   AutoMovieArchetypeVaultingPole.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeVaultingPole.Dimension,
-    { series: AutoMovieArchetypeVaultingPole.Series }
-  >({
+  return declareVaultingPole({
     family: "vaultingPole",
     units: VAULTING_POLE_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     bands: VAULTING_POLE_BANDS,
     choices: {
@@ -34,9 +33,5 @@ export function createVaultingPoleArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareVaultingPole(dimensions.value, params.id),
-  );
+  }, params);
 }

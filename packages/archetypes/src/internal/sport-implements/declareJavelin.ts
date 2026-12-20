@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { JAVELIN_CORD } from "./JAVELIN_CORD";
 import { JAVELIN_CORD_WIDTH } from "./JAVELIN_CORD_WIDTH";
 
 /**
@@ -14,53 +12,29 @@ import { JAVELIN_CORD_WIDTH } from "./JAVELIN_CORD_WIDTH";
  * the rule places it. The cord weighs nothing, its mass unread.
  */
 export function declareJavelin(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeJavelin.Dimension,
-    { kind: AutoMovieArchetypeJavelin.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeJavelin.Dimension>,
+  params: AutoMovieArchetypeJavelin.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJavelin.Affordance,
   AutoMovieArchetypeJavelin.Dimension
 > {
-  const { length, diameter, balance, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeJavelin.Dimension, number>
-  >;
-  const { kind } = dimensions.choices;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const balance = { dimension: "balance" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { kind } = params;
   const width: number = JAVELIN_CORD_WIDTH[kind];
-  const cord: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { diameter: 1 } },
-        { factor: 2 * JAVELIN_CORD },
-      ],
-    },
-    { diameter },
-  );
-  const lower: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { balance: 1 } }, { factor: -width / 2 }],
-    },
-    { balance },
-  );
-  const upper: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: 1, powers: { balance: 1 } }, { factor: width / 2 }],
-    },
-    { balance },
-  );
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
-  const wrapped: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { cord: 1 } }] },
-    { cord },
-  );
+  const cord = ({ operator: "+", left: diameter, right: 2 * params.cordThickness } as const);
+  const lower = ({ operator: "+", left: balance, right: -width / 2 } as const);
+  const upper = ({ operator: "+", left: balance, right: width / 2 } as const);
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
+  const wrapped = ({ operator: "*", left: cord, right: 1 / 2 } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "javelin",
     name: `${kind}'s javelin`,
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",

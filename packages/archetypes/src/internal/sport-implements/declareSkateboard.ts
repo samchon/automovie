@@ -1,55 +1,38 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
-import { SKATEBOARD_ESTIMATES } from "./SKATEBOARD_ESTIMATES";
 
 /**
  * A deck on two trucks half a wheelbase before and behind its middle, two wheels
  * on each truck's axle, the nose toward -Z.
  */
 export function declareSkateboard(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeSkateboard.Dimension,
-    { model: AutoMovieArchetypeSkateboard.Model }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeSkateboard.Dimension>,
+  params: AutoMovieArchetypeSkateboard.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSkateboard.Affordance,
   AutoMovieArchetypeSkateboard.Dimension
 > {
-  const { width, length, wheelbase, thickness, truck, wheel, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSkateboard.Dimension, number>
-    >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { wheel: 1 } }] },
-    { wheel },
-  );
-  const tread: number = SKATEBOARD_ESTIMATES.wheel;
-  const baseplate: number = SKATEBOARD_ESTIMATES.baseplate;
-  const fore: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { wheelbase: 1 } }] },
-    { wheelbase },
-  );
-  const aft: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { wheelbase: 1 } }] },
-    { wheelbase },
-  );
-  const hanger: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: -2 * tread }] },
-    { width },
-  );
-  const inboard: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { wheel: 1 } }] },
-    { wheel },
-  );
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const wheelbase = { dimension: "wheelbase" } as const;
+  const thickness = { dimension: "thickness" } as const;
+  const truck = { dimension: "truck" } as const;
+  const wheel = { dimension: "wheel" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = ({ operator: "*", left: wheel, right: 1 / 2 } as const);
+  const tread: number = params.tread;
+  const baseplate: number = params.baseplate;
+  const fore = ({ operator: "*", left: wheelbase, right: -0.5 } as const);
+  const aft = ({ operator: "*", left: wheelbase, right: 0.5 } as const);
+  const hanger = ({ operator: "+", left: width, right: -2 * tread } as const);
+  const inboard = ({ operator: "*", left: wheel, right: -0.5 } as const);
   const trucks = [
     { end: "front", stance: "frontStance", z: fore },
     { end: "back", stance: "rearStance", z: aft },
@@ -60,7 +43,7 @@ export function declareSkateboard(
       [
         { name: `wheel-${end}-left`, truck: `truck-${end}`, side: "max", out: 1 },
         {
-          name: `wheel-${end}-right`,
+          name: "skateboard",
           truck: `truck-${end}`,
           side: "min",
           out: -1,
@@ -69,9 +52,11 @@ export function declareSkateboard(
   );
   const up = { x: 0, y: 1, z: 0 } as const;
   return {
-    id,
-    name: `skateboard ${dimensions.choices.model}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "skateboard",
+    name: `skateboard ${params.model}`,
+    draw,
     parts: [
       {
         id: "deck",
@@ -79,7 +64,7 @@ export function declareSkateboard(
         shape: { type: "box", width, height: thickness, depth: length },
       },
       ...trucks.map(
-        ({ end }): IAutoMovieModelElement => ({
+        ({ end }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSkateboard.Dimension> => ({
           id: `truck-${end}`,
           color: "#9aa1a8",
           shape: {
@@ -91,7 +76,7 @@ export function declareSkateboard(
         }),
       ),
       ...wheels.map(
-        ({ name, truck: carrier, side, out }): IAutoMovieModelElement => ({
+        ({ name, truck: carrier, side, out }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSkateboard.Dimension> => ({
           id: name,
           color: "#f2efe6",
           shape: {
@@ -114,7 +99,7 @@ export function declareSkateboard(
         child: { part: "deck", align: { y: "min" } },
       },
       ...trucks.map(
-        ({ end, z }): IAutoMovieModelConnection => ({
+        ({ end, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeSkateboard.Dimension> => ({
           parent: { part: "deck", align: { y: "min" }, offset: { z } },
           child: { part: `truck-${end}`, align: { y: "max" } },
         }),
@@ -124,7 +109,7 @@ export function declareSkateboard(
       ...wheels.map(
         ({
           name,
-        }): IAutoMovieModelSite<AutoMovieArchetypeSkateboard.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSkateboard.Affordance>, AutoMovieArchetypeSkateboard.Dimension> => ({
           id: name,
           kind: "ledge",
           at: { part: name },
@@ -135,7 +120,7 @@ export function declareSkateboard(
         ({
           stance,
           z,
-        }): IAutoMovieModelSite<AutoMovieArchetypeSkateboard.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSkateboard.Affordance>, AutoMovieArchetypeSkateboard.Dimension> => ({
           id: stance,
           kind: "surface",
           at: { part: "deck", align: { y: "max" }, offset: { z } },

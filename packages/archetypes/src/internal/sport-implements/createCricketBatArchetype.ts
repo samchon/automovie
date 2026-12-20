@@ -1,23 +1,17 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { declareCricketBat } from "./declareCricketBat";
 import { drawStick } from "./drawStick";
 
-/** Draw and compile a cricket bat. */
+/** Declare a cricket bat. */
 export function createCricketBatArchetype(
-  params: AutoMovieArchetypeCricketBat.IParams = {},
+  params: AutoMovieArchetypeCricketBat.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCricketBat.Affordance,
-  AutoMovieArchetypeCricketBat.Dimension
+  AutoMovieArchetypeStick.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw(
-    drawStick("cricketBat", params, seed),
-  );
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCricketBat(dimensions.value, params.id),
-  );
+  return declareCricketBat(drawStick("cricketBat", params, seed), params);
 }

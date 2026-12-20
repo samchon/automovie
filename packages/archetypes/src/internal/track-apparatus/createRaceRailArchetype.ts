@@ -1,27 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import { declareRaceRail } from "./declareRaceRail";
 
-/** Draw and compile a racecourse's inner rail. */
+/** Declare a racecourse's inner rail. */
 export function createRaceRailArchetype(
-  params: AutoMovieArchetypeRaceRail.IParams = {},
+  params: AutoMovieArchetypeRaceRail.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRaceRail.Affordance,
   AutoMovieArchetypeRaceRail.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeRaceRail.Dimension>({
+  return declareRaceRail({
       family: "raceRail",
       units: AutoMovieArchetypeRaceRail.UNITS,
       seed,
+      limits: {
+        mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+        radius: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure radius in metres." },
+        height: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure height in metres." },
+        post: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure post in metres." },
+        spacing: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure spacing in metres." },
+      },
       fixed: params,
-      bands: AutoMovieArchetypeRaceRail.BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareRaceRail(dimensions.value, params.id),
-  );
+    }, params);
 }

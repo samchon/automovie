@@ -1,8 +1,7 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { JAVELIN_BANDS } from "../../../internal/sport-implements/JAVELIN_BANDS";
-import { JAVELIN_CORD } from "../../../internal/sport-implements/JAVELIN_CORD";
 import { JAVELIN_CORD_WIDTH } from "../../../internal/sport-implements/JAVELIN_CORD_WIDTH";
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
@@ -40,6 +39,8 @@ export namespace AutoMovieArchetypeJavelin {
    * inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    cordThickness: number;
     /** Which category. */
     kind: Kind;
 
@@ -49,12 +50,6 @@ export namespace AutoMovieArchetypeJavelin {
 
   /** Every category, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["men", "women"];
-
-  /**
-   * The cord's thickness over the shaft, metres: an estimate inside Technical
-   * Rule 38.8's 8 mm over the shaft's diameter.
-   */
-  export const CORD: number = JAVELIN_CORD;
 
   /**
    * The cord's width along the shaft, metres, by category: the rule's 150 to
@@ -69,7 +64,7 @@ export namespace AutoMovieArchetypeJavelin {
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = JAVELIN_BANDS;
 
   /**
@@ -82,13 +77,13 @@ export namespace AutoMovieArchetypeJavelin {
    * plants.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeJavelin.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeJavelin.Affordance,
     AutoMovieArchetypeJavelin.Dimension
   > {

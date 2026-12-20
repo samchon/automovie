@@ -1,26 +1,25 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
 import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
 import { declareThrowingCircle } from "./declareThrowingCircle";
 
-/** Draw and compile a field event's throwing place. */
+/** Declare a field event's throwing place. */
 export function createThrowingCircleArchetype(
   params: AutoMovieArchetypeThrowingCircle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeThrowingCircle.Affordance,
   AutoMovieArchetypeThrowingCircle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeThrowingCircle.Dimension,
-    { event: AutoMovieArchetypeThrowingCircle.Event }
-  >({
+  return declareThrowingCircle({
     family: "throwingCircle",
     units: THROWING_CIRCLE_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     choices: {
       event: {
@@ -33,9 +32,5 @@ export function createThrowingCircleArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareThrowingCircle(dimensions.value, params.id),
-  );
+  }, params);
 }

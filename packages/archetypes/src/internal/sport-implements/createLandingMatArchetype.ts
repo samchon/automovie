@@ -1,31 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { LANDING_MAT_BANDS } from "./LANDING_MAT_BANDS";
 import { LANDING_MAT_LAYOUTS } from "./LANDING_MAT_LAYOUTS";
 import { LANDING_MAT_UNITS } from "./LANDING_MAT_UNITS";
 import { declareLandingMat } from "./declareLandingMat";
 
-/** Draw and compile a landing mat. */
+/** Declare a landing mat. */
 export function createLandingMatArchetype(
   params: AutoMovieArchetypeLandingMat.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeLandingMat.Affordance,
   AutoMovieArchetypeLandingMat.Dimension
 > {
   const layouts = LANDING_MAT_LAYOUTS.poleVault!;
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeLandingMat.Dimension,
-    {
-      kind: AutoMovieArchetypeLandingMat.Kind;
-      layout?: AutoMovieArchetypeLandingMat.Layout;
-    }
-  >({
+  return declareLandingMat({
     family: "landingMat",
     units: LANDING_MAT_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     choices: {
       kind: {
@@ -51,9 +47,5 @@ export function createLandingMatArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareLandingMat(dimensions.value, params.id),
-  );
+  }, params);
 }

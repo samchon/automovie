@@ -1,36 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
 
 /** A level translucent rectangle at Y = 0, seen from above. */
 export function declarePoolWater(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePoolWater.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePoolWater.Dimension>,
+  params: AutoMovieArchetypePoolWater.IParams,
 ): IAutoMovieModelDeclaration<"water", AutoMovieArchetypePoolWater.Dimension> {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypePoolWater.Dimension, number>
-  >;
-  const { width, length } = values;
-  const across = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { width: 1 } }] },
-      values,
-    );
-  const along = (factor: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { length: 1 } }] },
-      values,
-    );
+  const width = { dimension: "width" } as const;
+  const length = { dimension: "length" } as const;
+  const across = (factor: number) => ({ operator: "*", left: { dimension: "width" }, right: factor } as const);
+  const along = (factor: number) => ({ operator: "*", left: { dimension: "length" }, right: factor } as const);
   const [left, right] = [across(-0.5), across(0.5)];
   const [near, far] = [along(-0.5), along(0.5)];
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "poolWater",
     name: "Pool water",
-    dimensions,
+    draw,
     parts: [
       {
         id: "surface",

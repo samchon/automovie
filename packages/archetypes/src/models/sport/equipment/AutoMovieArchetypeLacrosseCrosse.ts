@@ -1,6 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
-import { type AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** Public operations for Auto Movie Archetype Lacrosse Crosse. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -12,17 +11,16 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeLacrosseCrosse.IParams | undefined = undefined,
+    params: AutoMovieArchetypeLacrosseCrosse.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLacrosseCrosse.Affordance,
-    AutoMovieArchetypeLacrosseCrosse.Dimension
+    AutoMovieArchetypeStick.Dimension
   > {
     return createLacrosseCrosseArchetype(params, seed);
   }
@@ -54,8 +52,8 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
   export type Affordance = "blade" | "grip" | "pocket" | "scoop";
 
   /** The identifier and overrides available within this profile. */
-  export type IParams = Pick<
-    AutoMovieArchetypeStick.IParams,
+  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; depth: number; } & Pick<
+    AutoMovieArchetypeStick.IMeasurements,
     "id" | "length" | "head" | "width" | "depth" | "mass"
   >;
 }

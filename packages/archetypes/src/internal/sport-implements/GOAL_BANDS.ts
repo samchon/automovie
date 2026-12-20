@@ -30,66 +30,25 @@ export const GOAL_BANDS: Readonly<
       0.12,
       `${GOAL_IFAB_SOURCE}; the model takes the limit`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      100,
-      200,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   fieldHockeyGoal: {
     width: AutoMovieArchetypeBand.metres(3.66, 3.66, GOAL_FIH_SOURCE),
     height: AutoMovieArchetypeBand.metres(2.14, 2.14, GOAL_FIH_SOURCE),
     bar: AutoMovieArchetypeBand.metres(0.05, 0.05, GOAL_FIH_SOURCE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      50,
-      100,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   iceHockeyGoal: {
     width: AutoMovieArchetypeBand.metres(1.83, 1.83, GOAL_IIHF_SOURCE),
     height: AutoMovieArchetypeBand.metres(1.22, 1.22, GOAL_IIHF_SOURCE),
-    bar: AutoMovieArchetypeBand.metres(
-      0.05,
-      0.05,
-      "Coarse pipe diameter for the visual frame",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      30,
-      60,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   lacrosseGoal: {
     width: AutoMovieArchetypeBand.metres(1.83, 1.83, GOAL_SIXES_SOURCE),
     height: AutoMovieArchetypeBand.metres(1.83, 1.83, GOAL_SIXES_SOURCE),
     bar: AutoMovieArchetypeBand.metres(0.05, 0.05, GOAL_SIXES_SOURCE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      50,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   handballGoal: {
     width: AutoMovieArchetypeBand.metres(3, 3, GOAL_IHF_SOURCE),
     height: AutoMovieArchetypeBand.metres(2, 2, GOAL_IHF_SOURCE),
     bar: AutoMovieArchetypeBand.metres(0.08, 0.08, GOAL_IHF_SOURCE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      30,
-      70,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   basketballHoop: {
     width: AutoMovieArchetypeBand.metres(
@@ -119,13 +78,6 @@ export const GOAL_BANDS: Readonly<
       `${GOAL_FIBA_SOURCE}: the ring's metal`,
     ),
     offset: AutoMovieArchetypeBand.metres(0.151, 0.151, GOAL_FIBA_SOURCE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      80,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   volleyballNet: {
     width: AutoMovieArchetypeBand.metres(
@@ -144,13 +96,6 @@ export const GOAL_BANDS: Readonly<
       `${GOAL_FIVB_SOURCE}: posts outside the side lines`,
     ),
     post: AutoMovieArchetypeBand.metres(2.55, 2.55, GOAL_FIVB_SOURCE),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      40,
-      80,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
   },
   tennisNet: {
     width: AutoMovieArchetypeBand.metres(
@@ -173,13 +118,6 @@ export const GOAL_BANDS: Readonly<
       0.15,
       0.15,
       `${GOAL_ITF_SOURCE}: the post; the model takes the limit`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      30,
-      60,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
     ),
   },
 };

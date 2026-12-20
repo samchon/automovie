@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { LANDING_MAT_BANDS } from "../../../internal/sport-implements/LANDING_MAT_BANDS";
 import { LANDING_MAT_LAYOUTS } from "../../../internal/sport-implements/LANDING_MAT_LAYOUTS";
 import { LANDING_MAT_UNITS } from "../../../internal/sport-implements/LANDING_MAT_UNITS";
@@ -17,16 +17,16 @@ export namespace AutoMovieArchetypeLandingMat {
    *
    * @param params The kind, a pole vault mat's layout and any dimension the
    *   author fixes.
-   * @param seed The seed that draws a pole vault mat's layout when it is not
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws a pole vault mat's layout when it is not
    *   given and every dimension left free inside its band; absent, the first
    *   layout and the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
     params: AutoMovieArchetypeLandingMat.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLandingMat.Affordance,
     AutoMovieArchetypeLandingMat.Dimension
   > {
@@ -84,6 +84,8 @@ export namespace AutoMovieArchetypeLandingMat {
    * fixed to a value inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** Which mat. */
     kind: Kind;
 

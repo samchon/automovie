@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
-import { THROWING_CIRCLE_LINE } from "./THROWING_CIRCLE_LINE";
 import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
 
 /**
@@ -13,33 +11,30 @@ import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
  * last stretch of the javelin's runway, which ends at the origin.
  */
 export function declareThrowingCircle(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeThrowingCircle.Dimension,
-    { event: AutoMovieArchetypeThrowingCircle.Event }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeThrowingCircle.Dimension>,
+  params: AutoMovieArchetypeThrowingCircle.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeThrowingCircle.Affordance,
   AutoMovieArchetypeThrowingCircle.Dimension
 > {
-  const { width, radius, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeThrowingCircle.Dimension, number>
-  >;
-  const { event } = dimensions.choices;
+  const width = { dimension: "width" } as const;
+  const radius = { dimension: "radius" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { event } = params;
   const physics = {
     mass,
     material: "composite",
     acoustic: "stone",
   } as const;
   if (event === "javelin") {
-    const run: number = AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: 4, powers: { width: 1 } }] },
-      { width },
-    );
+    const run = ({ operator: "*", left: width, right: 4 } as const);
     return {
-      id,
+      type: "model",
+      location: params.location,
+      id: params.id ?? "throwingCircle",
       name: `${event} throwing runway`,
-      dimensions,
+      draw,
       parts: [
         {
           id: "runway",
@@ -47,7 +42,7 @@ export function declareThrowingCircle(
           shape: {
             type: "box",
             width,
-            height: THROWING_CIRCLE_LINE,
+            height: params.lineHeight,
             depth: run,
           },
         },
@@ -64,14 +59,13 @@ export function declareThrowingCircle(
       physics,
     };
   }
-  const outer: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const outer = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "throwingCircle",
     name: `${event} throwing circle`,
-    dimensions,
+    draw,
     parts: [
       {
         id: "circle",
@@ -81,7 +75,7 @@ export function declareThrowingCircle(
           segments: THROWING_CIRCLE_SIDES,
           stations: [
             { y: 0, outer },
-            { y: THROWING_CIRCLE_LINE, outer },
+            { y: params.lineHeight, outer },
           ],
         },
       },

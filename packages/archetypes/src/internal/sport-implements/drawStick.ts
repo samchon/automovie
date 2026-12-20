@@ -22,6 +22,9 @@ export function drawStick<Kind extends AutoMovieArchetypeStick.Kind>(
     family: "stick",
     units: STICK_BUILD_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     choices: {
       kind: {

@@ -1,27 +1,24 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import { declareJumpPit } from "./declareJumpPit";
 
-/** Draw and compile a long jump's board and pit. */
+/** Declare a long jump's board and pit. */
 export function createJumpPitArchetype(
-  params: AutoMovieArchetypeJumpPit.IParams = {},
+  params: AutoMovieArchetypeJumpPit.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeJumpPit.Affordance,
   AutoMovieArchetypeJumpPit.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeJumpPit.Dimension>({
+  return declareJumpPit({
       family: "jumpPit",
       units: AutoMovieArchetypeJumpPit.UNITS,
       seed,
+      limits: {
+        mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+      },
       fixed: params,
       bands: AutoMovieArchetypeJumpPit.BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareJumpPit(dimensions.value, params.id),
-  );
+    }, params);
 }

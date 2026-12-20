@@ -1,27 +1,26 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { SKATEBOARD_BANDS } from "./SKATEBOARD_BANDS";
 import { SKATEBOARD_MODELS } from "./SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "./SKATEBOARD_UNITS";
 import { declareSkateboard } from "./declareSkateboard";
 
-/** Draw and compile a skateboard. */
+/** Declare a skateboard. */
 export function createSkateboardArchetype(
-  params: AutoMovieArchetypeSkateboard.IParams = {},
+  params: AutoMovieArchetypeSkateboard.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSkateboard.Affordance,
   AutoMovieArchetypeSkateboard.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSkateboard.Dimension,
-    { model: AutoMovieArchetypeSkateboard.Model }
-  >({
+  return declareSkateboard({
     family: "skateboard",
     units: SKATEBOARD_UNITS,
     seed,
+    limits: {
+      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+    },
     fixed: params,
     bands: SKATEBOARD_BANDS,
     choices: {
@@ -33,9 +32,5 @@ export function createSkateboardArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareSkateboard(dimensions.value, params.id),
-  );
+  }, params);
 }

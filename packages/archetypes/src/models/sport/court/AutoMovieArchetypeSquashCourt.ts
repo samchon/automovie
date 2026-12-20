@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { SQUASH_COURT_BACK } from "../../../internal/sport-implements/SQUASH_COURT_BACK";
 import { SQUASH_COURT_FRONT } from "../../../internal/sport-implements/SQUASH_COURT_FRONT";
 import { SQUASH_COURT_LENGTH } from "../../../internal/sport-implements/SQUASH_COURT_LENGTH";
@@ -22,13 +22,13 @@ export namespace AutoMovieArchetypeSquashCourt {
    * returns to.
    *
    * @param params The model's id.
-   * @param seed The seed; the court has no drawn dimension.
-   * @returns The court.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed; the court has no drawn dimension.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeSquashCourt.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSquashCourt.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSquashCourt.Affordance,
     never
   > {
@@ -44,6 +44,8 @@ export namespace AutoMovieArchetypeSquashCourt {
 
   /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** The model's id, unique in a scene; `squashCourt` when absent. */
     id?: string;
   }

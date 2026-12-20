@@ -1,23 +1,19 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { DISCUS_BANDS } from "./DISCUS_BANDS";
 import { DISCUS_UNITS } from "./DISCUS_UNITS";
 import { declareDiscus } from "./declareDiscus";
 
-/** Draw and compile a competition discus, the men's or the women's. */
+/** Declare a competition discus, the men's or the women's. */
 export function createDiscusArchetype(
   params: AutoMovieArchetypeDiscus.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeDiscus.Affordance,
   AutoMovieArchetypeDiscus.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeDiscus.Dimension,
-    { kind: AutoMovieArchetypeDiscus.Kind }
-  >({
+  return declareDiscus({
     family: "discus",
     units: DISCUS_UNITS,
     seed,
@@ -31,7 +27,5 @@ export function createDiscusArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareDiscus(dimensions.value, params.id));
+  }, params);
 }

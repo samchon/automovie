@@ -1,6 +1,5 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 import { declareIcePatch } from "./declareIcePatch";
@@ -9,14 +8,13 @@ import { declareIcePatch } from "./declareIcePatch";
 export function createIcePatchArchetype(
   params: AutoMovieArchetypeIcePatch.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   "surface",
   AutoMovieArchetypeIcePatch.Dimension
 > {
   const { width = 2.4, length = 4, thickness = 0.025 } = params;
   const source: string = "Stock ice staging footprint or authored footprint";
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeIcePatch.Dimension>({
+  return declareIcePatch({
       family: "icePatch",
       units: { width: "m", length: "m", thickness: "m", mass: "kg" },
       seed,
@@ -25,9 +23,5 @@ export function createIcePatchArchetype(
         length: AutoMovieArchetypeBand.metres(length, length, source),
         thickness: AutoMovieArchetypeBand.metres(thickness, thickness, source),
       },
-    });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareIcePatch(dimensions.value, params.id),
-  );
+    }, params);
 }

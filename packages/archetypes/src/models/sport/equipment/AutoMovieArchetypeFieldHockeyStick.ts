@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
@@ -12,17 +12,16 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeFieldHockeyStick.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFieldHockeyStick.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFieldHockeyStick.Affordance,
-    AutoMovieArchetypeFieldHockeyStick.Dimension
+    AutoMovieArchetypeStick.Dimension
   > {
     return createFieldHockeyStickArchetype(params, seed);
   }
@@ -48,8 +47,8 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
   export type Affordance = "blade" | "grip";
 
   /** The identifier and overrides available within this profile. */
-  export type IParams = Pick<
-    AutoMovieArchetypeStick.IParams,
+  export type IParams = { location: IAutoMovieCompilerLocation; mass: number; toeLength: number; } & Pick<
+    AutoMovieArchetypeStick.IMeasurements,
     "id" | "length" | "head" | "width" | "mass"
   >;
 }

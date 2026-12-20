@@ -1,24 +1,19 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
 import { declarePadelCourt } from "./declarePadelCourt";
 
 /** Compile a padel court at the International Padel Federation's dimensions. */
 export function createPadelCourtArchetype(
-  params: AutoMovieArchetypePadelCourt.IParams = {},
+  params: AutoMovieArchetypePadelCourt.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypePadelCourt.Affordance,
   never
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<never>({
+  return declarePadelCourt({
     family: "padelCourt",
     units: {},
     seed,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declarePadelCourt(dimensions.value, params.id),
-  );
+  }, params);
 }

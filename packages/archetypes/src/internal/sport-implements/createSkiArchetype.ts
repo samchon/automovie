@@ -1,24 +1,20 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 import { SKI_BANDS } from "./SKI_BANDS";
 import { SKI_LENGTHS } from "./SKI_LENGTHS";
 import { SKI_UNITS } from "./SKI_UNITS";
 import { declareSki } from "./declareSki";
 
-/** Draw and compile an alpine ski. */
+/** Declare an alpine ski. */
 export function createSkiArchetype(
-  params: AutoMovieArchetypeSki.IParams = {},
+  params: AutoMovieArchetypeSki.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSki.Affordance,
   AutoMovieArchetypeSki.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSki.Dimension,
-    { size: AutoMovieArchetypeSki.Length }
-  >({
+  return declareSki({
     family: "ski",
     units: SKI_UNITS,
     seed,
@@ -35,7 +31,5 @@ export function createSkiArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareSki(dimensions.value, params.id));
+  }, params);
 }

@@ -1,9 +1,7 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { STARTING_BLOCK_BANDS } from "../../../internal/track-apparatus/STARTING_BLOCK_BANDS";
 import { STARTING_BLOCK_MODELS } from "../../../internal/track-apparatus/STARTING_BLOCK_MODELS";
-import { STARTING_BLOCK_PLATE_THICKNESS } from "../../../internal/track-apparatus/STARTING_BLOCK_PLATE_THICKNESS";
 import { STARTING_BLOCK_UNITS } from "../../../internal/track-apparatus/STARTING_BLOCK_UNITS";
 import { createStartingBlockArchetype } from "../../../internal/track-apparatus/createStartingBlockArchetype";
 
@@ -21,24 +19,21 @@ export namespace AutoMovieArchetypeStartingBlock {
    * across the foot; which foot goes forward is the runner's.
    *
    * @param params The block's model and any setting the author fixes.
-   * @param seed The seed that draws the model when it is not given and every
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the model when it is not given and every
    *   setting left free inside its band; absent, the first model and the middle
    *   of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeStartingBlock.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStartingBlock.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStartingBlock.Affordance,
     AutoMovieArchetypeStartingBlock.Dimension
   > {
     return createStartingBlockArchetype(params, seed);
   }
-
-  /** Each plate's thickness, metres: an estimate. */
-  export const PLATE_THICKNESS: number = STARTING_BLOCK_PLATE_THICKNESS;
 
   /**
    * Polanik's competition starting blocks, each picked whole:
@@ -102,6 +97,11 @@ export namespace AutoMovieArchetypeStartingBlock {
    * band.
    */
   export interface IParams extends Partial<Record<Setting, number>> {
+    location: IAutoMovieCompilerLocation;
+    setback: number;
+    spacing: number;
+    angle: number;
+    plateThickness: number;
     /** Polanik's block; drawn from the seed when absent. */
     model?: Model;
 
@@ -109,7 +109,4 @@ export namespace AutoMovieArchetypeStartingBlock {
     id?: string;
   }
 
-  /** The band of each setting. */
-  export const BANDS: Readonly<Record<Setting, IAutoMovieModelBand>> =
-    STARTING_BLOCK_BANDS;
-}
+  }

@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_UNITS } from "../../../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../../../internal/field-and-court/createWaterPoloGoalArchetype";
@@ -15,13 +15,13 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
    * federation. Net thickness, floats and the assembly mass are staged.
    *
    * @param params Optional scene identity and fixed aperture overrides.
-   * @param seed Provenance seed. The reference dimensions are fixed.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Provenance seed. The reference dimensions are fixed.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeWaterPoloGoal.IParams | undefined = undefined,
+    params: AutoMovieArchetypeWaterPoloGoal.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWaterPoloGoal.Affordance,
     AutoMovieArchetypeWaterPoloGoal.Dimension
   > {
@@ -40,6 +40,9 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export type Dimension = "width" | "height" | "bar" | "depth" | "mass";
   /** Optional scene identity and reference dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    depth: number;
+    mass: number;
     /** Scene subject id. */
     id?: string;
   }
@@ -51,6 +54,6 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
    * The fixed opening and bar section, with a model pocket beyond the required
    * clearance.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     WATER_POLO_GOAL_BANDS;
 }

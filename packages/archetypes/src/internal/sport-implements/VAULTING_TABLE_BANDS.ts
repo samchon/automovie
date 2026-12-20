@@ -10,7 +10,7 @@ export const VAULTING_TABLE_BANDS: Readonly<
   Record<
     AutoMovieArchetypeVaultingTable.Kind,
     Readonly<
-      Record<AutoMovieArchetypeVaultingTable.Dimension, IAutoMovieModelBand>
+      Partial<Record<AutoMovieArchetypeVaultingTable.Dimension, IAutoMovieModelBand>>
     >
   >
 > = {
@@ -20,7 +20,6 @@ export const VAULTING_TABLE_BANDS: Readonly<
       1.34,
       1.36,
       VAULTING_TABLE_NORMS_SOURCE,
-      true,
     ),
   },
   women: {
@@ -29,7 +28,6 @@ export const VAULTING_TABLE_BANDS: Readonly<
       1.24,
       1.26,
       VAULTING_TABLE_NORMS_SOURCE,
-      true,
     ),
   },
 };

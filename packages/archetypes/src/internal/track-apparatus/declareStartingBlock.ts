@@ -1,61 +1,46 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
-import { STARTING_BLOCK_PLATE_THICKNESS } from "./STARTING_BLOCK_PLATE_THICKNESS";
 
 /**
  * A rail back from the origin and, one on each side of it, two plates that lean
  * back by the set angle with their faces forward and up.
  */
 export function declareStartingBlock(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeStartingBlock.Dimension,
-    { model: AutoMovieArchetypeStartingBlock.Model }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStartingBlock.Dimension>,
+  params: AutoMovieArchetypeStartingBlock.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStartingBlock.Affordance,
   AutoMovieArchetypeStartingBlock.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStartingBlock.Dimension, number>
-  >;
-  const { rail, plateWidth, plateHeight, mass } = values;
-  /** A sum of drawn figures, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeStartingBlock.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const top: number = sum({ factor: 0.5, powers: { rail: 1 } });
-  const thickness: number = STARTING_BLOCK_PLATE_THICKNESS;
+  const rail = { dimension: "rail" } as const;
+  const plateWidth = { dimension: "plateWidth" } as const;
+  const plateHeight = { dimension: "plateHeight" } as const;
+  const mass = { dimension: "mass" } as const;
+  const top = ({ operator: "*", left: { dimension: "rail" }, right: 0.5 } as const);
+  const thickness: number = params.plateThickness;
   // The rear plate lies the drawn spacing behind the front one.
-  const behind: number = sum(
-    { factor: -1, powers: { setback: 1 } },
-    { factor: -1, powers: { spacing: 1 } },
-  );
-  const length: number = sum(
-    { factor: 1, powers: { setback: 1 } },
-    { factor: 1, powers: { spacing: 1 } },
-    { factor: 1, powers: { plateHeight: 1 } },
-  );
-  const front: number = sum({ factor: -1, powers: { setback: 1 } });
+  const behind = ({ operator: "+", left: { operator: "*", left: { dimension: "setback" }, right: -1 }, right: { operator: "*", left: { dimension: "spacing" }, right: -1 } } as const);
+  const length = ({ operator: "+", left: { operator: "+", left: { dimension: "setback" }, right: { dimension: "spacing" } }, right: { dimension: "plateHeight" } } as const);
+  const front = ({ operator: "*", left: { dimension: "setback" }, right: -1 } as const);
   // The plates lean back, against the sense of a turn about +X.
-  const lean: number = sum({ factor: -1, powers: { angle: 1 } });
+  const lean = ({ operator: "*", left: { dimension: "angle" }, right: -1 } as const);
   const plates = [
     { name: "front", side: "min", inner: "max", z: front },
     { name: "rear", side: "max", inner: "min", z: behind },
   ] as const;
   return {
-    id,
-    name: `starting block ${dimensions.choices.model}`,
-    dimensions,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "startingBlock",
+    name: "starting block",
+    draw,
     parts: [
       {
         id: "rail",
@@ -68,7 +53,7 @@ export function declareStartingBlock(
         },
       },
       ...plates.map(
-        ({ name }): IAutoMovieModelElement => ({
+        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingBlock.Dimension> => ({
           id: `${name}Plate`,
           color: "#2c2f33",
           shape: {
@@ -88,7 +73,7 @@ export function declareStartingBlock(
       // The plate's back edge lies at the rail's top and its face's foot the
       // setting behind the rail's front end.
       ...plates.map(
-        ({ name, side, inner, z }): IAutoMovieModelConnection => ({
+        ({ name, side, inner, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingBlock.Dimension> => ({
           // Each plate stands against the rail's side.
           parent: {
             part: null,
@@ -115,7 +100,7 @@ export function declareStartingBlock(
     sites: plates.map(
       ({
         name,
-      }): IAutoMovieModelSite<AutoMovieArchetypeStartingBlock.Affordance> => ({
+      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeStartingBlock.Affordance>, AutoMovieArchetypeStartingBlock.Dimension> => ({
         id: name,
         kind: "surface",
         at: {

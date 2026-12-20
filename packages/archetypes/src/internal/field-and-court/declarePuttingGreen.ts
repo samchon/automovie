@@ -1,38 +1,31 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
-import { HALF } from "../model-laws/HALF";
-import { SUM } from "../model-laws/SUM";
 import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "./PUTTING_GREEN_CUP_DIAMETER";
 import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
 
 /** A square slab of turf, its top at Y = 0, with a cup sunk in its middle. */
 export function declarePuttingGreen(
-  dimensions: IAutoMovieModelDimensions<"side">,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<"side">,
+  params: AutoMovieArchetypePuttingGreen.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
-  const { side } = dimensions.values as Readonly<Record<"side", number>>;
+  const side = { dimension: "side" } as const;
   const base: number = 0.02;
   // The slab's edges, half its drawn side to either way.
-  const edge = (toward: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: toward * 0.5, powers: { side: 1 } }] },
-      { side },
-    );
-  const low: number = edge(-1);
-  const high: number = edge(1);
-  const cup: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: PUTTING_GREEN_CUP_DIAMETER,
-  });
+  const edge = (toward: number) => ({ operator: "*", left: side, right: toward * 0.5 } as const);
+  const low = edge(-1);
+  const high = edge(1);
+  const cup: number = PUTTING_GREEN_CUP_DIAMETER / 2;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "puttingGreen",
     name: "putting green",
-    dimensions,
+    draw,
     parts: [
       {
         id: "turf",
@@ -56,10 +49,7 @@ export function declarePuttingGreen(
               },
             ],
           ],
-          depth: AutoMovieCoreModelCompiler.derive(SUM, {
-            a: PUTTING_GREEN_CUP_DEPTH,
-            b: base,
-          }),
+          depth: PUTTING_GREEN_CUP_DEPTH + base,
         },
       },
       {
@@ -93,7 +83,6 @@ export function declarePuttingGreen(
       },
       { id: "cup", kind: "socket", at: { part: null } },
     ],
-    // A fixed green uses a nominal assembly mass; it never moves.
-    physics: { mass: 1000, material: "fabric" },
+    physics: { mass: params.mass, material: "fabric" },
   };
 }

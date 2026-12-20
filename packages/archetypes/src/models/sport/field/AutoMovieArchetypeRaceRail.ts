@@ -1,8 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { RACE_RAIL_ESTIMATE_SOURCE } from "../../../internal/field-and-court/RACE_RAIL_ESTIMATE_SOURCE";
 import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
 
 /** Constructs the race rail archetype from its recipe. */
@@ -17,15 +15,15 @@ export namespace AutoMovieArchetypeRaceRail {
    * facing the running direction.
    *
    * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every free dimension inside its band; absent,
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws every free dimension inside its band; absent,
    *   the middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeRaceRail.IParams | undefined = undefined,
+    params: AutoMovieArchetypeRaceRail.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeRaceRail.Affordance,
     AutoMovieArchetypeRaceRail.Dimension
   > {
@@ -67,42 +65,13 @@ export namespace AutoMovieArchetypeRaceRail {
 
   /** The parameters: any free dimension fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    radius: number;
+    height: number;
+    post: number;
+    spacing: number;
+    mass: number;
     /** The model's id, unique in a scene; `raceRail` when absent. */
     id?: string;
   }
-
-  /** The band of each free dimension, every one an estimate. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = {
-    radius: AutoMovieArchetypeBand.metres(
-      140,
-      160,
-      RACE_RAIL_ESTIMATE_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      1,
-      1.1,
-      RACE_RAIL_ESTIMATE_SOURCE,
-      true,
-    ),
-    post: AutoMovieArchetypeBand.metres(
-      0.04,
-      0.05,
-      RACE_RAIL_ESTIMATE_SOURCE,
-      true,
-    ),
-    spacing: AutoMovieArchetypeBand.metres(
-      8,
-      8,
-      RACE_RAIL_ESTIMATE_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      15,
-      25,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
 }

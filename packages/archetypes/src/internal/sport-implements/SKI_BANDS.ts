@@ -7,10 +7,7 @@ import { SKI_ROSSIGNOL_SOURCE } from "../wearable-geometry/SKI_ROSSIGNOL_SOURCE"
 
 /** The band of each free ski dimension. */
 export const SKI_BANDS: Readonly<
-  Record<
-    Exclude<AutoMovieArchetypeSki.Dimension, "length">,
-    IAutoMovieModelBand
-  >
+  Partial<Record<Exclude<AutoMovieArchetypeSki.Dimension, "length">, IAutoMovieModelBand>>
 > = {
   thickness: AutoMovieArchetypeBand.metres(0.015, 0.03, SKI_ROSSIGNOL_SOURCE),
   mass: AutoMovieArchetypeBand.of(

@@ -1,11 +1,8 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { HAMMER_THROW_BANDS } from "../../../internal/sport-implements/HAMMER_THROW_BANDS";
-import { HAMMER_THROW_HANDLE } from "../../../internal/sport-implements/HAMMER_THROW_HANDLE";
-import { HAMMER_THROW_HANDLE_WIDTH } from "../../../internal/sport-implements/HAMMER_THROW_HANDLE_WIDTH";
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
-import { HAMMER_THROW_WIRE } from "../../../internal/sport-implements/HAMMER_THROW_WIRE";
 import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
@@ -40,6 +37,10 @@ export namespace AutoMovieArchetypeHammerThrow {
    * inside its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    handleDiameter: number;
+    handleWidth: number;
+    wireDiameter: number;
     /** Which category. */
     kind: Kind;
 
@@ -50,15 +51,6 @@ export namespace AutoMovieArchetypeHammerThrow {
   /** Every category, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["men", "women"];
 
-  /** The wire's diameter, metres: the rule's at least 3 mm, an estimate. */
-  export const WIRE: number = HAMMER_THROW_WIRE;
-
-  /** The handle's diameter, metres: an estimate. */
-  export const HANDLE: number = HAMMER_THROW_HANDLE;
-
-  /** The handle's width across the hands, metres: an estimate. */
-  export const HANDLE_WIDTH: number = HAMMER_THROW_HANDLE_WIDTH;
-
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
@@ -66,7 +58,7 @@ export namespace AutoMovieArchetypeHammerThrow {
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = HAMMER_THROW_BANDS;
 
   /**
@@ -79,13 +71,13 @@ export namespace AutoMovieArchetypeHammerThrow {
    * handle, the end a swing whirls.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeHammerThrow.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeHammerThrow.Affordance,
     AutoMovieArchetypeHammerThrow.Dimension
   > {

@@ -1,10 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { POLO_MALLET_BANDS } from "../../../internal/sport-implements/POLO_MALLET_BANDS";
-import { POLO_MALLET_CANE } from "../../../internal/sport-implements/POLO_MALLET_CANE";
-import { POLO_MALLET_GRIP_LENGTH } from "../../../internal/sport-implements/POLO_MALLET_GRIP_LENGTH";
-import { POLO_MALLET_SLING } from "../../../internal/sport-implements/POLO_MALLET_SLING";
 import { POLO_MALLET_UNITS } from "../../../internal/sport-implements/POLO_MALLET_UNITS";
 import { createPoloMalletArchetype } from "../../../internal/sport-implements/createPoloMalletArchetype";
 
@@ -39,6 +35,15 @@ export namespace AutoMovieArchetypePoloMallet {
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    caneDiameter: number;
+    gripLength: number;
+    slingHeight: number;
+    length: number;
+    headLength: number;
+    headDiameter: number;
+    gripDiameter: number;
+    mass: number;
     /** The model's id, unique in a scene; `poloMallet` when absent. */
     id?: string;
   }
@@ -57,35 +62,23 @@ export namespace AutoMovieArchetypePoloMallet {
    * of a forehand (a backhand strikes with the other side).
    *
    * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypePoloMallet.IParams | undefined = undefined,
+    params: AutoMovieArchetypePoloMallet.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePoloMallet.Affordance,
     AutoMovieArchetypePoloMallet.Dimension
   > {
     return createPoloMalletArchetype(params, seed);
   }
 
-  /** The cane shaft's diameter, metres: an estimate. */
-  export const CANE: number = POLO_MALLET_CANE;
-
-  /** The grip's length, metres: an estimate. */
-  export const GRIP_LENGTH: number = POLO_MALLET_GRIP_LENGTH;
-
-  /** The sling loop's height, metres: an estimate, wide enough for a wrist. */
-  export const SLING: number = POLO_MALLET_SLING;
-
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = POLO_MALLET_UNITS;
 
-  /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    POLO_MALLET_BANDS;
-}
+  }

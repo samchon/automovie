@@ -1,72 +1,41 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
-import { POLO_MALLET_CANE } from "./POLO_MALLET_CANE";
-import { POLO_MALLET_GRIP_LENGTH } from "./POLO_MALLET_GRIP_LENGTH";
-import { POLO_MALLET_SLING } from "./POLO_MALLET_SLING";
 
 /**
  * A cigar-shaped head lying across the foot of a cane, with a wrapped grip and
  * a wrist sling at the top.
  */
 export function declarePoloMallet(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePoloMallet.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypePoloMallet.Dimension>,
+  params: AutoMovieArchetypePoloMallet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePoloMallet.Affordance,
   AutoMovieArchetypePoloMallet.Dimension
 > {
-  const { length, headLength, headDiameter, gripDiameter, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypePoloMallet.Dimension, number>
-    >;
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { headDiameter: 1 } }] },
-    { headDiameter },
-  );
-  const end: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 0.5, powers: { headLength: 1 } },
-        { factor: -0.5, powers: { headDiameter: 1 } },
-      ],
-    },
-    { headLength, headDiameter },
-  );
-  const start: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: -0.5, powers: { headLength: 1 } },
-        { factor: 0.5, powers: { headDiameter: 1 } },
-      ],
-    },
-    { headLength, headDiameter },
-  );
-  const cane: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: 1, powers: { length: 1 } },
-        { factor: -POLO_MALLET_GRIP_LENGTH },
-      ],
-    },
-    { length },
-  );
-  const wrapped: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.5, powers: { gripDiameter: 1 } }] },
-    { gripDiameter },
-  );
+  const length = { dimension: "length" } as const;
+  const headLength = { dimension: "headLength" } as const;
+  const headDiameter = { dimension: "headDiameter" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const radius = ({ operator: "*", left: headDiameter, right: 0.5 } as const);
+  const end = ({ operator: "+", left: { operator: "*", left: headLength, right: 0.5 }, right: { operator: "*", left: headDiameter, right: -0.5 } } as const);
+  const start = ({ operator: "+", left: { operator: "*", left: headLength, right: -0.5 }, right: { operator: "*", left: headDiameter, right: 0.5 } } as const);
+  const cane = ({ operator: "+", left: length, right: -params.gripLength } as const);
+  const wrapped = ({ operator: "*", left: gripDiameter, right: 0.5 } as const);
   const held = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   };
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "poloMallet",
     name: "poloMallet",
-    dimensions,
+    draw,
     parts: [
       {
         id: "head",
@@ -85,7 +54,7 @@ export function declarePoloMallet(
         color: "#c8a86b",
         shape: {
           type: "strut",
-          radius: POLO_MALLET_CANE / 2,
+          radius: params.caneDiameter / 2,
           // Up from the top of the head's middle.
           from: { part: "head", axes: "model", offset: { y: radius } },
           to: { part: null, offset: { y: cane } },
@@ -111,9 +80,9 @@ export function declarePoloMallet(
           closed: true,
           points: [
             { x: 0, y: 0, z: 0 },
-            { x: POLO_MALLET_SLING / 2, y: -POLO_MALLET_SLING / 2, z: 0 },
-            { x: 0, y: -POLO_MALLET_SLING, z: 0 },
-            { x: -POLO_MALLET_SLING / 2, y: -POLO_MALLET_SLING / 2, z: 0 },
+            { x: params.slingHeight / 2, y: -params.slingHeight / 2, z: 0 },
+            { x: 0, y: -params.slingHeight, z: 0 },
+            { x: -params.slingHeight / 2, y: -params.slingHeight / 2, z: 0 },
           ],
         },
       },
@@ -132,7 +101,7 @@ export function declarePoloMallet(
         at: { part: "grip", axes: "model", facing: held },
         grip: "power",
         aperture: gripDiameter,
-        length: POLO_MALLET_GRIP_LENGTH,
+        length: params.gripLength,
       },
       {
         id: "sling",
@@ -140,12 +109,12 @@ export function declarePoloMallet(
         symmetry: "round",
         at: {
           part: "sling",
-          offset: { y: -POLO_MALLET_SLING / 2 },
+          offset: { y: -params.slingHeight / 2 },
           facing: held,
         },
         grip: "power",
-        aperture: POLO_MALLET_SLING,
-        length: POLO_MALLET_SLING,
+        aperture: params.slingHeight,
+        length: params.slingHeight,
       },
       {
         id: "head",

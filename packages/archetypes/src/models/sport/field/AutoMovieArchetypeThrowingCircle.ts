@@ -1,8 +1,7 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { THROWING_CIRCLE_BANDS } from "../../../internal/sport-implements/THROWING_CIRCLE_BANDS";
-import { THROWING_CIRCLE_LINE } from "../../../internal/sport-implements/THROWING_CIRCLE_LINE";
 import { THROWING_CIRCLE_UNITS } from "../../../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../../../internal/sport-implements/createThrowingCircleArchetype";
 
@@ -32,6 +31,9 @@ export namespace AutoMovieArchetypeThrowingCircle {
 
   /** The parameters: the event and any figure fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    lineHeight: number;
     /** The event the place serves. */
     event: Event;
 
@@ -51,25 +53,19 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * far back along `-Z`.
    *
    * @param params The event and any figure the author fixes.
-   * @param seed The seed that draws each figure left free inside its band;
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws each figure left free inside its band;
    *   absent, the middle of each band.
-   * @returns The admitted model or findings about the authored inputs.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeThrowingCircle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeThrowingCircle.Affordance,
     AutoMovieArchetypeThrowingCircle.Dimension
   > {
     return createThrowingCircleArchetype(params, seed);
   }
-
-  /**
-   * The marking's height above the floor, metres: an estimate drawn so the
-   * place shows.
-   */
-  export const LINE: number = THROWING_CIRCLE_LINE;
 
   /** Every event, for a caller that reads one at run time. */
   export const EVENTS: readonly Event[] = [

@@ -1,53 +1,42 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
-import { KENDO_ARMOUR_PAD } from "./KENDO_ARMOUR_PAD";
 
 type Built = Pick<
-  IAutoMovieModelDeclaration<AutoMovieArchetypeKendoArmour.Affordance>,
+  IAutoMovieModelDeclaration<AutoMovieArchetypeKendoArmour.Affordance, AutoMovieArchetypeKendoArmour.Dimension>,
   "parts" | "connections" | "sites"
 >;
 
 /** A piece of kendo armour, each kind in the frame of the region that wears it. */
 export function declareKendoArmour(
-  dimensions: IAutoMovieModelDimensions<
-    AutoMovieArchetypeKendoArmour.Dimension,
-    { kind: AutoMovieArchetypeKendoArmour.Kind }
-  >,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeKendoArmour.Dimension>,
+  params: AutoMovieArchetypeKendoArmour.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKendoArmour.Affordance,
   AutoMovieArchetypeKendoArmour.Dimension
 > {
-  const { width, height, depth, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeKendoArmour.Dimension, number>
-  >;
-  const { kind } = dimensions.choices;
-  const pad: number = KENDO_ARMOUR_PAD;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const { kind } = params;
+  const pad: number = params.padThickness;
   const indigo: string = "#27304a";
   /** A proportion of one drawn figure of the piece. */
-  const of = (factor: number, value: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { value: 1 } }] },
-      { value },
-    );
+  const of = (factor: number, value: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeKendoArmour.Dimension>) => ({ operator: "*", left: value, right: factor } as const);
   const flaps = [
     { name: "leftFlap", x: of(1 / 3, width) },
     { name: "middleFlap", x: 0 },
     { name: "rightFlap", x: of(-1 / 3, width) },
   ] as const;
   // The wearer's hand sits a padding's thickness inside the mitten's back.
-  const palm: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.5, powers: { depth: 1 } }, { factor: pad }] },
-    { depth },
-  );
+  const palm = ({ operator: "+", left: { operator: "*", left: depth, right: -0.5 }, right: pad } as const);
   const built: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, Built>> = {
     // A shell round the head, the grille before the face, the side and back
     // flaps over the shoulders and the throat flap under the grille.
@@ -173,7 +162,7 @@ export function declareKendoArmour(
           ([
             name,
             flank,
-          ]): IAutoMovieModelSite<AutoMovieArchetypeKendoArmour.Affordance> => ({
+          ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeKendoArmour.Affordance>, AutoMovieArchetypeKendoArmour.Dimension> => ({
             id: name,
             kind: "surface",
             direction: "normal",
@@ -245,7 +234,7 @@ export function declareKendoArmour(
           shape: { type: "box", width, height: of(0.2, height), depth },
         },
         ...flaps.map(
-          ({ name }): IAutoMovieModelElement => ({
+          ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKendoArmour.Dimension> => ({
             id: name,
             color: indigo,
             shape: { type: "box", width: of(0.3, width), height, depth: pad },
@@ -255,7 +244,7 @@ export function declareKendoArmour(
       connections: [
         { parent: { part: null }, child: { part: "belt", align: { z: "min" } } },
         ...flaps.map(
-          ({ name, x }): IAutoMovieModelConnection => ({
+          ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeKendoArmour.Dimension> => ({
             parent: { part: "belt", align: { z: "max" }, offset: { x } },
             child: { part: name, align: { y: "max", z: "min" } },
           }),
@@ -271,9 +260,11 @@ export function declareKendoArmour(
     },
   };
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "kendoArmour",
     name: `kendo ${kind}`,
-    dimensions,
+    draw,
     ...built[kind],
     physics: { mass, material: "composite", acoustic: "soft" },
   };

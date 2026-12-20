@@ -1,25 +1,24 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import { declareHurdle } from "./declareHurdle";
 
-/** Draw and compile a track hurdle. */
+/** Declare a track hurdle. */
 export function createHurdleArchetype(
   params: AutoMovieArchetypeHurdle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHurdle.Affordance,
   AutoMovieArchetypeHurdle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeHurdle.Dimension,
-    { kind: AutoMovieArchetypeHurdle.Kind }
-  >({
+  return declareHurdle({
     family: "hurdle",
     units: AutoMovieArchetypeHurdle.UNITS,
     seed,
     fixed: params,
+    limits: {
+      mass: { unit: "kg", required: true, minimum: 10, maximum: null, source: "World Athletics TR22 hurdle minimum mass" },
+    },
     choices: {
       kind: {
         value: params.kind,
@@ -31,7 +30,5 @@ export function createHurdleArchetype(
         },
       },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareHurdle(dimensions.value, params.id));
+  }, params);
 }

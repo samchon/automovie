@@ -13,7 +13,7 @@ import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBa
 function sphere(
   kind: AutoMovieArchetypeSphericalBall.Kind,
 ): (seed: number) => IAutoMovieModelDeclaration {
-  return (seed) => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 16, column: 20 }, grip: "two-hand", kind }, seed);
+  return (seed) => AutoMovieArchetypeSphericalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 16, column: 61 }, grip: "two-hand", kind }, seed);
 }
 
 /** The family that builds each kind on its own. */
@@ -40,17 +40,17 @@ const OWN: Readonly<
   pool: sphere("pool"),
   fieldHockey: sphere("fieldHockey"),
   lacrosse: sphere("lacrosse"),
-  rugby: (seed) => AutoMovieArchetypeOvalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 43, column: 20 }, grip: "two-hand", kind: "rugby" }, seed),
+  rugby: (seed) => AutoMovieArchetypeOvalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 43, column: 56 }, grip: "two-hand", kind: "rugby" }, seed),
   americanFootball: (seed) =>
-    AutoMovieArchetypeOvalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 45, column: 5 }, grip: "two-hand", kind: "americanFootball" }, seed),
-  puck: (seed) => AutoMovieArchetypePuck.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 46, column: 19 } }, seed),
+    AutoMovieArchetypeOvalBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 45, column: 41 }, grip: "two-hand", kind: "americanFootball" }, seed),
+  puck: (seed) => AutoMovieArchetypePuck.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 46, column: 51 } }, seed),
 };
 
 test("builds each kind as that kind's own family builds it from the same seed", (): void => {
   assert.deepEqual(
     inspectArchetypeKindSelection(
       AutoMovieArchetypeBall.KINDS,
-      (kind, seed) => AutoMovieArchetypeBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 53, column: 23 }, grip: "two-hand", kind }, seed),
+      (kind, seed) => AutoMovieArchetypeBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 53, column: 55 }, grip: "two-hand", kind }, seed),
       OWN,
     ),
     [],
@@ -60,7 +60,7 @@ test("builds each kind as that kind's own family builds it from the same seed", 
 test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
   assert.deepEqual(
     inspectArchetypeKindRefusals(AutoMovieArchetypeBall.BANDS, (kind, dimensions) =>
-      AutoMovieArchetypeBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 63, column: 7 }, grip: "two-hand", kind, ...dimensions }, 1),
+      AutoMovieArchetypeBall.create({ location: { file: "src/models/sport/equipment/AutoMovieArchetypeBall.test.ts", line: 63, column: 39 }, grip: "two-hand", kind, ...dimensions }, 1),
     ),
     [],
   );

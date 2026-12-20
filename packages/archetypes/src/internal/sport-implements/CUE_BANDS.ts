@@ -8,7 +8,7 @@ import { CUE_WEIGHT_SOURCE } from "./CUE_WEIGHT_SOURCE";
 
 /** The band of each cue dimension no butt or shaft gives. */
 export const CUE_BANDS: Readonly<
-  Record<Exclude<AutoMovieArchetypeCue.Dimension, "butt" | "tip">, IAutoMovieModelBand>
+  Partial<Record<Exclude<AutoMovieArchetypeCue.Dimension, "butt" | "tip">, IAutoMovieModelBand>>
 > = {
   length: AutoMovieArchetypeBand.metres(
     58 * AutoMovieArchetypeUnits.INCH,

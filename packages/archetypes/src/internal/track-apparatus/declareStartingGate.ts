@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
@@ -19,64 +17,34 @@ type Contact = AutoMovieArchetypeStartingGate.Affordance;
  * one rear door.
  */
 export function declareStartingGate(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStartingGate.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStartingGate.Dimension>,
+  params: AutoMovieArchetypeStartingGate.IParams,
 ): IAutoMovieModelDeclaration<
   Contact,
   AutoMovieArchetypeStartingGate.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStartingGate.Dimension, number>
-  >;
-  const {
-    stalls,
-    depth,
-    height,
-    doorHeight,
-    doorFoot,
-    partition,
-    leafThickness,
-  } = values;
+  const stalls: number = params.stalls ?? AutoMovieArchetypeStartingGate.STALLS;
+  const depth = { dimension: "depth" } as const;
+  const height = { dimension: "height" } as const;
+  const doorHeight = { dimension: "doorHeight" } as const;
+  const doorFoot = { dimension: "doorFoot" } as const;
+  const partition = { dimension: "partition" } as const;
+  const leafThickness = { dimension: "leafThickness" } as const;
   const pitch: number = AutoMovieArchetypeStartingGate.PITCH;
   const travel: number = AutoMovieArchetypeStartingGate.SWING;
-  /** A sum of drawn figures and constants. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeStartingGate.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   // A stall's clear width is its pitch less one partition.
-  const clear: number = sum(
-    { factor: pitch },
-    { factor: -1, powers: { partition: 1 } },
-  );
-  const leafWidth: number = sum(
-    { factor: pitch / 2 },
-    { factor: -0.5, powers: { partition: 1 } },
-  );
-  const beam: number = sum(
-    { factor: pitch, powers: { stalls: 1 } },
-    { factor: 1, powers: { partition: 1 } },
-  );
-  const spread: number = sum(
-    { factor: pitch, powers: { stalls: 1 } },
-    { factor: -pitch },
-  );
-  const fewer: number = sum(
-    { factor: 1, powers: { stalls: 1 } },
-    { factor: -1 },
-  );
-  const more: number = sum(
-    { factor: 1, powers: { stalls: 1 } },
-    { factor: 1 },
-  );
-  const middle: number = sum({ factor: -0.5, powers: { depth: 1 } });
-  const rear: number = sum({ factor: -1, powers: { depth: 1 } });
-  const post: number = sum({ factor: 0.5, powers: { partition: 1 } });
+  const clear = ({ operator: "+", left: pitch, right: { operator: "*", left: { dimension: "partition" }, right: -1 } } as const);
+  const leafWidth = ({ operator: "+", left: pitch / 2, right: { operator: "*", left: { dimension: "partition" }, right: -0.5 } } as const);
+  const beam = ({ operator: "+", left: { operator: "*", left: stalls, right: pitch }, right: { dimension: "partition" } } as const);
+  const spread = ({ operator: "+", left: { operator: "*", left: stalls, right: pitch }, right: -pitch } as const);
+  const fewer = ({ operator: "+", left: stalls, right: -1 } as const);
+  const more = ({ operator: "+", left: stalls, right: 1 } as const);
+  const middle = ({ operator: "*", left: { dimension: "depth" }, right: -0.5 } as const);
+  const rear = ({ operator: "*", left: { dimension: "depth" }, right: -1 } as const);
+  const post = ({ operator: "*", left: { dimension: "partition" }, right: 0.5 } as const);
   // A leaf's width to the left of the middle it hangs beside.
-  const inward: number = sum(
-    { factor: -pitch / 2 },
-    { factor: 0.5, powers: { partition: 1 } },
-  );
-  const total: number = sum({ factor: 1, powers: { mass: 1, stalls: 1 } });
+  const inward = ({ operator: "+", left: -pitch / 2, right: { operator: "*", left: { dimension: "partition" }, right: 0.5 } } as const);
+  const total = { dimension: "mass" } as const;
   const white: string = "#d8d8d8";
   const red: string = "#c8102e";
   const frontLeafShape = {
@@ -103,7 +71,7 @@ export function declareStartingGate(
   const repeatedLeaves = leaves.filter(
     ({ part }) => part !== "leafLeft" || stalls > 1,
   );
-  const leftDoorRepeat: IAutoMovieModelRepeat | undefined =
+  const leftDoorRepeat: IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeStartingGate.Dimension> | undefined =
     stalls > 1
       ? {
           parts: ["leafLeft"],
@@ -134,7 +102,7 @@ export function declareStartingGate(
           ],
         }
       : undefined;
-  const firstLeftAt: IAutoMovieModelAnchor = {
+  const firstLeftAt: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeStartingGate.Dimension> = {
     part: null,
     ...(stalls > 1
       ? {
@@ -153,13 +121,14 @@ export function declareStartingGate(
     offset: { x: inward, y: doorFoot },
   };
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "startingGate",
     name: `starting gate of ${stalls} stalls`,
-    dimensions,
-    derived: { pitch },
+    draw,
     parts: [
       ...ends.map(
-        ({ end }): IAutoMovieModelElement => ({
+        ({ end }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: `beam-${end}`,
           color: white,
           shape: {
@@ -181,7 +150,7 @@ export function declareStartingGate(
         },
       },
       ...ends.map(
-        ({ end, z }): IAutoMovieModelElement => ({
+        ({ end, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: `post-${end}`,
           color: white,
           shape: {
@@ -193,7 +162,7 @@ export function declareStartingGate(
         }),
       ),
       ...repeatedLeaves.map(
-        ({ part }): IAutoMovieModelElement => ({
+        ({ part }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: part,
           color: red,
           shape: frontLeafShape,
@@ -286,7 +255,7 @@ export function declareStartingGate(
     ],
     connections: [
       ...ends.map(
-        ({ end, z }): IAutoMovieModelConnection => ({
+        ({ end, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
           parent: { part: null, offset: { y: height, z } },
           child: { part: `beam-${end}`, align: { y: "max" } },
         }),
@@ -298,7 +267,7 @@ export function declareStartingGate(
       // A leaf hangs a half clearance to the side of its stall's middle, a
       // rear door in the middle.
       ...repeatedLeaves.map(
-        ({ part, hinge, x }): IAutoMovieModelConnection => ({
+        ({ part, hinge, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
           parent: { part: null, offset: { x, y: doorFoot } },
           child: { part, align: { x: hinge, y: "min" } },
         }),

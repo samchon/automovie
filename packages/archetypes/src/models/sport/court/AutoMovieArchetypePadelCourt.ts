@@ -1,4 +1,4 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { PADEL_COURT_LENGTH } from "../../../internal/sport-implements/PADEL_COURT_LENGTH";
 import { PADEL_COURT_NET } from "../../../internal/sport-implements/PADEL_COURT_NET";
 import { PADEL_COURT_STEP } from "../../../internal/sport-implements/PADEL_COURT_STEP";
@@ -21,13 +21,13 @@ export namespace AutoMovieArchetypePadelCourt {
    * `far` the middles of the two back walls' feet.
    *
    * @param params The model's id.
-   * @param seed The seed; the court has no drawn dimension.
-   * @returns The court.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed; the court has no drawn dimension.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypePadelCourt.IParams | undefined = undefined,
+    params: AutoMovieArchetypePadelCourt.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypePadelCourt.Affordance,
     never
   > {
@@ -43,6 +43,8 @@ export namespace AutoMovieArchetypePadelCourt {
 
   /** Only the model's scene id; no dimension can be overridden. */
   export interface IParams {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** The model's id, unique in a scene; `padelCourt` when absent. */
     id?: string;
   }

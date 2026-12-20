@@ -1,8 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { KENDO_ARMOUR_BANDS } from "../../../internal/sport-implements/KENDO_ARMOUR_BANDS";
-import { KENDO_ARMOUR_PAD } from "../../../internal/sport-implements/KENDO_ARMOUR_PAD";
 import { KENDO_ARMOUR_UNITS } from "../../../internal/sport-implements/KENDO_ARMOUR_UNITS";
 import { createKendoArmourArchetype } from "../../../internal/sport-implements/createKendoArmourArchetype";
 import { KENDO_ARMOUR_FIK_SOURCE } from "../../../internal/wearable-geometry/KENDO_ARMOUR_FIK_SOURCE";
@@ -25,13 +23,13 @@ export namespace AutoMovieArchetypeKendoArmour {
    * kote's wrist cuff (`kote`). The tare is protection and names none.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws within each free dimension's band. Omit for midpoints.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeKendoArmour.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKendoArmour.Affordance,
     AutoMovieArchetypeKendoArmour.Dimension
   > {
@@ -50,9 +48,6 @@ export namespace AutoMovieArchetypeKendoArmour {
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["men", "do", "kote", "tare"];
-
-  /** The padding, grille and plate thickness, metres: an estimate. */
-  export const PAD: number = KENDO_ARMOUR_PAD;
 
   /**
    * The affordance ids:
@@ -105,17 +100,18 @@ export namespace AutoMovieArchetypeKendoArmour {
    * its band.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    width: number;
+    height: number;
+    depth: number;
+    mass: number;
+    padThickness: number;
     /** Which piece. */
     kind: Kind;
 
     /** The model's id, unique in a scene; `kendo <kind>` names it when absent. */
     id?: string;
   }
-
-  /** The band of each free dimension, by kind; all estimates. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
-  > = KENDO_ARMOUR_BANDS;
 
   /** The rule source of the struck regions. */
   export const SOURCE: string = KENDO_ARMOUR_FIK_SOURCE;

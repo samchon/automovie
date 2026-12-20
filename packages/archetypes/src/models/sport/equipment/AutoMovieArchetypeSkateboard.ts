@@ -1,6 +1,6 @@
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { SKATEBOARD_BANDS } from "../../../internal/sport-implements/SKATEBOARD_BANDS";
 import { SKATEBOARD_MODELS } from "../../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "../../../internal/sport-implements/SKATEBOARD_UNITS";
@@ -21,16 +21,16 @@ export namespace AutoMovieArchetypeSkateboard {
    * ground.
    *
    * @param params The deck and any dimension the author fixes.
-   * @param seed The seed that draws the deck when it is not given and every
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed that draws the deck when it is not given and every
    *   dimension left free inside its band; absent, the first deck and the
    *   middle of each band.
-   * @returns The admitted model or independent authored input findings.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeSkateboard.IParams | undefined = undefined,
+    params: AutoMovieArchetypeSkateboard.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeSkateboard.Affordance,
     AutoMovieArchetypeSkateboard.Dimension
   > {
@@ -121,6 +121,10 @@ export namespace AutoMovieArchetypeSkateboard {
    * its band.
    */
   export interface IParams extends Partial<Record<Free, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    tread: number;
+    baseplate: number;
     /** Which deck; drawn from the seed when absent. */
     model?: Model;
 
@@ -129,6 +133,6 @@ export namespace AutoMovieArchetypeSkateboard {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Free, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Free, IAutoMovieModelBand>>> =
     SKATEBOARD_BANDS;
 }

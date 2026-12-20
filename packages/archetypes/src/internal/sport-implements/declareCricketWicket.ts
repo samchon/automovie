@@ -1,8 +1,7 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
@@ -14,31 +13,17 @@ import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/A
  * bails on their tops.
  */
 export function declareCricketWicket(
-  dimensions: IAutoMovieModelDimensions<"diameter">,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<"diameter">,
+  params: AutoMovieArchetypeCricketWicket.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCricketWicket.Affordance,
   "diameter"
 > {
-  const { diameter } = dimensions.values as Readonly<
-    Record<"diameter", number>
-  >;
+  const diameter = { dimension: "diameter" } as const;
   const height: number = 0.7112;
   // The outer stumps' places, to either side of the middle one.
-  const offset = (side: number): number =>
-    AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: side * (0.2286 / 2) },
-          { factor: side * -0.5, powers: { diameter: 1 } },
-        ],
-      },
-      { diameter },
-    );
-  const radius: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
-    { diameter },
-  );
+  const offset = (side: number) => ({ operator: "+", left: side * (0.2286 / 2), right: { operator: "*", left: diameter, right: side * -0.5 } } as const);
+  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   const barrel: number = 0.054 / 2;
   const stumps = [
     { name: "leftStump", x: offset(-1) },
@@ -53,8 +38,8 @@ export function declareCricketWicket(
   const seat = (
     from: string,
     to: string,
-    x: number,
-  ): IAutoMovieModelAnchor => ({
+    x: IAutoMovieModelDeclaration.IBind<number, "diameter">,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, "diameter"> => ({
     part: from,
     align: { y: "max" },
     spread: {
@@ -66,12 +51,14 @@ export function declareCricketWicket(
     offset: { x, y: 0.003 },
   });
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "cricketWicket",
     name: "cricket wicket",
-    dimensions,
+    draw,
     parts: [
       ...stumps.map(
-        ({ name, x }): IAutoMovieModelElement => ({
+        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "diameter"> => ({
           id: name,
           color: "#ead5ad",
           shape: {
@@ -83,7 +70,7 @@ export function declareCricketWicket(
         }),
       ),
       ...bails.flatMap(
-        ({ name, sign, from, to }): IAutoMovieModelElement[] => [
+        ({ name, sign, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, "diameter">[] => [
           {
             id: name,
             color: "#ead5ad",
@@ -111,7 +98,7 @@ export function declareCricketWicket(
       ...stumps.map(
         ({
           name,
-        }): IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>, "diameter"> => ({
           id: name,
           kind: "socket",
           at: { part: name },
@@ -120,14 +107,13 @@ export function declareCricketWicket(
       ...bails.map(
         ({
           name,
-        }): IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>, "diameter"> => ({
           id: name,
           kind: "socket",
           at: { part: name },
         }),
       ),
     ],
-    // Assembly mass is provisional for staging because Law 8 gives no weight.
-    physics: { mass: 1.5, material: "wood" },
+    physics: { mass: params.mass, material: "wood" },
   };
 }

@@ -1,7 +1,6 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { FIELD_GOAL_KINDS } from "../../../internal/field-and-court/FIELD_GOAL_KINDS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
-import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {
@@ -13,17 +12,16 @@ export namespace AutoMovieArchetypeFieldGoal {
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.
-   * @param seed The seed for free dimensions. The band midpoints apply without
-   *   a seed.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.The seed for free dimensions. Supply a seed for unfixed measurements.
+   * @returns The model declaration.
 
    */
   export function create(
-    params: AutoMovieArchetypeFieldGoal.IParams | undefined = undefined,
+    params: AutoMovieArchetypeFieldGoal.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFieldGoal.Affordance,
-    AutoMovieArchetypeFieldGoal.Dimension
+    AutoMovieArchetypeGoal.Dimension
   > {
     return createFieldGoalArchetype(params, seed);
   }
@@ -76,6 +74,8 @@ export namespace AutoMovieArchetypeFieldGoal {
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "bar" | "mass"
   > {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
     /** The sport profile. Omission selects the football goal. */
     kind?: Kind;
   }

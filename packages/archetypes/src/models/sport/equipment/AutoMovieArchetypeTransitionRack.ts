@@ -1,8 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { TRANSITION_RACK_BANDS } from "../../../internal/sport-implements/TRANSITION_RACK_BANDS";
-import { TRANSITION_RACK_BAR } from "../../../internal/sport-implements/TRANSITION_RACK_BAR";
 import { TRANSITION_RACK_UNITS } from "../../../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../../../internal/sport-implements/createTransitionRackArchetype";
 
@@ -17,13 +15,13 @@ export namespace AutoMovieArchetypeTransitionRack {
    * the saddle rests on it with both wheels on the ground.
    *
    * @param params Scene identity and dimensions within their bands.
-   * @param seed Draws free dimensions within their bands.
-   * @returns The admitted model or independent authored input findings.
+   * @param seed Supply a seed for any unfixed choices or measurements.Draws free dimensions within their bands.
+   * @returns The model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeTransitionRack.IParams | undefined = undefined,
+    params: AutoMovieArchetypeTransitionRack.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTransitionRack.Affordance,
     AutoMovieArchetypeTransitionRack.Dimension
   > {
@@ -42,11 +40,13 @@ export namespace AutoMovieArchetypeTransitionRack {
   /** The bay's length, the bar top's height and the frame's mass. */
   export type Dimension = "length" | "height" | "mass";
 
-  /** The bar's diameter, metres: an estimate. */
-  export const BAR: number = TRANSITION_RACK_BAR;
-
   /** Scene identity and dimensions fixed within their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+    mass: number;
+    length: number;
+    height: number;
+    barDiameter: number;
     /** Scene subject id. */
     id?: string;
   }
@@ -57,6 +57,4 @@ export namespace AutoMovieArchetypeTransitionRack {
   > = TRANSITION_RACK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    TRANSITION_RACK_BANDS;
 }

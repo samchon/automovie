@@ -1,15 +1,12 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
-  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
-import { QUOTIENT } from "../model-laws/QUOTIENT";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
 import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
 
@@ -18,50 +15,29 @@ import { WATER_POLO_GOAL_NET } from "./WATER_POLO_GOAL_NET";
  * and a cord net that closes the pocket behind it.
  */
 export function declareWaterPoloGoal(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeWaterPoloGoal.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeWaterPoloGoal.Dimension>,
+  params: AutoMovieArchetypeWaterPoloGoal.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWaterPoloGoal.Affordance,
   AutoMovieArchetypeWaterPoloGoal.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeWaterPoloGoal.Dimension, number>
-  >;
-  const { width, height, bar, mass } = values;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const bar = { dimension: "bar" } as const;
+  const mass = { dimension: "mass" } as const;
   const rows: number = 8;
   const columns: number = 23;
   const rear: number = 0.66;
-  /** A sum of drawn figures and constants, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeWaterPoloGoal.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   // A post's middle stands half a bar outside the mouth.
-  const post = (side: number): number =>
-    sum(
-      { factor: side * 0.5, powers: { width: 1 } },
-      { factor: side * 0.5, powers: { bar: 1 } },
-    );
-  const crown: number = sum(
-    { factor: 1, powers: { height: 1 } },
-    { factor: 0.5, powers: { bar: 1 } },
-  );
-  const half = (side: number): number =>
-    sum({ factor: side * 0.5, powers: { width: 1 } });
+  const post = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
+  const crown = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
+  const half = (side: number) => ({ operator: "*", left: { dimension: "width" }, right: side * 0.5 } as const);
   // The frame's back face and the net's rear, behind the mouth.
-  const behind: number = sum({ factor: -1, powers: { bar: 1 } });
-  const back: number = sum({ factor: -1, powers: { depth: 1 } });
-  const span: number = sum(
-    { factor: 1, powers: { width: 1 } },
-    { factor: 2, powers: { bar: 1 } },
-  );
-  const floating: number = sum(
-    { factor: 1, powers: { depth: 1 } },
-    { factor: 1, powers: { bar: 1 } },
-  );
-  const abeam: number = sum(
-    { factor: 0.5, powers: { bar: 1 } },
-    { factor: -0.5, powers: { depth: 1 } },
-  );
+  const behind = ({ operator: "*", left: { dimension: "bar" }, right: -1 } as const);
+  const back = ({ operator: "*", left: { dimension: "depth" }, right: -1 } as const);
+  const span = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "bar" }, right: 2 } } as const);
+  const floating = ({ operator: "+", left: { dimension: "depth" }, right: { dimension: "bar" } } as const);
+  const abeam = ({ operator: "+", left: { operator: "*", left: { dimension: "bar" }, right: 0.5 }, right: { operator: "*", left: { dimension: "depth" }, right: -0.5 } } as const);
   const sides = [
     {
       name: "left",
@@ -84,9 +60,9 @@ export function declareWaterPoloGoal(
     part: string,
     radius: number,
     color: string,
-    from: { x: number; y: number; z: number },
-    to: { x: number; y: number; z: number },
-  ): IAutoMovieModelElement {
+    from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, AutoMovieArchetypeWaterPoloGoal.Dimension>,
+    to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, AutoMovieArchetypeWaterPoloGoal.Dimension>,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> {
     return {
       id: part,
       color,
@@ -102,7 +78,7 @@ export function declareWaterPoloGoal(
   function fall(
     part: string,
     align: { x?: "min" | "max"; z?: "min" | "max" },
-  ): IAutoMovieModelAnchor {
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeWaterPoloGoal.Dimension> {
     return {
       part,
       align: { ...align, y: "max" },
@@ -115,17 +91,19 @@ export function declareWaterPoloGoal(
   }
   function cord(
     part: string,
-    from: { x: number; y: number; z: number },
-    to: { x: number; y: number; z: number },
-  ): IAutoMovieModelElement {
+    from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, AutoMovieArchetypeWaterPoloGoal.Dimension>,
+    to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number; z: number }, AutoMovieArchetypeWaterPoloGoal.Dimension>,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> {
     return rod(part, 0.003, WATER_POLO_GOAL_NET, from, to);
   }
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "waterPoloGoal",
     name: "floating water polo goal",
-    dimensions,
+    draw,
     parts: [
-      ...sides.flatMap(({ name, x }): IAutoMovieModelElement[] => [
+      ...sides.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension>[] => [
         {
           id: `post-${name}`,
           color: WATER_POLO_GOAL_FRAME,
@@ -172,7 +150,7 @@ export function declareWaterPoloGoal(
       // The side cords fan out: each runs from a share of the post's height to
       // the same share of the outer rear column.
       ...sides.map(
-        ({ name, inner, edge }): IAutoMovieModelElement => ({
+        ({ name, inner, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> => ({
           id: `net-${name}`,
           color: WATER_POLO_GOAL_NET,
           shape: {
@@ -205,15 +183,12 @@ export function declareWaterPoloGoal(
         at: { part: null, offset: { y: rear } },
         course: { type: "line", along: "y", align: "max" },
         count: rows,
-        spacing: AutoMovieCoreModelCompiler.derive(QUOTIENT, {
-          a: rear,
-          b: rows,
-        }),
+        spacing: rear / rows,
         first: 1,
       },
     ],
     connections: [
-      ...sides.flatMap(({ name, mouth, float, inner }): IAutoMovieModelConnection[] => [
+      ...sides.flatMap(({ name, mouth, float, inner }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeWaterPoloGoal.Dimension>[] => [
         {
           parent: { part: null, offset: { x: mouth } },
           child: {
