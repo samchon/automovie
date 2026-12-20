@@ -1,4 +1,3 @@
-export type * from "./IAutoMovieActorWorldFrame";
 export type * from "./IAutoMovieIntegrateAirborneRotation";
 export type * from "./IAutoMovieKeyframe";
 export type * from "./IAutoMovieMotionFrameSample";

@@ -30,8 +30,6 @@ export type * from "./IAutoMovieJointRotationFrame";
 export type * from "./IAutoMovieMarkBalance";
 export type * from "./IAutoMovieMarkRomOvershoot";
 export type * from "./IAutoMoviePose";
-export type * from "./IAutoMoviePoseJointCodec";
-export type * from "./IAutoMoviePoseRig";
 export type * from "./IAutoMoviePreparedJointRotationFrame";
 export type * from "./IAutoMovieResolveBalanceOutcome";
 export type * from "./IAutoMovieResolveCenterOfMass";

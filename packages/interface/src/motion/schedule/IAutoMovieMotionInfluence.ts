@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanVariation } from "../human/authoring/IAutoMov
  * has length.
  *
  * `rise + fall` does not exceed `to - from`, and `peak` lies in [0, 1]. Any
- * entity's modifier weighs its output by one (`IAutoMovieMotionModifier`).
+ * entity's modifier uses this weight for its output.
  */
 export interface IAutoMovieMotionInfluence {
   /** Seconds since the action's start at which the weight leaves 0. */

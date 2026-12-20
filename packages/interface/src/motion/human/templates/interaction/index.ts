@@ -153,7 +153,6 @@ export type * from "./IAutoMovieMotionHumanMeeting";
 export type * from "./IAutoMovieMotionHumanMeetingKindHand";
 export type * from "./IAutoMovieMotionHumanMutual";
 export type * from "./IAutoMovieMotionHumanOperate";
-export type * from "./IAutoMovieMotionHumanOperateDrive";
 export type * from "./IAutoMovieMotionHumanOperateInsert";
 export type * from "./IAutoMovieMotionHumanOperateMechanismButton";
 export type * from "./IAutoMovieMotionHumanOperateMechanismHinge";

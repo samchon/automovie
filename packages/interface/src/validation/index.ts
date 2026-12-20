@@ -60,4 +60,3 @@ export type * from "./IAutoMovieViolationAppendSink";
 export type * from "./IAutoMovieViolationAppendSurfaceItemsSink";
 export type * from "./IAutoMovieViolationAppendTextSink";
 export type * from "./IAutoMovieViolationCollector";
-export type * from "./IAutoMovieViolationWarningSink";

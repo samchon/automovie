@@ -1,8 +1,6 @@
 export type * from "./AutoMovieEasing";
 export type * from "./AutoMovieGltfMotionInterpretationProfile";
-export type * from "./IAutoMovieMotionLeadRigid";
 export type * from "./IAutoMovieMotionManner";
-export type * from "./IAutoMovieMotionModifier";
 export type * from "./IAutoMovieMotionProfile";
 export type * from "./IAutoMovieMotionProfileBraked";
 export type * from "./IAutoMovieMotionProfileDamped";

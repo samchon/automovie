@@ -12,9 +12,8 @@ export interface IAutoMovieMotionHumanOperateMechanismHinge {
   at: IAutoMovieMotionTarget;
   /**
    * A point on a vertical hinge line, a door's. Absent, the line is the
-   * operated prop's own hinge articulation
-   * (`IAutoMovieMotionHumanOperateDrive.IPart.line`): its point and its `+Y`
-   * axis, however it lies, a cock's cross pin.
+   * operated prop's own hinge through its articulation point along the local
+   * `+Y` axis, including a horizontal cross pin.
    */
   hinge?: IAutoMovieMotionTarget;
   /** How far the leaf swings, degrees; positive pulls it toward the hand. */

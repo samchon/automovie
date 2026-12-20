@@ -15,8 +15,8 @@ import type { IAutoMovieGaitTableSpeed } from "./IAutoMovieGaitTableSpeed";
  * vehicle parameters (`IAutoMovieMotionVehicle`) instead, and a person walks on
  * the human step and base laws, not on a gait table. Species producers own the
  * values and record whether each is observed, derived or authored. Each
- * effector's swing and plant are planned from these values by the stride kernel
- * (`IAutoMovieMotionStride`). A gait is described by each foot's touchdown
+ * effector's swing and plant are planned from these values by the compiler.
+ * A gait is described by each foot's touchdown
  * phase and duty factor, Hildebrand's two variables (M. Hildebrand,
  * "Symmetrical gaits of horses", Science 150:701-708, 1965; "Analysis of
  * asymmetrical gaits", J. Mammal. 58:131-156, 1977). A gait is symmetrical when
