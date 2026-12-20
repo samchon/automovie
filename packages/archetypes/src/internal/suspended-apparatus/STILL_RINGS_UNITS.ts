@@ -13,5 +13,8 @@ export const STILL_RINGS_UNITS: Readonly<
   spacing: "m",
   strapLength: "m",
   strapWidth: "m",
+  ringMass: "kg",
+  strapMass: "kg",
+  cableMass: "kg",
   mass: "kg",
 };

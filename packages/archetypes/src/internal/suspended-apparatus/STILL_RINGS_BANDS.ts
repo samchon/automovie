@@ -4,9 +4,9 @@ import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand
 import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { STILL_RINGS_NORMS_SOURCE } from "./STILL_RINGS_NORMS_SOURCE";
 
-/** The still rings' official dimensional bands and a provisional mass for the coarse frame. */
+/** The still rings' official dimensional bands. */
 export const STILL_RINGS_BANDS: Readonly<
-  Record<AutoMovieArchetypeStillRings.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeStillRings.Dimension, IAutoMovieModelBand>>
 > = {
   opening: AutoMovieArchetypeBand.metres(0.179, 0.181, STILL_RINGS_NORMS_SOURCE),
   diameter: AutoMovieArchetypeBand.metres(
@@ -35,12 +35,5 @@ export const STILL_RINGS_BANDS: Readonly<
     0.03,
     0.05,
     STILL_RINGS_NORMS_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    135,
-    159,
-    "Provisional model mass. SPIETH lists a 160 kg shipping weight (https://www.spieth-gymnastics.com/ring-frame-berlin/1384034).",
-    true,
   ),
 };

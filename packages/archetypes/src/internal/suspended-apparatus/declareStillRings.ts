@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
-  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -13,42 +11,32 @@ import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArc
 
 /** Two wooden rings on straps and cables, each swinging from a frame's beam. */
 export function declareStillRings(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeStillRings.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeStillRings.Dimension>,
+  params: Pick<AutoMovieArchetypeStillRings.IParams, "location" | "id">,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStillRings.Affordance,
   AutoMovieArchetypeStillRings.Dimension
 > {
-  const values = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeStillRings.Dimension, number>
-  >;
-  const { diameter, innerHeight, strapLength, strapWidth, mass } = values;
-  /** A sum of drawn figures, in metres. */
-  const sum = (
-    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeStillRings.Dimension>[]
-  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
-  const pivot: number = sum(
-    { factor: 1, powers: { innerHeight: 1 } },
-    { factor: 1, powers: { suspension: 1 } },
-  );
-  const tube: number = sum({ factor: 0.5, powers: { diameter: 1 } });
-  // The ring's centre line lies half a rim outside its opening.
-  const radius: number = sum(
-    { factor: 0.5, powers: { opening: 1 } },
-    { factor: 0.5, powers: { diameter: 1 } },
-  );
-  // From the ring's centre: its outer edge, and its inner edge at the bottom.
-  const outer: number = sum(
-    { factor: 0.5, powers: { opening: 1 } },
-    { factor: 1, powers: { diameter: 1 } },
-  );
-  const inner: number = sum({ factor: -0.5, powers: { opening: 1 } });
-  const apart: number = sum({ factor: 0.5, powers: { spacing: 1 } });
-  // The grip hangs below the ring's centre by its centre line's radius.
-  const hung: number = sum(
-    { factor: -0.5, powers: { opening: 1 } },
-    { factor: -0.5, powers: { diameter: 1 } },
-  );
+  const diameter = { dimension: "diameter" } as const;
+  const innerHeight = { dimension: "innerHeight" } as const;
+  const strapLength = { dimension: "strapLength" } as const;
+  const strapWidth = { dimension: "strapWidth" } as const;
+  const mass = { dimension: "mass" } as const;
+  const opening = { dimension: "opening" } as const;
+  const spacing = { dimension: "spacing" } as const;
+  const suspension = { dimension: "suspension" } as const;
+  const ringMass = { dimension: "ringMass" } as const;
+  const strapMass = { dimension: "strapMass" } as const;
+  const cableMass = { dimension: "cableMass" } as const;
+  const pivot = { operator: "+", left: innerHeight, right: suspension } as const;
+  const tube = { operator: "*", left: 0.5, right: diameter } as const;
+  const bore = { operator: "*", left: 0.5, right: opening } as const;
+  const radius = { operator: "+", left: bore, right: tube } as const;
+  const outer = { operator: "+", left: bore, right: diameter } as const;
+  const inner = { operator: "*", left: -1, right: bore } as const;
+  const apart = { operator: "*", left: 0.5, right: spacing } as const;
+  const hung = { operator: "*", left: -1, right: radius } as const;
+  const footHeight = 0.08;
   const sections: number = 12;
   const posts = [
     { name: "left", end: "max" },
@@ -56,31 +44,31 @@ export function declareStillRings(
   ] as const;
   const rings = [
     { name: "left", x: apart },
-    { name: "right", x: sum({ factor: -0.5, powers: { spacing: 1 } }) },
+    { name: "right", x: { operator: "*", left: -1, right: apart } },
   ] as const;
   return {
-    id,
+    type: "model", location: params.location, id: params.id ?? "stillRings",
     name: "still rings",
-    dimensions,
+    draw,
     parts: [
       {
         id: "beam",
         color: "#929ba2",
         shape: { type: "box", width: 3.24, height: 0.1, depth: 0.12 },
       },
-      ...posts.flatMap(({ name }): IAutoMovieModelElement[] => [
+      ...posts.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension>[] => [
         {
           id: `${name}-post`,
           color: "#929ba2",
-          shape: { type: "box", width: 0.1, height: pivot, depth: 0.1 },
+          shape: { type: "box", width: 0.1, height: { operator: "-", left: pivot, right: footHeight }, depth: 0.1 },
         },
         {
           id: `${name}-foot`,
           color: "#626d75",
-          shape: { type: "box", width: 0.18, height: 0.08, depth: 2.8 },
+          shape: { type: "box", width: 0.18, height: footHeight, depth: 2.8 },
         },
         ...[-1, 1].map(
-          (side: number): IAutoMovieModelElement => ({
+          (side: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension> => ({
             id: `${name}-brace-${side}`,
             color: "#929ba2",
             shape: {
@@ -100,9 +88,10 @@ export function declareStillRings(
           }),
         ),
       ]),
-      ...rings.flatMap(({ name, x }): IAutoMovieModelElement[] => [
+      ...rings.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension>[] => [
         {
           id: `${name}-cable`,
+          mass: cableMass,
           color: "#45474b",
           shape: {
             type: "strut",
@@ -113,6 +102,7 @@ export function declareStillRings(
         },
         {
           id: `${name}-strap`,
+          mass: strapMass,
           color: "#62646b",
           shape: {
             type: "box",
@@ -123,6 +113,7 @@ export function declareStillRings(
         },
         {
           id: `${name}-ring`,
+          mass: ringMass,
           color: "#b58755",
           shape: {
             type: "torus",
@@ -142,7 +133,7 @@ export function declareStillRings(
         parent: { part: null, offset: { y: pivot } },
         child: { part: "beam", align: { y: "min" } },
       },
-      ...posts.flatMap(({ name, end }): IAutoMovieModelConnection[] => [
+      ...posts.flatMap(({ name, end }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStillRings.Dimension>[] => [
         {
           // Each post stands under an end of the beam.
           parent: { part: "beam", align: { x: end, y: "min" } },
@@ -150,10 +141,10 @@ export function declareStillRings(
         },
         {
           parent: { part: `${name}-post`, align: { y: "min" } },
-          child: { part: `${name}-foot`, align: { y: "min" } },
+          child: { part: `${name}-foot`, align: { y: "max" } },
         },
       ]),
-      ...rings.flatMap(({ name, x }): IAutoMovieModelConnection[] => [
+      ...rings.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStillRings.Dimension>[] => [
         {
           parent: {
             part: null,
@@ -176,7 +167,7 @@ export function declareStillRings(
       ({
         name,
         x,
-      }): IAutoMovieModelJoint<AutoMovieArchetypeStillRings.Affordance> => ({
+      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
         id: `${name}Pivot`,
         kind: "hinge",
         at: {
@@ -193,7 +184,7 @@ export function declareStillRings(
     sites: rings.map(
       ({
         name,
-      }): IAutoMovieModelSite<AutoMovieArchetypeStillRings.Affordance> => ({
+      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
         id: `${name}Grip`,
         kind: "handle",
         symmetry: "round",

@@ -1,6 +1,6 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { STILL_RINGS_BANDS } from "../../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../../internal/suspended-apparatus/STILL_RINGS_UNITS";
 import { createStillRingsArchetype } from "../../internal/suspended-apparatus/createStillRingsArchetype";
@@ -12,15 +12,14 @@ export namespace AutoMovieArchetypeStillRings {
    * travel around its cable attachment. The model stands on the floor and the
    * two rings sit side by side along X.
    *
-   * @param params Fixed dimensions within the admitted bands and its model id.
-   * @param seed Draws unspecified dimensions within their bands; absent selects
-   *   their midpoints.
-   * @returns The admitted model or independent authored input findings.
+   * @param params Installed masses, optional dimensions and source.
+   * @param seed Selects unspecified competition dimensions.
+   * @returns A model declaration for the compiler.
    */
   export function create(
-    params: AutoMovieArchetypeStillRings.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStillRings.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStillRings.Affordance,
     AutoMovieArchetypeStillRings.Dimension
   > {
@@ -60,10 +59,23 @@ export namespace AutoMovieArchetypeStillRings {
     | "spacing"
     | "strapLength"
     | "strapWidth"
+    | "ringMass"
+    | "strapMass"
+    | "cableMass"
     | "mass";
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    location: IAutoMovieCompilerLocation;
+
+    /** Installed assembly, including both hanging sets, in kilograms. */
+    mass: number;
+
+    /** Kilograms for a single bare ring, strap and cable respectively. */
+    ringMass: number;
+    strapMass: number;
+    cableMass: number;
+
     /** Model id, defaulting to the producer id. */
     id?: string;
   }
@@ -73,7 +85,7 @@ export namespace AutoMovieArchetypeStillRings {
     Record<Dimension, AutoMovieModelUnit>
   > = STILL_RINGS_UNITS;
 
-  /** Official dimensional bands and a provisional mass for the coarse frame. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** Competition dimensions only. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     STILL_RINGS_BANDS;
 }
