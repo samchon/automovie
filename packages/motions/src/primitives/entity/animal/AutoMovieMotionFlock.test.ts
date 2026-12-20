@@ -1,29 +1,34 @@
-import { AutoMovieCoreEntity, AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeInsect } from "@automovie/archetypes";
 
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
 import { AutoMovieMotionFlock } from "./AutoMovieMotionFlock";
-import { playMovement } from "../../../internal/test/motions/entity/playMovement";
-import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { type IMovementModel, movementDimensions, movementModel, playMovement } from "../../../internal/test/motions/entity/playMovement";
 
 const AGENTS = [
   { at: { x: 0, y: 1.5, z: 0 }, velocity: { x: 0.5, y: 0, z: 0.5 } },
   { at: { x: 0.1, y: 1.55, z: 0.05 }, velocity: { x: -0.5, y: 0.1, z: 0 } },
   { at: { x: -0.05, y: 1.45, z: 0.1 }, velocity: { x: 0, y: -0.1, z: -0.5 } },
 ];
-const SPEED = 1;
+const SPEED: number = 1;
+const SITE: number = 0.005;
+
+function separation(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
 
 /** Stage the three honey bees as a swarm and return each bee's frame reader. */
 function swarmOf(seed: string) {
-  const insect = requireArchetypeFixture(AutoMovieArchetypeInsect.create());
+  const insect: IMovementModel = movementModel(AutoMovieArchetypeInsect.create({ location: { file: "packages/motions/src/primitives/entity/animal/AutoMovieMotionFlock.test.ts", line: 25, column: 48 } }));
+  const length: number | undefined = movementDimensions(insect).length;
+  assert.ok(length !== undefined);
   const moved = playMovement(
     AutoMovieMotionFlock.swarm({
       agents: AGENTS,
-      repulsion: 4 * (insect.dimensions.length ?? Number.NaN),
+      repulsion: 4 * length,
       attraction: 0.5,
       speed: SPEED,
       turn: 360,
@@ -51,23 +56,23 @@ test("the swarm starts each bee where it was placed, within its speed, apart and
   assert.equal(bodies.length, AGENTS.length);
   bodies.forEach((body, index) => {
     assert.ok(
-      AutoMovieGeometryVector3.distance(place(body, 2), AGENTS[index]!.at) <= AutoMovieCoreFilmTolerance.SITE,
+      separation(place(body, 2), AGENTS[index]!.at) <= SITE,
       `bee ${index} does not start at its place`,
     );
     const step = 0.05;
     let travelled = 0;
     for (let t = 2; t < 4 - 1e-9; t += step) {
-      const covered = AutoMovieGeometryVector3.distance(place(body, t), place(body, t + step));
-      assert.ok(covered <= SPEED * step + AutoMovieCoreFilmTolerance.SITE, `bee ${index} outruns its speed at ${t} s`);
+      const covered = separation(place(body, t), place(body, t + step));
+      assert.ok(covered <= SPEED * step + SITE, `bee ${index} outruns its speed at ${t} s`);
       travelled += covered;
     }
-    assert.ok(travelled > AutoMovieCoreFilmTolerance.SITE, `bee ${index} never moves`);
+    assert.ok(travelled > SITE, `bee ${index} never moves`);
   });
   for (const t of [2, 3, 4])
     for (let i = 0; i < bodies.length; ++i)
       for (let j = i + 1; j < bodies.length; ++j)
         assert.ok(
-          AutoMovieGeometryVector3.distance(place(bodies[i]!, t), place(bodies[j]!, t)) > AutoMovieCoreFilmTolerance.SITE,
+          separation(place(bodies[i]!, t), place(bodies[j]!, t)) > SITE,
           `bees ${i} and ${j} share a place at ${t} s`,
         );
   const again = swarmOf("honey-bee-swarm").bodies;
@@ -78,7 +83,7 @@ test("the swarm starts each bee where it was placed, within its speed, apart and
   assert.ok(
     bodies.some(
       (body, index) =>
-        AutoMovieGeometryVector3.distance(place(other[index]!, 3.9), place(body, 3.9)) > AutoMovieCoreFilmTolerance.SITE,
+        separation(place(other[index]!, 3.9), place(body, 3.9)) > SITE,
     ),
     "another seed leaves the swarm unchanged",
   );
@@ -90,23 +95,40 @@ test("the swarm starts each bee where it was placed, within its speed, apart and
  */
 test("the swarm carries stock honey bee archetypes on its member frames", (): void => {
   const { insect, bodies } = swarmOf("honey-bee-swarm");
-  const prepared = AutoMovieCoreEntity.prepare(AutoMovieCoreEntity.fromModel(insect));
-  const reach: Record<string, number> = Object.fromEntries(
-    (["leftWing", "rightWing"] as const).map((id): [string, number] => {
-      const at = insect.affordance(id).frame.translation;
-      return [id, Math.hypot(at.x, at.y, at.z)];
-    }),
-  );
-  for (const body of bodies)
-    for (const t of [2, 3, 4]) {
-      const root = body.pose(t).root;
-      const links = prepared.pose({ root, links: {}, travels: {} }).links;
-      for (const [id, distance] of Object.entries(reach))
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  onTestFinished(() => compiler.close());
+  const sites: string[] = ["leftWing", "rightWing"];
+  const prepared = compiler.model.prepare(insect.declaration, { tables: ["site"], sites });
+  if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+  const wing = (id: string, root: IAutoMovieRigidTransform): IAutoMovieVector3 => {
+    const sample = prepared.value.read({
+      type: "site",
+      id,
+      state: {},
+      placement: {
+        translation: root.position,
+        rotation: root.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    });
+    if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+    return sample.value.frame.translation;
+  };
+  const origin: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  for (const id of sites) {
+    const distance: number = separation(wing(id, origin), origin.position);
+    for (const body of bodies)
+      for (const t of [2, 3, 4]) {
+        const root: IAutoMovieRigidTransform = body.pose(t).root;
         assert.ok(
-          Math.abs(AutoMovieGeometryVector3.distance(links[id]!.position, root.position) - distance) <= 1e-9,
+          Math.abs(separation(wing(id, root), root.position) - distance) <= 1e-9,
           `${id} at ${t} s`,
         );
-    }
+      }
+  }
 });
 
 /** A steered flock turns toward its goal and stays apart over its window. */
@@ -136,10 +158,10 @@ test("plan steers a flock toward its goal course", (): void => {
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, AGENTS.length);
   assert.ok(
-    AutoMovieGeometryVector3.distance(
+    separation(
       moved.value.bodies[0]!.pose(2).root.position,
       AGENTS[0]!.at,
-    ) > AutoMovieCoreFilmTolerance.SITE,
+    ) > SITE,
   );
 });
 
@@ -168,10 +190,10 @@ test("birds follows a guide course with one body per authored bird", (): void =>
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   assert.equal(moved.value.bodies.length, AGENTS.length);
   assert.ok(
-    AutoMovieGeometryVector3.distance(
+    separation(
       moved.value.bodies[0]!.pose(2.5).root.position,
       AGENTS[0]!.at,
-    ) > AutoMovieCoreFilmTolerance.SITE,
+    ) > SITE,
   );
 });
 
