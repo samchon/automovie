@@ -10,17 +10,19 @@ import { motionFinding } from "../motion/motionFinding";
 import type { IPhaseInputs } from "./IPhaseInputs";
 import type { IPhasePlan } from "./IPhasePlan";
 import { measurePhase } from "./measurePhase";
+import { prepareBeatSource } from "./prepareBeatSource";
 
 /** Sequence instants belong to the action, independent of any playback rate. */
 export function preparePhaseClock(
   sequence: Context.IData<Phases.ISequence<string, string>>,
   inputs: IPhaseInputs,
 ): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
+  const beats = prepareBeatSource(inputs);
   const spans: number[] = [];
   const instants: Reader.IAnchor[] = [];
   const events: Reader.IAnchor[] = [];
   const errors: Registry.IRelative<string>[] = [];
-  const names: Set<string> = new Set();
+  const names: Set<string> = new Set(["end"]);
   const source: Set<string> = new Set(["start", "end"]);
   const pace: number = sequence.manner?.pace ?? 1;
   const producer: string = "motion.phase";
@@ -56,7 +58,7 @@ export function preparePhaseClock(
     mark(phase.name, seconds, phase.event !== false, index);
     const length: typeof phase.length = phase.length;
     const kind: string = typeof length === "number" ? "seconds" : length.type;
-    const measured: ReturnType<typeof measurePhase> = measurePhase(length, seconds, inputs);
+    const measured: ReturnType<typeof measurePhase> = measurePhase(length, seconds, inputs, false, beats);
     const pinned: boolean = kind === "at" || kind === "beat" || kind === "cycle" ||
       kind === "film" || kind === "until" || kind === "reaction" || kind === "action-tempo";
     if (measured === "service") {
@@ -78,6 +80,7 @@ export function preparePhaseClock(
     seconds = next;
   }
   if (!errors.length) {
+    names.delete("end");
     mark("end", seconds, true, sequence.phases.length);
     for (const key of Object.keys(sequence.names ?? {}))
       if (!source.has(key))

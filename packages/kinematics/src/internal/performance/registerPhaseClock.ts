@@ -7,13 +7,15 @@ import type {
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
+import { indexBeatCues } from "./indexBeatCues";
 
 function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
+  const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
   return preparePhaseClock(input.sequence, {
     start: input.start,
     parameters: input.parameters,
-    beats: (entity, event) => input.cues.filter((cue) => cue.track === entity &&
-      cue.event === event && cue.filmSecond >= input.start).map((cue) => cue.filmSecond),
+    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))
+      ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>
         row.performer === key.performer && row.action === key.action);

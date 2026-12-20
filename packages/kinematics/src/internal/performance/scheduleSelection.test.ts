@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
+import { prepareComposition } from "./prepareComposition";
 import { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
 
@@ -61,4 +62,46 @@ test("a loaded hand omits its free gesture while retaining its custody branch", 
   });
   assert.ok(result.success);
   assert.deepEqual(result.value.humans?.[0]?.parts.map((part) => part.type), ["entered", "cue"]);
+});
+
+test("the phase query depends on just the longest consumed beat prefix after entry", () => {
+  const source = { type: "cues", entity: "band" } as const;
+  const a = call("a", { timing: { phases: [
+    { name: "lead", length: { type: "beat", source, count: 1, index: 0 } },
+    { name: "settle", length: { type: "beat", source, count: 2, index: 2 } },
+  ] }, groups: { parts: [] } }, 2);
+  const projections: number[][] = [];
+  for (const late of [6, 7]) {
+    const cues = [1, 2, 4, late].map((filmSecond, index) => ({ track: "band", event: "beat", index, filmSecond }));
+    cues.push({ track: "band", event: "downbeat", index: 0, filmSecond: 3 });
+    const result = schedulePerformance(context, (ctx, key) => {
+      projections.push(key.input.cues.map((cue) => cue.filmSecond));
+      return clock(ctx, key);
+    }, ["a"], [a], cues);
+    assert.ok(result.success);
+    assert.equal(result.value.actions[0]!.interval.end, 6);
+  }
+  assert.deepEqual(projections, [[2, 4], [2, 4]]);
+});
+
+test("a zero-span sequence refuses at the declaration while coincident cues can share a phase", () => {
+  const a = call("a", { groups: { parts: [] } }, 0);
+  const command = a.program.commands[0]!;
+  const input = a.action.bindings[0]!;
+  assert.ok(command.type === "compose" && input.type === "human");
+  for (const length of [0, 1]) {
+    const result = prepareComposition(context, clock, {
+      ...command, law: { ...command.law, timing: { type: "sequence", props: { phases: [
+        { name: "ready", length: 0 }, { name: "hold", length },
+      ] } } },
+    }, input, { root: a.program.id, path: ["play"], iterations: [] },
+    { start: 0, prior: [], cues: [], parameters: {} }, true);
+    if (length === 0) {
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors[0]!.segments, ["timing", "props", "phases"]);
+    } else {
+      assert.ok(result.success);
+      assert.deepEqual(result.value.clock.spans, [0, 1]);
+    }
+  }
 });

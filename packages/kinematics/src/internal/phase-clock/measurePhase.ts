@@ -6,6 +6,7 @@ import type {
 
 import type { IPhaseInputs } from "./IPhaseInputs";
 import { beatTime } from "./beatTime";
+import { prepareBeatSource } from "./prepareBeatSource";
 
 /**
  * Return seconds, a missing projection, or a refusal of an inconsistent time.
@@ -16,9 +17,10 @@ export function measurePhase(
   opening: number,
   inputs: IPhaseInputs,
   relativeOnly: boolean = false,
+  beats: ReturnType<typeof prepareBeatSource> = prepareBeatSource(inputs),
 ): number | "service" | "timing" {
   function measure(value: Context.IData<Phases.Length>, relative: boolean = relativeOnly): number | "service" | "timing" {
-    const result: number | "service" | "timing" = measurePhase(value, opening, inputs, relative);
+    const result: number | "service" | "timing" = measurePhase(value, opening, inputs, relative, beats);
     return typeof result === "number" && !(result >= 0 && Number.isFinite(result)) ? "timing" : result;
   }
   if (typeof length === "number") return length;
@@ -101,7 +103,7 @@ export function measurePhase(
     }
     case "beat": {
       if (relativeOnly) return "timing";
-      const at: number | null = beatTime(length, inputs);
+      const at: number | null = beatTime(length, inputs, beats);
       return at === null ? "timing" : at - opening;
     }
     case "cycle": {

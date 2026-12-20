@@ -13,6 +13,7 @@ import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import { indexBeatCues } from "./indexBeatCues";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { deliverCues } from "./deliverCues";
 import { placeAction } from "./placeAction";
@@ -89,22 +90,31 @@ export function schedulePerformance(
   }
   // Resolve a peer's wait only when its selected phase is evaluated. A
   // duration-only phase has no dependency on unrelated prior action rows.
+  let beatIndex: ReturnType<typeof indexBeatCues> | undefined;
   const measure: typeof clock = (ctx, { input }) => {
     const prior = new Set<Reader.IAction>();
-    const beats = new Set<string>();
+    const beats = new Map<string, number>();
     function visit(length: typeof input.sequence.phases[number]["length"]): void {
       if (typeof length === "number") return;
       if (length.type === "until") for (const row of lookup(length.against)) prior.add(row);
-      else if (length.type === "beat" && length.source.type !== "tempo")
-        beats.add(JSON.stringify([length.source.entity, length.source.event ?? "beat"]));
-      else if (length.type === "longest") length.of.forEach(visit);
+      else if (length.type === "beat" && length.source.type !== "tempo") {
+        const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
+        beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
+      } else if (length.type === "longest") length.of.forEach(visit);
       else if (length.type === "entered") visit(length.otherwise);
     }
     for (const phase of input.sequence.phases) visit(phase.length);
-    return clock(ctx, { type: "content", input: {
-      ...input, prior: [...prior], cues: beats.size
-        ? cues.filter((cue) => beats.has(JSON.stringify([cue.track, cue.event]))) : [],
-    } });
+    const selected: Reader.ICue[] = [];
+    for (const [key, count] of beats) {
+      beatIndex ??= indexBeatCues(cues);
+      let taken = 0;
+      for (const cue of beatIndex.get(key) ?? []) {
+        if (cue.filmSecond < input.start) continue;
+        selected.push(cue);
+        if (++taken === count) break;
+      }
+    }
+    return clock(ctx, { type: "content", input: { ...input, prior: [...prior], cues: selected } });
   };
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),

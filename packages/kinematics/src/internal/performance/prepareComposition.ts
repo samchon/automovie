@@ -247,6 +247,9 @@ export function prepareComposition(
     phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
   }
+  if (!operation && timing.type === "sequence" && phases.value.seconds === 0)
+    return motionFailure("motion.phase", "timing", 0, "a positive sequence duration",
+      "Every phase in the sequence has zero length.", ["timing", "props", "phases"]);
   const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
   const arrival = route && phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
   if (travel && (travelOffset === undefined || arrival === undefined || travelOffset + travel.seconds !== arrival))

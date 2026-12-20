@@ -78,3 +78,57 @@ test("agreement caps compare original spans independent of cumulative rounding",
   assert.deepEqual(result.value.spans, [0.1, 0.2]);
   assert.ok(result.value.seconds - result.value.spans[0]! > result.value.spans[1]!);
 });
+
+test("nested beat pins read each requested time once across extending prefixes", () => {
+  let lookups = 0;
+  let reads = 0;
+  const raw = Array.from({ length: 513 }, (_, i) => i + 4);
+  for (const index of raw.keys())
+    Object.defineProperty(raw, index, { get() {
+      reads++;
+      assert.ok(index < 512);
+      return index + 4;
+    } });
+  const source = { type: "cues", entity: "band" } as const;
+  const phases = Array.from({ length: 512 }, (_, index) => ({
+    name: String(index),
+    length: { type: "longest", of: [0, { type: "beat", source, index, count: index + 1 }] } as const,
+  }));
+  const result = preparePhaseClock({ phases }, { start: 3, beats(entity, event) {
+    assert.deepEqual([entity, event], ["band", "beat"]);
+    lookups++;
+    return raw;
+  } });
+  assert.ok(result.success);
+  assert.equal(result.value.seconds, 512);
+  assert.equal(lookups, 1);
+  assert.equal(reads, 512);
+});
+
+test("beat closures require a representable interval and an ordered source", () => {
+  const source = { type: "cues", entity: "band" } as const;
+  const lone = { type: "beat", source, count: 1, index: 1 } as const;
+  function read(length: Phases.Length, times: number[]) {
+    return preparePhaseClock({ phases: [{ name: "pin", length }] }, { start: 3, beats: () => times });
+  }
+  const closed = read({ ...lone, closing: 120 }, [4]);
+  assert.ok(closed.success);
+  assert.equal(closed.value.seconds, 1.5);
+  assert.ok(!read(lone, [4]).success);
+  assert.ok(!read({ ...lone, closing: Infinity }, [4]).success);
+  assert.ok(!read({ ...lone, source: { type: "tempo", bpm: Infinity } }, []).success);
+  assert.ok(!read({ ...lone, closing: 120 }, [2 ** 54]).success);
+  for (const times of [[4], [4, 4], [4, 3], [4, Infinity], [4, NaN]])
+    assert.ok(!read({ ...lone, count: 2, index: 0 }, times).success);
+});
+
+test("reserved boundaries and duplicate aliases point to their authored names", () => {
+  for (const name of ["start", "end"]) {
+    const result = preparePhaseClock({ phases: [{ name, length: 1 }] }, { start: 0 });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors[0]!.segments, ["phases", 0, "name"]);
+    const alias = preparePhaseClock({ phases: [{ name: "a", length: 1 }], names: { a: [name] } }, { start: 0 });
+    assert.ok(!alias.success);
+    assert.deepEqual(alias.errors[0]!.segments, ["names", "a", 0]);
+  }
+});

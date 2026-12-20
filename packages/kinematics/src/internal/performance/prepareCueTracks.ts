@@ -65,8 +65,14 @@ export function prepareCueTracks(
             "The beat grid is not finite and increasing.", "Check bpm, count and meter."));
           break;
         }
+        let previous = -Infinity;
         for (let i: number = 0; i < count; i++) {
           const time: number = start + 60 * i / bpm;
+          if (!(time > previous)) {
+            reject(["beats", "bpm"], bpm, "Consecutive beats collapse to one film second.");
+            break;
+          }
+          previous = time;
           if (i % meter === 0) add("downbeat", time);
           add("beat", time);
         }

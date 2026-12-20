@@ -30,3 +30,12 @@ test("meter-one events are ordered at equal instants", () => {
   assert.ok(beat.success);
   assert.deepEqual(beat.value.map((row) => row.event), ["downbeat", "beat"]);
 });
+
+test("a beat grid refuses the first unrepresentable interval before emitting its downbeat", () => {
+  const result = prepareCueTracks({ click: { type: "beats", beats: {
+    start: 2 ** 53, count: 3, meter: 1, bpm: 60,
+  } } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["cues", "click", "beats", "bpm"]);
+  assert.deepEqual(result.value?.map((cue) => cue.event), ["downbeat", "beat"]);
+});
