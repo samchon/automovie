@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import type { IAutoMovieHumanInput, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
 import { test } from "vitest";
 
+import { humanAnthropometry } from "./humanAnthropometry";
 import { humanBranches } from "./humanBranches";
 import { humanCenterline } from "./humanCenterline";
+import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 
 test("a bend bisects unit directions and transports the initial transverse", (): void => {
@@ -53,4 +55,28 @@ test("T landmarks preserve units, parent order and coincident control identities
   assert.deepEqual(arm.rest.translation, { x: 0, y: 0, z: 0 });
   assert.equal(humanObservedSkeleton(observations.slice(1)).success, false);
   assert.equal(humanObservedSkeleton([...observations, observations[0]!]).success, false);
+  const anatomy: ReturnType<typeof humanAnthropometry> = humanAnthropometry({
+    stature: 1800, chestDepth: 200, chestBreadth: 320, axillaryArmCircumference: 300,
+    forearmCircumference: 240, thighCircumference: 520, calfCircumference: 360,
+  });
+  assert.ok(anatomy.success);
+  const measured: ReturnType<typeof humanMotionMeasure> = humanMotionMeasure(
+    result.value, anatomy.value, { type: "bmi", ageYears: 31, bmi: 20 },
+    {
+      hands: {
+        left: { handLength: 190, handBreadth: 82, palmLength: 100, thumbLength: 60 },
+        right: { handLength: 180, handBreadth: 78, palmLength: 95, thumbLength: 58 },
+      },
+      feet: {
+        left: { footLength: 255, footBreadth: 100, ankleHeight: 70 },
+        right: { footLength: 245, footBreadth: 90, ankleHeight: 65 },
+      },
+    },
+    550,
+  );
+  assert.ok(measured.success);
+  assert.equal(measured.value.handBreadth, 0.08);
+  assert.equal(measured.value.footLength, 0.25);
+  assert.equal(measured.value.mass, 20 * 1.8 * 1.8);
+  assert.equal(measured.value.hipHeight > 1, true);
 });

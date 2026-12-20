@@ -8,6 +8,7 @@ import type {
   IAutoMovieDressing,
   IAutoMovieDressingSurface,
   IAutoMovieHumanBodyAnatomy,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanInput,
   IAutoMovieHumanJointTable,
   IAutoMovieHumanSharedSkeleton,
@@ -23,6 +24,7 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanFinding } from "./humanFinding";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
+import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
 import { humanResult } from "./humanResult";
 import { suppliedSection } from "./suppliedSection";
@@ -46,6 +48,15 @@ export function installHumanModel(
     name: "human.jointTable", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IAutoMovieHumanSharedSkeleton>): IProjection<"jointTable"> =>
       ({ success: true, value: humanJointTable(key.input) }),
+  });
+  const measure: IQuery<IMeasure, "measure"> = registry.register<IMeasure, IAutoMovieModelProducts["measure"], IAutoMovieModelReader.Finding, "content">({
+    name: "human.measure", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IMeasure>): IProjection<"measure"> => {
+      const input: IMeasure = key.input;
+      return humanResult("human.measure", humanMotionMeasure(
+        input.skeleton, input.anatomy, input.prior, input.extremities, input.headCircumference,
+      ));
+    },
   });
   const wearer: IQuery<ISurface, "wearer"> = registry.register<ISurface, IAutoMovieModelProducts["wearer"], IAutoMovieModelReader.Finding, "content">({
     name: "human.wearer", keying: "content",
@@ -118,6 +129,21 @@ export function installHumanModel(
               if (!member) return unavailable("skeleton", "a registered Human");
               return skeleton(context, { type: "content", input: member.field("observations")?.value ?? [] });
             },
+            measure: (): IProjection<"measure"> => {
+              const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = find(context, source);
+              if (!member) return unavailable("measure", "a registered Human");
+              const anatomy: IProjection<"anthropometry"> = results.anthropometry!();
+              const rig: IProjection<"skeleton"> = results.skeleton!();
+              if (!anatomy.success || !rig.success) return {
+                success: false, value: null,
+                errors: [...(anatomy.success ? [] : anatomy.errors), ...(rig.success ? [] : rig.errors)],
+              };
+              return measure(context, { type: "content", input: {
+                skeleton: rig.value, anatomy: anatomy.value, prior: member.field("prior")?.value,
+                extremities: member.child("parameters")!.child("extremities")?.value,
+                headCircumference: member.child("parameters")!.child("head")!.child("circumference")!.value,
+              } });
+            },
             jointTable: (): IProjection<"jointTable"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
               if (!rig.success) return rig;
@@ -177,6 +203,14 @@ interface ISection {
 interface IBody {
   readonly anatomy: IAutoMovieHumanBodyAnatomy;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+}
+
+interface IMeasure {
+  readonly skeleton: IAutoMovieHumanSharedSkeleton;
+  readonly anatomy: IAutoMovieModelProducts.IAnthropometry;
+  readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+  readonly extremities: IAutoMovieHumanExtremityDimensions | undefined;
+  readonly headCircumference: number;
 }
 
 type IProjection<Name extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
