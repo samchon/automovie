@@ -1,0 +1,83 @@
+import { vclose } from "@automovie/config";
+import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type {
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IRig } from "../performance/retainedRigs";
+import { prepareGripDrive } from "./prepareGripDrive";
+
+const zero = { x: 0, y: 0, z: 0 };
+const frame: Frame = { position: zero, rotation: Q.identity() };
+const row: Reader.IAction = {
+  performer: "a", action: "open", program: "move", occurrence: { root: "open", path: [], iterations: [] },
+  role: null, overlay: null, entry: 0, interval: { start: 0, end: 4 }, entryBase: "standing", exitBase: "standing",
+  defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+  instants: ["start", "close", "middle", "release", "end"].map((name, filmSecond) => ({ name, filmSecond })),
+};
+const bones: IAutoMovieResolvedBone[] = [];
+for (const bone of ["rightHand", "rightLowerArm"] as const)
+  bones[Index[bone]] = { bone, localRotation: frame.rotation, worldRotation: frame.rotation,
+    worldPosition: bone === "rightHand" ? zero : { ...zero, y: 1 } };
+const subject: Reader.ISubject = {
+  id: "a", bones, root: frame, motion: null, placement: null, frames: [], clinical: null,
+  polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [],
+  coverage: null, surfaces: [], bindings: [],
+};
+const offset = { ...zero, x: 0.125 };
+const rig: IRig = { parents: new Map(), sites: new Map([
+  ["gripRight", { bone: "rightHand", frame: { ...frame, position: offset } }],
+]) };
+const prop = { id: "book", frame, points: {} };
+const context: IGoalContext = {
+  actors: new Set(["a"]), terminal: 4, rigs: new Map([["a", rig]]), base: () => subject,
+  declarations: new Map([["book", prop]]), driven: new Map(),
+  props: { declarations: [prop], sites: new Map(), drives: {
+    has: (id) => id === "book", bound: () => null, station: () => undefined, at: () => undefined,
+    pose: () => undefined,
+  }, carrier(id, name, instant) {
+    if (id !== "book" || name !== "edge") return undefined;
+    const rotation = Q.prepareAxisAngle({ ...zero, z: 1 })((instant.filmSecond - 1) * 90);
+    return { position: Q.rotateVector(rotation, { ...zero, x: 0.5 }), rotation };
+  } },
+};
+const grip = {
+  target: { type: "site", entity: "book", site: "edge" },
+  effector: { type: "hand", side: "right", surface: "grip" },
+  mechanism: { type: "swing", angle: 180 }, time: "close", holdEnd: "release", end: "end",
+} as const;
+
+test("the wrist follows the rotating leaf at the measured offset and returns without carrying the book", () => {
+  const result = prepareGripDrive(context, new Map(), row, grip);
+  assert.ok(result.success);
+  const contact = result.value.contacts[0];
+  assert.ok(contact && contact.support.kind === "prop" && contact.support.carries === false);
+  assert.equal(contact.start, 1);
+  assert.equal(contact.end, 3);
+  // A half-metre leaf less the eighth-metre socket offset, allowing roundoff in the rotation.
+  for (const [filmSecond, x, y] of [[3, -0.375, 0], [1, 0.375, 0], [2, 0, 0.375], [4, 0, 0]] as const) {
+    const goal = result.value.arm.at({ filmSecond }, subject);
+    assert.ok(goal.success && goal.value);
+    assert.ok(vclose(goal.value.point, { x, y, z: 0 }, 16 * Number.EPSILON));
+  }
+});
+
+test("a free slide uses the rotated target axis and has no model stop", () => {
+  const target = { type: "world", transform: { ...frame, rotation: { ...zero, z: 1, w: 0 } } } as const;
+  const slide = prepareGripDrive(context, new Map(), row, {
+    ...grip, target, mechanism: { type: "slide", travel: 0.5 },
+  });
+  assert.ok(slide.success);
+  const middle = slide.value.arm.at({ filmSecond: 2 }, subject);
+  assert.ok(middle.success && middle.value);
+  assert.equal(middle.value.point.x, -0.125);
+  const stop = prepareGripDrive(context, new Map(), row, {
+    ...grip, target, mechanism: { type: "slide", travel: "forwardStop" },
+  });
+  assert.ok(!stop.success && stop.errors[0]?.kind === "affordance");
+});
