@@ -11,7 +11,6 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import { rigsOf } from "../performance/retainedRigs";
 import { auditTimes } from "./auditTimes";
-import { continuity } from "./continuity";
 import type { humanSignature } from "./humanSignature";
 import { placeFinding } from "./placeFinding";
 import { prepareHumanAudit } from "./prepareHumanAudit";
@@ -85,14 +84,11 @@ export function auditCast(
     "an observed Human performer", "No Human poses were retained.");
   const checks: Motion.ICheck[] = [];
   const findings: Human.IFinding[] = [];
-  for (const [id, person] of people) {
+  for (const person of people.values()) {
     checks.push(person.finish());
     if (!full) continue;
     findings.push(...person.faults, ...person.worst.values());
-    const path = continuity(reader, id, interval, rate);
-    if (path.success) findings.push(...path.value);
-    else for (const name of ["jump", "turn"])
-      person.unresolved(name, interval.start, path.errors[0]!.reason);
+    if (person.path) findings.push(...person.path.findings.values());
   }
   findings.push(...partners.values());
   const errors = [...people.values()].flatMap((p) => [...p.errors.values()]);

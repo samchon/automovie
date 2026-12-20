@@ -19,6 +19,7 @@ import { rigsOf } from "../performance/retainedRigs";
 import { balanceSample } from "./balanceSample";
 import { humanSignature } from "./humanSignature";
 import { placeFinding } from "./placeFinding";
+import { prepareContinuity } from "./prepareContinuity";
 import { preparePairs } from "./preparePairs";
 import { prepareRange } from "./prepareRange";
 import { readSupport } from "./readSupport";
@@ -26,6 +27,7 @@ import { readSupport } from "./readSupport";
 export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
   const rig = rigsOf(reader)?.get(id);
   const profile = rig?.profile;
+  const path = full ? prepareContinuity(reader, id, true) : undefined;
   const self = full && profile ? preparePairs(profile, null) : undefined;
   const solids = full ? profile?.segments.flatMap((segment) => segment.shapes.map((shape) => ({
     bone: segment.bone, lowest: Geometry.preparePhysicalShapeBoundsLowest(shape),
@@ -42,6 +44,7 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
   let priorTime: number | undefined;
   let previous: Vector | null = null;
   let previousSupports: NonNullable<ReturnType<typeof readSupport>>[] = [];
+  const lastMove = new Map<string, Vector>();
   let previousJoints: ReturnType<typeof humanSignature>["joints"] | undefined;
   function unresolved(axis: string, time: number, reason: string, path = id): void {
     const key = path === id ? axis : JSON.stringify([axis, path]);
@@ -129,13 +132,23 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
     priorTime = time;
     previousSupports = supports;
     if (!full) return signature;
+    if (path && !path.observe(time, signature.joints))
+      for (const axis of ["jump", "turn"]) unresolved(axis, time, "A joint pose is missing or changed identity.");
     if (previousJoints) for (const [name, frame] of signature.joints) {
       const before = previousJoints.get(name);
-      if (before && !V.equals(frame.position, before.position)) {
-        unresolved("speed", time, "No supported joint speed ceiling is available for this motion.");
-        if (name === "leftFoot" || name === "rightFoot")
-          unresolved("skate", time, "No supported skating speed threshold is available.");
-      }
+      if (!before) continue;
+      const move = V.subtract(frame.position, before.position);
+      const last = lastMove.get(name);
+      if (last && V.dot(last, move) < 0)
+        unresolved("reversal", time, "The change of direction has no supported reversal limit.");
+      lastMove.set(name, move);
+      const hips = signature.point("hips");
+      const priorHips = previousJoints.get("hips");
+      if (!hips || !priorHips || !V.equals(move, V.subtract(hips, priorHips)))
+        unresolved("speed", time, "No supported relative joint speed ceiling is available for this motion.");
+      if ((name === "leftFoot" || name === "rightFoot") && V.length(move) > 0 &&
+          !feet.some((c) => c.part === name))
+        unresolved("skate", time, "No supported skating speed threshold is available.");
     }
     previousJoints = signature.joints;
     const overlap = self?.(signature.joints);
@@ -198,5 +211,5 @@ export function prepareHumanAudit(reader: Reader, id: string, full: boolean) {
       findings: error ? [motionFinding("motion.audit", "uncertain", [id, "balance"], id,
         error.expected, error.reason, error.fix)] : [] };
   }
-  return { observe, finish, errors, worst, faults, profile, unresolved };
+  return { observe, finish, errors, worst, faults, profile, unresolved, path };
 }
