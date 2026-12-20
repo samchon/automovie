@@ -7,5 +7,6 @@ export const LURE_UNITS: Readonly<
   Record<AutoMovieArchetypeLure.Dimension, AutoMovieModelUnit>
 > = {
   length: "m",
+  thickness: "m",
   mass: "kg",
 };

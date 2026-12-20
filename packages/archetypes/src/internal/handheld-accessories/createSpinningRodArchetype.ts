@@ -1,56 +1,55 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { LONG_IMPLEMENT_DRAW_ROD_GRIP as grip } from "../hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
-import { combine } from "../model-laws/combine";
-import { SPINNING_ROD_BANDS } from "./SPINNING_ROD_BANDS";
-import { SPINNING_ROD_GRIP } from "./SPINNING_ROD_GRIP";
-import { SPINNING_ROD_HANDLE } from "./SPINNING_ROD_HANDLE";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 
 /**
  * A spinning rod standing on its butt along `+Y`, with its reel toward `-Z`
- * just above the grip. The butt grip sheathes the blank from the butt up the
- * grip's length. The reel's arm and knob, on the left (`-X`), turn about the
+ * just above the grip. The exposed blank starts at the grip end. The reel's arm and knob, on the left (`-X`), turn about the
  * reel's axis across the rod.
  */
 export function createSpinningRodArchetype(
-  params: AutoMovieArchetypeSpinningRod.IParams = {},
+  params: AutoMovieArchetypeSpinningRod.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSpinningRod.Affordance,
   AutoMovieArchetypeSpinningRod.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeSpinningRod.Dimension>({
-      family: "spinningRod",
-      units: SPINNING_ROD_UNITS,
-      seed,
-      fixed: params,
-      bands: SPINNING_ROD_BANDS,
-    });
-  if (!dimensions.success) return dimensions;
-  const { length, crank, mass } = dimensions.value.values as Readonly<
-    Record<AutoMovieArchetypeSpinningRod.Dimension, number>
-  >;
-  const side: number = -0.03;
-  // The knob hangs the crank's length below the reel's axis.
-  const hung: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -1, powers: { crank: 1 } }] },
-    { crank },
-  );
-  const reel: number = combine([1, SPINNING_ROD_GRIP], [1, 0.05]);
-  return AutoMovieArchetype.compile({
-    id: params.id,
+  const length = { dimension: "length" } as const;
+  const mass = { dimension: "mass" } as const;
+  const crank = { dimension: "crank" } as const;
+  const gripDiameter = { dimension: "gripDiameter" } as const;
+  const measure = {
+    required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+    source: "Positive measured specimen dimension.",
+  } as const;
+  const weight = {
+    ...measure, unit: "kg", source: "Weigh the complete specimen.",
+  } as const;
+  const side = -0.03;
+  const hung = { operator: "*", left: -1, right: crank } as const;
+  const reel = grip + 0.05;
+  return {
+    type: "model", id: params.id ?? "spinningRod", location: params.location,
     name: "spinning rod",
-    dimensions: dimensions.value,
+    draw: {
+      family: "spinningRod", units: SPINNING_ROD_UNITS, seed, fixed: params,
+      limits: {
+        length: { ...measure, minimum: reel + 0.025, maximum: "maximumLength",
+          source: "The rod must reach above the reel and fit the specified installation." },
+        maximumLength: measure, mass: weight, retrieve: measure,
+        crank: { ...measure, maximum: reel - 0.008, open: "both",
+          source: "The knob must clear the butt plane." },
+        gripDiameter: { ...measure, minimum: 0.012, source: "The grip surrounds the 12 mm blank." },
+      },
+    },
     parts: [
       {
         id: "rod",
         shape: {
           type: "strut",
           radius: 0.006,
-          from: { part: null },
+          from: { part: null, offset: { y: grip } },
           to: { part: null, offset: { y: length } },
         },
         color: "#2c2f33",
@@ -59,9 +58,9 @@ export function createSpinningRodArchetype(
         id: "butt-grip",
         shape: {
           type: "strut",
-          radius: combine([0.5, SPINNING_ROD_HANDLE]),
+          radius: { operator: "*", left: 0.5, right: gripDiameter },
           from: { part: null },
-          to: { part: null, offset: { y: SPINNING_ROD_GRIP } },
+          to: { part: null, offset: { y: grip } },
         },
         color: "#b08a5a",
       },
@@ -69,6 +68,24 @@ export function createSpinningRodArchetype(
         id: "reel",
         shape: { type: "box", width: 0.045, height: 0.05, depth: 0.06 },
         color: "#7d8288",
+      },
+      {
+        id: "stem",
+        shape: {
+          type: "strut", radius: 0.004,
+          from: { part: "reel", align: { z: "max" } },
+          to: { part: null, offset: { y: reel, z: -0.006 } },
+        },
+        color: "#7d8288",
+      },
+      {
+        id: "axle",
+        shape: {
+          type: "strut", radius: 0.004,
+          from: { part: "reel", align: { x: "min" } },
+          to: { part: "reel", offset: { x: side } },
+        },
+        color: "#4a4e53",
       },
       {
         id: "arm",
@@ -104,8 +121,9 @@ export function createSpinningRodArchetype(
         at: {
           part: "reel",
           offset: { x: side },
-          facing: { out: { x: 0, y: 0, z: 1 } },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: -1, z: 0 } },
         },
+        radius: crank,
         carries: ["arm", "knob"],
       },
     ],
@@ -115,14 +133,14 @@ export function createSpinningRodArchetype(
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "rod",
+          part: "butt-grip",
           align: { y: "min" },
-          offset: { y: combine([0.5, SPINNING_ROD_GRIP]) },
+          offset: { y: grip / 2 },
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "power",
-        aperture: SPINNING_ROD_HANDLE,
-        length: SPINNING_ROD_GRIP,
+        aperture: gripDiameter,
+        length: grip,
       },
       {
         id: "tip",
@@ -135,9 +153,7 @@ export function createSpinningRodArchetype(
         kind: "handle",
         at: {
           part: "knob",
-          align: { y: "min" },
           axes: "model",
-          offset: { x: -0.015 },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         grip: "precision",
@@ -146,5 +162,5 @@ export function createSpinningRodArchetype(
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
-  });
+  };
 }
