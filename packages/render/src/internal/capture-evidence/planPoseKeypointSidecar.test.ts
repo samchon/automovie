@@ -1,25 +1,25 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMoviePlanPoseKeypointSidecarProps, IAutoMovieScene, IAutoMovieSequence, IAutoMovieShot } from "@automovie/interface";
+import type { IAutoMoviePlanPoseKeypointSidecarProps, IAutoMovieSceneDisplay, IAutoMovieSequenceDisplay, IAutoMovieShotDisplay } from "@automovie/interface";
 
 import { planPoseKeypointSidecar } from "./planPoseKeypointSidecar";
 
 describe("planPoseKeypointSidecar", (): void => {
-  function shot(id: string): IAutoMovieShot {
-    return { id, name: null, scene: "scene", camera: "cam", cameraMotion: null, performances: [], objectMotions: [], duration: 1 };
+  function shot(id: string): IAutoMovieShotDisplay {
+    return { id, name: null, scene: "scene", camera: "cam", cameraMotion: null, performances: [], objectMotions: [], interactions: [], duration: 1 };
   }
 
   /** One-second cuts of the given shots, with a count of the shot preparations' scene lookups. */
   function props(cuts: string[], fps: number): [IAutoMoviePlanPoseKeypointSidecarProps, { lookups: number }] {
-    const sequence: IAutoMovieSequence = {
+    const sequence: IAutoMovieSequenceDisplay = {
       id: "seq",
       name: "seq",
       fps: 24,
       shots: cuts.map((id: string) => ({ shot: id, trim: { start: 0, duration: 1 }, transition: null })),
     };
     const work = { lookups: 0 };
-    const scenes: IAutoMovieScene[] = new Proxy([], {
-      get: (target: IAutoMovieScene[], key: string | symbol, receiver: unknown): unknown => {
+    const scenes: IAutoMovieSceneDisplay[] = new Proxy([], {
+      get: (target: IAutoMovieSceneDisplay[], key: string | symbol, receiver: unknown): unknown => {
         if (key === "filter") work.lookups += 1;
         return Reflect.get(target, key, receiver);
       },

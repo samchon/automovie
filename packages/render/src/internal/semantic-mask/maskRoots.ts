@@ -1,6 +1,6 @@
 import { AutoMovieFilmRenderSemanticMask } from "@automovie/film";
 import type {
-  IAutoMovieScene,
+  IAutoMovieSceneNode,
   IAutoMovieSemanticMaskEntry,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -33,7 +33,7 @@ export function maskRoots(
     IAutoMovieSemanticMaskEntry
   >();
   design.nodes.forEach(
-    (node: IAutoMovieScene["nodes"][number], index: number): void => {
+    (node: IAutoMovieSceneNode, index: number): void => {
       const entry: IAutoMovieSemanticMaskEntry | undefined = byNode.get(
         node.id,
       );

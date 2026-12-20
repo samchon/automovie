@@ -8,7 +8,7 @@ import type {
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePose,
   IAutoMoviePoseKeypointActor,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { prepareDeferredMotionSampler } from "../skeletal-pose/prepareDeferredMotionSampler";
@@ -20,7 +20,7 @@ import { prepareSidecarProjection } from "./prepareSidecarProjection";
  * output frames. The catalogs keep the last record for a repeated id.
  */
 export function preparePoseKeypointActors(
-  shot: IAutoMovieShot,
+  shot: IAutoMovieShotDisplay,
   props: IAutoMoviePlanPoseKeypointSidecarProps,
 ): (t: number) => IAutoMoviePoseKeypointActor[] {
   const scene = props.scenes.filter((source) => source.id === shot.scene).at(

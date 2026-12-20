@@ -5,7 +5,7 @@ import type {
   IAutoMoviePlaybackTimeline,
   IAutoMoviePoseKeypointFrame,
   IAutoMoviePoseKeypointSidecar,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
@@ -24,7 +24,7 @@ export function planPoseKeypointSidecar(
     throw new Error(
       `planPoseKeypointSidecar requires at least one frame; fps ${props.fps} and duration ${timeline.runtime} produced zero frames`,
     );
-  const shots: Map<string, IAutoMovieShot> = new Map(
+  const shots: Map<string, IAutoMovieShotDisplay> = new Map(
     props.shots.map((shot) => [shot.id, shot]),
   );
   const sources: Map<string, ReturnType<typeof preparePoseKeypointActors>> =

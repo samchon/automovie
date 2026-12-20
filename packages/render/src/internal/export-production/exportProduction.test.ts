@@ -8,7 +8,7 @@ import type {
   IAutoMovieExportProduction,
   IAutoMovieExportSource,
   IAutoMoviePlaybackTimeline,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -39,13 +39,13 @@ function film(events: string[], samples: string[] = []): AutoMovieRenderExport.I
     ],
   }, [{
     id: "repeat", name: null, scene: "stage", camera: "eye", cameraMotion: null,
-    performances: [], objectMotions: [], duration: 3,
+    performances: [], objectMotions: [], interactions: [], duration: 3,
   }]);
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
   };
-  const scene: IAutoMovieScene = {
+  const scene: IAutoMovieSceneDisplay = {
     id: "stage", name: null, lights: [],
     nodes: [{ id: "prop", model: "box", transform, motion: null, pose: null }],
     cameras: [{

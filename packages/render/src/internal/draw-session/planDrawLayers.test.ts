@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMoviePlaybackLayer, IAutoMoviePlaybackTimeline, IAutoMovieSequence } from "@automovie/interface";
+import type { IAutoMoviePlaybackLayer, IAutoMoviePlaybackTimeline, IAutoMovieSequenceDisplay } from "@automovie/interface";
 
 import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
 import { planDrawPicture } from "./planDrawPicture";
 
-const sequence: IAutoMovieSequence = {
+const sequence: IAutoMovieSequenceDisplay = {
   id: "seq",
   name: null,
   fps: 24,

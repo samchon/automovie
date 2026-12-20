@@ -5,7 +5,7 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -29,7 +29,7 @@ import { fitsGltfSpot } from "./fitsGltfSpot";
 export function prepareGltfScene(
   asset: IGltfAsset,
   request: IAutoMovieExportScene,
-  scene: IAutoMovieScene,
+  scene: IAutoMovieSceneDisplay,
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
 ): void {
@@ -61,7 +61,7 @@ export function prepareGltfScene(
   if (
     request.camera !== undefined &&
     !scene.cameras.some((
-    camera: IAutoMovieScene["cameras"][number],
+    camera: IAutoMovieSceneDisplay["cameras"][number],
   ): boolean => camera.id === request.camera)
   )
     errors.push(exportError("binding", "camera", request.camera, "A staged camera",

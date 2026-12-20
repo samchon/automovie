@@ -7,7 +7,7 @@ import type {
   IAutoMovieProductionRenderLayer,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -170,7 +170,7 @@ export namespace AutoMovieRenderHumanPolygon {
   /** Inputs for building and sampling one polygon actor within a compiled shot. */
   export interface IBuildShotActorProps {
   /** Compiled shot and its optional body presentation cues. */
-    shot: Pick<IAutoMovieShot, "id" | "polygonBodyCues">;
+    shot: Pick<IAutoMovieShotDisplay, "id" | "polygonBodyCues">;
   /** Staged actor id. */
     subject: string;
   /** Bind bones and placements used to build the polygon drawing. */

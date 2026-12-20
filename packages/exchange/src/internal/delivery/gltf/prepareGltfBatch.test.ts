@@ -7,7 +7,7 @@ import type {
   IAutoMovieExportResource,
   IAutoMovieExportSource,
   IAutoMovieModel,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
 } from "@automovie/interface";
 import { type Document, WebIO } from "@gltf-transform/core";
 import { describe, test } from "vitest";
@@ -82,7 +82,7 @@ async function deliver(
   images: ReadonlyMap<string, Uint8Array<ArrayBuffer>>,
 ): Promise<IDelivery> {
   const models: IAutoMovieModel[] = [...new Set(shots.map((shot: IShotSource): IAutoMovieModel => shot.model))];
-  const scenes: IAutoMovieScene[] = shots.map((shot: IShotSource): IAutoMovieScene => ({
+  const scenes: IAutoMovieSceneDisplay[] = shots.map((shot: IShotSource): IAutoMovieSceneDisplay => ({
     id: shot.scene, name: null, lights: [], cameras: [],
     nodes: [{
       id: "prop", model: shot.model.id, motion: null, pose: null,

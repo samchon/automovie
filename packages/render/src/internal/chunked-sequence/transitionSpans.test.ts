@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
   IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderFrame,
   IAutoMovieSequenceRenderTransitionSpan,
 } from "@automovie/interface";
@@ -10,7 +10,7 @@ import type {
 import { frameSamples } from "./frameSamples";
 import { transitionSpans } from "./transitionSpans";
 
-const sequence: IAutoMovieSequence = {
+const sequence: IAutoMovieSequenceDisplay = {
   id: "seq",
   name: null,
   fps: 2,

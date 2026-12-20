@@ -1,5 +1,5 @@
 import { AutoMovieCorePractical } from "@automovie/core";
-import { type IAutoMovieShot } from "@automovie/interface";
+import type { IAutoMovieShotDisplay } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -29,7 +29,7 @@ import { isMesh } from "../three-kinds/isMesh";
  *   selected variant is unavailable.
  */
 export function applyPracticalSurfaceMaterials(
-  shot: IAutoMovieShot,
+  shot: IAutoMovieShotDisplay,
   seconds: number,
   resolveNode: (node: string) => IAutoMovieRenderModelObject | undefined,
   resolveMaterial: (

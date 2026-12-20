@@ -20,7 +20,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSupportWrench,
   IAutoMovieRenderSoftPropFrame,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
   IAutoMovieSoundPropagationProfile,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
@@ -182,7 +182,7 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
     "sequence" | "timeline" | "discontinuities"
   > & {
     /** The shots used to approve the cut and place cues on its output clock. */
-    readonly shots?: readonly IAutoMovieShot[];
+    readonly shots?: readonly IAutoMovieShotDisplay[];
   };
 
   /**

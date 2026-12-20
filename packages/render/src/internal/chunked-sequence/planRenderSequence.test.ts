@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieRenderSpec,
-  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderPlan,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { planRenderSequence } from "./planRenderSequence";
 
-function shot(id: string, duration: number): IAutoMovieShot {
+function shot(id: string, duration: number): IAutoMovieShotDisplay {
   return {
     id,
     name: null,
@@ -17,16 +17,17 @@ function shot(id: string, duration: number): IAutoMovieShot {
     camera: "camera",
     cameraMotion: null,
     performances: [],
+    interactions: [],
     objectMotions: [],
     duration,
   };
 }
 
-const SHOTS: IAutoMovieShot[] = [shot("a", 1), shot("b", 1)];
+const SHOTS: IAutoMovieShotDisplay[] = [shot("a", 1), shot("b", 1)];
 
 function sequence(
-  transition: IAutoMovieSequence["shots"][number]["transition"],
-): IAutoMovieSequence {
+  transition: IAutoMovieSequenceDisplay["shots"][number]["transition"],
+): IAutoMovieSequenceDisplay {
   return {
     id: "Seq/One",
     name: "one",

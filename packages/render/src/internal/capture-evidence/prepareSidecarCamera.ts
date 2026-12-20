@@ -1,7 +1,7 @@
 import { AutoMovieCoreCamera, AutoMovieCoreProjection } from "@automovie/core";
 import type {
   IAutoMovieResolvedCamera,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 /**
@@ -10,7 +10,7 @@ import type {
  */
 export function prepareSidecarCamera(
   props: Parameters<typeof AutoMovieCoreProjection.preparePoseKeypointCamera>[0],
-  motion: IAutoMovieShot["cameraMotion"],
+  motion: IAutoMovieShotDisplay["cameraMotion"],
 ): (t: number) => AutoMovieCoreProjection.IPoseKeypointCamera {
   try {
     const { camera } = props;

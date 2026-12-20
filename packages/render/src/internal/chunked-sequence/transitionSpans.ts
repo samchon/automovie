@@ -1,19 +1,19 @@
 import type {
   IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderTransitionSpan,
 } from "@automovie/interface";
 
 /** The render span of every transition in the sequence's timeline. */
 export function transitionSpans(
-  sequence: IAutoMovieSequence,
+  sequence: IAutoMovieSequenceDisplay,
   timeline: IAutoMoviePlaybackTimeline,
 ): IAutoMovieSequenceRenderTransitionSpan[] {
   return timeline.entries.flatMap(
     (
       entry: IAutoMoviePlaybackTimeline["entries"][number],
     ): IAutoMovieSequenceRenderTransitionSpan[] => {
-      const transition: IAutoMovieSequence["shots"][number]["transition"] =
+      const transition: IAutoMovieSequenceDisplay["shots"][number]["transition"] =
         sequence.shots[entry.entry]!.transition;
       if (transition === null) return [];
       const outgoing: IAutoMoviePlaybackTimeline["entries"][number] =

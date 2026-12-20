@@ -3,7 +3,7 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportTimeline,
   IAutoMovieProductionFrameRate,
-  IAutoMovieSequenceEntry,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
@@ -87,7 +87,7 @@ export function checkExportTimeline(
     );
   let next: number = 0;
   for (const [index, row] of cut.entries()) {
-    const entry: IAutoMovieSequenceEntry | undefined = sequence.shots[index];
+    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = sequence.shots[index];
     const before: IAutoMovieDeliveredCutEntry | undefined = cut[index - 1];
     if (entry === undefined) break;
     const overlap: number = entry.transition?.duration ?? 0;
@@ -107,7 +107,7 @@ export function checkExportTimeline(
           row.shot,
           `entry ${index} of the admitted sequence`,
           "The delivered row does not play this sequence entry.",
-          "Admit the sequence with AutoMovieCoreEditorial.cutSequence and pass the rows its render reported.",
+          "Pass the admitted sequence and the rows its render reported.",
         ),
       );
     const [first, end]: [number, number] = row.liveFrames;

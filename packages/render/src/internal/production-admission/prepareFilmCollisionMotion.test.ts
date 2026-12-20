@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCoreEditorial } from "@automovie/core";
 import type {
   IAutoMovieContactReceipt,
-  IAutoMovieSequence,
-  IAutoMovieShot,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
@@ -22,21 +20,8 @@ describe("prepareFilmCollisionMotion", (): void => {
     parts: 400,
   };
 
-  function shot(id: string): IAutoMovieShot {
-    return {
-      id,
-      name: null,
-      scene: "scene-yard",
-      camera: "cam-main",
-      cameraMotion: null,
-      performances: [],
-      objectMotions: [],
-      duration: 2,
-    };
-  }
-
   // Two two-second shots hard-cut at film second two.
-  const SEQUENCE: IAutoMovieSequence = {
+  const SEQUENCE: IAutoMovieSequenceDisplay = {
     id: "yard",
     name: null,
     fps: 10,
@@ -47,10 +32,13 @@ describe("prepareFilmCollisionMotion", (): void => {
   };
   const PLAYBACK = {
     sequence: SEQUENCE,
-    timeline: AutoMovieCoreEditorial.sequenceTimeline(SEQUENCE, [
-      shot("walk"),
-      shot("close"),
-    ]),
+    timeline: {
+      runtime: 4,
+      entries: [
+        { entry: 0, shot: "walk", start: 0, played: 2, offset: 0 },
+        { entry: 1, shot: "close", start: 2, played: 2, offset: 0 },
+      ],
+    },
   };
 
   test("observes nothing without placement or a positive frame rate", (): void => {

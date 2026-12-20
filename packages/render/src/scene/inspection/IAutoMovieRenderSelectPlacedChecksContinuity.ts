@@ -1,7 +1,7 @@
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "./IAutoMovieRenderSelectPlacedChecksTrack";
@@ -9,7 +9,7 @@ import type { IAutoMovieRenderSelectPlacedChecksTrack } from "./IAutoMovieRender
 /** Continuous tracks evaluated across the film's cut. */
 export interface IAutoMovieRenderSelectPlacedChecksContinuity {
   /** The film's cut, already admitted by `cutSequence`. */
-  readonly sequence: IAutoMovieSequence;
+  readonly sequence: IAutoMovieSequenceDisplay;
   /** Layout of `sequence` from `sequenceTimeline`. */
   readonly timeline: IAutoMoviePlaybackTimeline;
   /** Deliberate breaks in authored takes. */

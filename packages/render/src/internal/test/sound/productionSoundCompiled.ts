@@ -89,6 +89,7 @@ export function productionSoundCompiled(): IAutoMovieCompiledShotSource {
       camera: "camera",
       cameraMotion: null,
       performances: [],
+      interactions: [],
       objectMotions: [
         {
           id: "actor-flight",

@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlaybackLayer,
-  IAutoMovieSequence,
-  IAutoMovieShot,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -63,23 +61,10 @@ describe("createDrawFilm", (): void => {
   });
 });
 
-function shot(id: string): IAutoMovieShot {
-  return {
-    id,
-    name: null,
-    scene: "scene-duel",
-    camera: "cam-main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration: 2,
-  };
-}
-
 function subject(
   cut: boolean,
 ): IAutoMovieRenderDrawScene<AutoMovieRenderDrawFilm.IRenderer> {
-  const sequence: IAutoMovieSequence = {
+  const sequence: IAutoMovieSequenceDisplay = {
     id: "seq:duel",
     name: "duel",
     fps: 24,
@@ -105,10 +90,13 @@ function subject(
     ...(cut
       ? {
           sequence,
-          cut: AutoMovieCorePlayback.preparePlaybackTimeline(sequence, [
-            shot("shot:a"),
-            shot("shot:b"),
-          ]).timeline,
+          cut: {
+            runtime: 1.5,
+            entries: [
+              { entry: 0, shot: "shot:a", start: 0, played: 1, offset: 0 },
+              { entry: 1, shot: "shot:b", start: 0.5, played: 1, offset: 0 },
+            ],
+          },
         }
       : {}),
   };

@@ -515,7 +515,7 @@ describe("lowerFilmSoundEvents", (): void => {
           ...compiled,
           shot: {
             ...compiled.shot,
-            events: [
+            interactions: [
               landing("early", 0.2, { x: 0, y: -9, z: 0 }),
               landing("landing", 0.5, { x: 0, y: -4, z: 3 }),
             ],
@@ -565,7 +565,7 @@ describe("lowerFilmSoundEvents", (): void => {
             ],
           },
         ],
-        events: [landing("recorded", 0.5, { x: 5, y: 0, z: 0 })],
+        interactions: [landing("recorded", 0.5, { x: 5, y: 0, z: 0 })],
       },
     };
     function lowerContact(

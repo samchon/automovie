@@ -3,8 +3,7 @@ import type {
   IAutoMovieDeliveredCutEntry,
   IAutoMovieExportTimeline,
   IAutoMovieProductionFrameRate,
-  IAutoMovieSequenceEntry,
-  IAutoMovieTransition,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -18,13 +17,13 @@ interface IPlay {
   frames: number;
   offset?: number;
   rate?: number;
-  transition?: IAutoMovieTransition;
+  transition?: NonNullable<IAutoMovieSequenceDisplay.IEntry["transition"]>;
 }
 
 /** Lay `plays` end to end, each transition pulling its entry forward. */
 function cutOf(plays: readonly IPlay[]): {
   cut: IAutoMovieDeliveredCutEntry[];
-  shots: IAutoMovieSequenceEntry[];
+  shots: IAutoMovieSequenceDisplay["shots"];
 } {
   const starts: number[] = [];
   let end: number = 0;
@@ -43,7 +42,7 @@ function cutOf(plays: readonly IPlay[]): {
       ...(play.rate === undefined ? {} : { playbackRate: play.rate }),
       liveFrames: [starts[index]!, starts[index + 1] ?? end],
     })),
-    shots: plays.map((play: IPlay): IAutoMovieSequenceEntry => ({
+    shots: plays.map((play: IPlay): IAutoMovieSequenceDisplay.IEntry => ({
       shot: play.shot,
       trim: null,
       transition: play.transition ?? null,

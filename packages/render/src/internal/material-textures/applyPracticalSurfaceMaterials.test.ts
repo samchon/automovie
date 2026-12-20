@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieShot } from "@automovie/interface";
+import type { IAutoMovieShotDisplay } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../index";
@@ -29,7 +29,7 @@ describe("applyPracticalSurfaceMaterials", (): void => {
     };
     const materials: Record<string, THREE.Material> = { idle, active };
     const lookups: string[] = [];
-    const apply = (surfaces: IAutoMovieShot["practicalSurfaces"], seconds: number): void =>
+    const apply = (surfaces: IAutoMovieShotDisplay["practicalSurfaces"], seconds: number): void =>
       applyPracticalSurfaceMaterials(
         {
           id: "shot",
@@ -39,6 +39,7 @@ describe("applyPracticalSurfaceMaterials", (): void => {
           cameraMotion: null,
           duration: 1,
           performances: [],
+          interactions: [],
           objectMotions: [],
           practicalSurfaces: surfaces,
         },

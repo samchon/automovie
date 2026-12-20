@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieCompiledShotSource,
-  IAutoMovieInteractionEvent,
+  IAutoMovieShotDisplay,
   IAutoMovieModel,
   IAutoMovieProductionSoundEvent,
   IAutoMovieSampledChannel,
@@ -23,9 +23,9 @@ const deriveProductionSoundContact = AutoMovieFilmContactFoleyOperations.deriveP
 
 type Reader = ReturnType<typeof prepareSampleSoundSubject>;
 
-function compiledWith(events: IAutoMovieInteractionEvent[]): IAutoMovieCompiledShotSource {
+function compiledWith(interactions: IAutoMovieShotDisplay["interactions"]): IAutoMovieCompiledShotSource {
   const base: IAutoMovieCompiledShotSource = productionSoundCompiled();
-  return { ...base, models: [], shot: { ...base.shot, events } };
+  return { ...base, models: [], shot: { ...base.shot, interactions } };
 }
 
 function contact(subjects: string[]): IAutoMovieShotEventContract {

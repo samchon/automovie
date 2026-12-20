@@ -1,11 +1,12 @@
-import { AutoMovieCoreProduction } from "@automovie/core";
 import type {
   IAutoMovieExportClips,
   IAutoMovieExportError,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
+import type { IExportCatalog } from "./IExportCatalog";
 import { exportError } from "./exportError";
 import { indexExportRecords } from "./indexExportRecords";
 
@@ -14,19 +15,18 @@ export function checkExportClock(
   request: IAutoMovieExportRequest,
   generation: IAutoMovieExportSource.IGeneration,
   errors: IAutoMovieExportError[],
-  clips: Map<string, IAutoMovieExportSource.IClip>,
+  catalog: IExportCatalog,
 ): IAutoMovieExportSource.IProduction | null {
   const production: IAutoMovieExportSource.IProduction | null = generation.production;
-  const validRate: boolean = production !== null && [
-    production.frameRate.numerator, production.frameRate.denominator,
-  ].every((term: number): boolean => Number.isSafeInteger(term) && term > 0);
-  const clock: IAutoMovieExportSource.IProduction | null = production !== null && validRate
-    ? {
-        ...production,
-        frameRate: AutoMovieCoreProduction.canonicalProductionFrameRate(
-          production.frameRate,
-        ),
-      }
+  const { clips } = catalog;
+  const frameRate: IAutoMovieProductionFrameRate | null = production === null
+    ? null
+    : catalog.film().clock.rate([
+        production.frameRate.numerator,
+        production.frameRate.denominator,
+      ]).value;
+  const clock: IAutoMovieExportSource.IProduction | null = production !== null && frameRate !== null
+    ? { ...production, frameRate }
     : production;
   if (request.type === "production") {
     if (production === null || request.production !== production.id) {
@@ -49,7 +49,7 @@ export function checkExportClock(
     const end: number = evaluation.type === "frame"
       ? start + 1
       : evaluation.end;
-    if (!validRate || !Number.isSafeInteger(production.frames) || production.frames <= 0
+    if (frameRate === null || !Number.isSafeInteger(production.frames) || production.frames <= 0
       || end > production.frames) {
       errors.push(
         exportError(

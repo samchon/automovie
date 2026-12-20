@@ -12,7 +12,7 @@ import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
   IAutoMovieShotEventContract,
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
@@ -216,7 +216,7 @@ describe("selectFilmSubject", (): void => {
       actionIndex: 0,
       reaction: null,
     };
-    const shot: IAutoMovieShot = {
+    const shot: IAutoMovieShotDisplay = {
       id: "handoff",
       name: null,
       scene: "table",
@@ -225,7 +225,21 @@ describe("selectFilmSubject", (): void => {
       performances: [],
       objectMotions: [],
       duration: 4,
-      events: [{ ...cue, id: "before-trim", time: 0.5 }, cue],
+      interactions: [{ ...cue, id: "before-trim", time: 0.5 }, cue].map(
+        ({ time, ...event }) => ({
+          shotSecond: time,
+          interaction: {
+            ...event,
+            filmSecond: time,
+            occurrence: null,
+            velocity: null,
+            exit: null,
+            normal: null,
+            impulse: null,
+            force: null,
+          },
+        }),
+      ),
     };
     const cut: IAutoMovieCut = AutoMovieCoreEditorial.cutSequence(
       {
@@ -498,13 +512,14 @@ describe("selectFilmSubject", (): void => {
         },
       },
     };
-    const shot: IAutoMovieShot = {
+    const shot: IAutoMovieShotDisplay = {
       id: compiled.shot.id,
       name: null,
       scene: "scene",
       camera: "cam",
       cameraMotion: null,
       performances: [],
+      interactions: [],
       objectMotions: [],
       duration: 4,
     };

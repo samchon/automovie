@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMaterial,
   IAutoMovieRenderTextureResidency,
-  IAutoMovieShot,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -93,7 +93,7 @@ export namespace AutoMovieRenderMaterial {
    *   selected variant is unavailable.
    */
   export function applyPracticalSurfaceMaterials(
-    shot: IAutoMovieShot,
+    shot: IAutoMovieShotDisplay,
     seconds: number,
     resolveNode: (node: string) => IAutoMovieRenderModelObject | undefined,
     resolveMaterial: (

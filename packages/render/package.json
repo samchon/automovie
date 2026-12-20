@@ -39,6 +39,7 @@
     }
   },
   "dependencies": {
+    "@automovie/compiler": "workspace:^",
     "@automovie/film": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/human": "workspace:^",

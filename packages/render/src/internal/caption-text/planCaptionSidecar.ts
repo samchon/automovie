@@ -6,8 +6,8 @@ import type {
   IAutoMoviePlanCaptionSidecarProps,
   IAutoMoviePlaybackTimeline,
   IAutoMovieScript,
-  IAutoMovieSequence,
-  IAutoMovieShot,
+  IAutoMovieSequenceDisplay,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
@@ -23,8 +23,8 @@ export function planCaptionSidecar(
   props: IAutoMoviePlanCaptionSidecarProps,
 ): IAutoMovieCaptionSidecar {
   const script: IAutoMovieScript = props.script;
-  const sequence: IAutoMovieSequence = props.sequence;
-  const shots: IAutoMovieShot[] = props.shots;
+  const sequence: IAutoMovieSequenceDisplay = props.sequence;
+  const shots: IAutoMovieShotDisplay[] = props.shots;
   const fps: number = props.fps;
   if (fps <= 0) throw new Error(`fps must be > 0, but was ${fps}`);
 

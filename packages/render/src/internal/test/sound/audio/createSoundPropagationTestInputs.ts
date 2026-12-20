@@ -190,6 +190,7 @@ export function createSoundPropagationTestInputs(): ISoundPropagationTestInputs 
         camera: "camera",
         cameraMotion: null,
         performances: [],
+        interactions: [],
         objectMotions: [],
       },
       models: [],

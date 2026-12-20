@@ -1,3 +1,4 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerFilm } from "@automovie/compiler";
 import type {
   IAutoMovieExportAdmission,
   IAutoMovieExportError,
@@ -50,6 +51,7 @@ export function admitExport(
         "The provider could not pin the requested data.", "Acquire an immutable source revision.")],
     };
   let held: IAutoMovieExportSource.IGeneration | null = generation;
+  let compiler: AutoMovieCompiler | undefined;
   let transferred: boolean = false;
   try {
     const { revision, basis, metersPerUnit, captureBytes } = generation;
@@ -74,6 +76,7 @@ export function admitExport(
     const outcomes: IAutoMovieExportOutcome[] = [];
     let resources: IAutoMovieExportResource[] = [];
     const catalog: IExportCatalog = {
+      film: (): IAutoMovieCompilerFilm => (compiler ??= new AutoMovieCompiler()).film,
       models: new Map(),
       scenes: new Map(),
       clips: new Map(),
@@ -82,7 +85,7 @@ export function admitExport(
     };
     const captured: boolean = errors.length === 0;
     const clock: IAutoMovieExportSource.IProduction | null = captured
-      ? checkExportClock(request, generation, errors, catalog.clips)
+      ? checkExportClock(request, generation, errors, catalog)
       : null;
     if (captured) {
       for (const outcome of generation.outcomes) outcomes.push(outcome);
@@ -143,6 +146,12 @@ export function admitExport(
   function dispose(): void {
     const release: IAutoMovieExportSource.IGeneration | null = held;
     held = null;
-    release?.release();
+    try {
+      release?.release();
+    } finally {
+      const session: AutoMovieCompiler | undefined = compiler;
+      compiler = undefined;
+      session?.close();
+    }
   }
 }

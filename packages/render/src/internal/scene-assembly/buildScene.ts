@@ -1,7 +1,7 @@
 import { AutoMovieFilmRenderShadow } from "@automovie/film";
 import type {
   IAutoMovieRenderSoftPropFrame,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSpace,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -21,7 +21,7 @@ import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";
 
 /**
- * Build a `three.js` scene from an IAutoMovieScene.
+ * Build a `three.js` scene from a compiled display.
  *
  * `getModelObject` resolves a node's `model` id to a built
  * IAutoMovieRenderModelObject. If the same model id appears in multiple nodes
@@ -60,7 +60,7 @@ import { buildSceneSpace } from "./buildSceneSpace";
  * corresponding owners.
  */
 export function buildScene(
-  scene: IAutoMovieScene,
+  scene: IAutoMovieSceneDisplay,
   getModelObject: (modelId: string) => IAutoMovieRenderModelObject | undefined,
   environmentTexture?: THREE.Texture,
   softFrame?: readonly IAutoMovieRenderSoftPropFrame[],

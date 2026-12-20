@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieInteractionEvent,
+  IAutoMovieShotDisplay,
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
   IAutoMovieSceneNode,
@@ -13,19 +13,27 @@ export namespace contactFoleyFixture {
     id: string,
     time: number,
     velocity: IAutoMovieVector3,
-  ): IAutoMovieInteractionEvent {
+  ): IAutoMovieShotDisplay["interactions"][number] {
     return {
-      id,
-      kind: "contact",
-      source: "collisionSolver",
-      time,
-      actor: null,
-      target: "table",
-      object: "cup",
-      point: null,
-      actionIndex: null,
-      reaction: null,
-      velocity,
+      shotSecond: time,
+      interaction: {
+        id,
+        kind: "contact",
+        source: "collisionSolver",
+        filmSecond: time,
+        occurrence: null,
+        actor: null,
+        target: "table",
+        object: "cup",
+        point: null,
+        actionIndex: null,
+        reaction: null,
+        velocity,
+        exit: null,
+        normal: null,
+        impulse: null,
+        force: null,
+      },
     };
   }
 

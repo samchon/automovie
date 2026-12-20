@@ -13,7 +13,7 @@ import type {
   IAutoMovieMeshSkin,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -97,7 +97,7 @@ export function prepareGltfAsset(
   if (request.type === "model")
     place(models.get(request.model)!, null, null, ["model", request.model]);
   else {
-    const scene: IAutoMovieScene = catalog.scenes.get(request.scene)!;
+    const scene: IAutoMovieSceneDisplay = catalog.scenes.get(request.scene)!;
     if (request.type === "selection") {
       const nodes: Map<string, IAutoMovieSceneNode> = new Map();
       for (const node of scene.nodes) nodes.set(node.id, node);

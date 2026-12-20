@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModel,
-  IAutoMovieScene,
-  IAutoMovieShot,
+  IAutoMovieSceneDisplay,
+  IAutoMovieShotDisplay,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
@@ -13,10 +13,10 @@ export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {
    * The admitted shot: its surface graphic tracks, its duration and the font
    * sources its text layers name.
    */
-  shot: Pick<IAutoMovieShot, "surfaceGraphics" | "duration" | "fonts">;
+  shot: Pick<IAutoMovieShotDisplay, "surfaceGraphics" | "duration" | "fonts">;
 
   /** The shot's staged scene, which maps each node to its model id. */
-  scene: Pick<IAutoMovieScene, "nodes">;
+  scene: Pick<IAutoMovieSceneDisplay, "nodes">;
 
   /**
    * The registered models, which hold each surface's affordance frame and

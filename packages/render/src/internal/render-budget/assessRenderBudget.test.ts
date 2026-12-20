@@ -4,7 +4,7 @@ import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieRenderBudgetAssessment,
   IAutoMovieRenderTargetSettings,
-  IAutoMovieScene,
+  IAutoMovieSceneNode,
 } from "@automovie/interface";
 
 import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
@@ -90,7 +90,7 @@ describe("assessRenderBudget", (): void => {
 
   test("keeps a refused semantic mask attached to its unmeasured shot", (): void => {
     const input: IAutoMovieAssessRenderBudgetProps = props();
-    const node: IAutoMovieScene["nodes"][number] = {
+    const node: IAutoMovieSceneNode = {
       id: "fixture",
       model: "fixture",
       transform: {

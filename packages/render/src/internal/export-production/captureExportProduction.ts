@@ -4,7 +4,7 @@ import type {
   IAutoMovieExportProduction,
   IAutoMovieExportSource,
   IAutoMovieProductionFrameRate,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
@@ -29,7 +29,7 @@ export function captureExportProduction<State>(
   if (lease === null) return null;
   try {
     const segments: IAutoMovieExportSource.ISegment[] = [];
-    const scenes: Set<IAutoMovieScene> = new Set();
+    const scenes: Set<IAutoMovieSceneDisplay> = new Set();
     const clips: Set<IAutoMovieExportSource.IClip> = new Set();
     const outcomes: IAutoMovieExportOutcome[] = [];
     const { basis, metersPerUnit, captureBytes }: typeof lease = lease;

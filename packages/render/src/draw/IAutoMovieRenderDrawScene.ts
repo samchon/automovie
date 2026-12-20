@@ -14,7 +14,7 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
   IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -90,7 +90,7 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
    * compose the transition layers. Other inspection state follows the shown
    * layer, placed last. Draw diagnostics over the result at full strength.
    */
-  sequence?: IAutoMovieSequence;
+  sequence?: IAutoMovieSequenceDisplay;
 
   /** Named review cameras place in world metres after the subject is placed. */
   views?: Readonly<

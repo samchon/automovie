@@ -1,4 +1,4 @@
-import type { IAutoMoviePropSpec, IAutoMovieScene } from "@automovie/interface";
+import type { IAutoMoviePropSpec, IAutoMovieSceneDisplay } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
@@ -11,7 +11,7 @@ import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelO
  */
 export interface IAutoMovieRenderBuildPropArticulationProps {
   /** Compiled scene whose placement groups have already been constructed. */
-  scene: IAutoMovieScene;
+  scene: IAutoMovieSceneDisplay;
 
   /** Shot registry whose prop node identities match the compiled scene's models. */
   props: readonly IAutoMoviePropSpec[];

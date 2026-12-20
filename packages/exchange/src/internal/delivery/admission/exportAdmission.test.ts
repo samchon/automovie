@@ -12,7 +12,7 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieModel,
   IAutoMovieResult,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -60,17 +60,17 @@ function model(): IAutoMovieModel {
   };
 }
 
-function scene(): IAutoMovieScene {
+function scene(): IAutoMovieSceneDisplay {
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
   };
   return {
     id: "stage", name: null,
-    nodes: ["a", "a/b"].map((id: string): IAutoMovieScene["nodes"][number] => ({
+    nodes: ["a", "a/b"].map((id: string): IAutoMovieSceneDisplay["nodes"][number] => ({
       id, model: "__proto__", transform, pose: null, motion: null,
     })),
-    cameras: ["wide", "close"].map((id: string): IAutoMovieScene["cameras"][number] => ({
+    cameras: ["wide", "close"].map((id: string): IAutoMovieSceneDisplay["cameras"][number] => ({
       id, transform, near: 0.1, far: 10, fovY: 60,
       depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.01 },
     })),
@@ -216,13 +216,14 @@ describe("capture portable delivery", (): void => {
   });
 
   test("pins a rational output clock and refuses gaps, overlap and past-end frames", (): void => {
+    const frameRate: { numerator: number; denominator: number } = { numerator: 24000, denominator: 1001 };
     const production: IAutoMovieExportSource.IProduction = {
-      id: "movie", frames: 7, frameRate: { numerator: 24000, denominator: 1001 },
+      id: "movie", frames: 7, frameRate,
       segments: [{ scene: "stage", start: 3, end: 5 }, { scene: "stage", start: 5, end: 7 }],
     };
     const input: IGeneration = { ...generation(), production };
     const report: IAutoMovieExportReport = accept(range, input);
-    production.frameRate.numerator = 24;
+    frameRate.numerator = 24;
     assert.equal(report.capture?.production?.frameRate.numerator, 24000);
     for (const start of [4, 6])
       refuse(range, { ...input, production: { ...production, segments: [
@@ -238,9 +239,9 @@ describe("capture portable delivery", (): void => {
 
   test("rejects flat playback collisions and conflicting pose producers before sampling", (): void => {
     const input: IGeneration = generation();
-    const stage: IAutoMovieScene = input.scenes[0]!;
+    const stage: IAutoMovieSceneDisplay = input.scenes[0]!;
     const subject: IAutoMovieModel = input.models[0]!;
-    const node: IAutoMovieScene["nodes"][number] = stage.nodes[0]!;
+    const node: IAutoMovieSceneDisplay["nodes"][number] = stage.nodes[0]!;
     stage.cameras[0]!.id = node.id;
     stage.lights[0]!.id = "close";
     node.pose = { skeleton: "rig", root: null, joints: [] };

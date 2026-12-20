@@ -1,7 +1,7 @@
 import { AutoMovieCorePlayback } from "@automovie/core";
 import type {
   IAutoMoviePlaybackTimeline,
-  IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderFrame,
 } from "@automovie/interface";
 
@@ -13,7 +13,7 @@ import { frameName } from "../capture-guides/frameName";
  * on the output clock. The cursor advances through each occurrence once.
  */
 export function frameSamples(
-  sequence: IAutoMovieSequence,
+  sequence: IAutoMovieSequenceDisplay,
   timeline: IAutoMoviePlaybackTimeline,
   times: number[],
   frameDir: string,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   AutoMovieSemanticKind,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskEntry,
 } from "@automovie/interface";
@@ -26,7 +26,7 @@ function mask(entries: IAutoMovieSemanticMaskEntry[]): IAutoMovieSemanticMask {
   };
 }
 
-function staged(design: IAutoMovieScene): THREE.Scene {
+function staged(design: IAutoMovieSceneDisplay): THREE.Scene {
   const scene: THREE.Scene = new THREE.Scene();
   design.nodes.forEach((): void => {
     scene.add(new THREE.Group());
@@ -36,7 +36,7 @@ function staged(design: IAutoMovieScene): THREE.Scene {
 
 describe("maskRoots", (): void => {
   test("binds each designed node's entry to the top-level child at its index", (): void => {
-    const design: IAutoMovieScene = sceneFixture();
+    const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = staged(design);
     const wall: IAutoMovieSemanticMaskEntry = entry("wall", "element", ["tower/hall-wall", "tower/vault-wall"]);
     const lantern: IAutoMovieSemanticMaskEntry = entry("lantern", "node", ["lantern"]);
@@ -56,7 +56,7 @@ describe("maskRoots", (): void => {
   });
 
   test("also binds any descendant named after a node or an instance-set id", (): void => {
-    const design: IAutoMovieScene = sceneFixture();
+    const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = staged(design);
     const crowd: THREE.Group = new THREE.Group();
     crowd.name = "crowd";
@@ -81,7 +81,7 @@ describe("maskRoots", (): void => {
   });
 
   test("refuses a scene with fewer top-level children than designed nodes", (): void => {
-    const design: IAutoMovieScene = sceneFixture();
+    const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = new THREE.Scene();
     scene.add(new THREE.Group());
     assert.throws(

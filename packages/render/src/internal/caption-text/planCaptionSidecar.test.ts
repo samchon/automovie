@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieScript, IAutoMovieSequence, IAutoMovieSequenceEntry, IAutoMovieShot } from "@automovie/interface";
+import type { IAutoMovieScript, IAutoMovieSequenceDisplay, IAutoMovieShotDisplay } from "@automovie/interface";
 
 import { planCaptionSidecar } from "./planCaptionSidecar";
 
@@ -20,17 +20,20 @@ const SCRIPT: IAutoMovieScript = {
   ],
 };
 
-function shot(id: string, duration: number): IAutoMovieShot {
-  return { id, name: null, scene: "scene", camera: "cam", cameraMotion: null, performances: [], objectMotions: [], duration };
+function shot(id: string, duration: number): IAutoMovieShotDisplay {
+  return { id, name: null, scene: "scene", camera: "cam", cameraMotion: null, performances: [], objectMotions: [], interactions: [], duration };
 }
 
-const SHOTS: IAutoMovieShot[] = [shot("shot:a", 1), shot("shot:b", 1), shot("shot:c", 0.5)];
+const SHOTS: IAutoMovieShotDisplay[] = [shot("shot:a", 1), shot("shot:b", 1), shot("shot:c", 0.5)];
 
-function cut(entries: IAutoMovieSequenceEntry[]): IAutoMovieSequence {
+function cut(entries: IAutoMovieSequenceDisplay["shots"]): IAutoMovieSequenceDisplay {
   return { id: "seq", name: "seq", fps: 24, shots: entries };
 }
 
-function entry(id: string, transition: IAutoMovieSequenceEntry["transition"] = null): IAutoMovieSequenceEntry {
+function entry(
+  id: string,
+  transition: IAutoMovieSequenceDisplay["shots"][number]["transition"] = null,
+): IAutoMovieSequenceDisplay["shots"][number] {
   return { shot: id, trim: null, transition };
 }
 

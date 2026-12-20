@@ -16,7 +16,7 @@ import type {
   IAutoMovieLight,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { type Document, type Node, WebIO } from "@gltf-transform/core";
@@ -43,7 +43,7 @@ interface IChanges {
   readonly multiple?: boolean;
   readonly request?: Partial<IAutoMovieExportScene>;
   readonly mimeType?: string;
-  readonly stage?: (scene: IAutoMovieScene) => void;
+  readonly stage?: (scene: IAutoMovieSceneDisplay) => void;
 }
 
 function capture(
@@ -71,7 +71,7 @@ function capture(
     translation: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
   };
-  const scene: IAutoMovieScene = {
+  const scene: IAutoMovieSceneDisplay = {
     id: "stage", name: null,
     nodes: [{ id: "placed", model: model.id, transform, motion: null, pose: null }],
     cameras: [{
@@ -324,7 +324,7 @@ describe("staged file set", (): void => {
     const input: IAutoMovieExportAdmission = capture("glb", (): void => { calls.push("release"); },
       { row: "first", premultiplied: false }, {
         request: { required: [] },
-        stage(scene: IAutoMovieScene): void {
+        stage(scene: IAutoMovieSceneDisplay): void {
           const camera: IAutoMovieCamera = scene.cameras[0]!;
           // All fields survive float32, but cot(yfov/2) and the depth offset do not.
           camera.fovY = 1e-38;
@@ -352,7 +352,7 @@ describe("staged file set", (): void => {
     const input: IAutoMovieExportAdmission = capture("gltf", (): void => { calls.push("release"); },
       { row: "first", premultiplied: false }, {
         request: { required: [] },
-        stage(scene: IAutoMovieScene): void {
+        stage(scene: IAutoMovieSceneDisplay): void {
           const camera: IAutoMovieCamera = scene.cameras[0]!;
           camera.transform = structuredClone(camera.transform);
           camera.transform.scale.z = Number.MIN_VALUE;
@@ -381,7 +381,7 @@ describe("staged file set", (): void => {
         camera: "absent", required: [],
         target: { ...request.target, spotPenumbra: Number.EPSILON },
       },
-      stage(scene: IAutoMovieScene): void {
+      stage(scene: IAutoMovieSceneDisplay): void {
         const camera: IAutoMovieCamera = scene.cameras[0]!;
         camera.near = 1;
         camera.far = 1 + Number.EPSILON;
@@ -421,7 +421,7 @@ describe("staged file set", (): void => {
           required: ["camera"], target: { ...request.target, extensions: [], spotPenumbra: undefined },
           allow: allowed ? omitted.map((feature: AutoMovieExportFeature): IAutoMovieExportOptions.IGrant => ({ feature, source: null, loss: "unsupported" })) : [],
         },
-        stage(scene: IAutoMovieScene): void {
+        stage(scene: IAutoMovieSceneDisplay): void {
           const key: IAutoMovieLight = scene.lights[0]!;
           scene.lights.push({
             id: "panel", type: "area", width: 1, height: 1, intensity: 1,

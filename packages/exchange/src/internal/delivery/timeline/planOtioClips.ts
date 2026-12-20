@@ -2,7 +2,7 @@ import type {
   IAutoMovieDeliveredCutEntry,
   IAutoMovieExportTimeline,
   IAutoMovieProductionFrameRate,
-  IAutoMovieTransition,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 
 import type { IOtioClip } from "./IOtioClip";
@@ -87,7 +87,7 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
       const path: string = `cut[${index}]`;
       const take: IAutoMovieExportTimeline.IShot | null =
         media.shots[row.shot] ?? null;
-      const transition: IAutoMovieTransition | null =
+      const transition: IAutoMovieSequenceDisplay.IEntry["transition"] =
         sequence.shots[index]!.transition;
       if (take === null)
         losses.push({

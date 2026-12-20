@@ -6,7 +6,7 @@ import type {
   IAutoMovieExportRequest,
   IAutoMovieExportScene,
   IAutoMovieExportSource,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
@@ -83,7 +83,7 @@ export function prepareGltfBatch(
   let remaining: number = request.limits.outputBytes;
   for (const segment of segments) {
     const { binding, start, end } = segment;
-    const scene: IAutoMovieScene = scenes.get(segment.scene)!;
+    const scene: IAutoMovieSceneDisplay = scenes.get(segment.scene)!;
     if (!binding || !binding.shot.length || !Number.isSafeInteger(binding.origin)
       || binding.origin < 0 || binding.origin > start || (start !== first &&
         binding.origin !== start)

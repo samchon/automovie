@@ -11,7 +11,7 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePropSpec,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
@@ -47,9 +47,9 @@ export function inspectExportSubjects(
     errors,
     catalog.models,
   );
-  const scenes: Map<string, IAutoMovieScene> = indexExportRecords(
+  const scenes: Map<string, IAutoMovieSceneDisplay> = indexExportRecords(
     generation.scenes,
-    (scene: IAutoMovieScene): string => scene.id,
+    (scene: IAutoMovieSceneDisplay): string => scene.id,
     "scenes",
     errors,
     catalog.scenes,
@@ -66,7 +66,7 @@ export function inspectExportSubjects(
         )
       : new Set([request.scene]);
     for (const id of ids) {
-      const scene: IAutoMovieScene | undefined = scenes.get(id);
+      const scene: IAutoMovieSceneDisplay | undefined = scenes.get(id);
       if (scene === undefined) {
         missing("scenes", id);
         continue;

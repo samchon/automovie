@@ -13,7 +13,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieScene,
+  IAutoMovieSceneDisplay,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -58,7 +58,7 @@ function generation(): IAutoMovieExportSource.IGeneration {
   const model: IAutoMovieModel = createExportModel();
   model.parts[0]!.material = null;
   model.parts[0]!.transform = transform(1, 1);
-  const stage: IAutoMovieScene = {
+  const stage: IAutoMovieSceneDisplay = {
     id: "street", name: null, cameras: [], lights: [],
     nodes: [
       { id: "left", model: model.id, transform: transform(-4, 1), pose: null, motion: null },
