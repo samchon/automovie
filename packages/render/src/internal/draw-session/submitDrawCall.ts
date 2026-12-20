@@ -234,6 +234,7 @@ export async function submitDrawCall(
     },
     picture.placed,
     (findings): void => { markFindings = findings; },
+    picture.filler !== undefined,
   );
   diagnostics = appendInspectionMarkFindings(
     diagnostics, placement.name, { filmTime: call.seconds }, markFindings,
@@ -252,7 +253,8 @@ export async function submitDrawCall(
           ? undefined
           : diagnostics,
       render: (): void => {
-        if (composites) drawBeautyOverlay(beauty, resolved.camera);
+        if (picture.filler) drawPicture(resolved.camera);
+        else if (composites) drawBeautyOverlay(beauty, resolved.camera);
         else if (shade === "beauty" || shade === "graphics")
           drawPicture(resolved.camera);
         else {
@@ -288,7 +290,7 @@ export async function submitDrawCall(
   // 6. Queue the readback before the task ends; the metadata reads the scene
   // now, while the transfer completes after the next call may have begun.
   const filmCameras: IAutoMovieDrawnFilmCameras | undefined =
-    recordsCameras
+    recordsCameras && !picture.filler
       ? readDrawnFilmCameras(
           picture,
           call.seconds,
@@ -308,7 +310,7 @@ export async function submitDrawCall(
     landmarks: drawnLandmarks,
     ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
-    mouths: readDrawPlacementMouths(placement),
+    mouths: picture.filler ? undefined : readDrawPlacementMouths(placement),
     filmCameras,
     ...(loaded.readBuffer === undefined
       ? {}

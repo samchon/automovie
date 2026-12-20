@@ -22,7 +22,7 @@ export function planDrawPicture(
   }
   const { picture, live, shown }: ReturnType<typeof readProductionPicture> =
     readProductionPicture(production, seconds);
-  if (picture.type === "gap") return { layers: null, shown: null, placed: null };
+  if (picture.type === "gap") return { filler: picture.filler, layers: null, shown: null, placed: null };
   if (picture.type === "play")
     return { layers: null, shown: null, placed: drawLayer(production, picture, live, 1) };
   const outgoing: IAutoMoviePlaybackLayer =

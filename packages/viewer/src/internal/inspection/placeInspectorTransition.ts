@@ -21,6 +21,7 @@ export async function placeInspectorTransition<
   const { instance, seconds, compositor }: typeof props = props;
   const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
     AutoMovieRenderDraw.planPicture(props.name, instance, seconds);
+  transition.filler = plan.filler;
   transition.shown = plan.shown;
   transition.composition =
     compositor !== null &&
@@ -28,6 +29,10 @@ export async function placeInspectorTransition<
       ? AutoMovieRenderDraw.composeLayers(plan.layers, plan.shown)
       : null;
   transition.compositor = compositor;
+  if (plan.filler) {
+    if (!compositor) throw new Error("A film gap requires a compositor.");
+    return;
+  }
   // Only a compositor composes layers, so without one nothing is held.
   if (compositor !== null)
     for (const drawing of transition.composition?.beforeShown ?? []) {

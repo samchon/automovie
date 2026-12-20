@@ -2,6 +2,7 @@ import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
+import { clearFiller } from "./clearFiller";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IDrawFilm } from "./IDrawFilm";
 import { renderDrawFilmLayer } from "./renderDrawFilmLayer";
@@ -19,6 +20,10 @@ export function drawFilmPicture<
   sampled: IAutoMovieFilmOptics | undefined,
 ): void {
   const { props }: IDrawFilm<TRenderer> = film;
+  if (film.filler) {
+    clearFiller(props.renderer, film.filler, props.shade !== "beauty");
+    return;
+  }
   const composition: AutoMovieRenderDraw.ILayerComposition | null =
     film.composition;
   if (composition === null) {

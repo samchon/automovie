@@ -34,6 +34,7 @@ export async function inspectDrawPlacement(
   onTrails?: (trails: readonly IAutoMovieInspectionTrail[]) => void,
   preparedPlacement?: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
   onMarkFindings?: (findings: readonly IAutoMovieConstraintError[]) => void,
+  gap: boolean = false,
 ): Promise<IAutoMovieRenderInspectionHandle> {
   const previous: IAutoMovieRenderInspectionHandle | null = placement.applied;
   placement.applied = null;
@@ -44,7 +45,7 @@ export async function inspectDrawPlacement(
     renderer: placement.renderer,
     markKinds: placement.scene.markKinds,
     references: placement.scene.references,
-    place: (): Promise<IAutoMovieMark[]> =>
+    place: (): Promise<IAutoMovieMark[]> => gap ? Promise.resolve([]) :
       placeDrawPlacementSecond(
         placement,
         request,

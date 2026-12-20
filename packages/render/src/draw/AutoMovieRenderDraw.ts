@@ -118,6 +118,7 @@ export namespace AutoMovieRenderDraw {
 
   /** The transition layers and placement selected for a picture. */
   export interface IPlanPicture {
+    readonly filler?: IPlanDrawPictureResult["filler"];
     /** Transition layers, or null outside a transition. */
     layers: IAutoMoviePlaybackLayer[] | null;
     /** The layer shown most, or null outside a transition. */

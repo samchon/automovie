@@ -380,6 +380,24 @@ export function mountInspectorScene(
     const { instance } = now;
     markFindings = [];
     try {
+      if (now.transition.filler) {
+        finishInspectorTransition(now.transition, (): never => {
+          throw new Error("A gap has no shot to paint.");
+        });
+        if (reportedPicks) report.picks?.([], snapshot.seconds);
+        reportedPicks = false;
+        clearTrails(snapshot.seconds);
+        report.legend([]);
+        if (now.labelled) {
+          report.labels({ labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] });
+          now.labelled = false;
+        }
+        if (now.error !== null) {
+          now.error = null;
+          report.error(null);
+        }
+        return;
+      }
       const authoredDiagnostics: IAutoMovieInspectionDiagnostics | undefined =
         AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
           instance,

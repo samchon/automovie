@@ -16,6 +16,8 @@ import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 export interface IDrawFilm<
   TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
 > {
+  readonly filler?: IPlanDrawPictureResult["filler"];
+
   /** What the picture is drawn with. */
   readonly props: AutoMovieRenderDrawFilm.IProps<TRenderer>;
 

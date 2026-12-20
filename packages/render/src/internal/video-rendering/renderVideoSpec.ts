@@ -36,15 +36,15 @@ export async function renderVideoSpec(
     const count: number | null = !rate || !(durationSeconds > 0)
       ? 0 : clock.frameCount(durationSeconds, rate).value;
     if (!rate || count === null || count === 0)
-    return refuseVideoEncoding(
-      "clock", "$input.durationSeconds", { durationSeconds, fps, count },
-      "A positive safe-integer frame count after rounding.",
-      count === null
-        ? "The encoded frame count must be a safe integer"
-        :
-      `renderVideo requires at least one frame; fps ${spec.frameFormat.fps} and duration ${durationSeconds} produced zero frames`,
-      "Adjust the frame rate or clip duration.",
-    );
+      return refuseVideoEncoding(
+        "clock", "$input.durationSeconds", { durationSeconds, fps, count },
+        "A positive safe-integer frame count after rounding.",
+        count === null
+          ? "The encoded frame count must be a safe integer"
+          :
+        `renderVideo requires at least one frame; fps ${spec.frameFormat.fps} and duration ${durationSeconds} produced zero frames`,
+        "Adjust the frame rate or clip duration.",
+      );
     const inputPattern: string = `${dir}/${framePattern()}`;
     const args: string[] = ffmpegArgs(spec, inputPattern, outputPath);
     const capture: IAutoMovieRenderResult.ICapture = {

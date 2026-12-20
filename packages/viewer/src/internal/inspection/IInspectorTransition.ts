@@ -55,6 +55,7 @@ export interface IInspectorTransition<
    * transition.
    */
   composition: AutoMovieRenderDraw.ILayerComposition | null;
+  filler?: AutoMovieRenderDraw.IPlanPicture["filler"];
 
   /**
    * The shown layer of the planned second, or null outside a transition.
