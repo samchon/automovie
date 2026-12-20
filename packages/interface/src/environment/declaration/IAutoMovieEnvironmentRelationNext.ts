@@ -12,6 +12,9 @@ export interface IAutoMovieEnvironmentRelationNext {
   /** Distance between the two boxes along the wall, metres; 0 when absent. */
   gap?: number;
 
+  /** Refuse a smaller gap in metres. Omit when intentional overlap is allowed. */
+  minimumGap?: number;
+
   /**
    * Height of the model's lowest point above the floor, metres. Absent, it stands
    * on the floor, or keeps the height its own frame gives it above that.

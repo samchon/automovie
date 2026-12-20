@@ -1,5 +1,6 @@
 import type { IAutoMovieEnvironmentRelationAt } from "./IAutoMovieEnvironmentRelationAt";
 import type { IAutoMovieEnvironmentRelationBeside } from "./IAutoMovieEnvironmentRelationBeside";
+import type { IAutoMovieEnvironmentRelationFurnishing } from "./IAutoMovieEnvironmentRelationFurnishing";
 import type { IAutoMovieEnvironmentRelationNext } from "./IAutoMovieEnvironmentRelationNext";
 import type { IAutoMovieEnvironmentRelationOn } from "./IAutoMovieEnvironmentRelationOn";
 import type { IAutoMovieEnvironmentRelationWall } from "./IAutoMovieEnvironmentRelationWall";
@@ -17,4 +18,5 @@ export type IAutoMovieEnvironmentRelation =
   | IAutoMovieEnvironmentRelationWall
   | IAutoMovieEnvironmentRelationNext
   | IAutoMovieEnvironmentRelationBeside
+  | IAutoMovieEnvironmentRelationFurnishing
   | IAutoMovieEnvironmentRelationOn;

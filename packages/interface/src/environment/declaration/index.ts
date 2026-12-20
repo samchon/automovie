@@ -58,6 +58,7 @@ export type * from "./IAutoMovieEnvironmentRegion";
 export type * from "./IAutoMovieEnvironmentRelation";
 export type * from "./IAutoMovieEnvironmentRelationAt";
 export type * from "./IAutoMovieEnvironmentRelationBeside";
+export type * from "./IAutoMovieEnvironmentRelationFurnishing";
 export type * from "./IAutoMovieEnvironmentRelationNext";
 export type * from "./IAutoMovieEnvironmentRelationOn";
 export type * from "./IAutoMovieEnvironmentRelationWall";
