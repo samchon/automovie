@@ -1,4 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieCompilerLocation,
@@ -117,7 +118,7 @@ export function compileMovement(
   roots: readonly IAutoMovieDeclaration[] = [],
   performance?: IAutoMovieMotionPerformance,
 ): IAutoMovieMotionMoved {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
     if (roots.length > 0) admitted(compiler.replace(roots));
     const program = admitted(compiler.motion.program(MOVEMENT_PROGRAM));

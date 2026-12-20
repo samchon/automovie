@@ -1,4 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import { AutoMovieArchetypeArrow, AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
@@ -61,7 +62,7 @@ function goals() {
     kind: "basketball",
     grip: "two-hand",
   });
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = createProfileCompiler();
   let diameter: number;
   try {
     diameter = admitted(compiler.model.compile(ball)).model.dimensions.diameter!;
@@ -187,7 +188,7 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
       id: "arrow",
       model: "westminster",
     });
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const compiler: AutoMovieCompiler = createProfileCompiler();
     let length: number;
     try {
       length = admitted(compiler.model.compile(arrow)).model.dimensions.length!;

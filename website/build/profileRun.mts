@@ -10,7 +10,6 @@ import type {
   IProfileStage,
   IProfileTimed,
   IProfileWorkCheckpoint,
-  ProfileMode,
 } from "./profileTypes.mjs";
 
 type Progress = IProfileStage | IProfileCheckpoint | IProfileWorkCheckpoint | IProfileTimed;
@@ -73,13 +72,11 @@ function receive<T extends object>(
 export async function bundleProfile(
   entry: Pick<BuildOptions, "entryPoints" | "stdin">,
   work?: string,
-  mode: ProfileMode = "work",
 ): Promise<string> {
   const result: BuildResult = await build({
     ...entry,
     ...(work ? {
       inject: [work],
-      define: { PROFILE_MODE: JSON.stringify(mode) },
     } : { define: { PROFILE_WORK: "undefined" } }),
     bundle: true,
     write: false,
@@ -114,8 +111,8 @@ export function interruptedProfile(
     timing: null,
     reason: String(error),
     ...(work && {
-      ...(work.mode !== "explain" && { work: work.workCheckpoint }),
-      ...(work.explanation && { explanation: work.explanation }),
+      work: work.workCheckpoint,
+      ...(work.unobserved && { unobserved: work.unobserved }),
       partialWork: true,
       ...(work.noticed && { firstFinding: work.noticed }),
     }),
@@ -156,9 +153,14 @@ export async function runProfile(source: string, values: IProfileRunOptions, pri
   let child: ChildProcess | undefined;
   let closed: Promise<void>;
   function start(): Promise<IProfileCase[]> {
+    // Route child stdout to stderr so stray logs inside a case can never
+    // corrupt the parent's JSONL output stream.
     const program = spawn(process.execPath, ["--input-type=commonjs", "-"], {
-      stdio: ["pipe", "inherit", "inherit", "ipc"],
+      stdio: ["pipe", "pipe", "inherit", "ipc"],
       serialization: "advanced",
+    });
+    program.stdout!.on("data", (chunk: Buffer): void => {
+      process.stderr.write(chunk);
     });
     child = program;
     closed = new Promise<void>((resolve) => program.once("close", () => resolve()));

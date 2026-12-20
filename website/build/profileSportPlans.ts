@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "./profileCompiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryGravity,
@@ -61,7 +61,7 @@ function standingSockets(
   bodyId: string,
   names: readonly AutoMovieHumanoidSocket[],
 ): { bones: IAutoMovieResolvedBones; points: Record<string, IAutoMovieVector3> } {
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     const human = PlaygroundBodies.source(bodyId, "a");
     const film = admitted(compiler.motion.prepare({
@@ -296,7 +296,7 @@ function footwork(cases: HumanCases): void {
             insets,
           }),
         });
-      const compiler = new AutoMovieCompiler();
+      const compiler = createProfileCompiler();
       try {
         const film = admitted(compiler.motion.prepare({
           type: "performance",

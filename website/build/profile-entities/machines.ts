@@ -1,5 +1,6 @@
 import { CANNON_DRILL } from "@automovie/gallery";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieArchetypeCannon,
   AutoMovieArchetypeStageRoundProp,
@@ -192,7 +193,7 @@ const stroke = { start: 0, from: 0, to: 60, rate: 30, acceleration: 20, jerk: 40
 
 /** Compile a model declaration once to read its resolved dimensions and mass. */
 function dimensionsOf(declaration: IAutoMovieModelDeclaration) {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = createProfileCompiler();
   try {
     const compiled = admitted(compiler.model.compile(declaration));
     return compiled.model.dimensions;

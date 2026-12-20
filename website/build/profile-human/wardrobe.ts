@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryMath,
@@ -35,7 +35,7 @@ import {
 
 /** Read a standing performer's crown frame once to stage headwear clearances. */
 function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigidTransform {
-  const compiler = new AutoMovieCompiler();
+  const compiler = createProfileCompiler();
   try {
     const film = admitted(compiler.motion.prepare({
       type: "performance",

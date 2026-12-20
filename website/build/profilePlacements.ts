@@ -58,7 +58,9 @@ export function profilePlacements(
       return;
     }
     const elapsedMs: number = event.milliseconds;
-    const exclusiveMs: number = Math.max(0, elapsedMs - childrenMs.pop()!);
+    if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return;
+    const childMs: number = childrenMs.pop() ?? 0;
+    const exclusiveMs: number = Math.max(0, elapsedMs - childMs);
     const outer: boolean = childrenMs.length === 0;
     if (outer) {
       ++completed.count;

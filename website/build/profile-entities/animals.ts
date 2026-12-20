@@ -1,4 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
+import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieArchetypeCar,
   AutoMovieArchetypeEquine,
@@ -230,7 +231,7 @@ function tyres(): IProfileEntityPlan {
     id: "car",
     kind: "sedan",
   });
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = createProfileCompiler();
   let wheelLinks: readonly string[];
   try {
     const gear = admitted(compiler.model.product(car, { type: "runningGear" }));

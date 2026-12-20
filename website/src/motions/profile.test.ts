@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { type IProfileObserver, profilePlacements } from "../../build/profilePlacements";
-import { interruptedCheck, interruptedProfile } from "../../build/profileRun.mjs";
+import { interruptedCheck, interruptedProfile, runProfile } from "../../build/profileRun.mjs";
 import {
   type IProfileSummary,
   alignmentExcess,
@@ -11,6 +11,7 @@ import {
   compareProfiles,
   describeTransitions,
   evaluatedAgain,
+  parseProfileLines,
   summarizeProfiles,
   summarizeTests,
 } from "../../build/profileSummary.mjs";
@@ -386,16 +387,94 @@ test("alignment trials beyond one verification per alignment and repeated reques
   );
   assert.equal(alignmentExcess(stopped), 0);
   const count: IProfileWorkCount = {
-    operation: "prepareHumanLimbTrackResult", consumer: "placement", stage: "preparation", firstPath: "case/0",
+    operation: "motion.phase", consumer: "compiler", stage: "preparation", firstPath: "case/0",
     phase: "placement", calls: 261, unique: 3, unclassified: 0, overflow: 0, candidates: 0, hits: 0,
     bypasses: 0, unknownEligibility: 0, invalidations: 0, throws: 0, inclusiveMs: 1, exclusiveMs: 1,
   };
   assert.equal(evaluatedAgain(count), 258);
-  assert.equal(evaluatedAgain({ ...count, operation: "lookup", hits: 258 }), 0);
-  assert.equal(evaluatedAgain({ ...count, operation: "sameHumanEntryRates", hits: 258 }), 258);
-  assert.equal(evaluatedAgain({ ...count, calls: 5, unique: 0, unclassified: 5 }), 0);
+  assert.equal(evaluatedAgain({ ...count, hits: 258 }), 0);
+  assert.equal(evaluatedAgain({ ...count, calls: 5, unique: 0, unclassified: 5, bypasses: 5 }), 0);
   assert.equal(summarizeProfiles([{ ...within, work: [count] }], "local").status, 1);
   assert.equal(summarizeProfiles([{ ...within, work: [{ ...count, calls: 3 }] }], "local").status, 0);
+});
+
+test("empty shards and malformed JSONL lines fail aggregation with actionable diagnostics", (): void => {
+  const empty16: IProfileSummary = summarizeProfiles([], "rev-1", {
+    files: 16,
+    emptyFiles: Array.from({ length: 16 }, (_: unknown, i: number): string => `motion-${i}.jsonl`),
+    parseErrors: [],
+  });
+  assert.equal(empty16.status, 1);
+  const emptyText: string = empty16.lines.join("\n");
+  assert.ok(emptyText.includes("0 results collected for revision rev-1."));
+  assert.ok(emptyText.includes("16 shard file(s) read. 16 empty. 0 malformed line(s)."));
+  assert.ok(emptyText.includes("Empty shard files (16): motion-0.jsonl"));
+
+  const validRow: IProfileRow = {
+    id: "compiler:bounce", motions: ["AutoMovieCompilerMotion.program"], index: 0, total: 2,
+    revision: "rev-1", status: "measured", elapsedMs: 4, timing: {
+      preparationMs: 2, samplingMs: 1, packingMs: null, frames: 35, durationSeconds: 1.4,
+      msPerFrame: 1 / 35, preparationToFilm: 2 / 1400,
+    },
+  };
+  const parsed = parseProfileLines(
+    "motion-0.jsonl",
+    "\uFEFF" + JSON.stringify(validRow) + "\nnot-json\n{\"noId\":true}\n",
+  );
+  assert.equal(parsed.rows.length, 1);
+  assert.equal(parsed.rows[0]!.id, "compiler:bounce");
+  assert.equal(parsed.parseErrors.length, 2);
+  assert.match(parsed.parseErrors[0]!, /^motion-0\.jsonl:2:/);
+  assert.match(parsed.parseErrors[1]!, /^motion-0\.jsonl:3: expected a profile row object$/);
+
+  const partial: IProfileSummary = summarizeProfiles(parsed.rows, "rev-1", {
+    files: 2,
+    emptyFiles: ["motion-1.jsonl"],
+    parseErrors: parsed.parseErrors,
+  });
+  assert.equal(partial.status, 1);
+  const partialText: string = partial.lines.join("\n");
+  assert.ok(partialText.includes("Empty shard files (1): motion-1.jsonl."));
+  assert.ok(partialText.includes("Malformed shard lines (2):"));
+  assert.ok(partialText.includes("Missing inventory indices (zero-based) 1."));
+});
+
+test("unpaired or non-finite placement completions cannot poison totals with NaN", (): void => {
+  const { observe, completed }: IProfileObserver = profilePlacements(() => {});
+  observe({ type: "action", performer: "a", act: "stray", milliseconds: 5 });
+  observe({ type: "action", performer: "a", act: "bad", milliseconds: Number.NaN });
+  observe({ type: "action", performer: "a", act: "neg", milliseconds: -3 });
+  assert.equal(completed.count, 1);
+  assert.equal(completed.elapsedMs, 5);
+  assert.equal(completed.longest?.exclusiveMs, 5);
+  assert.ok(Number.isFinite(completed.elapsedMs));
+});
+
+test("stray child stdout cannot corrupt the parent JSONL stream", async (): Promise<void> => {
+  const lines: string[] = [];
+  await runProfile(`
+    console.log("stray banner during startup");
+    process.send([{ id: "compiler:bounce", motions: ["AutoMovieCompilerMotion.program"] }]);
+    process.on("message", () => {
+      console.log("stray log during case");
+      process.send({ status: "refused", reason: "fixture", timing: null, elapsedMs: 1 });
+    });
+  `, { shard: 0, shards: 1, timeoutMs: 10000 }, (line: string): number => lines.push(line));
+  assert.equal(lines.length, 1);
+  const row: IProfileRow = JSON.parse(lines[0]!);
+  assert.equal(row.id, "compiler:bounce");
+  assert.equal(row.status, "refused");
+});
+
+test("motion test summaries normalize Windows file paths", (): void => {
+  const lines: string[] = summarizeTests({
+    testResults: [{
+      name: "D:\\repo\\packages\\motions\\src\\pose.test.ts",
+      status: "passed",
+      assertionResults: [{ fullName: "win", status: "passed", duration: 4 }],
+    }],
+  });
+  assert.ok(lines.includes("| 4.00 | passed | pose.test.ts | win |"));
 });
 
 test("reports compare case by case, so a fix cannot hide a new failure of equal count", (): void => {

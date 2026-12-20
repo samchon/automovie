@@ -110,7 +110,7 @@ export interface IProfileWorkCount {
   /** @minimum 0 */
   bypasses: number;
   /**
-   * Requests where observing the owner's bypass predicate would invoke a live reader.
+   * Requests where observing eligibility would invoke a live reader.
    *
    * @minimum 0
    */
@@ -125,29 +125,10 @@ export interface IProfileWorkCount {
   exclusiveMs: number;
 }
 
-/** Checkout-only diagnostics. The default profile injects neither observer. */
-export type ProfileMode = "work" | "explain" | "both";
-
-/** A bounded prefix of ordered human schedule decisions, without live objects. */
-export interface IProfileExplanation {
-  /** @minimum 0 */
-  roots: number;
-  events: Record<string, number | string | readonly number[]>[];
-  /** @minimum 0 */
-  omitted: number;
-  /**
-   * Existing sinks are never replaced.
-   *
-   * @minimum 0
-   */
-  occupied: number;
-}
-
 /** Completed counts at the last checkpoint. Active calls have no final time yet. */
 export interface IProfileWorkCheckpoint {
   workCheckpoint: IProfileWorkCount[];
-  mode?: ProfileMode;
-  explanation?: IProfileExplanation;
+  unobserved?: string[];
   noticed?: Record<string, string | number>;
 }
 
@@ -177,10 +158,9 @@ export interface IProfileResult {
   lastObserved?: IProfileObservation;
   /** First observed error for a refusal or interruption, never a recovered failure. */
   firstFinding?: IProfileWorkCheckpoint["noticed"];
-  explanation?: IProfileExplanation;
   work?: IProfileWorkCount[];
-  /** Compiler execution observer events or legacy wrapped imports. */
-  workCoverage?: "wrapped-imports-only" | "compiler-observe";
+  /** Compiler execution observer events. */
+  workCoverage?: "compiler-observe";
   partialWork?: boolean;
   unobserved?: string[];
   /** SHA-256 of the film take's baked bytes, equal with and without diagnostics. */
@@ -245,6 +225,16 @@ export interface IProfileTimed {
   fps: number;
   /** @minimum 0 */
   readers: number;
+}
+
+/** Diagnostics collected while reading shard JSONL files for aggregation. */
+export interface IProfileShardDiagnostics {
+  /** Total shard files discovered (or 1 for stdin). */
+  files: number;
+  /** Shard filenames that contained zero valid profile rows. */
+  emptyFiles: string[];
+  /** Malformed JSONL lines with source filename and one-based line number. */
+  parseErrors: string[];
 }
 
 /** Stable positions expose missing and duplicate results across CI shards. */
