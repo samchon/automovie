@@ -1,12 +1,14 @@
 import type {
   AutoMovieCompilerSide,
   AutoMovieFilmFindingKind,
+  IAutoMovieBuildup,
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerVerdict,
+  IAutoMovieConstraintError,
   IAutoMovieDeliveryCrop,
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -33,6 +35,7 @@ import type {
   IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderTransitionSpan,
   IAutoMovieShot,
+  IAutoMovieShotLightingInput,
   IAutoMovieShotReader,
   IAutoMovieResult,
   IAutoMovieTransition,
@@ -54,6 +57,14 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
+
+  /** Resolve staged lights at a shot-local second, preserving independent writes on refusal. */
+  lighting(input: IAutoMovieShotLightingInput): IAutoMovieShotLightingInput.IResult;
+
+  /** Admit stage membership once and read each completed stage by id. */
+  buildup(
+    input: IAutoMovieBuildup,
+  ): IAutoMovieResult<IAutoMovieBuildup.IPrepared, IAutoMovieConstraintError, null>;
 
   /** Classify continuity on a retained edit, including intervening cuts and source breaks. */
   boundary(
