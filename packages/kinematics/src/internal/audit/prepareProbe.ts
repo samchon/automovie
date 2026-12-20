@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { rigsOf } from "../performance/retainedRigs";
+import { sampleProp } from "../performance/sampleProp";
 import { preparePairs } from "./preparePairs";
 import { worldJoints } from "./worldJoints";
 
@@ -26,8 +27,8 @@ export function prepareProbe(
     if (!sample.success) return null;
     const subject = sample.value.performers.find((s) => s.id === request.subject);
     if (!subject) return null;
-    const prop = reader.prop(request.prop, instant);
-    if (!prop.success) return null;
+    const prop = sampleProp(reader, sample.value, instant, request.prop);
+    if (!prop || !("rotation" in prop)) return null;
     const frames: Map<string, Frame> = worldJoints(subject);
     const overlap = pairs?.(frames);
     if (pairs && !overlap) return null;
@@ -35,7 +36,7 @@ export function prepareProbe(
     for (const { bone, distance } of distances) {
       const pose = frames.get(bone);
       if (!pose) return null;
-      gap = distance(pose, prop.value, gap);
+      gap = distance(pose, prop, gap);
     }
     return Math.abs(gap) <= Number.MAX_VALUE ? { gap, self: overlap?.depth } : null;
   };

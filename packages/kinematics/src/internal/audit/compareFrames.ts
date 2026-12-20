@@ -10,40 +10,97 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { motionFailure } from "../motion/motionFailure";
+import { rigsOf } from "../performance/retainedRigs";
+import { sampleProp } from "../performance/sampleProp";
+import { humanSignature } from "./humanSignature";
 import { samplePeak } from "./samplePeak";
 
-export const compareFrames: Motion["compareFrames"] = (reader, { first, second, at, measure }) => {
-  function frame(ref: Motion.ComparisonFrame, sample: Reader.ISample, instant: Reader.IInstant): Frame | null {
-    if (ref.type === "world") return ref.transform;
-    if (ref.type === "root") {
-      const owner = sample.performers.find((row) => row.id === ref.entity);
-      return owner ? owner.root : reader.prop(ref.entity, instant).value;
-    }
-    const owner = sample.performers.find((row) => row.id === ref.performer);
-    const matches = owner?.frames.filter((f) => f.type === ref.type && f.performer === ref.performer &&
-      f.path.length === ref.path.length && f.path.every((part, i) => part === ref.path[i]) && f.feature === ref.feature);
-    if (matches?.length !== 1) return null;
-    const { translation, rotation } = matches[0]!.world;
-    return { position: translation, rotation };
-  }
+type Observation = Frame | { point: Vector; normal?: Vector };
 
-  let origin: Vector | undefined;
-  return samplePeak("motion.compareFrames", reader, at, (sample, instant) => {
-    const a = frame(first, sample, instant);
-    const b = frame(second, sample, instant);
-    if (!a || !b) return null;
-    let value: number;
-    if (measure === "distance") value = V.distance(a.position, b.position);
-    else if (measure === "drift") {
-      const relative = Rigid.prepareRelative(b)(a).position;
-      origin ??= relative;
-      value = V.distance(relative, origin);
-    } else {
-      const up = { x: 0, y: 1, z: 0 };
-      const u = Q.rotateVector(a.rotation, up);
-      const v = Q.rotateVector(b.rotation, up);
-      value = V.angleBetween(u, v) / Q.DEG2RAD;
+export const compareFrames: Motion["compareFrames"] = (reader, { first, second, firstAt, at, measure }) => {
+  const poses = new WeakMap<Reader.ISubject, ReturnType<typeof humanSignature>>();
+  function signature(row: Reader.ISubject) {
+    let value = poses.get(row);
+    if (!value) {
+      value = humanSignature(row, rigsOf(reader)?.get(row.id));
+      poses.set(row, value);
     }
     return value;
+  }
+  function frame(ref: Motion.ComparisonFrame, sample: Reader.ISample, instant: Reader.IInstant): Observation | null {
+    if (ref.type === "world") return ref.transform;
+    if (ref.type === "point") return ref;
+    if (ref.type === "root") {
+      const owner = sample.performers.find((row) => row.id === ref.entity);
+      return owner ? owner.root : sampleProp(reader, sample, instant, ref.entity);
+    }
+    const owner = sample.performers.find((row) => row.id === ref.performer);
+    if (!owner) return ref.type === "site" && ref.path.length === 1
+      ? sampleProp(reader, sample, instant, ref.performer, ref.path[0]) : null;
+    if (ref.type === "centerOfMass") {
+      const point = signature(owner).centre();
+      return point ? { point } : null;
+    }
+    if (ref.type === "midpoint") {
+      const pose = signature(owner);
+      const a = pose.point(ref.bones[0]);
+      const b = pose.point(ref.bones[1]);
+      return a && b ? { point: V.scale(V.add(a, b), 0.5) } : null;
+    }
+    const matches = owner.frames.filter((f) => f.type === ref.type && f.performer === ref.performer &&
+      f.path.length === ref.path.length && f.path.every((part, i) => part === ref.path[i]) && f.feature === ref.feature);
+    if (matches.length === 1) {
+      const { translation, rotation } = matches[0]!.world;
+      return { position: translation, rotation };
+    }
+    if (matches.length || ref.path.length !== 1 || (ref.type !== "site" && ref.type !== "joint")) return null;
+    const pose = signature(owner);
+    return (ref.type === "site" ? pose.site(ref.path[0]) : pose.joints.get(ref.path[0])) ?? null;
+  }
+  function normal(row: Observation): Vector | undefined {
+    return "point" in row ? row.normal : Q.rotateVector(row.rotation, { x: 0, y: 1, z: 0 });
+  }
+  let pinned: Observation | null = null;
+  if (firstAt) {
+    const start = reader.read(firstAt);
+    if (!start.success) return start;
+    pinned = frame(first, start.value, firstAt);
+    if (!pinned) return motionFailure("motion.compareFrames", "reference", firstAt.filmSecond,
+      "a retained first operand", "The pinned frame is missing or ambiguous.", ["firstAt"]);
+  }
+  let origin: Vector | undefined;
+  return samplePeak("motion.compareFrames", reader, at, (sample, instant) => {
+    const a = pinned ?? frame(first, sample, instant);
+    const b = frame(second, sample, instant);
+    if (!a || !b) return null;
+    const p = "point" in a ? a.point : a.position;
+    const q = "point" in b ? b.point : b.position;
+    if (measure === "distance") return V.distance(p, q);
+    if (measure === "horizontal") return V.horizontalDistance(p, q);
+    if (measure === "rise") return q.y - p.y;
+    if (measure === "depth") return q.z - p.z;
+    if (measure === "elevation") {
+      const up = normal(b);
+      if (!("rotation" in a) || !up || !(V.length(up) > 0)) return null;
+      const axis = Q.rotateVector(a.rotation, { x: 0, y: 0, z: 1 });
+      return Math.atan2(V.dot(axis, up), V.length(V.cross(axis, up))) / Q.DEG2RAD;
+    }
+    if (measure === "drift") {
+      if (!("rotation" in b)) return null;
+      const relative = Rigid.prepareLocalPoint(b)(p);
+      origin ??= relative;
+      return V.distance(relative, origin);
+    }
+    if (measure === "aim") {
+      if (!("rotation" in a)) return null;
+      const toward = V.subtract(q, p);
+      if (!(V.length(toward) > 0)) return null;
+      return V.angleBetween(Q.rotateVector(a.rotation, { x: 0, y: 0, z: 1 }), toward) / Q.DEG2RAD;
+    }
+    const u = normal(a);
+    const v = normal(b);
+    if (!u || !v || !(V.length(u) > 0 && V.length(v) > 0)) return null;
+    return V.angleBetween(u, measure === "opposition" ? V.scale(v, -1) : v) / Q.DEG2RAD;
   });
 };

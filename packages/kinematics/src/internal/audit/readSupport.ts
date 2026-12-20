@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { rigsOf } from "../performance/retainedRigs";
+import { sampleProp } from "../performance/sampleProp";
 import { humanSignature } from "./humanSignature";
 
 export function readSupport(
@@ -22,8 +23,8 @@ export function readSupport(
   if (support.kind === "ground")
     frame = support.frame ?? { position: { x: 0, y: support.height ?? 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
   else if (support.kind === "prop") {
-    const result = reader.prop(support.subject, { filmSecond: sample.filmSecond }, support.point);
-    if (result.success) frame = result.value;
+    const result = sampleProp(reader, sample, { filmSecond: sample.filmSecond }, support.subject, support.point);
+    if (result && "rotation" in result) frame = result;
   } else {
     const other = sample.performers.find((s) => s.id === support.subject);
     if (!other) return null;

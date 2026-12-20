@@ -4,6 +4,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { installPerformance } from "../performance/installPerformance";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { auditCast } from "./auditCast";
+import { boneExtent } from "./boneExtent";
 import { continuity } from "./continuity";
 import { prepareRange } from "./prepareRange";
 import { samplePeak } from "./samplePeak";
@@ -15,9 +16,10 @@ import { rigidGap } from "./rigidGap";
 
 export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
-): Pick<Motion, "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
+): Pick<Motion, "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
   "continuity" | "humanVerdicts" | "rangePeak"> {
   return {
+    boneExtent,
     compareFrames,
     continuity,
     rangePeak(reader, subject, sampling) {

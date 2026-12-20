@@ -55,7 +55,8 @@ function take(
     actions, events: [], cues: [], contacts, simulations: [], interactions: [], custody: [],
   }, interval, ({ filmSecond }) => ({ success: true, value: {
     filmSecond, performers: [at(filmSecond)], shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
-  } }), undefined, { declarations: [{ id: "glass", points: {}, frame: { ...frame, position: { ...origin, y: 1 } } }],
+  } }), undefined, { declarations: [{ id: "glass",
+    points: { rim: { point: origin, normal: { ...origin, y: -1 } } }, frame: { ...frame, position: { ...origin, y: 1 } } }],
     sites: new Map() }, undefined, new Map([["a", { human: true, parents: new Map(), sites: new Map(), profile }]]));
 }
 function audit(reader: Reader) {
@@ -216,4 +217,34 @@ test("terminal entrants, owner-local shape ids and changing geometry are sampled
       assert.ok(open.success && open.value.verdict.type === "undecided");
     }
   }
+});
+
+test("projected distances, travel and oriented measurements require only the observed axes", () => {
+  const reader = take((t) => ({ ...person(), frames: [
+    joint("hips", t, 1 - t), joint("leftFoot", -1), joint("rightFoot", 1), joint("head", 0, 1, 30),
+  ] }));
+  const motion = audit(reader);
+  const first = { type: "joint", performer: "a", path: ["hips"] } as const;
+  const at = { filmSecond: 1 };
+  const movement = { first, second: first, at, firstAt: { filmSecond: 0 } };
+  assert.equal(motion.compareFrames(reader, { ...movement, measure: "rise" }).value?.value, -1);
+  assert.equal(motion.compareFrames(reader, { ...movement, measure: "horizontal" }).value?.value, 1);
+  assert.equal(motion.compareFrames(reader, { ...movement, measure: "distance" }).value?.value, Math.sqrt(2));
+  const up = { type: "point", point: origin, normal: { ...origin, y: 1 } } as const;
+  const rim = { type: "site", performer: "glass", path: ["rim"] } as const;
+  assert.equal(motion.compareFrames(reader, { first: up, second: rim, at, measure: "opposition" }).value?.value, 0);
+  assert.ok(!motion.compareFrames(reader, { first: rim, second: up, at, measure: "aim" }).success);
+  assert.ok(!motion.compareFrames(reader, { first, second: first, at, measure: "aim" }).success);
+  assert.equal(motion.compareFrames(reader, { first, second: up, at, measure: "aim" }).value?.value, 90);
+  const pitch = motion.compareFrames(reader, { first: { ...first, path: ["head"] }, second: up, at, measure: "elevation" });
+  assert.ok(pitch.success && Math.abs(pitch.value.value + 30) < 1e-12);
+  const centre = motion.compareFrames(reader, { first: { type: "midpoint", performer: "a",
+    bones: ["leftFoot", "rightFoot"] }, second: { type: "centerOfMass", performer: "a" }, at, measure: "horizontal" });
+  assert.equal(centre.value?.value, 1);
+  assert.equal(motion.compareFrames(reader, { first, second: { type: "point", point: { ...origin, z: -1 } },
+    at, measure: "depth" }).value?.value, -1);
+  const range = { subject: "a", at, along: up.normal, bones: ["hips"] } as const;
+  assert.deepEqual(motion.boneExtent(reader, range).value, { min: -0.125, max: 0.125 });
+  assert.ok(!motion.boneExtent(reader, { ...range, bones: ["hips", "leftFoot"] }).success);
+  assert.ok(!motion.boneExtent(reader, { ...range, along: origin }).success);
 });
