@@ -9,6 +9,9 @@ import { helmetFeatures } from "./helmetFeatures";
 import { floorFeatures } from "./floorFeatures";
 import { householdFeatures } from "./householdFeatures";
 import { rideFeatures } from "./rideFeatures";
+import { socialFeatures } from "./socialFeatures";
+import { strikeFeatures } from "./strikeFeatures";
+import { surfaceFeatures } from "./surfaceFeatures";
 import { writingFeatures } from "./writingFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
@@ -140,6 +143,28 @@ test("headwear and hand presentation report their own missing inputs", () => {
       assert.equal(verdict.passed, false);
       assert.equal(verdict.name, "missing authored input");
       assert.match(verdict.detail, missing);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("strike, surface and social feature cases build admitted authored programs without missing inputs", () => {
+  const rows = [...surfaceFeatures(), ...socialFeatures(), ...strikeFeatures()];
+  assert.equal(rows.length, 65);
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const feature of rows) {
+      const composition = feature.composition;
+      const tracks = Array.isArray(composition) ? composition : [composition];
+      assert.ok(tracks.length > 0, feature.name);
+      const actions = tracks.flatMap((track) => track.actions);
+      assert.ok(actions.length > 0, feature.name);
+      for (const action of actions) {
+        assert.equal(action.program.type, "program", `${feature.name}:${action.id}`);
+        const admitted = compiler.motion.program(action.program);
+        assert.equal(admitted.success, true, `${feature.name}:${action.id}: ${admitted.success ? "" : JSON.stringify(admitted.errors)}`);
+      }
     }
   } finally {
     compiler.close();
