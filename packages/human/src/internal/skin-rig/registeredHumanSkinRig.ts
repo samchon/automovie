@@ -72,11 +72,20 @@ export function registeredHumanSkinRig(
   const controls: ReturnType<typeof humanJointAxes> = humanJointAxes();
   const jointAxes: IRegisteredHumanSkinRig["jointAxes"] = {};
   const bones: IAutoMovieBone[] = [];
+  function pivotPosition(name: AutoMovieSkinJoint): IAutoMovieVector3 {
+    const [x, y, z] = jointPositions.get(name)!;
+    return { x, y, z };
+  }
   for (const entry of projection.skeleton.bones) {
     const { pivot, inverseBind } = bindings.get(entry.bone)!;
     const channels: IAutoMovieHumanJointTable.IAxis[] | undefined = controls.get(pivot);
+    // The normalized mesh starts in the native posture. Direct-parent
+    // translations on the shared skeleton describe T and are only correct
+    // there. Rebase each native pivot against its retained motion parent.
+    const point = pivotPosition(entry.bone);
+    const translation = entry.parent === null ? point : V.subtract(point, pivotPosition(entry.parent));
     const bone: IAutoMovieBone = {
-      ...entry, rest: { ...entry.rest, translation: chart(entry.rest.translation) },
+      ...entry, rest: { ...entry.rest, translation },
     };
     if (channels) {
       // Read canonical axes in the native mesh basis. In particular the
