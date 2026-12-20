@@ -42,7 +42,11 @@ describe("declareHumanPolygonBody", (): void => {
     onTestFinished((): void => compiler.close());
     const rings: ReturnType<typeof compiler.model.rings> = compiler.model.rings(createHumanPolygonFixture().bones);
     assert.ok(rings.success);
-    declareHumanPolygonBody(root, parts, profile, rings.value.give);
+    const contacts = compiler.model.polygonContacts(profile, [...parts.keys()]);
+    assert.ok(contacts.success);
+    assert.throws(() => declareHumanPolygonBody(root, new Map(), contacts.value), /Missing polygon contact part/);
+    assert.equal(readCollisionJointedBody(root), undefined);
+    declareHumanPolygonBody(root, parts, contacts.value);
     const body: AutoMovieRenderCollisionSource.IJointedBody | undefined = readCollisionJointedBody(root);
     assert.ok(body !== undefined);
     assert.deepEqual(body.parts, [...parts.values()]);

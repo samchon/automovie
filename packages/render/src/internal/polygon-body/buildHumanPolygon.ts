@@ -265,8 +265,13 @@ export function buildHumanPolygon(
       bindings.set(bone.bone, [joint]);
     }
     setPartColors(options.partColors);
-    if (options.profile !== undefined)
-      declareHumanPolygonBody(object, partMeshes, options.profile, rings.value.give);
+    if (options.profile !== undefined) {
+      const contacts: ReturnType<typeof compiler.model.polygonContacts> =
+        compiler.model.polygonContacts(options.profile, [...partMeshes.keys()]);
+      if (!contacts.success)
+        throw new Error("Cannot bind polygon contacts", { cause: contacts.errors });
+      declareHumanPolygonBody(object, partMeshes, contacts.value);
+    }
     applyPose = prepareHumanPolygonPose(
       object,
       bindings,
