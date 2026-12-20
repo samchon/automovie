@@ -19,7 +19,9 @@ describe("sphere", (): void => {
   test("winds a two-ring four-segment sphere into an outward octahedron", (): void => {
     const mesh: IAutoMovieTessellation = sphere(1, 4, 2);
     assert.equal(mesh.positions.length, 3 * 5 * 3);
-    assert.equal(mesh.indices.length, 2 * 4 * 6);
+    assert.equal(mesh.indices.length, 2 * 4 * 3);
+    assert.deepEqual(mesh.indices.slice(0, 3), [1, 6, 5]);
+    assert.deepEqual(mesh.indices.slice(-3), [8, 9, 13]);
     // The unit octahedron holds 4 / 3.
     assert.ok(Math.abs(signedVolume(mesh) - 4 / 3) < 1e-12, `volume ${signedVolume(mesh)}`);
     assert.deepEqual(mesh.positions.slice(0, 3), [0, 1, 0]);
@@ -30,7 +32,7 @@ describe("sphere", (): void => {
   test("splits the equator by the body height for a capsule", (): void => {
     const mesh: IAutoMovieTessellation = sphere(1, 4, 2, 2);
     assert.equal(mesh.positions.length, 4 * 5 * 3);
-    assert.equal(mesh.indices.length, 3 * 4 * 6);
+    assert.equal(mesh.indices.length, 2 * 4 * 3 + 4 * 6);
     // Two half octahedra hold 4 / 3, and the square body of area 2 and height 2 holds 4.
     assert.ok(Math.abs(signedVolume(mesh) - 16 / 3) < 1e-12, `volume ${signedVolume(mesh)}`);
     // Row 1 is the equator raised by 1, row 2 the same equator lowered by 1, row 3 the pole at -2.

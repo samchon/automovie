@@ -22,13 +22,13 @@ describe("tessellate", (): void => {
   test("meshes a sphere with 13 rows of 17 seam-inclusive vertices", (): void => {
     const mesh: IAutoMovieTessellation = tessellate({ type: "sphere", radius: 2 });
     assert.deepEqual(shape(mesh), [13 * 17, -2, 2]);
-    assert.equal(mesh.indices.length, 12 * 16 * 6);
+    assert.equal(mesh.indices.length, 11 * 16 * 6);
   });
 
   test("meshes a capsule as a sphere split by its body height", (): void => {
     const mesh: IAutoMovieTessellation = tessellate({ type: "capsule", radius: 1, height: 2 });
     assert.deepEqual(shape(mesh), [14 * 17, -2, 2]);
-    assert.equal(mesh.indices.length, 13 * 16 * 6);
+    assert.equal(mesh.indices.length, 12 * 16 * 6);
   });
 
   test("caps both ends of a cylinder and only the base of a cone", (): void => {
@@ -37,7 +37,7 @@ describe("tessellate", (): void => {
     assert.equal(tube.indices.length, 96 + 48 + 48);
     const cone: IAutoMovieTessellation = tessellate({ type: "cone", radius: 1, height: 2 });
     assert.deepEqual(shape(cone), [34 + 18, -1, 1]);
-    assert.equal(cone.indices.length, 96 + 48);
+    assert.equal(cone.indices.length, 48 + 48);
     // The cone's lower side ring collapses to its apex.
     assert.deepEqual(cone.positions.slice(3, 6), [0, -1, 0]);
   });
@@ -125,7 +125,7 @@ function watertight(t: IAutoMovieTessellation): boolean {
   const counts: Map<string, number> = new Map();
   for (let i: number = 0; i < t.indices.length; i += 3) {
     const keys: string[] = [0, 1, 2].map((c: number): string => key(t.indices[i + c]!));
-    if (new Set(keys).size < 3) continue;
+    if (new Set(keys).size < 3) return false;
     for (let e: number = 0; e < 3; ++e) {
       const edge: string = [keys[e]!, keys[(e + 1) % 3]!].sort().join("|");
       counts.set(edge, (counts.get(edge) ?? 0) + 1);

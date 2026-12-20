@@ -31,7 +31,8 @@ export function cylinder(
   // counter-clockwise from outside, matching the sphere lattice (#1053)
   for (let s: number = 0; s < segments; ++s) {
     const a: number = s * 2;
-    indices.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
+    if (radiusTop > 0) indices.push(a, a + 2, a + 1);
+    if (radiusBottom > 0) indices.push(a + 2, a + 3, a + 1);
   }
   // Cap disks close the solid (#1143): a fan per non-degenerate end, flat ±Y
   // normals, wound counter-clockwise seen from outside like everything else.

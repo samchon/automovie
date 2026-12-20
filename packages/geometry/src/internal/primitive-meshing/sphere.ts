@@ -16,7 +16,7 @@ export function sphere(
   for (let r: number = 0; r <= intervals; ++r) {
     const latitude: number = bodyHeight > 0 && r > rings / 2 ? r - 1 : r;
     const phi: number = (latitude / rings) * Math.PI;
-    const sinPhi: number = Math.sin(phi);
+    const sinPhi: number = latitude === 0 || latitude === rings ? 0 : Math.sin(phi);
     const cosPhi: number = Math.cos(phi);
     const offset: number = r <= rings / 2 ? bodyHeight / 2 : -bodyHeight / 2;
     for (const [cosine, sine] of directions) {
@@ -34,7 +34,10 @@ export function sphere(
     for (let s: number = 0; s < segments; ++s) {
       const a: number = r * stride + s;
       const b: number = a + stride;
-      indices.push(a, a + 1, b, a + 1, b + 1, b);
+      // One triangle per polar fan sector. The omitted edge collapses to the pole.
+      // Three.js 7817146e973c, src/geometries/SphereGeometry.js:139-140.
+      if (r > 0) indices.push(a, a + 1, b);
+      if (r + 1 < intervals) indices.push(a + 1, b + 1, b);
     }
   return { positions, normals, indices };
 }

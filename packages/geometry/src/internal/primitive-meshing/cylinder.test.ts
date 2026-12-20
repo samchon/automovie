@@ -32,7 +32,12 @@ describe("cylinder", (): void => {
   test("leaves the apex end of a cone open and tilts the side normal along the slant", (): void => {
     const mesh: IAutoMovieTessellation = cylinder(1, 0, 2, 4);
     assert.equal(mesh.positions.length, 16 * 3);
-    assert.equal(mesh.indices.length, 24 + 12);
+    assert.equal(mesh.indices.length, 12 + 12);
+    assert.deepEqual(mesh.indices.slice(0, 6), [0, 2, 1, 2, 4, 3]);
+    const inverted: IAutoMovieTessellation = cylinder(0, 1, 2, 4);
+    assert.equal(inverted.indices.length, 12 + 12);
+    assert.deepEqual(inverted.indices.slice(0, 6), [2, 3, 1, 4, 5, 3]);
+    assert.ok(Math.abs(signedVolume(inverted) - 4 / 3) < 1e-12);
     // A square pyramid of base 2 and height 2 holds 4 / 3.
     assert.ok(Math.abs(signedVolume(mesh) - 4 / 3) < 1e-12, `volume ${signedVolume(mesh)}`);
     // The profile (1, +1) -> (0, -1) has the outward perpendicular (2, -1) / sqrt(5).
