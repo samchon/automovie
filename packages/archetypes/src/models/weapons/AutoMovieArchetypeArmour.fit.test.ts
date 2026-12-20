@@ -1,7 +1,7 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
-import type { IAutoMovieBodyMeasure, IAutoMovieModelPublication, IAutoMovieModelReader } from "@automovie/interface";
+import type { IAutoMovieBodyMeasure, IAutoMovieHumanInput, IAutoMovieModelPublication, IAutoMovieModelReader } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
@@ -131,6 +131,53 @@ describe("AutoMovieArchetypeArmour fit", (): void => {
     assert.equal(declaration.attachment?.id, "rightLowerArm");
     assert.deepEqual(declaration.draw.wearer, { forearmRadius: "forearmRadius", forearm: "forearm" });
     assert.ok(!compiler.model.compile(declaration).success);
+  });
+
+  test("missing forearm tape survives attachment and leaves independent measurements available", (): void => {
+    const location = { file: "src/models/weapons/AutoMovieArchetypeArmour.fit.test.ts", line: 140, column: 5 };
+    const eye = { palpebralFissureLength: 29, palpebralFissureHeight: 8 };
+    const ear = { length: 65, breadth: 31, protrusion: 24 };
+    const human: IAutoMovieHumanInput = {
+      type: "human", id: "subject", location,
+      prior: { type: "mass", massKg: 78, ageYears: 30 },
+      parameters: {
+        body: { anatomy: { sex: "male", stature: 1750, calfCircumference: 360 } },
+        head: {
+          length: 197, cephalicIndex: 77, circumference: 568, height: 227,
+          faceHeight: 127, faceWidth: 140, mandibularWidth: 104, minimumFrontalWidth: 111,
+          mouthOpening: 54, mandibularLaterotrusion: 11,
+          face: {
+            eyePair: { left: eye, right: eye }, intercanthalWidth: 33,
+            nose: { width: 36, height: 57, protrusion: 21 },
+            mouth: { width: 51, upperVermilionHeight: 7.5, lowerVermilionHeight: 8.7 },
+          },
+          earPair: { left: ear, right: ear },
+        },
+      },
+    };
+    const source = { target: "human", id: human.id } as const;
+    const local = new AutoMovieCompiler();
+    try {
+      const guards = (["gauntlet", "vambrace"] as const).map((kind) =>
+        AutoMovieArchetypeArmour.create({
+          id: kind, location, kind, thickness: 0.0015,
+          wearer: { ...source, type: "reference", location },
+        }, 4),
+      );
+      requireArchetypeFixture(local.replace([human, ...guards]));
+      for (const guard of guards) {
+        const result = local.model.compile(guard.id);
+        assert.ok(!result.success);
+        assert.ok(result.errors.some(({ segments }) =>
+          segments.slice(-4).join(".") === "parameters.body.anatomy.forearmCircumference",
+        ), JSON.stringify(result.errors));
+        near(requireArchetypeFixture(local.model.product(source, {
+          type: "bodyMeasure", name: "shankRadius",
+        })), 0.36 / (2 * Math.PI), "measured calf radius");
+      }
+    } finally {
+      local.close();
+    }
   });
 
   test("walls a mail shirt equally outside the fitted chest and keeps its record's length", (): void => {
