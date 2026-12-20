@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { plantingCluster } from "../test/render/plantingCluster";
-import { arrangePlantingCluster } from "./arrangePlantingCluster";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const arrangePlantingCluster = SharedPlantingGrowth.arrangePlantingCluster;
 
 const seededValue = AutoMovieGeometryMath.seededValue;
 

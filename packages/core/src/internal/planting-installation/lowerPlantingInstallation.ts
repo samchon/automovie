@@ -5,8 +5,9 @@ import type {
   IAutoMovieSoftAnalysis,
 } from "@automovie/interface";
 
-import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
-import { growPlanting } from "../planting-growth/growPlanting";
+const arrangePlantingCluster = SharedPlantingGrowth.arrangePlantingCluster;
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const growPlanting = SharedPlantingGrowth.growPlanting;
 import { validatePlantingCluster } from "../planting-validation/validatePlantingCluster";
 import { validatePlantingDomain } from "../planting-validation/validatePlantingDomain";
 

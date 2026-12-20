@@ -5,7 +5,8 @@ import type {
   IAutoMovieMaterializeCompiledInstanceSetInventory,
 } from "@automovie/interface";
 
-import { materializeCompiledInstanceSet } from "./materializeCompiledInstanceSet";
+import { AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime } from "@automovie/geometry";
+const materializeCompiledInstanceSet = SharedPopulationRuntime.materializeCompiledInstanceSet;
 
 export function materializeCompiledInstanceSetInventory(
   props: IAutoMovieMaterializeCompiledInstanceSetInventory.IProps,

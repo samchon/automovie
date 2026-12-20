@@ -21,22 +21,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compiledFormationSlot as compiledFormationSlotImplementation } from "../internal/population-runtime/compiledFormationSlot";
-import { compiledLodModelDigest as compiledLodModelDigestImplementation } from "../internal/population-runtime/compiledLodModelDigest";
-import { compiledPopulationRepresentation as compiledPopulationRepresentationImplementation } from "../internal/population-runtime/compiledPopulationRepresentation";
-import { createCompiledSlotSummary as createCompiledSlotSummaryImplementation } from "../internal/population-runtime/createCompiledSlotSummary";
+const compiledFormationSlotImplementation = SharedPopulationRuntime.compiledFormationSlot;
+const compiledLodModelDigestImplementation = SharedPopulationRuntime.compiledLodModelDigest;
+const compiledPopulationRepresentationImplementation = SharedPopulationRuntime.compiledPopulationRepresentation;
+const createCompiledSlotSummaryImplementation = SharedPopulationRuntime.createCompiledSlotSummary;
 import { createSourceOracle } from "../internal/population-runtime/createSourceOracle";
 import { instanceAddress } from "../internal/population-runtime/instanceAddress";
 import { instanceAddressSlot } from "../internal/population-runtime/instanceAddressSlot";
-import { materializeCompiledFormation as materializeCompiledFormationImplementation } from "../internal/population-runtime/materializeCompiledFormation";
+const materializeCompiledFormationImplementation = SharedPopulationRuntime.materializeCompiledFormation;
 import { materializeCompiledFormationInventory as materializeCompiledFormationInventoryImplementation } from "../internal/population-runtime/materializeCompiledFormationInventory";
-import { materializeCompiledInstanceSet as materializeCompiledInstanceSetImplementation } from "../internal/population-runtime/materializeCompiledInstanceSet";
+const materializeCompiledInstanceSetImplementation = SharedPopulationRuntime.materializeCompiledInstanceSet;
 import { materializeCompiledInstanceSetInventory as materializeCompiledInstanceSetInventoryImplementation } from "../internal/population-runtime/materializeCompiledInstanceSetInventory";
-import { prepareCompiledFormationSlot as prepareCompiledFormationSlotImplementation } from "../internal/population-runtime/prepareCompiledFormationSlot";
-import { prepareInstanceSlot as prepareInstanceSlotImplementation } from "../internal/population-runtime/prepareInstanceSlot";
-import { prepareSelectInstancePrototype as prepareSelectInstancePrototypeImplementation } from "../internal/population-runtime/prepareSelectInstancePrototype";
-import { summarizeCompiledSlotChunks as summarizeCompiledSlotChunksImplementation } from "../internal/population-runtime/summarizeCompiledSlotChunks";
-import { summarizeCompiledSlotRange as summarizeCompiledSlotRangeImplementation } from "../internal/population-runtime/summarizeCompiledSlotRange";
+import { AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime } from "@automovie/geometry";
+const prepareCompiledFormationSlotImplementation = SharedPopulationRuntime.prepareCompiledFormationSlot;
+const prepareInstanceSlotImplementation = SharedPopulationRuntime.prepareInstanceSlot;
+const prepareSelectInstancePrototypeImplementation = SharedPopulationRuntime.prepareSelectInstancePrototype;
+const summarizeCompiledSlotChunksImplementation = SharedPopulationRuntime.summarizeCompiledSlotChunks;
+const summarizeCompiledSlotRangeImplementation = SharedPopulationRuntime.summarizeCompiledSlotRange;
 
 const prepareFormationSlotPosition = AutoMovieGeometryPopulationFormation.prepareFormationSlotPosition;
 

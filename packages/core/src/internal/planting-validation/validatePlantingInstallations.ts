@@ -19,8 +19,9 @@ import type {
 import { AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation } from "@automovie/geometry";
 const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
-import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
-import { growPlanting } from "../planting-growth/growPlanting";
+const arrangePlantingCluster = SharedPlantingGrowth.arrangePlantingCluster;
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const growPlanting = SharedPlantingGrowth.growPlanting;
 
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
 import { prepareCorners } from "./prepareCorners";

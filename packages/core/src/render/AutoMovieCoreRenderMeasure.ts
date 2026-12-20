@@ -15,7 +15,8 @@ import { measureInventoryFilmStage } from "../internal/render-inventory/measureI
 import { measureInventoryPopulation } from "../internal/render-inventory/measureInventoryPopulation";
 import { measureInventorySimulation } from "../internal/render-inventory/measureInventorySimulation";
 import { measureRenderInventory } from "../internal/render-inventory/measureRenderInventory";
-import { memoizeRenderModelCost } from "../internal/render-inventory/memoizeRenderModelCost";
+import { AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory } from "@automovie/geometry";
+const memoizeRenderModelCost = SharedRenderInventory.memoizeRenderModelCost;
 import type { AutoMovieCoreRenderMeasureTypes } from "./AutoMovieCoreRenderMeasureTypes";
 
 /** Measure subjects and attribute the frame's render costs. */

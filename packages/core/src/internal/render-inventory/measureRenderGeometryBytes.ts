@@ -5,8 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IMeasureRenderGeometryBytesProps } from "./IMeasureRenderGeometryBytesProps";
-import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
-import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+type IPreparedMeshBuffers = SharedRenderInventory.IPreparedMeshBuffers;
+import { AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory } from "@automovie/geometry";
+const readPreparedMeshBuffers = SharedRenderInventory.readPreparedMeshBuffers;
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 

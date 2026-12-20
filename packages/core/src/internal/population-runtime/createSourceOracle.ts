@@ -8,8 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compiledFormationSlot } from "./compiledFormationSlot";
-import { prepareInstanceSlot } from "./prepareInstanceSlot";
+import { AutoMovieGeometryPopulationRuntime as SharedPopulationRuntime } from "@automovie/geometry";
+const compiledFormationSlot = SharedPopulationRuntime.compiledFormationSlot;
+const prepareInstanceSlot = SharedPopulationRuntime.prepareInstanceSlot;
 
 const prepareReadGroundHeight = AutoMovieGeometryWorldSurfaceHeightOperations.prepareReadGroundHeight;
 

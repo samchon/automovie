@@ -21,7 +21,8 @@ import type {
 
 import { fluidDomainBudget } from "../fluid-budget/fluidDomainBudget";
 import { fluidSurfaceVertexCount } from "../fluid-surface/fluidSurfaceVertexCount";
-import { plantingBudget } from "../planting-budget/plantingBudget";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const plantingBudget = SharedPlantingGrowth.plantingBudget;
 
 import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";
 import { measurePrototypeBytes } from "./measurePrototypeBytes";

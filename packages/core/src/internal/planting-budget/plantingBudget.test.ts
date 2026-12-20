@@ -5,10 +5,11 @@ import type {
   IAutoMoviePlantingDomain,
 } from "@automovie/interface";
 
-import { growPlanting } from "../planting-growth/growPlanting";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const growPlanting = SharedPlantingGrowth.growPlanting;
 import { plantingCluster } from "../test/render/plantingCluster";
 import { plantingRecipe } from "../test/render/plantingRecipe";
-import { plantingBudget } from "./plantingBudget";
+const plantingBudget = SharedPlantingGrowth.plantingBudget;
 
 /** Three levels of two children, foliage from level 1 at four leaves a metre. */
 function recipe(lengthJitter: number = 0): IAutoMoviePlantingDomain {

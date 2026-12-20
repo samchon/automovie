@@ -10,9 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { growPlanting } from "../planting-growth/growPlanting";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const growPlanting = SharedPlantingGrowth.growPlanting;
 import { meshPlanting } from "./meshPlanting";
-import { preparePlantingMesh } from "./preparePlantingMesh";
+const preparePlantingMesh = SharedPlantingGrowth.preparePlantingMesh;
 
 /** A small tree: a leader that carries each branch on, and two side limbs. */
 function tree(seed: number = 5, partial: Partial<IAutoMoviePlantingDomain> = {}): IAutoMoviePlantingDomain {

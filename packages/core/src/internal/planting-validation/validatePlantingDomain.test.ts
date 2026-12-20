@@ -7,7 +7,8 @@ import type {
   IAutoMovieConstraintValidation,
 } from "@automovie/interface";
 
-import { growPlanting } from "../planting-growth/growPlanting";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const growPlanting = SharedPlantingGrowth.growPlanting;
 import { hasViolation } from "../test/archetypes/hasViolation";
 import { plantingRecipe } from "../test/render/plantingRecipe";
 import { validatePlantingDomain } from "./validatePlantingDomain";

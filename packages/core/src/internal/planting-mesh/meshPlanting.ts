@@ -4,7 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareMeshPlanting } from "./prepareMeshPlanting";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const prepareMeshPlanting = SharedPlantingGrowth.prepareMeshPlanting;
 
 /** Build one level of a grown plant: a mesh of its wood and one of its leaves. */
 export function meshPlanting(

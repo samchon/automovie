@@ -10,7 +10,8 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { plantingBudget } from "../planting-budget/plantingBudget";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const plantingBudget = SharedPlantingGrowth.plantingBudget;
 import { PLANTING_MAX_BRANCHES } from "../planting-limits/PLANTING_MAX_BRANCHES";
 import { PLANTING_MAX_CHILDREN } from "../planting-limits/PLANTING_MAX_CHILDREN";
 import { PLANTING_MAX_LEAVES } from "../planting-limits/PLANTING_MAX_LEAVES";

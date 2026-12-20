@@ -22,17 +22,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { arrangePlantingCluster as arrangePlantingClusterInternal } from "../internal/planting-arrangement/arrangePlantingCluster";
-import { plantingYaw as plantingYawInternal } from "../internal/planting-arrangement/plantingYaw";
-import { plantingCanopyBounds as plantingCanopyBoundsInternal } from "../internal/planting-bounds/plantingCanopyBounds";
-import { plantingBudget as plantingBudgetInternal } from "../internal/planting-budget/plantingBudget";
-import { growPlanting as growPlantingInternal } from "../internal/planting-growth/growPlanting";
+const arrangePlantingClusterInternal = SharedPlantingGrowth.arrangePlantingCluster;
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const plantingYawInternal = SharedPlantingGrowth.plantingYaw;
+const plantingCanopyBoundsInternal = SharedPlantingGrowth.plantingCanopyBounds;
+const plantingBudgetInternal = SharedPlantingGrowth.plantingBudget;
+const growPlantingInternal = SharedPlantingGrowth.growPlanting;
 import { plantingStateDigest as plantingStateDigestInternal } from "../internal/planting-growth/plantingStateDigest";
 import { lowerPlantingInstallation as lowerPlantingInstallationInternal } from "../internal/planting-installation/lowerPlantingInstallation";
 import { meshPlanting as meshPlantingInternal } from "../internal/planting-mesh/meshPlanting";
-import { prepareMeshPlanting as prepareMeshPlantingInternal } from "../internal/planting-mesh/prepareMeshPlanting";
-import { preparePlantingContainsPoint } from "../internal/planting-pruning/preparePlantingContainsPoint";
-import { preparePlantingPruningDistance } from "../internal/planting-pruning/preparePlantingPruningDistance";
+const prepareMeshPlantingInternal = SharedPlantingGrowth.prepareMeshPlanting;
+const preparePlantingContainsPoint = SharedPlantingGrowth.preparePlantingContainsPoint;
+const preparePlantingPruningDistance = SharedPlantingGrowth.preparePlantingPruningDistance;
 import { validatePlantingCluster as validatePlantingClusterInternal } from "../internal/planting-validation/validatePlantingCluster";
 import { validatePlantingDomain as validatePlantingDomainInternal } from "../internal/planting-validation/validatePlantingDomain";
 import { validatePlantingInstallations as validatePlantingInstallationsInternal } from "../internal/planting-validation/validatePlantingInstallations";

@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
-import { measureRenderModel } from "./measureRenderModel";
+import { AutoMovieGeometryRenderInventoryOperations as SharedRenderInventory } from "@automovie/geometry";
+const measureRenderModel = SharedRenderInventory.measureRenderModel;
 import { measureRenderMorphs } from "./measureRenderMorphs";
 
 const IDENTITY: IAutoMovieTransform = {

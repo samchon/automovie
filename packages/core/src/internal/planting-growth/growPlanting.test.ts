@@ -10,7 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { plantingRecipe } from "../test/render/plantingRecipe";
-import { growPlanting } from "./growPlanting";
+import { AutoMovieGeometryPlantingGrowthOperations as SharedPlantingGrowth } from "@automovie/geometry";
+const growPlanting = SharedPlantingGrowth.growPlanting;
 import { plantingStateDigest } from "./plantingStateDigest";
 
 /** An upright 2 m trunk of radius 0.1 with one upright child at its tip. */
