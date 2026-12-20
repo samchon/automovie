@@ -1,7 +1,7 @@
 import type { IAutoMovieSequenceDisplay } from "../cinematics/IAutoMovieSequenceDisplay";
+import type { IAutoMovieCompilerFilm } from "../compiler/IAutoMovieCompilerFilm";
 import type { IAutoMoviePlaybackEditorialMarker } from "../production/timeline/IAutoMoviePlaybackEditorialMarker";
 import type { IAutoMovieProductionFrameRate } from "../production/timeline/IAutoMovieProductionFrameRate";
-import type { IAutoMovieDeliveredCutEntry } from "../render/scene/IAutoMovieDeliveredCutEntry";
 import type { IAutoMovieExportFile } from "./IAutoMovieExportFile";
 import type { IAutoMovieExportTimelineDelivered } from "./IAutoMovieExportTimelineDelivered";
 import type { IAutoMovieExportTimelineShots } from "./IAutoMovieExportTimelineShots";
@@ -26,7 +26,7 @@ export interface IAutoMovieExportTimeline {
    *
    * @minItems 1
    */
-  readonly cut: readonly IAutoMovieDeliveredCutEntry[];
+  readonly cut: readonly IAutoMovieCompilerFilm.ICutEntry[];
 
   /** The admitted cut the rows were drawn from. */
   readonly sequence: IAutoMovieSequenceDisplay;
