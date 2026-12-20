@@ -56,7 +56,9 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
     }
     const axis = unit(V.subtract(toward, origin));
     if (chestSite(site) || site === "thighInnerLeft" || site === "thighInnerRight" ||
-        bone === "leftLowerArm" || bone === "rightLowerArm" ||
+        site === "elbowLeft" || site === "elbowRight" ||
+        site === "wristLeft" || site === "wristRight" ||
+        site === "forearmLeft" || site === "forearmRight" ||
         site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;
