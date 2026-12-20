@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanTouch as Touch } from "./AutoMovieMotionHumanTouch";
 
 const timing = { approach: 0.4, hold: 0.2, withdraw: 0.3 };
-const location = { file: "AutoMovieMotionHumanTouch.test.ts", line: 20, column: 19 };
+const location = { file: "AutoMovieMotionHumanTouch.test.ts", line: 28, column: 19 };
 
 test("both palms meet on one clock even after unequal prefixes", () => {
   const compiler = motionSession();
@@ -14,6 +14,14 @@ test("both palms meet on one clock even after unequal prefixes", () => {
     { performer: "ada", action: "offer", role: "initiator", side: "right" },
     { performer: "ben", action: "answer", role: "responder", side: "right" },
   ] as const;
+  // Initiator faces +Z, fingers up. The meeting supplies the opposed frame.
+  const at = {
+    type: "world",
+    transform: {
+      position: { x: 0, y: 1.5, z: 0.5 },
+      rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
+    },
+  } as const;
   const tracks = AutoMovieMotionHumanChain.together(participants.map((row) => ({
     chain: AutoMovieMotionHumanChain.subject(row.performer).play({
       id: "prefix", location,
@@ -21,7 +29,7 @@ test("both palms meet on one clock even after unequal prefixes", () => {
     }),
     playing: {
       id: row.action, location,
-      ...Touch.highFive({ ...timing, participants, role: row.role, kind: "highFive", width: 0.08 }),
+      ...Touch.highFive({ ...timing, at, participants, role: row.role, kind: "highFive", width: 0.08 }),
     },
   })));
   for (const track of tracks) {
@@ -36,6 +44,10 @@ test("both palms meet on one clock even after unequal prefixes", () => {
     const stage = reach.props.stages[0];
     assert.ok(stage?.type === "goal" && stage.goal.target.type === "meeting");
     assert.equal(stage.goal.target.role, action.role);
+    assert.equal(stage.goal.align, "frame");
+    const meeting = stage.goal.target.meeting;
+    assert.ok("at" in meeting);
+    assert.deepEqual(meeting.at, at);
     assert.equal(stage.start, "meet");
     assert.equal(stage.end, "rebound");
     assert.equal(stage.touch, true);

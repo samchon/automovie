@@ -111,7 +111,7 @@ export namespace AutoMovieMotionHumanTouch {
           goal: {
             effector: glass ? { type: "held", prop: glass.prop, site: glass.rim }
               : { type: "hand", side, surface: fist ? "fist" : "palm" },
-            target: meeting.frames[role]!, align: "contact",
+            target: meeting.frames[role]!, align: "frame",
           },
         }],
       },
