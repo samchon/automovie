@@ -264,6 +264,19 @@ export interface IAutoMovieCompilerMotion {
     rate: IAutoMovieProductionFrameRate,
   ): IAutoMovieResult<readonly IAutoMovieMotionHumanVerdicts.IFinding[], IAutoMovieCompilerFinding, null>;
 
+  /**
+   * Assess the displayed Human cast on the retained performance clock.
+   *
+   * Omit the interval for the complete performance. Preserve action and
+   * occurrence attribution, including partner checks. An unresolved bound
+   * cannot yield a clean report. Use continuity for a single joint-path audit.
+   */
+  humanVerdicts(
+    performance: IAutoMoviePerformanceReader,
+    rate: IAutoMovieProductionFrameRate,
+    interval?: IAutoMovieMotionInterval,
+  ): IAutoMovieResult<IAutoMovieMotionHumanVerdicts.IReport, IAutoMovieCompilerFinding, null>;
+
   /** Bind externally recorded particles to panel charts without running a cloth solve. */
   garment(
     input: IAutoMovieCompilerMotion.IGarment,
