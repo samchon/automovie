@@ -235,7 +235,7 @@ export namespace AutoMovieMotionHumanStrike {
 
   /** Stage the windup, bend and travel direction in the target frame. */
   export interface IBlow extends Omit<IAutoMovieMotionHumanWeapon.IStrike,
-    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "windup"> {
+    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "windup" | "taken"> {
     speed: number;
     through: IAutoMovieVector3;
     windup: IAutoMovieMotionHumanReach.IWindup;

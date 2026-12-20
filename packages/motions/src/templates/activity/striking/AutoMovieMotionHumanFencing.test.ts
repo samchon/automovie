@@ -13,11 +13,12 @@ import { humanPerformer, motionSession, readPerformance } from "../../../interna
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../expression/reaction/AutoMovieMotionHumanReaction";
 import { AutoMovieMotionHumanFencing as Fencing } from "./AutoMovieMotionHumanFencing";
+import { AutoMovieMotionHumanMelee as Melee } from "./AutoMovieMotionHumanMelee";
 import { AutoMovieMotionHumanStrike as Strike } from "./AutoMovieMotionHumanStrike";
 
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/templates/activity/striking/AutoMovieMotionHumanFencing.test.ts",
-  line: 48, column: 10,
+  line: 54, column: 10,
 };
 
 // Reaction's grip at the blade shoulder with the Knight's 80 cm point and true edge.
@@ -133,4 +134,44 @@ test("the guard refuses a weapon held by the other hand", () => {
   });
   assert.ok(!result.success);
   assert.match(JSON.stringify(result.errors), /grip|held|hand/i);
+});
+
+test("a forward knife stab lands the point and returns the grip without a handoff", () => {
+  // The knife has a 178 mm blade. Use the display mark and the weapon test's contact speed.
+  const knife: IAutoMovieMotionPerformance.IProp = {
+    ...sword, id: "knife",
+    points: {
+      grip: sword.points.grip!,
+      point: { point: { x: 0, y: 0.178, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+    },
+  };
+  const result = prepare([Melee.knifeStab({
+    blade: "knife", side: "right", target: { type: "world", transform: high },
+    outcome: { type: "land" }, speed: 6, follow: 0,
+    delivery: 0.35, followSeconds: 0, recovery: 0.5,
+  })], knife);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const reader = result.value;
+  function at(filmSecond: number, site: string) {
+    const frame = reader.prop("knife", { filmSecond }, site);
+    if (!frame.success) assert.fail(JSON.stringify(frame.errors));
+    return frame.value.position;
+  }
+  const time = reader.actions[0]!.decisive;
+  assert.ok(time !== null && nclose(time, 0.35));
+  assert.ok(vclose(at(time, "point"), high.position, Tolerance.FILM_SITE));
+  assert.ok(vclose(at(time, "grip"), { ...high.position, z: high.position.z - 0.178 }, Tolerance.FILM_SITE));
+  assert.ok(vclose(at(reader.interval.end, "grip"), at(0, "grip"), Tolerance.FILM_SITE));
+  assert.ok(reader.custody.some(({ prop, site, interval }) =>
+    prop === "knife" && site === "gripRight" && interval.start === 0 && interval.end === reader.interval.end));
+});
+
+test("a taken blade refuses a missing parry instead of following an unplaced weapon", () => {
+  const parry = { performer: "b", action: "parry" };
+  const result = prepare([Strike.taken({
+    blade: "sword", side: "right", axis: { from: "grip", to: "point", edge: "edge" },
+    along: 1, against: parry, share: 0, until: parry,
+  })]);
+  assert.ok(!result.success);
+  assert.match(JSON.stringify(result.errors), /parry/);
 });

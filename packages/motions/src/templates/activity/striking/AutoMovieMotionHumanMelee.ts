@@ -54,9 +54,11 @@ export namespace AutoMovieMotionHumanMelee {
   }
 
   /** Enter in reverse grip and bring the point down. */
-  export function stabOverhand(props: ISwing): Fencing.IPlay {
+  export function stabOverhand(props: Omit<ISwing, "handle">): Fencing.IPlay {
     return {
-      ...Fencing.cut({ ...props, from: "above", edge: "point", through: { x: 0, y: -1, z: 0 } }),
+      ...Fencing.cut({
+        ...props, from: "above", handle: "reverseGrip", edge: "point", through: { x: 0, y: -1, z: 0 },
+      }),
       name: "stabOverhand",
     };
   }

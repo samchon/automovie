@@ -92,19 +92,32 @@ export namespace AutoMovieMotionHumanFencing {
 
   /** Author the target frame, contact speed in m/s and phase lengths in seconds. */
   export interface IAttack extends Omit<IAutoMovieMotionHumanWeapon.IStrike,
-    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through"> {
+    "limb" | "effector" | "start" | "time" | "end" | "peak" | "speed" | "through" | "taken"> {
     blade?: string;
+    /** The handle that defines the working line. Defaults to grip. */
+    handle?: string;
     side: AutoMovieHumanSide;
     speed: number;
     through: IAutoMovieVector3;
     delivery: number;
     followSeconds: number;
     recovery: number;
+    taken?: never;
     footwork?: IAutoMovieMotionHumanOperand;
   }
 
   export interface IThrust extends IAttack {
     tip?: string;
+  }
+
+  /** The target is the staged parry contact. The opposing blade takes over there. */
+  export interface ITaken extends Omit<IThrust, "outcome" | "follow" | "followSeconds" | "recovery" | "taken"> {
+    blade: string;
+    taken: true;
+    recovery?: never;
+    outcome: { type: "land" };
+    follow: 0;
+    followSeconds: 0;
   }
 
   /** The windup and target-local direction stage the named cut line. */
@@ -121,12 +134,12 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** Drive the point along the authored line. */
-  export function thrust({ tip = "point", ...attack }: IThrust): IPlay {
+  export function thrust({ tip = "point", ...attack }: IThrust | ITaken): IPlay {
     return stroke("thrust", attack, tip, "thrust");
   }
 
-  function stroke(name: string, attack: IAttack, tip: string, line: string, edge?: string): IPlay {
-    const { blade, side, delivery, followSeconds, recovery, footwork, ...drive } = attack;
+  function stroke(name: string, attack: IAttack | ITaken, tip: string, line: string, edge?: string): IPlay {
+    const { blade, side, delivery, followSeconds, recovery, footwork, handle = "grip", ...drive } = attack;
     return {
       name,
       law: {
@@ -142,22 +155,24 @@ export namespace AutoMovieMotionHumanFencing {
           phases: [
             { name: "strokeStart", length: delivery, fixed: true },
             { name: "stroke", length: followSeconds, fixed: true },
-            { name: "strokeEnd", length: recovery, fixed: true },
+            { name: "strokeEnd", length: attack.taken ? 0 : attack.recovery, fixed: true },
           ],
           names: { strokeStart: line, strokeEnd: "relax" },
         },
         ...(footwork === undefined ? {} : { operands: { feet: footwork } }),
         groups: { weapon: [
           ...(blade === undefined ? [] : [AutoMovieMotionHumanCustody.tool({
-            prop: blade, side, tip, from: "grip", ...(edge === undefined ? {} : { edge }),
+            prop: blade, side, tip, from: handle, ...(edge === undefined ? {} : { edge }),
           })]),
           AutoMovieMotionHumanWeapon.strike({
-          ...drive, limb: side === "left" ? "leftArm" : "rightArm",
-          effector: blade === undefined
-            ? { type: "hand", side, surface: "fist" }
-            : { type: "held", prop: blade, site: edge ?? tip },
-          start: "strokeStart", time: "stroke", end: "end",
-        })] },
+            ...drive, limb: side === "left" ? "leftArm" : "rightArm",
+            effector: blade === undefined
+              ? { type: "hand", side, surface: "fist" }
+              : { type: "held", prop: blade, site: edge ?? tip },
+            start: "strokeStart", time: "stroke",
+            ...(recovery === undefined ? {} : { end: "end" }),
+          }),
+        ] },
       },
     };
   }
