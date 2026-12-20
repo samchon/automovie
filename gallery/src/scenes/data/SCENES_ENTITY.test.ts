@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import { qclose, vclose } from "@automovie/config";
 
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
@@ -344,7 +344,7 @@ function checkOxCart(take: ITake): void {
     const hitch: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(animal[0]!)(local);
     const shaft: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.preparePoint(poses[cartIndex]![0]!)(coupling);
     const gap: number = AutoMovieGeometryVector3.distance(hitch, shaft);
-    assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `Cart misses yoke by ${gap} m at ${time} s`);
+    assert.ok(gap <= Tolerance.FILM_SITE, `Cart misses yoke by ${gap} m at ${time} s`);
   }
 }
 
