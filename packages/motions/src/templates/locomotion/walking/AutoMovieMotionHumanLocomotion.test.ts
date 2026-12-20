@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { AutoMovieMotionHumanLocomotion } from "./AutoMovieMotionHumanLocomotion";
+
+test("a braced walker loads both grips, plants the tip and unloads before the pause", () => {
+  const play = AutoMovieMotionHumanLocomotion.aidWalk({
+    kind: "walker", prop: "frame", trail: "right", clearance: 0.03, reach: 0.4,
+    stations: [{
+      x: 0, z: 0.2, duration: 1, pause: 0.5,
+      brace: { advance: 0.25, settle: 0.125, lead: 0.25, load: 0.2 },
+    }],
+  });
+  assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length),
+    [0.4, 0.25, 0.125, 0.25, 0.375, 0.5]);
+  assert.equal(play.binding?.groups?.hands?.length, 2);
+  const plants = play.binding?.operands?.plants;
+  assert.ok(plants && plants.type === "support");
+  const load = plants.props.contacts.find((contact) => contact.load !== undefined);
+  assert.deepEqual(load?.effector, { type: "held", prop: "frame", site: "tip" });
+  assert.deepEqual(load?.load, { start: "aidLoad1", end: "aidPause1", share: 0.2 });
+  assert.equal(load?.lift, 0.03);
+});
+
+test("a cane travels with the opposite foot and the trail starts at the first landing", () => {
+  const play = AutoMovieMotionHumanLocomotion.aidWalk({
+    kind: "cane", prop: "stick", hand: "left", clearance: 0.025, reach: 0.2,
+    stations: [{ x: 0, z: 0.3, duration: 1, advance: 0.25, lead: 0.25, delay: 0.125 }],
+  });
+  assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length),
+    [0.2, 0.125, 0.125, 0.25, 0.5]);
+  const plants = play.binding?.operands?.plants;
+  assert.ok(plants && plants.type === "support");
+  assert.deepEqual(plants.props.contacts[0], { effector: { type: "foot", side: "right" }, end: "step1" });
+  assert.equal(plants.props.contacts[1]?.start, "trail1");
+  assert.equal(plants.props.contacts[2]?.end, "trail1");
+});
+
+test("windowed travel keeps the wait and hold outside the moving interval", () => {
+  const play = AutoMovieMotionHumanLocomotion.travel({
+    seconds: 2, wait: 0.1, hold: 0.5, mode: "backpedal", path: [{ x: 0, y: 0, z: -1 }],
+  });
+  assert.deepEqual(play.binding?.timing?.phases.map(({ length }) => length), [0.1, 2, 0.5]);
+  const route = play.binding?.operands?.route;
+  assert.ok(route && route.type === "stepLocomote");
+  assert.deepEqual([route.props.start, route.props.end, route.props.mode], ["move", "hold", "backpedal"]);
+});
