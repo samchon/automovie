@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMoviePhysicsHistory } from "../../physics/dynamics/IAutoMoviePhysicsHistory";
+import { simulateFreeBodies } from "./simulateFreeBodies";
 
 // PositionBasedDynamics aa62c44f0d43956452e1f960a40333ec2d6d3ea5
 // PositionBasedDynamics/TimeIntegration.cpp:7-19 and
@@ -51,6 +52,15 @@ export function simulateRigidScene(
   const body = input.bodies[0];
   const segment = body?.profile.segments[0];
   const shape = segment?.shapes[0];
+  if (input.bodies.reduce((total, row) => total + row.profile.segments.length, 0) > input.maximumSegments)
+    return refuse("budget", "maximumSegments", "The scene exceeds the segment limit.");
+  if (!body || !segment || !shape)
+    return refuse("body", "bodies", "A physical playback requires a nonempty body and collider set.");
+  if (input.bodies.length > 1 || shape.kind !== "sphere" || V.length(segment.centerOfMass) !== 0 ||
+      V.length(shape.transform.position) !== 0 || segment.contactShapes?.length ||
+      (body.mode.kind === "simulated" && input.impulses.length && body.profile.materials.some(
+        (m) => m.id === shape.material && !m.compliance && !m.restitution)))
+    return simulateFreeBodies(input, substeps);
   if (input.bodies.length !== 1 || !body || !segment || body.profile.segments.length !== 1 ||
       segment.shapes.length !== 1 || shape?.kind !== "sphere" || body.profile.joints.length ||
       V.length(segment.centerOfMass) !== 0 || V.length(shape.transform.position) !== 0 ||

@@ -1,0 +1,192 @@
+import {
+  AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieContactReceipt as Contact,
+  IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalImpulseEvent,
+  IAutoMoviePhysicalOwnershipEvent,
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalSimulationError,
+  IAutoMoviePhysicalSimulationInput as Input,
+  IAutoMovieRigidTransform as Pose,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { IBody } from "../xpbd/IBody";
+import { massBody } from "../xpbd/massBody";
+import { prepareBoxStep } from "../xpbd/prepareBoxStep";
+import { principalProduct } from "../xpbd/principalProduct";
+import { representable } from "../xpbd/representable";
+import type { simulateRigidScene } from "./simulateRigidScene";
+
+export function simulateFreeBodies(input: Input.IInput, substeps: number): ReturnType<typeof simulateRigidScene> {
+  const { floor, floorBounds: { min, max, thickness }, gravity, duration, rate } = input;
+  const count: number = duration * rate;
+  const speed: number = rate * substeps;
+  const frames: IAutoMoviePhysicalFrame[] = [];
+  const contacts: Contact[] = [];
+  const ownership: IAutoMoviePhysicalOwnershipEvent[] = [];
+  const impulses: IAutoMoviePhysicalImpulseEvent[] = [];
+  function refuse(kind: IAutoMoviePhysicalSimulationError["kind"], path: string, reason: string):
+    ReturnType<typeof simulateRigidScene> {
+    return { success: false, value: frames.length ? { rate, end: frames[frames.length - 1]!.time, frames } : null,
+      errors: [{ domain: "physical-simulation", kind, path, severity: "error", value: null, reason,
+        expected: "admitted fixed-step rigid motion", fix: "Check the body, material and requested controller." }] };
+  }
+  const zero: Vector = { x: 0, y: 0, z: 0 };
+  const halfExtents: Vector = { x: (max.x - min.x) / 2, y: thickness / 2, z: (max.z - min.z) / 2 };
+  const center: Vector = { x: min.x + halfExtents.x, y: floor - halfExtents.y, z: min.z + halfExtents.z };
+  if (!representable(halfExtents) || !representable(center) || !(halfExtents.x > 0 && halfExtents.y > 0 && halfExtents.z > 0))
+    return refuse("settings", "floorBounds", "The finite floor needs positive dimensions.");
+  const ground: IAutoMoviePhysicalShape = {
+    id: "floor", material: "floor", kind: "box", halfExtents, transform: { position: zero, rotation: Q.identity() },
+  };
+  const bodies: IBody[] = [massBody({
+    mass: null, center, orientation: Q.identity(), halfExtents, shape: ground, friction: 0, restitution: 0,
+  }, 0, zero)];
+  const sides: Contact.IA[] = [{ body: "floor", bone: "floor", shape: "floor", material: "floor" }];
+  const indices: Map<string, number> = new Map();
+  const origins: ((frame: Pose) => Pose)[] = [];
+  const bounds: ReturnType<typeof Geometry.preparePhysicalShapeBounds>[] = [];
+  const issues = new AutoMovieGeometryViolationCollector();
+  for (const [i, body] of input.bodies.entries()) {
+    const path: string = "bodies[" + i + "]";
+    const { id, profile, targets } = body;
+    const segment = profile.segments[0];
+    const shape = segment?.shapes[0];
+    if (!id.trim() || id === "floor" || indices.has(id) || profile.segments.length !== 1 ||
+        !segment || !shape || segment.shapes.length !== 1 || segment.contactShapes?.length || profile.joints.length)
+      return refuse("body", path, "A free body needs a distinct identity and a single massive collider.");
+    const { bone, mass, inertia, centerOfMass, inertiaRotation } = segment;
+    const material = profile.materials.find((m) => m.id === shape.material);
+    if (!material || !material.id.trim() || !shape.id.trim() || !bone.trim() ||
+        material.compliance !== 0 || material.restitution !== 0 || !(material.friction >= 0 && material.friction <= 1) ||
+        !(material.damping >= 0) || !representable(centerOfMass) || !representable(shape.transform.position) ||
+        !(mass > 0 && inertia.x <= inertia.y + inertia.z && inertia.y <= inertia.z + inertia.x &&
+          inertia.z <= inertia.x + inertia.y))
+      return refuse("body", path + ".profile", "Require an admitted principal tensor and rigid inelastic material.");
+    if (shape.kind === "box" ? !representable(shape.halfExtents) ||
+        !(Math.min(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z) > 0)
+      : shape.kind === "hull" ? !shape.hull || !shape.points.every(representable)
+      : !(shape.radius > 0 && shape.radius <= Number.MAX_VALUE) ||
+        (shape.kind === "capsule" && !(shape.halfLength >= 0 && shape.halfLength <= Number.MAX_VALUE)))
+      return refuse("body", path + ".profile.segments", "Require positive convex dimensions or a compiled hull.");
+    if (body.mode.kind !== "simulated" || body.balance || body.supportTracking || body.rootTorque ||
+        body.releaseOnContact || body.selfAvoidance || body.compensateGravity || body.actuation === "internal")
+      return refuse("target", path, "This controller needs an articulated or driven solve.");
+    if (targets.length !== count + 1)
+      return refuse("target", path + ".targets", "Supply all output samples including the initial pose.");
+    issues.unitQuaternion(path, inertiaRotation, "inertia frame");
+    issues.unitQuaternion(path, shape.transform.rotation, "shape frame");
+    for (const [k, target] of targets.entries()) {
+      const pose: Pose | undefined = target.segments[bone];
+      if (!Object.hasOwn(target.segments, bone) || !pose || Object.keys(target.segments).length !== 1 ||
+          !representable(pose.position) || !(target.strength >= 0 && target.strength <= 1) ||
+          (target.strength && body.maximumRootForce) || target.bindings?.length || target.pointBounds?.length ||
+          target.coupledGroup !== undefined || (target.dynamicSegments &&
+            (target.dynamicSegments.length !== 1 || target.dynamicSegments[0] !== bone)))
+        return refuse("target", path + ".targets[" + k + "]", "Require an unforced free segment at every tick.");
+      issues.unitQuaternion(path, pose.rotation, "segment rotation");
+    }
+    if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
+    const principal: Pose = { position: centerOfMass, rotation: inertiaRotation };
+    const start: Pose = Rigid.prepareCompose(targets[0]!.segments[bone]!)(principal);
+    const local: IAutoMoviePhysicalShape = { ...shape, transform: Rigid.prepareRelative(principal)(shape.transform) };
+    const aligned: boolean = V.equals(centerOfMass, shape.transform.position) &&
+      V.equals(inertiaRotation, shape.transform.rotation) && inertiaRotation.w === shape.transform.rotation.w;
+    const index: number = bodies.length;
+    try {
+      bodies.push(massBody({
+        center: start.position, orientation: start.rotation, mass, shape: local,
+        friction: material.friction, restitution: material.restitution,
+        ...(aligned && shape.kind === "box" ? { halfExtents: shape.halfExtents } : {}),
+      }, index, inertia));
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return refuse("body", path, error.message);
+    }
+    bounds.push(Geometry.preparePhysicalShapeBounds(local));
+    origins.push(Rigid.prepareParent(principal));
+    indices.set(id, index);
+    sides.push({ body: id, bone, shape: shape.id, material: material.id });
+    ownership.push({ body: id, bone, kind: "dynamic", time: 0 });
+  }
+  const events: Map<number, Input.IInputImpulse[]> = new Map();
+  for (const [i, event] of input.impulses.entries()) {
+    const index: number | undefined = indices.get(event.body);
+    if (!index || sides[index]!.bone !== event.bone || !Number.isSafeInteger(event.step) ||
+        !(event.step >= 1 && event.step <= count) || !representable(event.point) || !representable(event.impulse))
+      return refuse("target", "impulses[" + i + "]", "An impulse requires a dynamic recipient and an output interval.");
+    let entries = events.get(event.step);
+    if (!entries) events.set(event.step, entries = []);
+    entries.push(event);
+  }
+  function inside(): boolean {
+    for (let i: number = 1; i < bodies.length; ++i) {
+      const body: IBody = bodies[i]!;
+      const box = bounds[i - 1]!({ position: body.center, rotation: body.orientation });
+      if (!(box.min.x >= min.x && box.max.x <= max.x && box.min.z >= min.z && box.max.z <= max.z &&
+          box.max.y >= floor - thickness)) return false;
+    }
+    return true;
+  }
+  function save(time: number): void {
+    const records: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
+    for (let i: number = 1; i < bodies.length; ++i) {
+      const { center, orientation, velocity, spin } = bodies[i]!;
+      const { body, bone } = sides[i]!;
+      const pose: Pose = origins[i - 1]!({ position: center, rotation: orientation });
+      records[body] = { [bone]: {
+        ...pose, angularVelocity: { ...spin }, velocity: V.add(velocity, V.cross(spin, V.subtract(pose.position, center))),
+      } };
+    }
+    frames.push({ time, bodies: records });
+  }
+  if (!inside()) return refuse("floor-domain", "floorBounds", "An initial shape leaves the floor domain.");
+  save(0);
+  const advance = prepareBoxStep(bodies, gravity, 1 / speed, 1);
+  for (let step: number = 1; step <= count; ++step) {
+    for (const event of events.get(step) ?? []) {
+      // qu3e 1f519c95 src/dynamics/q3Body.cpp:215-220. Transform the
+      // moment to principal axes before applying the diagonal inverse.
+      const body: IBody = bodies[indices.get(event.body)!]!;
+      const moment: Vector = V.cross(V.subtract(event.point, body.center), event.impulse);
+      const local: Vector = Q.rotateVector(Q.inverse(body.orientation), moment);
+      body.spin = V.add(body.spin, Q.rotateVector(body.orientation, principalProduct(body.inverseInertia, local)));
+      body.velocity = V.addScaled(body.velocity, event.impulse, body.inverseMass);
+      impulses.push({ body: event.body, time: (step - 1) / rate });
+    }
+    for (let k: number = 0; k < substeps; ++k) {
+      const tick: number = (step - 1) * substeps + k;
+      const start: number = tick / speed;
+      const end: number = (tick + 1) / speed;
+      try {
+        for (const row of advance()) {
+          if (!row.impulse) continue;
+          const { a, b, point, normal, separation, impulse } = row;
+          contacts.push({
+            id: JSON.stringify([a.index, b.index, tick, contacts.length]), a: sides[a.index]!, b: sides[b.index]!,
+            source: "solver", start, end, point, normal, separation, compression: 0, impulse,
+            samples: [{ start, end, point, normal, separation, compression: 0, impulse,
+              appliedImpulse: { a: row.impulseA, b: row.impulseB } }],
+          });
+        }
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return refuse("body", "steps[" + step + "]", error.message);
+      }
+      if (!inside()) return refuse("floor-domain", "floorBounds", "A predicted collider leaves the floor domain.");
+    }
+    save(step / rate);
+  }
+  return { success: true, value: {
+    input: { ...input, substeps }, rate, end: duration, frames, contacts, impulses, ownership,
+    tracking: [], recomputedSteps: count,
+    steps: frames.map((frame) => ({ frame, recovery: {}, softened: [], released: [], balanceTargets: {} })),
+  } };
+}
