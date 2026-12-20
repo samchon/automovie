@@ -85,6 +85,15 @@ export interface IAutoMovieCompilerEnvironment {
     request: IAutoMovieCompilerEnvironment.INamed,
   ): IAutoMovieResult<IAutoMovieEnvironmentTrack, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, null>;
 
+  /** All emitters and image lighting before filtering. Null when neither exists. */
+  lights(
+    environment: IAutoMovieCompilerEnvironment.IKey,
+  ): IAutoMovieResult<
+    Omit<IAutoMovieEnvironmentLightSet, "id"> | null,
+    IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">,
+    null
+  >;
+
   /** Named sets in declaration order. Blender sequencer render.cc:1429–1437. */
   lightSets(
     environment: IAutoMovieCompilerEnvironment.IKey,

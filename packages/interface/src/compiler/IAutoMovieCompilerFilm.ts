@@ -23,7 +23,7 @@ import type {
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
   IAutoMovieShot,
-  IAutoMovieShotSourceOutput,
+  IAutoMovieShotReader,
   IAutoMovieResult,
 } from "..";
 
@@ -44,11 +44,11 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
 
-  /** Detach the staged scene and resolved shot together, preserving scoped ids. */
+  /** Retain the staged shot and its resolved source interval across edits. */
   display(
     shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
     grid?: IAutoMovieCompilerFilm.IGrid,
-  ): IAutoMovieResult<IAutoMovieShotSourceOutput, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  ): IAutoMovieResult<IAutoMovieShotReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /** Resolve the edit clock without preparing display surfaces. */
   layout(

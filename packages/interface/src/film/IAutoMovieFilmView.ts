@@ -1,4 +1,5 @@
 import type { IAutoMovieResolvedCamera, IAutoMovieShotExposure, IAutoMovieShotLens } from "../cinematics";
+import type { IAutoMovieCompilerEnvironment } from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } from "../environment";
 import type { IAutoMoviePerformanceReader } from "../motion";
@@ -12,8 +13,10 @@ export interface IAutoMovieFilmView {
   readonly performance: IAutoMoviePerformanceReader.ISample;
   /** Null for a performance without a stage. */
   readonly environment: IAutoMovieCompiledEnvironment | null;
-  /** Null for a shot with no illumination sources. */
-  readonly lighting: IAutoMovieEnvironmentLightSet | null;
+  /** Retained rest draws for the stage, including generated terrain and construction. */
+  readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
+  /** Selected or unfiltered lighting. Null for a shot with no illumination sources. */
+  readonly lighting: Omit<IAutoMovieEnvironmentLightSet, "id"> | null;
   /** Actual pose after clearance. All optical reads use this pose. */
   readonly camera: IAutoMovieResolvedCamera;
   readonly projection: IAutoMovieFilmView.IProjection;
