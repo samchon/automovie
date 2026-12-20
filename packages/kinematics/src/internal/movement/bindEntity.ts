@@ -14,7 +14,11 @@ import type {
 
 import type { IEntityClock } from "./IEntityClock";
 import { prepareEntityRig } from "./prepareEntityRig";
+import { prepareStridePose } from "./prepareStridePose";
+import { prepareWheels } from "./prepareWheels";
+import { publishFootfalls } from "./publishFootfalls";
 import { sampleMove } from "./sampleMove";
+import { sampleRoute } from "./sampleRoute";
 
 const zero = { x: 0, y: 0, z: 0 };
 const origin = { position: zero, rotation: { ...zero, w: 1 } };
@@ -23,12 +27,22 @@ export function bindEntity(
   clock: IEntityClock,
   model: IAutoMovieEntity | null,
   entry: Frame = origin,
+  inputs: IEntityClock.IInputs = {},
 ): Moved.IBody | null {
   const { start, end, channels, source, instants } = clock;
-  const { course } = source;
+  const course = source.type === "entity" ? source.course : undefined;
   const entity = model ? structuredClone(model) : undefined;
-  const rig = entity ? prepareEntityRig(entity, new Set(channels.map((row) => row.link))) : null;
+  const driven = new Set(channels.map((row) => row.link));
+  const rig = entity ? prepareEntityRig(entity, driven) : null;
   if ((entity || channels.length) && !rig) return null;
+  const surface = source.type === "vehicle" ? source.guide.surface : undefined;
+  const wheels = source.type === "vehicle" && rig && clock.route
+    ? prepareWheels(clock.route, rig.prepared, inputs.gear, surface?.type === "plane" ? surface.height : undefined, driven)
+    : null;
+  const stride = source.type === "legged" && clock.stride && rig
+    ? prepareStridePose(source, clock.stride, rig.prepared, inputs.dimensions?.withersHeight!)
+    : null;
+  if ((source.type === "vehicle" && !wheels) || (source.type === "legged" && !stride)) return null;
   const path = course?.type === "path" ? AutoMovieGeometrySpatialPath.prepare(course.path) : null;
   if (course?.type === "path") {
     if (!path || (course.span !== undefined && !(course.span > 0 &&
@@ -59,6 +73,9 @@ export function bindEntity(
   }
   function root(time: number): Frame {
     const t = limit(time);
+    if (stride) return stride(t).root;
+    if (wheels) return wheels.root(t);
+    if (clock.route) return sampleRoute(clock.route, t).frame;
     if (course?.type === "translation") return {
       position: V.addScaled(course.frame.position, course.velocity, t), rotation: { ...course.frame.rotation },
     };
@@ -96,18 +113,34 @@ export function bindEntity(
     const limits = new Set([start, ...channels.flatMap((channel) =>
       channel.moves.flatMap((move) => [move.start, move.end]))]);
     if (Number.isFinite(end)) limits.add(end);
-    for (const t of limits) if (!rig.admits(pose(t))) return null;
+    if (wheels) for (const leg of clock.route!.legs) limits.add(leg.start);
+    if (stride) for (const foot of clock.stride!.strides[0]!.footfalls) {
+      const period: number = clock.stride!.period;
+      limits.add(start + period * foot.touchdown);
+      limits.add(start + period * (foot.touchdown + foot.duty));
+      limits.add(start + period * (foot.touchdown + (1 + foot.duty) / 2));
+    }
+    try {
+      for (const t of limits) if (!rig.admits(pose(t))) return null;
+    } catch (error) {
+      if (error instanceof RangeError) return null;
+      throw error;
+    }
   }
   function pose(time: number): Pose {
-    const travels = values(limit(time));
+    const t: number = limit(time);
+    if (stride) return stride(t);
+    const travels = values(t);
+    if (wheels) return wheels.pose(t, travels);
     return { root: root(time), links: {}, travels: { ...travels } };
   }
   return {
-    start, end, pose, root, entity: entity ? structuredClone(entity) : undefined, cycles: [],
+    start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
+    cycles: wheels?.cycles ?? (clock.stride ? [publishFootfalls(clock.stride).cycle] : []),
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
     rate(time) {
-      if (course?.type === "path") return null;
+      if (course?.type === "path" || clock.route) return null;
       const velocity = course?.type === "translation" && time >= start && time <= end ? course.velocity : zero;
       return { transform: root(time), velocity: { ...velocity }, angularVelocity: { ...zero }, acceleration: { ...zero } };
     },

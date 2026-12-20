@@ -1,9 +1,11 @@
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
+import type { IRoute } from "./IRoute";
 import { prepareMove } from "./prepareMove";
+import { prepareRoute } from "./prepareRoute";
 
-export function prepareEntityClock(source: IEntityClock["source"]): IEntityClock | null {
+export function prepareEntityClock(source: Extract<IEntityClock["source"], { type: "entity" }>): IEntityClock | null {
   const { course } = source;
   const channels = new Map<string, { link: string; initial: number; moves: IEntityClock.IMove[] }>();
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
@@ -11,6 +13,7 @@ export function prepareEntityClock(source: IEntityClock["source"]): IEntityClock
   let first = Infinity;
   let last = -Infinity;
   let path: IEntityClock.IMove | undefined;
+  let route: IRoute | undefined;
   function include(start: number, end: number): void {
     first = Math.min(first, start);
     last = Math.max(last, end);
@@ -31,7 +34,13 @@ export function prepareEntityClock(source: IEntityClock["source"]): IEntityClock
     include(move.start, move.end);
     return true;
   }
-  if (course?.type === "path") {
+  if (course?.type === "trajectory") {
+    if (course.bank !== undefined) return null;
+    const prepared = prepareRoute(course.trajectory);
+    if (!prepared) return null;
+    route = prepared;
+    include(route.start, route.end);
+  } else if (course?.type === "path") {
     const { run } = course;
     if ("from" in run) {
       const trip = prepareMove({ type: "jerk-limited", ...run }, 0);
@@ -101,6 +110,6 @@ export function prepareEntityClock(source: IEntityClock["source"]): IEntityClock
   const start = source.start ?? (first === Infinity ? 0 : first);
   const end = source.end ?? (last === -Infinity ? start : last);
   if (!Number.isFinite(start) || !(end >= start) || source.travels?.length && !source.model) return null;
-  return { start, end, source, channels: [...channels.values()], path,
+  return { start, end, source, channels: [...channels.values()], path, route,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }

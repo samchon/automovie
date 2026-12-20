@@ -20,12 +20,14 @@ export function prepareTimedRoute(points: readonly Trajectory.ISample[]): IRoute
     const origin = { x: a.x, y: a.y ?? 0, z: a.z };
     const target = { x: b.x, y: b.y ?? 0, z: b.z };
     const delta: IAutoMovieVector3 = V.subtract(target, origin);
+    if (![dt, delta.x, delta.y, delta.z].every(Number.isFinite)) return null;
     const linear = V.scale({ x: x[i - 1]!, y: y[i - 1]!, z: z[i - 1]! }, dt);
     const terminal = V.scale({ x: x[i]!, y: y[i]!, z: z[i]! }, dt);
     // A cusp with no horizontal tangent does not define a driving direction.
     if (!(Math.hypot(linear.x, linear.z) > 0 && Math.hypot(terminal.x, terminal.z) > 0)) return null;
     const cubic = V.subtract(V.add(linear, terminal), V.scale(delta, 2));
     const quadratic = V.subtract(V.subtract(delta, linear), cubic);
+    if (![linear, terminal, cubic, quadratic].every((v) => Number.isFinite(Math.hypot(v.x, v.y, v.z)))) return null;
     const knots = Path.arcParameters({ a: origin, b: target, linear, quadratic, cubic, tilt: 0, endTilt: 0 });
     if (!knots) return null;
     const distances: number[] = [0];

@@ -1,0 +1,78 @@
+import type {
+  IAutoMovieCompilerLocated,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEntity,
+  IAutoMovieMotionError,
+  IAutoMovieMotionMoved,
+  IAutoMovieMotionOccurrence,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IEntityClock } from "./IEntityClock";
+import type { IStrideClock } from "./IStrideClock";
+import { bindEntity } from "./bindEntity";
+import { movementFinding } from "./movementFinding";
+import { prepareMovementClock } from "./prepareMovementClock";
+
+export function bindMovement(
+  request: IAutoMovieCompilerRequest,
+  occurrence: IAutoMovieMotionOccurrence,
+  source: IEntityClock["source"],
+  stride?: IStrideClock,
+  ackermann: boolean = false,
+): IAutoMovieResult<IAutoMovieMotionMoved.IBody, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null> {
+  type Finding = IAutoMovieCompilerLocated<IAutoMovieMotionError>;
+  const errors: Finding[] = [];
+  let entity: IAutoMovieEntity | null = null;
+  let inputs: IEntityClock.IInputs = {};
+  if (source.type === "legged" && source.tempo !== undefined && !(Math.abs(source.tempo) <= 1))
+    errors.push(movementFinding(occurrence, "body.tempo", source.tempo, "Tempo must be between -1 and 1."));
+  if (source.model) {
+    const { id, target, scope } = source.model;
+    const ref = { id, target, scope };
+    const model = request.model.product(ref, { type: "entity" });
+    if (!model.success) {
+      for (const error of model.errors)
+        errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));
+    } else entity = model.value;
+    if (model.success && source.type === "legged") {
+      const result = request.model.product(ref, { type: "dimensions" });
+      if (result.success) inputs = { dimensions: result.value };
+      else for (const error of result.errors)
+        errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));
+    }
+    if (model.success && source.type === "vehicle") {
+      const result = request.model.product(ref, { type: "runningGear" });
+      if (result.success) {
+        const gear = result.value;
+        inputs = { gear };
+        if (ackermann && gear.type !== "ackermann")
+          errors.push(movementFinding(occurrence, "vehicle", gear.type, "The drive requires Ackermann steering."));
+        if (gear.type === "ackermann" || gear.type === "differential") {
+          const bones = new Set(entity?.rig.bones.map((row) => row.bone));
+          const drives = new Set(gear.wheels.flatMap((row) => [row.spin, row.steer, row.strut]));
+          if (gear.type === "ackermann") drives.add(gear.column);
+          for (const link of drives) if (link !== undefined && !bones.has(link))
+            errors.push(movementFinding(occurrence, "vehicle.wheels", link, "Missing driving link " + link + "."));
+          for (const row of source.travels ?? []) if ("link" in row && drives.has(row.link))
+            errors.push(movementFinding(occurrence, "travels", row.link,
+              "Another track drives the vehicle link " + row.link + ".", "channel"));
+        }
+      } else for (const error of result.errors)
+        errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));
+    }
+  }
+  if (errors.length) return { success: false, value: null, errors };
+  const clock = prepareMovementClock(source, inputs.dimensions?.withersHeight, stride);
+  if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence,
+    "movement", source.type, "No supported clock for the requested course, gait or joint schedule.", "service")] };
+  try {
+    const body = bindEntity(clock, entity, undefined, inputs);
+    if (body) return { success: true, value: body };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { success: false, value: null, errors: [movementFinding(occurrence, "model", source.model?.id, error.message)] };
+  }
+  return { success: false, value: null, errors: [movementFinding(occurrence,
+    "movement", source.type, "The rig, support or drives cannot realize this course.", "service")] };
+}

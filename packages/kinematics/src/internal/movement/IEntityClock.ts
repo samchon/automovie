@@ -2,12 +2,19 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionMovementGait,
+  IAutoMovieMotionMovementVehicle,
+  IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import type { IJerkProfile } from "../path-timing/IJerkProfile";
+import type { IRoute } from "./IRoute";
+import type { IStrideClock } from "./IStrideClock";
 
 export interface IEntityClock {
-  readonly source: Context.IData<IAutoMovieMotionMovementEntity>;
+  readonly source: Context.IData<IAutoMovieMotionMovementEntity | IAutoMovieMotionMovementVehicle | IAutoMovieMotionMovementGait>;
+  readonly route?: IRoute;
+  readonly stride?: IStrideClock;
   readonly start: number;
   readonly end: number;
   readonly instants: readonly IAutoMovieMotionEntityPlan.IInstant[];
@@ -16,6 +23,10 @@ export interface IEntityClock {
 }
 
 export namespace IEntityClock {
+  export interface IInputs {
+    readonly gear?: IAutoMovieModelProducts["runningGear"];
+    readonly dimensions?: IAutoMovieModelProducts["dimensions"];
+  }
   export interface IChannel {
     readonly link: string;
     readonly initial: number;

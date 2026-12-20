@@ -1,0 +1,108 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieEffector,
+  IAutoMovieEntity,
+  IAutoMovieMotionCycle,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
+import type { IStrideClock } from "./IStrideClock";
+
+// Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:259-286
+// (steady forward velocity, centred stance), Gait.cpp:39-98, and
+// common/src/Controllers/FootSwingTrajectory.cpp:17-36. As in TOWR
+// d6c6787a nodes_variables_phase_based.cc:234-249, both stance ends
+// share a world point and have zero foot velocity.
+export function prepareStrideLimb(
+  rig: IAutoMovieEntity.IPrepared,
+  rest: IAutoMovieEntity.IPosed,
+  effector: IAutoMovieEffector,
+  clock: IStrideClock,
+  foot: IAutoMovieMotionCycle.IFootfall,
+  speed: number,
+  height: number,
+  fold: number,
+  follow: number,
+) {
+  const { chain, swingFold, id } = effector;
+  if (!((chain.length === 2 || chain.length === 4 || chain.length === 5) &&
+        chain.at(-1) === effector.link && height >= 0 && height <= Number.MAX_VALUE &&
+        fold >= 0 && fold <= Number.MAX_VALUE && follow >= 0 && follow <= 1)) return null;
+  const joints = chain.map((link) => rig.entity.rig.bones.find((row) => row.bone === link)?.joint);
+  if (joints.some((joint) => joint?.type !== "spherical" || joint.locked?.includes("flexion"))) return null;
+  const offset: number = chain.length === 5 ? 1 : 0;
+  const upper: string = chain[offset]!;
+  const middle: string = chain[offset + 1]!;
+  const top = rest.links[upper]!;
+  const knee = rest.links[middle]!;
+  const sole = rest.effectors[id]!.position;
+  const first = V.subtract(knee.position, top.position);
+  const lower = V.subtract(sole, knee.position);
+  const bind = prepareLimbIK(first, lower);
+  if (!bind.success) return null;
+  const pole = { x: 0, y: 0, z: Math.sign(V.cross(first, lower).x) };
+  if (!(V.length(pole) > 0)) return null;
+  const foldIndex: number = chain.length - 2;
+  const joint = joints[foldIndex];
+  if (fold && (!swingFold || chain.length < 4 || swingFold.link !== chain[foldIndex] || joint?.type !== "spherical"))
+    return null;
+  const hinge = rest.links[chain[foldIndex]!]!;
+  const distal = V.subtract(sole, hinge.position);
+  const proximal = V.subtract(hinge.position, knee.position);
+  const flex = joint?.type === "spherical" ? Q.prepareAxisAngle(joint.axes.flexion) : undefined;
+  const range = joint?.type === "spherical" && joint.limit.type === "clinical" ? joint.limit.constraint.flexion : undefined;
+  const peak: number = fold * (swingFold?.direction ?? 1);
+  const amplitude: number = range ? Math.max(range.min, Math.min(range.max, peak)) : peak;
+  const parent = rest.links[chain[0]!]!;
+  const arm = V.subtract(top.position, parent.position);
+  const phase: number = clock.start + foot.touchdown * clock.period;
+  const duration: number = foot.duty * clock.period;
+  function smooth(u: number): number {
+    return u * u * (3 - 2 * u);
+  }
+  function local(q: IAutoMovieQuaternion, basis: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return Q.multiply(Q.multiply(Q.inverse(basis), q), basis);
+  }
+  return function target(t: number) {
+    const cycles: number = (t - phase) / clock.period;
+    const elapsed: number = (cycles - Math.floor(cycles)) * clock.period;
+    const swing: number = Math.max(0, (elapsed - duration) / (clock.period - duration));
+    const lift: number = smooth(2 * Math.min(swing, 1 - swing));
+    const travel: number = speed * (duration / 2 - elapsed + smooth(swing) * clock.period);
+    const tip: IAutoMovieVector3 = { x: sole.x, y: lift * height, z: sole.z + travel };
+    const blade = offset ? Rotation.axisAngle({ x: 1, y: 0, z: 0 },
+      -Math.atan2(travel, parent.position.y) * Rotation.RAD2DEG * follow) : Q.identity();
+    const pivot = offset ? V.add(parent.position, Q.rotateVector(blade, arm)) : top.position;
+    const angle = amplitude && lift ? flex!(lift * amplitude) : null;
+    const solver = angle ? prepareLimbIK(first, V.add(proximal,
+      Q.rotateVector(local(angle, Q.inverse(hinge.rotation)), distal))) : bind;
+    if (!solver.success) return null;
+    const delta = V.subtract(tip, pivot);
+    const lateral: number = Math.hypot(delta.x, delta.z);
+    if (lateral > solver.maximum) return null;
+    // Ozz 744eb9d9 samples/foot_ik/sample_foot_ik.cc:257-286 takes
+    // the largest necessary pelvis drop. Intersect each reach sphere
+    // with the vertical through its target before taking that maximum.
+    const depth: number = Math.sqrt((solver.maximum - lateral) * (solver.maximum + lateral));
+    const sink: number = Math.max(0, -delta.y - depth);
+    function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): boolean {
+      if (!solver.success) return false;
+      const point = { ...delta, y: delta.y + drop };
+      if (V.length(point) < solver.minimum) return false;
+      const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
+      if (!fit.success) return false;
+      if (offset) rotations[chain[0]!] = local(blade, parent.rotation);
+      rotations[upper] = local(Q.multiply(Q.inverse(blade), fit.upper), top.rotation);
+      rotations[middle] = local(fit.lower, knee.rotation);
+      if (angle) rotations[chain[foldIndex]!] = angle;
+      return true;
+    }
+    return { sink, apply };
+  };
+}
