@@ -15,6 +15,7 @@ import type {
   IAutoMovieMark,
   IAutoMovieMotionError,
   IAutoMoviePathLocomotion,
+  IAutoMoviePerformanceReader,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalProfile,
@@ -109,12 +110,14 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   humanPerformance?: () => VerdictSource;
 
   /**
-   * Request attention-pose observations for a retained performance on this
-   * film's clock. Paths identify the displayed subjects in inspection reports.
+   * Bind hand custody and optional editorial observations to one retained play.
+   * An entry id selects the original performance from playback. A standalone
+   * reader must already use the displayed film clock. Paths name scene objects.
    */
-  attention?: {
-    readonly input: IAutoMovieCompilerFilm.IAttention;
+  inspectionPerformance?: {
+    readonly source: { readonly entryId: string } | { readonly performance: IAutoMoviePerformanceReader };
     readonly paths: Readonly<Record<string, string>>;
+    readonly attention?: Omit<IAutoMovieCompilerFilm.IAttention, "performance">;
   };
 
   /**

@@ -3,28 +3,38 @@ import { describe, test } from "vitest";
 
 import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
 import { createTestProduction } from "../test/engine/createTestProduction";
-import { detectHumanAttentionPose } from "./detectHumanAttentionPose";
+import { preparePerformanceInspection } from "./preparePerformanceInspection";
 import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
 import { projectAttentionSpans } from "./projectAttentionSpans";
 
-describe("detectHumanAttentionPose", (): void => {
+describe("preparePerformanceInspection", (): void => {
   test("reports a missing performer instead of certifying an empty observation", (): void => {
     const production = createTestProduction([{ shot: "studio", duration: 4 }]);
-    const performance = production.performance("play-0");
-    assert.ok(performance.success);
-    const read = detectHumanAttentionPose({
-      input: {
-        performance: performance.value,
+    const read = preparePerformanceInspection({
+      source: { entryId: "play-0" },
+      attention: {
         subjects: ["missing"],
         interval: { start: 0, end: 4 },
         holds: [{ subject: "missing", start: 1, end: 2 }],
       },
       paths: { missing: "actor.missing" },
-    }, prepareDiagnosticFrame(30, 4));
+    }, production, prepareDiagnosticFrame(30, 4)).diagnostics;
     const refused = read(2);
     assert.ok(refused.findings.length > 0);
     assert.ok(refused.findings.every((finding) => finding.source?.reason === finding.message));
     assert.ok(refused.findings.some(isBlockingInspectionFinding));
+  });
+
+  test("never moves a discarded witness onto a cut", (): void => {
+    const read = projectAttentionSpans([{
+      subject: "stiff", start: 1, end: 2, duration: 3, limit: 1.5, clipped: true,
+      point: { x: 0, y: 1.38, z: 0 },
+    }], { stiff: "actor.stiff" }, prepareDiagnosticFrame(30, 4));
+    const witness = read(2).findings[0]!.witness;
+    assert.deepEqual(witness.interval, { start: 1, end: 2 });
+    assert.equal(witness.time, undefined);
+    assert.equal(witness.point, undefined);
+    assert.deepEqual(read(0).findings, []);
   });
 
   test("shows the nonblocking warning over its span and the marker only at its witness", (): void => {

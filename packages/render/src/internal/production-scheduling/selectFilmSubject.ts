@@ -21,7 +21,7 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import { FILM_COLLISION_CACHES } from "../production-admission/FILM_COLLISION_CACHES";
-import { detectHumanAttentionPose } from "../production-admission/detectHumanAttentionPose";
+import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
@@ -167,19 +167,12 @@ export function selectFilmSubject<VerdictSource>(
                 film.durationSeconds,
                 diagnosticFrame,
               ))(filmTime, window, exact);
-      const attention = production.attention;
-      let attentionFindings: ReturnType<typeof detectHumanAttentionPose> | undefined;
-      const attentionDiagnostics: ReturnType<typeof projectMotionDiagnostics> | undefined =
-        attention === undefined
-          ? undefined
-          : (filmTime, window, exact) =>
-              (attentionFindings ??= detectHumanAttentionPose(attention, diagnosticFrame))(
-                filmTime, window, exact,
-              );
-      const readHumanPerformance: (() => unknown) | undefined =
-        readPerformance === undefined
-          ? undefined
-          : (): unknown => source(readPerformance);
+      const inspection = production.inspectionPerformance;
+      let prepared: ReturnType<typeof preparePerformanceInspection> | undefined;
+      function inspectPerformance(): ReturnType<typeof preparePerformanceInspection> | undefined {
+        if (inspection === undefined) return undefined;
+        return prepared ??= preparePerformanceInspection(inspection, reader, diagnosticFrame);
+      }
       function clamp(seconds: number): number {
         return clampProductionSeconds(seconds, film.durationSeconds);
       }
@@ -200,8 +193,9 @@ export function selectFilmSubject<VerdictSource>(
       let allMarks: IAutoMovieRenderDrawScene["marks"];
       const inspectPlaced = (
         sample: IAutoMovieRenderDrawScene.IPlacedSample,
-      ): IAutoMovieInspectionDiagnostics =>
-        inspectFilmProduction({
+      ): IAutoMovieInspectionDiagnostics => {
+        const observed = sample.mode === "viewer" ? undefined : inspectPerformance();
+        return inspectFilmProduction({
           name,
           production,
           geometry,
@@ -209,11 +203,14 @@ export function selectFilmSubject<VerdictSource>(
           ...(verdicts === undefined ? {} : { verdicts }),
           ...(previewMotion === undefined ? {} : { previewMotion }),
           ...(motionDiagnostics === undefined ? {} : { motionDiagnostics }),
-          ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
-          ...(readHumanPerformance === undefined ? {} : { readHumanPerformance }),
+          ...(observed === undefined ? {} : {
+            attentionDiagnostics: observed.diagnostics,
+            custody: observed.custody,
+          }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
           sample,
         });
+      };
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
         camera: production.camera,
@@ -282,12 +279,12 @@ export function selectFilmSubject<VerdictSource>(
                 seconds: number,
               ): void => beforeDraw(renderer, clamp(seconds)),
             }),
-        ...(readPerformance === undefined && attention === undefined ? {} : {
+        ...(readPerformance === undefined && inspection === undefined ? {} : {
           prepareInspection(mode: "preflight" | "draw"): void {
             if (readPerformance !== undefined) source(readPerformance);
             if (mode === "draw") {
               verdicts?.();
-              attentionDiagnostics?.(0);
+              inspectPerformance();
             }
           },
         }),

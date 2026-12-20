@@ -6,12 +6,12 @@ import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /** Present Film's editorial observations at their displayed frames and exact witnesses. */
 export function projectAttentionSpans(
-  spans: readonly IAutoMovieCompilerFilm.IAttentionSpan[],
+  spans: readonly (IAutoMovieCompilerFilm.IAttentionSpan & { readonly clipped?: boolean })[],
   paths: Readonly<Record<string, string>>,
   frameAt: (second: number) => number,
 ): ReturnType<typeof projectMotionDiagnostics> {
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-  const intervals = spans.map(({ subject, start, end, point, duration, limit }, index): IProjectedMotionInterval => {
+  const intervals = spans.map(({ subject, start, end, point, duration, limit, clipped }, index): IProjectedMotionInterval => {
     const key = JSON.stringify([subject, "attention-pose", index]);
     const finding: IAutoMovieInspectionDiagnostics.IFinding = {
       check: "acting-rhythm",
@@ -23,8 +23,7 @@ export function projectAttentionSpans(
       message:
         "Performer holds a rigid upright attention pose with straight arms at the sides. Give them an athletic stance, weight shift, or active gesture.",
       witness: {
-        time: { filmTime: end },
-        point,
+        ...(clipped ? {} : { time: { filmTime: end }, point }),
         interval: { start, end },
         rank: duration,
         measurements: [{ name: "duration", value: duration, limit, unit: "s" }],

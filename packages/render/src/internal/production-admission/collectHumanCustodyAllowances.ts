@@ -10,23 +10,7 @@ import { isBone } from "../three-kinds/isBone";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 
-interface IHoldEventLike {
-  readonly kind: string;
-  readonly subject?: unknown;
-  readonly hands?: unknown;
-  readonly start?: unknown;
-  readonly end?: unknown;
-}
-
-interface IPlayLike {
-  readonly events?: readonly IHoldEventLike[];
-}
-
-interface IPerformanceLike {
-  readonly end?: number;
-  readonly performers?: readonly { readonly subject?: unknown }[];
-  readonly play?: (subject: string) => IPlayLike;
-}
+import type { IHandCustody } from "./IHandCustody";
 
 interface IHandPart {
   readonly mesh: Mesh;
@@ -40,42 +24,17 @@ const HAND_PREFIX: Record<"left" | "right", RegExp> = {
 
 /**
  * Derive shallow hand-prop contact allowances from a mounted human performance's
- * custody holds (`performance.play(propId)`). Only active hold windows admit up
+ * projected custody windows. Only active hold windows admit up
  * to 15 mm of surface contact as `permitted-contact`; deep overlaps and
  * non-custody contacts remain confirmed `scene-penetration` errors.
  */
 export function collectHumanCustodyAllowances(
   root: Object3D,
-  source: unknown,
+  source: IHandCustody,
 ): readonly IAutoMovieSceneCollision.IAllowance[] {
-  if (
-    source === null ||
-    typeof source !== "object" ||
-    !("performance" in
-    source)
-  )
-    return [];
-  const perf: IPerformanceLike | undefined =
-    source.performance !== null && typeof source.performance === "object"
-      ? (source.performance as IPerformanceLike)
-      : undefined;
-  if (perf === undefined || typeof perf.play !== "function") return [];
-  const perfStart: number =
-    "start" in source && typeof source.start === "number" && Number.isFinite(source.start)
-      ? source.start
-      : 0;
-  const perfEnd: number =
-    typeof perf.end === "number" && Number.isFinite(perf.end)
-      ? perf.end
-      : Infinity;
-  const pathMap: Readonly<Record<string, string>> =
-    "paths" in source && source.paths !== null && typeof source.paths === "object"
-      ? (source.paths as Readonly<Record<string, string>>)
-      : {};
-  const performerIds: Set<string> = new Set();
-  for (const person of perf.performers ?? [])
-    if (typeof person?.subject === "string") performerIds.add(person.subject);
-
+  if (!source.windows.length) return [];
+  const pathMap = source.paths;
+  const performerIds = new Set(source.windows.map((window) => window.carrier));
   const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> =
     new Map();
   const objectByPath: Map<string, Object3D> = new Map();
@@ -187,15 +146,10 @@ export function collectHumanCustodyAllowances(
   }
 
   const out: IAutoMovieSceneCollision.IAllowance[] = [];
-  for (const [propId, propNode] of propsById) {
-    let play: IPlayLike | undefined;
-    try {
-      play = perf.play(propId);
-    } catch {
-      continue;
-    }
-    const events: readonly IHoldEventLike[] | undefined = play?.events;
-    if (!Array.isArray(events) || events.length === 0) continue;
+  for (const { carrier, prop, site, start, end, endInclusive } of source.windows) {
+    if (site !== "gripLeft" && site !== "gripRight") continue;
+    const propNode = propsById.get(prop);
+    if (propNode === undefined) continue;
     const propMeshes: readonly Mesh[] = resolveContactMeshes(
       root,
       undefined,
@@ -206,46 +160,19 @@ export function collectHumanCustodyAllowances(
     const propPaths: readonly string[] = propMeshes.map((mesh: Mesh): string =>
       readRenderInspectionEntityPath({ root, object: mesh, frontiers }),
     );
-    for (const event of events) {
-      if (
-        event.kind !== "hold" ||
-        typeof event.subject !== "string" ||
-        !Array.isArray(event.hands) ||
-        typeof event.start !== "number" ||
-        typeof event.end !== "number" ||
-        !Number.isFinite(event.start) ||
-        !Number.isFinite(event.end) ||
-        event.end < event.start
-      )
-        continue;
-      const startSeconds: number = event.start - perfStart;
-      const endSeconds: number =
-        event.end - perfStart + (event.end >= perfEnd ? 1e-6 : 0);
-      if (endSeconds <= startSeconds) continue;
-      for (const side of event.hands) {
-        if (side !== "left" && side !== "right") continue;
-        const handParts: readonly IHandPart[] = handPartsOf(
-          event.subject,
-          side,
-        );
-        for (const handPart of handParts) {
-          const handPath: string = readRenderInspectionEntityPath({
-            root,
-            object: handPart.mesh,
-            frontiers,
-          });
-          for (const propPath of propPaths) {
-            if (handPath === propPath) continue;
-            out.push({
-              first: handPath,
-              second: propPath,
-              startSeconds,
-              endSeconds,
-              maxPenetration: MAX_CUSTODY_PENETRATION,
-              ...(handPart.joints === undefined ? {} : { firstJoints: handPart.joints }),
-            });
-          }
-        }
+    for (const handPart of handPartsOf(carrier, site === "gripLeft" ? "left" : "right")) {
+      const handPath = readRenderInspectionEntityPath({ root, object: handPart.mesh, frontiers });
+      for (const propPath of propPaths) {
+        if (handPath === propPath) continue;
+        out.push({
+          first: handPath,
+          second: propPath,
+          startSeconds: start,
+          endSeconds: end,
+          endInclusive,
+          maxPenetration: MAX_CUSTODY_PENETRATION,
+          ...(handPart.joints === undefined ? {} : { firstJoints: handPart.joints }),
+        });
       }
     }
   }

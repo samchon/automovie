@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IHandCustody } from "./IHandCustody";
 import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /**
@@ -39,8 +40,8 @@ export interface IInspectFilmProductionProps {
   /** Located attention-pose warnings derived from the mounted performance. */
   attentionDiagnostics?: ReturnType<typeof projectMotionDiagnostics>;
 
-  /** Lazy reader of the mounted human-performance source for capture/delivery custody bindings. */
-  readHumanPerformance?: () => unknown;
+  /** Hand contact windows projected by the retained edit. */
+  custody?: IHandCustody;
 
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
