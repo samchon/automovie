@@ -1,11 +1,9 @@
-import {
-  AutoMovieCoreFrameClock,
-  AutoMovieCoreProduction,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
+  IAutoMovieFilmFrameClock,
   IAutoMoviePlaybackEntry,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
@@ -17,6 +15,18 @@ import { captureExportProduction } from "./captureExportProduction";
 /** Verify each span independently so summing seconds cannot shift an integer cut. */
 export function prepareExportProduction<State>(
   props: AutoMovieRenderExport.IProduction<State>,
+): IAutoMovieResult<IAutoMovieExportSource, IAutoMovieExportError, null> {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    return prepare(props, compiler.film.clock);
+  } finally {
+    compiler.close();
+  }
+}
+
+function prepare<State>(
+  props: AutoMovieRenderExport.IProduction<State>,
+  clock: IAutoMovieFilmFrameClock,
 ): IAutoMovieResult<IAutoMovieExportSource, IAutoMovieExportError, null> {
   const { id, revision, timeline }: typeof props = props;
   const errors: IAutoMovieExportError[] = [];
@@ -33,11 +43,15 @@ export function prepareExportProduction<State>(
     }
   }
   const rate: IAutoMovieProductionFrameRate | null = valid
-    ? AutoMovieCoreProduction.canonicalProductionFrameRate(props.frameRate)
+    ? clock.rate([props.frameRate.numerator, props.frameRate.denominator]).value
     : null;
-  const clock: AutoMovieCoreFrameClock.IPlayback | null = rate === null
-    ? null
-    : AutoMovieCoreFrameClock.preparePlayback(rate);
+  if (valid && !rate) reject("frameRate", props.frameRate.numerator, "An admitted frame rate");
+  function distinguishable(second: number, frame: number): boolean {
+    if (!rate) return false;
+    const before: number | null = clock.seconds(frame - 1, rate).value;
+    const after: number | null = clock.seconds(frame + 1, rate).value;
+    return before !== null && after !== null && second > before && second < after;
+  }
   const entries: AutoMovieRenderExport.IEntry[] = [];
   let frames: number = 0;
   let seconds: number = 0;
@@ -53,9 +67,8 @@ export function prepareExportProduction<State>(
       reject(path + "shot", item.shot, "A named shot", "identity");
     if (item.start !== seconds || !Number.isFinite(item.start))
       reject(path + "start", item.start, "A contiguous hard cut without transition overlap");
-    else if (clock && frames > 0 && entries.length === i
-      && !(item.start > clock.seconds(frames - 1) &&
-        item.start < clock.seconds(frames + 1)))
+    else if (rate && frames > 0 && entries.length === i
+      && !distinguishable(item.start, frames))
       reject(path + "start", item.start, "An opening distinguishable from neighbouring output frames");
     if (!(item.offset >= 0 && Number.isFinite(item.offset)))
       reject(path + "offset", item.offset, "A nonnegative finite source opening");
@@ -75,13 +88,13 @@ export function prepareExportProduction<State>(
       );
       continue;
     }
-    if (rate === null || clock === null) continue;
-    const span: number | null = clock.frame(item.played);
+    if (rate === null) continue;
+    const span: number | null = clock.frameCount(item.played, rate, "exact").value;
     const end: number = frames + (span ?? 0);
     if (
       span === null ||
       span < 1 ||
-      !Number.isSafeInteger(end * rate.denominator)
+      !clock.boundary(end, rate.denominator).success
     ) {
       reject(
         path + "played",
@@ -105,11 +118,10 @@ export function prepareExportProduction<State>(
   }
   if (timeline.runtime !== seconds || !Number.isFinite(timeline.runtime))
     reject("timeline.runtime", timeline.runtime, "The final cut's finite output endpoint");
-  else if (clock && frames > 0 && entries.length === timeline.entries.length
-    && !(seconds > clock.seconds(frames - 1) &&
-      seconds < clock.seconds(frames + 1)))
+  else if (rate && frames > 0 && entries.length === timeline.entries.length
+    && !distinguishable(seconds, frames))
     reject("timeline.runtime", seconds, "A closing instant distinguishable from neighbouring output frames");
-  if (errors.length || rate === null || clock === null)
+  if (errors.length || rate === null)
     return { success: false, value: null, errors };
   const pin: typeof props.acquire = props.acquire.bind(props);
   return {
@@ -122,7 +134,7 @@ export function prepareExportProduction<State>(
           request.type !== "production" || request.production !== id || request.revision !== revision
         )
           return null;
-        return captureExportProduction(request, pin, entries, rate, frames, clock);
+        return captureExportProduction(request, pin, entries, rate, frames);
       },
     },
   };

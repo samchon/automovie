@@ -1,4 +1,4 @@
-import type { AutoMovieCoreFrameClock } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportProduction,
@@ -17,7 +17,6 @@ export function captureExportProduction<State>(
   entries: readonly AutoMovieRenderExport.IEntry[],
   frameRate: IAutoMovieProductionFrameRate,
   frames: number,
-  clock: AutoMovieCoreFrameClock.IPlayback,
 ): IAutoMovieExportSource.IGeneration | null {
   const { evaluation, production, revision }: typeof request = request;
   const start: number = evaluation.type === "frame"
@@ -25,6 +24,7 @@ export function captureExportProduction<State>(
     : evaluation.start;
   const end: number = evaluation.type === "frame" ? start + 1 : evaluation.end;
   const budget: number = request.limits.captureBytes;
+  let compiler: AutoMovieCompiler | undefined;
   const lease: AutoMovieRenderExport.IPin<State> | null = pin(request);
   if (lease === null) return null;
   try {
@@ -66,7 +66,10 @@ export function captureExportProduction<State>(
             },
           });
           if (stage.omitted)
-            appendExportTrackLosses(stage.omitted, entry, begin, stop, clock, outcomes);
+            appendExportTrackLosses(
+              stage.omitted, entry, begin, stop,
+              (compiler ??= new AutoMovieCompiler()).film.clock, frameRate, outcomes,
+            );
           for (const outcome of stage.outcomes)
             outcomes.push({ ...outcome, source: ["shot", String(entry.origin), ...outcome.source] });
         }
@@ -109,5 +112,7 @@ export function captureExportProduction<State>(
       );
     }
     throw cause;
+  } finally {
+    compiler?.close();
   }
 }

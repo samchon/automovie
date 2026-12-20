@@ -1,4 +1,4 @@
-import { AutoMovieCoreEditorial, AutoMovieCoreFrameClock, AutoMovieCorePlayback } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportDelivery,
@@ -30,17 +30,15 @@ const request: IAutoMovieExportProduction = {
 };
 
 function film(events: string[], samples: string[] = []): AutoMovieRenderExport.IProduction<number> {
-  const timeline: IAutoMoviePlaybackTimeline = AutoMovieCoreEditorial.sequenceTimeline({
-    id: "film", name: null, fps: 24000 / 1001,
-    shots: [
-      { shot: "repeat", transition: null, trim: { start: 0, duration: 1001 / 24000 } },
-      { shot: "repeat", transition: null, trim: { start: 2, duration: 8008 / 24000 }, playbackRate: 2 },
-      { shot: "repeat", transition: null, trim: { start: 0, duration: 1001 / 24000 } },
+  const frame: number = 1001 / 24000;
+  const timeline: IAutoMoviePlaybackTimeline = {
+    entries: [
+      { entry: 0, shot: "repeat", start: 0, played: frame, offset: 0 },
+      { entry: 1, shot: "repeat", start: frame, played: 4 * frame, offset: 2, playbackRate: 2 },
+      { entry: 2, shot: "repeat", start: frame + 4 * frame, played: frame, offset: 0 },
     ],
-  }, [{
-    id: "repeat", name: null, scene: "stage", camera: "eye", cameraMotion: null,
-    performances: [], objectMotions: [], interactions: [], duration: 3,
-  }]);
+    runtime: frame + 4 * frame + frame,
+  };
   const transform: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
@@ -462,10 +460,15 @@ test("rejects an accumulated closing instant that aliases the following frame", 
     runtime: first + last,
   };
   assert.equal(timeline.runtime, (origin + 2) / 24);
-  const grid: AutoMovieCoreFrameClock.IPlayback = AutoMovieCoreFrameClock.preparePlayback(24);
-  assert.equal(grid.frame(first), origin);
-  assert.equal(grid.frame(last), 1);
-  assert.equal(grid.schedule(timeline), null);
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    const rate = { numerator: 24, denominator: 1 };
+    assert.equal(compiler.film.clock.frameCount(first, rate, "exact").value, origin);
+    assert.equal(compiler.film.clock.frameCount(last, rate, "exact").value, 1);
+    assert.notEqual(compiler.film.clock.frameCount(timeline.runtime, rate, "exact").value, origin + 1);
+  } finally {
+    compiler.close();
+  }
   const result: ReturnType<typeof AutoMovieRenderExport.prepareProduction<number>> =
     AutoMovieRenderExport.prepareProduction({
       ...film(events), timeline, frameRate: { numerator: 24, denominator: 1 },
@@ -541,7 +544,7 @@ test("uses the playback side of an interior step before and after a prior cut", 
     });
     const frame: number = origin + 9;
     const output: IAutoMovieExportDelivery = await deliver(source, { type: "frame", frame });
-    const actual: number = AutoMovieCorePlayback.playbackEntryTime(timeline.entries.at(-1)!, frame / fps);
+    const actual: number = frame / fps - timeline.entries.at(-1)!.start;
     assert.deepEqual(observed, [actual]);
     assert.equal(actual < cut, origin === 0);
     const address: IAutoMovieExportOutcome | undefined = output.report.outcomes.find(
