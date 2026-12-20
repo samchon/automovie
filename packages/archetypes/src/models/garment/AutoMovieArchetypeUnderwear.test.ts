@@ -159,6 +159,26 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       compiler.close();
     }
   });
+  test("holds the Bruce rim one rise above the high hip and keeps the bra at its own origin", (): void => {
+    const set = AutoMovieArchetypeUnderwear.draft({
+      file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 156, column: 17,
+    }, PARAMS, BOTH);
+    const [boxer, bra] = set.layers;
+    assert.ok(boxer && bra);
+    // A 100 mm thigh drop gives a 10 mm rise from the 800 mm hip plane.
+    assert.deepEqual(boxer.support.at, { x: 0, y: 0.81, z: 0 });
+    assert.deepEqual(bra.support.at, { x: 0, y: 1, z: 0 });
+    const compiler = new AutoMovieCompiler();
+    try {
+      const cut = compiler.model.product(boxer.garment, { type: "cut" });
+      assert.ok(cut.success, JSON.stringify(cut));
+      for (const placement of Object.values(cut.value.placements))
+        assert.equal(boxer.support.at.y + placement.translation.y, 0.8);
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("omits a garment chosen as none, leaving no layer to cover its region", (): void => {
     const skin: IAutoMovieDressingSurface = wearer();
     const bare = fitUnderwear(

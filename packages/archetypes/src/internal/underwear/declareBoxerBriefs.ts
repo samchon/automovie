@@ -193,7 +193,8 @@ function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
   const bent = { segments, allowance };
   const hem = { id: "hem", opening: `${side}.leg`, ...bent };
   const waist = { id: "waist", opening: "waist", ...bent };
-  const level: Coordinate = of({ hipLevel: 1 });
+  // The support is now the held waistband. Keep the panels at their hip level.
+  const level: Coordinate = of({ height: -rise });
   return [
     {
       ...shared,
