@@ -32,7 +32,7 @@ test("a nested repeat requires both ordinals and resolves them outside in", () =
     return {
       performer: "actor", action: "tap", program: "drum", role: null, overlay: null,
       occurrence: { root: "drum", path: ["bar", "repeat", "strike"], iterations: [a, b] },
-      entry: time, entryBase: null, exitBase: null,
+      entry: time, entryBase: null, exitBase: null, defaults: [], variations: [],
       interval: { start: time, end: time + 1 }, decisive: time, requested: undefined,
       instants: [{ name: "beat", filmSecond: time }], events: [],
     };

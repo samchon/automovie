@@ -11,7 +11,7 @@ import type {
 import { adoptClip } from "../clip/adoptClip";
 import { retargetMotion } from "../clip/retargetMotion";
 import { sampleGait } from "../clip/sampleGait";
-import { solveMovement } from "../movement/solveMovement";
+import { prepareMovementLaws } from "../movement/prepareMovementLaws";
 import { prepareComposition } from "../performance/prepareComposition";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
 import { executeProgram } from "./executeProgram";
@@ -54,14 +54,11 @@ export function installProgram(
       const program = result.value;
       return { success: true, value: {
         bind(inputs, options) {
+          const evaluateMovement = prepareMovementLaws(request);
           let performance: Reader | undefined;
           return executeProgram(program, inputs, {
-            evaluate(command, occurrence, input) {
-              if (command.type === "solve" && command.law.type === "movement") {
-                const movement = input(command.law.movement);
-                return movement?.type === "movement" && "name" in movement
-                  ? solveMovement(request, occurrence, movement.value) : null;
-              }
+            evaluate(command, occurrence, input, slot) {
+              if (command.type === "solve") return evaluateMovement(command, occurrence, input, slot);
               if (command.type !== "compose") return null;
               const human = input(command.input);
               if (human?.type !== "human" || !("performer" in human)) return null;

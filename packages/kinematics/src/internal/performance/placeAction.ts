@@ -13,7 +13,7 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
-import { prepareEntityClock } from "../movement/prepareEntityClock";
+import { prepareMovementClock } from "../movement/prepareMovementClock";
 import { executeProgram } from "../program/executeProgram";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
@@ -47,7 +47,7 @@ export function placeAction(
     rows.push({
       performer, action: action.id, occurrence, program: program.id,
       role: action.role ?? null, overlay: action.overlay ?? null, entry: cursor,
-      entryBase: null, exitBase: null,
+      entryBase: null, exitBase: null, defaults: [], variations: [],
       interval: { start: cursor, end }, requested: action.duration,
       decisive: anchors.find((a) => a.name === decisive)?.filmSecond ?? null,
       instants: anchors, events: events.map(({ name, filmSecond }) =>
@@ -64,8 +64,9 @@ export function placeAction(
     evaluate(command, occurrence, input) {
       if (command.type === "solve" && command.law.type === "movement") {
         const bound = input(command.law.movement);
-        if (bound?.type !== "movement" || !("name" in bound) || bound.value.type !== "entity") return null;
-        const timeline = prepareEntityClock(bound.value);
+        if (bound?.type !== "movement" || !("name" in bound) ||
+            (bound.value.type !== "entity" && bound.value.type !== "vehicle" && bound.value.type !== "legged")) return null;
+        const timeline = prepareMovementClock(bound.value);
         if (!timeline) return null;
         // This evaluation selects timing outputs only. Keep the clock on
         // the occurrence and leave the body demand to prepareEntityTracks.

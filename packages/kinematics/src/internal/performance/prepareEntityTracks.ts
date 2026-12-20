@@ -27,12 +27,22 @@ export function prepareEntityTracks(
         "one root controller", "An entity and another action write the same root.");
     const ref = clock.source.model;
     let entity: IAutoMovieEntity | null = null;
-    if (ref && clock.channels.length) {
+    let inputs: Parameters<typeof bindEntity>[3];
+    if (ref && (clock.source.type !== "entity" || clock.channels.length)) {
       const model = request.model.product({ target: ref.target, id: ref.id, scope: ref.scope }, { type: "entity" });
       if (!model.success) return model;
       entity = model.value;
+      if (clock.source.type === "vehicle") {
+        const gear = request.model.product(ref, { type: "runningGear" });
+        if (!gear.success) return gear;
+        inputs = { gear: gear.value };
+      } else if (clock.source.type === "legged") {
+        const dimensions = request.model.product(ref, { type: "dimensions" });
+        if (!dimensions.success) return dimensions;
+        inputs = { dimensions: dimensions.value };
+      }
     }
-    const body = bindEntity(clock, entity, entry);
+    const body = bindEntity(clock, entity, entry, inputs);
     if (!body) return motionFailure("motion.movement", "parameter", action,
       "an admitted rig and course", "The requested drives or root course cannot be placed.");
     movements.push({ body, stop });
