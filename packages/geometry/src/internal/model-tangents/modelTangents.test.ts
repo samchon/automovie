@@ -20,6 +20,16 @@ function derive(mesh: IAutoMovieMesh): Float32Array | null {
 }
 
 describe("portable tangent frames", (): void => {
+  test("mirroring U reverses both the tangent and its handedness", (): void => {
+    const mesh: IAutoMovieMesh = chart();
+    mesh.uvs![2] = -1;
+    const result: Float32Array | null = derive(mesh);
+    assert.ok(result);
+    assert.equal(result[0], -1);
+    assert.equal(result[3], -1);
+    assert.equal(result[0]! * result[3]!, 1);
+  });
+
   test("retains a conformal chart rotated 30 degrees around Y", (): void => {
     const mesh: IAutoMovieMesh = chart();
     const cosine: number = Math.sqrt(3) / 2;

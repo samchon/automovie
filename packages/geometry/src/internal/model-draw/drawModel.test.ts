@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { drawModel } from "./drawModel";
+import { modelArithmetic } from "./modelArithmetic";
 
 const box: IAutoMovieModelDraw = {
   family: "box", units: { width: "m", height: "m", sum: "m" },
@@ -32,6 +33,13 @@ test("cold draws are independent of option and dimension record insertion order"
   const b: IAutoMovieModelDraw = { ...a, units: { sum: "m", height: "m", width: "m" },
     choices: { kind: { options: { b: {}, a: {} } } } };
   assert.deepEqual(drawModel(a), drawModel(b));
+});
+
+test("lesser spans retain units and both operands must be valid", (): void => {
+  assert.deepEqual(modelArithmetic({ operator: "min", left: 3, right: { dimension: "depth" } },
+    () => ({ value: 2, unit: "m" })), { value: 2, unit: "m" });
+  assert.throws(() => modelArithmetic({ operator: "min", left: 3, right: Infinity },
+    () => ({ value: 1 })), RangeError);
 });
 
 test("a draw reports both fixed range errors, missing seeds and incompatible units", (): void => {

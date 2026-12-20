@@ -2,7 +2,7 @@ import type { IAutoMovieModelBand, IAutoMovieModelFigures } from "@automovie/int
 
 export function modelBand(input: IAutoMovieModelBand | IAutoMovieModelFigures): IAutoMovieModelBand {
   if ("minimum" in input) return input;
-  if (input.provisional) throw new RangeError(`Provisional measurements in ${input.source}`);
+  if ("provisional" in input && input.provisional) throw new RangeError(`Provisional measurements in ${input.source}`);
   let minimum: number = Infinity;
   let maximum: number = -Infinity;
   for (const row of Object.values(input.rows)) {

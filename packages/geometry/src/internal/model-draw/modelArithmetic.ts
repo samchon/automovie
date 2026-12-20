@@ -6,19 +6,26 @@ export function modelArithmetic(
   input: IAutoMovieModelDeclaration.IArithmetic<string>["left"],
   read: (quantity: IAutoMovieModelDeclaration.IQuantity) => IModelMeasure,
 ): IModelMeasure {
-  if (typeof input === "number") return { value: input };
-  if ("dimension" in input) return read(input);
+  if (typeof input === "number" || "dimension" in input) {
+    const operand: IModelMeasure = typeof input === "number" ? { value: input } : read(input);
+    if (!Number.isFinite(operand.value)) throw new RangeError("Nonfinite arithmetic operand");
+    return operand;
+  }
   const a: IModelMeasure = modelArithmetic(input.left, read);
   const b: IModelMeasure = modelArithmetic(input.right, read);
   let unit: AutoMovieModelUnit | undefined;
   let value: number;
   switch (input.operator) {
     case "+":
+    case "min":
+    case "max":
     case "-":
       if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
         throw new RangeError(`Cannot add dimensions in ${a.unit} and ${b.unit}`);
       unit = a.unit ?? b.unit;
-      value = input.operator === "+" ? a.value + b.value : a.value - b.value;
+      value = input.operator === "min" ? Math.min(a.value, b.value)
+        : input.operator === "max" ? Math.max(a.value, b.value)
+        : input.operator === "+" ? a.value + b.value : a.value - b.value;
       break;
     case "*":
       if (a.unit && b.unit) {
