@@ -1,22 +1,17 @@
 import assert from "node:assert/strict";
 
 import type {
-  AutoMovieHumanJointName,
   AutoMovieVector3Tuple,
   IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
-import { humanBindPaths, humanObservedSkeleton } from "../model/humanObservedSkeleton";
-import { M_AVERAGE } from "../test/people/M_AVERAGE";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { constructRegisteredHuman } from "./constructRegisteredHuman";
 import { registeredHumanBind } from "./registeredHumanBind";
 
@@ -50,39 +45,8 @@ test("missing chart observations and incompatible sampling requests are reported
   assert.match(cage.errors[2]!.expected, /branch ports/u);
 });
 
-// Treat a generated survey mean as a synthetic scan. Supply a separate T
-// origin so using the display skeleton to seat the bind charts fails.
-function survey(): IAutoMovieModelProducts.ISkinPreparation {
-  const parameters: IAutoMovieHumanParameters = structuredClone(M_AVERAGE.params);
-  parameters.body.anatomy = AutoMovieHumanBodyAnatomy.resolve(parameters);
-  const source: ReturnType<typeof AutoMovieHumanBodyLaw.prepare> = AutoMovieHumanBodyLaw.prepare(parameters);
-  assert.ok(source.success);
-  const native: IAutoMovieHumanInput.IObservation[] = source.value.anatomy.bones.map(
-    ({ bone, position, toward }): IAutoMovieHumanInput.IObservation => ({
-      joint: bone as AutoMovieHumanJointName,
-      source: "survey mean", posture: "bind", frame: "forward-up-left-mm",
-      center: { x: position[0], y: position[1], z: position[2] },
-      toward: { x: toward[0], y: toward[1], z: toward[2] },
-      transverse: { x: 0, y: 0.6, z: 0.8 },
-    }),
-  );
-  const rig: ReturnType<typeof humanObservedSkeleton> = humanObservedSkeleton(native.map(
-    (item): IAutoMovieHumanInput.IObservation => ({
-      ...item, posture: "T",
-      center: { ...item.center, x: item.center.x + 100 },
-      toward: { ...item.toward!, x: item.toward!.x + 100 },
-    }),
-  ));
-  const bind: ReturnType<typeof humanBindPaths> = humanBindPaths(native);
-  assert.ok(rig.success && bind.success);
-  return {
-    identity: "synthetic", parameters, skeleton: rig.value, bind: [...bind.value].reverse(),
-    construction: { detail: "coordinates", chord: 0.0006, piecesChord: 0.0001 },
-  };
-}
-
 test("registered head, limb and toe charts share directed rim edges and the original native frames", (): void => {
-  const input: IAutoMovieModelProducts.ISkinPreparation = survey();
+  const input: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const result: ReturnType<typeof constructRegisteredHuman> = constructRegisteredHuman(input, "human.skin");
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { mesh, frames, options, bind, skeleton } = result.value;
@@ -118,7 +82,7 @@ test("registered head, limb and toe charts share directed rim edges and the orig
 });
 
 test("a unilateral hand edit cannot reuse the other hand or stale finger landmarks", (): void => {
-  const input: IAutoMovieModelProducts.ISkinPreparation = survey();
+  const input: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const hands: NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"]> =
     input.parameters.extremities!.hands!;
   const result: ReturnType<typeof constructRegisteredHuman> = constructRegisteredHuman({
@@ -137,7 +101,7 @@ test("a unilateral hand edit cannot reuse the other hand or stale finger landmar
 });
 
 test("a bind keeps the survey atlas and jaw independently of the T translation", (): void => {
-  const input: IAutoMovieModelProducts.ISkinPreparation = survey();
+  const input: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const observations: IAutoMovieHumanSharedSkeleton.ILine[] = input.bind!.map((line) => ({
     ...line,
     stations: line.stations.map((station) => station.joints.includes("atlas") || station.joints.includes("jaw")
