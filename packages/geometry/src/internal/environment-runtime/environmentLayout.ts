@@ -17,6 +17,8 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 import { environmentBuilding } from "./environmentBuilding";
 import { environmentFurnishing } from "./environmentFurnishing";
+import { environmentLift } from "./environmentLift";
+import { environmentRide } from "./environmentRide";
 import { environmentOutline } from "./environmentOutline";
 import { environmentLights } from "./environmentLights";
 import { environmentMass } from "./environmentMass";
@@ -118,10 +120,11 @@ export function environmentLayout(
         break;
       }
       case "passage": environmentPassage(builder, id, body); break;
+      case "lift":
+      case "ride":
       case "furnishing":
       case "building": emitters.get(id)!(); break;
       case "light": break;
-      default: throw new RangeError(`Unresolved ${body.type} in ${id}`);
     }
     state.anchors.push(...names.get(id)!);
   }
@@ -203,6 +206,8 @@ export function environmentLayout(
       }
     }
     const request = entry.place;
+    if (body.type === "lift" && request?.by) for (const stop of body.stops)
+      if (stop.at.type === "local") local.set(stop.id, environmentFrame({ x: 0, y: stop.at.height, z: 0 }));
     let room: Path | undefined;
     if (body.type === "furnishing" && body.room.type === "room") {
       if (request) throw new RangeError("A furnished building room already fixes the frame");
@@ -227,7 +232,9 @@ export function environmentLayout(
     }
     publish([id], frame);
     const world = prepareCompose(frame);
-    for (const [name, value] of local) publish([id, name], world(value));
+    if (body.type === "object") for (const [name, value] of local) publish([id, name], world(value));
+    if (body.type === "lift") emitters.set(id, environmentLift(builder, id, body, frame));
+    if (body.type === "ride") emitters.set(id, environmentRide(builder, id, body, frame));
     if (body.type === "building") emitters.set(id, environmentBuilding(builder, id, body, frame));
     if (body.type === "furnishing") emitters.set(id, environmentFurnishing(builder, id, body, frame,
       room ? builder.rooms.get(qualify(room)) : undefined));

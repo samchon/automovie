@@ -101,7 +101,7 @@ export function environmentInput(
           if (fill.type !== "model" || referenceKey(fill.model) !== key || !fill.values) continue;
           drives.set(level.id + "/" + opening.id, Object.fromEntries(Object.entries(fill.values).map(([k,v]) => [k, [v]])));
         }
-      } else if (body.type === "lift" && body.rest.doors === "open") {
+      } else if (body.type === "lift") {
         for (const [part, actuator] of [["cab", body.car], ["doors", body.doors]] as const) {
           if (referenceKey(actuator.model) !== key || !actuator.joints?.length) continue;
           const values: Record<string, readonly number[]> = {};

@@ -3,7 +3,8 @@ import type {
   IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
+import { acousticClass } from "../family/acousticClass";
+import { environmentMaterial } from "./environmentMaterial";
 import type { IModelForm } from "../model-form/IModelForm";
 import { convexForm } from "../model-form/convexForm";
 import { extrudedForms } from "../model-form/extrudedForms";
@@ -17,15 +18,13 @@ export function environmentMass(
   id: string, { height, outline, finish }: IAutoMovieEnvironmentMass,
   rise: number = 0,
 ): { scene: IAutoMovieModel; shapes: IAutoMoviePhysicalShape[] } {
-  const material: IAutoMovieMaterial = {
-    id, name: id, baseColor: srgbHexToLinearColor(finish.color),
-    metallic: finish.metallic ?? 0, roughness: finish.roughness ?? 0.8, emissive: null,
-    opacity: 1, baseColorTexture: null,
-  };
+  const material: IAutoMovieMaterial = environmentMaterial(id, finish);
+  if (!(height > 0)) throw new RangeError("Expected positive construction thickness");
   let forms: IModelForm[];
   let frame: IAutoMovieRigidTransform;
   if (outline.type === "rectangle") {
     const { x, z, width, depth } = outline;
+    if (!(width > 0 && depth > 0)) throw new RangeError("Expected positive construction spans");
     frame = environmentFrame({ x: x + width / 2, y: (height + rise) / 2, z: z + depth / 2 });
     if (rise) {
       const points: IAutoMovieVector3[] = [];
@@ -48,5 +47,5 @@ export function environmentMass(
     shapes.push({ ...form.solid!, id: name, transform: { position: transform.translation, rotation: transform.rotation } });
   }
   return { shapes, scene: { id, name: id, origin: "generated", parts, materials: [material],
-    asset: null, body: null, skeleton: null } };
+    acoustic: acousticClass(finish.material), asset: null, body: null, skeleton: null } };
 }

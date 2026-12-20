@@ -1,0 +1,181 @@
+import type {
+  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentFixture, IAutoMovieEnvironmentLift,
+  IAutoMovieEnvironmentRouteGraph, IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { restExtent } from "../model-runtime/restExtent";
+import { inverse, prepareCompose, prepareRelative } from "../rigid-transforms/rigidTransform";
+import { of } from "../rigid-transforms/transform/of";
+import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
+import { environmentDimension } from "./environmentDimension";
+import { environmentFrame } from "./environmentFrame";
+import { environmentMass } from "./environmentMass";
+import { environmentOutline } from "./environmentOutline";
+import { environmentPatch } from "./environmentPatch";
+import { openingFill } from "./openingFill";
+import { routeLink } from "./routeLink";
+
+// Pascal Editor d1a23f1d packages/nodes/src/elevator/renderer.tsx:1513,1764-1785
+// and renderer.test.tsx:164-191. Both door pockets clear the stationary panel.
+export function environmentLift(
+  builder: IEnvironmentBuilder, id: string, body: IAutoMovieEnvironmentLift, frame: IAutoMovieRigidTransform,
+): () => void {
+  type Path = IAutoMovieEnvironmentAnchor["path"];
+  type Portal = IAutoMovieEnvironmentRouteGraph.IPortal;
+  const { state, qualify, publish, lookup } = builder;
+  const { shaft, gap, wall, landing, call, rest } = body;
+  const field = ["entries", id, "content"];
+  const errors: EnvironmentFault[] = [];
+  const owner: string = qualify([id]);
+  const world = prepareCompose(frame);
+  const relative = prepareRelative(frame);
+  const eps = SURFACE_EDGE_TOLERANCE;
+  const car = lookup(id, body.car.model);
+  const entrance = car.scene.affordances?.find((a) => a.id === body.car.entrance && a.kind === "aperture");
+  const fill = openingFill(builder, id, "doors", body.doors);
+  if (!entrance?.width || !entrance.height || !fill.clear || !fill.model || body.doors.values)
+    throw new EnvironmentFault(field, "Measure both apertures and set door travel through the lift rest state");
+  const doors = fill.model;
+  const width = Math.min(entrance.width, fill.clear.x);
+  const height = Math.min(entrance.height, fill.clear.y);
+  const offset = inverse({ position: entrance.frame.translation, rotation: entrance.frame.rotation });
+  if (frame.rotation.x || frame.rotation.z || offset.rotation.x || offset.rotation.y || offset.rotation.z)
+    throw new EnvironmentFault(field, "Align the shaft and car aperture with the upright sill frame");
+  const cab = restExtent((car.poses?.get("cab") ?? car).scene.parts);
+  const closed = restExtent(car.scene.parts);
+  const panel = restExtent(doors.scene.parts);
+  const opened = restExtent((doors.poses?.get("doors") ?? doors).scene.parts);
+  const front: number = gap - Math.min(panel.min.z, opened.min.z, -wall / 2);
+  const face: number = front + wall / 2;
+  const outer: number = landing ? gap + landing.depth : face;
+  const reach = Math.max(cab.max.z, closed.max.z) + offset.position.z;
+  if (!(gap > 0 && gap + eps >= reach)) fail(["gap"], "The car projects " + reach + " m beyond its sill");
+  if (!(wall > 0)) fail(["wall"], "Use positive shaft wall thickness");
+  const inner = Math.max(Math.abs(Math.min(cab.min.x, closed.min.x) + offset.position.x),
+    Math.max(cab.max.x, closed.max.x) + offset.position.x, -opened.min.x, opened.max.x, fill.width / 2) + (shaft?.clearance ?? 0);
+  const span = 2 * (inner + wall);
+  const full = landing?.width ?? span;
+  if (landing && (!(full >= width && outer > face && landing.thickness > 0) || (!shaft && landing.width === undefined)))
+    fail(["landing"], "The slab must span the aperture and extend beyond the front wall");
+  if (shaft && !(shaft.pit + eps >= -Math.min(cab.min.y, closed.min.y) - offset.position.y &&
+    shaft.clearance >= 0 && shaft.overhead >= 0 && shaft.pit >= 0)) fail(["shaft"], "Insufficient pit or shaft clearance");
+  if (body.stops.length < 2 || !body.stops.some((s) => s.id === rest.stop)) fail(["rest", "stop"], "Name one of at least two stops");
+  const stops: IAutoMovieEnvironmentFixture.IStop[] = [];
+  const emit: (() => void)[] = [];
+  const rows = body.stops.map(({ id: name, at }) => {
+    const target = at.type === "anchor" ? relative(builder.anchor(at.anchor)) : environmentFrame({ x: 0, y: at.height, z: 0 });
+    const { x, y, z } = target.position;
+    if (Math.abs(x) > eps || Math.min(Math.abs(z), Math.abs(z - gap), Math.abs(z - front)) > eps ||
+      target.rotation.x || target.rotation.z || Math.min(Math.abs(target.rotation.y), Math.abs(target.rotation.w)) > eps)
+      fail(["stops", name, "at", "anchor"], "Misaligned sill by " + x + " m along +X and " + z + " m along +Z");
+    const key: Path = [id, "stops", name];
+    const spaceId = at.type === "anchor" && !landing ? builder.landings.get(qualify(at.anchor)) : qualify(key);
+    if (!spaceId) throw new EnvironmentFault([...field, "stops", name], "Name a landing or a building floor");
+    const sill = world(environmentFrame({ x: 0, y, z: 0 }));
+    const door = world(environmentFrame({ x: 0, y, z: front }));
+    const approach = world(environmentFrame({ x: 0, y, z: outer }));
+    const portal: Portal = { id: qualify([...key, "opening"]), frame: sill, spaceId, width, height, kind: "lift" };
+    const occupied = name === rest.stop;
+    const open = occupied && rest.doors === "open";
+    publish([id, name], sill);
+    publish([id, name, "approach"], approach);
+    builder.landings.set(qualify([id, name]), spaceId);
+    builder.landings.set(qualify([id, name, "approach"]), spaceId);
+    const staged = open ? doors.poses?.get("doors") ?? doors : doors;
+    builder.sites([...key, "doors"], door, staged);
+    stops.push({ id: name, portalId: portal.id, frame: sill, occupied, open, doorId: "stops/" + name + "/opening" });
+    const doorPath: Path = [...key, "opening"];
+    publish(doorPath, door);
+    state.fixtures.set(JSON.stringify(doorPath), { id: portal.id, kind: "opening", entryId: qualify([...key, "doors"]),
+      frame: door, jointIds: body.doors.joints ?? [], stops: [] });
+    emit.push(() => builder.place([...key, "doors"], door, staged));
+    if (call) {
+      const plate = lookup(id, call.model);
+      if (!shaft && call.x === undefined) fail(["call", "x"], "State a horizontal call-plate offset");
+      const px = call.x ?? (span + fill.width) / 4;
+      const py = environmentDimension(plate.publication, call.y);
+      const seat = world(environmentFrame({ x: px, y: y + py, z: face }));
+      const press = plate.scene.affordances?.find((a) => a.id === call.press)?.frame ??
+        plate.joints.find((j) => j.id === call.press)?.rest;
+      if (!press) throw new EnvironmentFault([...field, "call", "press"], "Missing press site");
+      publish([id, name, "call"], prepareCompose(seat)({ position: press.translation, rotation: press.rotation }));
+      emit.push(() => builder.place([...key, "call"], seat, plate));
+    }
+    if (landing) emit.push(() => {
+      const { thickness, finish } = landing;
+      const path: Path = [...key, "landing"];
+      const outline = { type: "rectangle", x: -full / 2, z: gap, width: full, depth: landing.depth } as const;
+      const { scene, shapes } = environmentMass(qualify(path), { type: "mass", outline, height: thickness, finish });
+      scene.affordances = (["floor", "sill"] as const).map((site) => ({
+        id: site, kind: "surface", extent: null, width: site === "floor" ? full : width,
+        depth: site === "floor" ? outer - face : face - gap,
+        frame: of({ x: 0, y: thickness, z: (face + (site === "floor" ? outer : gap)) / 2 }, environmentFrame().rotation),
+      }));
+      builder.built(path, world(environmentFrame({ x: 0, y: y - thickness, z: 0 })), scene, shapes, finish.material);
+      builder.space(spaceId, key, scene.affordances.map((site) => {
+        const anchor = { x: 0, y: 0, z: site.frame.translation.z };
+        const ring = environmentOutline({ type: "rectangle", x: -site.width! / 2, z: anchor.z - site.depth! / 2,
+          width: site.width!, depth: site.depth! }, environmentFrame()).boundary;
+        return { ...environmentPatch(spaceId, spaceId, { id: site.id, kind: "floor", polygon: ring,
+          anchor, material: finish.material }, sill, true), ...(site.id === "sill" ? { headroom: height } : {}) };
+      }));
+    });
+    return { name, y, sill, portal };
+  });
+  const sorted = [...rows].sort((a,b) => a.y - b.y);
+  for (let i = 1; i < sorted.length; ++i) {
+    const prev = sorted[i - 1]!;
+    const curr = sorted[i]!;
+    if (curr.y - prev.y < fill.height + (landing?.thickness ?? 0))
+      fail(["stops", curr.name, "at"], 'Insufficient height above "' + prev.name + '"');
+  }
+  if (errors.length) throw new AggregateError(errors);
+  const restFrame = rows.find((s) => s.name === rest.stop)!.sill;
+  const cabin = prepareCompose(restFrame)(offset);
+  const posed = rest.doors === "open" ? car.poses?.get("cab") ?? car : car;
+  publish([id, "cab"], cabin);
+  builder.sites([id, "cab"], cabin, posed);
+  state.fixtures.set(JSON.stringify([id]), { id: owner, kind: "lift", entryId: qualify([id, "cab"]),
+    frame: restFrame, stops, jointIds: body.car.joints ?? [] });
+  return () => {
+    if (shaft) {
+      const back = Math.min(cab.min.z, closed.min.z) + offset.position.z - shaft.clearance;
+      const bottom = sorted[0]!.y - shaft.pit;
+      const top = sorted[sorted.length - 1]!.y + Math.max(cab.max.y, closed.max.y) + offset.position.y + shaft.overhead;
+      if (top < sorted[sorted.length - 1]!.y + fill.height) throw new RangeError("Shaft too low for the top doors");
+      const innerFront = front - wall / 2;
+      let index: number = 0;
+      section(-span / 2, back - wall, span, wall, bottom, top);
+      for (const x of [-span / 2, inner]) section(x, back, wall, innerFront - back, bottom, top);
+      for (const x of [-span / 2, fill.width / 2]) section(x, innerFront, (span - fill.width) / 2, wall, bottom, top);
+      let low = bottom;
+      for (const row of sorted) {
+        section(-fill.width / 2, innerFront, fill.width, wall, low, row.y);
+        low = row.y + fill.height;
+      }
+      section(-fill.width / 2, innerFront, fill.width, wall, low, top);
+
+      function section(x: number, z: number, width: number, depth: number, low: number, high: number): void {
+        if (high === low) return;
+        const path: Path = [id, "walls", String(index++)];
+        const { scene, shapes } = environmentMass(qualify(path), { type: "mass", finish: shaft!.finish,
+          outline: { type: "rectangle", x, z, width, depth }, height: high - low });
+        builder.built(path, world(environmentFrame({ x: 0, y: low, z: 0 })), scene, shapes, shaft!.finish.material);
+      }
+    }
+    builder.place([id, "cab"], cabin, posed, undefined, [], true);
+    for (const build of emit) build();
+    for (let i = 1; i < sorted.length; ++i) {
+      const a = sorted[i - 1]!.portal;
+      const b = sorted[i]!.portal;
+      routeLink(state, owner + "/travel", a, b, [{ kind: "lift", width, height, availableStart: null,
+        points: [a.frame.position, b.frame.position], spaceId: a.spaceId, surfaceId: null }], "both", owner);
+    }
+  };
+
+  function fail(path: string[], reason: string): void {
+    errors.push(new EnvironmentFault([...field, ...path], reason));
+  }
+}
