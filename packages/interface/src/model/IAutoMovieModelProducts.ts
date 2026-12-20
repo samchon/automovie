@@ -316,9 +316,17 @@ export namespace IAutoMovieModelProducts {
 
   export interface ILayer {
     readonly id: string;
+    /** Layer origin in neutral wearer metres after resolving its landmark and offset. */
+    readonly origin: IAutoMovieVector3;
     readonly cut: IAutoMovieGarmentCut;
-    /** A detached sewn rest domain. Null for cuts without a cloth simulation. */
-    readonly rest: IAutoMovieIndexedSoftCloth | null;
+    /**
+     * Sewn particles in neutral wearer metres, with physical indices and masses.
+     * Motion supplies placement, clock and boundaries. Null when the cut or
+     * fabric lacks the evidence needed for an indexed simulation.
+     */
+    readonly rest: (Pick<IAutoMovieIndexedSoftCloth, "rest" | "mass" | "indices" | "uvs"> & {
+      readonly solver: Pick<IAutoMovieIndexedSoftCloth.ISolver, "stretchCompliance" | "dihedralCompliance">;
+    }) | null;
     readonly surface: IAutoMovieSoftBodySurface;
   }
 
