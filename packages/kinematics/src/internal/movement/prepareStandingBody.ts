@@ -215,8 +215,9 @@ export function prepareStandingBody(
   function pose(time: number): IAutoMovieMotionPose {
     return flight(time)?.pose(time) ?? planted(time);
   }
-  for (const key of keys) if (!rig.admits(pose(key.time))) return null;
-  for (const window of attention) if (!rig.admits(pose(window.peak))) return null;
+  const validate = rig.prepared.links!(entity.effectors.flatMap((effector) => effector.chain));
+  for (const key of keys) validate(pose(key.time));
+  for (const window of attention) validate(pose(window.peak));
   return {
     start, end, entity: structuredClone(entity), cycles: [], pose,
     instants: keys.map((key, i) => ({ name: key.posture + (i + 1), time: key.time })),

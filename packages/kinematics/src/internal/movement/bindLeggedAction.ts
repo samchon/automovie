@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionMovementLeggedSpans,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { movementFinding } from "./movementFinding";
@@ -20,6 +21,7 @@ export function bindLeggedAction(
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementLeggedAct | IAutoMovieMotionMovementLeggedPose |
     IAutoMovieMotionMovementLeggedSpans>,
+  _readPerformance?: (demand?: Reader.IRequest) => Reader | undefined,
 ): IAutoMovieMotionMovementOutput {
   const errors: IAutoMovieCompilerLocated<IAutoMovieMotionError>[] = [];
   const { id, target, scope } = movement.model;

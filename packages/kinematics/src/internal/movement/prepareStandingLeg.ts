@@ -41,7 +41,8 @@ export function prepareStandingLeg(
     const point = V.subtract(relative, top.position);
     const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
     if (!fit.success || fit.limited || fit.reachError > 0)
-      throw new RangeError("Unreachable standing contact for " + id + ".");
+      throw new RangeError("Unreachable standing contact for " + id + ". Requested " + V.length(point) +
+        " m from the joint, allowed [" + solver.minimum + ", " + solver.maximum + "] m.");
     links[upper] = local(fit.upper, top.rotation);
     links[lower] = local(fit.lower, knee.rotation);
   };
