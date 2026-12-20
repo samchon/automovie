@@ -1,3 +1,4 @@
+import { PLUMBING_INPUTS } from "./PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./SANITARY_INPUTS";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
@@ -112,6 +113,7 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
 /** Complete only the measurements absent from a catalogue entry. */
 const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeCart: { measurements: CART_SPECIMENS },
+  AutoMovieArchetypeTap: PLUMBING_INPUTS.tap,
   AutoMovieArchetypeBicycle: BICYCLE_INPUTS,
   AutoMovieArchetypeFish: CHAIN_INPUTS.fish,
   AutoMovieArchetypeSnake: CHAIN_INPUTS.snake,

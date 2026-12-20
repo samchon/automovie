@@ -1,3 +1,4 @@
+import { PLUMBING_INPUTS } from "./internal/PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
@@ -15,7 +16,7 @@ const MM: number = AutoMovieArchetypeUnits.MILLIMETRE;
 /** The facts that make each plumbing fixture right beyond what every model keeps. */
 export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   "plumbing-beer-tap": {
-    create: () => AutoMovieArchetypeBeerTap.create({}, 2),
+    create: () => AutoMovieArchetypeBeerTap.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 19, column: 19 },  ...PLUMBING_INPUTS.beerTap }, 2),
     promises: [
       {
         name: "the tower stands 12 15/16 in tall (Perlick EA2110)",
@@ -67,14 +68,12 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-tap-lever-quarter-turn": {
     create: () =>
-      AutoMovieArchetypeTap.create(
-        { height: 0.15, diameter: 0.04, reach: 0.108, outlet: 0.07, mass: 1 },
-      ),
+      AutoMovieArchetypeTap.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 71, column: 7 },  ...PLUMBING_INPUTS.tap, height: 0.15, reach: 0.108, outlet: 0.07 }),
     promises: [
       {
-        name: "the lever turns the facade's published turn; the turn is a construction estimate no source states",
+        name: "the lever turns through the specified quarter turn",
         read: { type: "size", site: "lever", of: "travel" },
-        equals: AutoMovieArchetypeTap.TURN,
+        equals: 90,
       },
       {
         name: "the body stands from the floor to the tap's height",
@@ -89,8 +88,17 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the spout reaches out its reach from the body's axis",
-        read: { type: "extent", along: "z", parts: ["spout"] },
+        read: {
+          type: "distance", from: { at: {} },
+          to: { parts: ["spout"], align: { z: "max" } }, along: "z",
+        },
         equals: { read: { type: "dimension", id: "reach" } },
+        within: 1e-9,
+      },
+      {
+        name: "the exposed spout starts at the body wall",
+        read: { type: "extent", along: "z", parts: ["spout"] },
+        equals: 0.108 - 0.04 / 2,
         within: 1e-9,
       },
       {
@@ -130,7 +138,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-tap-reach-past-grohe": {
-    create: () => AutoMovieArchetypeTap.create({ reach: 0.2 }),
+    create: () => AutoMovieArchetypeTap.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 141, column: 19 },  ...PLUMBING_INPUTS.tap, reach: 0.2 }, 2),
     refused: true,
   },
   "plumbing-bathtub-alcove": {
@@ -220,8 +228,14 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     refused: true,
   },
   "plumbing-valve-4in": {
-    create: () => AutoMovieArchetypeValve.create({ model: "4in" }, 2),
+    create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 231, column: 19 },  ...PLUMBING_INPUTS.valve, model: "4in" }, 2),
     promises: [
+      {
+        name: "the physical rim is 254 mm across",
+        read: { type: "extent", along: "x", parts: ["rim"] },
+        equals: 0.254,
+        within: 1e-9,
+      },
       {
         name: "the handwheel is 254 mm across",
         read: { type: "size", site: "wheel", of: "radius" },
@@ -241,7 +255,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-valve-6in": {
-    create: () => AutoMovieArchetypeValve.create({ model: "6in" }, 2),
+    create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 258, column: 19 },  ...PLUMBING_INPUTS.valve, model: "6in" }, 2),
     promises: [
       {
         name: "the 6 in valve's bore comes from its row",
@@ -261,7 +275,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-valve-mass-past-band": {
-    create: () => AutoMovieArchetypeValve.create({ mass: 100 }),
+    create: () => AutoMovieArchetypeValve.create({ location: { file: "src/executable/cases/plumbingCases.ts", line: 278, column: 19 },  ...PLUMBING_INPUTS.valve, model: "4in", mass: 100 }),
     refused: true,
   },
 };
