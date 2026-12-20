@@ -58,6 +58,9 @@ export function preparePerformanceReader(
         return result;
       });
     },
+    garment: (request) => domains ? domains.garment(request)
+      : motionFailure("motion.garment", "reference", request.subject, "a retained garment history",
+        "This subject has no recorded cloth frames."),
     soft: domains ? (prop, instant) => domains.soft(prop, instant) : missing,
     softRim: domains ? (prop, rim, instant) => domains.softRim(prop, rim, instant) : missing,
     softLoad: domains ? (prop, performer, side, instant) => domains.softLoad(prop, performer, side, instant) : missing,

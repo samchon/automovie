@@ -3,6 +3,7 @@ import {
   type IAutoMovieConstraintError,
   type IAutoMovieConstraintValidation,
   type IAutoMovieGatherSoftBodyCorrections,
+  type IAutoMovieGarmentTopology,
   type IAutoMovieIndexedSoftCloth,
   type IAutoMovieMeshPiece,
   type IAutoMovieProjectSoftClothSelfContact,
@@ -411,7 +412,7 @@ export namespace AutoMoviePhysicsSoftBody {
    * include indexed triangle vertices; a cord with no quads returns null bounds.
    */
   export function prepareSoftBodySurfaceGeometry(
-    domain: IAutoMovieSoftBodySurfaceGeometry.IProps["domain"],
+    domain: IAutoMovieSoftBodySurfaceGeometry.IProps["domain"] | (IAutoMovieGarmentTopology & { readonly id: string }),
   ): (
     state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
   ) => IAutoMovieSoftBodySurface {

@@ -15,6 +15,7 @@ import { presentation } from "../internal/effect-runtime/presentation";
 import { pinStance } from "../internal/motion-planting/pinStance";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
+import { garment } from "../internal/playback/garment";
 import { installRecording } from "../internal/playback/installRecording";
 import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
@@ -51,6 +52,7 @@ export namespace AutoMovieKinematicsMotion {
         preparePlayback,
         prepareScene,
         pinStance,
+        garment,
         ...presentation,
         visemes: (input) => constraintResult("$input.visemes", () => visemeChannels(input)),
         expression: (input) => constraintResult("$input.expression",
