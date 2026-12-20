@@ -4,7 +4,9 @@ import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieHumanInput } from "@automovie/interface";
 import { test } from "vitest";
 
-import { materialSiteInput, materialSiteMesh, humanMaterialSite } from "./humanMaterialSite";
+import { humanMaterialSite } from "./humanMaterialSite";
+import { materialSiteInput } from "./materialSiteInput";
+import { materialSiteMesh } from "./materialSiteMesh";
 
 type Observation = IAutoMovieHumanInput.IObservation;
 
