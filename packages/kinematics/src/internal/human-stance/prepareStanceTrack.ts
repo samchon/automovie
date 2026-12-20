@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanPartSupport as Support,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IBearing } from "../human-support/IBearing";
@@ -47,13 +46,20 @@ export function prepareStanceTrack(
   const { bearings, boundaries } = plan.value;
   const profile = rig.segments ?? rig.profile;
   if (!profile?.segments.length || !(profile.mass > 0 && profile.mass <= Number.MAX_VALUE) ||
-      profile.segments.some((s) => !bones[Index[s.bone]]))
+      profile.segments.some((s) => !Object.hasOwn(Index, s.bone) || !bones[Index[s.bone as Bone]]))
     return fail("reference", performer, "Missing segment mass or carrier for static balance.", "balance");
   // A seated root need not be at floor level. Recover the supporting floor
   // of the preceding approach from the performed foot windows.
-  const prior = history.findLast((c) => c.performer === performer && c.start < start &&
-    c.support.kind === "ground" && ((c.kind === "plant" && (c.part === "leftFoot" || c.part === "rightFoot")) ||
-      (c.kind === "bear" && (c.region === "kneeLeft" || c.region === "kneeRight"))));
+  let prior: Reader.IContact | undefined;
+  for (let i = history.length - 1; i >= 0; --i) {
+    const c = history[i]!;
+    if (c.performer === performer && c.start < start && c.support.kind === "ground" &&
+        ((c.kind === "plant" && (c.part === "leftFoot" || c.part === "rightFoot")) ||
+          (c.kind === "bear" && (c.region === "kneeLeft" || c.region === "kneeRight")))) {
+      prior = c;
+      break;
+    }
+  }
   const floor = prior?.support.kind === "ground" && row.entryBase !== "standing"
     ? prior.support.frame?.position.y ?? prior.support.height ?? 0 : root.position.y;
   const selected = new Set<Bone>();

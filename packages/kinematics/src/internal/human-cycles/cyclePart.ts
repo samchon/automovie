@@ -101,7 +101,7 @@ export function cyclePart(
         ...(load.start !== undefined && { start: instant(load.start, [...path, "load", "start"], pass) }),
         ...(load.end !== undefined && { end: instant(load.end, [...path, "load", "end"], pass) }),
       } }),
-      ...(target?.type === "seat" && target.contacts && { target: {
+      ...(target && "type" in target && target.type === "seat" && target.contacts && { target: {
         ...target,
         contacts: target.contacts.map((link, i) => ({
           ...link,

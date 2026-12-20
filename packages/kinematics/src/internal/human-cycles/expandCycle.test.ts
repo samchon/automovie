@@ -112,7 +112,7 @@ test("rowing keeps the entry and return once and synchronizes both drives with e
   assert.ok(nclose(clock.value.seconds, 5, 0));
   for (const drive of result.value.parts.slice(2)) {
     assert.ok(drive.type === "drive");
-    assert.deepEqual(drive.props.keys.map((key) =>
+    assert.deepEqual(drive.props.keys.map((key): number | undefined =>
       clock.value.instants.find((instant) => instant.name === key.time)?.filmSecond), [1, 2, 3, 4, 5]);
     assert.deepEqual(drive.props.keys.map((key) => key.travel), [0, 1, 0, 1, 0]);
   }

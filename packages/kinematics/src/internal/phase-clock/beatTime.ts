@@ -25,16 +25,17 @@ export function beatTime(
   } else {
     const times: readonly number[] | null | undefined = read?.(source.entity, source.event ?? "beat", count);
     if (!times) return null;
+    const regularized = source.mode === "regularized";
     const first: number = times[0]! - inputs.start;
     const last: number = times[count - 1]! - inputs.start;
     const step: number = count === 1
       ? closing !== undefined && closing > 0 && Number.isFinite(closing) ? 60 / closing : NaN
-      : source.mode === "regularized" ? (last - first) / (count - 1)
+      : regularized ? (last - first) / (count - 1)
       : times[count - 1]! - times[count - 2]!;
     function at(i: number): number {
       if (i === count) return last + step;
       if (i === count - 1) return last;
-      return source.mode === "regularized" ? first + i * step : times![i]! - inputs.start;
+      return regularized ? first + i * step : times![i]! - inputs.start;
     }
     beat = at(index);
     previous = index ? at(index - 1) : 0;

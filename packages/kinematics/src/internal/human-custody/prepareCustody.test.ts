@@ -348,7 +348,7 @@ test("hoist admission requires two declared subjects and the specified textile e
   const panel = { id: "flag", subject, points: {}, frame: origin, soft: {
     type: "textile", columns: 2, rows: 2, friction: 0, staff: "pole",
     solver: { fixedStepDuration: 0.25, gravity: origin.position, drag: 0, iterations: 4,
-      referenceSpeed: 1, maxSteps: 32, stretchCompliance: 0.001 },
+      referenceSpeed: 1, maxSteps: 32, stiffness: { structural: 1, shear: 1, bend: 1 } },
   } } as const;
   const pole = { id: "pole", subject, points: {}, frame: origin };
   const wave = action("wave", 0, 1, [{ type: "entered", props: {

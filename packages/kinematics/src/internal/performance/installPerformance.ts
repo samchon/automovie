@@ -234,12 +234,12 @@ export function installPerformance(
       },
       diagnose(source) {
         const result: Timing = timing(source);
-        if (!result.value) return { success: false, value: null, errors: result.errors };
-        const rows: Motion.IOutcome[] = result.value.actions.map((row) => ({
+        const rows: Motion.IOutcome[] = (result.value?.actions ?? []).map((row) => ({
           performer: row.performer, action: row.action, findings: [],
           outcome: { success: true, value: row },
         }));
         if (!result.success) {
+          if (!result.value) return { ...result, value: null };
           const data: IPerformanceTiming = result.value;
           for (const error of result.errors) {
             const [, i, , j] = error.segments;

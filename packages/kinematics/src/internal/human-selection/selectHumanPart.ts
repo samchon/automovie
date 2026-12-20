@@ -18,7 +18,8 @@ export function selectHumanPart(
       path.push(result.value);
       current = current[result.value];
     } else if (current.type === "holdsProp") {
-      const { prop, side } = current;
+      const prop: string = current.prop;
+      const side: "left" | "right" = current.side;
       if (!state.props.some((item) => item.id === prop))
         return motionFailure("motion.selection", "participant", prop, "a staged prop",
           "The grip condition names an absent prop.", [...path, "prop"]);

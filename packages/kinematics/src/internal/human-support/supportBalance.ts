@@ -5,6 +5,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3 as Vector,
@@ -21,7 +22,8 @@ export function supportBalance(
   if (!points.length || !profile?.segments.length || !(profile.mass > 0)) return undefined;
   let sum: Vector = { x: 0, y: 0, z: 0 };
   for (const segment of profile.segments) {
-    const bone = bones[Index[segment.bone]];
+    if (!Object.hasOwn(Index, segment.bone)) return undefined;
+    const bone = bones[Index[segment.bone as Bone]];
     if (!bone) return undefined;
     const point = Rigid.preparePoint(Rigid.bone(bone))(segment.centerOfMass);
     sum = V.addScaled(sum, point, segment.mass);

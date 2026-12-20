@@ -93,18 +93,25 @@ export function placeAction(
     return item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end
       ? item.aerial : undefined;
   }
+  function lastMatching(matches: (item: IHumanAction) => boolean): IHumanAction | undefined {
+    for (let i = previous.length - 1; i >= 0; --i) {
+      const item = previous[i]!;
+      if (matches(item)) return item;
+    }
+    return undefined;
+  }
   function incomingAerial(): IHumanAction["aerial"] {
     if (action.overlay !== undefined) return undefined;
     const last: Reader.IAction | undefined = rows.at(-1);
     const before: IHumanAction | undefined = last ? placed.get(last.occurrence) :
-      previous.findLast(({ row }) => row.performer === performer && row.overlay === null &&
+      lastMatching(({ row }) => row.performer === performer && row.overlay === null &&
         row.action === prior.actions[0]?.action);
     return before && before.row.interval.end === cursor ? completedAerial(before) : undefined;
   }
   function travelEntry(): IAutoMovieRigidTransform | undefined {
     // The scheduler places each performer's base chain in order. A repeated
     // composition can already have moved the root within this same call.
-    const priorRoot: IHumanAction | undefined = localRoot ?? previous.findLast((item) =>
+    const priorRoot: IHumanAction | undefined = localRoot ?? lastMatching((item) =>
       item.row.performer === performer && item.row.overlay === null &&
       item.row.interval.end <= cursor && movesRoot(item));
     if (!priorRoot) return call.entry?.();
@@ -149,7 +156,7 @@ export function placeAction(
       }
       if (command.type !== "compose") return evaluateFlight(command, occurrence, input, slot);
       const human: ReturnType<typeof input> = input(command.input);
-      if (human?.type !== "human" || human.performer !== performer) return null;
+      if (human?.type !== "human" || !("performer" in human) || human.performer !== performer) return null;
       const parameters: Record<string, number> = Object.create(null);
       for (const param of program.parameters) {
         if (param.type !== "seconds" || param.clock !== "duration") continue;

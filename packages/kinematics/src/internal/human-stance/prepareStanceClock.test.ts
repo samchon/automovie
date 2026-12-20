@@ -227,7 +227,9 @@ test("a stance preserves sourced clearances and refuses conflicts at their secon
   const accepted = bind([use]);
   assert.ok(accepted.success);
   assert.deepEqual(accepted.value.defaults, [use]);
-  assert.equal(accepted.value.support.props.contacts.at(-1)!.lift, use.value);
+  const contacts = accepted.value.support.props.contacts;
+  assert.ok(contacts);
+  assert.equal(contacts.at(-1)!.lift, use.value);
   const conflict = bind([use, { ...use, value: 0.25 }]);
   assert.ok(!conflict.success);
   assert.equal(conflict.errors[0]!.kind, "conflict");

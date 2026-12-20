@@ -67,12 +67,12 @@ export function installRecording(
       const payload = { rate, tracks, effects, particles: [], custody: structuredClone(reader.custody) };
       const key = request.run({}, (context) => ({ success: true,
         value: context.digest({ binding, schedule, payload }) }));
-      if (!key.success) return key;
+      if (!key.success) return { ...key, value: null };
       decoded.push({ ...payload, source: key.value });
     }
     const key = request.run({}, (context) => ({ success: true,
       value: context.digest({ binding, schedules, identities: decoded.map((item) => item.source) }) }));
-    if (!key.success) return key;
+    if (!key.success) return { ...key, value: null };
     return { success: true, value: { source: key.value, reader, schedules, terminal, decoded } };
   };
   return {
@@ -91,7 +91,7 @@ export function installRecording(
       const valid = request.run({}, (context) => ({ success: true,
         value: context.digest(expected) === context.digest(decoded) &&
           (!previous || previous.source === expected.source) }));
-      if (!valid.success) return valid;
+      if (!valid.success) return { ...valid, value: null };
       if (!valid.value) return motionFailure("motion.replay", "reference", decoded.source,
         "matching source, rate, track order and complete samples", "Decoded playback differs from its bound source.");
       const reader = rebuilt.value.reader;

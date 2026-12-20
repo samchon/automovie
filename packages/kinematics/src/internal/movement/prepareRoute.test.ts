@@ -23,7 +23,7 @@ test("timed positions pass through extrema without overshoot in either read orde
   ] });
   assert.ok(route);
   for (const time of [5, 3.75, 2.25, 3, 2.25, 4.875, 2]) {
-    const { x, z } = sampleRoute(route, time).frame.position;
+    const { x, z }: { x: number; z: number } = sampleRoute(route, time).frame.position;
     assert.ok(Math.abs(z - (time - 2)) < 1e-12 && x >= 0 && x <= 1);
     if (time === 3) assert.equal(x, 1);
   }

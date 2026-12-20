@@ -25,6 +25,7 @@ import type { IClimbInput } from "./IClimbInput";
 import { prepareClimbClock } from "./prepareClimbClock";
 import { prepareClimbTrack } from "./prepareClimbTrack";
 
+type Tracks = NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>;
 type Props = IClimbInput["part"]["props"];
 type Action = IHumanAction & { climb: IClimbClock };
 
@@ -213,7 +214,7 @@ for (const direction of ["up", "down"] as const)
     const rise = direction === "up" ? 0.17 : -0.17;
     for (let sample = 0; sample < 128; ++sample) {
       const time = 4 + sample / 64;
-      const pose = tracks.value.at(time, false);
+      const pose: ReturnType<Tracks["at"]> = tracks.value.at(time, false);
       assert.deepEqual(pose.errors, [], String(time));
       if (time < 4.125) continue;
       assert.equal(pose.limbs.length, 2);

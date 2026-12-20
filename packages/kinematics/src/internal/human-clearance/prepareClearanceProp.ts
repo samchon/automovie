@@ -41,8 +41,8 @@ export function prepareClearanceProp(
   const solids: IAutoMoviePhysicalShape[] = [];
   for (const part of compiled.value.model.parts) {
     if (!Object.hasOwn(rest.value, part.id) || !rest.value[part.id]!.length)
-      return motionFailure("motion.clearance", "service", { id, part: part.id },
-        "collision shapes on every part", "The obstacle includes an uncovered part.");
+      return motionFailure("motion.clearance", "service", part.id,
+        "collision shapes on every part", "The obstacle " + id + " includes an uncovered part.");
     solids.push(...rest.value[part.id]!);
   }
   if (!solids.length || compiled.value.model.spans.length)

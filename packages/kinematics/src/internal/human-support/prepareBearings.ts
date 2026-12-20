@@ -205,8 +205,8 @@ export function prepareBearings(
       const socket = supportSocket(rig, bones, tip, item.site);
       if (!socket) return fail("contacts", "Missing limb attachment.", item.site, "reference");
       if (!poles.has(limb)) {
-        const proximal = input.bones[Index[leg ? `${side}UpperLeg` : `${side}UpperArm`]];
-        const middle = input.bones[Index[leg ? `${side}LowerLeg` : `${side}LowerArm`]];
+        const proximal = input.bones[Index[leg ? `${side}UpperLeg` as const : `${side}UpperArm` as const]];
+        const middle = input.bones[Index[leg ? `${side}LowerLeg` as const : `${side}LowerArm` as const]];
         const fit = prepareLimbFit(rig, limb);
         if (!proximal || !middle || !fit) return fail("contacts", "Missing articulated limb.", limb, "reference");
         const length = V.distance(proximal.worldPosition, middle.worldPosition);

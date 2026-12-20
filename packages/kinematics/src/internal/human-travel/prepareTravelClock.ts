@@ -27,7 +27,8 @@ export function prepareTravelClock(
   const errors: Registry.IRelative<string>[] = [];
   const owner: string = "motion.travel";
   function unsupported(key: string, value: unknown, reason: string): void {
-    errors.push(motionFinding(owner, "service", ["props", key], value,
+    errors.push(motionFinding(owner, "service", ["props", key],
+      typeof value === "string" || typeof value === "boolean" || typeof value === "number" ? value : null,
       "a straight level walk from rest with one explicit step plan", reason,
       "Supply the regular steps alone or choose a supported route."));
   }

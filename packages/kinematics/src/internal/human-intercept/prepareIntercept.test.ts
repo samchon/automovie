@@ -312,6 +312,7 @@ test("the actual release clocks one receiver and transfers the ball at the right
   }
   const projected = selectWindow(reader, { performers: [], interval: { start: 2.375, end: 2.875 } });
   assert.ok(projected.success);
+  const views: readonly Reader[] = [reader, projected.value];
   const grip = reader.custody[1]!;
   assert.equal(grip.site, "palmLeft");
   for (const instant of [
@@ -324,7 +325,7 @@ test("the actual release clocks one receiver and transfers the ball at the right
     assert.ok(owner.bones);
     const palm = Rigid.prepareCompose(owner.root)(rigSite(rig, owner.bones, grip.site)!);
     const expected = Rigid.prepareCompose(palm)(grip.frame);
-    for (const view of [reader, projected.value]) {
+    for (const view of views) {
       const sample = view.read(instant);
       assert.ok(sample.success);
       assert.equal(sample.value.inHand.length, 1);

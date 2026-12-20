@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { enteredSupports } from "./enteredSupports";
-import type { IHumanAction } from "./IHumanAction";
 
 const row: Reader.IAction = {
   performer: "a", action: "rest", program: "rest", occurrence: { root: "rest", path: [], iterations: [] },

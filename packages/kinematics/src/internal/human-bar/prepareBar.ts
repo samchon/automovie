@@ -96,7 +96,13 @@ export function prepareBar(
   const knots = [...new Set([start, grip, release, end, ...authored.keys()])].sort((a, b) => a - b);
   const entry = new Map(joints.map((joint) => [joint.bone, joint]));
   const read = barPosture(rig, joints, bones);
-  const keys = [];
+  const keys: {
+    time: string;
+    second: number;
+    position: Frame["position"];
+    stop: boolean;
+    posture: NonNullable<ReturnType<typeof read>>["posture"];
+  }[] = [];
   const selected = new Set<Bone>();
   const boundaries = new Set([start, grip, release, end]);
   let suspension: Frame | undefined;

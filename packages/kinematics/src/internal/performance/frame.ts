@@ -15,10 +15,12 @@ export const frame: Motion["frame"] = (reader, subject, target, instant) => {
     const owner = sample.value.performers.find((row) => row.id === id);
     if (!owner) {
       const prop = reader.prop(id, instant, name);
-      if (prop.success) return prop;
-      return { ...prop, errors: prop.errors.map((row) => ({ ...row,
-        domain: "compiler" as const, producer: "motion.frame", feasible: row.feasible ?? undefined,
-      })) };
+      function finding(row: NonNullable<typeof prop.warnings>[number]) {
+        return { ...row, domain: "compiler" as const, producer: "motion.frame", feasible: row.feasible ?? undefined };
+      }
+      const warnings = prop.warnings?.map(finding);
+      return prop.success ? { success: true, value: prop.value, warnings }
+        : { success: false, value: null, errors: prop.errors.map(finding), warnings };
     }
     if (name === undefined) return { success: true, value: owner.root };
     const frame = owner.frames.find((row) => (row.type === "site" || row.type === "joint") &&

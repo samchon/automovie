@@ -83,9 +83,10 @@ export function certifyPassage(
     const finding: IAutoMovieCompilerFinding = {
       ...motionFinding("motion.clearance", violation ? "clearance" : "uncertain",
         ["performers", row.performer, "actions", row.action, "parts", index],
-        { start, end, gap, obstacle: obstacle.id, witness: witness ?? null },
-        "strict separation and the requested gap throughout the passage",
-        verdict.type === "undecided" ? missing ?? verdict.reason : "The body touches or comes too close to the obstacle.",
+        [start, end, gap],
+        "strict separation from " + obstacle.id + " throughout the interval [start, end] at the requested gap",
+        verdict.type === "undecided" ? missing ?? verdict.reason : "The body touches or comes too close to the obstacle" +
+          (witness ? " at " + witness.filmSecond + " seconds (" + (witness.side ?? "sample") + ")." : "."),
         "Adjust the passage or supply continuous motion and complete collision shapes."),
       verdict,
     };

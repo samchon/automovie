@@ -31,7 +31,7 @@ export function publishSimulation(
     end, rate, ownership, impulses, contacts, frames: steps.map(({ frame }) => frame),
   };
   const archive = encodePhysicalArchive(history, identity, maximumBytes, history);
-  if (archive.success) return archive;
+  if (archive.success) return { success: true, value: archive.value };
   return { success: false, value: { rate, end, frames: structuredClone(history.frames) },
     errors: archive.errors.map((error) => ({ ...error, segments, sources: [], iterations: [] })) };
 }

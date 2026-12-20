@@ -58,7 +58,8 @@ export function executeProgram(
       if (!param) return undefined;
       let value: Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined = get(name);
       if (!value && (param.type === "scalar" || param.type === "seconds") && param.default !== undefined)
-        value = { type: param.type, name, value: param.default };
+        value = param.type === "scalar" ? { type: "scalar", name, value: param.default }
+          : { type: "seconds", name, value: param.default };
       if (!value || param.type !== value.type) return undefined;
       if ((param.type === "scalar" || param.type === "seconds") &&
           (value.type === "scalar" || value.type === "seconds") &&

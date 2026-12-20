@@ -19,7 +19,13 @@ function signal(entity: string, cut?: number): IPerformanceCall {
     action: {
       id: "aid", at: 1, until: cut === undefined ? undefined : { type: "share", ratio: cut },
       program: { type: "reference", target: "program", id: "signal" },
-      bindings: [{ type: "human", name: "actor", performer: "rider" }],
+      bindings: [{ type: "human", name: "actor", performer: "rider", binding: {
+        groups: { signals: [
+          { type: "cue", props: { entity, time: "aid", name: "legAid" } },
+          { type: "cue", props: { entity, time: "sit", name: "legAid" } },
+          { type: "cue", props: { entity, time: "end", name: "halt" } },
+        ] },
+      } }],
     },
     program: {
       id: "signal", outputs: ["play"], children: [[]], parameters: [{ name: "actor", type: "human" }],
@@ -27,11 +33,7 @@ function signal(entity: string, cut?: number): IPerformanceCall {
         type: "human", timing: { type: "sequence", props: { phases: [
           { name: "sit", length: 0.5 }, { name: "aid", length: 0.5 },
         ] } },
-        base: { type: "entered", props: {} }, parts: [
-          { type: "cue", props: { entity, time: "aid", name: "legAid" } },
-          { type: "cue", props: { entity, time: "sit", name: "legAid" } },
-          { type: "cue", props: { entity, time: "end", name: "halt" } },
-        ], policy: { decisive: "aid" },
+        base: { type: "entered", props: {} }, parts: [{ type: "inputs", name: "signals" }], policy: { decisive: "aid" },
       } }],
     },
   };

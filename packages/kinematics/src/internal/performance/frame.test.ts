@@ -26,12 +26,12 @@ test("an extended reach intersects a forward ray on the retained moving arm", ()
       filmSecond, performers: [actor], shapes: [], flights: [], effects: [], groupContacts: [], inHand: [],
     } };
   });
-  const target: IAutoMovieMotionFrameTarget = {
+  const target = {
     type: "offset", transform: { position: { ...position, z: 0.25 }, rotation },
     of: { type: "extended", limb: "arm", side: "right", share: 0.5, of: {
       type: "world", transform: { position: { x: 1, y: 0.7, z: 0 }, rotation },
     } },
-  };
+  } satisfies IAutoMovieMotionFrameTarget;
   const hit = frame(reader, "a", target, { filmSecond: 1 });
   assert.ok(hit.success);
   assert.deepEqual(hit.value.rotation, rotation);

@@ -224,6 +224,7 @@ test("the placement releases the first grip before the next action checks the fr
   const initial = initialCustody(props, rigs, interval);
   assert.ok(initial.success);
   const next = { ...row, action: "open", entry: 4, interval: { start: 4, end: 6 } };
+  const entered = initial.value;
   function dress(partner: string | undefined) {
     return prepareCustody({
       selection: { target: "performance", id: "dress" }, environment: undefined, performers: [],
@@ -233,7 +234,7 @@ test("the placement releases the first grip before the next action checks the fr
         humans: [{ row, parts: [place] }, { row: next, parts: [
           { type: "entered", props: { require: { partner: [{ partner }], free: ["right"] } } },
         ] }] },
-    }, props, rigs, initial.value, actor);
+    }, props, rigs, entered, actor);
   }
   const dressed = dress("b");
   assert.ok(dressed.success);

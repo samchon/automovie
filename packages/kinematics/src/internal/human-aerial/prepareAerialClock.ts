@@ -51,7 +51,7 @@ export function prepareAerialClock(
   if (land && flight.props.end !== land.props.time)
     return fail("time", "Recovery must open at touchdown.", "timing");
   function target(value: Target): Frame | undefined {
-    const resolved = resolveFrame({ id: performer ?? "", root: entry, frames: [] }, value, (id, site) => {
+    const resolved = resolveFrame({ id: performer ?? "", root: entry, bones: null, frames: [] }, value, (id, site) => {
       const frame: Frame | undefined = station?.(id, site);
       return frame ? { success: true, value: frame } :
         motionFailure("motion.aerial", "reference", id, "a stationary frame", "The target is unavailable.");

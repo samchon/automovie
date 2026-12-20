@@ -39,7 +39,7 @@ export function installSimulation(registry: Registry): (request: IAutoMovieCompi
         if (!measured.success) return measured;
         const { history, identity } = measured;
         const archive = encodePhysicalArchive(history, identity, maximumBytes, history);
-        if (archive.success) return archive;
+        if (archive.success) return { success: true, value: archive.value };
         return { success: false, value: { rate: history.rate, end: history.end, frames: structuredClone(history.frames) },
           errors: archive.errors.map((error) => ({ ...error, sources: [], iterations: [], segments: [] })) };
       },
