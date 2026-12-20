@@ -18,9 +18,11 @@ import type { IShotReader } from "./IShotReader";
 import { editInstant } from "./editInstant";
 import { publishView } from "./publishView";
 import { productionSound } from "./productionSound";
+import { readBatch } from "./readBatch";
 
 export class ProductionReader implements IAutoMovieProductionReader {
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
+  private readonly indices: Map<string, number> = new Map();
   public readonly type = "production";
   public readonly sequenceId: string;
   public readonly rate: IAutoMovieProductionFrameRate;
@@ -41,8 +43,13 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly events: readonly IAutoMovieCompilerFilm.IEvent[],
   ) {
     this.sequenceId = bound.edit.display.id;
+    for (const [i, span] of bound.edit.spans.entries()) this.indices.set(span.entry.entryId, i);
     this.rate = { ...bound.edit.display.rate };
     this.duration = bound.edit.display.duration;
+  }
+
+  public entryIndex(entryId: string): number | undefined {
+    return this.indices.get(entryId);
   }
 
   public performance(entryId: string): ReturnType<IAutoMovieProductionReader["performance"]> {
@@ -65,7 +72,8 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public layer(entryId: string, second: number): ReturnType<IAutoMovieProductionReader["layer"]> {
-    const span: ISpan | undefined = this.bound.edit.spans.find((item: ISpan): boolean => item.entry.entryId === entryId);
+    const index: number | undefined = this.entryIndex(entryId);
+    const span: ISpan | undefined = index === undefined ? undefined : this.bound.edit.spans[index];
     if (!Number.isFinite(second) || !span?.entry.play)
       return refuse("film.layer", "presentation", ["entryId"], entryId, "A known play and finite shutter time",
         "There is no picture for this request.", "Select a play and specify a finite time.");
@@ -84,7 +92,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public batch(seconds: readonly number[]): ReturnType<IAutoMovieProductionReader["batch"]> {
-    return seconds.map((second: number): ReturnType<IAutoMovieProductionReader["read"]> => this.read(second));
+    return readBatch(seconds, (second: number): ReturnType<IAutoMovieProductionReader["read"]> => this.read(second));
   }
 
   private at(second: number, side?: AutoMovieCompilerSide): ReturnType<IAutoMovieProductionReader["read"]> {

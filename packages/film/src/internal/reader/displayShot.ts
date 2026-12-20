@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerFilm, IAutoMovieShotReader } from "@automovie/in
 import { refuse } from "../diagnostics/refuse";
 import { displayTime } from "../edit-clock/displayTime";
 import { publishView } from "./publishView";
+import { readBatch } from "./readBatch";
 import type { IShotReader } from "./IShotReader";
 
 export function displayShot(reader: IShotReader): ReturnType<IAutoMovieCompilerFilm["display"]> {
@@ -16,6 +17,6 @@ export function displayShot(reader: IShotReader): ReturnType<IAutoMovieCompilerF
   }
   return { success: true, value: {
     type: "shot", shotId: reader.binding.shot.id, interval: { start, end }, read,
-    batch: (seconds: readonly number[]): ReturnType<IAutoMovieShotReader["batch"]> => seconds.map(read),
+    batch: (seconds: readonly number[]): ReturnType<IAutoMovieShotReader["batch"]> => readBatch(seconds, read),
   } };
 }

@@ -24,8 +24,6 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const profile: IAutoMovieSoundPropagationProfile | undefined = source && structuredClone(source);
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
   for (const finding of failures) errors.push({ ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile") });
-  const indices: Map<string, number> = new Map();
-  for (const [i, span] of edit.spans.entries()) indices.set(span.entry.entryId, i);
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;
   const counts: Map<string, number> = new Map();
   for (const event of production.events) {
@@ -37,7 +35,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   for (const event of production.events) {
     if (event.action || event.cue || event.interaction || event.frame === null || failures.length) continue;
     const { frame, shotId: shot, id } = event;
-    const entry: number = indices.get(event.entryId)!;
+    const entry: number = production.entryIndex(event.entryId)!;
     const span: ISpan = edit.spans[entry]!;
     const t: IRatio = edit.boundaries.get(frame) ?? frameTime(frame, edit.display.rate);
     if (subtractTime(t, span.activeStart).n < 0n || subtractTime(t, span.activeEnd).n >= 0n) continue;

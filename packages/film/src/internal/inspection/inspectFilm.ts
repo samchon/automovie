@@ -40,7 +40,8 @@ export function inspectFilm(
     if (!production.success) return production;
     if (!(production.value instanceof ProductionReader)) return invalid();
     const edit: IEdit = production.value.bound.edit;
-    const span: ISpan | undefined = edit.spans.find((item: ISpan): boolean => item.entry.entryId === subject.entryId);
+    const index: number | undefined = production.value.entryIndex(subject.entryId);
+    const span: ISpan | undefined = index === undefined ? undefined : edit.spans[index];
     const play: IShotReader | undefined = production.value.plays.get(subject.entryId);
     if (!play || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
     occurrence = { edit, span };

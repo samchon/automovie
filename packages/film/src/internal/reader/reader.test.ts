@@ -6,6 +6,20 @@ import { pushPosition } from "../camera/pushPosition";
 import { layoutEdit } from "../edit-clock/layoutEdit";
 import { ProductionReader } from "./ProductionReader";
 import { gridSamples } from "./gridSamples";
+import { readBatch } from "./readBatch";
+
+test("batch reads evaluate each instant once and own duplicate buffers and findings", (): void => {
+  const calls: number[] = [];
+  const samples = readBatch([1, -1, 1, -1, 0, -0], (second: number) => {
+    calls.push(second);
+    return { pixels: new Uint8Array([Math.max(0, second)]), errors: second < 0 ? [second] : [] };
+  });
+  assert.deepEqual(calls, [1, -1, 0, -0]);
+  samples[0]!.pixels[0] = 8;
+  samples[1]!.errors.length = 0;
+  assert.equal(samples[2]!.pixels[0], 1);
+  assert.deepEqual(samples[3]!.errors, [-1]);
+});
 
 test("casts from the safe point and never publishes a blocked start", (): void => {
   const from = { x: 0, y: 0, z: 0 };
