@@ -2,7 +2,17 @@ import type { IAutoMovieCompilerLocation } from "../../compiler";
 import type { IAutoMovieShotPair } from "./IAutoMovieShotPair";
 import type { IAutoMovieShotSingle } from "./IAutoMovieShotSingle";
 
-/** Composition change. Refuse until a supported trajectory law is available. */
+/**
+ * Change composition between two independently resolved camera poses.
+ *
+ * Through the opening instant use the starting composition alone. From the
+ * closing instant use the destination alone. Inside the move, resolve both
+ * at the same evaluation instant. Interpolate world position linearly and
+ * orientation along the shortest rotation arc by elapsed shot-time fraction.
+ *
+ * A hold freezes that evaluation before push and focus. Refuse a required
+ * composition that cannot be solved without substituting a different fit.
+ */
 export interface IAutoMovieShotMove {
   readonly type: "move";
   readonly location: IAutoMovieCompilerLocation;
