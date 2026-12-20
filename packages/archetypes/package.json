@@ -100,6 +100,7 @@
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/compiler": "workspace:^",
     "@automovie/physics": "workspace:^",
     "@automovie/host": "workspace:^",
     "@automovie/config": "workspace:^",

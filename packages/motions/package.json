@@ -58,6 +58,7 @@
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/compiler": "workspace:^",
     "@automovie/geometry": "workspace:^",
     "@automovie/kinematics": "workspace:^",
     "@automovie/host": "workspace:^",
