@@ -22,6 +22,7 @@ import { humanJawFlexion } from "./humanJawFlexion";
 export function deriveRegisteredHumanJaw(
   mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth">,
   registration: IAutoMovieHumanPreparedSkinJaw.IRegistration,
+  nativePivot?: AutoMovieVector3Tuple,
 ): IHumanJawRig {
   const { head, opening, leftCondyle, rightCondyle, occlusalForward }: typeof registration = registration;
   const maximum: number = head.mouthOpening;
@@ -118,6 +119,10 @@ export function deriveRegisteredHumanJaw(
     [dy / 2 - halfCot * dx, up],
   ]);
   const pivot: AutoMovieVector3Tuple = V.add(centre, offset);
+  // Compare with the survey's millimetre-to-metre conversion before
+  // binding any targets. Multiplying by 0.001 can round differently.
+  if (nativePivot && pivot.some((value: number, i: number): boolean => value / 1000 !== nativePivot[i]))
+    throw new RangeError("The calibrated jaw hinge differs from the registered bind pivot.");
   const lever: AutoMovieVector3Tuple = V.sub(lower, pivot);
   const metric: ReturnType<typeof humanJawCircle> =
     humanJawCircle(axes, lever, V.sub(upper, pivot));
@@ -224,7 +229,7 @@ export function deriveRegisteredHumanJaw(
     ? excursion("jawForward", registration.protrusion)
     : 0;
   return {
-    pivot: V.scale(pivot, 0.001),
+    pivot: nativePivot ?? V.scale(pivot, 0.001),
     incisor: V.scale(lower, 0.001),
     facialJaw: V.scale(centre, 0.001),
     headTurn: Math.atan2(forward[1], forward[0]) * (180 / Math.PI),

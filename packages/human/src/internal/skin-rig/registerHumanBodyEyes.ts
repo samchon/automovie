@@ -20,7 +20,9 @@ export function registerHumanBodyEyes(
   // of the circle on its larger semi-axis. Preserve the exact limbus.
   const sag: number = Math.min(detail === "master" ? 0.1 : 0.025, maximumSagMm ?? Infinity);
   // The half-angle identity avoids subtracting a tiny sag from one.
-  const step = (radius: number): number => 4 * Math.asin(Math.sqrt(sag / (2 * radius)));
+  const step = (radius: number): number => maximumSagMm === undefined
+    ? 2 * Math.acos(1 - sag / radius)
+    : 4 * Math.asin(Math.sqrt(sag / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
   const sclera: number = Math.PI - Math.asin(limbusRadius / radial);
   const cornea: number = Math.asin(limbusRadius / cornealRadius);

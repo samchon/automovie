@@ -69,6 +69,16 @@ describe("deriveHumanJawRig", (): void => {
   ];
   const rig: IHumanJawRig = head(eye, incisor);
 
+  test("an observed pivot keeps the donor incisor motion in the residual", (): void => {
+    const pivot: AutoMovieVector3Tuple = [0.01, 1.54, 0.003];
+    const measured: IHumanJawRig = deriveHumanJawRig(
+      eye, { teeth: [central(incisor, 1), central(incisor, -1)] }, HUMAN_JAW_METAHUMAN, pivot,
+    );
+    close(measured.pivot, pivot, 1e-12, "observed hinge in metres");
+    for (const [i, channel] of measured.channels.entries())
+      close(channel.incisorShift, rig.channels[i]!.incisorShift, 1e-12, channel.channel);
+  });
+
   test("the pivot and channel residuals share each measured slide", (): void => {
     let reads: number = 0;
     type Row = IHumanJawMetaHuman["channels"][number];

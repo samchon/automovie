@@ -1,0 +1,120 @@
+import { vclose } from "@automovie/config";
+import { AutoMovieGeometryRigidTransform as R } from "@automovie/geometry";
+import type {
+  IAutoMovieHumanSharedSkeleton,
+  IAutoMovieMesh,
+  IAutoMovieMeshSkin,
+  IAutoMovieModelProducts,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
+import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
+import { registeredSkinJoints } from "./registeredSkinJoints";
+import { registeredSkinMesh } from "./registeredSkinMesh";
+import { registeredToePalette } from "./registeredToePalette";
+
+test("a rotated T station carries the same point through a limb and its twist helper", (): void => {
+  const rest: IAutoMovieTransform = {
+    translation: { x: 7, y: 8, z: 9 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const native: IAutoMovieHumanSharedSkeleton.IStation = {
+    id: "leftUpperArm", joints: ["leftUpperArm"], helpers: [],
+    position: { x: 1, y: 2, z: 3 }, transverse: { x: 1, y: 0, z: 0 }, tangent: { x: 0, y: 1, z: 0 },
+  };
+  const line: IAutoMovieHumanSharedSkeleton.ILine = {
+    id: "arm", side: "left", region: "arm", stations: [native],
+  };
+  const skeleton: IAutoMovieHumanSharedSkeleton = {
+    helpers: [],
+    centerlines: [{ ...line, stations: [{
+      ...native, position: rest.translation,
+      transverse: { x: 0, y: 1, z: 0 }, tangent: { x: -1, y: 0, z: 0 },
+    }] }],
+    bones: [{
+      bone: "leftUpperArm", parent: null, length: 1, rest,
+      anatomicalToRest: {
+        ...rest, translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    }],
+  };
+  const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(skeleton, [line], "arm");
+  const origin: IAutoMovieVector3 = { x: 3, y: 2, z: -1 };
+  const entries: IAutoMovieModelProducts.IBindJoint[] = registeredSkinJoints(rig, {
+    restBones: [{
+      bone: "leftUpperArm", worldPosition: origin,
+      localRotation: rest.rotation, worldRotation: rest.rotation,
+    }],
+    skeleton: { ...rig.skeleton, helpers: [{
+      bone: "leftUpperArmTwist1", parent: "leftUpperArm",
+      rest: { ...rest, translation: { x: 0.5, y: 0, z: 0 } },
+      constraint: { flexion: null, abduction: null, twist: null },
+    }] },
+  }, ["leftUpperArm", "leftUpperArmTwist1"]);
+  const point: IAutoMovieVector3 = { x: 3.5, y: 2.25, z: -1.125 };
+  // The native -Z, +Y and +X directions become +Y, -X and +Z in T.
+  const forward: IAutoMovieRigidTransform = {
+    position: origin, rotation: { x: -0.5, y: 0.5, z: -0.5, w: 0.5 },
+  };
+  const arm: IAutoMovieVector3 = R.preparePoint(entries[0]!.inverseBind)(point);
+  const helper: IAutoMovieVector3 = R.preparePoint(entries[1]!.inverseBind)(point);
+  // Double precision quaternion round trips on metre-scale coordinates.
+  assert.ok(vclose(R.preparePoint(forward)(arm), point, 1e-12));
+  const target: IAutoMovieVector3 = { x: 6.75, y: 8.125, z: 9.5 };
+  assert.ok(vclose(R.preparePoint({ position: rest.translation, rotation: rest.rotation })(arm), target, 1e-12));
+  const helperT: IAutoMovieRigidTransform = {
+    position: { x: 7, y: 8, z: 9.5 }, rotation: { x: 0.5, y: -0.5, z: 0.5, w: 0.5 },
+  };
+  assert.ok(vclose(R.preparePoint(helperT)(helper), target, 1e-12));
+  assert.throws(() => registeredHumanSkinRig(skeleton, [], "arm"), /leftUpperArm/u);
+});
+
+test("toe charts retain separate pivots without changing the normalized drawing weights", (): void => {
+  const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
+  const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(
+    survey.skeleton, survey.bind!, survey.identity,
+  );
+  const carrier: IAutoMovieMeshSkin = {
+    method: "linear", joints: ["leftFoot", "leftToes", "rightToes"],
+    weights: [0.25, 0.75, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    boneIndices: [0, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 1],
+  };
+  const result: IAutoMovieMeshSkin = registeredToePalette(carrier, {
+    owners: ["toe.right.5", "toe.left.2", "foot.left"],
+    coordinates: new Float64Array([1, 0, 0, 0, 1, 0, 2, 0, 0]),
+  });
+  assert.equal(result.weights, carrier.weights);
+  assert.equal(result.joints[result.boneIndices[0]!], "leftFoot");
+  assert.equal(carrier.boneIndices[1], 1);
+  assert.equal(result.joints[result.boneIndices[1]!], "leftToe2Proximal");
+  assert.equal(result.joints[result.boneIndices[4]!], "rightToe5Proximal");
+  assert.equal(result.joints[result.boneIndices[8]!], "leftToes");
+  assert.equal(rig.bindings.get("leftToes")!.pivot, "leftHalluxProximal");
+  for (const joint of ["leftToe2Proximal", "rightToe5Proximal", "leftHalluxProximal"] as const) {
+    const p: IAutoMovieVector3 = survey.bind!.flatMap((path) => path.stations)
+      .find((station) => station.joints.includes(joint))!.position;
+    const local: IAutoMovieVector3 = R.preparePoint(rig.bindings.get(joint)!.inverseBind)(
+      { x: p.z, y: p.y, z: -p.x },
+    );
+    assert.ok(vclose(local, { x: 0, y: 0, z: 0 }, 1e-12));
+  }
+});
+
+test("compaction preserves shared rows while touching sheets remain independent", (): void => {
+  const mesh: IAutoMovieMesh = {
+    positions: [0, 0, 0, 0, 0, 0, 0, 0, 0], normals: null, uvs: null, skin: null, indices: [],
+    physicalVertices: { sources: [{ domain: "seam", id: 7 }], vertices: [0, null, 0] },
+  };
+  const map: IAutoMovieModelProducts.IBindMesh = registeredSkinMesh(
+    "body", mesh, new Int32Array([-1, 0, 1, -1, 2]),
+  );
+  assert.deepEqual(map.rows, [1, 2, 4]);
+  assert.deepEqual(map.physicalVertices, [1, 2, 1]);
+});

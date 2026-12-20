@@ -63,6 +63,7 @@ import type { IHumanTongueBinding } from "./IHumanTongueBinding";
 import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
+import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
 import { anchorHumanSkinRows } from "./anchorHumanSkinRows";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
@@ -77,6 +78,7 @@ import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
 import { deriveHumanVisemeJaws } from "./deriveHumanVisemeJaws";
 import { deriveRegisteredHumanJaw } from "./deriveRegisteredHumanJaw";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
+import { humanSkinFaceAxes } from "./humanSkinFaceAxes";
 import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
@@ -86,6 +88,7 @@ import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
 import { prepareHumanTongueContacts } from "./prepareHumanTongueContacts";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
+import { registeredBodyCorrectives } from "./registeredBodyCorrectives";
 import { restoreHumanSkin } from "./restoreHumanSkin";
 import { solveHumanVisemeTongues } from "./solveHumanVisemeTongues";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
@@ -111,9 +114,10 @@ export function prepareHumanSkin(
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
   options: IPrepareHumanSkinOptions,
   onRemap?: (rawToRetained: Int32Array | null) => void,
+  registered?: IRegisteredHumanSkinRig,
 ): IAutoMovieHumanPreparedSkin {
   const revision: string = options.revision ?? "default";
-  const skeletonId: string = options.skeletonId ?? "human-realistic";
+  const skeletonId: string = registered?.skeleton.id ?? options.skeletonId ?? "human-realistic";
   const method = "linear" as const;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
@@ -150,6 +154,8 @@ export function prepareHumanSkin(
   );
   if (options.leftFrames !== undefined && leftEye === undefined)
     throw new Error('prepareHumanSkin: missing left segment frame "eye".');
+  const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
+  if (registered && !pivot) throw new Error("Missing native jaw pivot.");
   const jaw: IHumanJawRig = options.jaw === undefined
     ? deriveHumanJawRig(
         leftEye === undefined
@@ -160,8 +166,10 @@ export function prepareHumanSkin(
               0,
             ],
         options.mouth,
+        undefined,
+        pivot,
       )
-    : deriveRegisteredHumanJaw(options.mouth, options.jaw);
+    : deriveRegisteredHumanJaw(options.mouth, options.jaw, pivot);
   let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   if (jaw.registration) {
     // Only the sagittal anatomy carries a 2D pivot. Intersect the
@@ -176,12 +184,13 @@ export function prepareHumanSkin(
       ],
     };
   }
-  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
-    frames,
-    jaw,
-    skeletonId,
-    options.leftFrames,
-  );
+  const rig: IHumanDerivedSkinRig = registered
+    ? { ...registered, jointAxes: { ...registered.jointAxes, ...humanSkinFaceAxes(jaw) } }
+    : deriveHumanSkinSkeleton(frames, jaw, skeletonId, options.leftFrames);
+  if (registered)
+    for (const entry of rig.skeleton.bones)
+      if (entry.bone === "jaw" || entry.bone === "leftEye" || entry.bone === "rightEye")
+        entry.axes = rig.jointAxes[entry.bone]!;
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
@@ -272,7 +281,14 @@ export function prepareHumanSkin(
   // rims can share one of those cells when the mouth closes. Use the engine's
   // nanometre topology for physical aliases, jaw weights and facial motion
   // to keep the two sides of the fissure independent.
-  const { micro, nano } = prepareHumanSkinWelds(mesh.positions);
+  // The conic realization shares indices across actual seams. Two retained
+  // rows at the same place can be opposite sides of a closed aperture.
+  const shared: Int32Array | undefined = registered
+    ? Int32Array.from({ length: vertexCount }, (_, index: number): number => index)
+    : undefined;
+  const { micro, nano } = shared
+    ? { micro: shared, nano: shared }
+    : prepareHumanSkinWelds(mesh.positions);
   const anchored: ReturnType<typeof anchorHumanSkinRows> = anchorHumanSkinRows({
     owners: mesh.owners,
     coordinates: mesh.coordinates,
@@ -293,7 +309,13 @@ export function prepareHumanSkin(
     jointPositions: rig.jointPositions,
     coincident: micro,
     palette,
-    paletteIndex,
+    // SOMA-X 01ab5b5 soma/procedural_transforms.py:517-584 reduces donor
+    // weights onto their closest retained parent. The donor's Chest rides
+    // Spine2 (mapHumanSomaJoints). transferHumanBodyWeights sums both
+    // shares before packing, without supplying a synthetic TPS landmark.
+    paletteIndex: registered
+      ? new Map(paletteIndex).set("upperChest", paletteIndex.get("chest")!)
+      : paletteIndex,
     boneIndices: anchored.boneIndices,
     weights: anchored.weights,
     rows: createHumanBodyWeightDenseRows(vertexCount),
@@ -340,7 +362,9 @@ export function prepareHumanSkin(
   const correctives: IAutoMovieMeshSkinCorrectives | undefined =
     registration === null
       ? undefined
-      : bindHumanBodyCorrectives(positions, restBones, registration);
+      : registered
+        ? registeredBodyCorrectives(positions, restBones, registration)
+        : bindHumanBodyCorrectives(positions, restBones, registration);
   lap("bodyCorrectives");
 
   // Share the globe in the bone's rest frame between the lids and the model.

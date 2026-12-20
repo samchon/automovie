@@ -62,6 +62,18 @@ function incisors(): IAutoMovieHumanToothPlacement[] {
   return teeth;
 }
 
+test("the native jaw must match the effective hinge of the calibrated opening", (): void => {
+  const fixed: Registration = registration();
+  fixed.opening.slide = [0, 0];
+  const centre: AutoMovieVector3Tuple = [0, 1.54, 0];
+  const jaw: IHumanJawRig = deriveRegisteredHumanJaw({ teeth: incisors() }, fixed, centre);
+  assert.ok(Math.abs(jaw.reach - Math.hypot(98, 20) / 1000) < 1e-12);
+  assert.throws(
+    () => deriveRegisteredHumanJaw({ teeth: incisors() }, registration(), centre),
+    /registered bind pivot/u,
+  );
+});
+
 test("neutral-relative opening stays continuous below the rest separation", (): void => {
   const teeth: IAutoMovieHumanToothPlacement[] = incisors();
   let reads: number = 0;

@@ -56,6 +56,7 @@ export function deriveHumanJawRig(
   eye: readonly number[],
   mouth: Pick<IAutoMovieHumanOralAnatomy, "teeth">,
   law: IHumanJawMetaHuman = HUMAN_JAW_METAHUMAN,
+  observedPivot?: AutoMovieVector3Tuple,
 ): IHumanJawRig {
   const centrals: IAutoMovieHumanToothPlacement[] = mouth.teeth
     .filter((t: IAutoMovieHumanToothPlacement): boolean => t.jaw === "lower")
@@ -120,7 +121,9 @@ export function deriveHumanJawRig(
   const gap: number = 1 - Math.cos(theta);
   const sn: number = Math.sin(theta);
   const det: number = 2 * gap;
-  const pivot: AutoMovieVector3Tuple = [
+  const pivot: AutoMovieVector3Tuple = observedPivot ? [
+    observedPivot[0] * 1000, observedPivot[1] * 1000, observedPivot[2] * 1000,
+  ] : [
     facial[0] + (gap * s[0] + sn * s[1]) / det,
     facial[1] + (-sn * s[0] + gap * s[1]) / det,
     0,
@@ -178,7 +181,7 @@ export function deriveHumanJawRig(
     },
   );
   return {
-    pivot: [pivot[0] / 1000, pivot[1] / 1000, 0],
+    pivot: observedPivot ?? [pivot[0] / 1000, pivot[1] / 1000, 0],
     incisor: [incisor[0] / 1000, incisor[1] / 1000, 0],
     facialJaw: [facial[0] / 1000, facial[1] / 1000, facial[2] / 1000],
     headTurn: Math.atan2(kb, ka) * DEGREES,
