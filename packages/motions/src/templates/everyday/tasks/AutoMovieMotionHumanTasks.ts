@@ -159,7 +159,9 @@ export namespace AutoMovieMotionHumanTasks {
         }],
       }),
     ], { decisive: "contact" }, {
-      type: "entered", props: { require: { base: "lying", free: [p.side] } },
+      type: "entered", props: {
+        require: { base: "lying", bearing: [{ part: "back", kind: "lie" }], free: [p.side] },
+      },
     });
   }
 

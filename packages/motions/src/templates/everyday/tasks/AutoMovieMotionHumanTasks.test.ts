@@ -1,387 +1,295 @@
-import {
-  AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryQuaternion,
-} from "@automovie/geometry";
-import assert from "node:assert/strict";
-import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
-import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
-import { describe, test } from "vitest";
-import { nclose } from "@automovie/config";
-
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionError,
-  AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieResolvedBone,
+  IAutoMovieHumanInput,
+  IAutoMovieMotionPerformance,
+  IAutoMoviePerformanceReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
-import {
-  AutoMovieMotionHumanPose,
-  AutoMovieMotionHumanTasks,
-} from "../../../index";
-import { ZERO } from "../../../internal/reference-frames/ZERO";
-import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
-import {
-  motionActionContext,
-} from "../../../internal/test/motions/motionActionContext";
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
+import { humanPerformer, type IHumanPlay, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
+import { movementRig } from "../../../internal/test/motions/movementRig";
+import { placedRig } from "../../../internal/test/motions/placedRig";
+import { M_AVERAGE } from "../../../internal/test/people/M_AVERAGE";
+import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
+import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanTasks as Tasks } from "./AutoMovieMotionHumanTasks";
 
-/**
- * Work and craft templates preserve their staged bases, contacts and cues.
- *
- * Scenarios:
- * 1. Painting, hoeing, bandaging, sewing and knitting direct the held tips.
- *    The feet keep their entry plants, and the hand that entered with the
- *    tool grips it through the act and holds it past the end.
- * 2. Brick placement releases after the bedding dwell. Two performers on
- *    one carry each retain their grip and publish one shared load track.
- * 3. An underbody reach preserves a lying base. The first-aid plans can
- *    place the rescuer's hands and read the other performer's press.
- * 4. Invalid timing, unavailable sites or custody, and unsuitable entries
- *    refuse beside their admitted counterparts.
- */
-describe("tasks work craft plans", () => {
-  const IDENTITY: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieGeometryQuaternion.identity();
+const location = {
+  file: "packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanTasks.test.ts",
+  line: 79, column: 14,
+};
+const { position: ZERO, rotation: IDENTITY } = movementRig.ORIGIN;
 
-  /** Verify two independent role plans share the same rigid load course. */
-  async function carry(): Promise<void> {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const separation: number = 0.68;
-    const shoulder: number = body.measure.shoulderHalfWidth;
-    const gripRadius: number = 0.018;
-    const alongPlank: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
-    const departure: IAutoMovieRigidTransform = {
-      position: {
-        x: 0,
-        y: (body.measure.waistHeight + body.measure.shoulderHeight) / 2,
-        z: 0.36,
+function cue(action: IAutoMoviePerformanceReader.IAction, name: string, seconds: number) {
+  const events = action.events.filter((event) => event.name === name);
+  assert.equal(events.length, 1, name);
+  assert.ok(nclose(events[0]!.filmSecond - action.entry, seconds, 1e-12), name);
+  return events[0]!.filmSecond;
+}
+
+test("two carriers keep their individual grips on a single shared load", () => {
+  const compiler = motionSession();
+  const body: IAutoMovieHumanInput = { type: "human", id: "front-body", location, parameters: M_AVERAGE.params };
+  function measure(name: "shoulderHalfWidth" | "waistHeight" | "shoulderHeight") {
+    const result = compiler.model.product(body, { type: "bodyMeasure", name });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    return result.value;
+  }
+  const separation: number = 0.68;
+  const shoulder: number = measure("shoulderHalfWidth");
+  const gripRadius: number = 0.018;
+  const alongPlank: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+  const departure: IAutoMovieRigidTransform = {
+    position: {
+      x: 0,
+      y: (measure("waistHeight") + measure("shoulderHeight")) / 2,
+      z: 0.36,
+    },
+    rotation: IDENTITY,
+  };
+  const handles: readonly IAutoMovieAffordance[] = [
+    {
+      id: "front",
+      kind: "bar",
+      aperture: 2 * gripRadius,
+      symmetry: "round",
+      extent: null,
+      frame: {
+        translation: { x: shoulder, y: 0, z: 0 },
+        rotation: { x: 0, y: 1, z: 0, w: 0 },
+        scale: { x: 1, y: 1, z: 1 },
       },
-      rotation: IDENTITY,
-    };
-    const handles: readonly IAutoMovieAffordance[] = [
-      {
-        id: "front",
-        kind: "bar",
-        aperture: 2 * gripRadius,
-        symmetry: "round",
-        extent: null,
-        frame: {
-          translation: { x: shoulder, y: 0, z: 0 },
-          rotation: { x: 0, y: 1, z: 0, w: 0 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
+    },
+    {
+      id: "rear",
+      kind: "bar",
+      aperture: 2 * gripRadius,
+      symmetry: "round",
+      extent: null,
+      frame: {
+        translation: { x: separation - shoulder, y: 0, z: 0 },
+        rotation: IDENTITY,
+        scale: { x: 1, y: 1, z: 1 },
       },
-      {
-        id: "rear",
-        kind: "bar",
-        aperture: 2 * gripRadius,
-        symmetry: "round",
-        extent: null,
-        frame: {
-          translation: { x: separation - shoulder, y: 0, z: 0 },
-          rotation: IDENTITY,
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      },
-    ];
-    const load: IAutoMovieMotionHumanProp = {
-      subject: "plank",
-      frame: departure,
-      points: {},
-      affordances: handles,
+    },
+  ];
+  const model = movementModel(movementRig.entity("plank-model", [
+    movementRig.bone("plank", null, ZERO, { type: "fixed" }),
+  ], {
+    sites: handles.map((affordance) => ({ id: affordance.id, link: "plank", affordance })),
+    bodies: [{
+      link: "plank", body: null, parts: [],
       shapes: handles.map(({ id, frame }) => ({
-        id,
-        kind: "capsule",
-        material: "wood",
-        radius: gripRadius,
-        halfLength: 0.055,
-        transform: {
-          position: frame.translation,
-          rotation: alongPlank,
-        },
+        id, kind: "capsule", material: "wood", radius: gripRadius, halfLength: 0.055,
+        transform: { position: frame.translation, rotation: alongPlank },
       })),
-    };
-    const params: AutoMovieMotionHumanTasks.ICarryWorkLoad = {
-      load: load.subject,
-      frame: { type: "world", transform: { position: ZERO, rotation: IDENTITY } },
-      departure,
-      arrival: { ...departure, position: { ...departure.position, z: 0.395 } },
-      holders: [
-        { subject: "front", side: "left", site: "front", start: "start" },
-        { subject: "rear", side: "right", site: "rear", start: "start" },
+    }],
+  }));
+  const params: Tasks.ICarryWorkLoad = {
+    load: "plank",
+    frame: { type: "world", transform: { position: ZERO, rotation: IDENTITY } },
+    departure,
+    arrival: { ...departure, position: { ...departure.position, z: 0.395 } },
+    holders: [
+      { subject: "front", side: "left", site: "front", start: "start" },
+      { subject: "rear", side: "right", site: "rear", start: "start" },
+    ],
+    travelSeconds: 1.2,
+    settleSeconds: 0.3,
+  };
+  function prepare(p: Tasks.ICarryWorkLoad, rearRoute?: Tasks.ICarryWorkLoad["route"]) {
+    const rear = { position: { x: separation, y: 0, z: 0 }, rotation: IDENTITY };
+    return motionSession().motion.prepare({
+      type: "performance", location, id: "carry",
+      props: [{ id: "plank", location, frame: departure, subject: model.declaration, points: {} }],
+      performers: [
+        humanPerformer(location, "front", [Tasks.carryWorkLoad(p)]),
+        humanPerformer(location, "rear", [Tasks.carryWorkLoad({ ...p, ...(rearRoute ? { route: rearRoute } : {}) })], rear),
       ],
-      travelSeconds: 1.2,
-      settleSeconds: 0.3,
-    };
-    const front: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICarryWorkLoad> =
-      motionActionContext(body, params, { subject: "front", props: [load] });
-    const rear: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTasks.ICarryWorkLoad> =
-      motionActionContext(body, params, {
-        subject: "rear",
-        props: [load],
-        at: { x: separation, y: 0, z: 0 },
-      });
-    const writer: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTasks.carryWorkLoad(
-      front,
-    ));
-    const follower: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTasks.carryWorkLoad(
-      rear,
-    ));
-    for (const [plan, side] of [
-      [writer, "left"],
-      [follower, "right"],
-    ] as const) {
-      assertEvent(plan, "carry", 0);
-      assertEvent(plan, "carried", 1.2);
-      assert.deepEqual(plan.decisive, "carried", "the arrival is decisive");
-      assert.ok(nclose(plan.end, 1.5, 1e-12) &&
-        plan.contacts.some(({ part, kind, start, end, support }) =>
-          part === `${side}Hand` && kind === "grip" && start === 0 && end === 1 &&
-          support.kind === "prop" && support.subject === "plank") &&
-        plan.holds.some((hold) => hold.side === side && hold.prop === "plank"), `the ${side} grip lasts through the 0.3 s settle and into the next action`);
-    }
-    assert.deepEqual([writer, follower].map((plan) =>
-        plan.tracks.filter((track) => track.type === "prop" && track.prop === load.subject).length), [1, 0], "only the first carrier publishes the load track");
-    const walking: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanTasks.carryWorkLoad(
-      {
-        ...front,
-        params: {
-          ...params,
-          arrival: { ...departure, position: { ...departure.position, z: 0.58 } },
-          route: {
-            target: {
-              type: "world",
-              transform: { position: { x: 0, y: 0, z: 0.22 }, rotation: IDENTITY },
-            },
-            pace: "slow",
-          },
-          travelSeconds: 2.5,
-        },
-      },
-    ));
-    assertEvent(walking, "carried", 2.5);
-    assert.ok(walking.events.some(
-        ({ name, time }) => name === "lastFootfall" && time > 0 && time <= 2.5,
-      ), "a carrier given a floor route takes a step before the shared arrival");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.carryWorkLoad> =>
-        AutoMovieMotionHumanTasks.carryWorkLoad({
-          ...rear,
-          params: {
-            ...params,
-            holders: [
-              params.holders[0]!,
-              { ...params.holders[1]!, site: "missing" },
-            ],
-          },
-        }),
-      ), ["affordance", "groups[1][0].props.holders[1].site"], "the carry refuses an unavailable site on the rear role");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.carryWorkLoad> =>
-        AutoMovieMotionHumanTasks.carryWorkLoad({
-          ...front,
-          params: { ...params, travelSeconds: 0 },
-        }),
-      ), ["parameter", "groups[1][0].props.path[1].time"], "the carry refuses when the load has no time between its two poses");
+    });
   }
-
-  /** The underbody reach preserves the entry support and uses the free arm. */
-  async function underneath(): Promise<void> {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-    );
-    const posture: IAutoMovieMotionHumanPosture = {
-      ...entry.entry.posture,
-      ...AutoMovieMotionHumanPose.lying({ yaw: 0, turn: 0 }),
-      root: { x: 0, y: 0.24, z: 0 },
-      joints: AutoMovieMotionHumanPose.lyingAngles().supine,
-      limbs: {},
-    };
-    const lying: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-      {
-        posture,
-        base: { kind: "lying" },
-        supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
-      },
-    );
-    const shoulder: IAutoMovieResolvedBone = body.poseResolution
-      .prepareBones(["rightUpperArm"])
-      .map(lying.entry.pose)[AutoMovieGeometryBoneIndex.rightUpperArm]!;
-    const params: AutoMovieMotionHumanTasks.IWorkUnderCar = {
-      side: "right",
-      target: {
-        type: "world",
-        transform: {
-          position: {
-            x: shoulder.worldPosition.x - 0.02,
-            y: shoulder.worldPosition.y + 0.37,
-            z: shoulder.worldPosition.z + 0.12,
-          },
-          rotation: { x: 1, y: 0, z: 0, w: 0 },
-        },
-      },
-      approachSeconds: 0.8,
-      holdSeconds: 0.3,
-      withdrawSeconds: 0.8,
-    };
-    const plan: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanTasks.workUnderCar({ ...lying, params }));
-    assertEvent(plan, "contact", 0.8);
-    assertEvent(plan, "withdraw", 1.1);
-    assert.deepEqual(plan.decisive, "contact", "the inspection contact is decisive");
-    assert.ok(plan.tracks.some((track) => track.type === "limb" && track.limb === "rightArm") &&
-      plan.tracks.every((track) => track.type !== "limb" || track.limb !== "leftArm") &&
-      plan.contacts.some(({ part, start, end }) => part === "back" && start === 0 && end === 1), "only the working arm reaches and the back stays supported");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.workUnderCar> => AutoMovieMotionHumanTasks.workUnderCar({ ...entry, params })), ["base", "base"], "the work requires a lying entry");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.workUnderCar> =>
-        AutoMovieMotionHumanTasks.workUnderCar({
-          ...lying,
-          entry: { ...lying.entry, holds: { right: "tool" } },
-          params,
-        }),
-      ), ["affordance", "require.free[0]"], "an occupied hand cannot reach for the panel");
+  const result = prepare(params);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const reader = result.value;
+  for (const [performer, part] of [["front", "leftHand"], ["rear", "rightHand"]]) {
+    const action = reader.actions.find((item) => item.performer === performer)!;
+    cue(action, "carry", 0);
+    assert.equal(action.decisive, cue(action, "carried", 1.2));
+    assert.ok(nclose(action.interval.end, 1.5, 1e-12));
+    assert.ok(reader.contacts.some((contact) => contact.performer === performer &&
+      contact.part === part && contact.kind === "grip" && contact.start === 0 && contact.end === action.interval.end &&
+      contact.support.kind === "prop" && contact.support.subject === "plank"));
   }
-
-  /**
-   * The rescuer keeps the entry kneel and the casualty reads a live press.
-   *
-   * Scenarios:
-   * 1. Both reaching arms are scheduled on the kneeling base.
-   * 2. The lying response reads the named press frame for the whole window.
-   * 3. A standing entry and a zero depth refuse at their respective axes.
-   */
-  async function chestCompression(): Promise<void> {
-    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-    const kneeling: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-      {
-        base: { kind: "kneeling" },
-        supports: [
-          {
-            part: "leftLowerLeg",
-            region: "kneeLeft",
-            kind: "plant",
-            support: { kind: "ground" },
-          },
-          {
-            part: "rightLowerLeg",
-            region: "kneeRight",
-            kind: "plant",
-            support: { kind: "ground" },
-          },
-        ],
-      },
-    );
-    const shoulders = body.poseResolution
-      .prepareBones(["leftUpperArm", "rightUpperArm"])
-      .map(kneeling.entry.pose);
-    /** Stage a target below and ahead of the entry shoulder. */
-    function pressFrame(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
-      const { worldPosition: point }: IAutoMovieResolvedBone =
-        shoulders[AutoMovieGeometryBoneIndex[`${side}UpperArm`]]!;
-      return {
-        type: "world",
-        transform: {
-          position: { x: point.x, y: point.y - 0.3, z: point.z + 0.45 },
-          rotation: IDENTITY,
-        },
-      };
-    }
-    const reach: AutoMovieMotionHumanTasks.ICprReach = {
-      leftPalm: pressFrame("left"),
-      rightPalm: pressFrame("right"),
-      reachSeconds: 0.5,
-      holdSeconds: 0.25,
-    };
-    const reachPlan: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanTasks.cprReach({ ...kneeling, params: reach }));
-    assertEvent(reachPlan, "handsPlaced", 0.5);
-    assert.ok(reachPlan.tracks.some((t) => t.type === "limb" && t.limb === "leftArm") &&
-      reachPlan.tracks.some((t) => t.type === "limb" && t.limb === "rightArm") &&
-      reachPlan.contacts.some(({ region }) => region === "kneeLeft") &&
-      reachPlan.contacts.some(({ region }) => region === "kneeRight"), "both arms are planned over the original knee supports");
-    assert.deepEqual(resultRefusal((): ReturnType<typeof AutoMovieMotionHumanTasks.cprReach> =>
-        AutoMovieMotionHumanTasks.cprReach({
-          ...kneeling,
-          entry: { ...kneeling.entry, base: { kind: "standing" } },
-          params: reach,
-        }),
-      ), ["base", "base"], "a standing rescuer cannot use the kneeling placement");
-
-    const lying: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-      {
-        base: { kind: "lying" },
-        supports: [{ part: "back", kind: "lie", support: { kind: "ground" } }],
-        props: [
-          {
-            subject: "press",
-            frame: { position: ZERO, rotation: IDENTITY },
-            points: {},
-            motion: (t: number): IAutoMovieRigidTransform => ({
-              position: { x: 0, y: -0.025 * t, z: 0 },
-              rotation: IDENTITY,
-            }),
-          },
-        ],
-      },
-    );
-    const response: AutoMovieMotionHumanTasks.ICprChestResponse = {
-      by: { type: "root", entity: "press" },
-      depth: 0.025,
-      seconds: 1.25,
-    };
-    const chestPlan: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanTasks.cprChestResponse({ ...lying, params: response }));
-    assertEvent(chestPlan, "compressionWindow", 0);
-    assert.ok(chestPlan.tracks.some((track) =>
-        track.type === "compression" &&
-        track.bone === body.surfaces.regions.sternum.bone &&
-        nclose(track.start, 0, 1e-12) && nclose(track.end, 1.25, 1e-12) &&
-        chestPlan.inputs.some(({ name, target }) =>
-          name === track.input && target.type === "root" && target.entity === "press")), "the sternum reads the pressing frame over the whole lying window");
-    assert.ok(chestPlan.contacts.some(({ part, start, end }) =>
-        part === "back" && nclose(start, 0, 1e-12) && nclose(end, 1, 1e-12)), "the plan leaves the back supported");
-    const declined = readMotionFinding(
-        AutoMovieMotionHumanTasks.cprChestResponse({
-          ...lying,
-          params: { ...response, depth: 0 },
-        }),
-    );
-    assert.deepEqual([declined.kind, declined.axis], ["parameter", "groups[0][0].props.depth"], "zero depth refuses");
+  const owners = reader.custody.filter((item) => item.prop === "plank");
+  assert.equal(owners.length, 1);
+  assert.equal(owners[0]!.carrier, "front");
+  for (const filmSecond of [0, 1.2, 1.5]) {
+    const pose = reader.prop("plank", { filmSecond });
+    if (!pose.success) assert.fail(JSON.stringify(pose.errors));
+    assert.ok(vclose(pose.value.position, filmSecond === 0 ? departure.position : params.arrival.position));
   }
-
-  /** Read one authored event in action seconds. */
-  function assertEvent(
-    plan: IAutoMovieMotionHumanPrepared,
-    name: string,
-    seconds: number,
-  ): void {
-    assert.ok(plan.events.filter((event) => event.name === name).length === 1 &&
-      nclose(plan.events.find((event) => event.name === name)!.time, seconds, 1e-12), `${name} at ${seconds} seconds`);
-  }
-
-  function resultRefusal(read: () => Parameters<typeof readMotionFinding>[0]): readonly string[] {
-    const finding: IAutoMovieMotionError = readMotionFinding(read());
-    return [finding.kind, finding.axis];
-  }
-
-  test("Work and craft templates preserve their staged bases, contacts and cues", async () => {
-    await carry();
-    await underneath();
-    await chestCompression();
+  const walking = prepare({
+    ...params, arrival: { ...departure, position: { ...departure.position, z: 0.58 } },
+    route: {
+      target: { type: "world", transform: { position: { x: 0, y: 0, z: 0.22 }, rotation: IDENTITY } },
+      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
+    },
+    travelSeconds: 2.5,
+  }, {
+    target: { type: "world", transform: { position: { x: separation, y: 0, z: 0.22 }, rotation: IDENTITY } },
+    steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
   });
+  if (!walking.success) assert.fail(JSON.stringify(walking.errors));
+  const front = walking.value.actions.find((item) => item.performer === "front")!;
+  cue(front, "carried", 2.5);
+  assert.ok(front.events.some(({ name, filmSecond }) =>
+    name === "lastFootfall" && filmSecond > 0 && filmSecond <= 2.5));
+  const missing = prepare({ ...params, holders: [params.holders[0]!, { ...params.holders[1]!, site: "missing" }] });
+  assert.equal(missing.success, false);
+  assert.ok(missing.errors.some((error) => error.kind === "affordance" && error.path.includes("holders[1].site")));
+  const collapsed = prepare({ ...params, travelSeconds: 0 });
+  assert.equal(collapsed.success, false);
+  assert.ok(collapsed.errors.some((error) => error.kind === "parameter" && error.path.includes("path[1].time")));
+});
 
+function reach(plays: IHumanPlay[], props: IAutoMovieMotionPerformance.IProp[] = []) {
+  return motionSession().motion.prepare({
+    type: "performance", location, id: "reach", props, performers: [humanPerformer(location, "a", plays)],
+  }, { frames: ["leftUpperArm", "rightUpperArm", "leftHand", "rightHand"].map((bone) => ({
+    type: "joint" as const, performer: "a", path: [bone] as const,
+  })) });
+}
+
+function entered(play: IHumanPlay) {
+  const result = reach([play]);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  return readPerformance(result.value, result.value.interval.end).performers[0]!.frames;
+}
+
+const lying = AutoMovieMotionHumanFloor.lieDown({ kind: "supine", from: "standing", stage: 1.2, hold: 1 });
+
+test("the underbody reach uses only the free arm while the back stays supported", () => {
+  const shoulder = entered(lying)[1]!.world.translation;
+  const play = Tasks.workUnderCar({
+    side: "right",
+    target: { type: "world", transform: {
+      position: { x: shoulder.x - 0.02, y: shoulder.y + 0.37, z: shoulder.z + 0.12 },
+      rotation: { x: 1, y: 0, z: 0, w: 0 },
+    } },
+    approachSeconds: 0.8, holdSeconds: 0.3, withdrawSeconds: 0.8,
+  });
+  const result = reach([lying, play]);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const reader = result.value;
+  const action = reader.actions[1]!;
+  const contact = cue(action, "contact", 0.8);
+  cue(action, "withdraw", 1.1);
+  assert.equal(action.decisive, contact);
+  const before = readPerformance(reader, action.entry).performers[0]!.frames;
+  const at = readPerformance(reader, contact).performers[0]!.frames;
+  assert.ok(vclose(before[2]!.world.translation, at[2]!.world.translation));
+  assert.ok(!vclose(before[3]!.world.translation, at[3]!.world.translation));
+  assert.ok(reader.contacts.some((item) => item.part === "back" && item.kind === "lie" &&
+    item.start <= action.entry && item.end >= action.interval.end));
+  const standing = reach([play]);
+  assert.equal(standing.success, false);
+  assert.ok(standing.errors.some((error) => error.kind === "base" && error.path.includes("base")));
+  const prone = reach([
+    AutoMovieMotionHumanFloor.lieDown({ kind: "prone", from: "standing", stage: 1.2, hold: 1 }), play,
+  ]);
+  assert.equal(prone.success, false);
+  assert.ok(prone.errors.some((error) => error.kind === "base" && error.value === "back"));
+  const model = movementModel(movementRig.entity("tool-model", [
+    movementRig.bone("handle", null, ZERO, { type: "fixed" }),
+  ], { sites: [{ id: "grip", link: "handle", affordance: {
+    id: "grip", kind: "handle", extent: null,
+    frame: { translation: ZERO, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+  } }] }));
+  const occupied = reach([lying, play], [{
+    location, id: "tool", frame: movementRig.ORIGIN, subject: model.declaration, points: {},
+    held: { subject: "a", side: "right", site: "grip" },
+  }]);
+  assert.equal(occupied.success, false);
+  assert.ok(occupied.errors.some((error) => error.kind === "conflict" &&
+    error.segments.slice(-3).join(".") === "require.free.0"));
+});
+
+test("both palms reach from the supported kneel", () => {
+  const kneel = AutoMovieMotionHumanEveryday.kneel({
+    kind: "both", knee: "right", step: 0.5, lower: 0.5, settle: 0.5, hold: 1, rise: false, posture: {},
+  });
+  const shoulders = entered(kneel);
+  function target(index: number) {
+    const point = shoulders[index]!.world.translation;
+    return { type: "world" as const, transform: {
+      position: { x: point.x, y: point.y - 0.3, z: point.z + 0.45 }, rotation: IDENTITY,
+    } };
+  }
+  const play = Tasks.cprReach({ leftPalm: target(0), rightPalm: target(1), reachSeconds: 0.5, holdSeconds: 0.25 });
+  const result = reach([kneel, play]);
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const reader = result.value;
+  const action = reader.actions[1]!;
+  const placed = cue(action, "handsPlaced", 0.5);
+  const before = readPerformance(reader, action.entry).performers[0]!.frames;
+  const at = readPerformance(reader, placed).performers[0]!.frames;
+  for (const [index, region] of [[2, "kneeLeft"], [3, "kneeRight"]] as const) {
+    assert.ok(!vclose(before[index]!.world.translation, at[index]!.world.translation));
+    assert.ok(reader.contacts.some((contact) => contact.region === region &&
+      contact.start <= action.entry && contact.end >= action.interval.end));
+  }
+  const standing = reach([play]);
+  assert.equal(standing.success, false);
+  assert.ok(standing.errors.some((error) => error.kind === "base" && error.path.includes("base")));
+});
+
+test("the casualty reads the moving press throughout the supported window", () => {
+  const compiler = motionSession();
+  const model = movementModel(movementRig.entity("press-model", [
+    movementRig.bone("pad", null, ZERO, { type: "fixed" }),
+  ]));
+  const registered = compiler.replace([model.declaration]);
+  if (!registered.success) assert.fail(JSON.stringify(registered.errors));
+  const rest = compiler.motion.prepare({
+    type: "performance", location, id: "patient-entry", performers: [humanPerformer(location, "a", [lying])],
+  }, { frames: [{ type: "site", performer: "a", path: ["sternum"] }] });
+  if (!rest.success) assert.fail(JSON.stringify(rest.errors));
+  const start = rest.value.interval.end;
+  const point = readPerformance(rest.value, start).performers[0]!.frames[0]!.world.translation;
+  const end = start + 1.25;
+  const frame = { position: { ...point, y: point.y + 0.025 * start }, rotation: IDENTITY };
+  const press = placedRig(location, "press", model, end, frame);
+  const response = Tasks.cprChestResponse({ by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25 });
+  const result = compiler.motion.prepare({
+    type: "performance", location, id: "moving-press",
+    performers: [humanPerformer(location, "a", [lying, response]), {
+      ...press, actions: [{
+        ...press.actions[0]!,
+        bindings: [{ type: "movement", name: "rig", value: {
+          type: "entity", model: model.reference, start: 0, end,
+          course: { type: "translation", frame, velocity: { x: 0, y: -0.025, z: 0 } },
+        } }],
+      }],
+    }],
+  }, { frames: [{ type: "site", performer: "a", path: ["sternum"] }] });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const reader = result.value;
+  const action = reader.actions.find((item) => item.action === response.name)!;
+  assert.equal(cue(action, "compressionWindow", 0), start);
+  assert.equal(action.interval.end, end);
+  assert.ok(reader.contacts.some(({ part, kind, start, end }) =>
+    part === "back" && kind === "lie" && start <= action.entry && end >= action.interval.end));
+  for (const second of [start, start + 0.5, start + 1, end]) {
+    const sample = readPerformance(reader, second);
+    const sternum = sample.performers.find((item) => item.id === "a")!.frames[0]!.world.translation;
+    const pad = sample.performers.find((item) => item.id === "press")!.root.position;
+    assert.ok(nclose(pad.y, point.y - 0.025 * (second - start), 1e-12));
+    assert.ok(nclose(sternum.y, Math.max(pad.y, point.y - 0.025), 1e-12));
+  }
 });
