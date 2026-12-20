@@ -243,8 +243,8 @@ export namespace AutoMovieMotionHumanVehicleRiding {
       },
       binding: {
         timing: { phases: [
-          ...(leave === "start" ? [] : [{ name: "start", length: p.leave, fixed: true }]),
-          { name: leave, length: p.transfer, fixed: true },
+          ...(leave === "start" ? [] : [{ name: "grounded", length: p.leave, fixed: true }]),
+          { name: "leave", length: p.transfer, fixed: true },
           { name: "land", length: p.dwell, fixed: true },
         ] },
         operands: { mount: Base.support<string>({
