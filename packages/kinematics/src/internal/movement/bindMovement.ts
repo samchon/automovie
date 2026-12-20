@@ -12,6 +12,7 @@ import type { IEntityClock } from "./IEntityClock";
 import type { IStrideClock } from "./IStrideClock";
 import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { bindEntity } from "./bindEntity";
+import { movementEntity } from "./movementEntity";
 import { movementFinding } from "./movementFinding";
 import { prepareEntityClock } from "./prepareEntityClock";
 import { prepareMovementClock } from "./prepareMovementClock";
@@ -44,7 +45,7 @@ export function bindMovement(
   if (source.model) {
     const { id, target, scope } = source.model;
     const ref = { id, target, scope };
-    const model = request.model.product(ref, { type: "entity" });
+    const model = movementEntity(request, ref);
     if (!model.success) {
       for (const error of model.errors)
         errors.push(movementFinding(occurrence, "model", error.value, error.reason, "parameter", error));

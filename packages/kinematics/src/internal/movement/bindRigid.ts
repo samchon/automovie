@@ -20,6 +20,7 @@ import { bindCloth } from "./bindCloth";
 import { bindDeck } from "./bindDeck";
 import { bindFracture } from "./bindFracture";
 import { departureVelocity } from "./departureVelocity";
+import { movementEntity } from "./movementEntity";
 import { movementFinding } from "./movementFinding";
 import { prepareBound } from "./prepareBound";
 import { prepareShaft } from "./prepareShaft";
@@ -78,7 +79,7 @@ export function bindRigid(
   let entity: IAutoMovieEntity | undefined;
   if (model) {
     const { id, target, scope } = model;
-    const result = request.model.product({ id, target, scope }, { type: "entity" });
+    const result = movementEntity(request, { id, target, scope });
     if (!result.success) return { type: "movement", occurrence, value: { success: false, value: null,
       errors: result.errors.map((error) => movementFinding(occurrence, "bodies.0.model", error.value, error.reason, "parameter", error)) } };
     entity = result.value ?? undefined;

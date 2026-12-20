@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsDeck as Deck } from "@automovie/physics";
 
+import { movementEntity } from "./movementEntity";
 import { movementFinding } from "./movementFinding";
 import { rigidReader } from "./rigidReader";
 import { standingOnBase } from "./standingOnBase";
@@ -40,7 +41,7 @@ export function bindDeck(
       velocity: carrier ? V.add(velocity, carrier) : velocity, spin, fixed });
     if (model) {
       const { id, target, scope } = model;
-      const product = request.model.product({ id, target, scope }, { type: "entity" });
+      const product = movementEntity(request, { id, target, scope });
       if (!product.success) return refuse("bodies." + i + ".model", id, product.errors[0]!.reason);
       entities[i] = product.value ?? undefined;
     }

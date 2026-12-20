@@ -8,9 +8,18 @@ import type {
 
 export function prepareEntityRig(entity: IAutoMovieEntity, driven: ReadonlySet<string>) {
   const joints = new Map(entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
+  const leaders = new Set<string>();
   for (const id of driven) {
-    const joint = joints.get(id);
-    if (!joint || joint.type === "fixed" || joint.type === "spherical" || joint.coupling) return null;
+    let name = id;
+    for (;;) {
+      if (leaders.has(name)) return null;
+      leaders.add(name);
+      const joint = joints.get(name);
+      if (!joint || joint.type === "fixed" || joint.type === "spherical") return null;
+      if (!joint.coupling) break;
+      if (!joint.coupling.reversible) return null;
+      name = joint.coupling.leader;
+    }
   }
   let prepared: IAutoMovieEntity.IPrepared;
   try {

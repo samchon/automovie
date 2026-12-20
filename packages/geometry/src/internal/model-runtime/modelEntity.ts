@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAngleRange, IAutoMovieArticulatedRig,
-  IAutoMovieCombinePhysicalMassProperties, IAutoMovieEntity, IAutoMovieJoint,
-  IAutoMovieJointLimitRange, IAutoMovieLinkBody, IAutoMovieModelProducts,
+  IAutoMovieArticulatedRig,
+  IAutoMovieCombinePhysicalMassProperties, IAutoMovieEntity,
+  IAutoMovieLinkBody,
   IAutoMoviePhysicalShape, IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { couplingOf } from "../entity-preparation/couplingOf";
+import { modelMotionJoint } from "./modelMotionJoint";
 import { slotOf } from "../entity-preparation/slotOf";
 import { combineMassProperties } from "../physical-mass-properties/combineMassProperties";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
@@ -42,7 +42,7 @@ export function modelEntity(
     local.set(joint.id, invertFrame(frame));
     if (requested) bones.push({ bone: joint.id, parent: joint.parent ?? root,
       rest: joint.parent === null && input.entity?.root !== undefined ? compose(local.get(root)!, frame) : joint.rest,
-      joint: motion(joint, contacts.get(joint.id)) });
+      joint: modelMotionJoint(joint, contacts.get(joint.id)) });
   }
   const entity: IAutoMovieEntity = {
     id: input.id, rig: { id: input.id, bones }, profile: input.entity?.profile ?? null,
@@ -124,28 +124,4 @@ export function modelEntity(
     entity.bodies.push(body);
   }
   return { sites, entity };
-
-  function motion(joint: IAutoMovieModelProducts.IJoint, site?: IAutoMovieAffordance): IAutoMovieJoint {
-    const first = joint.axes[0]!;
-    if (joint.kind === "ball") {
-      const second = joint.axes[1]!;
-      const third = joint.axes[2]!;
-      return { type: "spherical",
-        axes: { flexion: first.direction, abduction: second.direction, twist: third.direction },
-        limit: joint.axes.every((axis) => axis.range === null) ? { type: "free" } : {
-          type: "clinical", constraint: { flexion: angle(first), abduction: angle(second), twist: angle(third) },
-        } };
-    }
-    const axis = first.direction;
-    const extra = site?.follows ? { coupling: couplingOf(site.follows) } : {};
-    if (!first.range && first.unit === "deg") return { type: "continuous", axis, ...extra };
-    if (!first.range) throw new RangeError(`Missing travel for linear link ${joint.id}`);
-    const limit: IAutoMovieJointLimitRange = { type: "range", min: first.range[0], max: first.range[1] };
-    return first.unit === "m" ? { type: "prismatic", axis, limit, ...extra }
-      : { type: "revolute", axis, limit, ...extra, ...(site?.beam ? { beam: site.beam } : {}) };
-  }
-
-  function angle(axis: IAutoMovieModelProducts.IAxis): IAutoMovieAngleRange | null {
-    return axis.range ? { min: axis.range[0], max: axis.range[1] } : null;
-  }
 }
