@@ -1,3 +1,4 @@
+import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
 import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
@@ -7,7 +8,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 /** Street fixtures: where a hand, a foot or a face meets each of them. */
 export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   "crowd-barrier-rail": {
-    create: () => AutoMovieArchetypeCrowdBarrier.create(),
+    create: () => AutoMovieArchetypeCrowdBarrier.create({ location: { file: "src/executable/cases/streetFixtureCases.ts", line: 11, column: 19 }, ...OBSTACLE_INPUTS.crowdBarrier }),
     promises: [
       {
         name: "the grip of the top rail lies half a tube under the top",

@@ -1,8 +1,9 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -13,10 +14,16 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
  */
 const LOWER_FACE: number = 55;
 
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
 function build(seed: number | undefined) {
-  return requireArchetypeFixture(
-    AutoMovieArchetypeJerseyBarrier.create({}, seed),
-  );
+  return requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypeJerseyBarrier.create({
+      location: { file: "src/executable/cases/jerseyBarrier.test.ts", line: 22, column: 5 },
+      ...(seed === undefined ? { length: 3, massPerMetre: 740 } : {}),
+    }, seed),
+  )).model;
 }
 
 /** A block's vertices as they stand in the model. */
@@ -146,10 +153,10 @@ describe("the Jersey barrier's upper faces", (): void => {
       // Both faces lean in by the same amount about the barrier's middle.
       near(head.front + head.back, foot.front + foot.back, "symmetry");
       assert.ok(head.front < foot.front, "the front face leans in");
-      const middle = barrier.site("top").translation;
+      const middle = barrier.affordances.find(({ id }) => id === "top")!.frame.translation;
       near(middle.y, head.height, "top site height");
       near(middle.z, (head.front + head.back) / 2, "top site in the middle");
-      const edge = barrier.site("edge").translation;
+      const edge = barrier.affordances.find(({ id }) => id === "edge")!.frame.translation;
       near(edge.y, head.height, "edge height");
       near(edge.z, head.front, "edge on the front");
     });

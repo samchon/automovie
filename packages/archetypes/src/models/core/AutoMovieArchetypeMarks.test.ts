@@ -1,13 +1,25 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { OBSTACLE_INPUTS } from "../../executable/cases/internal/OBSTACLE_INPUTS";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCrowdBarrier } from "../architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypeMarks } from "./AutoMovieArchetypeMarks";
 
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
+function barrier() {
+  return requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeCrowdBarrier.create({
+    location: { file: "src/models/core/AutoMovieArchetypeMarks.test.ts", line: 14, column: 56 },
+    ...OBSTACLE_INPUTS.crowdBarrier,
+  }))).model;
+}
+
 describe("AutoMovieArchetypeMarks", (): void => {
   test("marks every affordance with an arrow grouped by its kind and placed in world space", (): void => {
-    const model = requireArchetypeFixture(AutoMovieArchetypeCrowdBarrier.create());
+    const model = barrier();
     const marks = AutoMovieArchetypeMarks.of("barrier", model.affordances);
     assert.ok(marks.length >= model.affordances.length);
     for (const affordance of model.affordances) {
@@ -27,7 +39,7 @@ describe("AutoMovieArchetypeMarks", (): void => {
   });
 
   test("applies the model placement and custom arrow length to the marks", (): void => {
-    const model = requireArchetypeFixture(AutoMovieArchetypeCrowdBarrier.create());
+    const model = barrier();
     const marks = AutoMovieArchetypeMarks.of(
       "moved",
       model.affordances,
