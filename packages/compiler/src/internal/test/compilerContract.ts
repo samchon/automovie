@@ -41,4 +41,27 @@ compiler.remove("model", door.id);
 compiler.replace([]);
 pin.release();
 if (before.success) before.value.read({ filmSecond: 0 });
+const location = { file: "starter.ts", line: 1, column: 1 };
+const film = compiler.film.prepare({
+  type: "sequence",
+  id: "starter",
+  location,
+  name: null,
+  rate: { numerator: 30, denominator: 1 },
+  entries: [{
+    type: "gap",
+    id: "leader",
+    location,
+    frames: 450,
+    filler: { r: 0, g: 0, b: 0, a: null, hex: null },
+  }],
+});
+if (film.success) {
+  const frame = film.value.read(0);
+  if (frame.success && frame.value.picture.type === "blend") {
+    frame.value.picture.incoming.view.shotSecond satisfies number;
+    frame.value.picture.outgoing.view.performance.filmSecond satisfies number;
+  }
+  film.value.present(film.value.duration, "left");
+}
 compiler.close();

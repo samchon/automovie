@@ -1,4 +1,9 @@
 export type * from "./AutoMovieFilmFindingKind";
+export type * from "./IAutoMovieFilmBlend";
+export type * from "./IAutoMovieFilmFiller";
+export type * from "./IAutoMovieFilmLayer";
+export type * from "./IAutoMovieFilmView";
+export type * from "./IAutoMovieProductionReader";
 export type * from "./IAutoMovieFilmEntryKey";
 export type * from "./IAutoMovieFilmFrameClock";
 export type * from "./IAutoMovieFilmSequenceKey";
