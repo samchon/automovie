@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import { requireValue } from "../capturePerformance";
-import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
+import { need } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -27,11 +27,6 @@ interface IMatStage {
   sets?: Readonly<Record<string, Omit<Required<AutoMovieMotionHumanMat.ISet>, "count">>>;
 }
 
-function need<T>(input: T | undefined, message: string): T {
-  if (input === undefined) throw new MissingMotionFeatureInput(message);
-  return input;
-}
-
 /**
  * The mat exercises: the body goes down from standing into the front support,
  * each repetition reaches its bottom and its top in turn, and the body ends
@@ -42,7 +37,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ...VARIANTS.map((variant): IMotionFeatureCase => {
       return {
         name: `mat-push-up-${variant}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 44, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 39, column: 9 },
         performers: [PERFORMER],
         get props() {
           if (variant === "incline") return [bench(stage.bench, INCLINE_EDGE, 180)];
@@ -52,7 +47,7 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "pushUp",
-            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 54, column: 13 },
+            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 49, column: 13 },
             ...pushUp(variant, stage),
           });
         },
@@ -74,12 +69,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ...(["left", "right"] as const satisfies readonly AutoMovieHumanSide[]).map(
       (side): IMotionFeatureCase => ({
         name: `mat-side-plank-${side}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 76, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 71, column: 9 },
         performers: [PERFORMER],
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: "sidePlank",
-            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 81, column: 13 },
+            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 76, column: 13 },
             ...AutoMovieMotionHumanMat.sidePlank({ ...need(stage.side?.[side], "Side plank needs entry, turn, return and exit."), hold: 2, side }),
           });
         },
@@ -106,12 +101,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ),
     {
       name: "mat-sun-salutation",
-      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 108, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 103, column: 7 },
       performers: [PERFORMER],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "sunSalutation",
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 113, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 108, column: 11 },
           ...AutoMovieMotionHumanMat.sunSalutation({ ...need(stage.sun, "Sun salutation needs lead, phase timing, foot lift and elbow angle."), hold: 1 }),
         });
       },
@@ -133,12 +128,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     },
     {
       name: "mat-plank",
-      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 130, column: 7 },
       performers: [PERFORMER],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "plank",
-          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 140, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 11 },
           ...AutoMovieMotionHumanMat.plank({ ...need(stage.plank, "Plank needs lead, entry, foot lift and exit."), hold: 2 }),
         });
       },
@@ -151,12 +146,12 @@ export function matFeatures(stage: IMatStage = {}): readonly IMotionFeatureCase[
     ...SETS.map(
       ([name, template, events, moves]): IMotionFeatureCase => ({
         name: `mat-${name}`,
-        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 153, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 148, column: 9 },
         performers: [PERFORMER],
         get composition() {
           return AutoMovieMotionHumanChain.subject("a").play({
             id: name,
-            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 158, column: 13 },
+            location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 153, column: 13 },
             ...template({ ...need(stage.sets?.[name], `${name} needs rest and effort poses, cycle timing and recovery.`), count: 2 }),
           });
         },

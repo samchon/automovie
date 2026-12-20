@@ -3,6 +3,9 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  manner?: Parameters<typeof import("./mannerFeatures").mannerFeatures>[0];
+  faceRest?: Parameters<typeof import("./faceRestFeatures").faceRestFeatures>[0];
+  finger?: Parameters<typeof import("./fingerFeatures").fingerFeatures>[0];
   jump?: Parameters<typeof import("./jumpFeatures").jumpFeatures>[0];
   gymnastics?: Parameters<typeof import("./gymnasticsFeatures").gymnasticsFeatures>[0];
   mat?: Parameters<typeof import("./matFeatures").matFeatures>[0];
@@ -51,7 +54,7 @@ const FAMILIES: readonly Family[] = [
   ["everyday", async () => (await import("./everydayFeatures")).everydayFeatures()],
   ["floorStretch", async () => (await import("./floorStretchFeatures")).floorStretchFeatures()],
   ["conditioning", async () => (await import("./conditioningFeatures")).conditioningFeatures()],
-  ["manner", async () => (await import("./mannerFeatures")).mannerFeatures()],
+  ["manner", async (stage) => (await import("./mannerFeatures")).mannerFeatures(stage.manner)],
   ["apparatus", async () => (await import("./apparatusFeatures")).apparatusFeatures()],
   ["expressive", async () => (await import("./expressiveFeatures")).expressiveFeatures()],
   ["affordance", async () => (await import("./affordanceFeatures")).affordanceFeatures()],
@@ -96,12 +99,12 @@ const FAMILIES: readonly Family[] = [
   ["lead", async () => (await import("./leadFeatures")).leadFeatures()],
   ["grappling", async () => (await import("./grapplingFeatures")).grapplingFeatures()],
   ["armWrestle", async () => (await import("./armWrestleFeatures")).armWrestleFeatures()],
-  ["finger", async () => (await import("./fingerFeatures")).fingerFeatures()],
+  ["finger", async (stage) => (await import("./fingerFeatures")).fingerFeatures(stage.finger)],
   ["reachArm", async () => (await import("./reachArmFeatures")).reachArmFeatures()],
   ["weapon", async (stage) => (await import("./weaponFeatures")).weaponFeatures(stage.weapon)],
   ["dart", async () => (await import("./dartFeatures")).dartFeatures()],
   ["household", async (stage) => (await import("./householdFeatures")).householdFeatures(stage.household)],
-  ["faceRest", async () => (await import("./faceRestFeatures")).faceRestFeatures()],
+  ["faceRest", async (stage) => (await import("./faceRestFeatures")).faceRestFeatures(stage.faceRest)],
   ["play", async () => (await import("./playFeatures")).playFeatures()],
   ["surface", async () => (await import("./surfaceFeatures")).surfaceFeatures()],
   ["music", async () => (await import("./musicFeatures")).musicFeatures()],
