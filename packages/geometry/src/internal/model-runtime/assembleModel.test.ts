@@ -452,3 +452,83 @@ test("a mesh read preserves triangle order and rotates normals independently of 
   assert.ok(again.success && Number.isFinite(again.value.mesh.positions[0]));
   assert.deepEqual(again.value.mesh.indices, b.indices);
 });
+
+test("road wheels steer about one centre and a reversible wheel uses the same prepared table", (): void => {
+  const record = compile({ ...panel, joints: [
+    { id: "outer", kind: "wheel", at: { part: null }, carries: [],
+      follows: { type: "ackermann", id: "wheel", ratio: 10, wheelbase: 3, offset: -1, step: 1 } },
+    { id: "wheel", kind: "wheel", at: { part: null }, carries: [], travel: 350 },
+    { id: "inner", kind: "wheel", at: { part: null }, carries: ["leaf"],
+      follows: { type: "ackermann", id: "wheel", ratio: 10, wheelbase: 3, offset: 1, step: 1, reversible: true } },
+  ] });
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const result = reader.read({ type: "state", state: { wheel: [300] } });
+  assert.ok(result.success);
+  const { inner, outer } = result.value.state;
+  assert.ok(inner && outer);
+  const centre = (angle: number): number => 3 / Math.tan(angle * Math.PI / 180);
+  assert.ok(Math.abs(centre(outer[0]!) - centre(inner[0]!) - 2) < 1e-12);
+  assert.ok(!reader.read({ type: "state", state: { wheel: [300], inner } }).success);
+  assert.ok(!reader.read({ type: "state", state: { outer } }).success);
+  assert.deepEqual(reader.read({ type: "state", state: { inner } }), result);
+});
+
+test("a rib sets its runner's travel and a passing lip stays closed to the crossing", (): void => {
+  const record = compile({ ...panel, parts: [...panel.parts, { id: "stem", shape: { type: "sphere", radius: 0.1 } }], joints: [
+    { id: "runner", kind: "slider", at: { part: null }, carries: ["stem"] },
+    { id: "rib", kind: "hinge", at: { part: null }, carries: ["leaf"], travel: 90,
+      follows: { type: "slider-crank", id: "runner", crank: 3, rod: 5, step: 7, reversible: true } },
+    { id: "lip", kind: "hinge", at: { part: null }, carries: [], travel: 60,
+      follows: { type: "passing", id: "runner", point: { part: "stem" },
+        plane: { part: null, offset: { x: 1 }, turn: { z: -90 } }, over: 2 } },
+  ] });
+  const reader = modelReader(record, { tables: ["state"], sites: [] });
+  const stroke = reader.joints[0]!.axes[0]!.range!;
+  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-14);
+  const open = reader.read({ type: "state", state: { rib: [90] } });
+  assert.ok(open.success);
+  assert.equal(open.value.state.runner![0], stroke[1]);
+  const middle = reader.read({ type: "state", state: { runner: [2] } });
+  assert.ok(middle.success && middle.value.state.lip![0] === 30);
+});
+
+test("a screw inherits its range from the arm resting on the rising head", (): void => {
+  const reader = modelReader(compile({ ...panel, parts: [...panel.parts, { id: "head", shape: { type: "sphere", radius: 0.1 } }], joints: [
+    { id: "knob", kind: "knob", at: { part: null }, carries: [] },
+    { id: "rise", kind: "slider", at: { part: null, turn: { z: 90 } }, carries: ["head"],
+      follows: { type: "ratio", id: "knob", ratio: 0.25, reversible: true } },
+    { id: "lift", kind: "hinge", at: { part: null, turn: { x: 90 } }, carries: ["leaf"],
+      travel: { point: { part: "leaf", align: { x: "max" } }, plane: { part: null, offset: { y: 1 } } },
+      follows: { type: "level", id: "rise", point: { part: "leaf", align: { x: "max" } },
+        against: { part: "head" }, step: 1, reversible: true } },
+  ] }), { tables: ["state"], sites: [] });
+  assert.ok(Math.abs(reader.joints[0]!.axes[0]!.range![1] - 4) < 1e-12);
+  assert.ok(Math.abs(reader.joints[2]!.axes[0]!.range![1] - 30) < 1e-12);
+  const state = reader.read({ type: "state", state: { lift: [15] } });
+  assert.ok(state.success);
+  assert.ok(Math.abs(state.value.state.knob![0]! - 8 * Math.sin(Math.PI / 12)) < 1e-12);
+});
+
+test("the moving string stays within one radius at each knot and between knots", (): void => {
+  const record = compile({ ...panel, physics: null, connections: [], sites: [], parts: [
+    { id: "limb", shape: { type: "strut", from: { part: null }, to: { part: null, offset: { y: 1, z: 0.2 } }, radius: 0.01 } },
+    { id: "nock", shape: { type: "sphere", radius: 0.01 } },
+  ], lines: [{ id: "string", from: { part: "limb", align: { y: "max" } },
+    to: { part: "nock", offset: { z: 0.2 } }, radius: 0.001 }],
+  joints: [
+    { id: "bend", kind: "hinge", at: { part: null, turn: { z: -90 } }, carries: ["limb"],
+      follows: { type: "line", id: "draw", line: "string" } },
+    { id: "draw", kind: "slider", at: { part: null, turn: { y: -90 } }, carries: ["nock"], travel: 0.5 },
+  ] });
+  const follows = record.model.affordances[0]!.follows;
+  assert.ok(follows?.type === "table" && follows.table.length > 2);
+  const reader = modelReader(record, { tables: ["span"], sites: [] });
+  let previous: number = 0;
+  for (const { leader } of follows.table) {
+    for (const x of [(previous + leader) / 2, leader]) {
+      const value = reader.read({ type: "span", line: "string", state: { draw: [x] } });
+      assert.ok(value.success && Math.abs(value.value.span.length - 1) <= 0.001);
+    }
+    previous = leader;
+  }
+});

@@ -2,10 +2,13 @@ import type {
   IAutoMovieAffordanceCoupling, IAutoMovieModelProducts, IAutoMovieModelReader,
 } from "@automovie/interface";
 
+import { prepareInterpolateCoupling } from "../articulated-rig/prepareInterpolateCoupling";
 import type { IModelRecord } from "./IModelRecord";
 
 export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.IState) => IAutoMovieModelReader.IState {
   const joints: Map<string, IAutoMovieModelProducts.IJoint> = new Map(record.joints.map((j) => [j.id, j]));
+  const forward = new Map<IAutoMovieAffordanceCoupling, (x: number) => number>();
+  const backward = new Map<IAutoMovieAffordanceCoupling, (x: number) => number>();
   const followers: Map<string, IAutoMovieAffordanceCoupling> = new Map();
   for (const { id, follows } of record.model.affordances) {
     if (!follows) continue;
@@ -21,6 +24,12 @@ export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.
         if (!(b.leader > a.leader) || (follows.reversible && !(sign * (b.follower - a.follower) > 0)))
           throw new RangeError(`Ambiguous transmission table at ${id}`);
       }
+      const xs = points.map((p) => p.leader);
+      const ys = points.map((p) => p.follower);
+      forward.set(follows, prepareInterpolateCoupling(xs, ys));
+      if (follows.reversible)
+        backward.set(follows, sign > 0 ? prepareInterpolateCoupling(ys, xs)
+          : prepareInterpolateCoupling([...ys].reverse(), [...xs].reverse()));
     } else if (!follows.ratio && follows.reversible) throw new RangeError("Cannot invert a zero ratio");
     followers.set(id, follows);
   }
@@ -78,15 +87,10 @@ export function modelState(record: IModelRecord): (input: IAutoMovieModelReader.
   function couple(edge: IAutoMovieAffordanceCoupling, x: number, reverse: boolean): number {
     if (edge.type === "ratio") return reverse ? x / edge.ratio : x * edge.ratio;
     const from = reverse ? "follower" : "leader";
-    const to = reverse ? "leader" : "follower";
-    for (let k: number = 1; k < edge.table.length; ++k) {
-      const a = edge.table[k - 1]!;
-      const b = edge.table[k]!;
-      if (x === a[from]) return a[to];
-      if (x === b[from]) return b[to];
-      if (x > Math.min(a[from], b[from]) && x < Math.max(a[from], b[from]))
-        return a[to] + (x - a[from]) / (b[from] - a[from]) * (b[to] - a[to]);
-    }
-    throw new RangeError(`No transmission interval on ${edge.id}`);
+    const first = edge.table[0]![from];
+    const last = edge.table.at(-1)![from];
+    if (x < Math.min(first, last) || x > Math.max(first, last))
+      throw new RangeError(`No transmission interval on ${edge.id}`);
+    return (reverse ? backward : forward).get(edge)!(x);
   }
 }

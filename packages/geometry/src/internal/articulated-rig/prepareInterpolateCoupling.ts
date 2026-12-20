@@ -14,6 +14,7 @@ export function prepareInterpolateCoupling(
     if (x <= xs[0]!) return ys[0]!;
     if (x >= xs[last]!) return ys[last]!;
     const i: number = searchSorted(xs, x, "left");
+    if (x === xs[i]) return ys[i]!;
     const u: number = (x - xs[i - 1]!) / (xs[i]! - xs[i - 1]!);
     return ys[i - 1]! + (ys[i]! - ys[i - 1]!) * u;
   };

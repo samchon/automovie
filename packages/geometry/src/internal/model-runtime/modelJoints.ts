@@ -1,14 +1,17 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieAngleRange,
+  IAutoMovieAffordance, IAutoMovieAngleRange,
   IAutoMovieModelJoint, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { compose } from "../rigid-transforms/transform/compose";
+import { axis, compose } from "../rigid-transforms/transform";
 import { inverse, rotateVector } from "../rotation/quaternion";
-import { cross, length, normalize } from "../vectors/vector3";
+import { cross, length, normalize, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import { invertFrame } from "./invertFrame";
+import { jointBeam } from "./jointBeam";
+import { modelCouplings } from "./modelCouplings";
+import { turnToPlane } from "./turnToPlane";
 import { measuredFlexion } from "./measuredFlexion";
 import { modelPartName } from "./modelPartName";
 import type { placeModel } from "./placeModel";
@@ -49,6 +52,7 @@ export function modelJoints(
     }
   }
   for (const joint of input.joints) visit(joint.id);
+  if (input.joints.some((j) => j.kind !== "ball" && j.follows)) modelCouplings(layout, owners, joints, affordances);
   return { joints, affordances, owners, frames };
 
   function visit(id: string): IAutoMovieTransform {
@@ -80,12 +84,15 @@ export function modelJoints(
       ball("abduction", side, joint.abduction);
       ball("twist", y, joint.twist);
     } else {
-      const { at, carries, rides, travel, follows, beam, ...spec } = joint;
-      if (typeof travel === "object" || beam) throw new RangeError(`Resolve the limit or beam on ${id}`);
-      if (follows && follows.type !== "ratio" && follows.type !== "table")
-        throw new RangeError(`The mechanism on ${id} needs its measured travel table`);
-      const coupling: IAutoMovieAffordanceCoupling | undefined = follows;
+      const { at, carries, rides, travel: stop, follows, beam, ...spec } = joint;
       const linear: boolean = ["button", "trigger", "slider", "pedal"].includes(joint.kind);
+      let travel: number | undefined;
+      if (typeof stop === "object") {
+        if (linear || owners.get(modelPartName(stop.point.part)!) !== id)
+          throw new RangeError(`Joint ${id} must turn the point that meets its stop`);
+        travel = turnToPlane(frame.translation, axis(frame, "y"),
+          subtract(layout.anchor(stop.point).translation, frame.translation), layout.anchor(stop.plane));
+      } else travel = stop;
       const direction: IAutoMovieVector3 = joint.kind === "slider" ? { x: 1, y: 0, z: 0 }
         : linear ? { x: 0, y: -1, z: 0 } : y;
       const reverse: number = joint.kind === "wheel" ? travel ?? 0 : joint.reverse ?? 0;
@@ -95,7 +102,7 @@ export function modelJoints(
         ? null : [reverse ? -reverse : 0, travel ?? 0];
       axes.push({ channel: "travel", direction, unit: linear ? "m" : "deg", range });
       affordances.push({ ...spec, frame, extent: null, parts, ...(parent ? { rides: parent } : {}),
-        ...(travel === undefined ? {} : { travel }), ...(coupling ? { follows: coupling } : {}) });
+        ...(travel === undefined ? {} : { travel }), ...(beam ? { beam: jointBeam(input, joint, beam) } : {}) });
     }
     joints.push({ id, parent, kind: joint.kind, rest, axes, parts });
     active.delete(id);

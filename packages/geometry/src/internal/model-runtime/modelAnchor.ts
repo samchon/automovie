@@ -10,8 +10,8 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
-import { inverse, multiply, prepareFromEuler, rotateVector } from "../rotation/quaternion";
-import { add, dot, scale, subtract } from "../vectors/vector3";
+import { multiply, prepareAxisAngle, prepareFromEuler, rotateVector } from "../rotation/quaternion";
+import { add, cross, dot, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { castModelAnchor } from "./castModelAnchor";
 import { courseShare } from "./courseShare";
@@ -20,6 +20,7 @@ import { extrusionEdge } from "./extrusionEdge";
 import { floorContact } from "./floorContact";
 import { modelPartName } from "./modelPartName";
 import { placementExtent } from "./placementExtent";
+import { turnToPlane } from "./turnToPlane";
 
 // build123d fce780c8c0 src/build123d/geometry.py (Location, Rotation).
 // Keep the location and the axes separate until the final reach is applied.
@@ -107,6 +108,14 @@ export function modelAnchor(
   } else if (anchor.station || anchor.nearest || anchor.limb || anchor.stands)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(frame.translation, rotateVector(frame.rotation, base));
+  const bar = placed?.element.shape;
+  if (placed && bar && (bar.type === "oval" || (bar.type === "strut" && !bar.length && !bar.rim)) &&
+    anchor.align && !base.x && !base.z && (anchor.align.y === "min" || anchor.align.y === "max")) {
+    // Do not introduce a gap by reconstructing an exact shared endpoint through the bar's rotation.
+    const end = anchor.align.y === "min" ? bar.from : bar.to;
+    position = preparePoint({ position: placed.frame.translation, rotation: placed.frame.rotation })(
+      { x: 0, y: 0, z: 0, ...end.offset });
+  }
   if (anchor.spread) {
     const spread = anchor.spread;
     const { index, count } = spread;
@@ -132,14 +141,23 @@ export function modelAnchor(
   if (anchor.offset) position = add(position, rotateVector(axes, { x: 0, y: 0, z: 0, ...anchor.offset }));
   let rotation: IAutoMovieQuaternion = anchor.reach ? axes : frame.rotation;
   if (anchor.turn) rotation = multiply(axes, prepareFromEuler()({ x: 0, y: 0, z: 0, ...anchor.turn, order: "XYZ" }));
+  if ([anchor.turn, anchor.facing, anchor.until].filter(Boolean).length > 1)
+    throw new RangeError("An anchor takes one turn");
   if (anchor.facing) {
     const { out, along } = anchor.facing;
-    const axis: IAutoMovieVector3 | undefined = !along ? undefined : typeof along === "string"
-      ? { x: Number(along === "x"), y: Number(along === "y"), z: Number(along === "z") }
-      : "to" in along ? rotateVector(inverse(axes), subtract(resolve(along.to).translation, position)) : along;
-    rotation = multiply(axes, facing(base, out, axis).rotation);
+    if (typeof along === "string" || (along && "to" in along)) {
+      const x = normalize(typeof along === "string"
+        ? rotateVector(frame.rotation, { x: Number(along === "x"), y: Number(along === "y"), z: Number(along === "z") })
+        : subtract(resolve(along.to).translation, position));
+      rotation = facing(position, cross(x, cross(rotateVector(axes, out), x)), x).rotation;
+    } else rotation = multiply(axes, facing(base, out, along ?? { x: 1, y: 0, z: 0 }).rotation);
   }
-  if (anchor.until) throw new RangeError("A constrained turn requires a resolved plane");
+  if (anchor.until) {
+    const { about, point, plane, shortest, within } = anchor.until;
+    const angle = turnToPlane(position, rotateVector(axes, about), rotateVector(axes, point),
+      resolve(plane), shortest, within);
+    rotation = multiply(axes, prepareAxisAngle(normalize(about))(angle));
+  }
   if (anchor.reach) position = add(position, rotateVector(rotation, { x: 0, y: 0, z: 0, ...anchor.reach }));
   return of(position, rotation);
 
