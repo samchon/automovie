@@ -48,19 +48,21 @@ export function measureDelivery(
     }
     if (a.length !== b.length || (a instanceof Uint8Array) !== (b instanceof Uint8Array))
       return fail("A static attribute changed shape.", ["resources", i]);
+    const attribute: boolean = source.property.startsWith("attributes/");
     let error: number = 0;
     const position: boolean = source.property === "attributes/POSITION" || source.property === "translation";
     for (let j: number = 0; j < a.length; ++j) {
-      if (a[j] !== b[j] && Math.fround(a[j]!) !== b[j])
+      if (!Number.isFinite(b[j]) || (attribute ? Math.fround(a[j]!) !== b[j] : a[j] !== b[j]))
         return fail("A static attribute differs from the captured value.", ["resources", i, j]);
       if (position && j % 3 === 2) error = Math.max(error,
         Math.hypot(a[j - 2]! - b[j - 2]!, a[j - 1]! - b[j - 1]!, a[j]! - b[j]!));
       else error = Math.max(error, Math.abs(a[j]! - b[j]!));
     }
-    if (!error) continue;
+    if (!attribute) continue;
     const metric: AutoMovieExportMetric | null = position ? "position-m" :
       source.property === "attributes/NORMAL" ? "normal-component" :
-        source.property === "attributes/TEXCOORD_0" ? "uv-component" : null;
+        source.property === "attributes/TEXCOORD_0" ? "uv-component" :
+          source.property === "attributes/COLOR_0" ? "linear-rgb" : null;
     if (!metric || !record("geometry", metric, source.path, error, source.property, error))
       return fail("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error);
   }
