@@ -54,7 +54,6 @@
     "node": ">=22.23.2"
   },
   "dependencies": {
-    "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
