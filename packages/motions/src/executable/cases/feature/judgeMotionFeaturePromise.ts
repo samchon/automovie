@@ -121,6 +121,15 @@ export function judgeMotionFeaturePromise(
         return typeof current === "string" ? current : current - base;
       });
     }
+    case "custody": {
+      for (const time of times) {
+        const active = film.custody.filter(({ prop, interval }) =>
+          prop === promise.prop && interval.start <= time && time <= interval.end);
+        if (!active.length || active.some(({ carrier }) => carrier !== subject))
+          return fail(`${subject} lacks exclusive custody of ${promise.prop} at ${time.toFixed(3)} s`);
+      }
+      return { name, passed: true, detail: `${subject} carries ${promise.prop}` };
+    }
     case "contact": {
       const windows = film.contacts.filter((row) =>
         row.performer === subject && row.part === promise.part &&

@@ -200,7 +200,14 @@ function paired(): IMotionFeatureCase {
           { type: "event", subject: "a", event: "release", action: "chestPass" },
           received("contact"),
           received("secured"),
+          received("held"),
         ],
+      },
+      {
+        type: "custody",
+        subject: "b",
+        prop: THROW_CASE_BALL.id,
+        during: { type: "at", instants: [received("held")] },
       },
       ...(["leftHand", "rightHand"] as const).map(
         (part) =>
@@ -210,7 +217,7 @@ function paired(): IMotionFeatureCase {
             part,
             with: THROW_CASE_BALL.id,
             open: true,
-            during: { type: "at", instants: [received("secured")] },
+            during: { type: "at", instants: [received("secured"), received("held")] },
           }) as const,
       ),
     ],

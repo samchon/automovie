@@ -70,14 +70,21 @@ function caught(
           { type: "event", subject: "a", event: "release", action: "chestPass" },
           received("contact"),
           received("secured"),
+          received("held"),
         ],
+      },
+      {
+        type: "custody",
+        subject: "b",
+        prop: THROW_CASE_BALL.id,
+        during: { type: "at", instants: [received("held")] },
       },
       {
         type: "contact",
         part: "rightHand",
         with: THROW_CASE_BALL.id,
         open: false,
-        during: { type: "at", instants: [received("secured")] },
+        during: { type: "at", instants: [received("secured"), received("held")] },
       },
       ...hands.map(
         (side) =>
@@ -87,7 +94,7 @@ function caught(
             part: `${side}Hand`,
             with: THROW_CASE_BALL.id,
             open: true,
-            during: { type: "at", instants: [received("secured")] },
+            during: { type: "at", instants: [received("secured"), received("held")] },
           }) as const,
       ),
     ],

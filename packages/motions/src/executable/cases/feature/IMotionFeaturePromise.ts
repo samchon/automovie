@@ -21,6 +21,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `bend` | The knee is bent past 90 degrees at the bottom |
  * | `height` | Both feet are off the floor at the apex |
  * | `contact` | The right hand holds the bottle from the grip on |
+ * | `custody` | The receiver carries the ball after the catch |
  * | `end` | The body ends standing |
  * | `refuse` | A leap past the body's power is refused on `to` |
  */
@@ -34,6 +35,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IBend
   | IMotionFeaturePromise.IHeight
   | IMotionFeaturePromise.IContact
+  | IMotionFeaturePromise.ICustody
   | IMotionFeaturePromise.IEnd
   | IMotionFeaturePromise.IRefuse;
 
@@ -225,6 +227,14 @@ export namespace IMotionFeaturePromise {
     open: boolean;
 
     /** When it is judged. */
+    during: IMotionFeatureCase.Span;
+  }
+
+  /** Retained ownership is independent of hand contact during a transfer. */
+  export interface ICustody {
+    type: "custody";
+    subject: string;
+    prop: string;
     during: IMotionFeatureCase.Span;
   }
 
