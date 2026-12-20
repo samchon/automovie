@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import { prepareSupport } from "../human-support/prepareSupport";
 import { supportExit } from "../human-support/supportExit";
 import { supportSwing } from "../human-support/supportSwing";
@@ -201,12 +202,35 @@ test("an uphill swing clears the higher endpoint and the ordinary swing retains 
 
 test("a cut on the stairs reads the planted side and the arrival restores both feet", () => {
   const move = placed({ stances: [{ duration: 3, contacts: feet }] });
-  const climb = { entry: origin, exit: origin, end: "arrive", arrival: 2, seconds: 3, clearance: 0.1, advance: 0.5,
-    steps: [{ side: "right", leave: 1, touch: 2, nosing: 0.25, station: 0.5, height: 0.125 }] } as const;
+  const result = prepareClimbClock({
+    part: { type: "stepClimb", props: { count: 1, end: "arrive", lead: "right",
+      steps: { period: 1, swing: 0.5, settle: 1, clearance: 0.125, edge: 0 } } },
+    entry: origin, measure: (name) => name === "heel" ? 0.0625 : name === "footLength" ? 0.25 : undefined,
+  });
+  assert.ok(result.success);
+  const climb = result.value;
   const cut = (end: number) => stanceEntry([{ ...move, climb, row: { ...move.row, interval: { start: 2, end } } }],
     "a", end);
-  assert.deepEqual([...cut(3.5)!.keys()], ["leftFoot"]);
+  assert.deepEqual([...cut(2.75)!.keys()], ["leftFoot"]);
   assert.deepEqual([...cut(4)!.keys()], ["leftFoot", "rightFoot"]);
+});
+
+test("a stance preserves sourced clearances and refuses conflicts at their second declaration", () => {
+  const props: Stance.IProps = { stances: [{ duration: 3, contacts: [{ ...feet[0], step: true }, feet[1]] }] };
+  const use = { key: "step.clearance", unit: "m", value: 0.125, overridden: true,
+    source: { type: "cited", citation: "Fixture measurement" } } as const;
+  const bind = (defaults: Stance["defaults"]) => prepareStanceClock({ type: "stanceSupport", props, defaults },
+    stanceEntry([], "a", 0), 0, context);
+  const accepted = bind([use]);
+  assert.ok(accepted.success);
+  assert.deepEqual(accepted.value.defaults, [use]);
+  assert.equal(accepted.value.support.props.contacts.at(-1)!.lift, use.value);
+  const conflict = bind([use, { ...use, value: 0.25 }]);
+  assert.ok(!conflict.success);
+  assert.equal(conflict.errors[0]!.kind, "conflict");
+  assert.deepEqual(conflict.errors[0]!.segments, ["defaults", 1]);
+  assert.ok(!bind([{ ...use, unit: "s" }]).success);
+  assert.ok(!bind([{ ...use, source: { type: "provisional", missing: "measurement" } }]).success);
 });
 
 test("an unsupported bearing, a collapsed duration or an alias without a landing refuses at the source", () => {
@@ -223,6 +247,7 @@ test("an unsupported bearing, a collapsed duration or an alias without a landing
     refuse({ stances: [{ ...hold, contacts: [seat], bear }] }, "bear");
   refuse({ stances: [{ ...hold, event: "bear0" }], events: [{ name: "missing", at: "bear", stance: 0 }] }, 0);
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], target: "on" }, feet[1]] }] }, "target");
+  refuse({ stances: [{ ...hold, contacts: [{ part: "rightKnee", kind: "bear" }, feet[1]] }] }, "part");
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true }, feet[1]] }] }, "lift");
   refuse({ stances: [{ ...hold, contacts: [{ ...feet[0], step: true, lift: 0.1 }, feet[1]], bear: 0.5 }] }, "bear");
   refuse({ stances: [hold, { ...hold, event: "stance0" }] }, "event");

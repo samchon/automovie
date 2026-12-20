@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { supportSite } from "../human-support/supportSite";
 import { motionFailure } from "../motion/motionFailure";
 import type { IStanceClock } from "./IStanceClock";
 import { stanceContact } from "./stanceContact";
@@ -37,8 +38,14 @@ export function prepareStanceClock(
     if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
       return motionFailure("motion.stanceSupport", "service", use.key, "a sourced default",
         "The stance default lacks evidence.", ["defaults", i]);
-    if (use.key === "step.clearance" && use.unit === "m" && typeof use.value === "number")
-      clearance = use.value;
+    if (use.key !== "step.clearance") continue;
+    if (use.unit !== "m" || typeof use.value !== "number" || !(use.value > 0 && use.value <= Number.MAX_VALUE))
+      return motionFailure("motion.stanceSupport", "range", use.key, "a positive clearance in metres",
+        "The step clearance is invalid.", ["defaults", i]);
+    if (clearance !== undefined && clearance !== use.value)
+      return motionFailure("motion.stanceSupport", "conflict", use.key, "one consistent step clearance",
+        "The stance supplies different clearances for the same default.", ["defaults", i]);
+    clearance = use.value;
   }
   const route: number = props.enter?.findIndex((r) => r.from.every((p) => entry.has(p))) ?? -1;
   const prefix = props.enter?.[route]?.stances ?? [];
@@ -91,6 +98,8 @@ export function prepareStanceClock(
         return fail([...where, "inset"], "An inset needs a finite share on the declared surface.", "range");
       const window: Contact | undefined = stanceContact(request, props.on);
       if (!window) return fail(where, "This contact needs a separate target, grip or material fit.");
+      if (window.effector.type === "knee" && !supportSite(window.effector))
+        return fail([...where, "part"], name + " needs a measured knee surface and a knee bearing fit.");
       const old: Contact | undefined = held.get(name);
       const moves: boolean = !!old && (!!request.step || (!!window.target && (!old.target ||
         (old.target !== window.target && context.digest(old.target) !== context.digest(window.target)))));
