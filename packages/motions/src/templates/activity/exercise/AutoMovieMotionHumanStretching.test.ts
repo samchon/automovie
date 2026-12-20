@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { nclose } from "@automovie/config";
 import type { IAutoMovieCompilerLocation, IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { onTestFinished, test } from "vitest";
@@ -66,7 +67,7 @@ test("the seated fold lowers the head and keeps the seat and both heels supporte
   const reached = cue(action, "reached");
   const release = cue(action, "release");
   assert.equal(action.exitBase, "seated");
-  assert.equal(release - reached, 3);
+  assert.ok(nclose(release - reached, 3));
   assert.ok(height(reader, release) < height(reader, action.entry));
   for (const part of ["leftFoot", "rightFoot", "seat"])
     assert.ok(reader.contacts.some((item) =>
@@ -88,8 +89,8 @@ for (const side of ["left", "right"] as const)
     const second = cue(action, "reachEnd2");
     const first = cue(action, "reachEnd1");
     assert.ok(height(reader, second) > height(reader, first));
-    assert.equal(cue(action, "relax") - cue(action, "contract"), 1);
-    assert.equal(cue(action, "release") - second, 1.5);
+    assert.ok(nclose(cue(action, "relax") - cue(action, "contract"), 1));
+    assert.ok(nclose(cue(action, "release") - second, 1.5));
     assert.equal(action.exitBase, "lying");
     assert.ok(reader.contacts.some((item) =>
       item.action === "stretch" && item.part === "back" &&

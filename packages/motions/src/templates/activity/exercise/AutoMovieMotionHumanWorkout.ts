@@ -488,7 +488,7 @@ export namespace AutoMovieMotionHumanWorkout {
             ],
             keys: [
               { time: "seated", posture: seated, stop: true },
-              { time: "release", posture: seated, stop: true },
+              ...(props.hold === 0 ? [] : [{ time: "release", posture: seated, stop: true }]),
               { time: "end", posture: "entered" },
             ],
             ends: "standing",
@@ -508,7 +508,7 @@ export namespace AutoMovieMotionHumanWorkout {
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<string>[] =
       (["left", "right"] as const).map((leg) => ({
         effector: { type: "foot", side: leg, point: kind === "calfRaise" ? "ball" : "sole" },
-        ...(leg === side ? { start: "top", end: "next" } : {}),
+        ...(leg === side && (kind === "arabesque" || kind === "legSwings" || kind === "thighTrap") ? { start: "top", end: "next" } : {}),
       }));
     const cut = [{
       window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
@@ -542,9 +542,13 @@ export namespace AutoMovieMotionHumanWorkout {
           stance: AutoMovieMotionHumanBase.support<string>({
             contacts,
             keys: [
-              { time: "eccentricStart", posture: rest, stop: true },
+              ...(props.pause === 0 ? [{ time: "start", posture: rest, stop: true }] : [
+                { time: "eccentricStart", posture: rest, stop: true },
+              ]),
               { time: "bottom", posture: effort, stop: true },
-              { time: "concentricStart", posture: effort, stop: true },
+              ...(tempo.bottomPauseDuration === 0 ? [] : [
+                { time: "concentricStart", posture: effort, stop: true },
+              ]),
               { time: "top", posture: rest, stop: true },
             ],
             ends: "standing",

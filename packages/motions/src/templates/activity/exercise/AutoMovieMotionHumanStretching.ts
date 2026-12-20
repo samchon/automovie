@@ -69,7 +69,7 @@ export namespace AutoMovieMotionHumanStretching {
       }),
       keys: [
         { time: "reached", posture, stop: true },
-        { time: "release", posture, stop: true },
+        ...(hold === 0 ? [] : [{ time: "release", posture, stop: true }]),
         { time: "end", posture: "entered", stop: true },
       ],
     });
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanStretching {
         { time: "reachEnd1", posture: first, stop: true },
         { time: "relax", posture: first, stop: true },
         { time: "reachEnd2", posture: second, stop: true },
-        { time: "release", posture: second, stop: true },
+        ...(props.hold === 0 ? [] : [{ time: "release", posture: second, stop: true }]),
         { time: "end", posture: "entered", stop: true },
       ],
     });
@@ -174,7 +174,7 @@ export namespace AutoMovieMotionHumanStretching {
       ],
       keys: [
         { time: "reachEnd", posture, stop: true },
-        { time: "release", posture, stop: true },
+        ...(props.hold === 0 ? [] : [{ time: "release", posture, stop: true }]),
         { time: "end", posture: "entered", stop: true },
       ],
     }, props.manner);

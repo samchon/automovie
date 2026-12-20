@@ -110,7 +110,7 @@ export namespace AutoMovieMotionHumanDrill {
             selfContacts: contacts,
             keys: [
               { time: effort, posture: target, stop: true },
-              { time: returning, posture: target, stop: true },
+              ...(props.hold === 0 ? [] : [{ time: returning, posture: target, stop: true }]),
               { time: rest, posture: "entered", stop: true },
             ],
             ends: "standing",

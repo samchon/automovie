@@ -60,7 +60,7 @@ export namespace AutoMovieMotionHumanMat {
         { time: "palms", posture: props.crouch },
         { time: "plank", posture: props.plank },
         { time: "chest", posture: props.bottom, stop: true },
-        { time: "press", posture: props.bottom, stop: true },
+        ...(timing.hold === 0 ? [] : [{ time: "press", posture: props.bottom, stop: true }]),
         { time: "tuck", posture: props.plank },
         { time: "drive", posture: props.crouch },
         { time: "takeoff", posture: "entered" },
@@ -116,7 +116,7 @@ export namespace AutoMovieMotionHumanMat {
             path: [
               { time: "lower", pose: lockout },
               { time: "chest", ...rested },
-              { time: "press", ...rested },
+              ...(props.hold === 0 ? [] : [{ time: "press", ...rested }]),
               { time: "locked", pose: lockout },
             ],
             turnsAbout: supportGrip, recourse: [],
@@ -155,7 +155,7 @@ export namespace AutoMovieMotionHumanMat {
       { name: "enter", length: props.enter },
       { name: "benchOn", length: 0 },
       { name: "rise", length: props.rise },
-      ...(props.hold === undefined ? [] : [{ name: "thrust", length: props.hold }]),
+      ...(props.hold === undefined || props.hold === 0 ? [] : [{ name: "thrust", length: props.hold }]),
       { name: "lower", length: props.lower },
       { name: "recover", length: props.recover },
       { name: "stood", length: 0 },
@@ -163,7 +163,7 @@ export namespace AutoMovieMotionHumanMat {
       contacts: [...feet, { effector: { type: "back" }, target: props.on, start: "benchOn", end: "recover" }],
       keys: [
         { time: "rise", posture: low, stop: true },
-        ...(props.hold === undefined ? [] : [{ time: "thrust", posture: high, stop: true }]),
+        ...(props.hold === undefined || props.hold === 0 ? [] : [{ time: "thrust", posture: high, stop: true }]),
         { time: "lower", posture: high, stop: true },
         { time: "recover", posture: low, stop: true },
         { time: "stood", posture: "entered" },
@@ -171,7 +171,7 @@ export namespace AutoMovieMotionHumanMat {
       balance: "free", ends: "standing",
     }, `thrust${props.count}`, {
       count: props.count, first: "rise", last: "lower", boundary: "next",
-    }, props.hold === undefined ? { lower: "thrust" } : {});
+    }, props.hold === undefined || props.hold === 0 ? { lower: "thrust" } : {});
   }
 
   /** A long front support, entered and left one foot at a time. */
@@ -180,6 +180,8 @@ export namespace AutoMovieMotionHumanMat {
     palms: number;
     stepBack: number;
     plank: number;
+    /** Swing clearance between the standing and plank stations, metres. */
+    footLift: number;
     /** Seconds to step in and rise. Omit to remain supported. */
     exit?: IExit;
   }
@@ -313,7 +315,7 @@ export namespace AutoMovieMotionHumanMat {
           const first: boolean = side === props.lead;
           const free: boolean = bearing !== undefined && side !== bearing;
           const palm: IContact = { effector: { type: "hand", side }, ...hands };
-          const toe: IContact = { effector: { type: "foot", side, point: "toe" }, ...toes };
+          const toe: IContact = { effector: { type: "foot", side, point: "toe" }, lift: props.footLift, ...toes };
           const leave = exit === undefined ? {} : { end: "crouched" };
           const step = exit === undefined ? {} : { end: first ? done : "stepIn" };
           return [
@@ -343,6 +345,7 @@ export namespace AutoMovieMotionHumanMat {
     fold: number;
     stepBack: number;
     plank: number;
+    footLift: number;
     lower: number;
     upward: number;
     downward: number;
@@ -393,7 +396,7 @@ export namespace AutoMovieMotionHumanMat {
           },
           {
             effector: { type: "foot", side, point: "toe" },
-            start: side === lead ? "stepBack" : "plank",
+            start: side === lead ? "stepBack" : "plank", lift: props.footLift,
             ...(exit === undefined ? {} : { end: side === lead ? "downwardHeld" : "stepIn" }),
           },
           ...(exit === undefined ? [] : [{
@@ -412,7 +415,7 @@ export namespace AutoMovieMotionHumanMat {
           leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
         } } },
         { time: "downward", posture: downward, stop: true },
-        { time: "downwardHeld", posture: downward, stop: true },
+        ...(props.hold === 0 ? [] : [{ time: "downwardHeld", posture: downward, stop: true }]),
         ...(exit === undefined ? [] : [
           { time: "folded", posture: folded },
           { time: "reached", posture: raised },
@@ -429,7 +432,7 @@ export namespace AutoMovieMotionHumanMat {
     enter: number;
     out: number;
     back: number;
-    /** Seconds of contact at the return before the next effort. */
+    /** Positive seconds of contact at the return before the next effort. */
     reset: number;
     hold: number;
     /** Seconds to rise after resting. Omit to stay down. */
@@ -502,7 +505,7 @@ export namespace AutoMovieMotionHumanMat {
     ], [
       { time: "move", posture: props.rest, stop: true },
       { time: high, posture: effort, stop: true },
-      { time: "return", posture: effort, stop: true },
+      ...(props.hold === 0 ? [] : [{ time: "return", posture: effort, stop: true }]),
       { time: low, posture: props.rest, stop: true },
     ], [
       { time: "move", contacts: working },
@@ -518,11 +521,12 @@ export namespace AutoMovieMotionHumanMat {
       { name: "right", length: props.hold },
       { name: "centre", length: props.reset },
     ], [
+      { time: "turn", posture: props.rest },
       { time: "left", posture: props.effort, mirrored: true, stop: true },
-      { time: "across", posture: props.effort, mirrored: true, stop: true },
+      ...(props.hold === 0 ? [] : [{ time: "across", posture: props.effort, mirrored: true, stop: true }]),
       { time: "right", posture: props.effort, stop: true },
-      { time: "centre", posture: props.effort, stop: true },
-      { time: "next", posture: props.rest },
+      ...(props.hold === 0 ? [] : [{ time: "centre", posture: props.effort, stop: true }]),
+      { time: props.recover === undefined ? "end" : "recover", posture: props.rest },
     ], [{ time: "turn", contacts }], "right");
   }
 
@@ -542,11 +546,11 @@ export namespace AutoMovieMotionHumanMat {
     ], [
       { time: "move", posture: props.rest },
       { time: first, posture: props.effort },
-      { time: "backFirst", posture: props.effort },
+      ...(props.hold === 0 ? [] : [{ time: "backFirst", posture: props.effort }]),
       { time: one, posture: props.rest },
       { time: "exchange", posture: props.rest },
       { time: second, posture: props.effort, mirrored: true },
-      { time: "backSecond", posture: props.effort, mirrored: true },
+      ...(props.hold === 0 ? [] : [{ time: "backSecond", posture: props.effort, mirrored: true }]),
       { time: two, posture: props.rest },
     ], [
       { time: "move", contacts: a },
