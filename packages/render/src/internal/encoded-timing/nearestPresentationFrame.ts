@@ -1,3 +1,5 @@
+import { withFrameGrid } from "./withFrameGrid";
+
 /** Only the exact endpoint can select the last, potentially irregular frame. */
 export function nearestPresentationFrame(
   seconds: number,
@@ -7,5 +9,5 @@ export function nearestPresentationFrame(
 ): number {
   return seconds >= duration
     ? last
-    : Math.min(last - 1, Math.round(seconds * fps));
+    : Math.min(last - 1, withFrameGrid(fps, (grid) => grid.frame(seconds)));
 }

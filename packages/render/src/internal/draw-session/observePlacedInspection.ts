@@ -1,3 +1,4 @@
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -21,9 +22,9 @@ export function observePlacedInspection(
   const { scene, camera, width, height, fps, durationSeconds } = subject;
   updateInspectionTransforms(subject);
 
-  const index: number = Math.round(seconds * fps);
+  const index = withFrameGrid(subject.production?.rate ?? fps, (grid) => grid.exact(seconds));
   const outputFrame: number | undefined =
-    index >= 0 && index / fps === seconds && seconds < durationSeconds
+    index !== null && seconds < durationSeconds
       ? index
       : undefined;
   const time: IAutoMovieInspectionDiagnostics.ITime = {

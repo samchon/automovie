@@ -1,3 +1,4 @@
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
@@ -17,7 +18,7 @@ export function projectMotionDiagnostics(
   const lastFrame: number = countEncodedFrames(fps, duration) - 1;
   // The last encoded frame covers the end of the film, which has no sample of its own.
   function frameAt(second: number): number {
-    return Math.min(lastFrame, Math.round(second * fps));
+    return Math.min(lastFrame, withFrameGrid(fps, (grid) => grid.frame(Math.max(0, second))));
   }
   const instants: Map<number, IAutoMovieInspectionDiagnostics.IFinding[]> = new Map();
   const untimed: IAutoMovieInspectionDiagnostics.IFinding[] = [];

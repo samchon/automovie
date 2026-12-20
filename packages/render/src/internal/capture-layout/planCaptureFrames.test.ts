@@ -58,3 +58,10 @@ void test("rejects unusable clocks and intervals before exposing a capture plan"
   })), /sampling rate must be positive/u);
   assert.match(captureRefusalReason(planCaptureFrames({ ...clip, cuts: [1.25] })), /cut at 1.25 s lies outside/u);
 });
+
+void test("keeps neighboring instants distinct from an exact output frame", () => {
+  const seconds = [0.5 - Number.EPSILON, 0.5, 0.5 + Number.EPSILON];
+  const plan = requireVideoValue(planCaptureFrames({ ...clip, sampling: { kind: "at", seconds } }));
+  assert.deepEqual(plan.times.map((item) => item.frame), [null, 2, null]);
+  assert.deepEqual(plan.times.map((item) => item.seconds), seconds);
+});

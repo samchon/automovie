@@ -1,3 +1,4 @@
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -90,7 +91,7 @@ export function detectHumanAttentionPose(
 
   const lastFrame: number = Math.max(0, countEncodedFrames(fps, duration) - 1);
   function frameAt(second: number): number {
-    return Math.max(0, Math.min(lastFrame, Math.round(second * fps)));
+    return Math.max(0, Math.min(lastFrame, withFrameGrid(fps, (grid) => grid.frame(Math.max(0, second)))));
   }
 
   const intervals: IProjectedMotionInterval[] = [];

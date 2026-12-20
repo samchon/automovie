@@ -1,3 +1,4 @@
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { classifyBoundary } from "../production-scheduling/classifyBoundary";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -78,10 +79,10 @@ export async function samplePlayedTrails(
     entryIndex = plan.placed?.entry ?? null;
     if (producer !== undefined) {
       const entry = plan.placed;
-      const index: number = Math.round(at * scene.fps);
+      const index = withFrameGrid(production?.rate ?? scene.fps, (grid) => grid.exact(at));
       time = {
         filmTime: at,
-        ...(index >= 0 && index / scene.fps === at && at < scene.durationSeconds
+        ...(index !== null && at < scene.durationSeconds
           ? { outputFrame: index }
           : {}),
         ...(entry === null

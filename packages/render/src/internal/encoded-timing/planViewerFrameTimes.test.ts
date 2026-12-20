@@ -53,3 +53,9 @@ describe("viewer frame times", () => {
       assert.throws(() => planViewerFrameTimes(request), reason);
   });
 });
+
+test("never widens a range across an adjacent exact boundary", () => {
+  const from = 0.5 + Number.EPSILON;
+  const to = 0.75 - Number.EPSILON;
+  assert.deepEqual(planViewerFrameTimes({ from, to, fps: 4, durationSeconds: 1, every: 1 }), []);
+});

@@ -1,3 +1,4 @@
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { classifyBoundary } from "../production-scheduling/classifyBoundary";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
@@ -26,8 +27,8 @@ export function trackChecks(
 ): IAutoMovieRenderObservePlacedSceneCheck[] {
   const after: number = props.time.filmTime;
   const frame: number | undefined = props.time.outputFrame;
-  const before: number =
-    frame === undefined ? after - 1 / props.fps : (frame - 1) / props.fps;
+  const before: number = withFrameGrid(continuity.production.rate, (grid) =>
+    frame === undefined || frame === 0 ? after - grid.seconds(1) : grid.seconds(frame - 1));
   function classify(from: number): IAutoMovieClassifyPlaybackBoundary.IResult {
     return classifyBoundary({
       production: continuity.production,
