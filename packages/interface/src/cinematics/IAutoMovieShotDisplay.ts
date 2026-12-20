@@ -1,0 +1,35 @@
+import type { IAutoMovieClip } from "../core/IAutoMovieClip";
+import type { IAutoMoviePerformanceReader } from "../motion/IAutoMoviePerformanceReader";
+import type { IAutoMovieFontSource } from "../typography/IAutoMovieFontSource";
+import type { IAutoMovieCameraIntent } from "./IAutoMovieCameraIntent";
+import type { IAutoMovieFlameCue } from "./IAutoMovieFlameCue";
+import type { IAutoMovieFootfall } from "./IAutoMovieFootfall";
+import type { IAutoMoviePolygonBodyCue } from "./IAutoMoviePolygonBodyCue";
+import type { IAutoMoviePracticalSurfaceTrack } from "./IAutoMoviePracticalSurfaceTrack";
+import type { IAutoMovieShotPerformance } from "./IAutoMovieShotPerformance";
+import type { IAutoMovieSurfaceGraphicTrack } from "./IAutoMovieSurfaceGraphicTrack";
+
+/** Detached shot on its local clock, before a cut chooses visible spans. */
+export interface IAutoMovieShotDisplay {
+  id: string;
+  name: string | null;
+  scene: string;
+  duration: number;
+  camera: string;
+  cameraIntent?: IAutoMovieCameraIntent | null;
+  cameraMotion: IAutoMovieClip | null;
+  objectMotions: IAutoMovieClip[];
+  lightMotions?: IAutoMovieClip[];
+  performances: IAutoMovieShotPerformance[];
+  footfalls?: IAutoMovieFootfall[];
+  practicalSurfaces?: IAutoMoviePracticalSurfaceTrack[];
+  polygonBodyCues?: IAutoMoviePolygonBodyCue[];
+  surfaceGraphics?: IAutoMovieSurfaceGraphicTrack[];
+  fonts?: IAutoMovieFontSource[];
+  flames?: IAutoMovieFlameCue[];
+  /** Physical evidence retains its film time and any missing speed. */
+  interactions: readonly {
+    readonly shotSecond: number;
+    readonly interaction: IAutoMoviePerformanceReader.IInteraction;
+  }[];
+}

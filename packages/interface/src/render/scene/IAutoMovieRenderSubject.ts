@@ -5,7 +5,7 @@ import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieCompiledFormation } from "../../production/formation/IAutoMovieCompiledFormation";
 import type { IAutoMovieCompiledEffect } from "../../production/scene/IAutoMovieCompiledEffect";
 import type { IAutoMovieCompiledInstanceSet } from "../../production/subject/IAutoMovieCompiledInstanceSet";
-import type { IAutoMovieScene } from "../../scene/IAutoMovieScene";
+import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay";
 import type { IAutoMovieFontSource } from "../../typography/IAutoMovieFontSource";
 import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
 import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
@@ -26,7 +26,7 @@ import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
  */
 export interface IAutoMovieRenderSubject {
   /** Staged scene: ordinary nodes, lights, and the render environment. */
-  scene: IAutoMovieScene;
+  scene: IAutoMovieSceneDisplay;
 
   /** Every runtime model cited by a scene node or an instance prototype. */
   models: readonly IAutoMovieModel[];

@@ -28,6 +28,7 @@ export type * from "./IAutoMovieResolveOutput";
 export type * from "./IAutoMovieResolveViolation";
 export type * from "./IAutoMovieSampledChannel";
 export type * from "./IAutoMovieScene";
+export type * from "./IAutoMovieSceneDisplay";
 export type * from "./IAutoMovieSceneEnvironment";
 export type * from "./IAutoMovieSceneNode";
 export type * from "./IAutoMovieSceneShadows";

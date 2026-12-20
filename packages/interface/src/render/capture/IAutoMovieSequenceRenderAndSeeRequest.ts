@@ -1,15 +1,15 @@
 import type { IAutoMovieRenderSpec } from "../../cinematics/IAutoMovieRenderSpec";
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
+import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 import type { IAutoMovieSequenceRenderAdapters } from "./IAutoMovieSequenceRenderAdapters";
 
 /** Host-supplied request for building a sequence manifest and rendering it. */
 export interface IAutoMovieSequenceRenderAndSeeRequest {
   /** Sequence being rendered. */
-  sequence: IAutoMovieSequence;
+  sequence: IAutoMovieSequenceDisplay;
 
   /** Committed shots referenced by the sequence. */
-  shots: IAutoMovieShot[];
+  shots: IAutoMovieShotDisplay[];
 
   /** Render parameters whose target must equal `sequence.id`. */
   spec: IAutoMovieRenderSpec;

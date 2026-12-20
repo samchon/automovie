@@ -11,7 +11,7 @@ export interface IAutoMovieShotLightingInput {
   /** The scene's staged lights, in staging order. */
   lights: readonly IAutoMovieLight[];
 
-  /** The shot's light-motion clips (`IAutoMovieShot.lightMotions`). */
+  /** The shot's light-motion clips (`IAutoMovieShotDisplay.lightMotions`). */
   clips: readonly IAutoMovieClip[];
 
   /** The instant to evaluate, in shot-local seconds. */

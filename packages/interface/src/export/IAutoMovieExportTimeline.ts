@@ -1,4 +1,4 @@
-import type { IAutoMovieSequence } from "../cinematics/IAutoMovieSequence";
+import type { IAutoMovieSequenceDisplay } from "../cinematics/IAutoMovieSequenceDisplay";
 import type { IAutoMoviePlaybackEditorialMarker } from "../production/timeline/IAutoMoviePlaybackEditorialMarker";
 import type { IAutoMovieProductionFrameRate } from "../production/timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieDeliveredCutEntry } from "../render/scene/IAutoMovieDeliveredCutEntry";
@@ -29,7 +29,7 @@ export interface IAutoMovieExportTimeline {
   readonly cut: readonly IAutoMovieDeliveredCutEntry[];
 
   /** The admitted cut the rows were drawn from. */
-  readonly sequence: IAutoMovieSequence;
+  readonly sequence: IAutoMovieSequenceDisplay;
 
   /** Retained marker plays on the output clock. */
   readonly markers: readonly IAutoMoviePlaybackEditorialMarker[];

@@ -5,7 +5,7 @@ import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 /**
  * An edit over shots that were already built.
  *
- * The cut folds it into an `IAutoMovieSequence` and reports its runtime in
+ * The cut folds it into an `IAutoMovieSequenceDisplay` and reports its runtime in
  * seconds. It refuses invalid edit spans. A placement may use two built event
  * ids as its source bounds. Optional requirements check that a play keeps an
  * interaction event, or that a prop channel matches across a hard cut.

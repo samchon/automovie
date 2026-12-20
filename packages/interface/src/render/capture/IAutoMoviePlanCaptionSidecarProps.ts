@@ -1,5 +1,5 @@
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
+import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 import type { IAutoMovieScript } from "../../harness/IAutoMovieScript";
 
 /**
@@ -13,10 +13,10 @@ export interface IAutoMoviePlanCaptionSidecarProps {
   script: IAutoMovieScript;
 
   /** The cut being rendered. */
-  sequence: IAutoMovieSequence;
+  sequence: IAutoMovieSequenceDisplay;
 
   /** The shots the cut references, each id at most once. */
-  shots: IAutoMovieShot[];
+  shots: IAutoMovieShotDisplay[];
 
   /**
    * Output frames per second: the render clock, which may differ from

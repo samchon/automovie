@@ -1,4 +1,4 @@
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMoviePlaybackTimeline } from "./IAutoMoviePlaybackTimeline";
@@ -14,7 +14,7 @@ export namespace IAutoMovieClassifyPlaybackBoundary {
    */
   export interface IProps {
     /** The cut the layout was built from, already admitted by `cutSequence`. */
-    readonly sequence: IAutoMovieSequence;
+    readonly sequence: IAutoMovieSequenceDisplay;
 
     /** The layout of `sequence` from `sequenceTimeline`. */
     readonly timeline: IAutoMoviePlaybackTimeline;

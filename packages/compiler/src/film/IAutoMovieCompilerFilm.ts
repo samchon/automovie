@@ -19,12 +19,21 @@ import type {
   IAutoMovieProductionReader,
   IAutoMovieProductionSoundEvent,
   IAutoMovieSequence,
+  IAutoMovieSequenceDisplay,
   IAutoMovieShot,
+  IAutoMovieShotSourceOutput,
 } from "@automovie/interface";
 
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
+  /** Detach the staged scene and resolved shot together, preserving scoped ids. */
+  display(
+    shot: string | IAutoMovieShot | IAutoMovieFilmShotKey,
+    grid?: IAutoMovieCompilerFilm.IGrid,
+  ): IAutoMovieCompilerFilm.IResult<IAutoMovieShotSourceOutput>;
+  /** Refuse gaps or conflicting shot ids that a contiguous list cannot carry. */
+  playlist(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieSequenceDisplay>;
   /** Resolve the edit clock without preparing display surfaces. */
   layout(sequence: IAutoMovieCompilerFilm.ISequence): IAutoMovieCompilerFilm.IResult<IAutoMovieCompilerFilm.ILayout>;
   /** A standalone view. A push requiring a grid refuses without one. */

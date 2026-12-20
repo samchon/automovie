@@ -1,8 +1,8 @@
 import type { IAutoMovieDeliveryCrop } from "../../cinematics/IAutoMovieDeliveryCrop";
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
+import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 import type { IAutoMovieMotion } from "../../motion/schedule/IAutoMovieMotion";
-import type { IAutoMovieScene } from "../../scene/IAutoMovieScene";
+import type { IAutoMovieSceneDisplay } from "../../scene/IAutoMovieSceneDisplay";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 
 /**
@@ -14,13 +14,13 @@ import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
  */
 export interface IAutoMoviePlanPoseKeypointSidecarProps {
   /** The cut being rendered. */
-  sequence: IAutoMovieSequence;
+  sequence: IAutoMovieSequenceDisplay;
 
   /** Every shot the cut references; extra shots are ignored. */
-  shots: IAutoMovieShot[];
+  shots: IAutoMovieShotDisplay[];
 
   /** The staged scenes the shots play over. */
-  scenes: readonly IAutoMovieScene[];
+  scenes: readonly IAutoMovieSceneDisplay[];
 
   /** The motions the shots' performances reference. */
   motions: readonly IAutoMovieMotion[];

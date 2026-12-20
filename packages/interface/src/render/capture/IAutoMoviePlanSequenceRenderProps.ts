@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderSpec } from "../../cinematics/IAutoMovieRenderSpec";
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
+import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 
 /**
  * Committed editorial sequence plus output rendering clock and paths.
@@ -10,10 +10,10 @@ import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
  */
 export interface IAutoMoviePlanSequenceRenderProps {
   /** Sequence being rendered. */
-  sequence: IAutoMovieSequence;
+  sequence: IAutoMovieSequenceDisplay;
 
   /** Committed shots referenced by the sequence. */
-  shots: IAutoMovieShot[];
+  shots: IAutoMovieShotDisplay[];
 
   /** Render parameters whose `target` must equal `sequence.id`. */
   spec: IAutoMovieRenderSpec;

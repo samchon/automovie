@@ -1,4 +1,4 @@
-import type { IAutoMovieSequence } from "../../cinematics/IAutoMovieSequence";
+import type { IAutoMovieSequenceDisplay } from "../../cinematics/IAutoMovieSequenceDisplay";
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 
@@ -9,7 +9,7 @@ export namespace IAutoMovieCut {
   /** Edited timeline ready for playback. */
   export interface IData {
     /** The cut list in the authored order. */
-    sequence: IAutoMovieSequence;
+    sequence: IAutoMovieSequenceDisplay;
 
     /** Output seconds including trims, playback rates and transition overlaps. */
     runtime: number;

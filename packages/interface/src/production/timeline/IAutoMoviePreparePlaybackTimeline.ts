@@ -1,4 +1,4 @@
-import type { IAutoMovieShot } from "../../cinematics/IAutoMovieShot";
+import type { IAutoMovieShotDisplay } from "../../cinematics/IAutoMovieShotDisplay";
 import type { IAutoMoviePlaybackTimeline } from "./IAutoMoviePlaybackTimeline";
 
 /** Prepared output-clock layout and the supplied-shot identity index it uses. */
@@ -33,7 +33,7 @@ export namespace IAutoMoviePreparePlaybackTimeline {
      * Original supplied shot object, not a clone. Its id is the index key and
      * its duration provides the untrimmed playback length.
      */
-    shot: IAutoMovieShot;
+    shot: IAutoMovieShotDisplay;
     /**
      * Zero-based position in the supplied shots array, retained for diagnostics
      * and event-source provenance; it is not a sequence-entry index.
