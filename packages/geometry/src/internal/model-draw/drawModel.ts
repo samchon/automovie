@@ -66,7 +66,8 @@ export function drawModel(
     }
   }
   const choiceInput = measured ? { ...draw, fixed: Object.fromEntries(authored) } : draw;
-  for (const [axis, { name, option }] of chooseModelOptions(choiceInput, random, errors)) {
+  const unavailable: Set<string> = new Set();
+  for (const [axis, { name, option }] of chooseModelOptions(choiceInput, random, errors, unavailable)) {
     options.set(axis, name);
     for (const [key, value] of Object.entries(option.fixed ?? {}).sort(compare)) {
       if (value === undefined) continue;
@@ -117,6 +118,10 @@ export function drawModel(
       continue;
     }
     if (!spec) {
+      if (unavailable.has(name) && !laws.has(name) && !activeInputs.has(name)) {
+        blocked.add(name);
+        continue;
+      }
       if (fixed !== undefined) {
         if (laws.has(name) || (!activeInputs.has(name) && inactive(draw.choices ?? {}, name)))
           refuse(["fixed", name], "A law owns the quantity or its option is inactive.");

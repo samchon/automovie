@@ -6,6 +6,7 @@ import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/A
 import { gjkConvergenceGap } from "../physical-shape/gjk/gjkConvergenceGap";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import type { IModelRecord } from "./IModelRecord";
+import { hasFaceContact } from "./hasFaceContact";
 import { modelSolidCore } from "./modelSolidCore";
 import type { poseModel } from "./poseModel";
 import { posedSolids } from "./posedSolids";
@@ -27,6 +28,7 @@ export function modelGap(
     // degenerate. Compare coordinates exactly, including on grazing edges.
     if (lower <= 0 && a.points.some((p) => b.points.some((q) =>
       p.x === q.x && p.y === q.y && p.z === q.z))) return 0;
+    if (lower <= 0 && hasFaceContact(a, b)) return 0;
     low = Math.min(low, Math.max(0, lower));
     high = Math.min(high, upper);
   }

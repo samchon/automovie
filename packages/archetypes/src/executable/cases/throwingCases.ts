@@ -55,8 +55,14 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
-        name: "the wire runs unbroken from the head's top to the handle's inside",
-        read: { type: "gap", from: ["wire"], to: ["head", "handle"] },
+        name: "the wire touches the head's top",
+        read: { type: "gap", from: ["wire"], to: ["head"] },
+        equals: 0,
+        within: 1e-12,
+      },
+      {
+        name: "the wire touches the handle's inside",
+        read: { type: "gap", from: ["wire"], to: ["handle"] },
         equals: 0,
         within: 1e-12,
       },

@@ -52,6 +52,11 @@ describe("a chariot of Carter's", (): void => {
         parts: ["wheel-left"],
       }));
       const wheel = max - min;
+      const floor = chariot.model.affordances.find((site) => site.id === "floor")!.frame;
+      // A standing rider faces forwards on a level deck above the axle.
+      assert.ok(Math.abs(Math.abs(floor.rotation.w) - 1) <= 1e-12, model);
+      assert.ok(Math.abs(floor.translation.y - (wheel / 2 + 0.03)) <= 1e-12, model);
+      assert.ok(Math.abs(floor.translation.z - chariot.model.dimensions.floorDepth! / 2) <= 1e-12, model);
       heights[model] = wheel;
       assert.ok(
         Math.abs(wheel - centimetres / 100) <= 0.005,

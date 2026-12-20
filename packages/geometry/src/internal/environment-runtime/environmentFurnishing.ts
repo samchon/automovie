@@ -99,7 +99,10 @@ export function environmentFurnishing(
       let found: boolean = false;
       while (columns > 0 && lines > 0 && slot < columns * lines) {
         const x = limits.min.x + row.aisle + slot % columns * dx - full.min.x;
-        const z = limits.min.z + row.aisle + Math.floor(slot / columns) * dz - full.min.z;
+        const advance: number = Math.floor(slot / columns) * dz;
+        const z = row.startWall === "+z"
+          ? limits.max.z - row.aisle - advance - full.max.z
+          : limits.min.z + row.aisle + advance - full.min.z;
         ++slot;
         const candidate = items.map((p) => make(p.piece, p.path,
           prepareCompose(environmentFrame({ x, y: 0, z }))(p.pose), p.iterations, p.wall, p.exempt));

@@ -49,7 +49,15 @@ export function drawLongImplement(
         },
       },
     },
-    forestAxe: { bands: LONG_IMPLEMENT_DRAW_BANDS.forestAxe },
+    forestAxe: {
+      bands: LONG_IMPLEMENT_DRAW_BANDS.forestAxe,
+      limits: {
+        pollInset: {
+          required: true, minimum: 0, maximum: "headLength", open: "maximum", unit: "m",
+          source: "Measure from the poll to the back of the hickory handle.",
+        },
+      },
+    },
     spongeRammer: { bands: LONG_IMPLEMENT_DRAW_BANDS.spongeRammer },
     worm: { bands: LONG_IMPLEMENT_DRAW_BANDS.worm },
     trailHandspike: { bands: LONG_IMPLEMENT_DRAW_BANDS.trailHandspike },

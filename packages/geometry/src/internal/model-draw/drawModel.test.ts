@@ -149,6 +149,21 @@ test("an invalid option cannot hide missing required author measurements", (): v
   assert.deepEqual(result.errors.map((e) => e.segments), [["choices", "variant", "value"], ["fixed", "mass"]]);
 });
 
+test("attribute an impossible selection to a measurement only when it rules out every candidate", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "catalogue", seed: 1, units: { width: "m", mass: "kg" }, fixed: { width: 4 },
+  };
+  const narrow = { bands: { width: { unit: "m", minimum: 1, maximum: 3, source: "catalogue" } } } as const;
+  const weighed = { limits: { mass: { unit: "kg", minimum: 0, maximum: null, required: true, source: "scale" } } } as const;
+  const mixed = drawModel({ ...input, choices: { model: { options: { narrow, weighed } } } });
+  assert.ok(!mixed.success);
+  assert.deepEqual(mixed.errors.map((error) => error.segments), [["choices", "model"]]);
+  const same = drawModel({ ...input, choices: { model: { options: { narrow, other: narrow } } } });
+  assert.ok(!same.success);
+  assert.deepEqual(same.errors.map((error) => error.segments), [["fixed", "width"]]);
+  assert.equal(same.errors[0]!.value, 4);
+});
+
 test("constraints on arithmetic results are checked after resolving their inputs", (): void => {
   const result: ReturnType<typeof drawModel> = drawModel({
     ...box, fixed: { width: 2, height: 2 },
