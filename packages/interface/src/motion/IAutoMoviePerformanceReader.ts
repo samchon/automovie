@@ -9,11 +9,12 @@ import type { IAutoMovieGarmentHistory, IAutoMovieGarmentStretchFit } from "../g
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
 import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
-import type { IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
+import type { IAutoMovieHumanBonePlacement, IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
 import type { IAutoMovieCompiledModel, IAutoMovieMesh } from "../model";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { IAutoMovieWorldBounds } from "../production";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSoftBodySurface } from "../soft";
 import type { IAutoMovieMotionBeat } from "./IAutoMovieMotionBeat";
 import type { IAutoMovieMotionPerformance } from "./IAutoMovieMotionPerformance";
@@ -33,6 +34,7 @@ import type { IAutoMovieMotionHumanPreparedContact } from "./human/performance/I
 import type { IAutoMovieMotionHumanPropFracture } from "./human/templates/interaction/IAutoMovieMotionHumanPropFracture";
 import type { IAutoMovieMotionHumanTether } from "./human/templates/interaction/IAutoMovieMotionHumanTether";
 import type { IAutoMovieMotionInterval } from "./schedule/IAutoMovieMotionInterval";
+import type { IAutoMovieMotionPose } from "./schedule/IAutoMovieMotionPose";
 import type { IAutoMovieMotionSample } from "./schedule/IAutoMovieMotionSample";
 import type { IAutoMovieMotionTarget } from "./target/IAutoMovieMotionTarget";
 
@@ -76,6 +78,12 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
     instant: IAutoMoviePerformanceReader.IInstant,
     site?: string,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+
+  /** Read a prop's model-local joint pose independently of its world frame. */
+  propPose(
+    id: string,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieMotionPose, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
 
   /** Read a declared tether between its moving endpoints, in world metres. */
   tether(
@@ -206,6 +214,8 @@ export namespace IAutoMoviePerformanceReader {
      * An absent performer refuses the request.
      */
     readonly keypoints?: readonly string[];
+    /** Select polygon bone placements separately from keypoints and skin. */
+    readonly polygon?: readonly string[];
     /** Select physical shapes independently of visible surfaces. */
     readonly shapes?: readonly string[];
   }
@@ -242,6 +252,8 @@ export namespace IAutoMoviePerformanceReader {
     readonly frames: readonly IAutoMoviePerformanceReader.IFrame[];
     /** Reachable humanoid bones for a keypoint request, null without that projection. */
     readonly bones: IAutoMovieResolvedBones | null;
+    /** Human-space placements in polygonBind order, null unless requested. */
+    readonly polygon: readonly IAutoMovieHumanBonePlacement[] | null;
     /** Local to world, in metres. */
     readonly root: IAutoMovieRigidTransform;
     /** Null for rigid objects without an articulated pose. */
@@ -358,6 +370,10 @@ export namespace IAutoMoviePerformanceReader {
     readonly carrier: string;
     /** Carrier socket, such as gripLeft or gripRight for a holding hand. */
     readonly site: string;
+    /** Humanoid bone carrying the socket, null for other carriers. */
+    readonly bone: AutoMovieHumanoidBone | null;
+    /** True when the prop moves relative to the socket during this interval. */
+    readonly moving: boolean;
     /** Prop to carrier site in metres. */
     readonly frame: {
       readonly [Key in keyof IAutoMovieRigidTransform]: Readonly<IAutoMovieRigidTransform[Key]>;

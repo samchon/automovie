@@ -13,6 +13,7 @@ import type {
   AutoMovieHumanJointName,
   AutoMovieHumanPoseChannel,
   IAutoMovieGarmentWearer,
+  IAutoMovieHumanBindBone,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanConstructionInput,
@@ -113,6 +114,8 @@ export interface IAutoMovieModelProducts {
   /** Require complete drive evidence, including both efforts. Never infer a missing reverse effort. */
   readonly profile: IAutoMoviePhysicalProfile;
   readonly polygon: IAutoMovieModel;
+  /** Measured bind geometry in Human coordinates, independent of clinical ranges. */
+  readonly polygonBind: readonly IAutoMovieHumanBindBone[];
   /** Anatomical modules in Human coordinates, preserving the bind mesh order across poses. */
   readonly polygonModules: readonly IAutoMovieModelProducts.IPolygonModule[];
   /** Resolve the neutral subject and construction before starting a skin worker. */
