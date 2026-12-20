@@ -17,12 +17,14 @@ import { bindGroup } from "./bindGroup";
 import { bindImprint } from "./bindImprint";
 import { bindLeggedAction } from "./bindLeggedAction";
 import { bindLine } from "./bindLine";
+import { bindLoads } from "./bindLoads";
 import { bindMovement } from "./bindMovement";
 import { bindPlacedMovement } from "./bindPlacedMovement";
 import { bindRecurring } from "./bindRecurring";
 import { bindRigid } from "./bindRigid";
 import { bindSway } from "./bindSway";
 import { bindTrain } from "./bindTrain";
+import { bindWave } from "./bindWave";
 import { bindWaterSurface } from "./bindWaterSurface";
 import { movementFinding } from "./movementFinding";
 
@@ -91,12 +93,19 @@ export function solveMovement(
     return bindPlacedMovement(occurrence, movement, readPerformance?.());
   if (movement.type === "entity" && movement.travels?.some((travel) => travel.type === "sway"))
     return bindSway(request, occurrence, movement);
-  const result = bindMovement(request, occurrence, movement, { readPerformance });
+  if (movement.type === "entity" && movement.travels?.some((travel) =>
+    (travel.type === "wave" || travel.type === "chainWave") && travel.shape.type === "serpenoid"))
+    return bindWave(request, occurrence, movement);
+  const carrier = movement.type === "entity" && movement.loads?.length
+    ? { ...movement, loads: undefined } : movement;
+  const result = bindMovement(request, occurrence, carrier, { readPerformance });
   if (!result.success) return { type: "movement", occurrence, value: {
     ...result,
     errors: result.errors.map((error) => error.source?.domain === "constraint" && error.source.kind === "temporal"
       ? { ...error.source, segments: error.segments, sources: error.sources, iterations: error.iterations }
       : error),
   } };
+  if (movement.type === "entity" && movement.loads?.length)
+    return bindLoads(request, occurrence, movement.loads, result.value);
   return { type: "movement", occurrence, value: { success: true, value: { bodies: [result.value] } } };
 }
