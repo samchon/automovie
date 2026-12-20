@@ -70,6 +70,8 @@ export type * from "./IAutoMovieSequenceRenderAdapters";
 export type * from "./IAutoMovieSequenceRenderAndSeeRequest";
 export type * from "./IAutoMovieSequenceRenderAndSeeResult";
 export type * from "./IAutoMovieSequenceRenderFrame";
+export type * from "./IAutoMovieSequenceRenderGap";
+export type * from "./IAutoMovieSequenceRenderPlay";
 export type * from "./IAutoMovieSequenceRenderPlan";
 export type * from "./IAutoMovieSequenceRenderResult";
 export type * from "./IAutoMovieSequenceRenderShotSpan";

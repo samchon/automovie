@@ -1,9 +1,11 @@
 import type { IAutoMovieTransition } from "../../cinematics/IAutoMovieTransition";
+import type { IAutoMovieSequenceRenderGap } from "./IAutoMovieSequenceRenderGap";
+import type { IAutoMovieSequenceRenderPlay } from "./IAutoMovieSequenceRenderPlay";
 
 /** A sequence frame sample ready for a render host. */
 export type IAutoMovieSequenceRenderFrame =
-  | IAutoMovieSequenceRenderFrame.IPlay
-  | IAutoMovieSequenceRenderFrame.IGap;
+  | IAutoMovieSequenceRenderPlay
+  | IAutoMovieSequenceRenderGap;
 
 /** The outgoing shot blend of a transition frame. */
 export namespace IAutoMovieSequenceRenderFrame {
@@ -15,23 +17,6 @@ export namespace IAutoMovieSequenceRenderFrame {
     timeSeconds: number;
     /** Frame path that the capture host should write. */
     path: string;
-  }
-
-  /** A single play or the incoming play of an overlap. */
-  export interface IPlay extends IFrame {
-    /** Incoming throughout an overlap, even while the outgoing beat is live. */
-    shot: string;
-    /** Shot-local seconds of this play. */
-    shotTimeSeconds: number;
-    /** Outgoing tail during an overlap. */
-    blend: IAutoMovieSequenceRenderFrame.IOutgoingBlend | null;
-  }
-
-  /** A gap occupies an output frame without a shot clock. */
-  export interface IGap extends IFrame {
-    shot: null;
-    shotTimeSeconds: null;
-    blend: null;
   }
 
   /** The outgoing shot's tail blended into a transition frame. */
