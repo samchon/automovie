@@ -106,9 +106,9 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
         performers: [PERFORMER],
         props: [knife()],
         composition: armed("knife", "grip").play({
-          name: stroke,
-          template: AutoMovieMotionHumanMelee[stroke],
-          params: { blade: "knife", target: TARGET },
+          id: stroke,
+          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 110, column: 11 },
+          ...AutoMovieMotionHumanMelee[stroke]({ blade: "knife", target: TARGET }),
         }),
         promises: [
           {
@@ -183,9 +183,9 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
         performers: [PERFORMER],
         props: [sword()],
         composition: armed("sword", "grip").play({
-          name: stroke,
-          template: AutoMovieMotionHumanStrike[stroke],
-          params: { blade: "sword", line: "highOutside" },
+          id: stroke,
+          location: { file: "packages/motions/src/executable/cases/feature/weaponFeatures.ts", line: 187, column: 11 },
+          ...AutoMovieMotionHumanStrike[stroke]({ blade: "sword", line: "highOutside" }),
         }),
         promises: [
           { type: "order", instants: [at(stroke, "strokeStart"), at(stroke)] },

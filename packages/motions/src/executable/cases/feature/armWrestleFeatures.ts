@@ -38,8 +38,8 @@ export function armWrestleFeatures(): readonly IMotionFeatureCase[] {
             ...AutoMovieMotionHumanSocial.armWrestleRole(AutoMovieMotionHumanSocial.armWrestle().act(
               role,
               CONTEST(winner),
-              { one: "a", other: "b" }),
-            ).params,
+              { one: "a", other: "b" },
+            ).params),
           } as never,
         })),
       ),

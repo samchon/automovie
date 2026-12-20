@@ -1,10 +1,10 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import { THROW_CASE_BALL, THROW_CASE_SPHERE } from "../THROW_CASE_BALL";
@@ -265,7 +265,7 @@ const STROKE: number = 0.2;
 function shot(
   name: string,
   action: string,
-  template: IAutoMovieMotionHumanTemplate<{ prop: string; at: IAutoMovieVector3 }>,
+  template: (params: { prop: string; at: IAutoMovieVector3 }) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
 ): IMotionFeatureCase {
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
@@ -280,9 +280,9 @@ function shot(
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name: action,
-      template,
-      params: { prop: THROW_CASE_BALL.id, at: RIM },
+      id: action,
+      location: { file: "packages/motions/src/executable/cases/feature/courtFeatures.ts", line: 284, column: 7 },
+      ...template({ prop: THROW_CASE_BALL.id, at: RIM }),
     }),
     promises: [
       {

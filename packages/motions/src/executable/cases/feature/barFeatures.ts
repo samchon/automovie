@@ -133,9 +133,9 @@ export function barFeatures(): readonly IMotionFeatureCase[] {
         performers: [PERFORMER],
         props: [parallelBars()],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name: "parallel",
-          template,
-          params: { left: LEFT, right: RIGHT, count: 2 },
+          id: "parallel",
+          location: { file: "packages/motions/src/executable/cases/feature/barFeatures.ts", line: 137, column: 11 },
+          ...template({ left: LEFT, right: RIGHT, count: 2 }),
         }),
         promises: [
           { type: "order", instants: ["grip", "support", ...events, "landed", "stood"] },

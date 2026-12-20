@@ -135,9 +135,9 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
         location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 135, column: 9 },
         performers: [PERFORMER],
         composition: AutoMovieMotionHumanChain.subject("a").play({
-          name,
-          template,
-          params: { count: 2 },
+          id: name,
+          location: { file: "packages/motions/src/executable/cases/feature/matFeatures.ts", line: 139, column: 11 },
+          ...template({ count: 2 }),
         }),
         promises: [
           {

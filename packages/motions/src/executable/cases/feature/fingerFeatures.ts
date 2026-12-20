@@ -134,9 +134,9 @@ function placements(): readonly IMotionFeatureCase[] {
       performers: [{ subject: "a", body: "m-average" }],
       props: [held(row.piece, row.model)],
       composition: AutoMovieMotionHumanChain.subject("a").play({
-        name: row.action,
-        template: row.template,
-        params: {
+        id: row.action,
+        location: { file: "packages/motions/src/executable/cases/feature/fingerFeatures.ts", line: 138, column: 9 },
+        ...row.template({
           piece: row.piece,
           side: "right",
           bearing: "base",
@@ -150,7 +150,7 @@ function placements(): readonly IMotionFeatureCase[] {
           approach: 0.6,
           hold: 0.2,
           recover: 0.5,
-        },
+        }),
       }),
       promises: [
         {

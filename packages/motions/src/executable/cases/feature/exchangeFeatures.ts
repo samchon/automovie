@@ -135,12 +135,12 @@ function shaking(
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.4 }),
       }),
       playing: {
-        name: "handshake" as const,
-        params:
-          subject === "a"
-            ? { partner: "b", ...first }
-            : { partner: "a", ...second },
-        template: AutoMovieMotionHumanExchange.handshake,
+        id: "handshake",
+        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 139, column: 9 },
+        ...AutoMovieMotionHumanExchange.handshake({
+          subject,
+          ...(subject === "a" ? { partner: "b", ...first } : { partner: "a", ...second }),
+        }),
       },
     })),
   );
@@ -154,49 +154,39 @@ function shaking(
 function handingOver(
   outcome: IAutoMovieMotionHumanHandover.Outcome,
 ): IMotionFeatureCase["composition"] {
+  const handover: AutoMovieMotionHumanExchange.IHandover = {
+    giver: "a", receiver: "b", giverAction: "handOver", receiverAction: "receive",
+    giverHand: "right", receiverHand: "right", prop: "bottle", handle: "high", outcome,
+  };
   return AutoMovieMotionHumanChain.together([
     {
       chain: AutoMovieMotionHumanChain.subject("b").play({
         id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 161, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 165, column: 9 },
         ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
       }),
       playing: {
-        name: "receive",
-        params: {
-          prop: "bottle",
-          partner: "a",
-          handle: "high",
-          hand: "right",
-          giverHand: "right",
-          outcome,
-        },
-        template: AutoMovieMotionHumanExchange.receive,
+        id: "receive",
+        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 170, column: 9 },
+        ...AutoMovieMotionHumanExchange.receive(handover),
       },
     },
     {
       chain: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
-          location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 181, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 178, column: 11 },
           ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
         })
         .play({
           id: "pickUp",
-          location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 186, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 183, column: 11 },
           ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "low", hand: "right" }),
         }),
       playing: {
-        name: "handOver",
-        params: {
-          prop: "bottle",
-          handle: "high",
-          hand: "right",
-          receiverHand: "right",
-          to: "b",
-          outcome,
-        },
-        template: AutoMovieMotionHumanExchange.handOver,
+        id: "handOver",
+        location: { file: "packages/motions/src/executable/cases/feature/exchangeFeatures.ts", line: 188, column: 9 },
+        ...AutoMovieMotionHumanExchange.handOver(handover),
       },
     },
   ] as const);

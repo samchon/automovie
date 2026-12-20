@@ -306,8 +306,8 @@ function staged(): IMotionFeatureCase {
           ...AutoMovieMotionHumanGrappling.grapple(record.act(
             role,
             { kind: "seoiNage", outcome: "complete" },
-            { initiator: "a", receiver: "b" }),
-          ).params,
+            { initiator: "a", receiver: "b" },
+          ).params),
         } as never,
       })),
     ),
@@ -372,12 +372,12 @@ function seized(
     composition: [
       AutoMovieMotionHumanChain.subject("a")
         .play({
-          name,
-          template,
-          params: {
+          id: name,
+          location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 376, column: 11 },
+          ...template({
             target: { kind: "person", subject: "b", region },
             hand: "right",
-          },
+          }),
         }),
       standing(),
     ],

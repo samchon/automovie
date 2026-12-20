@@ -25,9 +25,9 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
         composition: [
           stood(0.4)
             .play({
-              name,
-              template,
-              params: { partner: "b", ...(name === "whisper" ? {} : { region }) },
+              id: name,
+              location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 29, column: 15 },
+              ...template({ partner: "b", ...(name === "whisper" ? {} : { region }) }),
             } as never),
           AutoMovieMotionHumanChain.subject("b").play(STAND_4),
         ],
@@ -50,11 +50,11 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
         composition: [
           stood(0.4)
             .play({
-              name,
-              template,
-              params: {
+              id: name,
+              location: { file: "packages/motions/src/executable/cases/feature/socialFeatures.ts", line: 54, column: 15 },
+              ...template({
                 target: { kind: "person", subject: "b", region: "shoulderLeft" },
-              },
+              }),
             } as never),
           AutoMovieMotionHumanChain.subject("b").play(STAND_4),
         ],
@@ -122,8 +122,8 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             ...AutoMovieMotionHumanSocial.fistBump(AutoMovieMotionHumanSocial.toast().act(
               role,
               {},
-              { host: "a", guest: "b" }),
-            ).params,
+              { host: "a", guest: "b" },
+            ).params),
           } as never,
         })),
       ),
@@ -159,8 +159,8 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             ...AutoMovieMotionHumanSocial.fistBump(AutoMovieMotionHumanSocial.bump().act(
               role,
               { window: BUMP_WINDOW },
-              { one: "a", other: "b" }),
-            ).params,
+              { one: "a", other: "b" },
+            ).params),
           } as never,
         })),
       ),
@@ -220,8 +220,8 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             ...AutoMovieMotionHumanSocial.fistBump(AutoMovieMotionHumanSocial.toastOfFour().act(
               role,
               { at: TOAST_POINT },
-              { host: "a", guest: "b", third: "c", fourth: "d" }),
-            ).params,
+              { host: "a", guest: "b", third: "c", fourth: "d" },
+            ).params),
           } as never,
         })),
       ),
@@ -260,8 +260,8 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             ...AutoMovieMotionHumanExchange.handshake(AutoMovieMotionHumanSocial.thumbWrestle().act(
               role,
               {},
-              { one: "a", other: "b" }),
-            ).params,
+              { one: "a", other: "b" },
+            ).params),
           } as never,
         })),
       ),

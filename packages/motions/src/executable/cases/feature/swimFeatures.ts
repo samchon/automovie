@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionHumanSwim,
-  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanAquatic } from "../../../templates/activity/sport/AutoMovieMotionHumanAquatic";
 import { AutoMovieMotionHumanSwimming } from "../../../templates/activity/sport/AutoMovieMotionHumanSwimming";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -15,16 +15,16 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 export function swimFeatures(): readonly IMotionFeatureCase[] {
   const single = <P extends object>(
     name: string,
-    template: IAutoMovieMotionHumanTemplate<P>,
+    template: (params: P) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
     params: P,
   ): IMotionFeatureCase => ({
     name,
     location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 22, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     composition: AutoMovieMotionHumanChain.subject("a").play({
-      name,
-      template,
-      params,
+      id: name,
+      location: { file: "packages/motions/src/executable/cases/feature/swimFeatures.ts", line: 26, column: 7 },
+      ...template(params),
     }),
     promises: [{ type: "end", base: "immersed" }],
   });

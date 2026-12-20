@@ -29,15 +29,14 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
         (reaction) =>
           AutoMovieMotionHumanChain.subject(reaction)
             .play({
-              name: "react",
-              anchor: reaction,
-              params: {
+              id: "react",
+              location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 33, column: 15 },
+              ...AutoMovieMotionHumanGroup.reactToCue({
                 reaction,
                 target: { kind: "prop", subject: "focus", point: "centre" },
-              },
-              template: AutoMovieMotionHumanGroup.reactToCue,
+              }),
             })
-            .sync({ of: "ball", event: "score" }),
+            .sync({ type: "cue", track: "ball", event: "score", index: 0 }),
       ),
       promises: REACTIONS.map(
         (reaction: string): IMotionFeaturePromise => ({

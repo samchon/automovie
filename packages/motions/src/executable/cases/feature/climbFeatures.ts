@@ -341,9 +341,9 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         performers: [PERFORMER],
         props: [rim()],
         composition: hung().play({
-          name: "ascend",
-          template,
-          params: {
+          id: "ascend",
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 345, column: 11 },
+          ...template({
             grips: GRIPS,
             feet: { left: onTop(0.14), right: onTop(-0.14) },
             lead,
@@ -356,7 +356,7 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
             stepPose: CROUCH,
             transferPose: CROUCH,
             finishPose,
-          },
+          }),
         }),
         promises: [
           {
@@ -405,9 +405,9 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         performers: [PERFORMER],
         props: [rim()],
         composition: start().play({
-          name: "drop",
-          template,
-          params: { holdSeconds: 0.5 },
+          id: "drop",
+          location: { file: "packages/motions/src/executable/cases/feature/climbFeatures.ts", line: 409, column: 11 },
+          ...template({ holdSeconds: 0.5 }),
         }),
         promises: [
           { type: "order", instants: ["release", "land", "arrive"] },

@@ -131,13 +131,13 @@ function volley(): IMotionFeatureCase {
         location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 131, column: 9 },
         ...AutoMovieMotionHumanRifle.presentRifle({ rifle: prop }),
       })
-      .sync({ of: "commands", event: "present" })
+      .sync({ type: "cue", track: "commands", event: "present", index: 0 })
       .play({
         id: "fireRifle",
         location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 137, column: 9 },
         ...AutoMovieMotionHumanRifle.fireRifle({ rifle: prop, outcome: track.misfires }),
       })
-      .sync({ of: "commands", event: "fire" });
+      .sync({ type: "cue", track: "commands", event: "fire", index: 0 });
   const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: "rifle-volley",

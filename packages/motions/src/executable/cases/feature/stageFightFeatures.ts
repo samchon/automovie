@@ -1,7 +1,6 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
@@ -129,12 +128,12 @@ function clear(
   const b: IMotionFeaturePoint = { type: "region", subject: "b", region: staged.region };
   return {
     name: `stagefight-${name}`,
-    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 132, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 131, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       { subject: "b", body: "m-average", at: { x: 0, y: 0, z: staged.distance }, yaw: 180 },
     ],
-    composition: staged.blow("a", name),
+    composition: [staged.blow("a", name), AutoMovieMotionHumanChain.subject("b")],
     promises: [
       {
         type: "apart",
@@ -177,7 +176,7 @@ function blow(
 ): IMotionFeatureCase {
   return {
     name: `stagefight-${name}`,
-    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 180, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 179, column: 5 },
     performers: [
       { subject: "a", body: "m-average" },
       {
@@ -188,8 +187,10 @@ function blow(
       },
     ],
     composition: [
-      staged.blow("a", name, "blow"),
-      staged.react("b", "reaction").sync({ of: "blow", event: "ready" }),
+      staged.blow("a", name),
+      staged.react("b", "reaction").sync({
+        type: "instant", performer: "a", anchor: name, calls: [], iterations: [], name: "ready",
+      }),
     ],
     promises: [
       {
@@ -213,14 +214,14 @@ type Row = (
 
 /** One template with its parameters, each checked against the other. */
 function row<P extends object>(
-  template: IAutoMovieMotionHumanTemplate<P>,
+  template: (params: P) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
   params: P,
 ): Row {
-  return (subject, name, anchor) =>
+  return (subject, name) =>
     AutoMovieMotionHumanChain.subject(subject).play({
-      name,
-        template,
-      params,
+      id: name,
+      location: { file: "packages/motions/src/executable/cases/feature/stageFightFeatures.ts", line: 223, column: 7 },
+      ...template(params),
     });
 }
 

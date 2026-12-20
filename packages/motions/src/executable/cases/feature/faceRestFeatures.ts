@@ -1,10 +1,10 @@
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanFace } from "../../../templates/everyday/tasks/AutoMovieMotionHumanFace";
 import { AutoMovieMotionHumanRest } from "../../../templates/everyday/tasks/AutoMovieMotionHumanRest";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -76,16 +76,16 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
 /** One face habit from quiet standing, its arm coming back to where it was. */
 function habit<P extends object>(
   name: string,
-  template: IAutoMovieMotionHumanTemplate<P>,
+  template: (params: P) => Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">,
   arrival: string | undefined,
   promises: IMotionFeaturePromise[],
   params: Partial<P> = {},
 ): IMotionFeatureCase {
   const composition: IMotionFeatureCase["composition"] =
     AutoMovieMotionHumanChain.subject("a").play({
-      name: "habit",
-      template,
-      params: params as P,
+      id: "habit",
+      location: { file: "packages/motions/src/executable/cases/feature/faceRestFeatures.ts", line: 87, column: 7 },
+      ...template(params as P),
     });
   return {
     name,
