@@ -60,7 +60,8 @@ export interface IAutoMovieFilmFrameClock {
    * Count frames for a positive output duration.
    *
    * Nearest rounds ties upward and is the default. Exact requires a unique
-   * frame boundary whose displayed seconds equal the requested duration.
+   * frame across both published seconds and frame / (numerator / denominator).
+   * Compare each representation exactly. Refuse ambiguity and fractional cuts.
    */
   frameCount(
     durationSeconds: number,
