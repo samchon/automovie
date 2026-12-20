@@ -37,9 +37,13 @@ export function bindDressingFit(
       positions: Float64Array.from(positions), indices: [...indices],
     });
   }
-  for (const [index, region] of coverage?.regions.entries() ?? [])
-    errors.push(humanFinding("human.fit", "uncertain", ["coverage", "regions", index],
-      "a certified skin area within the standoff", "Flat chart separation cannot establish coverage.", region.name));
+  for (const [index, region] of coverage?.regions.entries() ?? []) {
+    const present: boolean = placed.some((layer: IAutoMovieModelProducts.ILayer): boolean => region.by.includes(layer.id));
+    errors.push(humanFinding("human.fit", present ? "uncertain" : "reference", ["coverage", "regions", index],
+      "a certified skin area within the standoff", present
+        ? `${region.name}: Flat chart separation cannot establish coverage.`
+        : `${region.name}: No layer covers the requested region.`, region.name));
+  }
   if (errors.length) return { success: false, value: null, errors };
   const rest: Float64Array = Float64Array.from(wearer.positions);
   const charts: Float64Array[] = layers.map((layer: IAutoMovieGarmentStretchFit.ILayer): Float64Array => layer.positions.slice());
