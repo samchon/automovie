@@ -61,7 +61,9 @@ export const plantPeaks: Motion["plantPeaks"] = (reader, { subject, rate }) => {
     const row = sample.value.performers.find((p) => p.id === subject);
     if (!row) return missing("The performer is absent during a plant.");
     const pose = humanSignature(row, rig);
-    for (const plant of plants) if (plant.time === filmSecond) {
+    // A finished plant can have its next grid instant on another foot's
+    // grid. Never measure that released foot during its following swing.
+    for (const plant of plants) if (plant.time === filmSecond && filmSecond <= plant.end) {
       const { action, part, ground, anchors, held } = plant;
       plant.time = filmSecond === plant.end ? Infinity : plant.start + ++plant.index * denominator / numerator;
       if (!(plant.time > filmSecond)) return invalid("Two plant samples round to the same second.");

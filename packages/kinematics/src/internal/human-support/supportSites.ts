@@ -15,7 +15,15 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (ref) visit(ref);
   }
   for (const part of action.parts) {
-    if (part.type === "footwork") {
+    if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
+      for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
+    if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
+    if (part.type === "stepShuffle") names.add("ballLeft").add("ballRight");
+    if (part.type === "footSlide" || (part.type === "footPlant" && !action.parts.some((p) => p.type === "ride"))) {
+      const point = part.type === "footSlide" ? part.props.part : part.props.point;
+      names.add((point ?? "sole") + (part.props.side === "left" ? "Left" : "Right"));
+      if (part.type === "footPlant" && part.props.target) visit(part.props.target);
+    } else if (part.type === "footwork") {
       for (const step of part.props.steps) {
         names.add((step.point ?? "ball") + (step.side === "left" ? "Left" : "Right"));
         visit(step.target);

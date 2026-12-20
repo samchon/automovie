@@ -83,9 +83,9 @@ describe("AutoMovieMotionHumanFoot", () => {
 
   test("pattern lays a lead footfall for Base.footwork that lifts according to clearance while keeping the trail foot planted", () => {
     const phases = [
+      { name: "hold", length: 0.4, fixed: true, event: false },
       { name: "leave", length: 0.4, fixed: true, event: false },
-      { name: "land", length: 0.4, fixed: true, event: false },
-      { name: "hold", length: 0.2, fixed: true },
+      { name: "land", length: 0.2, fixed: true },
     ] as const;
     const run = (clearance: number, lead: "left" | "right") => {
       const operation = Base.footwork<"start" | "leave" | "land" | "hold" | "end">({
@@ -135,18 +135,18 @@ describe("AutoMovieMotionHumanFoot", () => {
     assert.ok(highLift > lowLift + 0.02, `high ${highLift} m vs low ${lowLift} m`);
   });
 
-  test("plant, keep, rock, pivot, pedal, slide and bounce declare valid foot operations that admit in programs", () => {
-    const hold = [{ name: "hold", length: 1, fixed: true }] as const;
-    const rockPhases = [
+  const hold = [{ name: "hold", length: 1, fixed: true }] as const;
+  const rockPhases = [
       { name: "rise", length: 0.4, fixed: true, event: false },
       { name: "peak", length: 0.2, fixed: true, event: false },
       { name: "fall", length: 0.4, fixed: true },
     ] as const;
-    const pivotPhases = [
+  const pivotPhases = [
       { name: "turn", length: 0.6, fixed: true, event: false },
       { name: "back", length: 0.4, fixed: true },
     ] as const;
 
+  test("plant holds the measured ball at its world target", () => {
     const plant = Foot.plant<"hold" | "start" | "end">({
       side: "left",
       target: world({ x: 0.1, y: 0, z: 0.1 }),
@@ -156,12 +156,27 @@ describe("AutoMovieMotionHumanFoot", () => {
       fall: 0,
     });
     assert.equal(plant.type, "footPlant");
-    admit(plant, hold);
+    const planted = motionSession().motion.prepare(admit(plant, hold), {
+      frames: [{ type: "site", performer: "a", path: ["ballLeft"] }],
+    });
+    if (!planted.success) assert.fail(JSON.stringify(planted.errors));
+    for (const second of [0.5, 1, 0.25]) {
+      const ball = readPerformance(planted.value, second).performers[0]!.frames[0]!.world.translation;
+      assert.ok(AutoMovieGeometryVector3.distance(ball, { x: 0.1, y: 0, z: 0.1 }) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+    }
 
+  });
+
+  test("keep retains the entry support", () => {
     const keep = Foot.keep<"hold" | "end">({ side: "left", end: "end" });
     assert.deepEqual(keep, { type: "footPlant", props: { side: "left", start: "start", end: "end", fall: 0 } });
-    admit(keep, hold);
+    const kept = motionSession().motion.prepare(admit(keep, hold));
+    if (!kept.success) assert.fail(JSON.stringify(kept.errors));
+    assert.ok(kept.value.contacts.some((c) => c.part === "leftFoot" && c.start === 0 && c.end === 1));
 
+  });
+
+  test("rock raises the heel about the held ball", () => {
     const rock = Foot.rock<"rise" | "peak" | "fall" | "start" | "end">({
       side: "left",
       point: "ball",
@@ -173,8 +188,18 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(rock.props.turns?.length, 4);
     assert.equal(rock.props.turns?.[1]?.rise, 15);
-    admit(rock, rockPhases);
+    const rocked = motionSession().motion.prepare(admit(rock, rockPhases), {
+      frames: ["ballLeft", "heelLeft"].map((site) => ({ type: "site", performer: "a", path: [site] })),
+    });
+    if (!rocked.success) assert.fail(JSON.stringify(rocked.errors));
+    const level = readPerformance(rocked.value, 0).performers[0]!.frames;
+    const raised = readPerformance(rocked.value, 0.5).performers[0]!.frames;
+    assert.ok(AutoMovieGeometryVector3.distance(level[0]!.world.translation, raised[0]!.world.translation) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+    assert.ok(raised[1]!.world.translation.y > level[1]!.world.translation.y + 0.01);
 
+  });
+
+  test("pivot turns outward on the bearing point", () => {
     const pivot = Foot.pivot<"turn" | "back" | "start" | "end">({
       side: "left",
       point: "ball",
@@ -186,8 +211,17 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(pivot.props.turns?.[1]?.yaw, 20);
     assert.equal(pivot.props.turns?.[1]?.rise, 10);
-    admit(pivot, pivotPhases);
+    const pivoted = motionSession().motion.prepare(admit(pivot, pivotPhases), {
+      frames: ["ballLeft", "heelLeft"].map((site) => ({ type: "site", performer: "a", path: [site] })),
+    });
+    if (!pivoted.success) assert.fail(JSON.stringify(pivoted.errors));
+    const level = readPerformance(pivoted.value, 0).performers[0]!.frames;
+    const turned = readPerformance(pivoted.value, 0.6).performers[0]!.frames;
+    assert.ok(AutoMovieGeometryVector3.distance(level[0]!.world.translation, turned[0]!.world.translation) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+    assert.ok(turned[1]!.world.translation.x < level[1]!.world.translation.x);
+  });
 
+  test("pedal declares the authored strokes", () => {
     const pedal = Foot.pedal({
       side: "right",
       target: { type: "site", entity: "piano", site: "pedal" },
@@ -198,6 +232,9 @@ describe("AutoMovieMotionHumanFoot", () => {
     assert.equal(pedal.props.press?.strokes.length, 2);
     admit(pedal, hold);
 
+  });
+
+  test("slide travels along the floor and refuses movement off it", () => {
     const slide = Foot.slide<"hold" | "start" | "end">({
       side: "left",
       start: "start",
@@ -207,8 +244,22 @@ describe("AutoMovieMotionHumanFoot", () => {
     });
     assert.equal(slide.type, "footSlide");
     const slidePerformance = admit(slide, hold);
-    assert.equal(motionSession().motion.prepare(slidePerformance).success, false);
+    const sliding = motionSession().motion.prepare(slidePerformance, {
+      frames: [{ type: "site", performer: "a", path: ["soleLeft"] }],
+    });
+    if (!sliding.success) assert.fail(JSON.stringify(sliding.errors));
+    const sole = (time: number) => readPerformance(sliding.value, time).performers[0]!.frames[0]!.world.translation;
+    const start = sole(0);
+    for (const second of [1, 0.5]) {
+      assert.ok(AutoMovieGeometryVector3.distance(sole(second), { ...start, z: start.z + second * 0.08 }) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE);
+    }
+    assert.ok(sliding.value.contacts.some((c) => c.part === "leftFoot" && c.start === 0 && c.end === 1));
+    const invalid = admit(Foot.slide({ ...slide.props, along: { x: 0, y: 0.01, z: 0 } }), hold);
+    assert.equal(motionSession().motion.prepare(invalid).success, false);
 
+  });
+
+  test("bounce declares the counted operation", () => {
     const bounce = Foot.bounce<"hold" | "start" | "end">({
       side: "left",
       count: 2,
