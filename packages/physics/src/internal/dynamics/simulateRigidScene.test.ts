@@ -67,6 +67,7 @@ test("authored ownership cannot bypass target, floor or budget admission", () =>
   last.segments.root!.position.x = 30;
   const outside = simulateRigidScene(input);
   assert.ok(!outside.success && outside.errors[0]!.kind === "floor-domain");
+  assert.deepEqual(outside.errors[0]!.location, { subject: "ball", filmTime: input.duration });
   last.strength = NaN;
   assert.equal(simulateRigidScene(input).success, false);
   last.strength = 0;

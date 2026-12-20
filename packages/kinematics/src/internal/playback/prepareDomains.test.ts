@@ -54,6 +54,10 @@ test("followed cloth keeps the moving world pin, signed load, ordered rim and in
   assert.deepEqual(reads, [0, 0.25, 0.5]);
   const effect = solved.read({ filmSecond: 0.125 }).value!.effects[0]!;
   assert.ok(effect.type === "cloth" && effect.surface.mesh.positions[0] === -0.125);
+  const missing = prepareMaterials(reader, [prop], ["wearer"], undefined, new Set(["wearer"]));
+  assert.ok(!missing.success && missing.value?.soft("cape", { filmSecond: 0 }).success === false);
+  const unrelated = prepareMaterials(reader, [prop], ["wearer"], undefined, new Set(["other"]));
+  assert.ok(unrelated.success && unrelated.value.soft("cape", { filmSecond: 0 }).success);
   cloth.solver.maxSteps = 1;
   const refused = prepareMaterials(reader, [prop], ["wearer"]);
   assert.ok(!refused.success && refused.value?.read({ filmSecond: 0.25 }).success);

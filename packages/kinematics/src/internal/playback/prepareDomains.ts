@@ -143,11 +143,12 @@ export function prepareDomains(
   reader: Reader,
   replay?: ReturnType<typeof installReplay>,
 ): Binding {
-  const physical = prepareWindows(request, snapshot, reader);
+  const unavailable = new Set<string>();
+  const physical = prepareWindows(request, snapshot, reader, unavailable);
   if (!physical.value) return physical;
   const cloth = prepareMaterials(physical.value, snapshot.props, snapshot.timing.performers,
     replay ? (input, path) => request.run({ segments: path }, (context) =>
-      replay(context, { type: "content", input })) : undefined);
+      replay(context, { type: "content", input })) : undefined, unavailable);
   if (physical.success) return cloth;
   return { success: false, value: cloth.value, errors: [...physical.errors, ...(cloth.success ? [] : cloth.errors)] };
 }
@@ -157,6 +158,7 @@ export function prepareMaterials(
   props: IPerformanceSnapshot["props"],
   performers: readonly string[],
   query?: (input: IReplayInput, path: (string | number)[]) => IAutoMovieResult<History, Finding, null>,
+  unavailable?: ReadonlySet<string>,
 ): Binding {
   const errors: Finding[] = [];
   const materials = new Map<string, ReturnType<typeof bindMaterial>>();
@@ -170,6 +172,15 @@ export function prepareMaterials(
         (wearer !== undefined && !performers.includes(wearer))) {
       errors.push(...motionFailure("motion.soft", "service", prop.id, "a resolved cloth or lattice and wearer",
         "This material requires an unavailable rest mesh or attachment.", path).errors);
+      continue;
+    }
+    if (unavailable?.size && ((wearer !== undefined && unavailable.has(wearer)) ||
+        domain.anchors.some(({ binding }) => binding && unavailable.has(
+          binding.kind === "node" ? binding.node : binding.actor)) ||
+        domain.colliders.some((row) => row.kind === "body-capsule" && unavailable.has(row.actor)) ||
+        (domain.type === "lattice" && domain.skin && unavailable.has(domain.skin.actor)))) {
+      errors.push(...motionFailure("motion.soft", "reference", prop.id, "a completed physical boundary",
+        "A participant in this material failed physical preparation.", path).errors);
       continue;
     }
     const boundaries = boundariesFor(domain, base, path);

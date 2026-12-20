@@ -21,7 +21,7 @@ export function publishSimulation(
     reader.simulations[index];
   const segments = ["simulations", index];
   const solved = item?.[solvedWindow];
-  if (!solved || item?.window.kind !== "simulated")
+  if (!solved || item?.window.kind === "kinematic")
     return motionFailure("motion.encodeSimulation", "reference", index, "a retained simulated window",
       "No completed physical history belongs to this window.", segments);
   const active = request.run<true, never>({}, () => ({ success: true, value: true }));

@@ -43,11 +43,13 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
   const controllers: ReturnType<typeof prepareActuation>[] = [];
   const policies = new Map(input.bodies.map((body) => [body.id, body]));
   const shapeSets = new Map<string, Set<string>>([["floor", new Set(["floor"])]]);
-  function refuse(kind: IAutoMoviePhysicalSimulationError["kind"], path: string, reason: string):
+  function refuse(kind: IAutoMoviePhysicalSimulationError["kind"], path: string, reason: string,
+    filmTime = 0, subject?: string):
     ReturnType<typeof simulateRigidScene> {
     return { success: false, value: frames.length ? { rate, end: frames[frames.length - 1]!.time, frames } : null,
       errors: [{ domain: "physical-simulation", kind, path, severity: "error", value: null, reason,
-        expected: "admitted fixed-step rigid motion", fix: "Check the body, material and requested controller." }] };
+        location: { filmTime, subject }, expected: "admitted fixed-step rigid motion",
+        fix: "Check the body, material and requested controller." }] };
   }
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const halfExtents: Vector = { x: (max.x - min.x) / 2, y: thickness / 2, z: (max.z - min.z) / 2 };
@@ -97,7 +99,8 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
             Object.entries(map).some(([name, value]) => !movable.has(name) || !(value >= 0 && value <= 1))) ||
           (target.dynamicSegments && (target.dynamicSegments.length !== profile.segments.length ||
             new Set(target.dynamicSegments).size !== profile.segments.length)))
-        return refuse("target", path + ".targets[" + k + "]", "Require complete dynamic segments and independent drives.");
+        return refuse("target", path + ".targets[" + k + "]",
+          "Require complete dynamic segments and independent drives.", k / rate, id);
     }
     const base: number = bodies.length;
     const shapeIds = new Set<string>();
@@ -132,14 +135,16 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         shapeIds.add(shape.id);
         colliders.push({ shape: { ...shape, transform: relative(shape.transform) }, friction: material.friction });
       }
+      if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
       for (const [k, target] of targets.entries()) {
         const pose: Pose | undefined = target.segments[bone];
         if (!Object.hasOwn(target.segments, bone) || !pose || !representable(pose.position) ||
             (target.dynamicSegments && !target.dynamicSegments.includes(bone)))
-          return refuse("target", path + ".targets[" + k + "]", "Require an unforced free segment at every tick.");
+          return refuse("target", path + ".targets[" + k + "]", "Require a posed dynamic segment at every tick.", k / rate, id);
         issues.unitQuaternion(path, pose.rotation, "segment rotation");
+        if (issues.items.length)
+          return refuse("target", path + ".targets[" + k + "]", "Require a unit segment rotation.", k / rate, id);
       }
-      if (issues.items.length) return refuse("body", path, "One of the supplied frames has a non-unit rotation.");
       const start: Pose = Rigid.prepareCompose(targets[0]!.segments[bone]!)(principal);
       const shape = segment.shapes[0]!;
       const aligned: boolean = V.equals(centerOfMass, shape.transform.position) &&
@@ -258,16 +263,16 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     if (!entries) events.set(event.step, entries = []);
     entries.push(event);
   }
-  function inside(): boolean {
+  function outside(): string | undefined {
     for (let i: number = 1; i < bodies.length; ++i) {
       const body: IBody = bodies[i]!;
       for (const measure of bounds[i - 1]!) {
         const box = measure({ position: body.center, rotation: body.orientation });
         if (!(box.min.x >= min.x && box.max.x <= max.x && box.min.z >= min.z && box.max.z <= max.z &&
-            box.max.y >= floor - thickness)) return false;
+            box.max.y >= floor - thickness)) return sides[i]!.body;
       }
     }
-    return true;
+    return undefined;
   }
   function save(time: number): void {
     const records: IAutoMoviePhysicalFrame["bodies"] = Object.create(null);
@@ -285,7 +290,8 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
     for (const [key, end] of softened) if (time >= end) softened.delete(key);
     steps.push({ frame, recovery: {}, softened: [...softened], released: [...released], balanceTargets: {} });
   }
-  if (!inside()) return refuse("floor-domain", "floorBounds", "An initial shape leaves the floor domain.");
+  const initial = outside();
+  if (initial) return refuse("floor-domain", "floorBounds", "An initial shape leaves the floor domain.", 0, initial);
   save(0);
   const advance = prepareBoxStep(bodies, gravity, 1 / speed, 1, links, excluded);
   for (let step: number = 1; step <= count; ++step) {
@@ -322,9 +328,10 @@ export function simulateFreeBodies(input: Input.IInput, substeps: number): Retur
         }
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
-        return refuse("body", "steps[" + step + "]", error.message);
+        return refuse("body", "steps[" + step + "]", error.message, end);
       }
-      if (!inside()) return refuse("floor-domain", "floorBounds", "A predicted collider leaves the floor domain.");
+      const escaped = outside();
+      if (escaped) return refuse("floor-domain", "floorBounds", "A predicted collider leaves the floor domain.", end, escaped);
     }
     save(step / rate);
   }

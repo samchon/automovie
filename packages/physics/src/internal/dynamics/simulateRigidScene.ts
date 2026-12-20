@@ -34,11 +34,13 @@ export function simulateRigidScene(
   const ownership: IAutoMoviePhysicalOwnershipEvent[] = [];
   let recomputedSteps: number = 0;
   const { rate, duration, floor, floorBounds, gravity, substeps = 16 } = input;
-  function refuse(kind: IAutoMoviePhysicalSimulationError["kind"], path: string, reason: string):
+  function refuse(kind: IAutoMoviePhysicalSimulationError["kind"], path: string, reason: string,
+    filmTime = 0, subject?: string):
     IAutoMovieResult.IFailure<IAutoMoviePhysicalSimulation.IPrefix | null, IAutoMoviePhysicalSimulationError> {
     return { success: false, value: frames.length ? { rate, end: frames[frames.length - 1]!.time, frames } : null,
       errors: [{ domain: "physical-simulation", kind, path, severity: "error", value: null,
-        reason, expected: "a covered fixed-step physical scene", fix: "Check segment properties and step limits." }] };
+        location: { filmTime, subject }, reason, expected: "a covered fixed-step physical scene",
+        fix: "Check segment properties and step limits." }] };
   }
   const steps = rate * duration;
   if (!(Number.isSafeInteger(rate) && rate > 0 && Number.isSafeInteger(steps) && steps > 0 &&
@@ -82,6 +84,8 @@ export function simulateRigidScene(
     return refuse("body", "bodies", "This integration requires one centered spherical free body.");
   const { bone, mass } = segment;
   const { id, mode } = body;
+  if (!id.trim() || id.includes("/") || id === "floor" || !bone.trim() || !shape.id.trim())
+    return refuse("body", "bodies", "Require a distinct body identity and named segment and collider.");
   const material = body.profile.materials.find((row) => row.id === shape.material);
   if (!material || !(material.restitution >= 0 && material.restitution <= 1 && material.compliance >= 0 &&
       material.damping >= 0 && Number.isFinite(material.damping) && Number.isFinite(material.compliance)))
@@ -98,7 +102,7 @@ export function simulateRigidScene(
     const pose = target.segments[bone]!;
     collector.unitQuaternion("rotation", pose.rotation, "segment rotation");
     if (collector.items.length || ![pose.position.x, pose.position.y, pose.position.z].every(Number.isFinite))
-      return refuse("target", "targets[" + i + "]", "Each target must be finite with a unit rotation.");
+      return refuse("target", "targets[" + i + "]", "Each target must be finite with a unit rotation.", i / rate, id);
   }
   if (![body.rootStiffness, body.rootDamping, body.maximumRootForce, material.friction].every(
     (n) => Number.isFinite(n) && n >= 0) || material.friction > 1)
@@ -129,7 +133,8 @@ export function simulateRigidScene(
   const events: Map<number, Input.IInputImpulse[]> = new Map();
   for (const event of input.impulses) {
     if (!Number.isSafeInteger(event.step) || event.step < 1 || event.step > steps ||
-        event.body !== id || event.bone !== bone || !dynamic(event.step))
+        event.body !== id || event.bone !== bone || !dynamic(event.step) ||
+        ![event.point.x, event.point.y, event.point.z, event.impulse.x, event.impulse.y, event.impulse.z].every(Number.isFinite))
       return refuse("target", "impulses", "An impulse has no dynamic recipient at its interval.");
     let entries = events.get(event.step);
     if (!entries) events.set(event.step, entries = []);
@@ -143,7 +148,7 @@ export function simulateRigidScene(
     return p.x - radius >= min.x && p.x + radius <= max.x && p.z - radius >= min.z && p.z + radius <= max.z &&
       Number.isFinite(p.y);
   }
-  if (!onFloor(state.position)) return refuse("floor-domain", "floorBounds", "The initial body leaves the floor domain.");
+  if (!onFloor(state.position)) return refuse("floor-domain", "floorBounds", "The initial body leaves the floor domain.", 0, id);
   save(0);
   let active = dynamic(0);
   ownership.push({ body: id, bone, time: 0, kind: active ? "dynamic" : "authored" });
@@ -155,7 +160,7 @@ export function simulateRigidScene(
     const target = body.targets[k]!.segments[bone]!;
     if (!active) {
       if (!onFloor(target.position)) return refuse("floor-domain", "floorBounds",
-        "An authored body leaves the floor domain.");
+        "An authored body leaves the floor domain.", k / rate, id);
       state.velocity = V.scale(V.subtract(target.position, state.position), rate);
       state.position = { ...target.position };
       state.rotation = { ...target.rotation };
@@ -165,7 +170,7 @@ export function simulateRigidScene(
     ++recomputedSteps;
     for (const event of events.get(k) ?? []) {
       if (V.length(V.cross(V.subtract(event.point, state.position), event.impulse)) !== 0)
-        return refuse("target", "impulses", "An off-center impulse requires angular integration.");
+        return refuse("target", "impulses", "An off-center impulse requires angular integration.", (k - 1) / rate, id);
       state.velocity = V.addScaled(state.velocity, event.impulse, gain / mass);
       impulses.push({ body: id, time: (k - 1) / rate });
     }
@@ -176,11 +181,11 @@ export function simulateRigidScene(
       state.velocity = V.addScaled(state.velocity, acceleration, dt);
       state.position = V.addScaled(state.position, state.velocity, dt);
       const p = state.position;
-      if (!onFloor(p)) return refuse("floor-domain", "floorBounds", "A predicted pose leaves the floor domain.");
+      if (!onFloor(p)) return refuse("floor-domain", "floorBounds", "A predicted pose leaves the floor domain.", end, id);
       const separation: number = p.y - shape.radius - floor;
       if (separation > 0) continue;
       if (material.friction && (state.velocity.x || state.velocity.z))
-        return refuse("body", "materials", "Tangential friction requires angular integration.");
+        return refuse("body", "materials", "Tangential friction requires angular integration.", end, id);
       const normal = { x: 0, y: 1, z: 0 };
       const point = { x: p.x, y: floor, z: p.z };
       const compression = Math.min(depth, -separation);

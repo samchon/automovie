@@ -107,6 +107,8 @@ function profileFor(
   const parts = new Set(fixed.value);
   if (Object.keys(solids.value).some((part) => !parts.has(part))) return missing();
   const { mass, centerOfMass, inertia: { xx, xy, xz, yy, yz, zz } } = properties.value;
+  if (!(mass > 0 && Math.min(xx, yy, zz) > 0) || ![mass, xx, xy, xz, yy, yz, zz].every(Number.isFinite))
+    return missing();
   const tensor = Mass.physicalPrincipalAxes([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]]);
   const neutral = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
   return { success: true, value: {
@@ -231,11 +233,8 @@ function bindWindow(
 }
 
 function projected(
-  actor: Reader.ISubject, states: Inspection.IStep["frame"]["bodies"][string], rig?: IRig,
+  actor: Reader.ISubject, states: Inspection.IStep["frame"]["bodies"][string], base: string, rig?: IRig,
 ): Reader.ISubject {
-  const segments = rig?.profile?.segments;
-  const children = new Set(rig?.profile?.joints.map((joint) => joint.child));
-  const base = segments?.find((row) => !children.has(row.bone))?.bone ?? "root";
   const state = states[base]!;
   const anchor = rig && actor.bones && rigSite(rig, actor.bones, base);
   const root: Frame = anchor ? Rigid.prepareParent(anchor)(state)
@@ -271,6 +270,7 @@ function projected(
 
 export function prepareWindows(
   request: IAutoMovieCompilerRequest, snapshot: IPerformanceSnapshot, reader: Reader,
+  unavailable: Set<string>,
 ): IAutoMovieResult<Reader, Finding, Reader | null> {
   if (!snapshot.forces.length && !snapshot.simulations.some((row) => row.kind !== "kinematic"))
     return { success: true, value: reader };
@@ -278,7 +278,7 @@ export function prepareWindows(
   const simulations: Reader.ISimulation[] = [];
   const completed: { start: number; solve: Inspection.ISimulation }[] = [];
   const rigs = rigsOf(reader);
-  const used = new Set<string>();
+  const roots = new Map<string, string>();
   for (const [i, item] of snapshot.simulations.entries()) {
     if (item.kind === "kinematic") {
       simulations.push({ window: item, duration: item.end - item.start });
@@ -286,17 +286,22 @@ export function prepareWindows(
     }
     const window = structuredClone(item) as Window;
     const ids = Object.keys(window.subjects);
-    if (ids.some((id) => used.has(id))) {
+    if (ids.some((id) => roots.has(id))) {
+      for (const id of ids) unavailable.add(id);
       errors.push(...motionFailure("motion.simulate", "conflict", i, "independent simulation windows",
         "A performer cannot be integrated by two overlapping worlds.", ["simulations", i]).errors);
       continue;
     }
     const result = bindWindow(request, snapshot, reader, window, i);
     if (!result.success) {
+      for (const id of ids) unavailable.add(id);
       errors.push(...result.errors);
       continue;
     }
-    for (const id of ids) used.add(id);
+    for (const { id, profile } of result.value.input.bodies) {
+      const children = new Set(profile.joints.map((joint) => joint.child));
+      roots.set(id, profile.segments.find((row) => !children.has(row.bone))!.bone);
+    }
     const receipt: Reader.ISimulation = { window, duration: result.value.playback.end };
     Object.defineProperty(receipt, solvedWindow, { value: result.value });
     simulations.push(receipt);
@@ -305,9 +310,11 @@ export function prepareWindows(
   for (const [i, event] of snapshot.forces.entries()) {
     const time = event.kind === "impulse" ? event.time : event.start;
     if (!snapshot.simulations.some((row) => row.kind !== "kinematic" && Object.hasOwn(row.subjects, event.subject)
-        && time >= row.start && time < row.end))
+        && time >= row.start && time < row.end)) {
+      unavailable.add(event.subject);
       errors.push(...motionFailure("motion.simulate", "reference", event.subject, "a covering physical window",
         "A force has no simulated recipient at its starting instant.", ["forces", i]).errors);
+    }
   }
   const value = preparePerformanceReader({ ...reader, simulations }, reader.interval, (instant) => {
     const result = reader.read(instant);
@@ -321,7 +328,7 @@ export function prepareWindows(
       const tick = Math.round(time * playback.rate) / playback.rate;
       const states = playback.at(start + tick === instant.filmSecond ? tick : time).bodies;
       for (const actor of sample.performers) if (Object.hasOwn(states, actor.id))
-        actors.set(actor.id, projected(actor, states[actor.id]!, rigs?.get(actor.id)));
+        actors.set(actor.id, projected(actor, states[actor.id]!, roots.get(actor.id)!, rigs?.get(actor.id)));
     }
     if (!actors.size) return result;
     return { success: true, value: { ...sample,

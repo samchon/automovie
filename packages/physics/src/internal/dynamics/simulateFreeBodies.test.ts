@@ -216,6 +216,9 @@ test("a finite floor refuses escape with only the completed prefix", () => {
   const result = simulateRigidScene(input);
   assert.ok(!result.success && result.value);
   assert.equal(result.errors[0]!.kind, "floor-domain");
+  const address = result.errors[0]!.location!;
+  assert.equal(address.subject, "cube");
+  assert.ok(address.filmTime! > result.value.end && address.filmTime! <= result.value.frames.length / input.rate);
   assert.ok(result.value.end > 0 && result.value.end < input.duration);
   assert.equal(result.value.frames.length, result.value.end * input.rate + 1);
 });
