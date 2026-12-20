@@ -21,7 +21,7 @@ export function readClock(): IAutoMovieFilmFrameClock {
   ): IPreparedFrameClock | null {
     const clock: IPreparedFrameClock | null = prepareFrameClock(rate);
     if (clock === null)
-      for (const key of ["numerator", "denominator"] as const)
+      for (const key of ["denominator", "numerator"] as const)
         if (!(Number.isSafeInteger(rate[key]) && rate[key] > 0))
           errors.push(filmFinding(
             "film.clock", "clock", [field, key], rate[key], "A positive safe integer",
@@ -52,9 +52,9 @@ export function readClock(): IAutoMovieFilmFrameClock {
       return { success: true, value: prepareFrameClock({ numerator: pair[0], denominator: pair[1] })!.rate };
     },
     ticksPerFrame(pair: readonly [number, number], rate: IAutoMovieProductionFrameRate): ReturnType<IAutoMovieFilmFrameClock["ticksPerFrame"]> {
-      const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] =
-        clockInputs([["secondsPerTick", pair[0], 1, 0], ["secondsPerTick", pair[1], 1, 1]]);
+      const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = [];
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
+      errors.push(...clockInputs([["secondsPerTick", pair[0], 1, 0], ["secondsPerTick", pair[1], 1, 1]]));
       return result(errors, clock?.ticksPerFrame(pair) ?? null, "secondsPerTick", pair,
         "This time base gives a fractional or unsafe tick count per frame.",
         "Use a time base that divides the frame period exactly.");

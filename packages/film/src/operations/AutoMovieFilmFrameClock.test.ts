@@ -35,14 +35,14 @@ test("rounds the binary duration once and preserves large integral identities", 
   assert.equal(clock.frameCount(1 / 6, { numerator: 3, denominator: 1 }).value, 0);
 });
 
-test("reports all independent clock errors in parameter order", (): void => {
+test("reports all independent clock errors in path order", (): void => {
   const result: ReturnType<IAutoMovieFilmFrameClock["gridTick"]> = clock.gridTick({
     frame: -1, frameRate: { numerator: 0, denominator: 0.5 },
     ticksPerSecond: Number.MAX_SAFE_INTEGER + 1, rounding: "floor",
   });
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error): string => error.path), [
-    "$input.frame", "$input.frameRate.numerator", "$input.frameRate.denominator",
+    "$input.frame", "$input.frameRate.denominator", "$input.frameRate.numerator",
     "$input.ticksPerSecond",
   ]);
 });

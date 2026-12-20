@@ -1,0 +1,69 @@
+import type { IAutoMovieCompilerQueryContext, IAutoMovieSequence, IAutoMovieSequenceShot } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { ISourceRange } from "./ISourceRange";
+import { activeSpans } from "./activeSpans";
+import { exactSeconds } from "./exactSeconds";
+import { layoutEdit } from "./layoutEdit";
+import { scheduleEdit } from "./scheduleEdit";
+
+const play: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequenceShot> = {
+  id: "a", type: "play", shot: { type: "reference", target: "shot", id: "s" },
+  trim: { type: "seconds", start: 1, duration: 2 }, playbackRate: 2, transition: null,
+};
+const edit: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+  id: "seq", type: "sequence", name: null, rate: { numerator: 4, denominator: 1 },
+  entries: [play, { ...play, id: "b", playbackRate: 0.5,
+    trim: { type: "seconds", start: 0.5, duration: 1.75 } }],
+};
+const range: ISourceRange = { start: exactSeconds(3), end: exactSeconds(7), events: [] };
+const sources: Map<string, ISourceRange> = new Map([["a", range], ["b", range]]);
+
+test("keeps both sides of a cut and repeated source coordinates distinct", (): void => {
+  const result: ReturnType<typeof layoutEdit> = layoutEdit(edit, sources);
+  assert.ok(result.success);
+  assert.equal(result.value.display.duration, 4.5);
+  assert.equal(activeSpans(result.value, exactSeconds(1), true)[0]?.entry.entryId, "a");
+  assert.equal(activeSpans(result.value, exactSeconds(1), false)[0]?.entry.entryId, "b");
+  const schedule: ReturnType<typeof scheduleEdit> = scheduleEdit(result.value);
+  assert.ok(schedule.success);
+  assert.equal(schedule.value.frames.length, 18);
+  assert.deepEqual(schedule.value.frames[4]?.sources, [
+    { entryId: "b", shotId: "s", shotSecond: 0.5, filmSecond: 3.5 },
+  ]);
+  assert.equal(schedule.value.frames[5]?.sources[0]?.shotSecond, 0.625);
+});
+
+test("extends both trims for a dissolve without extending the edit", (): void => {
+  const first: typeof play = { ...play, transition: { kind: "crossDissolve", inOffset: 0.25, outOffset: 0.5 } };
+  const result: ReturnType<typeof layoutEdit> = layoutEdit({ ...edit, entries: [first, edit.entries[1]!] }, sources);
+  assert.ok(result.success);
+  assert.equal(result.value.display.duration, 4.5);
+  assert.equal(result.value.display.entries[0]?.play?.trim.end, 4);
+  assert.equal(result.value.display.entries[1]?.play?.trim.start, 0.375);
+  assert.equal(activeSpans(result.value, exactSeconds(0.75), false).length, 2);
+  assert.equal(activeSpans(result.value, exactSeconds(1.5), false).length, 1);
+  for (const offset of [0.75, 1.25])
+    assert.equal(layoutEdit({ ...edit, entries: [
+      { ...first, transition: { kind: "fade", inOffset: offset, outOffset: offset } },
+      edit.entries[1]!,
+    ] }, sources).success, false);
+});
+
+test("preserves exact NTSC gaps and refuses unaddressable schedules separately", (): void => {
+  for (const frames of [9, 2 ** 32]) {
+    const result: ReturnType<typeof layoutEdit> = layoutEdit({
+      ...edit, rate: { numerator: 24000, denominator: 1001 },
+      entries: [{ type: "gap", id: "black", frames, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } }],
+    }, sources);
+    assert.ok(result.success);
+    assert.equal(result.value.count, frames);
+    const schedule: ReturnType<typeof scheduleEdit> = scheduleEdit(result.value);
+    assert.equal(schedule.success, frames === 9);
+    if (schedule.success) {
+      assert.equal(schedule.value.terminal, 9009 / 24000);
+      assert.deepEqual(schedule.value.frames[8]?.sources, []);
+    }
+  }
+});
