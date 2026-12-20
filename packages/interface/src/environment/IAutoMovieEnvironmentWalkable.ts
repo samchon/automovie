@@ -1,0 +1,60 @@
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+
+/** Regions after erosion and headroom checks. RecastFilter.cpp:176–201, Clipper2 clipper.offset.cpp:455–478. */
+export interface IAutoMovieEnvironmentWalkable {
+  /** One addressed layer. Overlapping storeys stay independent. */
+  readonly spaceId: string;
+
+  /** Disconnected components stay separate. An empty list means no passage. */
+  readonly regions: readonly IAutoMovieEnvironmentWalkable.IRegion[];
+}
+
+/** Recast.h:243–254 takes the agent dimensions from its caller. */
+export namespace IAutoMovieEnvironmentWalkable {
+  /** Motion requests the actual body's horizontal and vertical clearance. */
+  export interface IAgent {
+    /**
+     * Horizontal radius in metres.
+     *
+     * @minimum 0
+     */
+    readonly radius: number;
+
+    /**
+     * Required upright headroom in metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly height: number;
+  }
+
+  /** One connected region in world metres. DetourNavMesh.cpp:391–426. */
+  export interface IRegion {
+    /** Region identity within this agent's layer. */
+    readonly id: string;
+
+    /** Supporting patch for ground reads. */
+    readonly surfaceId: string;
+
+    /** Eroded outer ring, with no repeated final point. */
+    readonly boundary: readonly IAutoMovieVector3[];
+
+    /** Expanded exclusion rings. */
+    readonly holes: readonly (readonly IAutoMovieVector3[])[];
+
+    /** Portal ids and traversable sections for this agent only. */
+    readonly openings: readonly IOpening[];
+  }
+
+  /** A clear section clipped to the region. */
+  export interface IOpening {
+    /** Matching portal in the environment route graph. */
+    readonly portalId: string;
+
+    /** First usable world point in metres. */
+    readonly from: IAutoMovieVector3;
+
+    /** Last usable world point in metres. */
+    readonly to: IAutoMovieVector3;
+  }
+}
