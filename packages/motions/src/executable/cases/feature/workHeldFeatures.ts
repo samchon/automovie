@@ -20,7 +20,9 @@ function squeezed(): IMotionFeatureCase {
   const extinguisher = AutoMovieMotionHumanObject.prop({
     id: "extinguisher",
     location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 22, column: 5 },
-    subject: AutoMovieArchetypeFireExtinguisher.create(),
+    subject: AutoMovieArchetypeFireExtinguisher.create({
+      location: { file: "packages/motions/src/executable/cases/feature/workHeldFeatures.ts", line: 23, column: 49 },
+    }),
     frame: { position: { x: -0.25, y: 0, z: 0.35 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
   const at = (event: string): IMotionFeatureCase.IEvent => ({

@@ -21,6 +21,8 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 interface IToolStage {
   tools?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>>;
+  lift?: number;
+  cycles?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>>;
 }
 
 /**
@@ -38,13 +40,6 @@ function work(
   stage: IToolStage,
 ): IMotionFeatureCase {
   const stirring: boolean = tool === "stir";
-  const params: AutoMovieMotionHumanTool.ICycles = {
-    tool, side: "right", count: 4,
-    prop: "tool",
-    on: stirring
-      ? { type: "site", entity: "pot", site: "inside" }
-      : { type: "world", transform: { position: point, rotation: IDENTITY } },
-  };
   const worked: IMotionFeaturePoint = stirring
     ? { type: "site", prop: "pot", site: "inside" }
     : { type: "world", point };
@@ -59,30 +54,35 @@ function work(
         props.push(pot({ x: point.x, y: point.y - 0.1, z: point.z }));
       return props;
     },
-    composition: AutoMovieMotionHumanChain.subject("a")
-      .play({
-        id: "stand",
-        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 65, column: 9 },
-        ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
-      })
-      .play({
-        id: "pickUp",
-        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 70, column: 9 },
-        ...AutoMovieMotionHumanHandling.pickUp({
-          prop: "tool",
-          handle: "grip",
-          hand: "right",
-          use: {
-            tip: "face",
-            line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
-          },
-        }),
-      })
-      .play({
-        id: "useTool",
-        location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 83, column: 9 },
-        ...AutoMovieMotionHumanToolUse.useToolPlaying(params),
-      }),
+    get composition() {
+      const lift = need(stage.lift, `tool-${tool} needs authored pickup lift in metres.`);
+      const params = need(stage.cycles?.[tool], `tool-${tool} needs authored cycleSeconds and ${tool} stroke geometry.`);
+      return AutoMovieMotionHumanChain.subject("a")
+        .play({
+          id: "stand",
+          location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 65, column: 9 },
+          ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+        })
+        .play({
+          id: "pickUp",
+          location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 70, column: 9 },
+          ...AutoMovieMotionHumanHandling.pickUp({
+            prop: "tool",
+            handle: "grip",
+            hand: "right",
+            lift,
+            use: {
+              tip: "face",
+              line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
+            },
+          }),
+        })
+        .play({
+          id: "useTool",
+          location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 83, column: 9 },
+          ...AutoMovieMotionHumanToolUse.useToolPlaying(params),
+        });
+    },
     promises: [
       {
         type: "meet",

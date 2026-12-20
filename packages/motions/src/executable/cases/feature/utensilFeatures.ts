@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import {
   AutoMovieArchetypeFork,
   AutoMovieArchetypeMop,

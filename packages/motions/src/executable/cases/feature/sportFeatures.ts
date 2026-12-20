@@ -457,10 +457,14 @@ function mimed(stage: ISportStage, kind: "dig" | "set" | "throwIn"): IMotionFeat
     location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 453, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
+      const spec = need(stage[kind], kind + " needs body beats, arm goals and recovery.");
+      const props: AutoMovieMotionHumanSport.ITeam = kind === "throwIn"
+        ? { ...spec, kind: "throwIn" }
+        : { ...spec, kind };
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "ballSport",
         location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 458, column: 9 },
-        ...AutoMovieMotionHumanSport.ballSport({ ...need(stage[kind], kind + " needs body beats, arm goals and recovery."), kind }),
+        ...AutoMovieMotionHumanSport.ballSport(props),
       });
     },
     promises: [

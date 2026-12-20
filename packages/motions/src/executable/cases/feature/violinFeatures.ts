@@ -56,7 +56,7 @@ export function violinFeatures(stage: IViolinStage = {}): readonly IMotionFeatur
               }),
               frame: { position: { x: -0.2, y: 1.35, z: 0.25 }, rotation: IDENTITY },
             }),
-            held: { subject: "a", side: "right", site: "grip" },
+            held: { subject: "a", side: "right" as const, site: "grip" },
           },
         ];
       },

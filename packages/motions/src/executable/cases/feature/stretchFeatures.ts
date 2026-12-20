@@ -5,6 +5,16 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanStretching } from "../../../templates/activity/exercise/AutoMovieMotionHumanStretching";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+type LateralKind = "neckSide" | "overheadSide";
+type OtherKind = Exclude<IAutoMovieMotionHumanStretch.Kind, LateralKind>;
+
+interface IStretchStage {
+  neckSide?: Omit<AutoMovieMotionHumanStretching.ILateral, "kind" | "side" | "hold">;
+  overheadSide?: Omit<AutoMovieMotionHumanStretching.IOverhead, "kind" | "side" | "hold">;
+  other?: Partial<Record<OtherKind, IMotionFeatureCase["composition"]>>;
+}
 
 /**
  * A standing stretch reaches its depth, holds it, then lets go and stands, and
@@ -14,17 +24,31 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * quadriceps stretch draws the heel to the hand on one foot, and the tree
  * stands on one foot.
  */
-export function stretchFeatures(): readonly IMotionFeatureCase[] {
+export function stretchFeatures(stage: IStretchStage = {}): readonly IMotionFeatureCase[] {
   return KINDS.map(
     (kind): IMotionFeatureCase => ({
       name: `stretch-${kind}`,
       location: { file: "packages/motions/src/executable/cases/feature/stretchFeatures.ts", line: 21, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        id: "stretch",
-        location: { file: "packages/motions/src/executable/cases/feature/stretchFeatures.ts", line: 25, column: 9 },
-        ...AutoMovieMotionHumanStretching.stretch({ kind, side: "right", hold: 3, depth: "moderate" }),
-      }),
+      get composition() {
+        if (kind === "neckSide") {
+          const spec = need(stage.neckSide, "stretch-neckSide needs authored share, enter and release timings.");
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "stretch",
+            location: { file: "packages/motions/src/executable/cases/feature/stretchFeatures.ts", line: 25, column: 9 },
+            ...AutoMovieMotionHumanStretching.stretch({ ...spec, kind: "neckSide", side: "right", hold: 3 }),
+          });
+        }
+        if (kind === "overheadSide") {
+          const spec = need(stage.overheadSide, "stretch-overheadSide needs authored share, arm angles, enter and release timings.");
+          return AutoMovieMotionHumanChain.subject("a").play({
+            id: "stretch",
+            location: { file: "packages/motions/src/executable/cases/feature/stretchFeatures.ts", line: 25, column: 9 },
+            ...AutoMovieMotionHumanStretching.stretch({ ...spec, kind: "overheadSide", side: "right", hold: 3 }),
+          });
+        }
+        return need(stage.other?.[kind], `stretch-${kind} needs an authored stretch composition.`);
+      },
       promises: [
         { type: "order", instants: ["enter", "reachEnd", "release"] },
         { type: "last", from: "reachEnd", to: "release", minimum: 3 },
