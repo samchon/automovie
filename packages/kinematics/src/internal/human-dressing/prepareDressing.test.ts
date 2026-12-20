@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareCustody } from "../human-custody/prepareCustody";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
@@ -218,3 +219,29 @@ test("an unresolved opening, shell and closure each report their own material re
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map((error) => error.segments.at(-1)), ["opening", "prop", "fastener", "dock"]);
 });
+test("the placement releases the first grip before the next action checks the free hand", () => {
+  const rigs = new Map([["a", rig], ["b", rig]]);
+  const initial = initialCustody(props, rigs, interval);
+  assert.ok(initial.success);
+  const next = { ...row, action: "open", entry: 4, interval: { start: 4, end: 6 } };
+  function dress(partner: string | undefined) {
+    return prepareCustody({
+      selection: { target: "performance", id: "dress" }, environment: undefined, performers: [],
+      props: props.declarations, groupContacts: [], forces: [], simulations: [],
+      timing: { interval, performers: ["a", "b"], actions: [row, next],
+        tracks: [], calls: [], events: [], cues: [], interactions: [],
+        humans: [{ row, parts: [place] }, { row: next, parts: [
+          { type: "entered", props: { require: { partner: [{ partner }], free: ["right"] } } },
+        ] }] },
+    }, props, rigs, initial.value, actor);
+  }
+  const dressed = dress("b");
+  assert.ok(dressed.success);
+  assert.deepEqual(dressed.value.custody.map((item) => [item.carrier, item.interval.start, item.interval.end]),
+    [["a", 0, 3], ["b", 3, 6]]);
+  assert.equal(dressed.value.goals?.[0]?.held, "hat");
+  assert.equal(dress("a").success, false);
+  assert.equal(dress(undefined).success, false);
+  assert.equal(dress("missing").success, false);
+});
+

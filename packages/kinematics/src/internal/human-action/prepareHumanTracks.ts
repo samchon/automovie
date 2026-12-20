@@ -77,7 +77,9 @@ export function prepareHumanTracks(
         "continuous separation on the complete declared interval",
         "The moving shapes have no certified clearance bound.");
       if (pending) {
-        if (part.type === "custodyCradle" || part.type === "custodyStrike" ||
+        if (part.type === "handFasten" || part.type === "handSeparatingZip" ||
+            part.type === "reachThread" || part.type === "reachOverHead" ||
+            part.type === "custodyCradle" || part.type === "custodyStrike" ||
             part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyPlace" ||
             part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
@@ -103,7 +105,7 @@ export function prepareHumanTracks(
               ? required.base !== row.entryBase : !required.base.includes(row.entryBase)))))
           return motionFailure("motion.entry", "parameter", subject.id,
             "a compatible base", "The previous action left a different support state.");
-        if (!part.props.releaseArm && !required?.partner?.length && !required?.stationary &&
+        if (!part.props.releaseArm && (pending || !required?.partner?.length) && !required?.stationary &&
             !required?.planted?.length && (pending || (!required?.free?.length && !required?.held?.length &&
               !required?.bearing?.length && !required?.hoist))) continue;
       }

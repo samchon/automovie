@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IHold } from "../human-custody/IHold";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
@@ -15,6 +16,7 @@ import { prepareWearTransfer } from "./prepareWearTransfer";
 export function prepareDressing(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
+  held?: ReadonlyMap<string, IHold>,
 ): IAutoMovieResult<IDressingPlan, IAutoMovieCompilerFinding, null> {
   const arms: IGoalTrack[] = [];
   const contacts: Reader.IContact[] = [];
@@ -51,7 +53,7 @@ export function prepareDressing(
       case "gripOn": {
         const target = part.type === "custodyPlace" ? part.props.target : part.props.place?.target;
         if (target?.type !== "wear") continue;
-        const result = prepareWearTransfer(context, row, part, custody);
+        const result = prepareWearTransfer(context, row, part, custody, held);
         if (!result.success) {
           for (const error of result.errors) errors.push({ ...error, segments: [...path, ...error.segments] });
           continue;

@@ -1,7 +1,5 @@
 import type {
-  AutoMovieHumanLimb,
   IAutoMovieCompilerFinding,
-  IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -17,6 +15,7 @@ import type { Rigs } from "../performance/retainedRigs";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IPreparedGoals } from "./IPreparedGoals";
+import { drivenLimbs } from "./drivenLimbs";
 import { prepareCarrier } from "./prepareCarrier";
 import { prepareMeetings } from "./prepareMeetings";
 import { prepareReach } from "./prepareReach";
@@ -36,39 +35,12 @@ export function prepareGoals(
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
   const choices = new Map<string, string[]>();
-  const driven = new Map<string, Map<string, IAutoMovieMotionInterval[]>>();
-  function mark(row: Reader.IAction, limb: AutoMovieHumanLimb, from?: string, to?: string): void {
-    const id = row.performer;
-    const start = from === undefined ? row.entry : row.instants.find((item) => item.name === from)?.filmSecond;
-    const end = to === undefined ? row.interval.end : row.instants.find((item) => item.name === to)?.filmSecond;
-    if (start === undefined || end === undefined || start > row.interval.end) return;
-    const window = { start, end: Math.min(row.interval.end, end) };
-    const bones = driven.get(id) ?? new Map<string, IAutoMovieMotionInterval[]>();
-    const side = limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
-    const arm = limb.endsWith("Arm");
-    for (const suffix of arm ? ["UpperArm", "LowerArm", "Hand"] : ["UpperLeg", "LowerLeg", "Foot"]) {
-      const bone = side + suffix;
-      const windows = bones.get(bone) ?? [];
-      windows.push(window);
-      bones.set(bone, windows);
-    }
-    driven.set(id, bones);
-  }
-  for (const { row, parts } of actions) for (const part of parts) {
-    if (part.type === "limb") {
-      if (part.props.on || part.props.alternatives)
-        mark(row, part.props.limb, part.props.start, part.props.end);
-      const alternatives = part.props.alternatives;
-      if (alternatives) {
-        const { group, goals } = alternatives;
-        const common = choices.get(group);
-        choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
-      }
-    }
-    if (part.type === "reachArm") mark(row, `${part.props.side}Arm`, part.props.start, part.props.back);
-    if (part.type === "meetingLink")
-      for (const { effector } of part.props.holds)
-        if (effector.type === "hand") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
+  const driven = drivenLimbs(actions);
+  for (const { parts } of actions) for (const part of parts) {
+    if (part.type !== "limb" || !part.props.alternatives) continue;
+    const { group, goals } = part.props.alternatives;
+    const common = choices.get(group);
+    choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
   }
   for (const [group, ids] of choices)
     if (ids.length !== 1) return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,

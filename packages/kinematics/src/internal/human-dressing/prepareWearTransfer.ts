@@ -15,6 +15,7 @@ import type {
 
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import { gripFrame } from "../human-custody/gripFrame";
+import type { IHold } from "../human-custody/IHold";
 import type { IArmTrack } from "../human-custody/IArmTrack";
 import type { ICustodyAction } from "../human-custody/ICustodyAction";
 import { prepareApproach } from "../human-custody/prepareApproach";
@@ -36,6 +37,7 @@ export function prepareWearTransfer(
   row: Reader.IAction,
   part: IWearRequest,
   custody: readonly Reader.ICustody[],
+  held?: ReadonlyMap<string, IHold>,
 ): IAutoMovieResult<IWearTransfer, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { side, stages } = part.props;
@@ -124,7 +126,12 @@ export function prepareWearTransfer(
     if (!hand || previous.carrier !== performer || previous.site !== socket || previous.bone !== side + "Hand")
       return motionFailure("motion.dressing", "reference", prop, "the named hand holding the prop",
         "The requested hand has no measured grip on this prop.");
-    entry = Rigid.prepareCompose(hand)(previous.frame);
+    const carried = held?.get(prop);
+    const path = carried?.paths.at(-1);
+    if ((path && path.stop > close) || (carried && carried.grips.length !== 1))
+      return motionFailure("motion.dressing", "conflict", prop, "one completed carry",
+        "Another trajectory or supporting grip still controls the wearable.");
+    entry = path ? path.at(close, owner) : Rigid.prepareCompose(hand)(previous.frame);
     local = Rigid.inverse(previous.frame);
   }
   const distances = wearDistances(row, part);

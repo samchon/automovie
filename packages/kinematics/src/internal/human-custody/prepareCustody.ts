@@ -15,6 +15,9 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import { prepareCradle } from "../human-cradle/prepareCradle";
+import { prepareDressing } from "../human-dressing/prepareDressing";
+import { drivenLimbs } from "../human-goals/drivenLimbs";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -40,6 +43,8 @@ export function prepareCustody(
   const actions: IHumanAction[] = [...(timing.humans ?? [])].sort((a, b) => a.row.entry - b.row.entry);
   const custody: Reader.ICustody[] = [...initial];
   const arms: IArmTrack[] = [];
+  const goals: IGoalTrack[] = [];
+  let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
   const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
   const held = new Map<string, IHold>();
@@ -106,6 +111,11 @@ export function prepareCustody(
       const { target, side, take, release } = part.props;
       const prop = target.entity;
       const item = prop === undefined ? undefined : declarations.get(prop);
+      for (const other of held.values()) {
+        if (other.performer === performer && other.grips.some((g) => g.side === side))
+          return motionFailure("motion.custody", "conflict", prop, "a free hand",
+            "The hand already grips " + other.prop + ".");
+      }
       if (!item && prop && prop !== performer && take === false && timing.performers.includes(prop)) {
         const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
@@ -119,11 +129,7 @@ export function prepareCustody(
           (item.fixed && (take ?? (release === undefined))))
         return motionFailure("motion.custody", "service", prop, "a rigid prop available at the grip",
           "This placement requires a release, material or moving carrier solution.");
-      for (const other of held.values()) {
-        if (other.performer === performer && other.grips.some((g) => g.side === side))
-          return motionFailure("motion.custody", "conflict", prop, "a free hand",
-            "The hand already grips " + other.prop + ".");
-      }
+
       const prior = held.get(prop);
       const rest = locations.get(prop)?.at(-1);
       if (rest && rest.start > row.entry) return motionFailure("motion.custody", "conflict", prop,
@@ -231,11 +237,40 @@ export function prepareCustody(
   const errors: IAutoMovieCompilerFinding[] = [];
   for (const action of actions) {
     const { row, parts } = action;
-    const entry = admitHands(action, history, [...supports, ...contacts], terminal, verifyTakenAfterFit);
+    const entry = admitHands(action, history, [...supports, ...contacts], terminal, verifyTakenAfterFit, timing.performers);
     if (!entry.success) {
       for (const error of entry.errors) errors.push({ ...error,
         segments: ["performers", row.performer, "actions", row.action, ...error.segments] });
       continue;
+    }
+    let dressed: ReadonlySet<IHumanAction.Part> | undefined;
+    if (parts.some((p) => p.type === "handFasten" || p.type === "handSeparatingZip" ||
+        p.type === "reachThread" || p.type === "reachOverHead" ||
+        (p.type === "custodyPlace" && p.props.target.type === "wear") ||
+        (p.type === "gripOn" && p.props.place?.target.type === "wear"))) {
+      const dressing = prepareDressing({ ...snapshot, timing: { ...timing, humans: [action] } }, {
+        actors: new Set(timing.performers), props, rigs, base: base ?? (() => undefined),
+        declarations, custody, terminal, driven: driven ??= drivenLimbs(actions),
+      }, held);
+      if (!dressing.success) return dressing;
+      const plan = dressing.value;
+      // The placement replaces only the previous attachment. Keep earlier
+      // grip history for entry tests and trim the wearer's prior bearing.
+      for (const [i, prior] of custody.entries()) {
+        const next = plan.custody[i]!;
+        if (prior === next) continue;
+        const hold = held.get(prior.prop);
+        if (hold?.index === i) close(hold, next.interval.end);
+        for (const [j, contact] of contacts.entries())
+          if (contact.kind === "bear" && contact.performer === prior.carrier &&
+              contact.counterpart === prior.prop && contact.end > next.interval.end)
+            contacts[j] = { ...contact, end: next.interval.end };
+        custody[i] = next;
+      }
+      custody.push(...plan.custody.slice(custody.length));
+      contacts.push(...plan.contacts);
+      goals.push(...plan.arms);
+      dressed = plan.consumed;
     }
     if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
         p.type === "custodyCradle" || p.type === "custodyLaunch" || p.type === "custodyShare" || p.type === "custodyPlace" ||
@@ -261,6 +296,7 @@ export function prepareCustody(
       },
     };
     for (const [index, part] of parts.entries()) {
+      if (dressed?.has(part)) continue;
       const result = bind(context, part);
       if (!result.success) for (const error of result.errors)
         errors.push({ ...error, segments: ["performers", row.performer, "actions", row.action,
@@ -283,5 +319,5 @@ export function prepareCustody(
       "a single target per hand", "Two trajectories drive the same grip at once.");
     ends.set(key, arm.end);
   }
-  return { success: true, value: { custody, arms, contacts, placed } };
+  return { success: true, value: { custody, arms, contacts, placed, goals } };
 }

@@ -156,7 +156,8 @@ export function bindKinematicReader(
       } };
     }, undefined, { ...material, terminal, releases: flights?.releases, placed: held.placed, carrier: carrier(fits) }, undefined, rigs.size ? rigs : undefined);
   }
-  const initial = prepareGoalFits(grips.value, rigs, terminal);
+  const arms: IGoalTrack[] = [...(held.goals ?? [])];
+  const initial = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);
   if (!initial.success) return initial;
   function context(fits: Fits, prior: Reader): IGoalContext {
     const fittedCarrier = carrier(fits);
@@ -175,7 +176,7 @@ export function bindKinematicReader(
     };
   }
   let fits = initial.value;
-  const arms: IGoalTrack[] = [];
+
   const consumed = new Set<IHumanAction.Part>();
   function collect(result: IPreparedGoals): void {
     for (const part of result.consumed) consumed.add(part);

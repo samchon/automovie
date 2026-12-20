@@ -16,14 +16,19 @@ export function admitHands(
   supports: readonly Reader.IContact[],
   terminal: number,
   verifyTakenAfterFit = false,
+  performers: readonly string[] = [],
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const { entry, performer } = row;
   for (const part of parts) {
     if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "standingEntry") continue;
     const require = part.props.require;
     if (!require) continue;
+    for (const [index, { partner }] of (require.partner ?? []).entries())
+      if (!partner || partner === performer || !performers.includes(partner))
+        return motionFailure("motion.entry", "participant", partner ?? null, "a distinct staged partner",
+          "The required partner is absent or names the acting performer.", ["require", "partner", index, "partner"]);
     for (const [index, { part: body, kind }] of (require.bearing ?? []).entries())
-      if (!supports.some((c) => c.performer === performer && c.action !== row.action &&
+      if (!supports.some((c) => c.performer === performer &&
           c.start < entry && entry <= c.end && c.part === body && c.kind === kind))
         return motionFailure("motion.entry", "base", body, "an incoming " + kind + " support",
           "No preceding support bears on this body part.", ["require", "bearing", index]);
@@ -49,7 +54,7 @@ export function admitHands(
     for (const [index, side] of (require.free ?? []).entries()) {
       const partName = side === "left" ? "leftHand" : "rightHand";
       const bearing = supports.some((contact) => contact.performer === performer &&
-        contact.part === partName && contact.kind !== "strike" && contact.action !== row.action &&
+        contact.part === partName && contact.kind !== "strike" &&
         contact.start < entry && entry <= contact.end);
       if (occupied.has(side) || bearing) return motionFailure("motion.entry", "conflict", side,
         "a hand with no load or grip", "The required hand is already occupied.", ["require", "free", index]);
