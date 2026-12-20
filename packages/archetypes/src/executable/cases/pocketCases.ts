@@ -1,4 +1,5 @@
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
+import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
 import { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
@@ -123,7 +124,18 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, spans("y", "bell")],
   },
   "pocket-stage-ball": {
-    create: () => AutoMovieArchetypeStageBallProp.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeStageBallProp.create(
+        {
+          location: {
+            file: "src/executable/cases/pocketCases.ts",
+            line: 129,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.ball,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "diameter"),
@@ -141,7 +153,18 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-stage-cartridge": {
-    create: () => AutoMovieArchetypeStageCartridgeProp.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeStageCartridgeProp.create(
+        {
+          location: {
+            file: "src/executable/cases/pocketCases.ts",
+            line: 158,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.cartridge,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -194,7 +217,18 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-stage-grenade": {
-    create: () => AutoMovieArchetypeStageGrenadeProp.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeStageGrenadeProp.create(
+        {
+          location: {
+            file: "src/executable/cases/pocketCases.ts",
+            line: 221,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.grenade,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "diameter"),
@@ -213,7 +247,18 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-stage-round": {
-    create: () => AutoMovieArchetypeStageRoundProp.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeStageRoundProp.create(
+        {
+          location: {
+            file: "src/executable/cases/pocketCases.ts",
+            line: 251,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.roundShot,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "diameter"),
@@ -231,7 +276,18 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-stage-stone": {
-    create: () => AutoMovieArchetypeStageStoneProp.create({}, 1),
+    create: () =>
+      AutoMovieArchetypeStageStoneProp.create(
+        {
+          location: {
+            file: "src/executable/cases/pocketCases.ts",
+            line: 280,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.stone,
+        },
+        1,
+      ),
     promises: [
       RESTING,
       spans("x", "diameter"),

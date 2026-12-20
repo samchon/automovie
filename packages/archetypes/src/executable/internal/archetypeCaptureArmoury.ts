@@ -1,4 +1,6 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { PROJECTILE_INPUTS } from "../cases/internal/PROJECTILE_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
@@ -66,7 +68,7 @@ export function archetypeCaptureArmoury(): Readonly<
       ...archetypeCaptureKinds(
         "projectile",
         AutoMovieArchetypeProjectile.KINDS,
-        (kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype =>
+        (kind: AutoMovieArchetypeProjectile.Kind): IAutoMovieModelDeclaration =>
           token(kind),
       ),
       ...archetypeCaptureKinds(
@@ -132,18 +134,48 @@ function carrier(kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype {
 /*
  * The named inert token for each saved projectile kind.
  */
-function token(kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype {
-  if (kind === "arrow" || kind === "bolt")
-    return requireArchetypeFixture(AutoMovieArchetypeStageShaftToken.create({ kind }));
+function token(
+  kind: AutoMovieArchetypeProjectile.Kind,
+): IAutoMovieModelDeclaration {
+  const location = {
+    file: "src/executable/internal/archetypeCaptureArmoury.ts",
+    line: 141,
+    column: 3,
+  } as const;
+  if (kind === "arrow")
+    return AutoMovieArchetypeStageShaftToken.create(
+      { location, kind, ...PROJECTILE_INPUTS.arrow },
+      1,
+    );
+  if (kind === "bolt")
+    return AutoMovieArchetypeStageShaftToken.create(
+      { location, kind, ...PROJECTILE_INPUTS.boltNmm11461 },
+      1,
+    );
   if (kind === "ball")
-    return requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create());
+    return AutoMovieArchetypeStageBallProp.create({
+      location,
+      ...PROJECTILE_INPUTS.ball,
+    });
   if (kind === "roundShot")
-    return requireArchetypeFixture(AutoMovieArchetypeStageRoundProp.create());
+    return AutoMovieArchetypeStageRoundProp.create({
+      location,
+      ...PROJECTILE_INPUTS.roundShot,
+    });
   if (kind === "grenade")
-    return requireArchetypeFixture(AutoMovieArchetypeStageGrenadeProp.create());
+    return AutoMovieArchetypeStageGrenadeProp.create({
+      location,
+      ...PROJECTILE_INPUTS.grenade,
+    });
   if (kind === "cartridge")
-    return requireArchetypeFixture(AutoMovieArchetypeStageCartridgeProp.create());
-  return requireArchetypeFixture(AutoMovieArchetypeStageStoneProp.create());
+    return AutoMovieArchetypeStageCartridgeProp.create({
+      location,
+      ...PROJECTILE_INPUTS.cartridge,
+    });
+  return AutoMovieArchetypeStageStoneProp.create(
+    { location, ...PROJECTILE_INPUTS.stone },
+    1,
+  );
 }
 
 /*

@@ -5,6 +5,7 @@ import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovie
 import { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
 import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
+import { PROJECTILE_INPUTS } from "./internal/PROJECTILE_INPUTS";
 import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
@@ -144,7 +145,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-arrow": {
-    create: () => AutoMovieArchetypeArrow.create({ model: "westminster" }, 1),
+    create: () =>
+      AutoMovieArchetypeArrow.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 149,
+            column: 7,
+          },
+          ...PROJECTILE_INPUTS.arrow,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the arrow stands from its nock at the origin to its point at its length",
@@ -286,7 +298,19 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carried-projectile-ball": {
-    create: () => AutoMovieArchetypeProjectile.create({ kind: "ball" }, 1),
+    create: () =>
+      AutoMovieArchetypeProjectile.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 302,
+            column: 7,
+          },
+          kind: "ball",
+          ...PROJECTILE_INPUTS.ball,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the ball rests on the floor",
@@ -478,7 +502,18 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "carried-stage-shaft-token": {
     create: () =>
-      AutoMovieArchetypeStageShaftToken.create({ kind: "arrow" }, 1),
+      AutoMovieArchetypeStageShaftToken.create(
+        {
+          location: {
+            file: "src/executable/cases/carriedCases.ts",
+            line: 506,
+            column: 7,
+          },
+          kind: "arrow",
+          ...PROJECTILE_INPUTS.arrow,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the token stands from its nock at the origin to its tip at its length",

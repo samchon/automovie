@@ -1,6 +1,7 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Cartridge Prop. */
 export namespace AutoMovieArchetypeStageCartridgeProp {
@@ -10,24 +11,28 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
    * A display cylinder with a precision hand contact at mid-height and an end
    * mark along +Y.
    *
-   * @param params The scene id and this digital form's catalogue or sizing
-   *   options.
+   * @param params Source location, scene id and measured cartridge dimensions.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The stage cartridge model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageCartridgeProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageCartridgeProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageCartridgeProp.Affordance,
     AutoMovieArchetypeStageCartridgeProp.Dimension
   > {
-    return createProjectileArchetype({ ...params, kind: "cartridge" }, seed);
+    return createProjectileArchetype(
+      { ...params, kind: "cartridge" },
+      seed,
+    ) as IAutoMovieModelDeclaration<
+      AutoMovieArchetypeStageCartridgeProp.Affordance,
+      AutoMovieArchetypeStageCartridgeProp.Dimension
+    >;
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions this producer draws or requires, in metres unless kilograms.
    */
   export type Dimension = "diameter" | "length" | "mass";
 
@@ -38,9 +43,9 @@ export namespace AutoMovieArchetypeStageCartridgeProp {
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
-  /** The model's scene id and overrides of the diameter, length and mass. */
+  /** The model's source location, scene id and cartridge dimensions. */
   export type IParams = Pick<
-    AutoMovieArchetypeProjectile.IParams,
-    "id" | "diameter" | "length" | "mass"
+    AutoMovieArchetypeProjectile.IKindParams<"cartridge">,
+    "location" | "id" | "diameter" | "length" | "mass"
   >;
 }

@@ -254,15 +254,15 @@ The `AutoMovieArchetypePracticeBaton.create` builds a practice baton marked wher
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The `AutoMovieArchetypeProjectile.create` only returns `createProjectileArchetype(params, seed)`; the producer dispatches the projectile or cartridge declaration, supplies its cited flight data, and lets the model compiler compute the model and findings.
+`AutoMovieArchetypeProjectile.create` returns `createProjectileArchetype(params, seed)`, returning an `IAutoMovieModelDeclaration` directly with named bands, explicit required limits for unstated measurements, the compiler `Sphere.specificGravityDiameter` law for stones, and circular drag references `{ type: "circle", diameter }`. The model compiler resolves all draws, laws, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeProjectile.create` reaches only `createProjectileArchetype`, its declaration helpers and cited flight data, and genuine model-compiler services, whose `derive` computes the drag's cross-section; no renamed or moved calculation appears on that path.
+`createProjectileArchetype`, `declareProjectileBall`, `declareProjectileCartridge` and `declareProjectileShaft` emit plain declaration nodes and arithmetic over named dimensions only; no local draw, derive, compilation or provisional estimate remains.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeProjectile.create` builds a thrown or shot projectile gripped around its body. `carriedCases.ts` case "carried-projectile-ball" checks that a ball rests on the floor and spans its diameter, and that its body grip closes on the ball's centre across that diameter.
+`AutoMovieArchetypeProjectile.create` declares thrown, shot and loaded projectiles with their contacts and physics. `carriedCases.ts` case "carried-projectile-ball" checks that a ball rests on the floor, spans its diameter and centres its body grip across that diameter. `AutoMovieArchetypeProjectile.test.ts` checks stage stone diameter and centre via `Sphere.specificGravityDiameter`, refusal of fixed stone diameter, explicit measurement requirements for NMM 11461 and Met 33754 bolts, round shot circular drag, and explicit unmeasured inputs on ball, grenade and cartridge.
 
 # src/models/weapons/AutoMovieArchetypeShield.ts#AutoMovieArchetypeShield.create
 
@@ -296,15 +296,15 @@ The `AutoMovieArchetypeSiegeEngine.create` builds a siege engine of the chosen k
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The `AutoMovieArchetypeStageBallProp.create` only returns `createProjectileArchetype({ ...params, kind: "ball" }, seed)`; the projectile producer selects the ball declaration, supplies its flight data, and the model compiler computes the model and findings.
+`AutoMovieArchetypeStageBallProp.create` forwards to `createProjectileArchetype({ ...params, kind: "ball" }, seed)` and returns an `IAutoMovieModelDeclaration` requiring explicit diameter and mass limits; the model compiler computes geometry, contacts, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeStageBallProp.create` reaches only the projectile producer's ball declaration, cited flight-data helper and genuine model-compiler services; no moved calculation sits on that route.
+`AutoMovieArchetypeStageBallProp.create` reaches only the projectile declaration builders with plain dimension bindings and no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageBallProp.create` builds a stage ball prop gripped around its body. `pocketCases.ts` case "pocket-stage-ball" builds it from seed 1 and checks that the body grip sits at the ball's centre.
+`AutoMovieArchetypeStageBallProp.create` declares a stage ball prop gripped around its body. `pocketCases.ts` case "pocket-stage-ball" checks that the ball rests at height zero, spans its diameter and centres its body grip. `AutoMovieArchetypeProjectile.test.ts` checks explicit diameter and mass admission and missing-input refusal.
 
 # src/models/weapons/AutoMovieArchetypeStageBayonet.ts#AutoMovieArchetypeStageBayonet.create
 
@@ -338,15 +338,15 @@ The `AutoMovieArchetypeStageBladeCarrier.create` builds a scabbard that holds a 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Calling `AutoMovieArchetypeStageCartridgeProp.create` evaluates `createProjectileArchetype({ ...params, kind: "cartridge" }, seed)`; its projectile producer supplies the cartridge declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
+`AutoMovieArchetypeStageCartridgeProp.create` forwards to `createProjectileArchetype({ ...params, kind: "cartridge" }, seed)` and returns an `IAutoMovieModelDeclaration` with cited length and mass bands and a required outer diameter limit; the model compiler computes geometry, contacts, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-For `AutoMovieArchetypeStageCartridgeProp.create`, the projectile producer route reaches only the cartridge declaration and genuine model-compiler services; no helper renames or hides an old family calculation.
+`AutoMovieArchetypeStageCartridgeProp.create` reaches only the cartridge declaration builder with plain dimension bindings and no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageCartridgeProp.create` builds a stage cartridge pinched at its middle. `pocketCases.ts` case "pocket-stage-cartridge" builds it from seed 1 and checks that the grip pinches the cartridge at mid-height and that the powder end stands at the cartridge's length.
+`AutoMovieArchetypeStageCartridgeProp.create` declares a stage cartridge pinched at its middle. `pocketCases.ts` case "pocket-stage-cartridge" checks that the grip pinches the cartridge at mid-height and that the powder end stands at the cartridge's length. `AutoMovieArchetypeProjectile.test.ts` checks explicit diameter admission and missing-diameter refusal.
 
 # src/models/weapons/AutoMovieArchetypeStageCasing.ts#AutoMovieArchetypeStageCasing.create
 
@@ -366,15 +366,15 @@ The `AutoMovieArchetypeStageCasing.create` builds a spent cartridge casing open 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The body of `AutoMovieArchetypeStageGrenadeProp.create` forwards directly to `createProjectileArchetype({ ...params, kind: "grenade" }, seed)`; the projectile producer selects the grenade declaration and cited flight data and lets the model compiler compute the model and findings.
+`AutoMovieArchetypeStageGrenadeProp.create` forwards to `createProjectileArchetype({ ...params, kind: "grenade" }, seed)` and returns an `IAutoMovieModelDeclaration` with cited M67 body bands and a required `fuzeRadius` limit constrained to the body diameter; the model compiler computes geometry, contacts, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeStageGrenadeProp.create` has no body work beyond its projectile producer call; that route reaches the grenade declaration, cited flight-data helper and genuine model-compiler services, with no hidden old calculation.
+`AutoMovieArchetypeStageGrenadeProp.create` reaches only the grenade declaration builder with plain dimension bindings and no local draw, derive, compile calls or fuze-ratio estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageGrenadeProp.create` builds a stage grenade gripped on its body. `pocketCases.ts` case "pocket-stage-grenade" builds it from seed 1 and checks that the body grip sits on the body's centre.
+`AutoMovieArchetypeStageGrenadeProp.create` declares a stage grenade gripped on its body. `pocketCases.ts` case "pocket-stage-grenade" checks resting height, diameter, overall length and body grip height. `AutoMovieArchetypeProjectile.test.ts` checks explicit `fuzeRadius` admission and refusal when omitted or wider than the sphere.
 
 # src/models/weapons/AutoMovieArchetypeStageHandBowProp.ts#AutoMovieArchetypeStageHandBowProp.create
 
@@ -464,29 +464,29 @@ The `AutoMovieArchetypeStageQuiver.create` builds a quiver open at its mouth and
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The `AutoMovieArchetypeStageRoundProp.create` only returns `createProjectileArchetype({ ...params, kind: "roundShot" }, seed)`; the projectile producer selects the round-shot declaration, supplies its cited flight data, and lets the model compiler compute the model and findings.
+`AutoMovieArchetypeStageRoundProp.create` forwards to `createProjectileArchetype({ ...params, kind: "roundShot" }, seed)` and returns an `IAutoMovieModelDeclaration` selecting from the catalogued 6-pdr and 12-pdr figures with circular drag `{ type: "circle", diameter }`; the model compiler computes geometry, contacts, drag area, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeStageRoundProp.create` reaches only the projectile producer's round-shot declaration, cited flight-data helper and genuine model-compiler services; no moved calculation sits on that route.
+`AutoMovieArchetypeStageRoundProp.create` reaches only the round-shot declaration builder with plain dimension bindings and cited sphere drag coefficient, with no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageRoundProp.create` builds a round shot carried in two hands. `pocketCases.ts` case "pocket-stage-round" builds it from seed 1 and checks that the two-hand body grip sits at the shot's centre.
+`AutoMovieArchetypeStageRoundProp.create` declares a round shot carried in two hands. `pocketCases.ts` case "pocket-stage-round" checks resting height, diameter and centred two-hand body grip. `AutoMovieArchetypeProjectile.test.ts` checks the cited 0.47 drag coefficient and circular drag area on `sixPounder`.
 
 # src/models/weapons/AutoMovieArchetypeStageShaftToken.ts#AutoMovieArchetypeStageShaftToken.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The body of `AutoMovieArchetypeStageShaftToken.create` forwards directly to `createProjectileArchetype(params as AutoMovieArchetypeProjectile.IParams, seed)`; the projectile producer selects the arrow or bolt declaration and flight data for the model compiler to resolve.
+`AutoMovieArchetypeStageShaftToken.create` forwards to `createProjectileArchetype(params as AutoMovieArchetypeProjectile.IParams, seed)` and returns an `IAutoMovieModelDeclaration` with catalogued arrow and bolt figures and explicit limits for unstated measurements (`pinch`, AZ472 diameter, NMM 11461 head width and mass, Met 33754 shaft diameter); the model compiler resolves all draws, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The `AutoMovieArchetypeStageShaftToken.create` has no body work beyond that projectile producer call; the route reaches the shaft-token declaration, cited flight-data helper and genuine model-compiler services, with no hidden old calculation.
+`AutoMovieArchetypeStageShaftToken.create` reaches only the shaft declaration builder with plain dimension arithmetic and no local draw, derive, compile calls or estimated bolt mass or head width.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageShaftToken.create` builds a shaft token running from its nock to its tip. `carriedCases.ts` case "carried-stage-shaft-token" checks that the nock sits at the origin and the token stands from it to its tip at its length.
+`AutoMovieArchetypeStageShaftToken.create` declares an arrow or bolt shaft running from its nock to its tip. `carriedCases.ts` case "carried-stage-shaft-token" checks that the nock sits at the origin and the token stands from it to its tip at its length. `AutoMovieArchetypeProjectile.test.ts` checks NMM 11461 and Met 33754 bolt admission, explicit-measurement refusal and head-weighted centre of mass.
 
 # src/models/weapons/AutoMovieArchetypeStageStockBowProp.ts#AutoMovieArchetypeStageStockBowProp.create
 
@@ -506,15 +506,15 @@ The `AutoMovieArchetypeStageStockBowProp.create` builds a display crossbow on it
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Calling `AutoMovieArchetypeStageStoneProp.create` evaluates `createProjectileArchetype({ ...params, kind: "stone" }, seed)`; its projectile producer selects the stone declaration and cited flight data, and the model compiler computes geometry, contacts, mass and findings.
+`AutoMovieArchetypeStageStoneProp.create` forwards to `createProjectileArchetype({ ...params, kind: "stone" }, seed)` and returns an `IAutoMovieModelDeclaration` whose `diameter` is bound to the compiler's `Sphere.specificGravityDiameter` law over `mass` and `gravity`; the model compiler computes diameter, geometry, contacts, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-For `AutoMovieArchetypeStageStoneProp.create`, the projectile producer route reaches the stone declaration, its own diameter/mass formula and cited flight data plus genuine model-compiler services; no helper hides an old calculation.
+`AutoMovieArchetypeStageStoneProp.create` delegates diameter derivation to `Sphere.specificGravityDiameter` in the draw declaration and emits no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeStageStoneProp.create` builds a stone prop held in one hand. `pocketCases.ts` case "pocket-stage-stone" builds it from seed 1 and checks that the one-hand body grip sits at the stone's centre.
+`AutoMovieArchetypeStageStoneProp.create` declares a granite throwing stone held in one hand. `pocketCases.ts` case "pocket-stage-stone" checks resting height, diameter span and centred one-hand body grip. `AutoMovieArchetypeProjectile.test.ts` checks `Sphere.specificGravityDiameter` volume-mass conservation, grip centre, soil restitution and refusal of fixed diameter.
 
 # src/models/weapons/AutoMovieArchetypeSword.ts#AutoMovieArchetypeSword.create
 
@@ -576,15 +576,15 @@ The `AutoMovieArchetypeTrebuchet.create` builds a trebuchet whose throwing arm t
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The `AutoMovieArchetypeArrow.create` only returns `createArrowArchetype(params, seed)`; the producer draws the arrow's read figures, declares dimensions, parts, connections, sites, physics and cited flight data, and lets the model compiler compute the model and findings.
+`AutoMovieArchetypeArrow.create` returns `createArrowArchetype(params, seed)`, returning an `IAutoMovieModelDeclaration` with cited length band, catalogued `westminster` and `az472` specimen figures, required `pinch` and AZ472 `diameter` limits, and optional circular drag `{ type: "circle", diameter }`; the model compiler computes draws, geometry, drag area, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The implementation of `AutoMovieArchetypeArrow.create` reaches arrow declaration helpers, the cited flight data and genuine model-compiler services, whose `derive` computes the drag's cross-section; no renamed or moved calculation appears on that path.
+`createArrowArchetype` and `declareArrow` emit plain declaration nodes and arithmetic over named dimensions only, with no local draw, derive, compile calls or provisional pinch or drag defaults.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The `AutoMovieArchetypeArrow.create` builds an arrow from a catalogue model, from nock to point. `carriedCases.ts` case "carried-arrow" builds the `westminster` model and checks that it stands from its nock at the origin to its point at its length, with the nock socket facing down along -Y and the point up along +Y. `AutoMovieArchetypeArrow.test.ts` builds both specimens: "seats the nock socket at the origin, centres the shaft grip and puts point and tip at the length" checks each site's kind and height at seeds 1 to 3, "weighs within the read specimens' 50 to 62.5 g and meets the air with its shaft's section" checks at seeds 1 to 3 that the mass lies within the read specimens' and the drag's area is the shaft's measured round section, and "refuses a length or diameter outside the Mary Rose bands and an unknown specimen, naming each" checks each refusal's axis.
+`AutoMovieArchetypeArrow.create` declares a war arrow from nock to point. `carriedCases.ts` case "carried-arrow" checks that `westminster` stands from its nock at the origin to its point at its length with the nock facing down and point up. `AutoMovieArchetypeArrow.test.ts` checks `westminster` and `az472` sites, aperture, specimen masses, circular drag area when `dragCoefficient` is authored, absence of drag when omitted, and refusal of out-of-band lengths, missing AZ472 diameter, invalid pinch or drag and unknown specimens.
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.IProducers.bat
 

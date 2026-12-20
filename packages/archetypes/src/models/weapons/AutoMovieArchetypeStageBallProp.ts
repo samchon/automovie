@@ -1,6 +1,7 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Ball Prop. */
 export namespace AutoMovieArchetypeStageBallProp {
@@ -10,26 +11,35 @@ export namespace AutoMovieArchetypeStageBallProp {
    * A sphere resting on the floor below a single precision handle at its
    * centre.
    *
-   * @param params The scene id and this digital form's catalogue or sizing
-   *   options.
+   * @param params Source location, scene id and measured ball dimensions.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The stage ball model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageBallProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageBallProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageBallProp.Affordance,
     AutoMovieArchetypeStageBallProp.Dimension
   > {
-    return createProjectileArchetype({ ...params, kind: "ball" }, seed);
+    return createProjectileArchetype(
+      { ...params, kind: "ball" },
+      seed,
+    ) as IAutoMovieModelDeclaration<
+      AutoMovieArchetypeStageBallProp.Affordance,
+      AutoMovieArchetypeStageBallProp.Dimension
+    >;
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions this producer accepts, in metres unless kilograms or
+   * dimensionless.
    */
-  export type Dimension = "diameter" | "mass";
+  export type Dimension =
+    | "diameter"
+    | "mass"
+    | "dragCoefficient"
+    | "restitution";
 
   /**
    * The projectiles' shared affordance ids, documented on
@@ -38,9 +48,9 @@ export namespace AutoMovieArchetypeStageBallProp {
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
-  /** The model's scene id and overrides of the ball's diameter and mass. */
+  /** The model's source location, scene id and measured ball parameters. */
   export type IParams = Pick<
-    AutoMovieArchetypeProjectile.IParams,
-    "id" | "diameter" | "mass"
+    AutoMovieArchetypeProjectile.IKindParams<"ball">,
+    "location" | "id" | "diameter" | "mass" | "dragCoefficient" | "restitution"
   >;
 }

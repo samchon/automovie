@@ -1,38 +1,34 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArrow } from "../../models/archery/AutoMovieArchetypeArrow";
-import { HALF } from "../model-laws/HALF";
-import { PROJECTILE_DRAG_AREA } from "../stage-prop-geometry/PROJECTILE_DRAG_AREA";
-import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
-import { STAGE_SHAFT_TOKEN_PINCH } from "../stage-prop-geometry/STAGE_SHAFT_TOKEN_PINCH";
 
 /** One wooden shaft upright on its nock, its point on top. */
 export function declareArrow(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeArrow.Dimension>,
-  id: string | undefined,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeArrow.Dimension>,
+  params: AutoMovieArchetypeArrow.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeArrow.Affordance,
   AutoMovieArchetypeArrow.Dimension
 > {
-  const { length, diameter, mass } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeArrow.Dimension, number>
-  >;
+  const length = { dimension: "length" } as const;
+  const diameter = { dimension: "diameter" } as const;
+  const mass = { dimension: "mass" } as const;
+  const pinch = { dimension: "pinch" } as const;
+  const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const pinched = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
   const head = { part: "shaft", align: { y: "max" } } as const;
-  const radius: number = AutoMovieCoreModelCompiler.derive(HALF, {
-    a: diameter,
-  });
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "arrow",
     name: "arrow",
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",
@@ -61,12 +57,12 @@ export function declareArrow(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: STAGE_SHAFT_TOKEN_PINCH },
+          offset: { y: pinch },
           facing: pinched,
         },
         grip: "precision",
         aperture: diameter,
-        length: STAGE_SHAFT_TOKEN_PINCH,
+        length: pinch,
       },
       {
         id: "shaft",
@@ -84,12 +80,15 @@ export function declareArrow(
       mass,
       material: "wood",
       rests: "wood",
-      drag: {
-        coefficient: PROJECTILE_FLIGHT.arrow,
-        area: AutoMovieCoreModelCompiler.derive(PROJECTILE_DRAG_AREA, {
-          diameter,
-        }),
-      },
+      ground: params.ground,
+      ...(params.dragCoefficient === undefined
+        ? {}
+        : {
+            drag: {
+              coefficient: { dimension: "dragCoefficient" },
+              area: { type: "circle", diameter },
+            },
+          }),
     },
   };
 }

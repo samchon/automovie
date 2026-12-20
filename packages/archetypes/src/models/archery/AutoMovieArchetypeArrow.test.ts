@@ -1,78 +1,116 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
 import { AutoMovieArchetypeArrow } from "./AutoMovieArchetypeArrow";
 
-const MODELS = ["westminster", "az472"] as const;
+const location: IAutoMovieCompilerLocation = {
+  file: "src/models/archery/AutoMovieArchetypeArrow.test.ts",
+  line: 14,
+  column: 18,
+};
+
+function build(
+  declaration: IAutoMovieModelDeclaration<
+    AutoMovieArchetypeArrow.Affordance,
+    AutoMovieArchetypeArrow.Dimension
+  >,
+) {
+  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+  const { model } = publication;
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, {
+      tables: ["extent"],
+      sites: model.model.affordances.map(({ id }) => id),
+    }),
+  );
+  return { publication, model, reader };
+}
 
 test("seats the nock socket at the origin, centres the shaft grip and puts point and tip at the length", (): void => {
-  for (const model of MODELS)
+  const specs: readonly AutoMovieArchetypeArrow.IParams[] = [
+    { location, model: "westminster", pinch: 0.03, dragCoefficient: 1.5 },
+    {
+      location,
+      model: "az472",
+      diameter: 0.012,
+      pinch: 0.03,
+      dragCoefficient: 1.5,
+    },
+  ];
+  for (const params of specs)
     for (const seed of [1, 2, 3]) {
-      const arrow = requireArchetypeFixture(
-        AutoMovieArchetypeArrow.create({ model }, seed),
-      );
-      const length: number = arrow.dimensions.length!;
+      const built = build(AutoMovieArchetypeArrow.create(params, seed));
+      const { model } = built;
+      const length: number = model.dimensions.length!;
+      const site = (id: AutoMovieArchetypeArrow.Affordance) =>
+        model.model.affordances.find((contact) => contact.id === id)!;
       const height = (id: AutoMovieArchetypeArrow.Affordance): number =>
-        arrow.affordance(id).frame.translation.y;
-      const label: string = `${model}@${seed}`;
-      assert.equal(arrow.affordance("nock").kind, "socket", label);
-      assert.equal(arrow.affordance("nockGrip").kind, "handle", label);
-      assert.equal(arrow.affordance("shaft").kind, "handle", label);
-      assert.equal(arrow.affordance("point").kind, "surface", label);
-      assert.equal(arrow.affordance("tip").kind, "surface", label);
+        site(id).frame.translation.y;
+      const label: string = `${params.model}@${seed}`;
+      assert.equal(site("nock").kind, "socket", label);
+      assert.equal(site("nockGrip").kind, "handle", label);
+      assert.equal(site("shaft").kind, "handle", label);
+      assert.equal(site("point").kind, "surface", label);
+      assert.equal(site("tip").kind, "surface", label);
       assert.ok(Math.abs(height("nock")) <= 1e-9, label);
       assert.ok(Math.abs(height("shaft") - length / 2) <= 1e-9, label);
       assert.ok(Math.abs(height("point") - length) <= 1e-9, label);
       assert.ok(Math.abs(height("tip") - length) <= 1e-9, label);
-      assert.ok(height("nockGrip") > 0 && height("nockGrip") < height("shaft"), label);
+      assert.ok(Math.abs(height("nockGrip") - 0.03) <= 1e-9, label);
       // The shaft grip closes round the shaft's measured diameter.
-      const across: number = archetypeExtent(arrow, "x").size;
-      assert.ok(Math.abs(arrow.affordance("shaft").aperture! - across) <= 1e-9, label);
+      const across: number = archetypeExtent(built.reader, "x").size;
+      assert.ok(Math.abs(site("shaft").aperture! - across) <= 1e-9, label);
+      assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
     }
 });
 
-test("weighs within the read specimens' 50 to 62.5 g and meets the air with its shaft's section", (): void => {
+test("weighs the read specimens and computes circular drag area only when dragCoefficient is supplied", (): void => {
   // Aston and Spencer: the Westminster Abbey arrow 50 g, Mary Rose AZ472/19 62.5 g.
-  for (const model of MODELS)
-    for (const seed of [1, 2, 3]) {
-      const arrow = requireArchetypeFixture(
-        AutoMovieArchetypeArrow.create({ model }, seed),
-      );
-      const label: string = `${model}@${seed}`;
-      const mass: number = arrow.properties!.mass;
-      assert.ok(mass >= 0.05 - 1e-12 && mass <= 0.0625 + 1e-12, label);
-      const drag = arrow.body.drag;
-      assert.ok(drag !== undefined && drag !== null, label);
-      // The shaft flies point first, so the air meets its round section.
-      const span = archetypeExtent(arrow, "x");
-      assert.ok(Math.abs(drag.area - (Math.PI * span.size * span.size) / 4) <= 1e-12, label);
-    }
+  const westminster = build(
+    AutoMovieArchetypeArrow.create(
+      { location, model: "westminster", pinch: 0.03, dragCoefficient: 1.5 },
+      1,
+    ),
+  );
+  assert.ok(Math.abs(westminster.model.properties!.mass - 0.05) <= 1e-12);
+  const drag = westminster.model.model.body?.drag;
+  assert.ok(drag !== undefined && drag !== null);
+  assert.equal(drag.coefficient, 1.5);
+  const span = archetypeExtent(westminster.reader, "x");
+  assert.ok(
+    Math.abs(drag.area - (Math.PI * span.size * span.size) / 4) <= 1e-12,
+  );
+
+  const az472 = build(
+    AutoMovieArchetypeArrow.create(
+      { location, model: "az472", diameter: 0.012, pinch: 0.03 },
+      2,
+    ),
+  );
+  assert.ok(Math.abs(az472.model.properties!.mass - 0.0625) <= 1e-12);
+  assert.equal(az472.model.model.body?.drag, undefined);
 });
 
-test("refuses a length or diameter outside the Mary Rose bands and an unknown specimen, naming each", (): void => {
-  assertArchetypeRefused(
-    AutoMovieArchetypeArrow.create({ length: 0.5 }),
-    { axis: "length" },
-    "length below the band",
-  );
-  assertArchetypeRefused(
-    AutoMovieArchetypeArrow.create({ length: 1.2 }),
-    { axis: "length" },
-    "length above the band",
-  );
-  assertArchetypeRefused(
-    AutoMovieArchetypeArrow.create({ model: "az472", diameter: 0.02 }),
-    { axis: "diameter" },
-    "diameter above the band",
-  );
-  assertArchetypeRefused(
-    AutoMovieArchetypeArrow.create({
-      model: "broadhead" as AutoMovieArchetypeArrow.Model,
-    }),
-    { axis: "model" },
-    "unknown specimen",
-  );
+test("refuses out-of-band length, missing specimen measurements, invalid pinch or drag, and unknown specimen", (): void => {
+  const cases: readonly [string, AutoMovieArchetypeArrow.IParams][] = [
+    ["length below the band", { location, model: "westminster", length: 0.5, pinch: 0.03 }],
+    ["length above the band", { location, model: "westminster", length: 1.2, pinch: 0.03 }],
+    ["missing az472 diameter", { location, model: "az472", length: 0.78, pinch: 0.03 }],
+    ["missing pinch", { location, model: "westminster", length: 0.78 }],
+    ["pinch past shaft", { location, model: "westminster", length: 0.78, pinch: 0.6 }],
+    ["non-positive drag", { location, model: "westminster", length: 0.78, pinch: 0.03, dragCoefficient: 0 }],
+    ["unknown specimen", { location, model: "broadhead" as AutoMovieArchetypeArrow.Model, length: 0.78, pinch: 0.03 }],
+  ];
+  for (const [label, params] of cases) {
+    const result = compiler.model.compile(AutoMovieArchetypeArrow.create(params, 1));
+    assert.ok(!result.success, label);
+  }
 });

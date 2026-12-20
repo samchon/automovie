@@ -1,6 +1,7 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {
@@ -10,26 +11,37 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    * The ornamental top and round body are an inert digital model with a single
    * actor grip at the body's centre.
    *
-   * @param params The scene id and this digital form's catalogue or sizing
-   *   options.
+   * @param params Source location, scene id and grenade dimensions.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The stage grenade model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageGrenadeProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageGrenadeProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageGrenadeProp.Affordance,
     AutoMovieArchetypeStageGrenadeProp.Dimension
   > {
-    return createProjectileArchetype({ ...params, kind: "grenade" }, seed);
+    return createProjectileArchetype(
+      { ...params, kind: "grenade" },
+      seed,
+    ) as IAutoMovieModelDeclaration<
+      AutoMovieArchetypeStageGrenadeProp.Affordance,
+      AutoMovieArchetypeStageGrenadeProp.Dimension
+    >;
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions this producer draws or requires, in metres unless kilograms
+   * or dimensionless.
    */
-  export type Dimension = "diameter" | "length" | "mass";
+  export type Dimension =
+    | "diameter"
+    | "length"
+    | "mass"
+    | "fuzeRadius"
+    | "dragCoefficient"
+    | "restitution";
 
   /**
    * The projectiles' shared affordance ids, documented on
@@ -38,9 +50,17 @@ export namespace AutoMovieArchetypeStageGrenadeProp {
    */
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
-  /** The model's scene id and overrides of the diameter, length and mass. */
+  /** The model's source location, scene id and grenade parameters. */
   export type IParams = Pick<
-    AutoMovieArchetypeProjectile.IParams,
-    "id" | "diameter" | "length" | "mass"
+    AutoMovieArchetypeProjectile.IKindParams<"grenade">,
+    | "location"
+    | "id"
+    | "diameter"
+    | "length"
+    | "mass"
+    | "fuzeRadius"
+    | "dragCoefficient"
+    | "restitution"
+    | "ground"
   >;
 }

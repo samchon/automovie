@@ -1,6 +1,7 @@
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
-import { type AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 
 /** Public operations for Auto Movie Archetype Stage Round Prop. */
 export namespace AutoMovieArchetypeStageRoundProp {
@@ -10,19 +11,24 @@ export namespace AutoMovieArchetypeStageRoundProp {
    * A round, floor-supported stage form with its model-space two-hand contact
    * at the centre.
    *
-   * @param params The scene id and this digital form's catalogue or sizing
-   *   options.
+   * @param params Source location, scene id and catalogue choice.
    * @param seed Resolves omitted settings.
-   * @returns The admitted screen prop or findings about the authored inputs.
+   * @returns The stage round shot model declaration.
    */
   export function create(
-    params: AutoMovieArchetypeStageRoundProp.IParams | undefined = undefined,
+    params: AutoMovieArchetypeStageRoundProp.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeStageRoundProp.Affordance,
     AutoMovieArchetypeStageRoundProp.Dimension
   > {
-    return createProjectileArchetype({ ...params, kind: "roundShot" }, seed);
+    return createProjectileArchetype(
+      { ...params, kind: "roundShot" },
+      seed,
+    ) as IAutoMovieModelDeclaration<
+      AutoMovieArchetypeStageRoundProp.Affordance,
+      AutoMovieArchetypeStageRoundProp.Dimension
+    >;
   }
 
   /**
@@ -32,10 +38,14 @@ export namespace AutoMovieArchetypeStageRoundProp {
   export type Model = "sixPounder" | "twelvePounder";
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The dimensions this producer resolves, in metres unless kilograms or
+   * dimensionless.
    */
-  export type Dimension = "diameter" | "mass";
+  export type Dimension =
+    | "diameter"
+    | "mass"
+    | "dragCoefficient"
+    | "restitution";
 
   /**
    * The projectiles' shared affordance ids, documented on
@@ -45,11 +55,8 @@ export namespace AutoMovieArchetypeStageRoundProp {
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
   /** The model identity and this form's catalogue choices. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeProjectile.IParams,
-    "id"
-  > {
-    /** A model from this form's catalogue. */
-    model?: Model;
-  }
+  export type IParams = Pick<
+    AutoMovieArchetypeProjectile.IKindParams<"roundShot">,
+    "location" | "id" | "model" | "dragCoefficient" | "restitution" | "ground"
+  >;
 }
