@@ -10,13 +10,14 @@ import type { IAutoMovieJointPose, IAutoMovieRigidTransform as Frame } from "@au
 import type { IArmTrack } from "../human-custody/IArmTrack";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRig } from "../performance/retainedRigs";
-import { prepareLimbFit } from "./prepareLimbFit";
+import type { prepareLimbFit } from "./prepareLimbFit";
 
 /** Fit the grip once. Before contact the free arm travels in clinical coordinates. */
 export function preparePickup(
   track: IArmTrack,
   rig: IRig,
   grip: Frame,
+  bind: typeof prepareLimbFit,
 ): IGoalTrack["pickup"] {
   const { pickup, side, start, end, action } = track;
   const { skeleton, resolve } = rig;
@@ -26,7 +27,7 @@ export function preparePickup(
   const elbow = Index[arm[1]], hand = Index[arm[2]];
   const middle = closure.bones?.[elbow];
   const target = track.at({ filmSecond: end }, closure);
-  const fit = prepareLimbFit(rig, `${side}Arm`);
+  const fit = bind(rig, `${side}Arm`);
   if (!middle || !closure.bones || !target || !fit) return;
   const wrist = Rigid.prepareParent(grip)(target);
   const result = fit(closure.root, closure.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] },

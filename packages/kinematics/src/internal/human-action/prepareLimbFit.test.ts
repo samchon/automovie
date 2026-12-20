@@ -25,6 +25,7 @@ import { prepareGoalFits } from "./prepareGoalFits";
 import { prepareGripGoals } from "./prepareGripGoals";
 import { prepareHumanTracks } from "./prepareHumanTracks";
 import { prepareLimbFit } from "./prepareLimbFit";
+import { prepareLimbBinder } from "./prepareLimbBinder";
 
 const frame = { position: { x: 2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const rest: IAutoMoviePose = { skeleton: "walker", root: null, joints: [] };
@@ -47,6 +48,21 @@ function rig(locked = false): IRig {
   return { skeleton, sites: new Map(), parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent])),
     resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
 }
+
+test("pickup and refits bind each rig and limb only once inside their reader", () => {
+  const base = rig();
+  let accesses = 0;
+  const body = { ...base, get skeleton() { ++accesses; return base.skeleton; } };
+  const bind = prepareLimbBinder();
+  const first = bind(body, "rightArm");
+  assert.ok(first && accesses > 0);
+  const count = accesses;
+  for (let i = 0; i < 100; ++i) assert.equal(bind(body, "rightArm"), first);
+  assert.equal(accesses, count);
+  assert.notEqual(bind(body, "rightLeg"), first);
+  assert.notEqual(bind(base, "rightArm"), first);
+  assert.notEqual(prepareLimbBinder()(body, "rightArm"), first);
+});
 
 test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {
   const body = rig();

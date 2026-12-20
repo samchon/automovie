@@ -10,6 +10,7 @@ export function prepareGoalFits(
   goals: readonly IGoalTrack[],
   rigs: Rigs,
   terminal: number,
+  bind: typeof prepareLimbFit = prepareLimbFit,
 ): IAutoMovieResult<ReadonlyMap<string, ApplyGoals>, IAutoMovieCompilerFinding, null> {
   const groups = new Map<string, IGoalTrack[]>();
   for (const goal of goals) {
@@ -41,7 +42,7 @@ export function prepareGoalFits(
         continue;
       }
       indices.set(limb, [index]);
-      const fit = prepareLimbFit(rig, limb);
+      const fit = bind(rig, limb);
       if (!fit) return motionFailure("motion.fit", "reference", limb,
         "a complete articulated chain", "The goal has no upper, lower and terminal chain.");
       fits.set(limb, fit);

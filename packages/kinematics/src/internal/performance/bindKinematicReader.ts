@@ -14,6 +14,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { prepareRootTracks } from "./prepareRootTracks";
 import { projectPolygon, rigSite, type Rigs } from "./retainedRigs";
 import { prepareGoalFits } from "../human-action/prepareGoalFits";
+import { prepareLimbBinder } from "../human-action/prepareLimbBinder";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { mergeGrips } from "../human-action/mergeGrips";
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
@@ -99,7 +100,8 @@ export function bindKinematicReader(
   const controlled = prepareCustody(snapshot, material, rigs, custody.value, base, contacts, true, station);
   if (!controlled.success) return controlled;
   const held = controlled.value;
-  const grips = prepareGripGoals(held.arms, rigs);
+  const bind = prepareLimbBinder();
+  const grips = prepareGripGoals(held.arms, rigs, bind);
   if (!grips.success) return grips;
   contacts.push(...held.contacts);
   function carrying(custody: Reader["custody"], contacts: Reader["contacts"]) {
@@ -180,7 +182,7 @@ export function bindKinematicReader(
   if (activeGrips.some((grip) => grip.follows) && timing.humans?.some(({ parts }) =>
     parts.some((part) => part.type === "reachArm")))
     activeGrips = activeGrips.filter((grip) => !grip.follows);
-  const initial = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal);
+  const initial = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal, bind);
   if (!initial.success) return initial;
   function context(fits: Fits, prior?: Reader): IGoalContext {
     const fittedCarrier = carrier(fits);
@@ -214,7 +216,7 @@ export function bindKinematicReader(
     return refit();
   }
   function refit() {
-    const combined = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal);
+    const combined = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal, bind);
     if (combined.success) fits = fitRiders(roots, rigs, combined.value);
     return combined;
   }
@@ -290,7 +292,7 @@ export function bindKinematicReader(
         ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
     };
     const run = traces.length > 1 && prepareTraceRun(traces, context(fits), (span) => {
-      const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal);
+      const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal, bind);
       if (!bound.success) return undefined;
       const incoming = fitRiders(roots, rigs, bound.value);
       return traceEntry(incoming);
@@ -387,7 +389,7 @@ export function bindKinematicReader(
     catches.set(prop, plan.value);
     receiving.push(...plan.value.arms);
   }
-  const received = prepareGoalFits(receiving, rigs, terminal);
+  const received = prepareGoalFits(receiving, rigs, terminal, bind);
   if (!received.success) return received;
   const combined = new Map(fits);
   for (const [id, apply] of received.value) {
