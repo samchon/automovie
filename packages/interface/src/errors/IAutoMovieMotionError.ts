@@ -1,4 +1,5 @@
 import type { IAutoMovieArchetypeError } from "./IAutoMovieArchetypeError";
+import type { IAutoMovieCompilerFinding } from "./IAutoMovieCompilerFinding";
 import type { IAutoMovieConstraintError } from "./IAutoMovieConstraintError";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
@@ -37,6 +38,7 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
   /** The upstream finding when a placed action inherits a refusal. */
   readonly source?:
     | IAutoMovieArchetypeError
+    | IAutoMovieCompilerFinding
     | IAutoMovieConstraintError
     | IAutoMovieGeometryError
     | IAutoMovieMotionError

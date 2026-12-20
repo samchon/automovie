@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { projectionFailure } from "./projectionFailure";
 import type { IRetainedProps } from "./retainedProps";
 import { sampledMaterial } from "./sampledMaterial";
 import type { MaterialProjection } from "./MaterialProjection";
@@ -149,7 +150,7 @@ export function prepareProjections(
         : refuse(id, "prop", "site", name, [...(prepared?.sites.get(id)?.keys() ?? [])]);
     }
     const sample = read(instant);
-    if (!sample.success) return refuse(id, "prop", "instant", String(instant.filmSecond));
+    if (!sample.success) return projectionFailure(sample, id, "prop", instant);
     if (!declarations.has(id)) return refuse(id, "prop", "prop", id, [...declarations.keys()]);
     const frame = name === undefined
       ? frameOf(sample.value, instant, id)
@@ -183,7 +184,7 @@ export function prepareProjections(
       const retained = previous(instant);
       if (retained) return retained.tether(prop, id, instant);
       const sample = read(instant);
-      if (!sample.success) return refuse(prop, "tether", "instant", String(instant.filmSecond));
+      if (!sample.success) return projectionFailure(sample, prop, "tether", instant);
       const line = declarations.get(prop)?.tethers?.find((item) => item.id === id);
       if (!line) return refuse(prop, "tether", "tether", id);
       const from = site(sample.value, instant, prop, line.from);
@@ -206,7 +207,8 @@ export function prepareProjections(
       const retained = previous(instant);
       if (retained) return retained.bearing(performer, instant);
       const sample = read(instant);
-      if (!sample.success || !sample.value.performers.some((row) => row.id === performer))
+      if (!sample.success) return projectionFailure(sample, performer, "bearing", instant);
+      if (!sample.value.performers.some((row) => row.id === performer))
         return refuse(performer, "bearing", "performer", performer);
       const limit = instant.side === undefined && terminal === instant.filmSecond
         ? { filmSecond: terminal, side: "left" as const } : instant;
@@ -227,8 +229,9 @@ export function prepareProjections(
       const retained = previous(instant);
       if (retained) return retained.aim(performer, target, instant);
       const sample = read(instant);
-      const actor = sample.value?.performers.find((row) => row.id === performer);
-      if (!sample.success || !actor) return refuse(performer, "aim", "performer", performer);
+      if (!sample.success) return projectionFailure(sample, performer, "aim", instant);
+      const actor = sample.value.performers.find((row) => row.id === performer);
+      if (!actor) return refuse(performer, "aim", "performer", performer);
       if (target.kind === "prop") {
         const value = site(sample.value, instant, target.subject, target.point);
         return value ? { success: true, value } : refuse(performer, "aim", "point", target.point);
