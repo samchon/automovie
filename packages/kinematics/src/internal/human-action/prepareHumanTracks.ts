@@ -4,10 +4,14 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
+  IAutoMoviePose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareSupport } from "../human-support/prepareSupport";
+import type { ISupportTrack } from "../human-support/ISupportTrack";
+import type { ITravelPose } from "../human-travel/ITravelPose";
 import { prepareTravelTrack } from "../human-travel/prepareTravelTrack";
 import type { ITravelTrack } from "../human-travel/ITravelTrack";
 import { motionFailure } from "../motion/motionFailure";
@@ -17,6 +21,10 @@ import { prepareLimbFit } from "./prepareLimbFit";
 import { poseKeys } from "./poseKeys";
 
 type Keys = NonNullable<ReturnType<typeof poseKeys>>;
+
+type Support = { entered: readonly IAutoMovieJointPose[]; row: Reader.IAction; track: ISupportTrack; exit: ITravelPose };
+const chains = ["leftLeg", "rightLeg", "leftArm", "rightArm"] as const;
+const zero = { x: 0, y: 0, z: 0 };
 
 type Walk = { track: ITravelTrack; row: Reader.IAction; start: number; stop: number;
   offset: number; knots: ReadonlyMap<number, number> };
@@ -29,11 +37,13 @@ export function prepareHumanTracks(
   rig: IRig | undefined,
   actions: readonly IHumanAction[],
   pending?: Set<IHumanAction.Part>,
+  station?: Parameters<typeof prepareSupport>[6],
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: { keys: Keys; stop: number }[] = [];
   const contacts: Reader.IContact[] = [];
   const walk: Walk[] = [];
   const holds: Hold[] = [];
+  const supports: Support[] = [];
   const fits = new Map<AutoMovieHumanLimb, Fit>();
   function bindFit(limb: AutoMovieHumanLimb): boolean {
     if (fits.has(limb)) return true;
@@ -46,12 +56,14 @@ export function prepareHumanTracks(
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
   let root = subject.root;
   const joints = new Map(subject.motion?.pose.joints.map((joint) => [joint.bone, joint]));
-  for (const { row, parts, travel, travelOffset = 0 } of ordered) {
+  for (const action of ordered) {
+    const { row, parts, travel, travelOffset = 0 } = action;
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const entered = [...joints.values()];
     const placement = root;
     for (const part of parts) {
       if (part.type === "cue") continue;
+      if (pending && (part.type === "drive" || part.type === "keepClear")) continue;
       if (part.type === "keepClear") return motionFailure("motion.clearance", "service", row.action,
         "continuous separation on the complete declared interval",
         "The moving shapes have no certified clearance bound.");
@@ -77,6 +89,34 @@ export function prepareHumanTracks(
               !required?.bearing?.length && !required?.hoist))) continue;
       }
       if (part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side) continue;
+      if ((part.type === "support" || part.type === "footwork") && rig?.skeleton && rig.resolve) {
+        const result = prepareSupport(action, part, rig, placement, entered, contacts, station);
+        if (!result.success) return result;
+        const track = result.value;
+        for (const contact of track.contacts) contacts.push(contact);
+        const final = track.at(row.interval.end, true);
+        root = final.root;
+        for (const joint of final.joints) joints.set(joint.bone, joint);
+        // An interrupted stance enters the next action in the fitted pose.
+        // The exact left sample still belongs to the support law.
+        let pose: IAutoMoviePose = { skeleton: rig.skeleton.id, root: null, joints: [...joints.values()] };
+        let bones = rig.resolve(pose);
+        for (const limb of chains) {
+          const goal = final.limbs[limb];
+          if (!goal && !track.contacts.some((c) => c.part === limb.replace("Leg", "Foot").replace("Arm", "Hand"))) continue;
+          if (!bindFit(limb)) return motionFailure("motion.support", "reference", limb,
+            "a complete support chain", "The bearing limb has no articulated carrier.");
+          if (!goal) continue;
+          const solved = fits.get(limb)!(root, pose, bones, goal, row.action);
+          if (!solved.success) return { ...solved, value: null };
+          pose = solved.value.pose;
+          bones = solved.value.bones;
+        }
+        for (const joint of pose.joints) joints.set(joint.bone, joint);
+        supports.push({ entered, row, track, exit: { root, joints: pose.joints, limbs: {},
+          velocity: zero, angularVelocity: zero } });
+        continue;
+      }
       if (part.type === "travel" && travel && rig) {
         if (subject.clinical || subject.motion?.pose.root ||
             entered.some(({ bone }) => /Leg|Foot|Toes/.test(bone) || bone === "hips") ||
@@ -158,7 +198,7 @@ export function prepareHumanTracks(
         "This part needs an additional pose or material solution.");
     }
   }
-  return { success: true, value: bind(subject, rig, tracks, contacts, walk, holds, fits) };
+  return { success: true, value: bind(subject, rig, tracks, contacts, walk, supports, holds, fits) };
 }
 
 function bind(
@@ -167,19 +207,26 @@ function bind(
   tracks: readonly { keys: Keys; stop: number }[],
   contacts: readonly Reader.IContact[],
   walk: readonly Walk[],
+  supports: readonly Support[],
   holds: readonly Hold[],
   fits: ReadonlyMap<AutoMovieHumanLimb, Fit>,
 ) {
   const times = new Set<number>();
   const rates = new Map<Bone, number>();
   let speed = 0, spin = 0;
-  let continuous = !walk.length && !holds.length;
+  let continuous = !walk.length && !holds.length && !supports.length;
   const footfalls = walk.flatMap(({ row, track, offset, stop }) => track.footfalls
     .filter(({ time }) => row.entry + (offset + time) <= stop)
     .map(({ side, point, velocity, time }, i): Reader.IFootfall => ({
     id: JSON.stringify([subject.id, row.action, row.occurrence.path, row.occurrence.iterations, i]),
     performer: subject.id, filmSecond: row.entry + (offset + time), point, velocity, foot: side === "left" ? "leftFoot" : "rightFoot",
   })));
+  for (const { track } of supports) for (const event of track.footfalls) footfalls.push(event);
+  function footSpeed(bone: Bone, radius: number, start: number, end: number): number | null {
+    if (holds.some((h) => h.limb.endsWith("Leg") && h.start < end && h.end > start)) return null;
+    const segment = supports.find(({ row }) => row.interval.start <= start && end <= row.interval.end);
+    return segment?.track.footSpeed?.(bone, radius, start, end) ?? null;
+  }
   for (const { keys, stop } of tracks) {
     const first = keys.read(keys.start, false);
     if (!keys.directTurn() || stop !== keys.end || keys.start !== tracks[0]!.keys.start ||
@@ -204,7 +251,21 @@ function bind(
     let pose: ReturnType<Keys["read"]> | undefined;
     let placedAt = -Infinity;
     const joints = new Map<Bone, IAutoMovieJointPose>();
+    let support: Support | undefined;
+    for (const segment of supports) {
+      if (segment.row.interval.start > second || (segment.row.interval.start === second && left)) break;
+      support = segment;
+    }
+    const since = support?.row.interval.start ?? -Infinity;
+    const supported = support && (second > support.row.interval.end || (second === support.row.interval.end && !left)
+      ? support.exit : support.track.at(second, left));
+    if (support && supported) {
+      for (const joint of support.entered) joints.set(joint.bone, joint);
+      placedAt = since;
+      for (const joint of supported.joints) joints.set(joint.bone, joint);
+    }
     for (const { keys, stop } of tracks) {
+      if (keys.start < since) continue;
       if (second < keys.start || (second === keys.start && left)) continue;
       const sample = keys.read(Math.min(second, stop), second <= stop && left);
       if (sample.frame) {
@@ -222,9 +283,9 @@ function bind(
     if (walking && placedAt >= walking.start) walking = undefined;
     const time = walking ? Math.min(second, walking.stop) : second;
     const current = walking?.track.at(walking.knots.get(time) ?? time - walking.start);
-    const route = walking && current && (second > walking.stop || (second === walking.stop && !left))
+    const route = !walking && !pose ? supported : walking && current && (second > walking.stop || (second === walking.stop && !left))
       ? { ...current, velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } } : current;
-    if (route) for (const joint of route.joints) joints.set(joint.bone, joint);
+    if (walking && route) for (const joint of route.joints) joints.set(joint.bone, joint);
     let motion = subject.motion;
     let bones = subject.bones;
     if ((joints.size || pose) && rig?.skeleton && rig.resolve) {
@@ -248,15 +309,19 @@ function bind(
       bones = result.value.bones;
       motion = { pose: result.value.pose, expression: motion?.expression ?? null };
     }
-    if (route && walking) for (const limb of ["leftLeg", "rightLeg"] as const) {
+    const active = walking ?? support;
+    if (route && active) for (const limb of chains) {
       const goal = route.limbs[limb];
-      if (goal) apply(walking.row.action, limb, goal);
+      if (!goal) continue;
+      if (fits.has(limb)) apply(active.row.action, limb, goal);
+      else errors.push(...motionFailure("motion.support", "reference", limb, "a retained limb chain",
+        "No joint solver was prepared for the moving support.").errors);
     }
     for (const hold of holds) if ((hold.start < second || (hold.start === second && !left)) &&
         (second < hold.end || (second === hold.end && left) || (hold.start === hold.end && second === hold.start)))
       apply(hold.action, hold.limb, hold.goal);
     return { pose, bones, motion, route, limbs, errors };
   }
-  return { at, contacts, footfalls, animated: tracks.length + holds.length + walk.length > 0,
+  return { at, contacts, footfalls, footSpeed, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates } : null };
 }

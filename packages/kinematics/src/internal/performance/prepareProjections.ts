@@ -107,6 +107,10 @@ export function prepareProjections(
     if (socket) return { position: { ...socket.world.translation }, rotation: { ...socket.world.rotation } };
     const carrier = prepared?.carrier?.(id, name, instant, actor);
     if (carrier) return carrier;
+    if (prepared?.drives?.has(id)) {
+      const root = frameOf(sample, instant, id, seen);
+      return root && (prepared.drives.at(id, name, instant, root) ?? null);
+    }
     const local = prepared?.sites.get(id)?.get(name);
     if (!local) return null;
     const frame = frameOf(sample, instant, id, seen);
@@ -150,6 +154,10 @@ export function prepareProjections(
       const frame = prop(id, instant);
       if (!frame.success) return frame;
       if (declarations.get(id)?.tracks?.length) return refuse(id, "propPose", "articulation", id);
+      if (prepared?.drives?.has(id)) {
+        const pose = prepared.drives.pose(id, instant, frame.value);
+        return pose ? { success: true, value: pose } : refuse(id, "propPose", "articulation", id);
+      }
       return { success: true, value: { root: frame.value, links: {}, travels: {} } };
     },
     tether(prop, id, instant) {

@@ -47,12 +47,15 @@ export function prepareSnapshot(
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
       "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
     if (part.type === "custodyStrike") {
+      const time = row.instants.find((item) => item.name === part.props.time)?.filmSecond;
+      if (time !== undefined && (time > row.interval.end || time === timing.value.interval.end)) continue;
       launches = true;
       if (part.props.contact === "sphere") round.add(part.props.prop);
     }
+    if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
-    if (part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
+    if (part.type === "drive" || part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();

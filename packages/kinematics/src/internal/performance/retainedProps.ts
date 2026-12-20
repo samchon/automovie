@@ -1,3 +1,4 @@
+import type { IDrives } from "../human-drive/IDrives";
 import type { IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IFlightBody } from "../projectile-flight/IFlightBody";
@@ -7,6 +8,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 export const retainedProps: unique symbol = Symbol("retainedProps");
 
 export interface IRetainedProps {
+  readonly drives?: IDrives;
   readonly bodies?: ReadonlyMap<string, IFlightBody>;
   readonly spheres?: ReadonlyMap<string, NonNullable<IFlightBody["sphere"]>>;
   readonly releases?: IPreparedFlights["releases"];

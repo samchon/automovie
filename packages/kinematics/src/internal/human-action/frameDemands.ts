@@ -40,18 +40,15 @@ export function frameDemands(
         measures.set(actor, dimensions);
       }
     }
-    if ("type" in value && value.type === "proportional") {
-      for (const component of ["x", "y", "z"]) {
-        const length: unknown = Reflect.get(value, component);
-        if (!length || typeof length !== "object" || !("shares" in length) || !length.shares) continue;
-        const id = "person" in length && typeof length.person === "string" ? length.person : actor;
-        for (const [name, share] of Object.entries(length.shares)) {
-          if (!share) continue;
-          const dimensions = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
-          dimensions.add(name as keyof IAutoMovieBodyMeasure);
-          measures.set(id, dimensions);
-          if (names.has(id)) selected.add(id);
-        }
+    if ("shares" in value && value.shares && typeof value.shares === "object") {
+      const length = value;
+      const id = "person" in length && typeof length.person === "string" ? length.person : actor;
+      for (const [name, share] of Object.entries(value.shares)) {
+        if (!share) continue;
+        const dimensions = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
+        dimensions.add(name as keyof IAutoMovieBodyMeasure);
+        measures.set(id, dimensions);
+        if (names.has(id)) selected.add(id);
       }
     }
     for (const [key, child] of Object.entries(value)) {

@@ -67,7 +67,14 @@ export function prepareGrasp(
   const entry = held ? heldFrame(held, owner, time, rigs) : rest;
   if (!entry) return motionFailure("motion.custody", "reference", prop,
     "a measured placement at closure", "The prop has no available grip target.");
-  const targetFrame: Frame = Rigid.prepareCompose(entry)(handle);
+  const drive = props.drives?.has(prop) ? props.drives : undefined;
+  if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
+    "a driven contact without transport", "The moving handle needs its own attachment law.");
+  const atHandle = (instant: Reader.IInstant) => drive ? drive.at(prop, target.site, instant, entry)
+    : Rigid.prepareCompose(entry)(handle);
+  const targetFrame = atHandle({ filmSecond: time });
+  if (!targetFrame) return motionFailure("motion.custody", "reference", target.site,
+    "the handle at closure", "A driven handle has no frame.");
   const approach = prepareApproach(context, side, start, time, targetFrame);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
@@ -77,7 +84,7 @@ export function prepareGrasp(
     if (held || stages?.length) return motionFailure("motion.custody", "service", prop,
       "a stationary contact", "The temporary grip needs a moving support.");
     if (time < end) {
-      arms.push({ performer, action, side, start: time, end, at: () => targetFrame });
+      arms.push({ performer, action, side, start: time, end, at: (instant) => drive ? atHandle(instant) ?? null : targetFrame });
       contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip", counterpart: prop, start: time, end,
         support: { kind: "prop", subject: prop, point: target.site, carries: false } });
@@ -86,7 +93,10 @@ export function prepareGrasp(
       const exit = base(performer, { filmSecond: returned, side: "left" });
       if (!exit) return motionFailure("motion.custody", "reference", back,
         "a return posture", "The return frame is missing.");
-      const read = prepareRigidPath([{ time: end, pose: targetFrame },
+      const final = drive ? atHandle({ filmSecond: end, side: "left" }) : targetFrame;
+      if (!final) return motionFailure("motion.custody", "reference", target.site,
+        "the handle at release", "A driven handle has no release frame.");
+      const read = prepareRigidPath([{ time: end, pose: final },
         { time: returned, pose: Rigid.prepareCompose(exit.root)(approach.value) }])!;
       arms.push({ performer, action, side, start: end, end: returned, at: (instant) => read(instant.filmSecond) });
     }

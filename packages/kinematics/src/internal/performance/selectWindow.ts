@@ -13,12 +13,13 @@ export function selectWindow(
   reader: Reader,
   demand: Reader.IRequest,
   projectBones: boolean = false,
+  projectShapes: boolean = false,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
   const interval: Reader["interval"] = demand.interval ?? reader.interval;
   if (!(interval.start >= reader.interval.start && interval.end <= reader.interval.end && interval.start <= interval.end))
     return motionFailure("motion.window", "range", null, "a covered interval", "The reader does not cover this interval.");
   const ids: readonly string[] | undefined = demand.performers;
-  if (!ids && !demand.interval && !projectBones) return { success: true, value: reader };
+  if (!ids && !demand.interval && !projectBones && !projectShapes) return { success: true, value: reader };
   const selected = new Set(ids);
   const limited: Reader = preparePerformanceReader({
     ...reader,
@@ -28,7 +29,7 @@ export function selectWindow(
     events: reader.events.filter((event) => !ids || ids.includes(event.performer)),
   }, interval, (instant) => {
     const result: ReturnType<Reader["read"]> = reader.read(instant);
-    if (!result.success || (!ids && !projectBones)) return result;
+    if (!result.success || (!ids && !projectBones && !projectShapes)) return result;
     const actors = new Map(result.value.performers.map((row) => [row.id, row]));
     const missing = ids?.find((id) => !actors.has(id));
     if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
@@ -40,7 +41,8 @@ export function selectWindow(
         const keep = !projectBones || demand.keypoints?.includes(id);
         return structuredClone(keep ? actor : { ...actor, bones: null });
       }),
-      shapes: ids ? result.value.shapes.filter((row) => selected.has(row.entryId)) : result.value.shapes,
+      shapes: projectShapes ? result.value.shapes.filter((row) => demand.shapes?.includes(row.entryId))
+        : ids ? result.value.shapes.filter((row) => selected.has(row.entryId)) : result.value.shapes,
     } };
   }, reader, undefined, undefined, undefined, ids ? selected : undefined);
   if (retainedMotion in reader) Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });

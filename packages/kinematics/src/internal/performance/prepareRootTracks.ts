@@ -186,5 +186,6 @@ export function prepareRootTracks(
   const groupMotion = rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
   return { id: subject.id, sample, rows, pose, movements, groupMotion, animated: !!animation?.animated,
+    footSpeed: rows.length || movements.length ? undefined : animation?.footSpeed,
     contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
 }

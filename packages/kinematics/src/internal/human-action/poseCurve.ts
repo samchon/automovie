@@ -21,7 +21,7 @@ export function poseCurve(keys: readonly IKey[]) {
     return velocity ?? (!a || !b || stop ? 0 : (b.value - a.value) / (b.second - a.second));
   });
   let speed = 0;
-  let extent = 0;
+  let extent = Math.abs(keys[0]!.value);
   const pieces = keys.slice(1).map((b, i) => {
     const a = keys[i]!;
     const span = b.second - a.second;

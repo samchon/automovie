@@ -151,6 +151,8 @@ export function prepareSubject(
     if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
   const human = typeof model !== "string" && "target" in model && model.target === "human"
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  if (demand.mass?.includes(id) && !human) return motionFailure("motion.mass", "parameter", id,
+    "a canonical human", "Segment mass requires a human rig.");
   if (!human) {
     for (const type of ["joint", "site"] as const) {
       for (const name of type === "joint" ? goals.links : goals.sites)

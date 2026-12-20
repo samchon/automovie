@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
@@ -8,6 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareKeepClear } from "../human-clearance/prepareKeepClear";
+import { prepareDrives } from "../human-drive/prepareDrives";
 import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
@@ -47,6 +50,14 @@ export function bindPerformance(
   }
   const domains = snapshot.simulations.some((row) => row.kind !== "kinematic") ||
     snapshot.forces.length !== 0 || snapshot.props.some((row) => row.soft);
+  const passages = timing.humans?.filter((action) => action.parts.some((part) => part.type === "keepClear")) ?? [];
+  const extra = new Set(demand.shapes);
+  for (const action of passages) {
+    extra.add(action.row.performer);
+    for (const part of action.parts) if (part.type === "keepClear" && part.props.obstacle.type === "entity" &&
+        timing.performers.includes(part.props.obstacle.entity)) extra.add(part.props.obstacle.entity);
+  }
+  const needed = passages.length ? { ...demand, shapes: [...extra] } : demand;
   const domainActors = new Set(snapshot.domainActors);
   const performers: Reader.ISubject[] = [];
   const rigs = new Map<string, IRig>();
@@ -59,7 +70,7 @@ export function bindPerformance(
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
     }
-    const prepared = prepareSubject(request, snapshot, row, demand, placements, recording || domainActors.has(row.id));
+    const prepared = prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id));
     if (!prepared.success) return prepared;
     if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
     performers.push(prepared.value.subject);
@@ -76,36 +87,51 @@ export function bindPerformance(
       continue;
     }
   }
+  const props = preparePropSites(request, snapshot);
+  if (!props.success) return props;
+  const drive = prepareDrives(snapshot, request, props.value);
+  if (!drive.success) return drive;
+  const drives = drive.value;
+  for (const p of props.value.declarations) if (p.tracks?.length && drives.has(p.id))
+    return motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
+      "Self-driven tracks and placed drives cannot be resolved independently.");
+  const fixed = new Map(props.value.declarations.filter((p) =>
+    p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
+  const sites = props.value.sites;
+  function station(id: string, site?: string) {
+    const frame = fixed.get(id);
+    if (!frame || site === undefined) return frame;
+    const local = sites.get(id)?.get(site);
+    return local && Rigid.prepareCompose(frame)(local);
+  }
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
   const pending = new Set<IHumanAction.Part>();
   for (const row of performers) {
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending);
+    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station);
     if (!animation.success) return animation;
     plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value));
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
-  const props = preparePropSites(request, snapshot);
-  if (!props.success) return props;
-  const resultReader = bindKinematicReader(snapshot, demand, {
-    performers, plans, rigs, props: props.value, pending, groups: groups?.value ?? undefined,
-    simulations, recording, domains, request,
+  const resultReader = bindKinematicReader(snapshot, needed, {
+    performers, plans, rigs, props: { ...props.value, drives }, pending, groups: groups?.value ?? undefined,
+    simulations, recording, domains: domains || !!passages.length, request,
   });
   if (!resultReader.success) return resultReader;
-  const reader = resultReader.value;
-  if (domains) {
-    const result = prepareDomains(request, snapshot, reader, replay);
-    if (!result.value) return result;
-    const window = selectWindow(result.value, demand, !recording);
-    if (!window.success) return window;
-    const errors = [...(groups && !groups.success ? groups.errors : []), ...(result.success ? [] : result.errors)];
-    return errors.length ? { success: false, errors, value: window.value } : window;
+  const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
+  if (!native.value) return native;
+  const reader = native.value;
+  if (!groups && !domains)
+    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
+  const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
+  for (const action of passages) {
+    const proof = prepareKeepClear(action, reader, { snapshot, request });
+    if (!proof.success) errors.push(...proof.errors);
   }
-  if (groups && !groups.success) return { ...groups, value: reader };
-  if (!groups && !pending.size && !snapshot.forces.length && !snapshot.props.length)
-    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection) });
-  return { success: true, value: reader };
+  const window = domains || passages.length ? selectWindow(reader, demand, !recording, !!passages.length) : native;
+  if (!window.value) return window;
+  return errors.length ? { success: false, errors, value: window.value } : window;
 }

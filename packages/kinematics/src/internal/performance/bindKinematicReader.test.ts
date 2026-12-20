@@ -1,10 +1,11 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
+import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { MotionEnvelope } from "./MotionEnvelope";
 import { bindKinematicReader } from "./bindKinematicReader";
 import { prepareRootTracks } from "./prepareRootTracks";
 import type { IRig } from "./retainedRigs";
@@ -61,6 +62,13 @@ test("a retained release has exactly one rigid carrier before launch, including 
     const prop = reader.prop("ball", instant);
     assert.ok(prop.success && vclose(prop.value.position, { x: 4, y: 2, z: 1 }, 0));
   }
+  const bounds = new MotionEnvelope(source.plans, snapshot.selection, reader);
+  assert.equal(bounds.propSpeed("ball", 0.75, 1.25), null);
+  assert.equal(bounds.propSpeed("ball", 1, 1), 2);
+  const dy = Gravity.down().y * 0.5;
+  const endSpeed = Math.sqrt(4 + dy * dy);
+  assert.ok(Math.abs(bounds.propSpeed("ball", 1, 1.5)! - endSpeed) <= Number.EPSILON * endSpeed);
+  assert.equal(bounds.propSpeed("ball", 1, 2), null);
   const advanced = reader.prop("ball", { filmSecond: 1.5 });
   assert.ok(advanced.success && advanced.value.position.x === 5);
   const clipped = bindKinematicReader(snapshot, { interval: { start: 1.25, end: 1.5 } }, source);

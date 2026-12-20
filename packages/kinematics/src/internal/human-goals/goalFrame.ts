@@ -43,7 +43,7 @@ export function goalFrame(
       }
     } else {
       const prop = context.declarations.get(id);
-      if (prop?.fixed) {
+      if (prop?.fixed && !props.drives?.has(id)) {
         const site = name === undefined ? undefined : props.sites.get(id)?.get(name);
         frame = name === undefined ? prop.frame : site && Rigid.prepareCompose(prop.frame)(site);
       } else if (prop) frame = props.carrier?.(id, name, instant);

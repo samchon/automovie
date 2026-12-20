@@ -1,5 +1,6 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieCompilerSelection,
   IAutoMovieMotionInterval as Interval,
   IAutoMoviePerformanceReader as Reader,
@@ -7,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareRootTracks } from "./prepareRootTracks";
+import { retainedPropsOf } from "./retainedProps";
 import { retainedMotion } from "./retainedMotion";
 
 const axes = ["x", "y", "z"] as const;
@@ -25,6 +27,7 @@ export class MotionEnvelope {
   public constructor(
     plans: readonly ReturnType<typeof prepareRootTracks>[],
     public readonly selection?: IAutoMovieCompilerSelection<"performance">,
+    private readonly reader?: Reader,
   ) {
     this.plans = new Map(plans.map((plan) => [plan.id, plan]));
   }
@@ -32,6 +35,35 @@ export class MotionEnvelope {
   public static of(reader: Reader): MotionEnvelope | null {
     return retainedMotion in reader && reader[retainedMotion] instanceof MotionEnvelope ?
       reader[retainedMotion] : null;
+  }
+
+  public footSpeed(id: string, bone: AutoMovieHumanoidBone, radius: number, start: number, end: number): number | null {
+    if (!(start <= end && radius >= 0 && Number.isFinite(radius))) return null;
+    return this.plans.get(id)?.footSpeed?.(bone, radius, start, end) ?? null;
+  }
+
+  public propSpeed(id: string, start: number, end: number): number | null {
+    const reader = this.reader;
+    if (!reader || !(reader.interval.start <= start && start <= end && end <= reader.interval.end)) return null;
+    const props = retainedPropsOf(reader);
+    const prop = props?.declarations.find((p) => p.id === id);
+    if (!prop || !props || prop.tracks?.length || prop.soft || prop.softSpan || prop.tethers?.length) return null;
+    if (props.drives?.has(id)) return prop.fixed && !reader.custody.some((row) => row.prop === id)
+      ? props.drives.bound(id, { start, end }) : null;
+    if (prop.fixed) return 0;
+    if (!props.releases?.size) return null;
+    for (const event of reader.interactions) {
+      const path = props.releases.get(event.id);
+      if (!path || path.launch.prop !== id || start < event.filmSecond || end > path.end) continue;
+      if (path.launch.attitude?.kind === "spin") return null;
+      // Under uniform gravity the velocity vector is affine. Convexity of
+      // its norm bounds the whole free segment by the larger endpoint.
+      const speed = (t: number) => V.length(V.add(path.launch.velocity,
+        V.scale(Gravity.down(), t - event.filmSecond)));
+      const maximum = Math.max(speed(start), speed(end));
+      return Number.isFinite(maximum) ? maximum : null;
+    }
+    return null;
   }
 
   public bound(id: string, interval: Interval): Reader.IBound | null {
