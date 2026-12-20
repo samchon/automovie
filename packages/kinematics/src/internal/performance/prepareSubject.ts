@@ -138,6 +138,8 @@ export function prepareSubject(
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
+    (part.type === "flight" && part.props.turns &&
+      (part.props.turns.somersaults !== 0 || (part.props.turns.twists ?? 0) !== 0)) ||
     part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
@@ -330,7 +332,8 @@ export function prepareSubject(
     }
     retained = { ...retained, measures, hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
-  if ((shaped || mass || physical || hip) && retained && human && bones) {
+  const floor = ownActions.some((action) => action.parts.some((part) => part.type === "lieDown"));
+  if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
@@ -339,7 +342,7 @@ export function prepareSubject(
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
-    } else if (!marker || hip) {
+    } else if (!marker || hip || goals.skin) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(retained.parents, solids.value);
