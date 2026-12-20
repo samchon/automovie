@@ -1,8 +1,8 @@
 # Geometry
 
-Shared deterministic math and shape libraries, the compiler database, model queries and environment queries belong to `@automovie/geometry`.
+Shared deterministic math and shape libraries, model queries and environment queries belong to `@automovie/geometry`.
 
-Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [development workflow](../../.agents/skills/development/workflow.md). Import workspace runtime code only through the public roots of `@automovie/interface`.
+Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [development workflow](../../.agents/skills/development/workflow.md). Import shared types from `@automovie/interface`. Use the registration and read operations the compiler supplies. Never import the compiler runtime or keep a session cache here.
 
 Keep calculations deterministic. Take all inputs explicitly and leave reuse decisions to the compiler database. Trace each result to a caller and verify the method against its source and tests before changing it. Follow [optimization](../../.agents/skills/optimization/SKILL.md).
 

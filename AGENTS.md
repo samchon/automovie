@@ -77,17 +77,17 @@ Each workspace member's `AGENTS.md` defines what it owns and routes its local sk
 | --- | --- |
 | [archetypes](packages/archetypes/AGENTS.md) | Design or verify model, garment and environment declarations, including sites and physical inputs |
 | [cli](packages/cli/AGENTS.md) | Change the scaffold, shipped instructions or launcher |
-| [compiler](packages/compiler/AGENTS.md) | Change the executable SDK, database entry or independent family entry points |
+| [compiler](packages/compiler/AGENTS.md) | Change executable SDK entries, sessions, the database, dependency tracking or caching |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest or build configuration, or shared test helpers |
 | [core](packages/core/AGENTS.md) | Work on remaining libraries here or transfer them to their [compiler owners](.agents/skills/project/SKILL.md#packages) |
 | [evidence](packages/evidence/AGENTS.md) | Change the optional integration for existing review data |
 | [exchange](packages/exchange/AGENTS.md) | Decode external media, adopt external motion or export glTF and GLB |
 | [film](packages/film/AGENTS.md) | Compile film, place cameras or admit takes |
 | [gallery](gallery/AGENTS.md) | Change the scene catalog, playground compositions, takes or scene checks |
-| [geometry](packages/geometry/AGENTS.md) | Change shared math, shapes, the compiler database or model and environment queries |
+| [geometry](packages/geometry/AGENTS.md) | Change shared math, shapes or model and environment queries |
 | [host](packages/host/AGENTS.md) | Change production commands, processes or file publication |
 | [human](packages/human/AGENTS.md) | Generate, parameterize, rig, research or audit the realistic human figure |
-| [interface](packages/interface/AGENTS.md) | Design or change shared contracts and the authoring AST |
+| [interface](packages/interface/AGENTS.md) | Design or change the authoring AST, shared data contracts or shared query registration and read types |
 | [kinematics](packages/kinematics/AGENTS.md) | Compile and audit motion, implement action laws or time paths |
 | [motions](packages/motions/AGENTS.md) | Author or verify motion primitives, templates and declaration builders |
 | [physics](packages/physics/AGENTS.md) | Change collision, continuous clearance, contact or simulation over compiled shapes |

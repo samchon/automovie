@@ -1,7 +1,7 @@
 {
   "name": "@automovie/geometry",
   "version": "0.5.1",
-  "description": "Shared deterministic math and shape libraries, the compiler database, model queries and environment queries",
+  "description": "Shared deterministic math and shape libraries, model queries and environment queries",
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",

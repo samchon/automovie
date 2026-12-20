@@ -72,9 +72,9 @@ The table assigns responsibility. Check the workspace for available packages and
 
 | Package | Owns |
 | --- | --- |
-| `interface` | Authoring AST and shared data contracts |
-| `compiler` | Executable SDK and independent entry points for the database and each compiler family |
-| `geometry` | Compiler database, dependency tracking, shared numerical and geometric operations, model and environment queries |
+| `interface` | Authoring AST, shared data contracts and the query registration and read types that several packages use |
+| `compiler` | Executable SDK, sessions, database, dependency tracking, caches and independent entry points for the compiler families |
+| `geometry` | Shared numerical and geometric operations, model and environment queries |
 | `human` | Human generation and queries, shared skeleton, skin binding and garment queries |
 | `physics` | Collision, contact, continuous clearance and physical integration services |
 | `kinematics` | Motion compilation, timing, retargeting, simulation orchestration and motion checks |
@@ -91,7 +91,9 @@ The table assigns responsibility. Check the workspace for available packages and
 
 Dependency and import boundaries:
 
-- Consumers use [compiler entry points](../../../packages/compiler/AGENTS.md). The root loads only interface and geometry. A model or motion request must work without loading film.
+- Keep a type with the package that uses it. When a contract crosses package boundaries, put the shared part in `interface` and import it by type. Keep database storage, session internals and tracking details private to `compiler`.
+- Consumers use [compiler entry points](../../../packages/compiler/AGENTS.md). The root can depend on interface and geometry. A model or motion request must work without loading film.
+- `compiler` injects registration and read operations into each requested family. Families depend only on the shared contracts for those operations.
 - Implementation packages never import the executable SDK. From highest to lowest the layers are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each may import lower layers. Declaration packages depend only on `interface` in shipped source.
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.
