@@ -124,3 +124,22 @@ test("a measured two metre walk restores normal pace and scales slow and fast st
     assert.deepEqual(plan.value.exit.position, target.at);
   }
 });
+
+test("an unpaced walk fits its closing step to the shared release in one pass", () => {
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  let reads = 0;
+  const measure = { get hipHeight() { ++reads; return 0.93; } };
+  const input = { entry, measure, part: { type: "travel", props: { ...route,
+    target: { kind: "point", frame: "world", at: { x: 0, y: 0, z: 3 } },
+  } } } as const;
+  const result = prepareTravelClock({ ...input, seconds: 4 });
+  assert.ok(result.success);
+  assert.equal(reads, 1);
+  assert.equal(result.value.footfalls.at(-1)?.time, 4);
+  assert.equal(result.value.seconds, 4);
+  assert.equal(result.value.period, 4 / result.value.footfalls.length);
+  for (const seconds of [0, 0.1, Infinity])
+    assert.ok(!prepareTravelClock({ ...input, seconds }).success);
+  assert.ok(!prepareTravelClock({ ...input, part, seconds: 4 }).success);
+});

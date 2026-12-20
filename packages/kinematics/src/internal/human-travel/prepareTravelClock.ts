@@ -55,7 +55,7 @@ function flatStep(thigh: number, shank: number) {
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
 // Use the straight portion and square-up. Explicit steps bypass body scaling.
 export function prepareTravelClock(
-  { part, entry, measure }: ITravelInput,
+  { part, entry, measure, seconds: agreed }: ITravelInput,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const route: ITravelInput["part"]["props"] = part.props;
   const { steps: authored, target, facing, arrivalFacing, pace = "normal", stride = 1 } = route;
@@ -69,6 +69,9 @@ export function prepareTravelClock(
       "Supply regular steps or a measured walking pace."));
   }
   const fr = pace === "normal" || pace === "slow" || pace === "fast" ? FROUDE[pace] : undefined;
+  if (agreed !== undefined && (authored || route.pace !== undefined || !(agreed > 0 && Number.isFinite(agreed))))
+    return motionFailure(owner, "timing", agreed, "one positive walking duration",
+      "Shared timing requires an unpaced route without an independent step clock.");
   if (!authored) {
     if (!(hip && hip > 0 && Number.isFinite(hip)))
       unsupported("steps", null, "A walking pace requires a positive measured hip height.");
@@ -133,9 +136,10 @@ export function prepareTravelClock(
   let delayedLift = false;
   if (steps) count = Math.ceil(distance / steps.length);
   else {
-    const speed = Math.sqrt(fr! * Gravity.STANDARD * hip!);
+    const speed = agreed === undefined ? Math.sqrt(fr! * Gravity.STANDARD * hip!) : distance / agreed;
+    const froude = agreed === undefined ? fr! : speed * speed / (Gravity.STANDARD * hip!);
     // Grieve & Gear (1966). Fit a whole number of steps inside the reach limit.
-    const length = stride * hip! * Math.min(LONGEST, 1.2 * Math.sqrt(Math.sqrt(fr!)));
+    const length = stride * hip! * Math.min(LONGEST, 1.2 * Math.sqrt(Math.sqrt(froude)));
     count = Math.max(1, Math.round(distance / length), Math.ceil(distance / (stride * hip! * LONGEST)));
     let lift = hip! * LIFT;
     const { thigh, shank } = measure ?? {};
@@ -148,10 +152,14 @@ export function prepareTravelClock(
       lift = Math.min(lift, flat.lift);
       delayedLift = true;
     }
-    steps = { length, period: distance / count / speed, swing: 0.8, lift, lead: "right" };
+    const period = agreed === undefined ? distance / count / speed : agreed / (count + 1);
+    if (agreed !== undefined && distance / count / period > Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!))
+      return motionFailure(owner, "timing", agreed, "an attainable walking duration",
+        "The shared clock requires a speed beyond fast walking.");
+    steps = { length, period, swing: 0.8, lift, lead: "right" };
   }
   const advance: number = distance / count;
-  const seconds: number = (count + 1) * steps.period;
+  const seconds: number = agreed ?? (count + 1) * steps.period;
   // The closing contact occupies one more array element.
   if (!(count > 0 && count + 1 < 0x1_0000_0000 && advance > 0 && seconds <= Number.MAX_VALUE))
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
@@ -160,7 +168,7 @@ export function prepareTravelClock(
   let side: AutoMovieHumanSide = steps.lead;
   for (let i = 0; i <= count; ++i) {
     const start: number = i * steps.period;
-    const time: number = (i + 1) * steps.period;
+    const time: number = i === count ? seconds : (i + 1) * steps.period;
     const leave: number = start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
     if (!(leave < apex && apex < time && (steps.swing === 1 || leave > start) &&

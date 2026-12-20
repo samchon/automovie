@@ -96,12 +96,25 @@ export function prepareComposition(
     facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
   const route = parts.find((item) => item.type === "travel");
   let travel: ITravelClock | undefined;
+  let agreedTravel: ReturnType<typeof clock> | undefined;
   if (route) {
     const frame = entry?.();
     if (!frame) return motionFailure("motion.travel", "reference", input.performer,
       "a resolved entry placement", "The route has no placed origin.");
     const { target, steps } = route.props;
-    const planned = prepareTravelClock({ entry: frame, part: route, measure: {
+    let seconds: number | undefined;
+    if (placed && shared && timing.type === "agreed" && !steps && route.props.pace === undefined) {
+      // All roles use the same boundaries. Resolve them before creating
+      // footfalls so the closing foot lands on the agreed release.
+      agreedTravel = shared.agree(shared.call, command, input, request);
+      if (agreedTravel.success) {
+        const { instants } = agreedTravel.value;
+        const from = instants.find((a) => a.name === route.props.start)?.filmSecond;
+        const until = instants.find((a) => a.name === route.props.end)?.filmSecond;
+        if (from !== undefined && until !== undefined) seconds = until - from;
+      }
+    }
+    const planned = prepareTravelClock({ entry: frame, part: route, seconds, measure: {
       hipHeight: steps ? undefined : measure("hipHeight"),
       thigh: steps ? undefined : measure("thigh"),
       shank: steps ? undefined : measure("shank"),
@@ -270,7 +283,7 @@ export function prepareComposition(
         "Only a repeated drive has a first pass or an advance.", ["parts", i, "props"]);
   }
   let phases: ReturnType<typeof clock> = placed && timing.type === "agreed"
-    ? shared ? shared.agree(shared.call, command, input, request)
+    ? shared ? agreedTravel ?? shared.agree(shared.call, command, input, request)
       : motionFailure("motion.phase", "reference", input.performer,
         "a placed role group", "The agreement has no partner context.")
     : clock(context, { type: "content", input: { ...request, ...phaseSizes(shared?.call, declared), sequence: declared } });
