@@ -1,4 +1,4 @@
-import { AutoMovieGeometryPicture, AutoMovieGeometryVector3 as V, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryViolationCollector, AutoMovieGeometryPicture, AutoMovieGeometryVector3 as V, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePhysicalFrame,
@@ -28,8 +28,11 @@ function components(state: State): number[] {
   return [p.x, p.y, p.z, q.x, q.y, q.z, q.w, v.x, v.y, v.z, w.x, w.y, w.z];
 }
 
-function valid(values: readonly number[]): boolean {
-  return values.every(Number.isFinite) && Math.hypot(...values.slice(3, 7)) > 0;
+function valid(values: readonly number[], collector: AutoMovieGeometryViolationCollector): boolean {
+  if (values.length !== 13 || !values.every(Number.isFinite)) return false;
+  collector.unitQuaternion("rotation", { x: values[3]!, y: values[4]!, z: values[5]!, w: values[6]! },
+    "segment rotation");
+  return !collector.items.length;
 }
 
 export function encodePhysicalArchive(
@@ -39,6 +42,15 @@ export function encodePhysicalArchive(
   history?: IAutoMoviePhysicsHistory,
 ): IAutoMovieResult<Motion.IArchive, IAutoMoviePhysicalPlaybackError, null> {
   const { rate, end, frames } = prefix;
+  if (!/^sha256:[0-9a-f]{64}$/.test(identity)) return { success: false, value: null, errors: [
+    playbackError("identity", "Missing sampled input identity.", identity),
+  ] };
+  if (!(rate > 0 && Number.isSafeInteger(rate) && end > 0 && Number.isSafeInteger(end * rate) &&
+      frames.length === end * rate + 1 && frames.every((row, i) => row.time === (i === frames.length - 1 ? end : i / rate))))
+    return { success: false, value: null, errors: [
+      playbackError("metadata", "Require a complete sequence on the declared clock.", frames.length),
+    ] };
+  const collector = new AutoMovieGeometryViolationCollector();
   const records: { name: Uint8Array; link: Uint8Array; body: string; bone: string; held: boolean }[] = [];
   let length: number = headerLength + digestLength;
   for (const [body, bones] of Object.entries(frames[0]!.bodies)) for (const [bone, state] of Object.entries(bones)) {
@@ -49,7 +61,7 @@ export function encodePhysicalArchive(
     for (const frame of frames) {
       const item = frame.bodies[body]?.[bone];
       const row = item ? components(item) : [];
-      if (!valid(row)) return { success: false, value: null, errors: [
+      if (!valid(row, collector)) return { success: false, value: null, errors: [
         playbackError("records", "Missing or invalid segment pose.", body),
       ] };
       if (held && row.some((value, i) => !Object.is(value, first[i]))) held = false;
@@ -57,6 +69,11 @@ export function encodePhysicalArchive(
     records.push({ name, link, body, bone, held });
     length += 9 + name.length + link.length + recordLength * (held ? 1 : frames.length);
   }
+  if (!records.length || frames.some((frame) => Object.values(frame.bodies).reduce(
+    (n, bones) => n + Object.keys(bones).length, 0) !== records.length))
+    return { success: false, value: null, errors: [
+      playbackError("metadata", "Require a stable nonempty segment set.", records.length),
+    ] };
   const evidence: IAutoMoviePhysicsHistory = history ?? { ...prefix, contacts: [], impulses: [],
     ownership: records.map(({ body, bone }) => ({ body, bone, kind: "authored", time: 0 })) };
   length += writeHistory(evidence);
@@ -129,6 +146,7 @@ export function decodePhysicalArchive(
   if (count > limits.maximumSegments || end * rate + 1 > limits.maximumFrames)
     return refuse("budget", "The expanded segment or frame count exceeds the limit.");
   const records: { body: string; bone: string; held: boolean; start: number }[] = [];
+  const collector = new AutoMovieGeometryViolationCollector();
   const keys: Set<string> = new Set();
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   let offset: number = headerLength;
@@ -157,7 +175,7 @@ export function decodePhysicalArchive(
     if (rows > (endOffset - offset) / recordLength) return refuse("records", "Truncated segment.");
     records.push({ body, bone, held, start: offset });
     for (let j = 0; j < rows; j++) {
-      if (!valid(Array.from({ length: 13 }, (_, axis) => view.getFloat64(offset + 8 * axis))))
+      if (!valid(Array.from({ length: 13 }, (_, axis) => view.getFloat64(offset + 8 * axis)), collector))
         return refuse("records", "Invalid segment state.");
       offset += recordLength;
     }

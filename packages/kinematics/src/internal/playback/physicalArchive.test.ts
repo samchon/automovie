@@ -72,3 +72,18 @@ test("a solver archive retains substep impulses, frozen authority, and chord int
   assert.equal(read.value.at(0.25).bodies.ball!.root!.position.y, 0.75);
   assert.deepEqual(read.value.at(1), history.frames[1]);
 });
+
+test("archive admission rejects invalid input identity and nonunit or overflowing rotations", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const identity = "sha256:" + "1".repeat(64);
+  function encode(x: number, w: number, key: string) {
+    return encodePhysicalArchive({ rate: 1, end: 1, frames: [0, 1].map((time) => ({
+      time, bodies: { a: { bone: { position: zero, rotation: { ...zero, x, w }, velocity: zero, angularVelocity: zero } } },
+    })) }, key, 4096);
+  }
+  assert.equal(encode(0, 1, "invalid").success, false);
+  assert.equal(encode(0, 0, identity).success, false);
+  assert.equal(encode(0, 2, identity).success, false);
+  assert.equal(encode(Number.MAX_VALUE, Number.MAX_VALUE, identity).success, false);
+  assert.equal(encode(0, 1, identity).success, true);
+});

@@ -9,6 +9,7 @@ import { AutoMoviePhysicsInspection } from "@automovie/physics";
 
 import { installAudit } from "../internal/audit/installAudit";
 import { judgeCondition } from "../internal/audit/judgeCondition";
+import { prepareClip } from "../internal/clip/prepareClip";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
 import { installRecording } from "../internal/playback/installRecording";
@@ -35,6 +36,7 @@ export namespace AutoMovieKinematicsMotion {
       const { diagnostic, ...performance } = bindPerformance(request);
       return {
         inspection: AutoMoviePhysicsInspection,
+        prepareClip,
         simulate: bindSimulation(request),
         ...bindProgram(request),
         ...performance,
