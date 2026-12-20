@@ -76,6 +76,7 @@ export function prepareEntityClock(
       const prepared = prepareRoute(course.trajectory);
       if (!prepared) return null;
       route = prepared;
+      if (!cue("depart", route.start) || !cue("stop", route.end)) return null;
       include(route.start, route.end);
     }
   } else if (course?.type === "path") {

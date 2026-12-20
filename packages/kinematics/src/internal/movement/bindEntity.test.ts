@@ -49,6 +49,20 @@ test("indexed trips cannot overlap, drive a missing stop or conflict with anothe
     { type: "held", link: "door", value: 0 }] }), null);
 });
 
+test("route cues keep their own endpoints when a joint moves before departure", () => {
+  const clock = prepareEntityClock({
+    type: "entity", model,
+    course: { type: "trajectory", trajectory: {
+      start: { x: 0, z: 0, heading: 0 }, time: 2, cruise: 1, acceleration: 1, deceleration: 1,
+      legs: [{ kind: "straight", length: 4 }],
+    } },
+    travels: [{ type: "track", link: "door", profile: { type: "linear", start: 0, end: 1, from: 0, to: 1 } }],
+  });
+  assert.ok(clock);
+  assert.equal(clock.start, 0);
+  assert.deepEqual(clock.instants, [{ name: "depart", time: 2 }, { name: "stop", time: 7 }]);
+});
+
 test("a path dwell is constant and endpoint holds use the same pose and root", () => {
   const clock = prepareEntityClock({ type: "entity", course: { type: "path",
     path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 4 }] },
