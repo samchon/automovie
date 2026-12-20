@@ -378,6 +378,9 @@ export namespace IAutoMoviePhysicalSimulationInput {
     /** Explicit impulses, including declared mixed-mode boundary events. */
     impulses: IInputImpulse[];
 
+    /** Sustained loads on moving segments. Omission means no sustained loads. */
+    forces?: IInputForce[];
+
     /**
      * Positive safe-integer number of cached intervals between complete
      * native/controller/balance snapshots; frame zero also has a checkpoint.
@@ -499,10 +502,47 @@ export namespace IAutoMoviePhysicalSimulationInput {
      */
     impulse: IAutoMovieVector3;
 
-    /**
-     * Finite world application point in metres; its offset from COM also
-     * generates angular impulse.
-     */
+    /** Application point in metres. Its offset from the centre of mass generates angular impulse. */
     point: IAutoMovieVector3;
+
+    /**
+     * Omission means world coordinates. Resolve a bone-local point using the
+     * simulated bone transform at the impulse boundary, before integration.
+     * The impulse vector always uses world axes.
+     */
+    pointFrame?: "world" | "bone";
+  }
+
+  /**
+   * A constant world force on a moving point during [start, end).
+   * Both boundaries must lie on the cache grid within the simulation.
+   * Refuse off-grid boundaries and empty or reversed intervals.
+   */
+  export interface IInputForce {
+    /** Admitted scene body receiving the force. */
+    body: string;
+
+    /** Segment id within that body's physical profile. */
+    bone: string;
+
+    /** Bone-local metres. Resolve against the current bone at each native step. */
+    point: IAutoMovieVector3;
+
+    /** Finite world force in newtons. Its application point determines the moment about the centre of mass. */
+    force: IAutoMovieVector3;
+
+    /**
+     * First included boundary in simulation-local seconds.
+     *
+     * @minimum 0
+     */
+    start: number;
+
+    /**
+     * First excluded boundary in simulation-local seconds.
+     *
+     * @exclusiveMinimum 0
+     */
+    end: number;
   }
 }

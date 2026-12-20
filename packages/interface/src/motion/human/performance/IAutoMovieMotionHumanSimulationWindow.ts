@@ -1,4 +1,4 @@
-import type { IAutoMoviePhysicalSimulationInput } from "../../../physics";
+import type { IAutoMoviePhysicalMaterial, IAutoMoviePhysicalSimulationInput } from "../../../physics";
 
 /** An explicit tracking window on the film clock. No output-rate coupling. */
 export interface IAutoMovieMotionHumanSimulationWindow {
@@ -56,6 +56,13 @@ export namespace IAutoMovieMotionHumanSimulationWindow {
     IAutoMoviePhysicalSimulationInput.ITarget,
     "strength" | "jointStrength" | "supportStrength" | "dynamicSegments"
   > {
+    /**
+     * Contact materials for a rigid model without a physical profile.
+     * Match each solid's `material` to exactly one id. Refuse missing or
+     * duplicate bindings and attempts to override an existing profile.
+     */
+    readonly materials?: readonly IAutoMoviePhysicalMaterial[];
+
     /** Omit to keep tracking through contacts. */
     readonly releaseOnContact?: IAutoMovieMotionHumanSimulationWindow.IRelease;
     /** Post-release gains belong to the contact trigger. */
