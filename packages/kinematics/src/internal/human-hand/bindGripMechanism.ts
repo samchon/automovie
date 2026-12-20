@@ -1,0 +1,68 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IDriveInput } from "../human-drive/IDriveInput";
+import type { IDriveModel } from "../human-drive/IDriveModel";
+import { motionFailure } from "../motion/motionFailure";
+
+interface IMechanism {
+  readonly articulation: string;
+  readonly input: IDriveInput;
+}
+
+export function bindGripMechanism(
+  model: Pick<IDriveModel, "affordances" | "joints">,
+  row: Reader.IAction,
+  props: Extract<IHumanAction.Part, { type: "gripDrive" }>["props"],
+  path: IDriveInput["path"],
+): IAutoMovieResult<IMechanism, IAutoMovieCompilerFinding, null> {
+  const { target, mechanism, time, driveStart = time, holdEnd = "end", release = holdEnd } = props;
+  if (target.type !== "site" || target.along || props.profile || props.speed !== undefined)
+    return motionFailure("motion.drive", "service", row.action, "a native site with a scheduled minimum-jerk move",
+      "An offset handle, custom travel profile or pace requires a separate binding.", path);
+  const site = model.affordances.find((item) => item.id === target.site);
+  if (!site) return motionFailure("motion.drive", "affordance", target.site, "a measured operating site",
+    "The prop has no such site.", [...path, "target", "site"]);
+  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const start = times.get(props.start ?? "start");
+  const close = times.get(time);
+  const from = times.get(driveStart);
+  const to = times.get(holdEnd);
+  const open = times.get(release);
+  const back = times.get(props.end ?? "end");
+  if (start === undefined || close === undefined || from === undefined || to === undefined ||
+      open === undefined || back === undefined || !(start <= close && close <= from && from < to &&
+      to <= open && open <= back && (props.end === undefined || open < back)))
+    return motionFailure("motion.drive", "timing", row.action, "ordered grip, motion, release and return instants",
+      "The mechanism must move within the grip and finish before the hand returns.", path);
+
+  // modelSite publishes the articulation carrying the site's physical part.
+  // Only a native hinge supplies a swing axis independently of handle facing.
+  let articulation: string = site.id;
+  let travel: IDriveInput["keys"][number]["travel"];
+  if (mechanism.type === "swing") {
+    if (mechanism.hinge || mechanism.load || mechanism.toward === "normal")
+      return motionFailure("motion.drive", "service", site.id, "an unloaded swing about the native axis",
+        "This swing needs an independent axis, force or pull-direction solve.", [...path, "mechanism"]);
+    const joint = model.joints.find((item) => item.id === site.rides);
+    if ((site.kind !== "handle" && site.kind !== "bar") || joint?.kind !== "hinge" ||
+        joint.axes.length !== 1 || joint.axes[0]!.unit !== "deg")
+      return motionFailure("motion.drive", "affordance", site.id, "a grip carried by a hinge",
+        "The operating site does not ride one angular hinge.", [...path, "target", "site"]);
+    articulation = joint.id;
+    travel = mechanism.angle;
+  } else if (mechanism.type === "turn" && (site.kind === "knob" || site.kind === "wheel"))
+    travel = mechanism.angle;
+  else if (mechanism.type === "slide" && site.kind === "slider" && mechanism.along !== "normal" &&
+      typeof mechanism.travel !== "object")
+    travel = mechanism.travel;
+  else return motionFailure("motion.drive", "service", site.id, "a mechanism on the target's native axis",
+    "The requested hand travel cannot be identified with this articulation.", [...path, "mechanism"]);
+  return { success: true, value: { articulation, input: {
+    row, path, minimumJerk: true, keys: [{ time: driveStart, travel: 0 }, { time: holdEnd, travel }],
+  } } };
+}

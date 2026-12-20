@@ -2,11 +2,13 @@ import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { bindGripMechanism } from "../human-hand/bindGripMechanism";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -17,35 +19,41 @@ import type { IDrives } from "./IDrives";
 import { bindDrivenProp } from "./bindDrivenProp";
 import { prepareDriveModel } from "./prepareDriveModel";
 
+interface IOperation {
+  readonly row: Reader.IAction;
+  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" }>;
+  readonly path: IDriveInput["path"];
+}
+
 export function prepareDrives(
   { timing, selection }: IPerformanceSnapshot,
   request: Pick<IAutoMovieCompilerRequest, "model"> | undefined,
   props: IRetainedProps,
 ): Result<IDrives, Finding, null> {
-  const inputs: Map<string, Map<string, IDriveInput[]>> = new Map();
+  const inputs: Map<string, IOperation[]> = new Map();
   const actions: readonly IHumanAction[] = timing.humans ?? [];
   for (const [index, { row, parts }] of actions.entries()) {
     for (const [i, part] of parts.entries()) {
-      if (part.type !== "drive") continue;
-      const { prop, articulation, keys } = part.props;
-      const joints: Map<string, IDriveInput[]> = inputs.get(prop) ?? new Map();
-      const rows: IDriveInput[] = joints.get(articulation) ?? [];
-      rows.push({ row, keys, path: ["actions", index, "parts", i, "props"] });
-      joints.set(articulation, rows);
-      inputs.set(prop, joints);
+      if (part.type !== "drive" && part.type !== "gripDrive") continue;
+      const prop = part.type === "drive" ? part.props.prop :
+        part.props.target.type === "site" ? part.props.target.entity : undefined;
+      if (prop === undefined) continue;
+      const rows: IOperation[] = inputs.get(prop) ?? [];
+      rows.push({ row, part, path: ["actions", index, "parts", i, "props"] });
+      inputs.set(prop, rows);
     }
   }
 
   const errors: Finding[] = [];
   const drives: Map<string, IDrivenProp> = new Map();
-  for (const [id, joints] of inputs) {
-    for (const rows of joints.values()) rows.sort((a, b) => a.row.entry - b.row.entry);
+  for (const [id, operations] of inputs) {
     const prop = props.declarations.find((item) => item.id === id);
     const subject = prop?.subject;
     if (!prop || !subject || !request) {
-      const first: IDriveInput = joints.values().next().value![0]!;
+      const first: IOperation = operations[0]!;
+      const field = first.part.type === "drive" ? ["prop"] : ["target", "entity"];
       errors.push(...motionFailure("motion.drive", prop ? "service" : "reference", id,
-        "a staged prop with an articulated model", "The drive has no bound model.", [...first.path, "prop"]).errors);
+        "a staged prop with an articulated model", "The drive has no bound model.", [...first.path, ...field]).errors);
       continue;
     }
     const source: Model.ISource = subject.type === "reference"
@@ -57,6 +65,27 @@ export function prepareDrives(
       errors.push(...model.errors);
       continue;
     }
+    const joints: Map<string, IDriveInput[]> = new Map();
+    for (const { row, part, path } of operations) {
+      let articulation: string;
+      let input: IDriveInput;
+      if (part.type === "drive") {
+        articulation = part.props.articulation;
+        input = { row, path, keys: part.props.keys };
+      } else {
+        const bound = bindGripMechanism(model.value, row, part.props, path);
+        if (!bound.success) {
+          errors.push(...bound.errors);
+          continue;
+        }
+        ({ articulation, input } = bound.value);
+      }
+      const rows: IDriveInput[] = joints.get(articulation) ?? [];
+      rows.push(input);
+      joints.set(articulation, rows);
+    }
+    if (!joints.size) continue;
+    for (const rows of joints.values()) rows.sort((a, b) => a.row.entry - b.row.entry);
     const result: Result<IDrivenProp, Finding, null> = bindDrivenProp(prop, model.value, joints);
     if (result.success) drives.set(id, result.value);
     else errors.push(...result.errors);

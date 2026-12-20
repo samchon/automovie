@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
@@ -22,29 +23,71 @@ export function prepareGripDrive(
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "gripDrive" }>["props"],
 ): IAutoMovieResult<IGripDrive, IAutoMovieCompilerFinding, null> {
-  const { target, effector, time, start, end, release = props.holdEnd ?? "end" } = props;
+  const { target, mechanism, effector, time, start, end, driveStart = time, holdEnd = "end", release = holdEnd } = props;
   const { performer, action } = row;
   const { side } = effector;
-  if (target.type !== "site" || target.entity === undefined || !context.props.drives?.has(target.entity))
-    return motionFailure("motion.grip", "reference", action, "a site on a driven prop",
-      "No articulation carries this target.", ["target"]);
   if (effector.surface !== "grip")
     return motionFailure("motion.grip", "service", effector.surface ?? "palm", "a measured grip socket",
       "This surface requires a separate contact solution.", ["effector", "surface"]);
-  const prop: string = target.entity;
   const close: number | undefined = row.instants.find((item) => item.name === time)?.filmSecond;
   const open: number | undefined = row.instants.find((item) => item.name === release)?.filmSecond;
   if (close === undefined || open === undefined || !(close < open))
     return motionFailure("motion.grip", "timing", release, "an ordered grip interval",
       "The grip must close before it opens.", ["release"]);
   const stop: number = Math.min(open, row.interval.end);
-  if (context.custody?.some((item) => item.carrier === performer && item.bone === `${side}Hand` &&
+  if (close < stop && context.custody?.some((item) => item.carrier === performer && item.bone === `${side}Hand` &&
       item.interval.start < stop && item.interval.end > close))
     return motionFailure("motion.grip", "conflict", side, "a free operating hand",
       "The hand already carries a prop during this grip.", ["effector", "side"]);
-  // The prop reader owns the mechanism, including its entry travel and any cut.
-  // The wrist follows that exact moving site through the common reach solver.
-  const arm = prepareReach(context, meetings, row, {
+  if (target.type === "world" && mechanism.type === "slide") {
+    if (typeof mechanism.travel !== "number")
+      return motionFailure("motion.grip", "affordance", action, "a joint with a travel coordinate",
+        "A free frame cannot supply an articulation stop.", ["mechanism", "travel"]);
+    const from = row.instants.find((item) => item.name === driveStart)?.filmSecond;
+    const to = row.instants.find((item) => item.name === holdEnd)?.filmSecond;
+    if (from === undefined || to === undefined || !(close <= from && from < to && to <= open))
+      return motionFailure("motion.grip", "timing", holdEnd, "a positive stroke within the grip",
+        "The hand must finish its stroke before release.", ["holdEnd"]);
+    if (props.profile || props.speed !== undefined)
+      return motionFailure("motion.grip", "service", action, "a scheduled minimum-jerk slide",
+        "This slide requires a profile or pace binding.", ["mechanism"]);
+    const axis = mechanism.along === "normal" ? { x: 0, y: mechanism.travel, z: 0 }
+      : { x: mechanism.travel, y: 0, z: 0 };
+    const position = Rigid.preparePoint(target.transform)(axis);
+    if (!(Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z)) <= Number.MAX_VALUE))
+      return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
+        "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
+    // Parallel endpoint frames make the reach's rest-to-rest wrist path
+    // also the exact straight, minimum-jerk path of its attached grip.
+    const arm = prepareReach(context, meetings, row, { side, start, back: end, stages: [
+      { type: "goal", start: time, end: driveStart, goal: { effector, target, align: "frame" } },
+      { type: "goal", start: holdEnd, end: release, goal: { effector, align: "frame",
+        target: { type: "world", transform: { position, rotation: target.transform.rotation } } } },
+    ] });
+    return arm.success ? { success: true, value: { arm: arm.value, contacts: [] } } : arm;
+  }
+  if (target.type !== "site" || target.entity === undefined || !context.props.drives?.has(target.entity))
+    return motionFailure("motion.grip", "reference", action, "a site on a driven prop",
+      "No articulation carries this target.", ["target"]);
+  const prop: string = target.entity;
+  // A handle rides its link. A joint's own site, in contrast, is its pivot
+  // before travel (poseModel.moveSite). Apply its native travel once to
+  // locate the moving grip on a knob or slider.
+  const drives = context.props.drives;
+  const carrier = context.props.carrier;
+  const turn = mechanism.type === "turn" ? Q.prepareAxisAngle({ x: 0, y: 1, z: 0 }) : undefined;
+  const moving: IGoalContext = mechanism.type === "swing" ? context : {
+    ...context, props: { ...context.props, carrier(id, site, instant, selected) {
+      const pivot = carrier?.(id, site, instant, selected);
+      if (!pivot || id !== prop || site !== target.site) return pivot;
+      const root = carrier?.(id, undefined, instant, selected);
+      const travel = root && drives.pose(id, instant, root)?.travels[site];
+      if (travel === undefined) return undefined;
+      return turn ? { position: pivot.position, rotation: Q.multiply(pivot.rotation, turn(travel)) }
+        : { position: Rigid.preparePoint(pivot)({ x: travel, y: 0, z: 0 }), rotation: pivot.rotation };
+    } },
+  };
+  const arm = prepareReach(moving, meetings, row, {
     side, start, back: end,
     stages: [{ type: "goal", start: time, end: release, touch: true,
       goal: { effector, target, align: "frame", track: "live" } }],

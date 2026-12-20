@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryInterpolationOperations as Interpolation,
   AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryOutwardIntervalOperations as Bounds,
 } from "@automovie/geometry";
 import type {
@@ -27,7 +28,7 @@ export function prepareDriveTrack(
   let until: number = -Infinity;
   let min: number = 0;
   let max: number = 0;
-  for (const { row, keys, path } of inputs) {
+  for (const { row, keys, path, minimumJerk } of inputs) {
     const { start, end } = row.interval;
     const times: Map<string, number | null> = new Map();
     for (const { name, filmSecond } of row.instants)
@@ -46,11 +47,16 @@ export function prepareDriveTrack(
       else if (!(second >= start && (!points.length || second > points.at(-1)!.time)))
         errors.push(...motionFailure("motion.drive", "timing", time,
           "strictly increasing drive instants", "The key has no forward time span.", [...key, "time"]).errors);
-      const x: number = travel === "rest" ? 0 : exit + travel;
+      if (travel === "forwardStop" && !axis.range) {
+        errors.push(...motionFailure("motion.drive", "affordance", travel, "a finite upper stop",
+          "The articulation has no forward limit.", [...path, "mechanism", "travel"]).errors);
+        continue;
+      }
+      const x: number = travel === "rest" ? 0 : travel === "forwardStop" ? axis.range![1] : exit + travel;
       if (!(Math.abs(x) <= Number.MAX_VALUE && (!axis.range || (x >= axis.range[0] && x <= axis.range[1]))))
         errors.push(...motionFailure("motion.drive", "range", travel,
           "travel inside the model joint range", "The requested coordinate exceeds its travel.", [...key, "travel"]).errors);
-      else if (!i && (travel === "rest" ? exit !== 0 : travel !== 0))
+      else if (!i && (typeof travel === "number" ? travel !== 0 : x !== exit))
         errors.push(...motionFailure("motion.drive", "conflict", travel,
           "the entered coordinate at the first key", "The drive jumps from its entry state.", [...key, "travel"]).errors);
       if (second != null) points.push({ time: second, x, z: 0 });
@@ -59,8 +65,9 @@ export function prepareDriveTrack(
 
     // SciPy e29dcb65 scipy/interpolate/_cubic.py:287-303 and tests/test_polyint.py:549-570.
     // Use the interior PCHIP rates. Both exterior holds have zero rate.
-    const rates: number[] = pchipSlopes(points, "x");
-    for (const [i, key] of keys.entries())
+    const jerk = minimumJerk ? Sampling.prepareMinimumJerk() : undefined;
+    const rates: number[] = jerk ? [] : pchipSlopes(points, "x");
+    if (!jerk) for (const [i, key] of keys.entries())
       if (i === 0 || i === keys.length - 1 || key.stop) rates[i] = 0;
     for (let i: number = 1; i < points.length; ++i) {
       const a: Trajectory.ISample = points[i - 1]!;
@@ -69,14 +76,15 @@ export function prepareDriveTrack(
       const stop: number = Math.min(end, b.time);
       if (a.x === b.x) continue;
       const width: number = b.time - a.time;
-      const left: number = rates[i - 1]!;
-      const right: number = rates[i]!;
-      const speed: number = maximumRate(a, b, left, right);
+      const left: number = jerk ? 0 : rates[i - 1]!;
+      const right: number = jerk ? 0 : rates[i]!;
+      const speed: number = maximumRate(a, b, left, right, jerk);
       if (!(speed <= Number.MAX_VALUE && Math.abs(width * left) <= Number.MAX_VALUE &&
           Math.abs(width * right) <= Number.MAX_VALUE))
         return motionFailure("motion.drive", "range", keys[i]!.time, "representable drive rates",
           "The span cannot represent its interpolation or rate bound.", [...path, "keys", i]);
-      const curve: (u: number) => number = Math3.prepareCubicHermiteValue(a.x, left, b.x, right, width);
+      const curve: (u: number) => number = jerk ? (u) => a.x + (b.x - a.x) * jerk.share(u)
+        : Math3.prepareCubicHermiteValue(a.x, left, b.x, right, width);
       const low: number = Math.min(a.x, b.x);
       const high: number = Math.max(a.x, b.x);
       // Keep the original duration across a cut and carry its actual exit.
@@ -93,6 +101,7 @@ export function prepareDriveTrack(
       function rate(second: number): number {
         if (second === a.time) return left;
         if (second === b.time) return right;
+        if (jerk) return slope * jerk.rate((second - a.time) / width);
         const [, h10, h01, h11] = Interpolation.cubicHermiteBasis((second - a.time) / width, 1);
         return h01 * slope + h10 * left + h11 * right;
       }
@@ -132,11 +141,19 @@ export function prepareDriveTrack(
 
   // TinySpline bb3b02cd src/tinyspline.c:2053-2067 and test/c/derive.c:71-95.
   // The quadratic derivative lies in the hull of its three Bernstein controls.
-  function maximumRate(a: Trajectory.ISample, b: Trajectory.ISample, left: number, right: number): number {
+  function maximumRate(a: Trajectory.ISample, b: Trajectory.ISample, left: number, right: number,
+    jerk: Sampling.IMinimumJerk | undefined): number {
     const add = Bounds.addOutwardIntervals;
     const point = Bounds.pointOutwardInterval;
     try {
       const secant = Bounds.divideOutwardIntervals(add(point(b.x), point(-a.x)), add(point(b.time), point(-a.time)));
+      // Klampt 371bb984 Python/klampt/model/trajectory.py:2143-2145.
+      // The normalized rate is proportional to u²(1-u)², maximal at 1/2.
+      // Evaluate that rate directly, as the source's evmax doubles the peak.
+      if (jerk) {
+        const peak = Bounds.multiplyOutwardIntervals(point(jerk.rate(0.5)), secant);
+        return Math.max(Math.abs(peak[0]), Math.abs(peak[1]));
+      }
       const middle = add(Bounds.multiplyOutwardIntervals(point(3), secant), add(point(-left), point(-right)));
       return Math.max(Math.abs(left), Math.abs(right), Math.abs(middle[0]), Math.abs(middle[1]));
     } catch {
