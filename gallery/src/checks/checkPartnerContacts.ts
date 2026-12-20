@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTouchEffectors,
@@ -46,6 +47,18 @@ interface IPart {
   shape: IAutoMovieMotionHumanHand.Shape;
 }
 
+/** One hand landing entry on a partner region. */
+interface IHandContact {
+  /** The partner's region the hand lands on. */
+  target: IAutoMovieMotionTargetPerson;
+
+  /** The hand side, when authored. */
+  side?: AutoMovieHumanSide;
+
+  /** The hand part. */
+  effector: IAutoMovieMotionHumanTouchEffectors.With;
+}
+
 /** One bare-hand landing on a partner, as the composition authors it. */
 interface IRow {
   /** The partner's region the first hand lands on. */
@@ -59,6 +72,9 @@ interface IRow {
 
   /** The hand part. */
   effector: IAutoMovieMotionHumanTouchEffectors.With;
+
+  /** All partner hand contacts, in authored order. */
+  contacts: readonly IHandContact[];
 
   /** The kind. */
   kind: IAutoMovieMotionHumanTouchForm.Kind;
@@ -291,7 +307,6 @@ function land(input: ILanding): checkPartnerContacts.IContact {
   contact.relax = relax;
 
   const body = readPerformance.bodyOf(composition, subject);
-  const part: IPart = PARTS.get(authored.effector)!;
   const performed: Source = (performer: string): Poses => readPerformance.bones(performance, performer);
   const stored: Source = (performer: string, demand: ReadonlySet<AutoMovieHumanoidBone>): Poses => {
     const performerBody = readPerformance.bodyOf(composition, performer);
@@ -305,39 +320,51 @@ function land(input: ILanding): checkPartnerContacts.IContact {
     left: digits(body, subject, "left"),
     right: digits(body, subject, "right"),
   };
-  const effectors: Readonly<Record<AutoMovieHumanSide, Effector>> = {
-    left: effectorOf(body, subject, "left", part),
-    right: effectorOf(body, subject, "right", part),
+  const effectorsFor = (
+    eff: IAutoMovieMotionHumanTouchEffectors.With,
+  ): Readonly<Record<AutoMovieHumanSide, Effector>> => {
+    const part: IPart = PARTS.get(eff)!;
+    return {
+      left: effectorOf(body, subject, "left", part),
+      right: effectorOf(body, subject, "right", part),
+    };
   };
   const cues: number[] = [cue(placed, "strokeStart"), cue(placed, "strokeEnd")].filter(
     (time: number | undefined): time is number => time !== undefined,
   );
   const times: readonly number[] = STILL.has(authored.kind) ? contactTimes(ready, relax, cues) : [ready];
 
+  const firstEffectors = effectorsFor(authored.effector);
   const first: AutoMovieHumanSide =
-    authored.hand ?? nearer(composition, performed, effectors, subject, authored.target, ready);
+    authored.hand ?? nearer(composition, performed, firstEffectors, subject, authored.target, ready);
   contact.side = first;
-  const regions: readonly (readonly [IAutoMovieMotionTargetPerson, AutoMovieHumanSide])[] = [
-    [authored.target, first],
-    ...(authored.other === undefined ? [] : [[authored.other, opposite(first)] as const]),
-  ];
-  for (const [target, side] of regions) {
+  const regions: readonly {
+    target: IAutoMovieMotionTargetPerson;
+    side: AutoMovieHumanSide;
+    effector: IAutoMovieMotionHumanTouchEffectors.With;
+  }[] = authored.contacts.map((entry, idx) => ({
+    target: entry.target,
+    side: entry.side ?? (idx === 0 ? first : opposite(first)),
+    effector: entry.effector,
+  }));
+  for (const { target, side, effector } of regions) {
     const targetRegion = regionOf(composition, target);
     if (targetRegion === undefined) {
       failures.push(`${label} names no ${target.subject}.${target.region} region`);
       continue;
     }
     const index: number = AutoMovieGeometryBoneIndex[targetRegion.site.bone];
+    const eff = effector === authored.effector ? firstEffectors : effectorsFor(effector);
     for (const [source, prepare] of sources) {
       const hand: Poses = prepare(subject, hands[side]);
       const region: Poses = prepare(target.subject, new Set<AutoMovieHumanoidBone>([targetRegion.site.bone]));
-      const name: string = `${source} ${label} ${side} ${authored.effector} on ${target.subject}.${target.region}`;
+      const name: string = `${source} ${label} ${side} ${effector} on ${target.subject}.${target.region}`;
       let settled: IAutoMovieVector3 | undefined;
       for (const time of times) {
         const targetBones = region(time);
         const bone: IAutoMovieResolvedBone = targetBones[index]!;
         const at: IAutoMovieVector3 = targetRegion.at(targetBones).point;
-        const reached: IAutoMovieVector3 = effectors[side](hand(time), at);
+        const reached: IAutoMovieVector3 = eff[side](hand(time), at);
         const gap: number = AutoMovieGeometryVector3.distance(reached, at);
         if (gap > AutoMovieGeometryFilmToleranceOperations.FILM_SITE)
           failures.push(`${name} is ${millimetres(gap)} mm off the region at ${time} s`);
@@ -420,38 +447,108 @@ function cue(placed: IPlaygroundTimeline.ISpan, name: string): number | undefine
   return placed.events.find((event: IPlaygroundTimeline.IEvent): boolean => event.name === name)?.seconds;
 }
 
+/** Map a hand surface name from `touch.hands` to a tracked contact effector. */
+function surfaceToEffector(surface: unknown): IAutoMovieMotionHumanTouchEffectors.With | undefined {
+  switch (surface) {
+    case "palm":
+      return "palm";
+    case "handBack":
+      return "handBack";
+    case "indexTip":
+    case "indexPad":
+      return "forefinger";
+    case "middleTip":
+    case "ringTip":
+    case "littleTip":
+      return "fingertips";
+    default:
+      return undefined;
+  }
+}
+
 /** The authored landing of a touch row on a partner, or null when it lands no bare hand on one. */
 function row(name: string, params: object, self: string): IRow | null {
   const law: ILaw | undefined = LAWS.get(name);
   if (law === undefined) return null;
   const merged: Record<string, unknown> = { ...params, ...law };
-  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self);
   if (
-    target === undefined ||
     merged.site !== undefined ||
     merged.prop !== undefined ||
     merged.clear !== undefined
   )
     return null;
+
+  // Migrated `touch` template carries `hands: readonly [IHand] | readonly [IHand, IHand]`.
+  if (Array.isArray(merged.hands)) {
+    const entries: IHandContact[] = [];
+    let repeating = false;
+    for (const raw of merged.hands) {
+      if (typeof raw !== "object" || raw === null) return null;
+      const item = raw as Record<string, unknown>;
+      const target = person(item.target, self);
+      if (target === undefined) return null;
+      const effector = surfaceToEffector(item.surface);
+      if (effector === undefined || !PARTS.has(effector)) return null;
+      const side = item.side === "left" || item.side === "right" ? item.side : undefined;
+      if (item.repeat !== undefined) repeating = true;
+      entries.push({ target, ...(side === undefined ? {} : { side }), effector });
+    }
+    if (entries.length === 0) return null;
+    const first = entries[0]!;
+    const second = entries[1];
+    return {
+      target: first.target,
+      ...(second === undefined ? {} : { other: second.target }),
+      ...(first.side === undefined ? {} : { hand: first.side }),
+      effector: first.effector,
+      contacts: entries,
+      kind: repeating ? "pat" : "hold",
+    };
+  }
+
+  const target: IAutoMovieMotionTargetPerson | undefined = person(merged.target, self);
+  if (target === undefined) return null;
   const effector: IAutoMovieMotionHumanTouchEffectors.With =
     (merged.effector as IAutoMovieMotionHumanTouchEffectors.With | undefined) ?? "palm";
   if (!PARTS.has(effector)) return null;
   const other: IAutoMovieMotionTargetPerson | undefined = person(merged.other, self);
   if (merged.other !== undefined && other === undefined) return null;
-  const hand: unknown = merged.hand;
+  const rawSide: unknown = merged.hand ?? merged.side;
+  const hand: AutoMovieHumanSide | undefined =
+    rawSide === "left" || rawSide === "right" ? rawSide : undefined;
+  const contacts: IHandContact[] = [
+    { target, ...(hand === undefined ? {} : { side: hand }), effector },
+    ...(other === undefined
+      ? []
+      : [{ target: other, ...(hand === undefined ? {} : { side: opposite(hand) }), effector }]),
+  ];
   return {
     target,
     ...(other === undefined ? {} : { other }),
-    ...(hand === "left" || hand === "right" ? { hand } : {}),
+    ...(hand === undefined ? {} : { hand }),
     effector,
+    contacts,
     kind: (merged.kind as IAutoMovieMotionHumanTouchForm.Kind | undefined) ?? "pat",
   };
 }
 
-/** A target on another performer's region. */
+/** A target on another performer's region, in migrated `{ type: "site", entity, site }` or legacy `{ kind: "person", subject, region }` form. */
 function person(target: unknown, self: string): IAutoMovieMotionTargetPerson | undefined {
   if (typeof target !== "object" || target === null) return undefined;
-  const { kind, subject, region } = target as Record<string, unknown>;
+  const record = target as Record<string, unknown>;
+  if (
+    record.type === "site" &&
+    typeof record.entity === "string" &&
+    record.entity !== self &&
+    typeof record.site === "string"
+  ) {
+    return {
+      kind: "person",
+      subject: record.entity,
+      region: record.site as AutoMovieHumanoidRegion,
+    };
+  }
+  const { kind, subject, region } = record;
   return kind === "person" && typeof subject === "string" && subject !== self && typeof region === "string"
     ? (target as IAutoMovieMotionTargetPerson)
     : undefined;

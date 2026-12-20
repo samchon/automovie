@@ -1,9 +1,44 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieVector3 } from "@automovie/interface";
 
+import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
-const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
+
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
+  return { type: "world", transform: { position: { x, y, z }, rotation: IDENTITY } };
+}
+
+function faceOf(entity: string): IAutoMovieMotionFrameTarget {
+  return { type: "site", entity, site: "face" };
+}
+
+const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
+  type: "proportional",
+  of: { type: "site", site: "chest" },
+  axes: "heading",
+  y: { metres: 0.08 },
+  z: { shares: { forearm: 0.85 } },
+};
+
+const SHOULDER_ORBIT = {
+  enter: {
+    duration: 0.35,
+    angles: { leftShoulder: [0, 10, 0] as const, rightShoulder: [0, 10, 0] as const },
+  },
+  peak: {
+    duration: 0.35,
+    angles: { leftShoulder: [0, -8, 0] as const, rightShoulder: [0, -8, 0] as const },
+  },
+  leave: {
+    duration: 0.4,
+    peak: 0.2,
+    angles: { leftShoulder: [0, 6, 0] as const, rightShoulder: [0, 6, 0] as const },
+  },
+};
 
 /**
  * A point on a counter top in front of a person facing +Z, just behind its
@@ -12,24 +47,15 @@ const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
  * @param x Along the counter, metres.
  * @returns The target.
  */
-function work(x: number): SceneBuild.PointTarget {
-  return {
-    kind: "point",
-    at: { x, y: SceneBuild.COUNTER_TOP, z: 0.37 },
-    frame: "world",
-  };
+function work(x: number): IAutoMovieMotionFrameTarget {
+  return world(x, SceneBuild.COUNTER_TOP, 0.37);
 }
 
 /**
  * A knock's place on the doorway scene's door, on the face toward the host at
  * chest height beside the lever: the door stands at z = 1.
  */
-const KNOCK: SceneBuild.PointTarget = {
-  kind: "point",
-  frame: "world",
-  at: { x: 0.05, y: 1.4, z: 0.97 },
-  normal: { x: 0, y: 0, z: -1 },
-};
+const KNOCK: IAutoMovieMotionFrameTarget = world(0.05, 1.4, 0.97);
 
 /**
  * The kerb stepped over on the stairs-and-ladder scene, across the walker's
@@ -94,35 +120,56 @@ export const SCENES_PLACES: readonly IScene[] = [
     "left-luggage",
     [
       person("att", "m2", 0, 0, 0, [
-        act("rubEyes"),
-        act("look", {
-          recruit: "trunk",
-          cue: "seen",
-          target: at("trv", "face"),
-          duration: 1.5,
+        act("rubEyes", {
+          approach: 0.35,
+          hold: 0.2,
+          recover: 0.35,
+          hand: "right",
+          subject: "att",
+          strokeSeconds: 0.5,
+          to: { type: "site", site: "cheekRight" },
         }),
-        act("gesture", { kind: "nod" }),
+        act("look", {
+          target: faceOf("trv"),
+          rise: 0.35,
+          hold: 0.8,
+          fall: 0.35,
+        }),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
         // The tote crosses the counter as left luggage is returned: the
         // attendant sets it down on the traveller's side of the top, and the
         // traveller takes it up by its strap once it is let go.
-        act("pickUp", { prop: "bag", handle: "handle" }),
+        act("pickUp", { prop: "bag", handle: "handle", hand: "right", lift: 0.08 }),
         act(
           "putDown",
-          { prop: "bag", to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 } },
+          {
+            type: "world",
+            prop: "bag",
+            hand: "right",
+            to: { x: -0.36, y: SceneBuild.COUNTER_TOP, z: 0.42 },
+          },
           { anchor: "ll-set" },
         ),
-        act("gesture", { kind: "wave", count: 2 }),
-        act("wipe", { on: work(-0.15), count: 3 }),
+        act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
+        act("wipe", {
+          hand: "right",
+          on: work(-0.15),
+          count: 3,
+          radius: 0.09,
+          speed: 0.45,
+          approachSeconds: 0.45,
+          recoverSeconds: 0.45,
+        }),
       ]),
       // Near enough to take up the tote from the counter's corner by him.
       person("trv", "m2", -0.55, 0.05, 90, [
-        act("checkWatch"),
-        act("gesture", { kind: "raiseHand", hand: "left" }),
+        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
+        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
         // His grip closes a beat (the scene's 0.6 s) after the attendant's
         // fingers have opened.
         act(
           "pickUp",
-          { prop: "bag", handle: "handle", lift: 0.1 },
+          { prop: "bag", handle: "handle", hand: "right", lift: 0.1 },
           {
             sync: {
               of: "ll-set",
@@ -132,9 +179,9 @@ export const SCENES_PLACES: readonly IScene[] = [
             },
           },
         ),
-        act("gesture", { kind: "nod" }),
-        act("gesture", { kind: "wave", hand: "left", count: 2 }),
-        act("hurry", { to: to(-2.2, -0.5) }),
+        act("gesture", galleryGestureStroke({ kind: "nod" })),
+        act("gesture", galleryGestureStroke({ kind: "wave", hand: "left", count: 2 })),
+        act("hurry", { to: to(-2.2, -0.5), stride: 0.78, armSwing: 1.1 }),
       ]),
     ],
     [
@@ -165,38 +212,45 @@ export const SCENES_PLACES: readonly IScene[] = [
       person("ada", "f1", 0, -1.2, 0, [
         act("walk", { to: to(0, 0.7) }),
         act("touch", {
-          target: KNOCK,
-          kind: "tap",
-          effector: "fist",
-          hand: "right",
-          count: 3,
+          approach: 0.3,
+          hold: 0.45,
+          withdraw: 0.3,
+          hands: [{ side: "right", surface: "fist", target: KNOCK }],
         }),
         act("look", {
-          recruit: "head",
-          target: { ...KNOCK, at: { x: 0, y: 1.9, z: 1 } },
-          duration: 1,
+          target: world(0, 1.9, 1),
+          rise: 0.3,
+          hold: 0.4,
+          fall: 0.3,
         }),
-        act("openDoor", { door: "door", handle: "push", duration: 1.5 }),
+        act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5 }),
         act("dontKnow"),
         act("look", {
-          recruit: "trunk",
-          cue: "seen",
-          target: at("bea", "face"),
-          duration: 0.9,
+          target: faceOf("bea"),
+          rise: 0.3,
+          hold: 0.35,
+          fall: 0.3,
         }),
         act("gestureBeckon", {}, { anchor: "door-beckon" }),
-        act("openDoor", { door: "door", handle: "push", duration: 1.5 }),
+        act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5 }),
         act("rest", { left: "hip", right: "hip", hold: 1.6 }),
       ]),
       person("bea", "m1", 1.2, -1.5, 0, [
-        act("checkPhone", { hold: 0.6 }),
-        act("look", {
-          recruit: "head",
-          cue: "seen",
-          target: at("ada", "face"),
-          duration: 0.5,
+        act("checkPhone", {
+          approach: 0.35,
+          hold: 0.6,
+          recover: 0.35,
+          hand: "right",
+          head: 22,
+          target: WATCH_TARGET,
         }),
-        act("checkWatch"),
+        act("look", {
+          target: faceOf("ada"),
+          rise: 0.2,
+          hold: 0.2,
+          fall: 0.2,
+        }),
+        act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         // Only the wait may be interrupted by the beckon.
         act("stand", { hold: 4 }),
         act(
@@ -210,7 +264,18 @@ export const SCENES_PLACES: readonly IScene[] = [
             },
           },
         ),
-        act("shoulderPat", { hand: "left", target: at("ada", "shoulderLeft") }),
+        act("shoulderPat", {
+          side: "left",
+          approach: 0.3,
+          hold: 0.6,
+          withdraw: 0.3,
+          target: { type: "site", entity: "ada", site: "shoulderLeft" },
+          away: {
+            type: "offset",
+            of: { type: "site", entity: "ada", site: "shoulderLeft" },
+            transform: { position: { x: 0.08, y: 0.1, z: -0.06 }, rotation: IDENTITY },
+          },
+        }),
       ]),
     ],
     [object("door", "createDoor", "hinged", 0, 1)],
@@ -228,11 +293,18 @@ export const SCENES_PLACES: readonly IScene[] = [
     "dressing",
     [
       person("cyd", "f2", 0, 0, 0, [
-        act("crouch", { depth: "full", hold: 0.4 }),
+        act("crouch", {
+          depth: { type: "knee", degrees: 110 },
+          pitch: 22,
+          descend: 0.5,
+          hold: 0.4,
+          ascend: 0.5,
+        }),
         act("pickUp", {
           prop: "hat",
           handle: "hold",
           hand: "left",
+          lift: 0.08,
           use: {
             tip: "wear",
             line: "worn",
@@ -240,20 +312,51 @@ export const SCENES_PLACES: readonly IScene[] = [
             round: true,
           },
         }),
-        act("dress", { item: "hat", prop: "hat" }),
-        act("look", {
-          recruit: "head",
-          target: {
-            kind: "point",
-            frame: "performer",
-            at: { x: 0.3, y: 1.6, z: 1.5 },
+        act("dress", {
+          item: "hat",
+          prop: "hat",
+          hand: "left",
+          setback: 0.08,
+          retreat: 0.08,
+          approach: 0.5,
+          stroke: 0.45,
+          hold: 0.2,
+          recover: 0.45,
+          ready: {
+            type: "offset",
+            of: { type: "site", site: "crown" },
+            transform: { position: { x: 0, y: 0.14, z: 0.04 }, rotation: IDENTITY },
           },
-          duration: 1,
         }),
-        act("kneel", { kind: "one", hold: 0.6 }),
-        act("selfAction", { kind: "shoulderRoll" }),
+        act("look", {
+          target: {
+            type: "offset",
+            of: { type: "root" },
+            transform: { position: { x: 0.3, y: 1.6, z: 1.5 }, rotation: IDENTITY },
+          },
+          rise: 0.3,
+          hold: 0.4,
+          fall: 0.3,
+        }),
+        act("kneel", {
+          kind: "one",
+          knee: "right",
+          step: 0.45,
+          lower: 0.5,
+          settle: 0.35,
+          hold: 0.6,
+          rise: true,
+          posture: {},
+        }),
+        act("selfAction", {
+          kind: "shoulderRoll",
+          approach: 0.25,
+          settle: 0.2,
+          recover: 0.25,
+          orbits: [SHOULDER_ORBIT],
+        }),
         act("rest", { left: "hip", right: "hip", hold: 1 }),
-        act("gesture", { kind: "squareShoulders" }),
+        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
       ]),
     ],
     [
@@ -294,15 +397,15 @@ export const SCENES_PLACES: readonly IScene[] = [
           start: STAIRS.start,
         }),
         act("look", {
-          recruit: "trunk",
-          cue: "seen",
-          target: at("eve", "face"),
-          duration: 1.5,
+          target: faceOf("eve"),
+          rise: 0.35,
+          hold: 0.8,
+          fall: 0.35,
         }),
-        act("gesture", { kind: "cheer" }),
-        act("gesture", { kind: "clap", count: 4 }),
+        act("gesture", galleryGestureStroke({ kind: "cheer" })),
+        act("gesture", galleryGestureStroke({ kind: "clap", count: 4 })),
         act("rest", { left: "hip", right: "hip", hold: 1.2 }),
-        act("gesture", { kind: "wave", count: 2 }),
+        act("gesture", galleryGestureStroke({ kind: "wave", count: 2 })),
       ]),
       person("eve", "m1", 0.5, 0, 0, [
         act("climbLadder", {
@@ -316,18 +419,35 @@ export const SCENES_PLACES: readonly IScene[] = [
         // toes stand short of it: the step over refuses a foot that already
         // stands over the obstacle.
         act("walk", { to: to(2, -0.1) }),
-        act("stepOver", { obstacle: "kerb" }),
+        act("stepOver", {
+          obstacle: "kerb",
+          advance: 0.75,
+          timing: {
+            prepare: 0.25,
+            leadSwing: 0.45,
+            transfer: 0.2,
+            trailSwing: 0.45,
+            settle: 0.25,
+          },
+        }),
         act("walk", { to: to(0.5, 0.85), face: 180 }),
         act("touch", {
-          target: { kind: "prop", subject: "ladder", point: "leftRail" },
-          kind: "hold",
+          approach: 0.35,
           hold: 3,
+          withdraw: 0.35,
+          hands: [
+            {
+              side: "left",
+              surface: "palm",
+              target: { type: "site", entity: "ladder", site: "leftRail" },
+            },
+          ],
         }),
         act("look", {
-          recruit: "head",
-          cue: "seen",
-          target: at("eve", "face"),
-          duration: 1.5,
+          target: faceOf("eve"),
+          rise: 0.35,
+          hold: 0.8,
+          fall: 0.35,
         }),
         act("thumbsUp"),
       ]),

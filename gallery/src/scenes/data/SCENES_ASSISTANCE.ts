@@ -83,7 +83,6 @@ function bracedStations(
  */
 export const SCENES_ASSISTANCE: readonly IScene[] = [
   ...AIDS.map(({ kind, body, x, z, height, load }: IAidStage): IScene => {
-    const walker: boolean = kind === "walker";
     const aid: IPlaygroundComposition.IObject = object(
       "aid",
       kind === "crutch" ? "createCrutch" : "createMobilityAid",

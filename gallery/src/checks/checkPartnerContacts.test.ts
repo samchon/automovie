@@ -108,8 +108,16 @@ function retargeted(
   const entry = performer.actions.find(
     (candidate) => (candidate.anchor ?? candidate.name) === action,
   )!;
-  const params = entry.params as { target: object };
-  entry.params = { ...params, target: { ...params.target, region } };
+  const params = entry.params as { target?: Record<string, unknown> };
+  if (params.target !== undefined) {
+    entry.params = {
+      ...params,
+      target:
+        params.target.type === "site"
+          ? { ...params.target, site: region }
+          : { ...params.target, region },
+    };
+  }
   return { ...take, composition };
 }
 
