@@ -12,13 +12,14 @@ const location = {
 } as const;
 
 const RIM = { type: "site", entity: "apparatus", site: "bar" } as const;
-const NEXT = {
-  type: "offset",
+const offset = (x: number) => ({
+  type: "offset" as const,
   of: RIM,
-  transform: { position: { x: 0.2, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  axes: "world",
-} as const;
-const GRIPS = { left: RIM, right: RIM } as const;
+  transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  axes: "world" as const,
+});
+const GRIPS = { left: offset(0.3), right: offset(-0.3) } as const;
+const NEXT_GRIPS = { left: offset(0.5), right: offset(-0.1) } as const;
 const FEET = {
   left: {
     type: "offset",
@@ -69,7 +70,7 @@ test("shimmy releases and regrips the leading hand before the following hand lea
     const follow = lead === "left" ? "right" : "left";
     const play = Ledge.shimmy({
       grips: GRIPS,
-      next: { left: NEXT, right: NEXT },
+      next: NEXT_GRIPS,
       lead,
       shift: 0.3,
       leadReach: 0.6,

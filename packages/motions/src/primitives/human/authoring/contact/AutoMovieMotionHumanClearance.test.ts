@@ -1,14 +1,16 @@
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
-import type { AutoMovieHumanoidRegion, IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieCompilerLocation,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieMotionHumanClearance, AutoMovieMotionHumanPose } from "../../../../index";
-import { FamilyCaseKit } from "../../../../executable/cases/FamilyCaseKit";
+import { AutoMovieMotionHumanClearance } from "../../../../index";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import { listMotionFeatureTimes } from "../../../../executable/cases/feature/listMotionFeatureTimes";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
-import { motionActionContext } from "../../../../internal/test/motions/motionActionContext";
+import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 /** The bodies every played case runs on, by their fixture names. */
@@ -16,6 +18,14 @@ const BODIES = ["m-average", "f-small"] as const;
 
 /** The chest's regions kept off the wall. */
 const CHEST = ["sternum", "chestLeft", "chestRight"] as const satisfies readonly AutoMovieHumanoidRegion[];
+
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/primitives/human/authoring/contact/AutoMovieMotionHumanClearance.test.ts",
+  line: 24,
+  column: 3,
+};
 
 describe("AutoMovieMotionHumanClearance", () => {
   test("keep holds the named parts the authored gap behind a surface that cuts the standing chest while the body is at it, and lets the body stand again after, for any body and gap", (): void => {
@@ -34,8 +44,10 @@ describe("AutoMovieMotionHumanClearance", () => {
 function cleared(body: string, gap: number): IMotionFeatureCase {
   return {
     name: `clearance-keep-${body}-${gap}`,
+    location,
     performers: [{ subject: "a", body }],
     composition: playHumanOperand.compose({
+      location,
       phases: [
         { name: "wait", length: 0.6 },
         { name: "reach", length: 0.8, event: true },
@@ -60,34 +72,62 @@ function kept(
   name: string,
   gap: number,
 ): { clear: true | string; upright: true | string } | string {
-  const film = playMotionFeatureCase(feature);
-  if (!film.success) return film.errors.map(({ axis, reason }) => `${axis}: ${reason}`).join("\n");
-  const { body } = FamilyCaseKit.body(name);
+  const film = playMotionFeatureCase(motionSession(), feature);
+  if (!film.success) return film.errors.map(({ reason }) => reason).join("\n");
   const wall: number = wallOf(name);
   const times = listMotionFeatureTimes(film.value, { type: "between", from: own("reach"), to: own("pass") });
   if (typeof times === "string") return times;
-  const through: string[] = times.flatMap((t) => chest(body, film.value.bones("a")(t))
-    .flatMap((z, i) => wall - z >= gap - AutoMovieCoreFilmTolerance.SITE ? [] : [`${CHEST[i]} ${(wall - z).toFixed(4)} m behind at ${t} s`]));
-  const standing = chest(body, film.value.bones("a")(0));
-  const moved: string[] = chest(body, film.value.bones("a")(film.value.end))
-    .flatMap((z, i) => Math.abs(z - standing[i]!) <= AutoMovieCoreFilmTolerance.SITE ? [] : [`${CHEST[i]} ${(z - standing[i]!).toFixed(4)} m from standing`]);
+  const through: string[] = times.flatMap((t) => {
+    const zs = chest(film.value, t);
+    if (typeof zs === "string") return [zs];
+    return zs.flatMap((z, i) => wall - z >= gap - SITE ? [] : [`${CHEST[i]} ${(wall - z).toFixed(4)} m behind at ${t} s`]);
+  });
+  const standing = chest(film.value, 0);
+  const final = chest(film.value, film.value.interval.end);
+  if (typeof standing === "string") return standing;
+  if (typeof final === "string") return final;
+  const moved: string[] = final.flatMap((z, i) =>
+    Math.abs(z - standing[i]!) <= SITE ? [] : [`${CHEST[i]} ${(z - standing[i]!).toFixed(4)} m from standing`],
+  );
   return { clear: through.length === 0 || through.slice(0, 3).join("; "), upright: moved.length === 0 || moved.join("; ") };
 }
 
-/** How far ahead each chest region lies on resolved bones. */
-function chest(body: IAutoMovieMotionHumanBody, bones: IAutoMovieResolvedBones): number[] {
-  return CHEST.map((region) => {
-    const surface = body.surfaces.regions[region];
-    return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(bones[AutoMovieGeometryBoneIndex[surface.bone]]!).z;
+/** How far ahead each chest region lies on the compiled performer at a film second. */
+function chest(film: IAutoMoviePerformanceReader, filmSecond: number): number[] | string {
+  const sample = film.read({ filmSecond });
+  if (!sample.success) return sample.errors.map(({ reason }) => reason).join("; ");
+  const actor = sample.value.performers.find(({ id }) => id === "a");
+  if (!actor) return "missing performer a";
+  return CHEST.map((site) => {
+    const frame = actor.frames.find((item) => item.type === "site" && item.site === site);
+    return frame ? frame.world.translation.z : Number.NaN;
   });
 }
 
 /** The wall's place: 3 cm behind the foremost chest region of the body standing as it enters. */
 function wallOf(name: string): number {
-  const { body } = FamilyCaseKit.body(name);
-  const context = motionActionContext(body, {});
-  const bones = body.poseResolution.resolveMap(AutoMovieMotionHumanPose.prepareResolve(context)(context.entry.posture));
-  return Math.max(...chest(body, bones)) - 0.03;
+  const feature: IMotionFeatureCase = {
+    name: `clearance-measure-${name}`,
+    location,
+    performers: [{ subject: "a", body: name }],
+    composition: playHumanOperand.compose({
+      location,
+      phases: [{ name: "stand", length: 0.5 }],
+      declare: () => [],
+    }),
+    promises: CHEST.map((region) => ({
+      type: "travel" as const,
+      point: { type: "region" as const, region },
+      from: { type: "film" as const, bound: "start" as const },
+      to: { type: "film" as const, bound: "end" as const },
+      maximum: 1,
+    })),
+  };
+  const film = playMotionFeatureCase(motionSession(), feature);
+  if (!film.success) return 0.1;
+  const zs = chest(film.value, 0);
+  if (typeof zs === "string" || zs.some((z) => !Number.isFinite(z))) return 0.1;
+  return Math.max(...zs) - 0.03;
 }
 
 /** An event of the performer's played operations. */
