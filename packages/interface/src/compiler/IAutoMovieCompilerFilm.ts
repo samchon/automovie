@@ -85,9 +85,10 @@ export interface IAutoMovieCompilerFilm {
   /**
    * Advance the transport. Commit only after placement succeeds.
    *
-   * Hold the current second when the preceding grid sample would move
-   * playback backwards. A loop wrap starts a new interval. In once mode
-   * place the exact closing limit and stop, even between grid samples.
+   * Hold the last placement when the preceding grid sample would move
+   * playback backwards. Pass the returned next clock to advance by another
+   * wall-time delta. A loop wrap starts a new interval. In once mode place
+   * the exact closing limit and stop, even between grid samples.
    */
   playback(
     clock: IAutoMovieCompilerFilm.ITransport,
@@ -181,7 +182,15 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly clock: "film" | "production";
     /** Transport seconds in the selected domain, including the review end. */
     readonly interval: readonly [start: number, end: number];
+    /** Continuous cursor in interval seconds, including time between grid samples. */
     readonly second: number;
+    /**
+     * Last placement in the current interval, between its start and second.
+     *
+     * Omit on entry or seek to start at the cursor itself. On a gridded
+     * tick retain the selected placement here even while the cursor advances.
+     */
+    readonly placed?: number;
     /** Null requests continuous evaluation. Otherwise hold on this grid. */
     readonly grid: IAutoMovieCompilerFilm.IGrid | null;
     /**
