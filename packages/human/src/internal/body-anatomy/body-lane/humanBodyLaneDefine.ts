@@ -194,6 +194,9 @@ export function humanBodyLaneDefine(
           tree,
           fold(digit, digit.name, host.name, branch.fold, cap),
           limits,
+          // On a sloping forefoot a toe can leave and re-enter the dome
+          // along one phase line. Follow the intersection through that turn.
+          { type: "arc" },
         );
         // A finger crosses the palm obliquely. Equal phase steps can
         // crowd one side of the web and span the opposite bend in a

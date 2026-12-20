@@ -107,6 +107,7 @@ test.each([
           cap,
         },
         { count: 64, gap: 4, tolerance: 1e-6, grazing: Math.asin(0.01) },
+        { type: "arc" },
       );
     }
     const result: IAutoMovieConstructionRealization.IRealization =
