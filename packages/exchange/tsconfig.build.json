@@ -6,7 +6,6 @@
       "@automovie/human": ["../human/lib/index.d.ts"],
       "@automovie/geometry": ["../geometry/lib/index.d.ts"],
       "@automovie/film": ["../film/lib/index.d.ts"],
-      "@automovie/core": ["../core/lib/index.d.ts"],
       "@automovie/interface": ["../interface/lib/index.d.ts"]
     }
   }

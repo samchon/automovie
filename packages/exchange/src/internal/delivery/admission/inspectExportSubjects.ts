@@ -1,4 +1,3 @@
-import { AutoMovieCoreMotionRootNodeId } from "@automovie/core";
 import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
@@ -82,7 +81,7 @@ export function inspectExportSubjects(
           node.model,
         )?.skeleton;
         if (skeleton !== undefined && skeleton !== null) {
-          claim(prefix + AutoMovieCoreMotionRootNodeId, "root of " + node.id);
+          claim(prefix + AutoMovieGeometryProductionModelOperations.motionRootNodeId, "root of " + node.id);
           for (const bone of skeleton.bones)
             claim(prefix + bone.bone, "bone of " + node.id);
           for (const helper of skeleton.helpers ?? [])
