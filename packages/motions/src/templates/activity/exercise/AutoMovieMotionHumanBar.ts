@@ -16,13 +16,13 @@ type IShape = IAutoMovieMotionHumanPose.IBodyShape;
 export namespace AutoMovieMotionHumanBar {
   export interface ISet {
     count: number;
-    /** Seconds to reach the grips and then leave the feet. Omit on an entered hold. */
-    mount?: { reach: number; lift: number };
+    /** Seconds to reach the grips and then leave the feet, with optional bilateral shoulder elevation in degrees at grip. Omit on an entered hold. */
+    mount?: { reach: number; lift: number; elevation?: number };
     /** Seconds out and back for each repetition. */
     out: number;
     back: number;
-    /** Seconds to land and release. Omit to retain both hand contacts. */
-    exit?: { land: number; release: number };
+    /** Seconds to land and release, with optional bilateral shoulder elevation in degrees at landed. Omit to retain both hand contacts. */
+    exit?: { land: number; release: number; elevation?: number };
   }
 
   export interface IOverhead extends ISet {
@@ -88,14 +88,27 @@ export namespace AutoMovieMotionHumanBar {
     const { mount, exit, count } = props;
     const suspended: boolean = "bar" in props;
     const rest: string = suspended ? "hang" : "support";
+    const overhead = suspended ? {
+      leftUpperArm: { abduction: 180, flexion: 0 },
+      rightUpperArm: { abduction: 180, flexion: 0 },
+    } : {};
+    const shoulder = (abduction: number) => ({
+      leftShoulder: { abduction }, rightShoulder: { abduction },
+    });
+    const elevated = (abduction: number): IShape => ({
+      joints: {
+        ...overhead,
+        leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
+        ...shoulder(abduction),
+      },
+    });
     const straight: IShape = {
       joints: {
         leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
         leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
         leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
-        ...(suspended ? {
-          leftUpperArm: { flexion: 180 }, rightUpperArm: { flexion: 180 },
-        } : {}),
+        ...overhead,
+        ...(mount?.elevation === undefined && exit?.elevation === undefined ? {} : shoulder(0)),
       },
     };
     return {
@@ -139,7 +152,7 @@ export namespace AutoMovieMotionHumanBar {
                     effector: { type: "hand", side }, target,
                     kind: suspended ? "grip" : "bear",
                     ...(mount === undefined ? {} : { start: "grip" }),
-                    ...(exit === undefined ? {} : { end: "stood" }),
+                    ...(exit === undefined ? {} : { end: "landed" }),
                   },
                   ...(mount === undefined ? [] : [{ effector: sole, end: "grip" }]),
                   ...(exit === undefined ? [] : [{ effector: sole, start: "landed" }]),
@@ -147,10 +160,15 @@ export namespace AutoMovieMotionHumanBar {
               },
             ),
             keys: [
-              { time: rest, posture: straight },
+              ...(mount?.elevation === undefined ? [] : [{ time: "grip", posture: elevated(mount.elevation) }]),
+              { time: rest, posture: straight, ...(mount === undefined ? {} : { stop: true }) },
               { time: out, posture: reached, stop: true },
               { time: back, posture: straight, stop: true },
-              ...(exit === undefined ? [] : [{ time: "stood", posture: { joints: {} } }]),
+              ...(exit?.elevation === undefined ? [] : [{ time: "landed", posture: elevated(exit.elevation) }]),
+              ...(exit === undefined ? [] : [{
+                time: "stood",
+                posture: { joints: exit.elevation === undefined ? {} : shoulder(0) },
+              }]),
             ],
             balance: "free",
             ...(exit !== undefined ? { ends: "standing" } : suspended ? { ends: "hanging" } : {}),
