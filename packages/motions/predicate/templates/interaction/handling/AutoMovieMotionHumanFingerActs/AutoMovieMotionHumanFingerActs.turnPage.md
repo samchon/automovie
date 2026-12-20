@@ -1,12 +1,8 @@
 # src/templates/interaction/handling/AutoMovieMotionHumanFingerActs.ts#AutoMovieMotionHumanFingerActs.turnPage
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe hand grips page-edge and turns the attached hinge through the signed angle from pageHeld to pageTurned before releasing it.
 
-Motion template. It composes a `gripDrive` on a book's `page-edge` site with a swing mechanism of the authored angle, over the approach, pageHeld, pageTurned and recover phases, decisive at `pageTurned`.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-It calls `src/internal/finger-acts/fingerActsTurnPage.ts#fingerActsTurnPage`, which only emits the literal grip-drive operand and binds it to the precompiled `PAGE_TURN` template. The Motion compiler solves the closing fingers, book leaf hinge and hand path.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanFingerActs.turnPage binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
