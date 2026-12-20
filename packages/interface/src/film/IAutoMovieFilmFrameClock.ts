@@ -57,15 +57,18 @@ export interface IAutoMovieFilmFrameClock {
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
   /**
-   * Count frames for a positive output duration.
+   * Count output frames or locate a neighboring frame boundary.
    *
    * Nearest rounds ties upward and is the default. Exact requires a unique
    * frame across both published seconds and frame / (numerator / denominator).
-   * Compare each representation exactly. Refuse ambiguity and fractional cuts.
+   * Both duration modes require positive input. Exact refuses fractional cuts.
+   * Floor and ceiling accept zero and return the boundary at or before
+   * or at or after the supplied instant, respectively. Restore a uniquely
+   * encoded boundary before rounding. Refuse ambiguity without an epsilon.
    */
   frameCount(
     durationSeconds: number,
     rate: IAutoMovieProductionFrameRate,
-    rounding?: "nearest" | "exact",
+    rounding?: "nearest" | "exact" | "floor" | "ceiling",
   ): IAutoMovieResult<number, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 }

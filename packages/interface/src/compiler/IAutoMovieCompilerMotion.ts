@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieClip,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
+  IAutoMovieCompilerReader,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
   IAutoMovieFormationPoseTake,
@@ -28,6 +30,7 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieSampledChannel,
 } from "..";
 
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
@@ -37,6 +40,17 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 export interface IAutoMovieCompilerMotion {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
+
+  /**
+   * Retain a supplied clip on its own clock.
+   *
+   * Admit durations, tracks and unique channel keys once. Each finite read
+   * follows the clip's declared loop and interpolation rules and returns
+   * detached channels in track order.
+   */
+  prepareClip(
+    clip: IAutoMovieClip,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IClipReader, IAutoMovieCompilerFinding, null>;
 
   /**
    * Sample one authored gait for the named skeleton.
@@ -200,6 +214,15 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Clip-local seconds select all channels at the same instant. */
+  export interface IClipReader extends IAutoMovieCompilerReader<
+    number,
+    IAutoMovieResult<readonly IAutoMovieSampledChannel[], IAutoMovieCompilerFinding, null>
+  > {
+    /** Canonical channel keys in the same order as each read. */
+    readonly keys: readonly string[];
+  }
+
   /** One replacement per affected performer, starting on the shared join. */
   export interface IBranchEdit {
     /** A retained film second inside the source and strictly before the join. */
