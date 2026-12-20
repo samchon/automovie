@@ -1,6 +1,7 @@
+import { AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics } from "@automovie/geometry";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { validateRange } from "../validation-diagnostics/validateRange";
+
 
 /**
  * Append the shared open-lower-bound range finding; scalar work has the
@@ -13,5 +14,5 @@ export function positive(
   label: string,
   value: number,
 ): void {
-  return validateRange(value, path, 0, Infinity, label, out.items, false);
+  return Diagnostics.validateRange(value, path, 0, Infinity, label, out.items, false);
 }

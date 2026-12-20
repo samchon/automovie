@@ -20,7 +20,6 @@ import {
 const validateUniqueValuesImplementation = SharedModelValidation.validateUniqueValues;
 import { validatePose } from "../internal/pose-admission/validatePose";
 const internalValidateColor = SharedValidationDiagnostics.validateColor;
-import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";
 import { validateExpression } from "../internal/validation-shared/validateExpression";
 
@@ -43,7 +42,7 @@ export namespace AutoMovieCoreValidation {
     inclusiveMin: boolean = true,
     inclusiveMax: boolean = true,
   ): void {
-    internalValidateRange(
+    SharedValidationDiagnostics.validateRange(
       value,
       path,
       min,

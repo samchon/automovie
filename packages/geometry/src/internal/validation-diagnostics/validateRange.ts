@@ -1,6 +1,6 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { pushViolation } from "../validation-shared/pushViolation";
+import { violation } from "./violation";
 
 /**
  * Check a scalar against independently open or closed bounds.
@@ -23,13 +23,12 @@ export function validateRange(
   const belowMax: boolean =
     max === Infinity ? true : inclusiveMax ? value <= max : value < max;
   if (!aboveMin || !belowMax)
-    pushViolation(
-      violations,
+    violations.push(violation(
       "range",
       path,
       max === Infinity
         ? `${label} must be ${inclusiveMin ? ">=" : ">"} ${min}, but was ${value}`
         : `${label} must be within ${inclusiveMin ? "[" : "("}${min}, ${max}${inclusiveMax ? "]" : ")"}, but was ${value}`,
       value,
-    );
+    ));
 }

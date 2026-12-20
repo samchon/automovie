@@ -27,7 +27,7 @@ import { prepareFluidSpray as prepareFluidSprayInternal } from "../internal/flui
 import { sampleFluidSpray as sampleFluidSprayInternal } from "../internal/fluid-spray/sampleFluidSpray";
 import { fluidSurfaceGeometry as fluidSurfaceGeometryInternal } from "../internal/fluid-surface/fluidSurfaceGeometry";
 import { prepareFluidSurfaceGeometry as prepareFluidSurfaceGeometryInternal } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
-import { validateFluidDomain as validateFluidDomainInternal } from "../internal/fluid-validation/validateFluidDomain";
+import { AutoMoviePhysicsFluid } from "@automovie/physics";
 
 type IStepHistory = AutoMoviePhysicsStepHistoryOperations.IStepHistory;
 
@@ -376,7 +376,7 @@ export namespace AutoMovieCoreFluid {
   export function validateFluidDomain(
     props: IAutoMovieValidateFluidDomain.IProps,
   ): IAutoMovieConstraintValidation {
-    return validateFluidDomainInternal(props);
+    return AutoMoviePhysicsFluid.validate(props);
   }
 
   /**

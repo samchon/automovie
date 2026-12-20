@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 const builtSpaceStatesVolume = SharedBuiltSpaceObservation.builtSpaceStatesVolume;
-import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
+import { AutoMoviePhysicsFluid } from "@automovie/physics";
 
 import { appendNested } from "../validation-shared/appendNested";
 import { strayCell } from "./strayCell";
@@ -71,7 +71,7 @@ export function validateWaterFeatures(
           domain.id,
         );
       seenDomains.add(domain.id);
-      const validation: IAutoMovieConstraintValidation = validateFluidDomain({ domain });
+      const validation: IAutoMovieConstraintValidation = AutoMoviePhysicsFluid.validate({ domain });
       soundness.set(domain.id, validation.success);
       // Re-path rather than re-word: the domain's own violation keeps its kind,
       // its measured overshoot and its severity, so a binding report reads as the

@@ -1,6 +1,7 @@
+import { AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics } from "@automovie/geometry";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { validateRange } from "../validation-diagnostics/validateRange";
+
 
 /**
  * Check nonnegative endpoints and strict end-after-start ordering; null
@@ -13,7 +14,7 @@ export function window(
   start: number,
   end: number | null,
 ): void {
-  validateRange(
+  Diagnostics.validateRange(
     start,
     `${path}.start`,
     0,
@@ -22,7 +23,7 @@ export function window(
     out.items,
   );
   if (end === null) return;
-  validateRange(end, `${path}.end`, 0, Infinity, "activity end", out.items);
+  Diagnostics.validateRange(end, `${path}.end`, 0, Infinity, "activity end", out.items);
   if (end <= start)
     out.push(
       "range",

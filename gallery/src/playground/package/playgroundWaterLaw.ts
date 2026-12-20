@@ -1,4 +1,4 @@
-import { AutoMovieCoreFluid } from "@automovie/core";
+import { AutoMoviePhysicsFluid } from "@automovie/physics";
 import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
@@ -81,15 +81,15 @@ export function playgroundWaterLaw(
     }] : [],
   };
   const validation = PlaygroundConstraintRefusal.located(
-    AutoMovieCoreFluid.validateFluidDomain({ domain }),
+    AutoMoviePhysicsFluid.validate({ domain }),
     object.subject,
   );
   const warnings: IAutoMovieError[] = [...(model.warnings ?? []), ...(validation.warnings ?? [])];
   if (!validation.success) return { ...validation, warnings };
-  const initial: IAutoMovieFluidState = AutoMovieCoreFluid.simulateFluidDomain(domain, 0);
+  const initial: IAutoMovieFluidState = AutoMoviePhysicsFluid.initial(domain);
 
   const readSurface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
-    AutoMovieCoreFluid.prepareFluidSurfaceGeometry(domain);
+    AutoMoviePhysicsFluid.prepareSurface(domain);
   const rest: IAutoMovieFluidSurface = readSurface(initial);
   if (law.name === "AutoMovieMotionWave.spray") {
     const setup = PlaygroundConstraintRefusal.located(
