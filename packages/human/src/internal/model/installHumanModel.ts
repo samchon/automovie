@@ -32,6 +32,7 @@ import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
 import { humanMotionMeasure } from "./humanMotionMeasure";
 import { humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanPolygon } from "./humanPolygon";
 import { humanResult } from "./humanResult";
 import { humanRigObservations } from "./humanRigObservations";
 import { humanSkinIdentity } from "./humanSkinIdentity";
@@ -54,6 +55,11 @@ export function installHumanModel(
     name: "human.skeleton", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>): IProjection<"skeleton"> =>
       humanResult("human.skeleton", humanObservedSkeleton(key.input)),
+  });
+  const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, "content">({
+    name: "human.polygon", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPolygon>): IProjection<"polygon"> =>
+      humanPolygon(key.input.rig, key.input.observations),
   });
   const table: IQuery<IAutoMovieHumanSharedSkeleton, "jointTable"> = registry.register<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
     name: "human.jointTable", keying: "content",
@@ -204,9 +210,14 @@ export function installHumanModel(
               return { success: true, value: dressingScene(member.id, member.field("layers")!.value, dressed.value) };
             },
             polygon: (): IProjection<"polygon"> => {
-              const dimensions: IProjection<"measure"> = results.measure!();
-              if (!dimensions.success) return dimensions;
-              return unavailable("polygon", "registered polygon sections on the measured skeleton");
+              const rig: IProjection<"skeleton"> = results.skeleton!();
+              if (!rig.success) return rig;
+              const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> = find(context, source)!;
+              const observations: readonly IAutoMovieHumanInput.IObservation[] = member.field("observations")?.value ?? [];
+              const draw: IProjection<"polygon"> = polygon(context, { type: "content", input: {
+                rig: rig.value, observations: observations.filter((item: IAutoMovieHumanInput.IObservation): boolean => item.posture === "T"),
+              } });
+              return draw.success ? { success: true, value: { ...draw.value, id: member.id, name: member.id } } : draw;
             },
             dressed: (): IProjection<"dressed"> => {
               const placed: IProjection<"layers"> = results.layers!();
@@ -348,6 +359,11 @@ interface IPlacement {
   readonly supports: Parameters<typeof placeDressingLayers>[1];
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
   readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
+}
+
+interface IPolygon {
+  readonly rig: IAutoMovieHumanSharedSkeleton;
+  readonly observations: readonly IAutoMovieHumanInput.IObservation[];
 }
 
 interface IPose {
