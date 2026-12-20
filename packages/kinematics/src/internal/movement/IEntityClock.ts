@@ -19,6 +19,7 @@ import type { prepareOrbit } from "../orbit/prepareOrbit";
 import type { prepareStates } from "../orbit/prepareStates";
 import type { prepareFlight } from "./prepareFlight";
 import type { prepareJet } from "./prepareJet";
+import type { prepareSail } from "./prepareSail";
 import type { prepareLeggedTarget } from "./prepareLeggedTarget";
 import type { IRoute } from "./IRoute";
 import type { IStrideClock } from "./IStrideClock";
@@ -33,6 +34,7 @@ export interface IEntityClock {
   readonly banked?: IAutoMovieMotionTrajectory.IPlan;
   readonly states?: NonNullable<ReturnType<typeof prepareStates>>;
   readonly jet?: prepareJet.IPlan;
+  readonly sail?: prepareSail.IPlan;
   readonly route?: IRoute;
   readonly stride?: IStrideClock;
   readonly start: number;

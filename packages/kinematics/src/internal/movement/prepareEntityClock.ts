@@ -14,6 +14,7 @@ import { prepareLever } from "./prepareLever";
 import { prepareMove } from "./prepareMove";
 import { prepareRateChannel } from "./prepareRateChannel";
 import { prepareRoute } from "./prepareRoute";
+import { prepareSail } from "./prepareSail";
 
 export function prepareEntityClock(
   source: Extract<IEntityClock["source"], { type: "entity" }>,
@@ -55,7 +56,14 @@ export function prepareEntityClock(
   let orbit: IEntityClock["orbit"];
   let states: IEntityClock["states"];
   let banked: IEntityClock["banked"];
-  if (course?.type === "states" || course?.type === "ascent") {
+  let sail: IEntityClock["sail"];
+  if (course?.type === "sail" || course?.type === "planing") {
+    if (source.start === undefined || source.end === undefined) return null;
+    const plan = prepareSail(course, source.start, source.end);
+    if (!plan || (plan.crossing !== undefined && !cue("boom crosses", plan.crossing))) return null;
+    sail = plan;
+    include(plan.start, plan.end);
+  } else if (course?.type === "states" || course?.type === "ascent") {
     const plan = course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course);
     if (!plan) return null;
     states = plan;
@@ -245,6 +253,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked,
+  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states, banked, sail,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }
