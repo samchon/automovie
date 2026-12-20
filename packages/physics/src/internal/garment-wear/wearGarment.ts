@@ -28,6 +28,7 @@ import { measureGarmentOpening } from "./measureGarmentOpening";
 import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
+import { suspendGarment } from "./suspendGarment";
 
 const createMeshWindingQuery = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery;
 
@@ -79,7 +80,8 @@ export function wearGarment(
   if (![at.x, at.y, at.z].every(Number.isFinite)) reject("at", at, "a place is finite");
   if (!topology || errors.length) return { success: false, value: null, errors };
 
-  const prepared = prepareGarmentFabric(topology, pattern, fabric);
+  const limit = { stretch, activation: GARMENT_ACTIVATION };
+  const prepared = prepareGarmentFabric(topology, pattern, fabric, limit);
   if (!prepared.success) return refuse(prepared.errors);
   const { unresolvedFaces } = prepared.value;
   if (unresolvedFaces.length) {
@@ -89,7 +91,7 @@ export function wearGarment(
   }
   const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
   const open: IOpenGarment = openGarmentSeams(topology, fabric.density);
-  const pieces = prepareGarmentFabric(open.topology, pattern, fabric);
+  const pieces = prepareGarmentFabric(open.topology, pattern, fabric, limit);
   if (!pieces.success) return refuse(pieces.errors);
   const placed: Float64Array = placeGarment(topology, cut.placements, at, left);
   // Contact keeps each particle on its side of the skin, so it starts outside.
@@ -111,8 +113,9 @@ export function wearGarment(
     open.topology,
     pieces.value.potential(),
     placed,
-    levels.flatMap(({ particle, height }) =>
-      open.copies[particle]!.map((draw): IGarmentLevel => ({ particle: draw, height }))),
+    levels.length ? levels.flatMap(({ particle, height }) =>
+      open.copies[particle]!.map((draw): IGarmentLevel => ({ particle: draw, height })))
+      : suspendGarment(topology, placed),
     open.stitches,
   );
   if (!drawn.success) return drawn;

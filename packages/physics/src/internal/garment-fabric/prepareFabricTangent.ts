@@ -4,6 +4,9 @@ import { projectSemidefinite } from "../garment-barrier/projectSemidefinite";
 import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
+import type { IFabricStrainLimit } from "./IFabricStrainLimit";
+import { addStrainTangent } from "./addStrainTangent";
+import { strainPenalty } from "./strainPenalty";
 import { yarnStress } from "./yarnStress";
 
 /** An orthonormal basis of three corners' relative motions. */
@@ -35,10 +38,12 @@ export function prepareFabricTangent(
   elements: readonly IFabricElement[],
   bends: readonly IFabricBend[],
   curvature: readonly (readonly IFabricCurvature[])[],
+  limit?: IFabricStrainLimit,
 ): (
   xyz: Float64Array,
   block: (row: number, column: number, values: Float64Array) => void,
 ) => boolean {
+  const stress = new Float64Array(7);
   const local: Float64Array = new Float64Array(36);
   const nodal: Float64Array = new Float64Array(36);
   const vectors: Float64Array = new Float64Array(36);
@@ -90,9 +95,12 @@ export function prepareFabricTangent(
         u[k] = warp[0] * x + warp[1] * y;
         v[k] = weft[0] * x + weft[1] * y;
       }
-      const s: number = yarnStress(fabric.warp, u[0]! * u[0]! + u[1]! * u[1]! + u[2]! * u[2]!);
-      const t: number = yarnStress(fabric.weft, v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!);
-      const g: number = fabric.shear * (u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!);
+      const uu = u[0]! * u[0]! + u[1]! * u[1]! + u[2]! * u[2]!;
+      const vv = v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!;
+      const uv = u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+      const s: number = yarnStress(fabric.warp, uu);
+      const t: number = yarnStress(fabric.weft, vv);
+      const g: number = fabric.shear * uv;
       for (let p: number = 0; p < 3; ++p)
         for (let q: number = 0; q < 3; ++q) {
           const same: number = p === q ? 1 : 0;
@@ -102,6 +110,8 @@ export function prepareFabricTangent(
           local[6 * p + 3 + q] = mixed;
           local[6 * (3 + q) + p] = mixed;
         }
+      if (limit && strainPenalty(limit, uu, vv, uv, stress) > 0)
+        addStrainTangent(limit, u, v, stress, local);
       // Each yarn's corner gradient, resolved on the relative motions.
       const weights = elementWeights[index]!;
       for (let i: number = 0; i < 2; ++i)

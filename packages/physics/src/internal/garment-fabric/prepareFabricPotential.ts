@@ -10,6 +10,8 @@ import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
 import { prepareFabricTangent } from "./prepareFabricTangent";
+import type { IFabricStrainLimit } from "./IFabricStrainLimit";
+import { strainPenalty } from "./strainPenalty";
 import { yarnStress } from "./yarnStress";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -27,7 +29,9 @@ export function prepareFabricPotential(
   curvature: readonly IFabricCurvature[][],
   boundary: readonly boolean[],
   observation?: { normals: readonly IAutoMovieVector3[]; metrics: Fabric.IMetric[] },
+  limit?: IFabricStrainLimit,
 ): Fabric.IPotential {
+  const stress = new Float64Array(7);
   const angles: Float64Array = new Float64Array(bends.length);
   const moments: Float64Array = new Float64Array(bends.length);
   const scratch: Float64Array = new Float64Array(12);
@@ -50,7 +54,7 @@ export function prepareFabricPotential(
     diagonal,
     evaluate,
     tangent: (xyz, block): boolean =>
-      (tangent ??= prepareFabricTangent(fabric, elements, bends, curvature))(xyz, block),
+      (tangent ??= prepareFabricTangent(fabric, elements, bends, curvature, limit))(xyz, block),
     energy: (xyz: Float64Array): Fabric.Result<Fabric.IEnergy> => evaluate(xyz),
   };
 
@@ -119,10 +123,19 @@ export function prepareFabricPotential(
           areaRatio,
         });
       }
-      const s: number = yarnStress(fabric.warp, uu);
-      const t: number = yarnStress(fabric.weft, vv);
-      const g: number = fabric.shear * shear;
+      let s: number = yarnStress(fabric.warp, uu);
+      let t: number = yarnStress(fabric.weft, vv);
+      let g: number = fabric.shear * shear;
       membrane += area * ((uu - 1) * s / 2 + (vv - 1) * t / 2 + shear * g) / 2;
+      if (limit) {
+        const extra = strainPenalty(limit, uu, vv, shear, stress);
+        if (extra > 0) {
+          membrane += area * extra;
+          s += stress[0]!;
+          t += stress[1]!;
+          g += stress[2]!;
+        }
+      }
       if (!gradient) continue;
       for (let k: number = 0; k < 2; ++k) {
         const j: number = vertices[k + 1]! * 3;

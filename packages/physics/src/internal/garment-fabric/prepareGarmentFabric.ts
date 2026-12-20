@@ -20,6 +20,7 @@ import { measureFabric } from "./measureFabric";
 import { prepareFabricCurvature } from "./prepareFabricCurvature";
 import { prepareFabricPotential } from "./prepareFabricPotential";
 import { stepFabricCoupon } from "./stepFabricCoupon";
+import { fabricStrainLimit } from "./fabricStrainLimit";
 import { validateGarmentFabric } from "./validateGarmentFabric";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -28,6 +29,7 @@ export function prepareGarmentFabric(
   topology: IAutoMovieGarmentTopology,
   pattern: IAutoMovieGarmentPattern,
   fabric: IAutoMovieGarmentFabric,
+  support?: { stretch: number; activation: number },
 ): Fabric.Result<Fabric.IPrepared> {
   const errors: IAutoMovieGeometryError[] = validateGarmentFabric(fabric);
   function reject(path: string, reason: string, value: unknown): void {
@@ -52,6 +54,7 @@ export function prepareGarmentFabric(
   const stencils: IFabricSide[][] = [];
   const sides: Map<string, IFabricSide> = new Map();
   let mass: number = 0;
+  let span = 0;
   for (let i: number = 0; i + 2 < indices.length; i += 3) {
     const path: string = `indices[${i}]`;
     const draw: number[] = indices.slice(i, i + 3);
@@ -106,6 +109,7 @@ export function prepareGarmentFabric(
       const from: IAutoMovieVector2 = flat[draw[k]!]!;
       const to: IAutoMovieVector2 = flat[draw[j]!]!;
       const length: number = Math.hypot(to.x - from.x, to.y - from.y);
+      if (support && length > span) span = length;
       const other: IFabricSide | undefined = sides.get(`${q}:${p}`);
       if (sides.has(`${p}:${q}`) || other?.opposite === opposite) {
         reject(path, "Repeated directed side or duplicate triangle", draw);
@@ -183,9 +187,11 @@ export function prepareGarmentFabric(
         reject(`faces[${i}]`, "Unrepresentable curvature operator", [xx, xy, yy]);
   if (errors.length) return { success: false, errors, value: null };
   const material: IAutoMovieGarmentFabric = { ...fabric };
+  const limit = support && support.stretch > 0
+    ? fabricStrainLimit(support.stretch, Math.max(fabric.warp, fabric.weft), support.activation / span) : undefined;
   return { success: true, value: {
     fabric: material, mass, averagedFaces, unresolvedFaces,
-    potential: (): Fabric.IPotential => prepareFabricPotential(material, count, elements, bends, curvature, boundary),
+    potential: (): Fabric.IPotential => prepareFabricPotential(material, count, elements, bends, curvature, boundary, undefined, limit),
     measure: (
       positions: readonly IAutoMovieVector3[],
       normals: readonly IAutoMovieVector3[],
