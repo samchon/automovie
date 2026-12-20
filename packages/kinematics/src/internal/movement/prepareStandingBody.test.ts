@@ -9,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { bindEntity } from "./bindEntity";
 import { prepareLeggedKeys } from "./prepareLeggedKeys";
@@ -281,6 +282,29 @@ test("a placed skin moves independently from physical geometry and previous read
   assert.deepEqual(peak.shapes, start.shapes);
   assert.deepEqual(body.pose(1), body.pose(0));
   assert.deepEqual(plan.sample({ filmSecond: 2 }).subject.surfaces[0]!.positions, rest);
+});
+
+test("a held site reach follows the sampled performer between identical key endpoints", () => {
+  const reader = preparePerformanceReader({
+    actions: [], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 1 }, ({ filmSecond }) => ({
+    success: true, value: { filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [],
+      performers: [{ id: "partner", root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+        placement: null, velocity: null, angularVelocity: null, clinical: null, polygon: null, bones: null,
+        motion: null, layers: [], travel: [], limbs: [], coverage: null, bindings: [], surfaces: [],
+        frames: [{ type: "site", performer: "partner", path: ["palm"],
+          world: at(1, 2.1, filmSecond * (1 - filmSecond)) }] }],
+    },
+  }));
+  const body = prepareStandingBody(animal(), { table: subject.table, keys: [0, 1].map((time) => ({
+    time, posture: "stand", stop: true, reaches: [{ effector: "a", frame: "world",
+      point: { type: "site", entity: "partner", site: "palm" } }],
+  })) }, 2, undefined, undefined, () => reader);
+  assert.ok(body);
+  for (const t of [1, 0.5, 0, 0.75, 0.5]) {
+    const point = body.frame("effector", "a", t)!.position;
+    assert.ok(Math.abs(point.z - t * (1 - t)) < 1e-12 && Math.abs(point.y - 2.1) < 1e-12);
+  }
 });
 
 test("a world reach stays fixed during a hold on a moving support", () => {

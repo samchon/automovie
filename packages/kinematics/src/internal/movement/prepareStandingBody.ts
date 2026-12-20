@@ -89,7 +89,9 @@ export function prepareStandingBody(
           return V.subtract(local, { ...sole, y: 0 });
         };
         offset = at(key.time);
-        live[index]!.set(effector, { name: JSON.stringify(point), at });
+        const name = "x" in point ? JSON.stringify([point.x, point.y, point.z])
+          : JSON.stringify([point.entity, point.site, point.along ?? 0]);
+        live[index]!.set(effector, { name, at });
       }
       if (!(offset.y >= 0) || (offset.y > 0 && key.planted?.includes(effector)))
         throw new RangeError("A foot needs a unique standing target on or above the plane.");
