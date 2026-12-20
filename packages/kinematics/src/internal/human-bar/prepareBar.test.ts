@@ -21,6 +21,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareHanging } from "../human-hanging/prepareHanging";
+import type { ITravelPose } from "../human-travel/ITravelPose";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { barExit } from "./barExit";
 import { barArc } from "./barArc";
@@ -134,8 +135,8 @@ for (const underhand of [false, true]) {
     const result = prepareHumanTracks(subject, body, [action], undefined, station);
     assert.ok(result.success);
     for (const t of [4, 5]) {
-      const before = result.value.at(t, true).route!;
-      const after = result.value.at(t, false).route!;
+      const before: ITravelPose = result.value.at(t, true).route!;
+      const after: ITravelPose = result.value.at(t, false).route!;
       assert.deepEqual(before.root.position, after.root.position);
       assert.deepEqual(before.velocity, after.velocity);
       assert.ok(nclose(before.root.position.y, t === 4 ? 0.03125 : 0.15625, rounding));
