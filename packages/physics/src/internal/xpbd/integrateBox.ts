@@ -5,6 +5,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 as Vector } from "@automov
 
 import type { IBody } from "./IBody";
 import { principalProduct as product } from "./principalProduct";
+import { representable } from "./representable";
 
 // newton/_src/solvers/solver.py:101-145 and xpbd/kernels.py:706-769.
 // Free motion and Jacobi corrections both advance the mass centre.
@@ -37,4 +38,7 @@ export function integrateBox(body: IBody, dt: number, gravity?: Vector): void {
     x: q.x + 0.5 * dt * dq.x, y: q.y + 0.5 * dt * dq.y,
     z: q.z + 0.5 * dt * dq.z, w: q.w + 0.5 * dt * dq.w,
   });
+  if (!representable(body.center) || !representable(body.velocity) || !representable(body.spin) ||
+      !representable(body.orientation) || !(Math.abs(body.orientation.w) <= 1))
+    throw new RangeError("The integrated body exceeded the representable state.");
 }

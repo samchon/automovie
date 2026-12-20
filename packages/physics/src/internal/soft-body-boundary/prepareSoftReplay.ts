@@ -83,7 +83,7 @@ export function prepareSoftReplay(
     frames.push(Float64Array.from(run.read().positions));
     for (index = 1; index < boundaries.length; ++index) run.advance(boundaries[index]!, observer);
   } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
+    if (!(error instanceof Error) || !error.message.startsWith('soft body "' + domain.id + '"')) throw error;
     return { success: false, value: null, errors: [
       placementError("boundaries[" + index + "]", index, error.message),
     ] };

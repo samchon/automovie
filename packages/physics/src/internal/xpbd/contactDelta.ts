@@ -38,7 +38,7 @@ export function contactDelta(contact: IContact, dt: number): void {
   contact.delta = project(normal, gap, 0);
   ++a.count;
   ++b.count;
-  const friction: number = (a.friction + b.friction) / 2;
+  const friction: number = !a.inverseMass && a.shape ? b.friction : (a.friction + b.friction) / 2;
   if (friction > 0) {
     const slip: Vector = V.addScaled(difference, normal, -gap);
     const distance: number = V.length(slip);

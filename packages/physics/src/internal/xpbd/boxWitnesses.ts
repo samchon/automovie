@@ -10,7 +10,7 @@ import type { IContact } from "./IContact";
 export function boxWitnesses(a: IBody, b: IBody, contacts: IContact[]): void {
   const displacement: Vector = V.subtract(b.center, a.center);
   function radius(body: IBody, axis: Vector): number {
-    const e: Vector = body.halfExtents;
+    const e: Vector = body.halfExtents!;
     return Math.abs(V.dot(axis, body.axes[0]!)) * e.x +
       Math.abs(V.dot(axis, body.axes[1]!)) * e.y + Math.abs(V.dot(axis, body.axes[2]!)) * e.z;
   }
@@ -57,7 +57,7 @@ export function boxWitnesses(a: IBody, b: IBody, contacts: IContact[]): void {
       let p: Vector = body.center;
       for (let i: number = 0; i < 3; ++i) if (i !== skip) {
         const u: Vector = body.axes[i]!;
-        const extent: number = V.component(body.halfExtents, i);
+        const extent: number = V.component(body.halfExtents!, i);
         p = V.addScaled(p, u, sign * V.dot(u, n) < 0 ? -extent : extent);
       }
       return p;
@@ -84,16 +84,16 @@ export function boxWitnesses(a: IBody, b: IBody, contacts: IContact[]): void {
     if (Math.abs(V.dot(incident.axes[i]!, n)) > Math.abs(V.dot(incident.axes[face]!, n))) face = i;
   const w: Vector = incident.axes[face]!;
   const center: Vector = V.addScaled(incident.center, w,
-    (V.dot(w, n) < 0 ? 1 : -1) * V.component(incident.halfExtents, face));
+    (V.dot(w, n) < 0 ? 1 : -1) * V.component(incident.halfExtents!, face));
   const extent = (i: number): Vector =>
-    V.scale(incident.axes[i]!, V.component(incident.halfExtents, i));
+    V.scale(incident.axes[i]!, V.component(incident.halfExtents!, i));
   const u: Vector = extent((face + 1) % 3);
   const v: Vector = extent((face + 2) % 3);
   let polygon: Vector[] = [V.add(V.add(center, u), v), V.add(V.subtract(center, u), v),
     V.subtract(V.subtract(center, u), v), V.subtract(V.add(center, u), v)];
   for (const sign of [1, -1]) for (const side of [(index + 1) % 3, (index + 2) % 3]) {
     const distance = (p: Vector): number => sign * V.dot(V.subtract(p, ref.center), ref.axes[side]!) -
-      V.component(ref.halfExtents, side);
+      V.component(ref.halfExtents!, side);
     const clipped: Vector[] = [];
     let previous: Vector = polygon[polygon.length - 1]!;
     let before: number = distance(previous);
@@ -112,7 +112,7 @@ export function boxWitnesses(a: IBody, b: IBody, contacts: IContact[]): void {
     polygon = clipped;
   }
   for (const point of polygon) {
-    const depth: number = V.dot(V.subtract(point, ref.center), n) - V.component(ref.halfExtents, index);
+    const depth: number = V.dot(V.subtract(point, ref.center), n) - V.component(ref.halfExtents!, index);
     if (depth > 0) continue;
     const projection: Vector = V.addScaled(point, n, -depth);
     if (flipped) append(point, projection, normal, depth);

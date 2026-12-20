@@ -1,6 +1,6 @@
 // Adapted from Newton f895949f, Copyright (c) 2025 The Newton Developers.
 // SPDX-License-Identifier: Apache-2.0
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryPhysics as Geometry, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
@@ -9,23 +9,36 @@ import type { IContact } from "./IContact";
 import { boxWitnesses } from "./boxWitnesses";
 import { contactDelta } from "./contactDelta";
 import { integrateBox } from "./integrateBox";
+import { representable } from "./representable";
 
 // Newton newton/tests/test_rigid_contact.py:911-921 generates material
 // contacts before prediction. Keep the witnesses fixed over all iterations.
 export function prepareBoxStep(
   bodies: IBody[], gravity: Vector, dt: number, iterations: number,
 ): () => IContact[] {
+  if (!(dt > 0 && dt <= Number.MAX_VALUE && 1 / dt <= Number.MAX_VALUE) || !representable(gravity))
+    throw new RangeError("The native timestep, its reciprocal and gravity must be representable.");
   const sweep: ReturnType<typeof prepareSweepAndPrune> = prepareSweepAndPrune(bodies.length);
   const bounds: Float64Array = new Float64Array(bodies.length * 6);
+  const readBounds = bodies.map((body) => !body.halfExtents && body.shape
+    ? Geometry.preparePhysicalShapeBounds(body.shape) : undefined);
+  const pairs = new Map<number, ReturnType<typeof Geometry.prepareShapePairContact>>();
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const basis: Vector[] = [{ ...zero, x: 1 }, { ...zero, y: 1 }, { ...zero, z: 1 }];
   function updateBounds(body: IBody): void {
     const { center, orientation, halfExtents: e, axes } = body;
+    if (!e) {
+      const { min, max } = readBounds[body.index]!({ position: center, rotation: orientation });
+      bounds.set([min.x, min.y, min.z, max.x, max.y, max.z], 6 * body.index);
+      return;
+    }
     for (let i: number = 0; i < 3; ++i) axes[i] = Q.rotateVector(orientation, basis[i]!);
     for (let i: number = 0; i < 3; ++i) {
       const offset: number = 6 * body.index + i;
       const extent: number = Math.abs(V.component(axes[0]!, i)) * e.x +
         Math.abs(V.component(axes[1]!, i)) * e.y + Math.abs(V.component(axes[2]!, i)) * e.z;
+      if (!(Math.abs(V.component(center, i)) + extent <= Number.MAX_VALUE))
+        throw new RangeError("The placed box exceeds the representable world.");
       bounds[offset] = V.component(center, i) - extent;
       bounds[offset + 3] = V.component(center, i) + extent;
     }
@@ -37,7 +50,24 @@ export function prepareBoxStep(
     sweep(bounds, (i, j) => {
       const a: IBody = bodies[i]!;
       const b: IBody = bodies[j]!;
-      if (a.inverseMass || b.inverseMass) boxWitnesses(a, b, contacts);
+      if (!a.inverseMass && !b.inverseMass) return;
+      if (a.halfExtents && b.halfExtents) return boxWitnesses(a, b, contacts);
+      const key: number = i * bodies.length + j;
+      let pair = pairs.get(key);
+      if (!pair) {
+        pair = Geometry.prepareShapePairContact(a.shape!, b.shape!);
+        pairs.set(key, pair);
+      }
+      const { pointA, pointB, normal, distance } = pair(
+        { position: a.center, rotation: a.orientation }, { position: b.center, rotation: b.orientation },
+      );
+      if (distance > 0) return;
+      contacts.push({
+        a, b, normal, point: V.prepareLerp(pointA, pointB)(0.5), separation: distance,
+        localA: Q.rotateVector(Q.inverse(a.orientation), V.subtract(pointA, a.center)),
+        localB: Q.rotateVector(Q.inverse(b.orientation), V.subtract(pointB, b.center)),
+        impulse: 0, impulseA: 0, impulseB: 0, delta: 0,
+      });
     });
     for (const body of bodies) integrateBox(body, dt, gravity);
     if (!contacts.length) return contacts;

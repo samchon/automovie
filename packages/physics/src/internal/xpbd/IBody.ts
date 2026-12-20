@@ -1,8 +1,10 @@
-import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBox } from "./IBox";
 
-export interface IBody extends IBox {
+export interface IBody extends Omit<IBox, "halfExtents"> {
+  halfExtents?: Vector;
+  shape?: IAutoMoviePhysicalShape;
   index: number;
   inverseMass: number;
   inertia: Vector;

@@ -11,6 +11,20 @@ const box: IBox = {
 };
 const floor: IBox = { ...box, mass: null, center: { ...zero, y: -0.5 }, halfExtents: { x: 30, y: 0.5, z: 30 } };
 
+test("reject unrepresentable clocks, mass blocks and prescribed velocities before stepping", () => {
+  const input = { gravity: zero, timestep: 1, steps: 1, boxes: [box], velocities: [] };
+  for (const timestep of [Infinity, Number.MIN_VALUE])
+    assert.throws(() => prepareBoxes({ ...input, timestep }), RangeError);
+  for (const bad of [
+    { center: { ...zero, z: Infinity } }, { friction: Infinity }, { mass: Number.MIN_VALUE },
+    { mass: Infinity }, { halfExtents: { ...box.halfExtents, y: 1e200 } },
+  ]) assert.throws(() => prepareBoxes({ ...input, boxes: [{ ...box, ...bad }] }), RangeError);
+  assert.throws(() => prepareBoxes({ ...input, gravity: { ...zero, x: Infinity } }), RangeError);
+  assert.throws(() => prepareBoxes({ ...input, velocities: [
+    { step: 0, box: 0, velocity: { ...zero, z: Infinity } },
+  ] }), RangeError);
+});
+
 test("velocity addresses the original box array before the requested step", () => {
   const input = {
     gravity: zero, steps: 2, timestep: 0.25, boxes: [floor, box, { ...box, center: { ...box.center, x: 4 } }],
