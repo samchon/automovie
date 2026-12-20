@@ -1,34 +1,38 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { RACK_BANDS } from "./RACK_BANDS";
 import { RACK_UNITS } from "./RACK_UNITS";
 import { declareRack } from "./declareRack";
 
-/** Draw and compile a squat rack. */
+/** Declare a squat rack. */
 export function createRack(
   params: AutoMovieArchetypeRack.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeRack.Affordance,
   AutoMovieArchetypeRack.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeRack.Dimension,
-    { kind: AutoMovieArchetypeRack.Kind }
-  >({
-    family: "rack",
-    units: RACK_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: { squat: { bands: RACK_BANDS.squat } },
-      },
+  const { height, width, mass, post, hook, lip, barDiameter, pin } = params;
+  const length = {
+    unit: "m", minimum: 0, maximum: null, open: "minimum", required: true,
+    source: "Measured rack and bar dimensions.",
+  } as const;
+  return declareRack({
+    family: "rack", units: RACK_UNITS, seed,
+    fixed: { height, width, mass, post, hook, lip, barDiameter, pin },
+    choices: { kind: { value: params.kind ?? "squat", options: { squat: { bands: RACK_BANDS.squat } } } },
+    limits: {
+      height: { ...length, minimum: 1.7, open: undefined, source: "The posts carry the highest pin." },
+      width: { ...length, minimum: "post" }, post: length,
+      hook: { ...length, minimum: "barDiameter", open: undefined },
+      lip: length, barDiameter: length,
+      mass: { ...length, unit: "kg", source: "Weighed rack." },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(declareRack(dimensions.value, params.id));
+    laws: {
+      rest: { operator: "+", left: 1, right: { operator: "*", left: { dimension: "pitch" }, right: { dimension: "pin" } } },
+    },
+    constraints: [
+      { terms: { lip: 1, barDiameter: 0.5 }, maximum: 1, reason: "The hook must clear the floor even on the lowest pin." },
+    ],
+  }, params);
 }
