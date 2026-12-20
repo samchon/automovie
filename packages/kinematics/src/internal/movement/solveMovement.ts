@@ -51,7 +51,8 @@ export function solveMovement(
     const result = bindTow(request, occurrence, body, ground?.type === "plane" ? ground.height : undefined,
       { model: movement.model, travels: movement.travels, site, start, end });
     return { type: "movement", occurrence, value: result.success ?
-      { success: true, value: { ...moved, bodies: [...moved.bodies, result.value] } } : result };
+      { success: true, value: { ...moved, bodies: [...moved.bodies, result.value] } } :
+      { ...result, value: moved } };
   }
   if (movement.type === "drawn" || movement.type === "mate")
     return bindAttachment(request, occurrence, movement, readPerformance);
