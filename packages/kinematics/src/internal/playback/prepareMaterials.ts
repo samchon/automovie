@@ -10,6 +10,7 @@ import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { retainedPropsOf } from "../performance/retainedProps";
 import type { IReplayInput } from "./IReplayInput";
 import { boundariesFor } from "./boundariesFor";
 import { integrateReplay } from "./integrateReplay";
@@ -46,6 +47,7 @@ export function prepareMaterials(
 ): Binding {
   const errors: Finding[] = [];
   const materials = new Map<string, ReturnType<typeof bindMaterial>>();
+  const inputs = new Map<string, IReplayInput>();
   for (const [i, prop] of props.entries()) {
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
@@ -93,6 +95,7 @@ export function prepareMaterials(
       continue;
     }
     materials.set(prop.id, bindMaterial(domain, history.value, wearer));
+    if (domain.type === "indexed-cloth") inputs.set(prop.id, input);
   }
   if (!materials.size) return errors.length ? { success: false, value: base, errors } : { success: true, value: base };
   const value = preparePerformanceReader(base, base.interval, (instant) => {
@@ -102,7 +105,7 @@ export function prepareMaterials(
     for (const [subject, material] of materials)
       effects.push({ type: "cloth", subject, surface: material.surface(instant.filmSecond) });
     return { success: true, value: { ...result.value, effects } };
-  }, base);
+  }, base, { declarations: props, sites: new Map(), ...retainedPropsOf(base), materials: inputs });
   const { start, end } = base.interval;
   function active(prop: string, { filmSecond, side }: Reader.IInstant) {
     return filmSecond >= start && filmSecond <= end && !(filmSecond === start && side === "left") &&

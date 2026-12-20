@@ -1,11 +1,15 @@
-import type { IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IDrives } from "../../human-drive/IDrives";
 import type { IFlightBody } from "../../projectile-flight/IFlightBody";
 import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights";
+import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
 
 export interface IRetainedProps {
+  /** Original material and posed boundaries for movements that alter constraints. */
+  readonly materials?: ReadonlyMap<string, IReplayInput>;
+  readonly participants?: ReadonlyMap<string, IAutoMovieMotionHumanProp>;
   readonly apertures?: ReadonlyMap<string, { width: number; height: number }>;
   readonly movements?: (id: string) => readonly {
     readonly action?: string;
