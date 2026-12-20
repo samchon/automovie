@@ -4,26 +4,35 @@ import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
+  IAutoMovieHumanBodyAnatomy,
   IAutoMovieHumanConstructionInput,
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
+  IAutoMovieHumanSurveyPrior,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
-import { resolveHumanParameters } from "../parameter-resolution/resolveHumanParameters";
 import { humanFinding } from "./humanFinding";
 import { humanJawRegistration } from "./humanJawRegistration";
 import { humanResult } from "./humanResult";
 import { humanSkinIdentity } from "./humanSkinIdentity";
+import { humanSkinMeasurements } from "./humanSkinMeasurements";
 import { readHumanScope } from "./readHumanScope";
 
 /** Resolve the neutral form before transferring it to a preparation child. */
 export function prepareModelSkin(
   context: IAutoMovieCompilerQueryContext,
   source: IAutoMovieCompilerModel.IProduct[0],
+  body: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IAutoMovieCompilerContentKey<{
+      readonly anatomy: IAutoMovieHumanBodyAnatomy;
+      readonly prior: IAutoMovieHumanSurveyPrior | undefined;
+    }>,
+  ) => IAutoMovieResult<IAutoMovieModelProducts.IAnthropometry, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
   skeleton: (
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>,
@@ -34,35 +43,39 @@ export function prepareModelSkin(
     ? source.scope ?? [] : [];
   const skin: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanConstructionInput> | undefined =
     typeof source !== "string" && "id" in source ? context.member("skin", source.id, scope) : undefined;
-  const subject: IAutoMovieCompilerQueryContext.IData<IAutoMovieHumanConstructionInput["human"]> | undefined =
-    skin?.field("human")?.value;
-  if (!skin || !subject) return {
+  const subject: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanConstructionInput["human"]> | undefined =
+    skin?.child("human");
+  const id: string | undefined = subject?.child("id")?.value;
+  if (!skin || !subject || !id) return {
     success: false, value: null,
     errors: [humanFinding(producer, "reference", [], "a registered skin", "Unknown skin declaration.")],
   };
   const local: readonly IAutoMovieCompilerOwner[] = [...scope, { type: "skin", id: skin.id }];
   const human: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = readHumanScope(
-    local, subject.type === "reference" ? subject.scope : local,
-    (owners: readonly IAutoMovieCompilerOwner[]) => context.member("human", subject.id, owners),
+    local, subject.child("type")?.value === "reference" ? subject.child("scope")?.value : local,
+    (owners: readonly IAutoMovieCompilerOwner[]) => context.member("human", id, owners),
   );
   if (!human) return {
     success: false, value: null,
-    errors: [humanFinding(producer, "reference", ["human"], "a registered Human", "Unknown wearer.", subject.id)],
+    errors: [humanFinding(producer, "reference", ["human"], "a registered Human", "Unknown wearer.", id)],
   };
   const parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput.IParameters> =
     human.child("parameters")!;
-  const neutral: IAutoMovieModelProducts.ISkinPreparation["parameters"] = {
-    body: parameters.child("body")!.value,
+  const extremities: IAutoMovieHumanInput.IParameters["extremities"] = parameters.child("extremities")?.value;
+  const anatomy: ReturnType<typeof body> = body(context, { type: "content", input: {
+    anatomy: parameters.child("body")!.child("anatomy")!.value,
+    prior: human.field("prior")?.value,
+  } });
+  const resolved: ReturnType<typeof admitHumanParameters> = admitHumanParameters({
+    body: { anatomy: anatomy.success ? humanSkinMeasurements(anatomy.value) : {} },
     head: parameters.child("head")!.value,
-    ...(parameters.child("extremities")?.value ? { extremities: parameters.child("extremities")!.value } : {}),
-  };
-  const prior: IAutoMovieHumanInput["prior"] = human.field("prior")?.value;
-  const resolved: ReturnType<typeof resolveHumanParameters> | ReturnType<typeof admitHumanParameters> =
-    prior ? resolveHumanParameters(neutral, prior) : admitHumanParameters(neutral);
+    ...(extremities ? { extremities } : {}),
+  });
   const rig: ReturnType<typeof skeleton> = skeleton(context, {
     type: "content", input: human.field("observations")?.value ?? [],
   });
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+  if (!anatomy.success) errors.push(...anatomy.errors);
   if (!resolved.success) {
     const failure: ReturnType<typeof humanResult<never>> = humanResult<never>(producer, resolved);
     if (!failure.success) errors.push(...failure.errors);

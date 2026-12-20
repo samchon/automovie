@@ -123,7 +123,7 @@ export function installHumanModel(
           }
           const results: IProjections = {
             skinPreparation: (): IProjection<"skinPreparation"> =>
-              prepareModelSkin(context, source, skeleton),
+              prepareModelSkin(context, source, body, skeleton),
             skin: (): IProjection<"skin"> => {
               const prepared: IProjection<"skinPreparation"> = results.skinPreparation!();
               if (!prepared.success) return prepared;
