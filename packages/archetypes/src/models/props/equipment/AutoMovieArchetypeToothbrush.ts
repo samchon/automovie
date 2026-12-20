@@ -6,7 +6,7 @@ export namespace AutoMovieArchetypeToothbrush {
   /**
    * Build a toothbrush with its butt at Z zero and bristles toward `+Z`.
    *
-   * The 0.028 metre bristle head sits at the far end with its working face
+   * The measured bristle head sits at the far end with its working face
    * toward `+Y`.
    *
    * @param params Source and specimen measurements in metres, kilograms and degrees.

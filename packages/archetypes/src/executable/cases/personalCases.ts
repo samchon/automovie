@@ -1,3 +1,4 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { AutoMovieArchetypeCostumeCuirass } from "../../models/weapons/AutoMovieArchetypeCostumeCuirass";
@@ -159,7 +160,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-lipstick": {
-    create: () => AutoMovieArchetypeLipstick.create(),
+    create: () => AutoMovieArchetypeLipstick.create({ location: { file: "src/executable/cases/personalCases.ts", line: 163, column: 19 }, ...CARE_INPUTS.lipstick }, 1),
     promises: [RESTING, spans("x", "width"), spans("z", "length")],
   },
   "personal-necklace": {
@@ -301,7 +302,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-care-item-comb": {
-    create: () => AutoMovieArchetypeCareItem.create({ kind: "comb" }, 1),
+    create: () => AutoMovieArchetypeCareItem.create({ location: { file: "src/executable/cases/personalCases.ts", line: 305, column: 19 }, ...CARE_INPUTS.comb }, 1),
     promises: [
       spans("z", "length"),
       spans("y", "width"),

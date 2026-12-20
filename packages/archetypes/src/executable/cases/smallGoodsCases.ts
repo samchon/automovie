@@ -1,3 +1,4 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
@@ -60,7 +61,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-comb": {
-    create: () => AutoMovieArchetypeComb.create(),
+    create: () => AutoMovieArchetypeComb.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 19 }, ...CARE_INPUTS.comb }, 1),
     promises: [
       measures("z", "length"),
       measures("y", "width"),
@@ -68,7 +69,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-tissue": {
-    create: () => AutoMovieArchetypeTissue.create(),
+    create: () => AutoMovieArchetypeTissue.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 72, column: 19 }, ...CARE_INPUTS.tissue }, 1),
     promises: [
       RESTING,
       measures("x", "width"),

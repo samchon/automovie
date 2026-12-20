@@ -1,3 +1,4 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
 import { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
@@ -113,7 +114,7 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pocket-toothbrush": {
-    create: () => AutoMovieArchetypeToothbrush.create(),
+    create: () => AutoMovieArchetypeToothbrush.create({ location: { file: "src/executable/cases/pocketCases.ts", line: 117, column: 19 }, ...CARE_INPUTS.toothbrush }, 1),
     promises: [RESTING, spans("z", "length"), spans("x", "width")],
   },
   "pocket-bugle": {

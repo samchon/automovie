@@ -1,3 +1,4 @@
+import { CARE_INPUTS } from "../cases/internal/CARE_INPUTS";
 import { STATIONERY_INPUTS } from "../cases/internal/STATIONERY_INPUTS";
 import { TEXTILE_INPUTS } from "../cases/internal/TEXTILE_INPUTS";
 import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
@@ -147,7 +148,7 @@ export function archetypeCaptureCatalog(): Readonly<
           "care",
           AutoMovieArchetypeCareItem.KINDS,
           (kind: AutoMovieArchetypeCareItem.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeCareItem.create({ kind }),
+            AutoMovieArchetypeCareItem.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 151, column: 13 }, ...CARE_INPUTS[kind] }, 1),
         ),
       }),
     "carried-props": (): IArchetypeCaptureSubject =>

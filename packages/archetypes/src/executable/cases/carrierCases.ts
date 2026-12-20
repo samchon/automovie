@@ -1,3 +1,4 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
@@ -164,7 +165,7 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [tabAt(1)],
   },
   "carrier-squeeze-tube": {
-    create: () => AutoMovieArchetypeSqueezeTube.create(),
+    create: () => AutoMovieArchetypeSqueezeTube.create({ location: { file: "src/executable/cases/carrierCases.ts", line: 168, column: 19 }, ...CARE_INPUTS.tube }, 1),
     promises: [
       RESTING,
       spans("x", "width"),

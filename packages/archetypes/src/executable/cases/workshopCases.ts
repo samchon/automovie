@@ -1,3 +1,4 @@
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
@@ -258,7 +259,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-shaving-razor": {
-    create: () => AutoMovieArchetypeShavingRazor.create({ model: "edwinJagger" }),
+    create: () => AutoMovieArchetypeShavingRazor.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 262, column: 19 }, ...CARE_INPUTS.razor, model: "edwinJagger" }),
     promises: [
       spans("z", "length"),
       {
