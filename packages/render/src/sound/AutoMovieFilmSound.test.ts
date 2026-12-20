@@ -1,10 +1,11 @@
-import { AutoMovieCoreMotionPlanting, AutoMovieCorePopulationRuntime } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { nclose, throwsError, vclose } from "@automovie/config";
 import type { AutoMovieAcousticMaterial, AutoMovieHumanoidBone, IAutoMovieCompiledFormation, IAutoMovieCompiledShotSource, IAutoMovieFootfall, IAutoMovieFootPlant, IAutoMovieFormationMotion, IAutoMovieLowerFilmSoundEvents, IAutoMovieMixFilmSound, IAutoMovieModel, IAutoMoviePinStanceTargets, IAutoMovieProductionRoomTone, IAutoMovieProductionSoundCue, IAutoMovieProductionSoundEvent, IAutoMovieProductionSoundPlan, IAutoMovieProductionViseme, IAutoMovieRenderedProductionSound, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieShotContract, IAutoMovieShotEventContract, IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 import { requireProductionSoundMix } from "../internal/test/sound/audio/requireProductionSoundMix";
 import { productionSoundCompiled } from "../internal/test/sound/productionSoundCompiled";
 import { shotContractFixture } from "../internal/test/sound/shotContractFixture";
@@ -1119,8 +1120,10 @@ describe("AutoMovieFilmSound contact footsteps", (): void => {
    * 3. A footfall off every patch meets the undeclared `soft` ground.
    */
   test("A footstep is a contact between the foot and the surface under it, as fast as the stance planting saw the foot land", (): void => {
-    const planted: IAutoMoviePinStanceTargets.IResult =
-      AutoMovieCoreMotionPlanting.preparePinStanceTargets({
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    const result: ReturnType<typeof compiler.motion.pinStance> =
+      compiler.motion.pinStance({
         legs: [
           { foot: "leftFoot", upper: "leftUpperLeg", lower: "leftLowerLeg" },
           { foot: "rightFoot", upper: "rightUpperLeg", lower: "rightLowerLeg" },
@@ -1128,12 +1131,15 @@ describe("AutoMovieFilmSound contact footsteps", (): void => {
         times: [0, 0.1, 0.2, 0.3],
         groundAt: (): number => 0,
         tolerance: 0.02,
-      })([
-        sample({ x: 0, y: 0.3, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        sample({ x: 0.1, y: 0.1, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-      ]);
+        resolved: [
+          sample({ x: 0, y: 0.3, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+          sample({ x: 0.1, y: 0.1, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+          sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+          sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+        ],
+      });
+    assert.ok(result.success);
+    const planted: IAutoMoviePinStanceTargets.IResult = result.value;
     const [left, right]: IAutoMovieFootPlant[] = planted.plants;
     assert.ok(left?.foot === "leftFoot" &&
         left.start === 0.2 &&

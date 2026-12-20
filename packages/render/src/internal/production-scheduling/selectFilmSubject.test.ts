@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreEffect } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
@@ -247,7 +247,9 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("draws each declared shot's effects and water at its shot second, bit-exactly again at that second", async (): Promise<void> => {
-    const effects: IAutoMovieCompiledEffect[] = AutoMovieCoreEffect.materializeCompiledEffects({
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished((): void => compiler.close());
+    const result: ReturnType<typeof compiler.motion.effects> = compiler.motion.effects({
       type: "shot",
       contract: {
         id: "pond",
@@ -265,6 +267,8 @@ describe("selectFilmSubject", (): void => {
       fixedStepSeconds: 1 / 24,
       cues: [{ id: "mist", zone: "yard", start: 0, end: 2, intensity: { from: 1, to: 1 } }],
     });
+    assert.ok(result.success);
+    const effects: readonly IAutoMovieCompiledEffect[] = result.value;
     // A walled two-cell dam with one upward jet, flowing from step zero.
     const dam: IAutoMovieFluidDomain = {
       version: 1,

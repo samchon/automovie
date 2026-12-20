@@ -1,4 +1,4 @@
-import { AutoMovieCoreEffect } from "@automovie/core";
+import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectParticle,
@@ -19,8 +19,13 @@ import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
  * its scene and then releases it with `dispose`.
  */
 export function buildInstancedEffect(
+  motion: IAutoMovieCompilerMotion,
   effect: IAutoMovieCompiledEffect,
 ): IAutoMovieRenderEffectViewerObject {
+  const prepared: ReturnType<typeof motion.effect> = motion.effect(effect);
+  if (!prepared.success)
+    throw new Error(`Cannot prepare effect "${effect.id}"`, { cause: prepared.errors });
+  const reader = prepared.value;
   const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
   const opacity: THREE.InstancedBufferAttribute =
     new THREE.InstancedBufferAttribute(
@@ -84,7 +89,6 @@ export function buildInstancedEffect(
     cap: effect.recipe.budget.maxParticles,
     intensity: 0,
   };
-  const sampleAt = AutoMovieCoreEffect.prepareSample(effect);
   const center: THREE.Vector3 = new THREE.Vector3(
     (effect.bounds.min.x + effect.bounds.max.x) / 2,
     (effect.bounds.min.y + effect.bounds.max.y) / 2,
@@ -104,10 +108,13 @@ export function buildInstancedEffect(
     update(camera: THREE.PerspectiveCamera, time: number): void {
       camera.getWorldPosition(cameraPosition);
       camera.getWorldQuaternion(cameraQuaternion);
-      const sample: IAutoMovieEffectSample = sampleAt(
+      const result: ReturnType<typeof reader.read> = reader.read({
         time,
-        cameraPosition.distanceTo(center),
-      );
+        cameraDistance: cameraPosition.distanceTo(center),
+      });
+      if (!result.success)
+        throw new Error(`Cannot sample effect "${effect.id}"`, { cause: result.errors });
+      const sample: IAutoMovieEffectSample = result.value;
       sample.particles.forEach(
         (particle: IAutoMovieEffectParticle, index: number): void => {
           scale.set(particle.size, particle.size, particle.size);
