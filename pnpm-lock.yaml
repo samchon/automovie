@@ -654,6 +654,9 @@ importers:
       saxes:
         specifier: catalog:media
         version: 6.0.0
+      three:
+        specifier: catalog:three
+        version: 0.187.0
     devDependencies:
       '@automovie/config':
         specifier: workspace:^
@@ -667,6 +670,9 @@ importers:
       '@types/node':
         specifier: catalog:utils
         version: 22.20.5
+      '@types/three':
+        specifier: catalog:three
+        version: 0.187.0
       gltf-validator:
         specifier: catalog:gltf
         version: 2.0.0-dev.3.10
@@ -836,6 +842,9 @@ importers:
       '@automovie/archetypes':
         specifier: workspace:^
         version: link:../archetypes
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
@@ -1204,6 +1213,9 @@ importers:
 
   packages/viewer:
     dependencies:
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
