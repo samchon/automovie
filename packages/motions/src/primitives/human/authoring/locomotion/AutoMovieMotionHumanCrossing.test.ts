@@ -12,6 +12,18 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 describe("AutoMovieMotionHumanCrossing", () => {
+  test("an authored vault preserves each unequal phase length and its contact boundaries", () => {
+    const timed = Crossing.prepareVault({
+      kind: "vault", over: { prop: "bench", point: "surface" }, hand: "right",
+      palmDepth: 0.2, footDepth: 0.4, spread: 0.4, clearance: 1.2, landing: "entered",
+      timing: { planting: 0.7, palmBearing: 0.8, stepBearing: 1.1, throughLanded: 1.3 },
+    });
+    assert.deepEqual(timed.clock.phases.map(({ name, length }) => [name, length]), [
+      ["planting", 0.7], ["palmBearing", 0.8], ["stepBearing", 1.1], ["throughLanded", 1.3],
+    ]);
+    assert.equal(timed.operation.props.contacts?.[2]?.start, "palmBearing");
+    assert.equal(timed.operation.props.contacts?.[3]?.end, "throughLanded");
+  });
   for (const hand of ["left", "right"] as const) {
     test(`prepareVault declares a four-phase support crossing for the ${hand} palm and opposite foot`, () => {
       const timed = Crossing.prepareVault({

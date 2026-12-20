@@ -27,6 +27,13 @@ export namespace AutoMovieMotionHumanCrossing {
     clearance: number;
     /** Standing shape at the end of the crossing. */
     landing: IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
+    /** Authored phase lengths in seconds when the crossing follows a fixed choreography. */
+    timing?: {
+      planting: number;
+      palmBearing: number;
+      stepBearing: number;
+      throughLanded: number;
+    };
   }
 
   /**
@@ -53,12 +60,12 @@ export namespace AutoMovieMotionHumanCrossing {
         phases: [
           {
             name: "planting",
-            length: { type: "operation", operation, end: "palmBearing" },
+            length: props.timing?.planting ?? { type: "operation", operation, end: "palmBearing" },
             event: false,
           },
           {
             name: "palmBearing",
-            length: {
+            length: props.timing?.palmBearing ?? {
               type: "operation",
               operation,
               start: "palmBearing",
@@ -67,7 +74,7 @@ export namespace AutoMovieMotionHumanCrossing {
           },
           {
             name: "stepBearing",
-            length: {
+            length: props.timing?.stepBearing ?? {
               type: "operation",
               operation,
               start: "stepBearing",
@@ -76,7 +83,7 @@ export namespace AutoMovieMotionHumanCrossing {
           },
           {
             name: "throughLanded",
-            length: { type: "operation", operation, start: "throughLanded" },
+            length: props.timing?.throughLanded ?? { type: "operation", operation, start: "throughLanded" },
           },
         ],
       },
