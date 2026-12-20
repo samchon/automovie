@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
-import type { IAutoMovieProductionFrameRate } from "../production";
+import type { IAutoMovieProductionFrameRate, IAutoMovieSoundPropagationProfile } from "../production";
 import type { IAutoMovieSequenceEntry } from "./IAutoMovieSequenceEntry";
 
 /**
@@ -13,6 +13,8 @@ export interface IAutoMovieSequence extends IAutoMovieCompilerNode {
   readonly name: string | null;
   /** Output frame grid, with its origin at production second zero. */
   readonly rate: IAutoMovieProductionFrameRate;
+  /** Apply the declared acoustic propagation law at each sound occurrence. */
+  readonly propagationProfile?: IAutoMovieSoundPropagationProfile;
 
   /**
    * Occurrences in playback order. A sequence can consist entirely of gaps.

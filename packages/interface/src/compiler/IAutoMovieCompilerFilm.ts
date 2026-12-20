@@ -17,6 +17,7 @@ import type {
   IAutoMovieFilmShotKey,
   IAutoMovieFilmView,
   IAutoMovieInspectionCamera,
+  IAutoMovieMixFilmSound,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
@@ -26,7 +27,6 @@ import type {
   IAutoMoviePoseKeypoint,
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
-  IAutoMovieProductionSoundEvent,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderTransitionSpan,
@@ -117,6 +117,16 @@ export interface IAutoMovieCompilerFilm {
   events(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+
+  /**
+   * Place event sound on the encoded clock of the retained production.
+   *
+   * Preserve contact participants and sample emitter, materials and listener
+   * for each occurrence. Apply the sequence propagation profile when supplied.
+   * Report each unplaceable sound with its original constraint finding and
+   * keep independent events. Reading the event timeline alone needs no mix.
+   */
+  sound(production: IAutoMovieProductionReader): IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
    * Advance the transport. Commit only after placement succeeds.
@@ -307,6 +317,8 @@ export declare namespace IAutoMovieCompilerFilm {
 
   export interface ISchedule {
     readonly rate: IAutoMovieProductionFrameRate;
+    /** One row per entry in edit order, including gaps and repeated shots. */
+    readonly deliveredCut: readonly IAutoMovieCompilerFilm.ICutEntry[];
     /** Ordered transition spans on the output clock. */
     readonly transitionSpans: readonly IAutoMovieSequenceRenderTransitionSpan[];
     /** One record per retained marker play, including repeated occurrences. */
@@ -316,6 +328,17 @@ export declare namespace IAutoMovieCompilerFilm {
     /** Exact production end for presenting the closing limit. */
     readonly terminal: number;
   }
+
+  /** Assign frames by the central span even when another picture dominates. */
+  export type ICutEntry = IAutoMovieSequenceDisplay.IEntry & {
+    /**
+     * Half-open encoded frame range on the schedule grid.
+     *
+     * The ranges tile the output. Equal endpoints retain an entry that
+     * contains no frame opening. Handles never extend ownership.
+     */
+    readonly liveFrames: readonly [number, number];
+  };
 
   export interface IFrame {
     /**
@@ -367,8 +390,6 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly cue: IAutoMoviePerformanceReader.ICue | null;
     /** Physical occurrence before editing. Use shotSecond for shot-local windows. */
     readonly interaction: IAutoMoviePerformanceReader.IInteraction | null;
-    /** Recompute listener, emitter and materials for each actual edit occurrence. */
-    readonly sound: IAutoMovieProductionSoundEvent | null;
   }
 
   export interface ICheck {

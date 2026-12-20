@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFilm } from "../../compiler/IAutoMovieCompilerFilm";
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieRenderedProductionSound } from "../../production/delivery/IAutoMovieRenderedProductionSound";
 import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
@@ -9,7 +10,6 @@ import type { IAutoMovieControlRecord } from "../scene/IAutoMovieControlRecord";
 import type { IAutoMovieControlRecordFlow } from "../scene/IAutoMovieControlRecordFlow";
 import type { IAutoMovieControlRecordLandmark } from "../scene/IAutoMovieControlRecordLandmark";
 import type { IAutoMovieControlRecordTrack } from "../scene/IAutoMovieControlRecordTrack";
-import type { IAutoMovieDeliveredCutEntry } from "../scene/IAutoMovieDeliveredCutEntry";
 
 /**
  * Successful sequential beauty capture and encoding receipts. renderDrawnVideo
@@ -41,7 +41,7 @@ export interface IAutoMovieDrawnVideoResult {
    * One row per entry of the subject's cut, in entry order, with the output
    * frames each entry is live in; absent when the subject supplied no cut.
    */
-  cut?: IAutoMovieDeliveredCutEntry[];
+  cut?: readonly IAutoMovieCompilerFilm.ICutEntry[];
 
   /**
    * The control channels drawn beside the film, one per requested pass in
