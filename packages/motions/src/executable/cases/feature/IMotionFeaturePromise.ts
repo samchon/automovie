@@ -75,7 +75,7 @@ export namespace IMotionFeaturePromise {
     during: IMotionFeatureCase.Span;
 
     /**
-     * Metres they may lie apart; `AutoMovieCoreFilmTolerance.SITE` when absent.
+     * Metres they may lie apart. Omission uses the compiler's site tolerance.
      * State another distance only when the action or its cited source does.
      *
      * @minimum 0
@@ -90,7 +90,7 @@ export namespace IMotionFeaturePromise {
 
     /**
      * Whether the two surfaces also lie flat on each other, facing opposite
-     * ways within `AutoMovieCoreFilmTolerance.SITE_ATTITUDE`: a palm on a mat, a
+     * ways within the compiler's site attitude tolerance, as for a palm on a mat, a
      * sole on a step. Not judged when absent.
      */
     flat?: true;
@@ -237,7 +237,7 @@ export namespace IMotionFeaturePromise {
     subject?: string;
 
     /** The base. */
-    base: IAutoMovieMotionHumanBase["kind"];
+    base: IAutoMovieMotionHumanBase.Kind;
   }
 
   /**

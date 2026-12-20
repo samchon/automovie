@@ -22,9 +22,11 @@ export function checkMotionFeatureCase(
   try {
     if (performers.length === 0 || promises.length === 0)
       throw new Error("A case states at least one performer and one promise.");
+    const refusal = promises.find((promise) => promise.type === "refuse");
+    if (refusal !== undefined && promises.length !== 1)
+      throw new Error("A refusal must be the case's only promise.");
     const bodies = captureBodies(feature);
     const played = playMotionFeatureCase(compiler, feature, bodies);
-    const refusal = promises.find((promise) => promise.type === "refuse");
     if (refusal !== undefined)
       return {
         name, times: [], performers: [],

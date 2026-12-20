@@ -171,7 +171,7 @@ export async function motionCapture(): Promise<void> {
               times: capture.times,
               performers: capture.performers.map(
                 (p: IMotionCaptureCase.IPerformer): string =>
-                  `${p.id}:${p.body.skeleton.id}`,
+                  `${p.id}:${p.body.profile.id}`,
               ),
               verdicts: capture.verdicts ?? [],
               metrics: capture.metrics ?? {},
@@ -277,12 +277,10 @@ type IMotionCaptureRequestInstant = { time: number };
 function* timed(
   cases: Iterable<IMotionCaptureCase>,
 ): Generator<[IMotionCaptureCase, string]> {
-  const iterator: Iterator<IMotionCaptureCase> = cases[Symbol.iterator]();
-  for (;;) {
-    const start: number = performance.now();
-    const next: IteratorResult<IMotionCaptureCase> = iterator.next();
-    if (next.done === true) return;
-    yield [next.value, seconds(start)];
+  let start: number = performance.now();
+  for (const capture of cases) {
+    yield [capture, seconds(start)];
+    start = performance.now();
   }
 }
 

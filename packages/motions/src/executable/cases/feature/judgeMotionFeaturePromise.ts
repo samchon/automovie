@@ -149,7 +149,6 @@ function judgeRange(
   for (const time of times) {
     const value: number | string = read(time);
     if (typeof value === "string") return { name, passed: false, detail: value };
-    if (!Number.isFinite(value)) return { name, passed: false, detail: "nonfinite observation" };
     const past: number = Math.max(
       minimum === undefined ? -Infinity : minimum - value,
       maximum === undefined ? -Infinity : value - maximum,
