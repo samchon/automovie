@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+
+import type {
+  AutoMovieHumanJointName,
+  IAutoMovieHumanSharedSkeleton,
+  IAutoMovieModel,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import { test } from "vitest";
+
+import { humanHumanoid } from "./humanHumanoid";
+import { humanPolygonModules } from "./humanPolygonModules";
+
+/** A single registered path with centres on the canonical left axis. */
+function path(names: AutoMovieHumanJointName[]): IAutoMovieHumanSharedSkeleton {
+  const rest: IAutoMovieTransform = {
+    translation: { x: 1, y: 0, z: 0 }, scale: { x: 1, y: 1, z: 1 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  return {
+    helpers: [],
+    bones: names.map((bone, i) => ({
+      bone, parent: names[i - 1] ?? null, rest, anatomicalToRest: rest, length: 1,
+    })),
+    centerlines: [{
+      id: "path", region: names.includes("leftFoot") ? "foot" : names.includes("atlas") ? "neck" : "arm",
+      side: names.includes("atlas") ? null : "left",
+      stations: names.map((bone, i) => ({
+        id: bone, joints: [bone], helpers: [], position: { x: i + 1, y: 0, z: 0 },
+        tangent: { x: 1, y: 0, z: 0 }, transverse: { x: 0, y: 1, z: 0 },
+      })),
+    }],
+  };
+}
+
+test("unmapped centres retain offsets and the toes rotate about the hallux", () => {
+  const neck = humanHumanoid(path(["neck", "atlas", "head"]), "neck");
+  assert.equal(neck.joints[1]!.carrier, "neck");
+  assert.deepEqual(neck.joints[1]!.position, [2, 0, 0]);
+  assert.equal(neck.skeleton.bones[1]!.parent, "neck");
+  assert.equal(neck.skeleton.bones[1]!.rest.translation.x, 2);
+  const foot = humanHumanoid(path(["leftFoot", "leftMidfoot", "leftHalluxProximal", "leftHalluxDistal"]), "foot");
+  assert.deepEqual(foot.joints.map((joint) => joint.carrier), ["leftFoot", "leftFoot", "leftToes", "leftToes"]);
+  assert.equal(foot.skeleton.bones[1]!.rest.translation.x, 2);
+  assert.equal(foot.skeleton.bones.length, 2);
+});
+
+test("the bent elbow carries its distal mesh without changing the bind topology", () => {
+  const body = humanHumanoid(path(["leftUpperArm", "leftLowerArm", "leftHand"]), "arm");
+  const mesh: IAutoMovieModel = {
+    id: "arm", name: "arm", origin: "generated", materials: [], asset: null, skeleton: null, body: null,
+    parts: [{
+      id: "leftHand", name: null, attachedBone: null, transform: null, material: null,
+      geometry: { type: "mesh", mesh: {
+        positions: [3, 0, 0, 4, 0, 0, 3, 1, 0], indices: [0, 1, 2], normals: null, uvs: null, skin: null,
+      } },
+    }],
+  };
+  const rest = humanPolygonModules(body, mesh);
+  const bent = humanPolygonModules(body, mesh, {
+    skeleton: "arm", root: null,
+    joints: [{ bone: "leftLowerArm", flexion: 90, abduction: null, twist: null }],
+  });
+  assert.ok(rest.success && bent.success);
+  assert.deepEqual(rest.value[0]!.indices, [0, 2, 1]);
+  assert.deepEqual(bent.value[0]!.indices, rest.value[0]!.indices);
+  assert.deepEqual(rest.value[0]!.positions, [0, 0, 3, 0, 0, 4, 0, 1, 3]);
+  for (const [i, expected] of [1, 0, 2, 2, 0, 2, 1, 1, 2].entries())
+    assert.ok(Math.abs(bent.value[0]!.positions[i]! - expected) < 1e-12);
+  assert.equal(humanPolygonModules(body, mesh, { skeleton: "other", root: null, joints: [] }).success, false);
+});

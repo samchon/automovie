@@ -28,6 +28,8 @@ import { humanAnthropometry } from "./humanAnthropometry";
 import { humanDriveFindings } from "./humanDriveFindings";
 import { measureGarmentWearer } from "../garment-wearer/measureGarmentWearer";
 import { humanFinding } from "./humanFinding";
+import { humanHumanoid } from "./humanHumanoid";
+import { humanPolygonModules } from "./humanPolygonModules";
 import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
@@ -78,6 +80,25 @@ export function installHumanModel(
     name: "human.polygon", keying: "content",
     execute: (context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<IPolygon>): IProjection<"polygon"> =>
       humanPolygon(key.input.rig, key.input.observations, (bones) => rings(context, { type: "content", input: bones })),
+  });
+  const humanoid: IQuery<IAutoMovieHumanSharedSkeleton, "humanoid"> = registry.register<
+    IAutoMovieHumanSharedSkeleton, IAutoMovieModelProducts.IHumanoid, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.humanoid", keying: "content",
+    execute: (_context, key) => ({ success: true, value: humanHumanoid(key.input, "human") }),
+  });
+  const modules: IQuery<IModules, "polygonModules"> = registry.register<
+    IModules, IAutoMovieModelProducts["polygonModules"], IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.polygonModules", keying: "content",
+    execute: (context, key) => {
+      const { drawing, pose } = key.input;
+      const rig = humanoid(context, { type: "content", input: drawing.rig });
+      if (!rig.success) return rig;
+      const mesh = polygon(context, { type: "content", input: drawing });
+      if (!mesh.success) return mesh;
+      return humanPolygonModules(rig.value, mesh.value, pose);
+    },
   });
   const table: IQuery<IAutoMovieHumanSharedSkeleton, "jointTable"> = registry.register<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanJointTable, IAutoMovieModelReader.Finding, "content">({
     name: "human.jointTable", keying: "content",
@@ -248,6 +269,27 @@ export function installHumanModel(
               const dressed: IProjection<"dressed"> = results.dressed!();
               if (!dressed.success) return dressed;
               return { success: true, value: dressingScene(member.id, member.field("layers")!.value, dressed.value) };
+            },
+            humanoid: (): IProjection<"humanoid"> => {
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const result = humanoid(context, { type: "content", input: rig.value });
+              if (!result.success) return result;
+              const id = find(context, source)!.id;
+              return { success: true, value: { ...result.value, skeleton: { ...result.value.skeleton, id } } };
+            },
+            polygonModules: (): IProjection<"polygonModules"> => {
+              if (demand.type !== "polygonModules") return unavailable("polygonModules", "a module request");
+              const rig = results.skeleton!();
+              if (!rig.success) return rig;
+              const member = find(context, source)!;
+              if (demand.pose && demand.pose.skeleton !== member.id)
+                return unavailable("polygonModules", "a pose targeting " + member.id);
+              const observations = (member.field("observations")?.value ?? []).filter((item) => item.posture === "T");
+              return modules(context, { type: "content", input: {
+                drawing: { rig: rig.value, observations },
+                ...(demand.pose ? { pose: { ...demand.pose, skeleton: "human" } } : {}),
+              } });
             },
             polygon: (): IProjection<"polygon"> => {
               const rig: IProjection<"skeleton"> = results.skeleton!();
@@ -422,6 +464,10 @@ interface IPlacement {
   readonly supports: Parameters<typeof placeDressingLayers>[1];
   readonly cuts: Parameters<typeof placeDressingLayers>[2];
   readonly centers: Readonly<Record<string, IAutoMovieVector3>>;
+}
+
+interface IModules extends IAutoMovieCompilerModel.IPolygonModules {
+  readonly drawing: IPolygon;
 }
 
 interface IPolygon {
