@@ -37,8 +37,10 @@ function rig(observe?: () => void): IRig {
     segment("hips", null, 0, 1),
     segment("leftUpperLeg", "hips", 0.125, 0), segment("leftLowerLeg", "leftUpperLeg", 0, -0.375),
     segment("leftFoot", "leftLowerLeg", 0, -0.5),
+    segment("leftToes", "leftFoot", 0, -0.0625),
     segment("rightUpperLeg", "hips", -0.125, 0), segment("rightLowerLeg", "rightUpperLeg", 0, -0.375),
     segment("rightFoot", "rightLowerLeg", 0, -0.5),
+    segment("rightToes", "rightFoot", 0, -0.0625),
     segment("spine", "hips", 0, 0.25),
   ] };
   const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
@@ -205,11 +207,13 @@ test("a raised landing uses the ballistic root and the arriving sole's world vel
     return Rigid.preparePoint(pose.root)(rigSite(body, bones, "soleLeft")!.position);
   }
   // Second-order backward differences of metre-scale FK over a quarter-second
-  // bend. A 10 microsecond step keeps truncation and roundoff below 1 µm/s.
+  // bend. A 10 microsecond step limits truncation and roundoff to 1e-6 m/s.
   const h = 1e-5;
   const a = sole(3.75), b = sole(3.75 - h), c = sole(3.75 - 2 * h);
   assert.ok(vclose(a, event.point, rounding));
   assert.ok(!vclose(event.velocity, landing.velocity!, rounding));
+  const bound = result.value.footSpeed!("leftFoot", 0.125, 3.5, 3.75);
+  assert.ok(bound !== null && bound >= Math.hypot(event.velocity.x, event.velocity.y, event.velocity.z));
   for (const axis of ["x", "y", "z"] as const)
     assert.ok(nclose(event.velocity[axis], (3 * (a[axis] - b[axis]) - (b[axis] - c[axis])) / (2 * h), 1e-6));
   const prefix = action(part, 3.5);
@@ -217,8 +221,45 @@ test("a raised landing uses the ballistic root and the arriving sole's world vel
   assert.ok(cut.success);
   assert.equal(supportExit(part, prefix.row), "airborne");
   assert.equal(cut.value.footfalls.length, 0);
+  assert.equal(cut.value.footSpeed!("leftFoot", 0.125, 3.25, 3.75), null);
   assert.ok(cut.value.contacts.every((c) => c.end <= 3.25));
   assert.ok(vclose(cut.value.at(3.5, true).root.position, mid.root.position, rounding));
+});
+
+test("both feet and toes have interval bounds across successive hops", () => {
+  const crouch = { both: { knee: 90, ankle: 90 } };
+  const part: Part = { type: "support", props: {
+    stances: [
+      { time: "start", contacts: feet }, { time: "push", contacts: [] }, { time: "land", contacts: feet },
+      { time: "again", contacts: [] }, { time: "down", contacts: feet },
+    ],
+    flights: [{ start: "push", end: "land" }, { start: "again", end: "down" }],
+    keys: [
+      { time: "load", posture: crouch, stop: true }, { time: "push", posture: "entered" },
+      { time: "land", posture: "entered" }, { time: "recover", posture: crouch, stop: true },
+      { time: "again", posture: "entered" }, { time: "down", posture: "entered" },
+      { time: "end", posture: crouch, stop: true },
+    ],
+    balance: "free",
+  } };
+  const input = action(part, 5);
+  const instants = [...input.row.instants.filter((i) => i.name !== "end"),
+    { name: "again", filmSecond: 4.25 }, { name: "down", filmSecond: 4.75 }, { name: "end", filmSecond: 5 }];
+  const result = prepareSupport({ ...input, row: { ...input.row, instants } }, part, rig(), root, [], []);
+  assert.ok(result.success);
+  const { footSpeed, knots, footfalls } = result.value;
+  assert.ok(footSpeed);
+  assert.equal(footfalls.length, 4);
+  assert.ok(knots.includes(3.5) && knots.includes(4.5));
+  for (const bone of ["leftFoot", "leftToes", "rightFoot", "rightToes"] as const) {
+    assert.equal(footSpeed(bone, 0.125, 3.75, 4.25), 0);
+    const first = footSpeed(bone, 0.125, 3.25, 3.75);
+    const second = footSpeed(bone, 0.125, 4.25, 4.75);
+    assert.ok(first !== null && first >= 9.80665 / 4);
+    assert.ok(second !== null && second >= 9.80665 / 4);
+    assert.equal(footSpeed(bone, 0.125, 3.25, 4.75), Math.max(first, second));
+  }
+  assert.equal(footSpeed("hips", 1, 3.25, 4.75), null);
 });
 
 test("a continuous stance keeps its original pin and a later explicit zero lift", () => {

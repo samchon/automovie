@@ -27,6 +27,7 @@ import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { supportBalance } from "./supportBalance";
+import { supportFootSpeed } from "./supportFootSpeed";
 import { supportPosture } from "./supportPosture";
 import { supportSocket } from "./supportSocket";
 import { supportSwing } from "./supportSwing";
@@ -311,5 +312,8 @@ export function prepareBearings(
       return fail("contacts", "Unrepresentable landing velocity.", event.filmSecond, "range");
     footfalls[i] = { ...event, velocity };
   }
-  return { success: true, value: { contacts, footfalls, knots: [...knots], at } };
+  const ordered = [...knots].sort((a, b) => a - b);
+  const footSpeed = !trunk.length && flights.length
+    ? supportFootSpeed(input, ordered, flights, bearings, body, path) : undefined;
+  return { success: true, value: { contacts, footfalls, knots: ordered, footSpeed, at } };
 }
