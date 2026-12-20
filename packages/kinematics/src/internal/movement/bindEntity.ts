@@ -14,6 +14,7 @@ import type {
 
 import type { IEntityClock } from "./IEntityClock";
 import { channelValue } from "./channelValue";
+import { leverLaunch } from "./leverLaunch";
 import { prepareFlight } from "./prepareFlight";
 import { prepareEntityRig } from "./prepareEntityRig";
 import { prepareStridePose } from "./prepareStridePose";
@@ -154,8 +155,14 @@ export function bindEntity(
     if (wheels) return wheels.pose(t, travels);
     return { root: root(time), links: {}, travels: { ...travels } };
   }
+  const lever = channels.find((row) => row.moves.some((move) => move.shape.type === "lever"));
+  const throwMove = lever?.moves.find((move) => move.shape.type === "lever");
+  const launch = lever && throwMove?.shape.type === "lever" ? {
+    [leverLaunch]: { link: lever.link, time: throwMove.end,
+      radians: throwMove.shape.at(throwMove.end - throwMove.start).rate * Q.DEG2RAD },
+  } : {};
   return {
-    start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
+    ...launch, start, end, pose, root, entity: entity ? structuredClone(entity) : undefined,
     cycles: wheels?.cycles ?? (clock.stride ? [strideCycle(clock.stride)] : []),
     instants: instants.map((row) => ({ ...row })),
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
