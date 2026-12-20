@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { EnvironmentFault } from "./EnvironmentFault";
 
 export function environmentAttempt<Value>(
   producer: string, operation: () => Value, segments: readonly (string | number)[] = [],
@@ -11,7 +12,8 @@ export function environmentAttempt<Value>(
     return { success: true, value: operation() };
   } catch (error) {
     if (!(error instanceof Error)) throw error;
-    return { success: false, value: null, errors: [familyFinding(producer, "placement", segments, null, error.message,
+    const path = error instanceof EnvironmentFault ? [...segments, ...error.segments] : segments;
+    return { success: false, value: null, errors: [familyFinding(producer, "placement", path, null, error.message,
       "Supply a valid placement, layer and measurement in the selected environment.")] };
   }
 }

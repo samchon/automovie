@@ -15,6 +15,7 @@ import { environmentLayout } from "./environmentLayout";
 import { environmentPatch } from "./environmentPatch";
 import { environmentReader } from "./environmentReader";
 import { firstBlock } from "./firstBlock";
+import { stepCount } from "./stepCount";
 import { walkableRegions } from "./walkableRegions";
 
 function layout(entries: IEnvironmentInput["source"]["entries"]): IEnvironmentState {
@@ -66,6 +67,27 @@ test("surface finishes override material classes and disagreeing equal owners ar
   assert.equal(environmentGround([wood], spaces)(point)?.acoustic, "wood");
   assert.equal(environmentGround([rug], spaces)(point)?.acoustic, "soft");
   assert.throws(() => environmentGround([wood, rug], spaces)(point), /Ambiguous/);
+});
+
+test("a one-way stair links two later anchors and retains one support per tread", (): void => {
+  const post = { type: "mass", finish: { color: "#888888" }, height: 1,
+    outline: { type: "rectangle", x: 5, z: 0, width: 1, depth: 1 } } as const;
+  const state = layout([
+    { id: "flight", type: "connect", content: { type: "passage", from: ["a"], to: ["b"],
+      direction: "to-from", width: 1, form: { type: "stairs", steps: { maximumRiser: 0.25 } },
+      finish: { color: "#ffffff" } } },
+    { id: "a", type: "place", content: post },
+    { id: "b", type: "place", place: { offset: { x: 0, y: 1, z: 4 } }, content: post },
+  ]);
+  assert.equal(state.links.length, 1);
+  assert.equal(state.links[0]!.from, "yard/flight/to");
+  assert.equal(state.links[0]!.length, 5);
+  assert.deepEqual(state.patches.map((p) => p.support.boundary[0]!.y), [0.25, 0.5, 0.75, 1]);
+  assert.deepEqual(state.links[0]!.sections.map((s) => s.surfaceId),
+    state.patches.map((p) => p.support.surfaceId).reverse());
+  assert.throws(() => stepCount(Infinity, { count: 4 }, 4));
+  assert.throws(() => stepCount(1, { count: 4 }, Infinity));
+  assert.throws(() => stepCount(1, { count: 3, maximumRiser: 0.25 }, 4));
 });
 
 test("the world index keeps both touching solids in declaration order", (): void => {

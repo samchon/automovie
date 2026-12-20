@@ -5,6 +5,7 @@ import type {
 
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import type { IModelForm } from "../model-form/IModelForm";
+import { convexForm } from "../model-form/convexForm";
 import { extrudedForms } from "../model-form/extrudedForms";
 import { primitiveForm } from "../model-form/primitiveForm";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -14,6 +15,7 @@ import { environmentFrame } from "./environmentFrame";
 
 export function environmentMass(
   id: string, { height, outline, finish }: IAutoMovieEnvironmentMass,
+  rise: number = 0,
 ): { scene: IAutoMovieModel; shapes: IAutoMoviePhysicalShape[] } {
   const material: IAutoMovieMaterial = {
     id, name: id, baseColor: srgbHexToLinearColor(finish.color),
@@ -24,8 +26,13 @@ export function environmentMass(
   let frame: IAutoMovieRigidTransform;
   if (outline.type === "rectangle") {
     const { x, z, width, depth } = outline;
-    frame = environmentFrame({ x: x + width / 2, y: height / 2, z: z + depth / 2 });
-    forms = [primitiveForm({ type: "box", width, depth, height })];
+    frame = environmentFrame({ x: x + width / 2, y: (height + rise) / 2, z: z + depth / 2 });
+    if (rise) {
+      const points: IAutoMovieVector3[] = [];
+      for (const side of [-1, 1]) for (const end of [-1, 1]) for (const face of [-1, 1])
+        points.push({ x: side * width / 2, y: (face * height + end * rise) / 2, z: end * depth / 2 });
+      forms = [convexForm(points)];
+    } else forms = [primitiveForm({ type: "box", width, depth, height })];
   } else {
     const point = ({ x, z }: Pick<IAutoMovieVector3, "x" | "z">) => ({ x, y: z });
     forms = extrudedForms({ type: "extrusion", outer: outline.vertices.map(point), depth: height,

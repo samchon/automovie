@@ -10,12 +10,15 @@ import { detachModelData } from "../model-runtime/detachModelData";
 import { restExtent } from "../model-runtime/restExtent";
 import { inverse, prepareCompose } from "../rigid-transforms/rigidTransform";
 import { of } from "../rigid-transforms/transform/of";
+import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLights } from "./environmentLights";
 import { environmentMass } from "./environmentMass";
 import { environmentPatch } from "./environmentPatch";
+import { environmentPassage } from "./environmentPassage";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { terrainPatches } from "./terrainPatches";
@@ -40,6 +43,7 @@ export function environmentLayout(
     portals: [], links: [], buildings: [], mounts: [], clearances: [],
   };
   const root: Frame = source.frame ?? environmentFrame();
+  const builder: IEnvironmentBuilder = { state, qualify, anchor, publish, lookup, space, built, place };
   check(root);
   for (const data of source.entries) {
     if (!data.id || entries.has(data.id)) throw new RangeError(`Duplicate environment entry ${data.id}`);
@@ -72,10 +76,12 @@ export function environmentLayout(
         break;
       }
       case "mass": {
-        const { scene, shapes } = environmentMass(owner, body);
-        built(path, frame, scene, shapes, body.finish.material);
+        if (!(body.height > 0)) throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
+        const { scene, shapes } = environmentMass(qualify([id, "facade"]), body);
+        built([id, "facade"], frame, scene, shapes, body.finish.material);
         break;
       }
+      case "passage": environmentPassage(builder, id, body); break;
       case "light": break;
       default: throw new RangeError(`Unresolved ${body.type} in ${id}`);
     }
@@ -128,6 +134,16 @@ export function environmentLayout(
     names.set(id, []);
     const body = entry.content;
     const local: Map<string, Frame> = new Map();
+    if (body.type === "passage") {
+      const start = anchor(body.from);
+      const end = anchor(body.to);
+      const angle: number = Math.atan2(end.position.x - start.position.x, end.position.z - start.position.z);
+      publish([id], environmentFrame(start.position, angle * 180 / Math.PI));
+      publish([id, "from"], start);
+      publish([id, "to"], end);
+      pending.delete(id);
+      return;
+    }
     if (body.type === "object") {
       const model = lookup(id, body.model);
       const joints: Map<string, Frame> = new Map();
