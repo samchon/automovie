@@ -1,17 +1,15 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanObject } from "@automovie/motions";
 
-import { origin } from "../profile-entities/plan";
-import { inHand, pose, site, stage, type HumanCases } from "./stage";
+import { origin, profileEntityLocation } from "../profile-entities/plan";
+import { bodyMeasure, inHand, pose, rigProp, shaft, site, stage, type HumanCases } from "./stage";
 
 /** A round work implement placed at the work surface so pickUp enters at working height. */
 function workRod(
@@ -19,31 +17,18 @@ function workRod(
   length: number,
   diameter: number,
   at: IAutoMovieRigidTransform,
-): IAutoMovieMotionHumanProp {
+): IAutoMovieMotionPerformance.IProp {
   const radius = diameter / 2;
   const tail = Math.min(0.06, length);
-  return AutoMovieMotionHumanObject.prop(subject, {
-    affordances: [
-      {
-        ...site("grip", "bar"),
-        aperture: diameter,
-        symmetry: "round",
-        grip: diameter < 0.015 ? "precision" : "power",
-      },
-      site("tip", "socket", { x: length, y: 0, z: 0 }),
-    ],
-    shapes: () => [{
-      id: "shaft",
-      kind: "capsule",
-      material: "wood",
-      radius,
-      halfLength: (length + tail) / 2 - radius,
-      transform: {
-        position: { x: (length - tail) / 2, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-      },
-    }],
-  }, at);
+  return rigProp(subject, at, [
+    {
+      ...site("grip", "bar"),
+      aperture: diameter,
+      symmetry: "round",
+      grip: diameter < 0.015 ? "precision" : "power",
+    },
+    site("tip", "socket", { x: length, y: 0, z: 0 }),
+  ], [shaft(-tail, length, radius)]);
 }
 
 /** Stage one work surface in front of the performer's right elbow. */
@@ -100,19 +85,13 @@ export function tasks(cases: HumanCases): void {
   stage(cases, act("setBrick", {
     brick: "brick", side: "right", beddingSite: "bottom", course: surface,
     approachSeconds: 1, bedSeconds: 0.4, withdrawSeconds: 0.55,
-  }), () => [{
-    ...AutoMovieMotionHumanObject.prop("brick", {
-      affordances: [
-        { ...site("grip", "handle"), aperture: 0.075 },
-        site("bottom", "surface", { x: 0, y: -0.03, z: 0 }),
-      ],
-      shapes: () => [{
-        id: "brick", kind: "box", material: "stone", transform: origin,
-        halfExtents: { x: 0.1, y: 0.03, z: 0.0375 },
-      }],
-    }, origin),
-    held: { subject: "a", side: "right", site: "grip" },
-  }]);
+  }), () => [rigProp("brick", origin, [
+    { ...site("grip", "handle"), aperture: 0.075 },
+    site("bottom", "surface", { x: 0, y: -0.03, z: 0 }),
+  ], [{
+    id: "brick", kind: "box", material: "stone", transform: origin,
+    halfExtents: { x: 0.1, y: 0.03, z: 0.0375 },
+  }], { held: { subject: "a", side: "right", site: "grip" } })]);
   stage(cases, act("holdInfant", {
     prop: "infant", hand: "left", approachSeconds: 1.5, holdSeconds: 2,
   }), () => [inHand("infant", "createInfant", "seat", "left")]);
@@ -128,29 +107,25 @@ export function tasks(cases: HumanCases): void {
     ], travelSeconds: 1.2, settleSeconds: 0.3,
   });
   stage(cases, load, () => {
-    const shoulder: number = PlaygroundBodies.get("m1").body.measure.shoulderHalfWidth;
+    const shoulder: number = bodyMeasure("m1", "shoulderHalfWidth");
     function handle(id: string, x: number): IAutoMovieAffordance {
       const grip: IAutoMovieAffordance = site(id, "bar", { x, y: 0, z: 0 });
       if (id === "front") grip.frame.rotation = { x: 0, y: 1, z: 0, w: 0 };
       return { ...grip, aperture: 0.036, symmetry: "round" };
     }
     const handles: IAutoMovieAffordance[] = [handle("front", shoulder), handle("rear", separation - shoulder)];
-    return [{
-      subject: "plank", frame: pose(0, 1.18, 0.36), points: {}, affordances: handles,
-      shapes: handles.map(({ id, frame }) => ({
-        id, kind: "capsule", material: "wood", radius: 0.018, halfLength: 0.055,
-        transform: {
-          position: frame.translation,
-          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-        },
-      })),
-    }];
+    return [rigProp("plank", pose(0, 1.18, 0.36), handles, handles.map(({ id, frame }) => ({
+      id, kind: "capsule", material: "wood", radius: 0.018, halfLength: 0.055,
+      transform: {
+        position: frame.translation,
+        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+      },
+    })))];
   }, [], [person("b", "m1", separation, 0, 0, [load])]);
 
   stage(cases, act("cprChestResponse", {
     by: { type: "root", entity: "press" }, depth: 0.025, seconds: 1.25,
   }), () => [{
-    subject: "press", frame: origin, points: {},
-    motion: (time: number) => pose(0, -0.025 * time, 0),
+    id: "press", location: profileEntityLocation, frame: origin, points: {},
   }], [act("lieDown", { kind: "supine", hold: 0.25 })]);
 }

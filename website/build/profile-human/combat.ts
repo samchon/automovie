@@ -1,24 +1,31 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
-import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanExchange,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanHostage,
-  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanMeeting,
 } from "@automovie/motions";
 
-import { admitted, origin } from "../profile-entities/plan";
-import { held, humanPlan, inHand, pose, site, stage, stock, type HumanCases } from "./stage";
+import { admitted, origin, profileEntityLocation } from "../profile-entities/plan";
+import { held, humanPlan, inHand, pose, rigProp, site, stage, stock, type HumanCases } from "./stage";
 
 /** A knife with grip, bladeHandle and point affordances for hostage pairs. */
-function hostageKnife(holder: string): IAutoMovieMotionHumanProp {
-  return {
-    subject: "knife",
-    frame: origin,
-    shapes: [{
+function hostageKnife(holder: string): IAutoMovieMotionPerformance.IProp {
+  return rigProp(
+    "knife",
+    origin,
+    [
+      site("grip", "handle", { x: 0, y: 0, z: 0 }),
+      site("bladeHandle", "handle", { x: 0, y: 0, z: 0.04 }),
+      site("point", "surface", { x: 0, y: 0, z: 0.16 }),
+    ],
+    [{
       id: "handle",
       material: "metal",
       kind: "capsule",
@@ -26,18 +33,15 @@ function hostageKnife(holder: string): IAutoMovieMotionHumanProp {
       radius: 0.015,
       halfLength: 0.05,
     }],
-    points: {
-      grip: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
-      bladeHandle: { point: { x: 0, y: 0, z: 0.04 }, normal: { x: 0, y: 1, z: 0 } },
-      point: { point: { x: 0, y: 0, z: 0.16 }, normal: { x: 0, y: 0, z: 1 } },
+    {
+      points: {
+        grip: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
+        bladeHandle: { point: { x: 0, y: 0, z: 0.04 }, normal: { x: 0, y: 1, z: 0 } },
+        point: { point: { x: 0, y: 0, z: 0.16 }, normal: { x: 0, y: 0, z: 1 } },
+      },
+      held: { subject: holder, side: "right", site: "grip" },
     },
-    affordances: [
-      site("grip", "handle", { x: 0, y: 0, z: 0 }),
-      site("bladeHandle", "handle", { x: 0, y: 0, z: 0.04 }),
-      site("point", "surface", { x: 0, y: 0, z: 0.16 }),
-    ],
-    held: { subject: holder, side: "right", site: "grip" },
-  };
+  );
 }
 
 /** Staged melee, hostage, darts, taken-blade and paired handover fixtures. */
@@ -60,7 +64,8 @@ export function combat(cases: HumanCases): void {
   }), () => [
     held("dart", "right"),
     {
-      subject: "board",
+      id: "board",
+      location: profileEntityLocation,
       frame: pose(0, 1.7, 2.5),
       points: { bull: { point: origin.position, normal: { x: 0, y: 0, z: -1 } } },
     },
@@ -87,41 +92,76 @@ export function combat(cases: HumanCases): void {
     motions: ["disarm", "yieldWeapon"],
     actionCount: 2,
     prepare: () => {
-      const body = PlaygroundBodies.get("m1").body;
+      const disarmProps: AutoMovieMotionHumanHostage.IDisarm = {
+        approach: 0.5,
+        hold: 1,
+        withdraw: 0.4,
+        defender: { performer: "defender", action: "disarm1" },
+        armed: { performer: "attacker", action: "yield1" },
+        weapon: "knife",
+        handle: "grip",
+        hand: "right",
+        armedHand: "right",
+        wrist: "wristRight",
+        forearm: "forearmRight",
+        outcome: "taken",
+      };
       const defenderChain = AutoMovieMotionHumanChain.subject("defender").play({
-        name: "disarm",
-        anchor: "disarm1",
-        template: AutoMovieMotionHumanHostage.disarm,
-        params: {
-          partner: "attacker",
-          prop: "knife",
-          kind: "knife",
-          armed: "right",
-          hand: "right",
-          lever: 0.5,
-        },
+        id: "disarm1",
+        location: profileEntityLocation,
+        ...AutoMovieMotionHumanHostage.disarm(disarmProps),
       });
       const attackerChain = AutoMovieMotionHumanChain.subject("attacker").play({
-        name: "yieldWeapon",
-        template: AutoMovieMotionHumanHostage.yieldWeapon,
-        params: {
-          partner: "defender",
-          of: "disarm1",
-          prop: "knife",
-          armed: "right",
-        },
+        id: "yield1",
+        location: profileEntityLocation,
+        ...AutoMovieMotionHumanHostage.yieldWeapon(disarmProps),
       });
-      const film = admitted(AutoMovieMotionHumanPerformance.prepare({
-        seed: "disarm",
-        performers: [
-          { subject: "defender", body, at: { x: 0, y: 0, z: 0 }, yaw: 0, proficiency: { type: "level", level: "trained" } },
-          { subject: "attacker", body, at: { x: -0.25, y: 0, z: 0.52 }, yaw: 180, proficiency: { type: "level", level: "trained" } },
-        ],
-        props: [hostageKnife("attacker")],
-        composition: defenderChain.with(attackerChain).node,
-      }));
-      const channels = [film.pose("defender"), film.pose("attacker"), film.prop("knife")];
-      return { duration: film.end, read: (time: number) => channels.map((read) => read(time)) };
+      const compiler = new AutoMovieCompiler();
+      try {
+        const film = admitted(compiler.motion.prepare({
+          type: "performance",
+          id: "profile-human-disarm",
+          location: profileEntityLocation,
+          props: [hostageKnife("attacker")],
+          performers: [
+            {
+              id: "defender",
+              location: profileEntityLocation,
+              seed: "disarm",
+              source: {
+                type: "spawn",
+                subject: PlaygroundBodies.source("m1", "defender"),
+                frame: origin,
+              },
+              profile: { proficiency: { type: "level", level: "trained" } },
+              actions: defenderChain.actions,
+            },
+            {
+              id: "attacker",
+              location: profileEntityLocation,
+              seed: "disarm",
+              source: {
+                type: "spawn",
+                subject: PlaygroundBodies.source("m1", "attacker"),
+                frame: {
+                  position: { x: -0.25, y: 0, z: 0.52 },
+                  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+                },
+              },
+              profile: { proficiency: { type: "level", level: "trained" } },
+              actions: attackerChain.actions,
+            },
+          ],
+        }, { keypoints: ["defender", "attacker"] }));
+        const channels = [
+          (time: number) => admitted(film.read({ filmSecond: time })).performers[0]!,
+          (time: number) => admitted(film.read({ filmSecond: time })).performers[1]!,
+          (time: number) => admitted(film.prop("knife", { filmSecond: time })),
+        ];
+        return { duration: film.interval.end, read: (time: number) => channels.map((read) => read(time)) };
+      } finally {
+        compiler.close();
+      }
     },
   });
 
@@ -144,7 +184,7 @@ export function combat(cases: HumanCases): void {
   melee("clubStrike", "bat", "createClub", "bat");
 
   // Taken blade kept on the defending parry that stopped the lunge (matching longsword-bout).
-  const hipSheath = (subject: string, wearer: string, kind: string): IAutoMovieMotionHumanProp => ({
+  const hipSheath = (subject: string, wearer: string, kind: string): IAutoMovieMotionPerformance.IProp => ({
     ...stock(subject, "createSword", origin, { kind }),
     worn: {
       subject: wearer,
@@ -172,53 +212,97 @@ export function combat(cases: HumanCases): void {
     motions: ["stand", "pickUp", "handOver", "receive"],
     actionCount: 5,
     prepare: () => {
-      const body = PlaygroundBodies.get("m1").body;
       const bottle = stock("bottle", "createDrinkware", pose(-0.22, 0.9, 0.3), { kind: "waterBottle" });
-      const film = admitted(AutoMovieMotionHumanPerformance.prepare({
-        seed: "handOver",
-        performers: (["a", "b"] as const).map((subject, i) => ({
-          subject,
-          body,
-          at: { x: 0, y: 0, z: 0.85 * i },
-          yaw: 180 * i,
-          proficiency: { type: "level", level: "trained" },
-        })),
-        props: [bottle],
-        composition: AutoMovieMotionHumanChain.together([
-          {
-            chain: AutoMovieMotionHumanChain.subject("b").play({
-              name: "stand",
-              template: AutoMovieMotionHumanEveryday.stand,
-              params: { hold: 0.3 },
+      const meeting = AutoMovieMotionHumanMeeting.share({
+        kind: "handover",
+        prop: "bottle",
+        width: 0.06,
+        dwell: 0.4,
+        roles: [
+          { name: "giver", subject: "a", side: "right" },
+          { name: "receiver", subject: "b", side: "right" },
+        ],
+      });
+      const handover: AutoMovieMotionHumanExchange.IHandover = {
+        giver: "a",
+        receiver: "b",
+        giverAction: "handOver",
+        receiverAction: "receive",
+        giverHand: "right",
+        receiverHand: "right",
+        prop: "bottle",
+        handle: "body",
+        outcome: "transfer",
+        meeting,
+      };
+      const [receiveChain, handOverChain] = AutoMovieMotionHumanChain.together([
+        {
+          chain: AutoMovieMotionHumanChain.subject("b").play({
+            id: "stand-b",
+            location: profileEntityLocation,
+            ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+          }),
+          playing: {
+            id: "receive",
+            location: profileEntityLocation,
+            ...AutoMovieMotionHumanExchange.receive(handover),
+          },
+        },
+        {
+          chain: AutoMovieMotionHumanChain.subject("a")
+            .play({
+              id: "stand-a",
+              location: profileEntityLocation,
+              ...AutoMovieMotionHumanEveryday.stand({ hold: 0.3 }),
+            })
+            .play({
+              id: "pickUp",
+              location: profileEntityLocation,
+              ...AutoMovieMotionHumanHandling.pickUp({ prop: "bottle", handle: "body", hand: "right" }),
             }),
-            playing: {
-              name: "receive",
-              template: AutoMovieMotionHumanExchange.receive,
-              params: { prop: "bottle", partner: "a", handle: "body" },
-            },
+          playing: {
+            id: "handOver",
+            location: profileEntityLocation,
+            ...AutoMovieMotionHumanExchange.handOver(handover),
           },
-          {
-            chain: AutoMovieMotionHumanChain.subject("a")
-              .play({
-                name: "stand",
-                template: AutoMovieMotionHumanEveryday.stand,
-                params: { hold: 0.3 },
-              })
-              .play({
-                name: "pickUp",
-                template: AutoMovieMotionHumanHandling.pickUp,
-                params: { prop: "bottle", handle: "body", hand: "right" },
-              }),
-            playing: {
-              name: "handOver",
-              template: AutoMovieMotionHumanExchange.handOver,
-              params: { prop: "bottle", to: "b", handle: "body" },
+        },
+      ] as const);
+      const actionsBySubject = new Map([
+        ["a", handOverChain!.actions],
+        ["b", receiveChain!.actions],
+      ]);
+      const compiler = new AutoMovieCompiler();
+      try {
+        const film = admitted(compiler.motion.prepare({
+          type: "performance",
+          id: "profile-human-handover",
+          location: profileEntityLocation,
+          props: [bottle],
+          performers: (["a", "b"] as const).map((subject, i) => ({
+            id: subject,
+            location: profileEntityLocation,
+            seed: "handOver",
+            source: {
+              type: "spawn",
+              subject: PlaygroundBodies.source("m1", subject),
+              frame: {
+                position: { x: 0, y: 0, z: 0.85 * i },
+                rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180 * i),
+              },
             },
-          },
-        ] as const).node,
-      }));
-      const channels = [film.pose("a"), film.pose("b"), film.prop("bottle")];
-      return { duration: film.end, read: (time: number) => channels.map((read) => read(time)) };
+            profile: { proficiency: { type: "level", level: "trained" } },
+            actions: actionsBySubject.get(subject)!,
+          })),
+        }, { keypoints: ["a", "b"] }));
+        const channels = [
+          (time: number) => admitted(film.read({ filmSecond: time })).performers[0]!,
+          (time: number) => admitted(film.read({ filmSecond: time })).performers[1]!,
+          (time: number) => admitted(film.prop("bottle", { filmSecond: time })),
+        ];
+        return { duration: film.interval.end, read: (time: number) => channels.map((read) => read(time)) };
+      } finally {
+        compiler.close();
+      }
     },
   });
 }
