@@ -111,6 +111,8 @@ export namespace AutoMovieMotionHumanStandingTransitions {
   }
 
   export interface IStepOver extends Omit<IAutoMovieMotionHumanStep.IOver, "phases" | "times"> {
+    /** Five authored intervals in seconds for this entry, obstacle and lead. */
+    timing: IAutoMovieMotionHumanStep.IOverTiming;
     manner?: IAutoMovieMotionManner;
   }
 

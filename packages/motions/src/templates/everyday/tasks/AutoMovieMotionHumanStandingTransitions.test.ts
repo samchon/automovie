@@ -149,10 +149,16 @@ function kerb(z: number = 0.405): IAutoMovieMotionPerformance.IProp {
   });
 }
 
+// Synthetic two-second standing crossing shared with the step compiler fixtures.
+const crossingInput: Standing.IStepOver = {
+  obstacle: "kerb", advance: 0.625,
+  timing: { prepare: 0.25, leadSwing: 0.625, transfer: 0.125, trailSwing: 0.75, settle: 0.25 },
+};
+
 test("each lead crosses the fixed kerb while the other foot bears", () => {
   for (const lead of [undefined, "left", "right"] as const) {
     const reader = success(perform(actor(Standing.stepOver({
-      obstacle: "kerb", ...(lead === undefined ? {} : { lead }),
+      ...crossingInput, ...(lead === undefined ? {} : { lead }),
     })), [kerb()]));
     const action = reader.actions[0]!;
     const off = second(action, "leadToeOff");
@@ -160,6 +166,7 @@ test("each lead crosses the fixed kerb while the other foot bears", () => {
     const trail = second(action, "trailToeOff");
     const finish = second(action, "trailContact");
     assert.ok(off < land && land <= trail && trail < finish);
+    assert.deepEqual([off, land, trail, finish, action.interval.end], [0.25, 0.875, 1, 1.75, 2]);
     assert.equal(action.exitBase, "standing");
     assert.equal(action.decisive, finish);
     const mid = (off + land) / 2;
@@ -169,7 +176,7 @@ test("each lead crosses the fixed kerb while the other foot bears", () => {
     assert.ok(planted.includes(lead === "left" ? "rightFoot" : "leftFoot"));
     assert.ok(!planted.includes(lead === "left" ? "leftFoot" : "rightFoot"));
   }
-  const distant = perform(actor(Standing.stepOver({ obstacle: "kerb" })), [kerb(1.8)]);
+  const distant = perform(actor(Standing.stepOver(crossingInput)), [kerb(1.8)]);
   assert.equal(distant.success, false);
   assert.ok(distant.errors.some((error) => error.kind === "reach"));
 });
@@ -179,7 +186,7 @@ for (const next of [
   AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 2 } }),
 ]) {
   function interrupt(name: "trailToeOff" | "trailContact") {
-    return perform(actor(Standing.stepOver({ obstacle: "kerb" }), next, {
+    return perform(actor(Standing.stepOver(crossingInput), next, {
       type: "instant", performer: "a", anchor: "stepOver", calls: [], iterations: [], name,
     }), [kerb()]);
   }

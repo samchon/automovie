@@ -6,7 +6,7 @@ One foot lands beyond the obstacle before the other crosses.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The step operation measures the four cue intervals and settlement from the obstacle and landing supports.
+The caller supplies the advance along the entered heading and five phase lengths. All four cues and the final settlement refer to that crossing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
