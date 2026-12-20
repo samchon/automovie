@@ -233,18 +233,15 @@ export function buildHumanPolygon(
       throw error;
     }
   }
+  let compiler: AutoMovieCompiler;
   let headObject: THREE.Group;
   let headMesh: THREE.Mesh;
   let headBox: THREE.Box3;
   let headAnchors: AutoMovieRenderHumanPolygon.IDrawingHead["anchors"];
   try {
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    let rings: ReturnType<typeof compiler.model.rings>;
-    try {
-      rings = compiler.model.rings(output.bones);
-    } finally {
-      compiler.close();
-    }
+    compiler = new AutoMovieCompiler();
+    detachments.add((): void => compiler.close());
+    const rings: ReturnType<typeof compiler.model.rings> = compiler.model.rings(output.bones);
     if (!rings.success)
       throw new Error("Cannot draw polygon ring modules", { cause: rings.errors });
     ({ headObject, headMesh, headBox } = buildHumanPolygonParts(
@@ -308,6 +305,7 @@ export function buildHumanPolygon(
     },
   );
   const drawing: IHumanPolygonDrawing = {
+    frameClock: compiler.film.clock,
     opaque,
     attachAccessory,
     attachHair: (hair: AutoMovieRenderHumanPolygon.IHair): (() => void) => {

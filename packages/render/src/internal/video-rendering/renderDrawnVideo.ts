@@ -440,6 +440,7 @@ export async function renderDrawnVideo(
     .map((_: number, index: number): Promise<IDrawnFrame> => draw(index));
   let filmTime: number | undefined;
   let path: string = "$input.session.frame";
+  let projection: AutoMovieCompiler | undefined;
   try {
     for (const [index, seconds] of times.entries()) {
       filmTime = seconds;
@@ -457,7 +458,12 @@ export async function renderDrawnVideo(
       mouths.push(pictures[0]!.mouths);
       if (channels !== undefined)
         cameras.push(
-          recordControlCamera(index, seconds, pictures[0]!.filmCameras),
+          recordControlCamera(
+            (projection ??= new AutoMovieCompiler()).film,
+            index,
+            seconds,
+            pictures[0]!.filmCameras,
+          ),
         );
       if (surfaces.length !== 0) {
         const { tracked }: IAutoMovieDrawnPass = pictures[0]!;
@@ -594,6 +600,8 @@ export async function renderDrawnVideo(
           },
       errors,
     };
+  } finally {
+    projection?.close();
   }
 
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =
