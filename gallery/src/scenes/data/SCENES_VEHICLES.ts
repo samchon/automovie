@@ -329,6 +329,12 @@ function twoWheelRide(
         on: support.subject,
         mode: "mount",
         line: { x: 0, z: -0.6, heading: 0 },
+        seat: seatName,
+        feet,
+        pivot: "left",
+        seconds: 2,
+        switchAt: 1,
+        lift: 0.45,
       })
     : act("everydaySit", {
         seat: seat(support.subject, seatName),
@@ -341,6 +347,13 @@ function twoWheelRide(
     on: support.subject,
     mode: "dismount",
     line: { x: 0.26, z: 3.25, heading: 15 },
+    seat: seatName,
+    feet,
+    pivot: "left",
+    seconds: 2,
+    switchAt: 1,
+    lift: 0.45,
+    stance: { x: 0.79, z: 2.21, heading: 15 },
   });
   return scene(
     {

@@ -172,7 +172,7 @@ const GREET_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     at: {
       type: "world",
       transform: {
-        position: { x: 0, y: 1, z: 0 },
+        position: { x: 0, y: 1.15, z: 0 },
         rotation: { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0, w: 0 },
       },
     },
@@ -190,7 +190,7 @@ const WRESTLE_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     at: {
       type: "world",
       transform: {
-        position: { x: -0.23, y: 1, z: 0.305 },
+        position: { x: -0.23, y: 1.15, z: 0.305 },
         rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
       },
     },
@@ -1585,10 +1585,13 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ]),
     ],
     [
-      object("bench", "createTable", "workbench", -0.1, 0.52, 180, 0, {
-        height: 0.9,
-        mass: 50,
-      }),
+      {
+        ...object("bench", "createTable", "workbench", -0.1, 0.52, 180, 0, {
+          height: 0.9,
+          mass: 50,
+        }),
+        fixed: true,
+      },
       { ...tool("driver", "createScrewdriver", -0.18, 0.4, { gripDiameter: 0.028 }), y: 0.9 },
     ],
   ),

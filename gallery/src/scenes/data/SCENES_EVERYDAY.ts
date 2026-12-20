@@ -16,7 +16,7 @@ const MEETING_SHAKE: IAutoMovieMotionHumanMeeting.IShared =
     at: {
       type: "world",
       transform: {
-        position: { x: 0, y: 1, z: 1.815 },
+        position: { x: 0, y: 1.15, z: 1.815 },
         rotation: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
       },
     },
