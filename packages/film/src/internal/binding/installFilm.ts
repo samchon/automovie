@@ -9,6 +9,7 @@ import { inspectFilm } from "../inspection/inspectFilm";
 import { keypoints } from "../inspection/keypoints";
 import { occlusion } from "../inspection/occlusion";
 import { pinhole } from "../inspection/pinhole";
+import { measureRenderInventory } from "../inventory/measureRenderInventory";
 import { resolveShotLighting } from "../lighting/resolveShotLighting";
 import { boundary } from "../reader/boundary";
 import { displayShot } from "../reader/displayShot";
@@ -34,7 +35,7 @@ export function installFilm(
     }
     return {
       clock, crop, pinhole, keypoints, occlusion, boundary, playback, audioStarts, display,
-      lighting: resolveShotLighting, buildup: prepareBuildup,
+      lighting: resolveShotLighting, buildup: prepareBuildup, inventory: measureRenderInventory,
       sound(production): ReturnType<IAutoMovieCompilerFilm["sound"]> {
         if (production instanceof ProductionReader) return production.sound();
         return { success: false, value: null, errors: [
