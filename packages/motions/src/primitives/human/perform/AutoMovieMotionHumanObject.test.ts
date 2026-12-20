@@ -130,7 +130,14 @@ test("the chain stays on the cuffs and within its rest length at both resolution
 
 test("the thumb ring moves around the pivot while the finger ring remains fixed", () => {
   const compiler: AutoMovieCompiler = session();
-  const scissors = AutoMovieArchetypeScissors.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 126, column: 20 }, id: "scissors" });
+  const built = AutoMovieArchetypeScissors.create({ id: "scissors" });
+  if (!built.success) assert.fail(JSON.stringify(built.errors));
+  const scissors = {
+    type: "supplied-model" as const,
+    id: "scissors",
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 135, column: 15 },
+    source: { type: "rig" as const, entity: built.value },
+  };
   const reader = compiler.model.prepare(scissors, {
     tables: ["site"], sites: ["pivot", "thumbRing", "fingerRing"],
   });
@@ -153,7 +160,14 @@ test("the thumb ring moves around the pivot while the finger ring remains fixed"
   assert.ok(Math.abs(opened.y - closed.y) <= RIGID);
   assert.ok(distance(site("fingerRing", 0), site("fingerRing", 20)) <= RIGID);
   assert.equal(reader.value.read({ type: "site", id: "none", state: { pivot: [20] }, placement }).success, false);
-  const hammer = AutoMovieArchetypeHammer.create({ location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 149, column: 18 }, id: "hammer" });
+  const hammer = AutoMovieArchetypeHammer.create({
+    location: { file: "packages/motions/src/primitives/human/perform/AutoMovieMotionHumanObject.test.ts", line: 163, column: 18 },
+    id: "hammer",
+    length: 0.3302,
+    gripDiameter: 0.035,
+    mass: 0.675,
+    headMass: 0.448,
+  }, 1);
   const rigid = compiler.model.prepare(hammer, { tables: [], sites: [] });
   if (!rigid.success) assert.fail(JSON.stringify(rigid.errors));
   assert.equal(rigid.value.joints.length, 0);

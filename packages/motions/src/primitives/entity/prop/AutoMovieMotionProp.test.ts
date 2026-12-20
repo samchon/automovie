@@ -90,7 +90,13 @@ const TRANSFORM = {
   scale: { x: 1, y: 1, z: 1 },
 };
 const FRAME = TRANSFORM;
-const BALL: IMovementModel = movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 93, column: 44 }, id: "ball" }));
+const BALL: IMovementModel = movementModel(
+  AutoMovieArchetypeSphericalBall.create({
+    location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts", line: 94, column: 3 },
+    id: "ball",
+    grip: "power",
+  }, 1),
+);
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProp.test.ts",
   line: 94,

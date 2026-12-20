@@ -13,7 +13,12 @@ import {
 } from "../../../internal/test/motions/entity/playMovement";
 
 // Any rigid model stands for the projectile: only its root flies.
-const stone: IMovementModel = movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProjectile.test.ts", line: 16, column: 45 } }));
+const stone: IMovementModel = movementModel(
+  AutoMovieArchetypeSphericalBall.create({
+    location: { file: "packages/motions/src/primitives/entity/prop/AutoMovieMotionProjectile.test.ts", line: 17, column: 3 },
+    grip: "power",
+  }, 1),
+);
 
 /**
  * A shaft shot level at the ground strikes it, names what it struck and stays

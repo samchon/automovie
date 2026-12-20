@@ -22,8 +22,24 @@ import {
 import { AutoMovieMotionSiege } from "./AutoMovieMotionSiege";
 
 function siegeRig() {
-  const trebuchetModel = movementModel(AutoMovieArchetypeTrebuchet.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 25, column: 40 }, id: "trebuchet" }));
-  const stoneModel = movementModel(AutoMovieArchetypeStageStoneProp.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 26, column: 36 }, id: "stone" }));
+  const trebuchetModel = movementModel(
+    AutoMovieArchetypeTrebuchet.create({
+      location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 26, column: 5 },
+      id: "trebuchet",
+      release: 70,
+      armMass: 450,
+      frameWidth: 2,
+      winchRadius: 0.4,
+      winchRatio: 15,
+      mass: 6000,
+    }, 11),
+  );
+  const stoneModel = movementModel(
+    AutoMovieArchetypeStageStoneProp.create({
+      location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionSiege.test.ts", line: 38, column: 5 },
+      id: "stone",
+    }, 11),
+  );
   const d = movementDimensions(trebuchetModel);
   return {
     trebuchet: trebuchetModel,

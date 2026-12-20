@@ -25,9 +25,19 @@ const SHOT_MASS: number = 6 * 0.45359237;
 
 const RIGID: number = 0.002;
 const gun: IMovementModel = movementModel(
-  AutoMovieArchetypeCannon.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 28, column: 3 }, kind: "fieldGun", id: "gun" }),
+  AutoMovieArchetypeCannon.create({
+    location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 28, column: 3 },
+    kind: "fieldGun",
+    id: "gun",
+    recoil: 1.6,
+  }),
 );
-const ball: IMovementModel = movementModel(AutoMovieArchetypeSphericalBall.create({ location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 30, column: 44 } }));
+const ball: IMovementModel = movementModel(
+  AutoMovieArchetypeSphericalBall.create({
+    location: { file: "packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts", line: 36, column: 3 },
+    grip: "power",
+  }, 1),
+);
 
 describe("AutoMovieMotionCannon", () => {
   test("recoil runs the carriage back its travel from the shot's momentum, braked evenly so a carriage twice as heavy takes twice as long, holds the laid elevation and runs up to battery", (): void => {
