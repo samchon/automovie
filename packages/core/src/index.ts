@@ -1,4 +1,3 @@
-export * from "./analysis";
 export * from "./anthropometry";
 export * from "./architecture";
 export * from "./buildup";
