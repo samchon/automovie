@@ -27,7 +27,7 @@ export function publishHold(
       const start: number = Math.max(grip.start, path.start);
       const end: number = Math.min(grip.end, paths[i + 1]?.start ?? grip.end);
       if (start < end) arms.push({
-        performer, side: grip.side, action: path.action, start, end, transport: { prop, stop: path.stop },
+        performer, side: grip.side, action: path.action, start, end, bend: path.bend, transport: { prop, stop: path.stop },
         at(instant, owner) {
           return Rigid.prepareCompose(path.at(instant.filmSecond, owner))(grip.local);
         },

@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 export interface IArmTrack {
+  readonly site?: "palm";
+  bend?(instant: Reader.IInstant, owner: Reader.ISubject): Frame["position"] | undefined;
   readonly transport?: { readonly prop: string; readonly stop: number };
   readonly performer: string;
   readonly side: AutoMovieHumanSide;

@@ -20,7 +20,7 @@ export function prepareGripGoals(
   const goals: IGoalTrack[] = [];
   for (const track of tracks) {
     const { performer, side, action, start, end } = track;
-    const site = side === "left" ? "gripLeft" : "gripRight";
+    const site = (track.site ?? "grip") + (side === "left" ? "Left" : "Right");
     const grip = rigs.get(performer)?.sites.get(site);
     if (!grip || grip.bone !== side + "Hand") return motionFailure("motion.grip", "reference", site,
       "a grip measured in the holding hand", "The requested grip has no wrist-local frame.");
@@ -36,7 +36,7 @@ export function prepareGripGoals(
         if (!middle) return motionFailure("motion.grip", "reference", site,
           "a posed elbow", "The grip has no measured bend plane.");
         return { success: true, value: {
-          point: wrist.position, rotation: wrist.rotation, bend: Rigid.preparePoint(owner.root)(middle.worldPosition),
+          point: wrist.position, rotation: wrist.rotation, bend: track.bend?.(instant, owner) ?? Rigid.preparePoint(owner.root)(middle.worldPosition),
           reach: "exact", contact: grip.frame.position,
         } };
       },
