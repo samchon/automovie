@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
 import { gripFrame } from "./gripFrame";
 import { prepareRigidPath } from "./prepareRigidPath";
@@ -21,6 +22,7 @@ export function prepareApproach(
   target: Frame,
   closure?: Reader.ISubject,
   fitted?: IAutoMoviePose,
+  bend?: IArmTrack["bend"],
 ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
   const { row, base, rigs, arms } = context;
   const { performer, action } = row;
@@ -31,7 +33,7 @@ export function prepareApproach(
   const read = prepareRigidPath([{ time: start, pose: entered }, { time: close, pose: target }]);
   if (!read) return motionFailure("motion.custody", "timing", action,
     "positive approach time", "The hand cannot travel to the grip at one instant.");
-  arms.push({ performer, action, side, start, end: close,
+  arms.push({ performer, action, side, start, end: close, bend,
     pickup: closure && { opening: owner, closure, fitted }, at: (instant) => read(instant.filmSecond) });
   return { success: true, value: Rigid.prepareRelative(owner.root)(entered) };
 }

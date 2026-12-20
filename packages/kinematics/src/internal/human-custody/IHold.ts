@@ -16,7 +16,7 @@ export interface IHold {
     readonly action: string;
     readonly start: number;
     readonly stop: number;
-    bend?(instant: Reader.IInstant, owner: Reader.ISubject): Frame["position"] | undefined;
+    bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
     at(second: number, owner: Reader.ISubject): Frame;
   }[];
 }

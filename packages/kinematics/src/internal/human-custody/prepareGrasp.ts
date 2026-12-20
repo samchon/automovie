@@ -172,9 +172,9 @@ export function prepareGrasp(
     seated = { ...owner, root };
   }
   const approach = prepareApproach(context, side, start, time, targetFrame,
-    (request.take || bar) && !held && !live && !drive ? owner : seated, fitted);
+    (request.take || bar) && !held && !live && !drive ? owner : seated, fitted,
+    cuff?.prop === prop ? cuff.bend : undefined);
   if (!approach.success) return approach;
-  if (cuff?.prop === prop) arms.at(-1)!.bend = ({ filmSecond }) => cuff.pole(filmSecond);
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.
   if (time === terminal && !stages?.length) return { success: true, value: null };

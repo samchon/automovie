@@ -32,7 +32,7 @@ export function preparePickup(
   const wrist = Rigid.prepareParent(grip)(target);
   const result = fit(closure.root, closure.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] },
     closure.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
-      bend: track.bend?.({ filmSecond: end }, closure) ?? Rigid.preparePoint(closure.root)(middle.worldPosition),
+      bend: track.bend?.({ filmSecond: end }, closure, target) ?? Rigid.preparePoint(closure.root)(middle.worldPosition),
       contact: grip.position }, action);
   // An unavailable closure cannot authorize a joint path. Preserve the
   // original world-space request and its diagnostic at the sampled time.

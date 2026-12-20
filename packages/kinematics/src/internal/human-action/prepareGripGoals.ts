@@ -44,7 +44,8 @@ export function prepareGripGoals(
         if (!middle) return motionFailure("motion.grip", "reference", site,
           "a posed elbow", "The grip has no measured bend plane.");
         return { success: true, value: {
-          point: wrist.position, rotation: wrist.rotation, bend: track.bend?.(instant, owner) ?? Rigid.preparePoint(owner.root)(middle.worldPosition),
+          point: wrist.position, rotation: wrist.rotation,
+          bend: track.bend?.(instant, owner, frame) ?? Rigid.preparePoint(owner.root)(middle.worldPosition),
           reach: "exact", contact: grip.frame.position,
         } };
       },

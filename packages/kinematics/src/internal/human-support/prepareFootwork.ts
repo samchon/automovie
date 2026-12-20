@@ -365,13 +365,14 @@ export function prepareFootwork(
     const angle = yaw?.at(second, left);
     const turn = angle && turnAround?.(angle.value);
     const spin = angle ? { x: 0, y: angle.rate * Q.DEG2RAD, z: 0 } : zero;
-    const displaced = (point: Vector) => turn ? Q.rotateVector(turn, point) : point;
+    const leftHip = turn ? Q.rotateVector(turn, a!.hip) : a!.hip;
+    const rightHip = turn ? Q.rotateVector(turn, b!.hip) : b!.hip;
     let kink = false;
     // ozz-animation 744eb9d99f60 samples/foot_ik/sample_foot_ik.cc:257-286.
     // Intersect the vertical through each hip with its ankle reach sphere.
     for (const chain of [legs.left, legs.right]) {
       const foot = chain === legs.left ? l : r;
-      const hip = displaced(chain.hip);
+      const hip = chain === legs.left ? leftHip : rightHip;
       const d = V.subtract(V.add(position, hip), foot.frame.position);
       const ratio = Math.hypot(d.x, d.z) / chain.reach;
       const h = chain.reach * Math.sqrt((1 - ratio) * (1 + ratio));
@@ -391,11 +392,12 @@ export function prepareFootwork(
         point: legs[side].initial.position, rotation: legs[side].initial.rotation, reach: "exact",
         planted: foot.planted, contact: foot.contact, bend: legs[side].knee,
       };
+      const pole = V.add(position, turn ? Q.rotateVector(turn, legs[side].pole) : legs[side].pole);
       return { point: foot.frame.position, rotation: foot.frame.rotation, reach: "exact",
         planted: foot.planted, contact: foot.contact, bend: rig.human
-          ? footBend(V.add(position, displaced(legs[side].hip)), foot.frame, legs[side].thigh,
-            legs[side].shin, V.add(position, displaced(legs[side].pole)))
-          : V.add(position, displaced(legs[side].pole)) };
+          ? footBend(V.add(position, side === "left" ? leftHip : rightHip), foot.frame,
+            legs[side].thigh, legs[side].shin, pole)
+          : pole };
     }
     return { root: shuffle && second <= opening ? root :
       { position, rotation: turn ? Q.multiply(turn, root.rotation) : root.rotation }, velocity: kink ? null : velocity,

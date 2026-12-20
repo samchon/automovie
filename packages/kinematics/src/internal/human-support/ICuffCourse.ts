@@ -1,5 +1,7 @@
 import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
+import type { IArmTrack } from "../human-custody/IArmTrack";
+
 /** The gait and the grip share one tip trajectory and one rigid hand attachment. */
 export interface ICuffCourse {
   readonly prop: string;
@@ -12,5 +14,5 @@ export interface ICuffCourse {
   readonly forward: Vector;
   readonly transfers: readonly { start: number; end: number; at(second: number): Frame }[];
   at(second: number): Frame;
-  pole(second: number): Vector;
+  readonly bend: NonNullable<IArmTrack["bend"]>;
 }

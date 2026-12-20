@@ -78,6 +78,9 @@ export function prepareCuffCourse(
   // Centre the elbow above the opening. Extending the wrist-to-cuff
   // line past the ring would drive the upper arm into its back edge.
   const elbow = V.addScaled(aperture.position, axisUp, Math.sqrt(square) - rise);
+  // The cuff and grip are on the same rigid body. Transport the pole
+  // with the sampled grip, including after the terminal plant.
+  const pole = Rigid.prepareLocalPoint(handle)(elbow);
   const transfers: ICuffCourse["transfers"][number][] = [];
   const knots = [start];
   const parent = Rigid.prepareParent(tip);
@@ -107,6 +110,6 @@ export function prepareCuffCourse(
   return { success: true, value: { prop, handle, start, knots, transfers, at, upper, elbow,
     shoulder: Q.rotateVector(root.rotation, shoulder.worldPosition),
     forward: Q.rotateVector(root.rotation, { x: 0, y: 0, z: 1 }),
-    pole: (second) => Rigid.preparePoint(at(second))(elbow),
+    bend: (_instant, _owner, frame) => Rigid.preparePoint(frame)(pole),
   } };
 }

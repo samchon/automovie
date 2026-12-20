@@ -89,7 +89,7 @@ export function prepareHeldBearing(
   const carried: Frame = Rigid.prepareRelative(exit.root)(course?.at(stop) ?? parent(from));
   hold.paths.push({
     action, start, stop,
-    bend: course && ((instant) => course.pole(instant.filmSecond)),
+    bend: course?.bend,
     at(second, actor) {
       if (second > stop) return Rigid.prepareCompose(actor.root)(carried);
       if (course) return course.at(second);
