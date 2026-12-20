@@ -239,6 +239,19 @@ test("the elbow exits the posterior forearm at the shared hinge", (): void => {
     // The shared hinge takes the smaller adjoining radius, to metre roundoff.
     assert.ok(V.distance(point, { x: 0, y: 0, z: sign > 0 ? -0.04 : -0.05 }) < 1e-12);
     assert.ok(normal.z < 0 && forward.x * sign > 0 && Math.abs(V.dot(normal, forward)) < 1e-12);
+    const forearm = materialSiteMesh(materialSiteInput(site, rows));
+    for (const [station, share] of [
+      [side === "left" ? "wristLeft" : "wristRight", 0.95],
+      [side === "left" ? "forearmLeft" : "forearmRight", 0.5],
+    ] as const) {
+      assert.deepEqual(materialSiteInput(station, rows), materialSiteInput(site, rows));
+      const hit = humanMaterialSite(station, forearm);
+      assert.ok(hit.success);
+      assert.equal(hit.value.bone, bone);
+      assert.ok(Math.abs(hit.value.point.x - sign * share * 0.25) < 1e-12);
+      assert.ok(hit.value.point.y > 0 && hit.value.normal.y > 0);
+      assert.ok(Math.abs(V.dot(hit.value.forward, hit.value.normal)) < 1e-12);
+    }
     assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(1))).success);
     assert.ok(!materialSiteMesh(materialSiteInput(site, rows.slice(0, -1))).success);
   }

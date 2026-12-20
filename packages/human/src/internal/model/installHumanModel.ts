@@ -491,8 +491,8 @@ export function installHumanModel(
             humanoidSite: (): IProjection<"humanoidSite"> => {
               if (demand.type !== "humanoidSite" ||
                   !chestSite(demand.site) && demand.site !== "seat" &&
-                  !/^(thighInner|knee|elbow|instep|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
-                return unavailable("humanoidSite", "an oriented chest, seat, inner thigh, knee, elbow, foot, hand or digit surface");
+                  !/^(thighInner|knee|elbow|forearm|wrist|instep|heel|ball|toe|sole|palm|grip|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                return unavailable("humanoidSite", "an oriented chest, seat, inner thigh, knee, forearm, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");
               const foot = /^(heel|ball|toe|sole|instep)/.test(demand.site);

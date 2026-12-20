@@ -56,7 +56,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
     }
     const axis = unit(V.subtract(toward, origin));
     if (chestSite(site) || site === "thighInnerLeft" || site === "thighInnerRight" ||
-        site === "elbowLeft" || site === "elbowRight" ||
+        bone === "leftLowerArm" || bone === "rightLowerArm" ||
         site === "kneeLeft" || site === "kneeRight" || site === "palmLeft" || site === "palmRight") {
       let start: Point;
       let direction: Point;
@@ -70,7 +70,7 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
           AutoMovieGeometryKinematicsOperations.HUMANOID_SURFACE_REGION_TABLE[site];
         const endpoint: string = site === "shoulderLeft" ? "leftUpperArm" :
           site === "shoulderRight" ? "rightUpperArm" : bone === "chest" ? "neck" :
-          site === "elbowLeft" ? "leftHand" : site === "elbowRight" ? "rightHand" :
+          bone === "leftLowerArm" ? "leftHand" : bone === "rightLowerArm" ? "rightHand" :
           site === "kneeLeft" ? "leftFoot" : site === "kneeRight" ? "rightFoot" :
           site === "thighInnerLeft" ? "leftLowerLeg" : "rightLowerLeg";
         if (!region || region.station.type !== "station" || region.station.bone !== bone ||
