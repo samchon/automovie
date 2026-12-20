@@ -65,8 +65,12 @@ export function preparePropSites(
     }
   }
   const sheaths = new Map<string, Sheath.IStaging>();
+  const occupied = new Set<string>();
   for (const [index, { mate, id }] of declarations.entries()) {
     if (mate?.type !== "socket") continue;
+    if (occupied.has(mate.carrier)) return motionFailure("motion.prop", "conflict", mate.carrier,
+      "one guide per carrier", "Two blades require the same slider.", ["props", index, "mate"]);
+    occupied.add(mate.carrier);
     const carrier = participants.get(mate.carrier);
     const blade = participants.get(id);
     const staged = carrier && blade && stageSheath(carrier, blade, mate);

@@ -35,6 +35,7 @@ export function wearerSeat(rig: IRig, seat: IAutoMovieMotionMateHip | IAutoMovie
     const position: Vector = V.subtract(mouth, Q.rotateVector(seat.rotation, seat.mouth));
     return [position.x, position.y, position.z].every(Number.isFinite) ? { position, rotation: seat.rotation } : null;
   }
+  if (seat.parts && Object.values(seat.parts).some((bone) => bone !== seat.bone)) return null;
   if (!rig.resolve || !rig.skeleton || (seat.height !== undefined && !(seat.height > 0 && Number.isFinite(seat.height))))
     return null;
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
