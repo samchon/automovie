@@ -3,6 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
+import { bindEdit } from "../binding/bindEdit";
 import type { filmQueries } from "../binding/filmQueries";
 import { refuse } from "../diagnostics/refuse";
 import type { IEdit } from "../edit-clock/IEdit";
@@ -14,6 +15,7 @@ import type { IShotReader } from "../reader/IShotReader";
 import { ProductionReader } from "../reader/ProductionReader";
 import { editInstant } from "../reader/editInstant";
 import { gridSamples } from "../reader/gridSamples";
+import { preparePlay } from "../reader/preparePlay";
 import { standalone } from "../reader/standalone";
 import { certifyCamera } from "./certifyCamera";
 import { inspectSample } from "./inspectSample";
@@ -34,9 +36,20 @@ export function inspectFilm(
       "The requested occurrence or interval is unavailable.", "Select a positive span within one visible play or shot.");
   }
   if (!(Number.isFinite(start) && Number.isFinite(end) && end > start)) return invalid();
-  if (subject.type === "current" || subject.type === "retained") {
-    const production: ReturnType<typeof prepare> = prepare(subject.type === "retained" ? subject.production :
+  if (subject.type === "current") {
+    const bound: ReturnType<typeof bindEdit> = bindEdit(request,
       { type: "sequence-key", sequenceId: subject.sequenceId, scope: subject.scope ?? [] });
+    if (!bound.success) return bound;
+    const { edit, bindings } = bound.value;
+    const span: ISpan | undefined = edit.spans.find((item): boolean => item.entry.entryId === subject.entryId);
+    const binding = bindings.get(subject.entryId);
+    if (!binding || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
+    const play: IFilmResult<IShotReader> = preparePlay(request, queries, binding, edit, span, check);
+    if (!play.success) return play;
+    occurrence = { edit, span };
+    reader = play.value;
+  } else if (subject.type === "retained") {
+    const production: ReturnType<typeof prepare> = prepare(subject.production);
     if (!production.success) return production;
     if (!(production.value instanceof ProductionReader)) return invalid();
     const edit: IEdit = production.value.bound.edit;

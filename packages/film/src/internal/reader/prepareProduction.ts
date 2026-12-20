@@ -10,9 +10,8 @@ import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { continuity } from "./continuity";
 import { filmInterval } from "./filmInterval";
-import { gridSamples } from "./gridSamples";
 import { playEvents } from "./playEvents";
-import { prepareShot } from "./prepareShot";
+import { preparePlay } from "./preparePlay";
 
 export function prepareProduction(
   request: IAutoMovieCompilerRequest,
@@ -26,15 +25,7 @@ export function prepareProduction(
     const input: typeof sequence.entries[number] = sequence.entries[i]!;
     if (input.type === "gap") continue;
     const binding: IBinding = bound.bindings.get(input.id)!;
-    const samples: number[] = [];
-    if (binding.shot.clearance.type === "push") {
-      const grid: ReturnType<typeof gridSamples> = gridSamples({ rate: edit.display.rate, origin: 0 },
-        [span.entry.activeStart, span.entry.activeEnd], { edit, span });
-      if (!grid.success) return grid;
-      for (const sample of grid.value) samples.push(sample.filmSecond);
-    }
-    const interval: readonly [number, number] = filmInterval(span);
-    const prepared: IFilmResult<IShotReader> = prepareShot(request, queries, binding, samples, interval, true, true);
+    const prepared: IFilmResult<IShotReader> = preparePlay(request, queries, binding, edit, span);
     if (!prepared.success) return prepared;
     plays.set(input.id, prepared.value);
     const visible: ReturnType<typeof playEvents> = playEvents(request, edit, span, binding, prepared.value);
@@ -49,7 +40,7 @@ export function prepareProduction(
       const prior: ISpan | undefined = edit.spans[i - 1];
       const previous: IShotReader | undefined = prior && plays.get(prior.entry.entryId);
       if (!prior || !previous || prior.entry.play?.transition ||
-        !continuity(previous, prepared.value, filmInterval(prior)[1], interval[0], requirement))
+        !continuity(previous, prepared.value, filmInterval(prior)[1], filmInterval(span)[0], requirement))
         return refuse("film.continuity", "edit", ["entries", i, "continuity", j], requirement.node,
           "Matching measured channels across a hard cut", "The requested channel is missing, ambiguous or discontinuous.",
           "Use the same staged node on each side and align the measured channels.");
