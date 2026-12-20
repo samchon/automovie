@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParameters } from "../parameter-resolution/admitHumanParameters";
+import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanFinding } from "./humanFinding";
 import { humanJawRegistration } from "./humanJawRegistration";
 import { humanResult } from "./humanResult";
@@ -91,9 +92,7 @@ export function prepareModelSkin(
     ...(skin.field("eyeGrid")?.value ? { eyeGrid: skin.field("eyeGrid")!.value } : {}),
     ...(skin.field("mouth")?.value ? { mouth: skin.field("mouth")!.value } : {}),
   };
-  for (const name of ["chord", "piecesChord"] as const)
-    if (!(construction[name] > 0 && Number.isFinite(construction[name])))
-      errors.push(humanFinding(producer, "range", [name], "a positive finite chord", "Invalid construction tolerance."));
+  errors.push(...admitSkinConstruction(construction));
   if (!rig.success || !resolved.success || errors.length)
     return { success: false, value: null, errors };
   const jaw: IAutoMovieCompilerQueryContext.IData<IAutoMovieHumanInput["jaw"]> = human.field("jaw")?.value;

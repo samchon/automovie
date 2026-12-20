@@ -5,6 +5,7 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieModelProducts } from "@a
 import { test } from "vitest";
 
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
+import { admitSkinConstruction } from "./admitSkinConstruction";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { verifyHumanPreparation } from "./verifyHumanPreparation";
 
@@ -28,4 +29,17 @@ test("skin preparation identities exclude the envelope and distinguish requested
   assert.notEqual(humanSkinIdentity(context, {
     ...input, construction: { ...input.construction, detail: "contact" },
   }), identity);
+});
+
+test("skin preparation locates independent chord, station, phase and mouth errors", (): void => {
+  const errors: ReturnType<typeof admitSkinConstruction> = admitSkinConstruction({
+    chord: 0.001, piecesChord: 0.002, detail: "draw", chords: { trunk: 0 },
+    grid: { back: { windows: [{ start: 1, end: 0, stationChord: 0.01 }] } },
+    eyeGrid: { globe: { phases: 13 } },
+    mouth: { chord: 0.001, collarColumns: 11, tongueGrid: { minStationStep: 0.1, maxStationStep: 0.05 } },
+  });
+  assert.deepEqual(errors.map((error) => error.segments), [
+    ["chords", "trunk"], ["grid", "back", "windows", 0], ["eyeGrid", "globe", "phases"],
+    ["mouth", "collarColumns"], ["mouth", "tongueGrid", "maxStationStep"],
+  ]);
 });
