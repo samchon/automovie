@@ -1,0 +1,159 @@
+import { nclose, vclose } from "@automovie/config";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieBone,
+  IAutoMovieMotionHumanFlightCourse,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IRig } from "../performance/retainedRigs";
+import { prepareAerialClock } from "./prepareAerialClock";
+import { prepareAerialTrack } from "./prepareAerialTrack";
+
+const entry: Frame = { position: { x: 1, y: 0, z: 2 }, rotation: Q.identity() };
+// Roundoff from clinical FK, film time translation and metre-scale curves.
+const tolerance: number = 1e-12;
+
+function athlete(observe?: () => void): IRig {
+  function segment(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], x: number, y: number): IAutoMovieBone {
+    return { bone, parent, constraint: null, rest: { ...Transform.identity(), translation: { x, y, z: 0 } } };
+  }
+  const skeleton: IAutoMovieSkeleton = { id: "jumper", bones: [
+    segment("hips", null, 0, 1),
+    segment("leftUpperLeg", "hips", 0.125, 0), segment("leftLowerLeg", "leftUpperLeg", 0, -0.375),
+    segment("leftFoot", "leftLowerLeg", 0, -0.5),
+    segment("rightUpperLeg", "hips", -0.125, 0), segment("rightLowerLeg", "rightUpperLeg", 0, -0.375),
+    segment("rightFoot", "rightLowerLeg", 0, -0.5),
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const sole: Frame = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const ball: Frame = { ...sole, position: { ...sole.position, z: 0.125 } };
+  return {
+    skeleton, hipHeight: 1, parents: new Map(skeleton.bones.map((b) => [b.bone, b.parent])),
+    sites: new Map<string, { bone: IAutoMovieBone["bone"]; frame: Frame }>([
+      ["soleLeft", { bone: "leftFoot", frame: sole }], ["soleRight", { bone: "rightFoot", frame: sole }],
+      ["ballLeft", { bone: "leftFoot", frame: ball }], ["ballRight", { bone: "rightFoot", frame: ball }],
+    ]),
+    resolve(pose) {
+      observe?.();
+      return K.indexResolvedBones(resolve(pose));
+    },
+  };
+}
+
+function action(parts: readonly IHumanAction.Part[], times: Record<string, number>, cut = times.end!): IHumanAction {
+  return { parts, row: {
+    action: "jump", performer: "a", program: "jump", occurrence: { root: "jump", path: [], iterations: [] },
+    role: null, overlay: null, entry: times.start!, interval: { start: times.start!, end: cut },
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+    events: [], decisive: null, instants: Object.entries(times).map(([name, filmSecond]) => ({ name, filmSecond })),
+  } };
+}
+
+test("the planted crouch, ballistic arc and landing meet at the same position and velocity", () => {
+  const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", duration: 0.5 };
+  const parts: IHumanAction.Part[] = [
+    { type: "flightTakeoff", props: { start: "start", time: "takeoff", lowest: "low", arms: false,
+      launch, feet: "both", depth: 90 } },
+    { type: "flight", props: { start: "takeoff", end: "touch", launch, landing: "feet" } },
+    { type: "flightLand", props: { time: "touch", end: "end" } },
+  ];
+  const clock = prepareAerialClock({ entry, parts });
+  assert.ok(clock.success);
+  const times = { start: 3, low: 3.25, takeoff: 3.5, touch: 4, end: 4.5 };
+  let reads: number = 0;
+  const track = prepareAerialTrack(clock.value, athlete(() => ++reads), action(parts, times), []);
+  assert.ok(track.success);
+  const { at, contacts, footfalls } = track.value;
+  assert.equal(contacts.length, 4);
+  assert.equal(footfalls.length, 2);
+  assert.ok(vclose(footfalls[0]!.point, { x: 1.125, y: 0, z: 2 }, tolerance));
+  assert.ok(nclose(footfalls[0]!.velocity.y, -Gravity.STANDARD / 4, tolerance));
+  for (const time of [4, 3.5, 4, 3.5]) {
+    assert.ok(vclose(at(time, false).root.position, entry.position, tolerance));
+    assert.ok(vclose(at(time, true).velocity!, at(time, false).velocity!, tolerance));
+  }
+  assert.ok(at(3.5, true).limbs.leftLeg?.planted);
+  assert.equal(at(3.5, false).limbs.leftLeg, undefined);
+  assert.equal(at(4, true).limbs.rightLeg, undefined);
+  assert.ok(at(4, false).limbs.rightLeg?.planted);
+  // A 3-4-5 triangle at ninety degrees shortens the leg by two eighths.
+  assert.ok(nclose(at(3.25, false).root.position.y, -0.25, tolerance));
+  assert.ok(at(4.125, false).root.position.y < 0);
+  assert.ok(vclose(at(4.5, true).root.position, entry.position, tolerance));
+  assert.equal(reads, 1);
+  const prefix = prepareAerialTrack(clock.value, athlete(), action(parts, times, 3.75), []);
+  assert.ok(prefix.success);
+  assert.equal(prefix.value.footfalls.length, 0);
+  assert.ok(prefix.value.contacts.every((contact) => contact.end <= 3.5));
+  assert.ok(vclose(prefix.value.at(3.75, true).root.position, at(3.75, false).root.position, tolerance));
+  assert.ok(!prepareAerialTrack(clock.value, athlete(), action(parts, { ...times, touch: 4.125 }), []).success);
+});
+
+test("a heel rise fixes the ball of the foot in world space until release", () => {
+  const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", duration: 0.4 };
+  const parts: IHumanAction.Part[] = [
+    { type: "flightTakeoff", props: { start: "start", time: "up", launch, feet: "both",
+      depth: 90, arms: false, heel: 30, descent: 0.5 } },
+    { type: "flight", props: { start: "up", end: "end", launch, landing: "feet" } },
+  ];
+  const clock = prepareAerialClock({ entry, parts });
+  assert.ok(clock.success);
+  const track = prepareAerialTrack(clock.value, athlete(), action(parts, { start: 1, up: 1.5, end: 1.9 }), []);
+  assert.ok(track.success);
+  const { at } = track.value;
+  const ankle = at(1.5, true).limbs.leftLeg!;
+  assert.ok(ankle.point.y > 0.125);
+  assert.ok(vclose(ankle.point, at(1.5, false).limbs.leftLeg!.point, tolerance));
+  for (const time of [1.5, 1.375, 1.25]) {
+    const foot = at(time, time === 1.5).limbs.leftLeg!;
+    const site = Rigid.preparePoint({ position: foot.point, rotation: foot.rotation! })(foot.contact!);
+    assert.ok(vclose(site, { x: 1.125, y: 0, z: 2.125 }, tolerance));
+  }
+});
+
+test("a separate landing absorbs the actual incoming velocity and uses only the selected foot", () => {
+  const parts: IHumanAction.Part[] = [{ type: "flightLand", props: { time: "start", end: "end", feet: "right" } }];
+  const velocity = { x: 0, y: -1, z: 0 };
+  const clock = prepareAerialClock({ entry, parts, velocity });
+  assert.ok(clock.success);
+  const plan = action(parts, { start: 8, end: 9 });
+  const track = prepareAerialTrack(clock.value, athlete(), plan, []);
+  assert.ok(track.success);
+  assert.deepEqual(track.value.contacts.map((row) => row.part), ["rightFoot"]);
+  assert.ok(vclose(track.value.at(8, false).velocity!, velocity, tolerance));
+  assert.ok(nclose(track.value.at(9, true).velocity!.y, 0, tolerance));
+  assert.ok(!prepareAerialClock({ entry, parts }).success);
+  assert.ok(!prepareAerialTrack(clock.value, { ...athlete(), sites: new Map() }, plan, []).success);
+});
+
+test("vertical drag changes sign at the apex and never depends on seek order", () => {
+  const parts: IHumanAction.Part[] = [{ type: "flightFall", props: { start: "start", end: "end", drag: 1,
+    velocity: { x: 0, y: 3, z: 0 } } }];
+  const clock = prepareAerialClock({ entry: { ...entry, position: { ...entry.position, y: 5 } },
+    parts, measure: () => 60 });
+  assert.ok(clock.success && clock.value.drag);
+  const end = clock.value.seconds;
+  const track = prepareAerialTrack(clock.value, athlete(), action(parts, { start: 0, end }), []);
+  assert.ok(track.success);
+  const { at } = track.value;
+  const top = clock.value.drag.ascent;
+  assert.ok(at(end, true).velocity!.y < 0);
+  assert.ok(at(top, false).root.position.y > 5);
+  assert.ok(at(top, false).root.position.y < 5 + 9 / (2 * Gravity.STANDARD));
+  assert.ok(nclose(at(top, true).velocity!.y, 0, tolerance));
+  assert.ok(at(top / 2, false).velocity!.y > 0);
+  assert.ok(nclose(at(end, true).root.position.y, 0, tolerance));
+});

@@ -33,9 +33,8 @@ export function prepareAerialClock(
   function fail(field: string, reason: string, kind: string = "service") {
     return motionFailure("motion.aerial", kind, field, "one resolved aerial course", reason, ["props", field]);
   }
-  if (parts.some((p) => (p.type === "flightTakeoff" && p !== push) ||
-      (p.type === "flightLand" && p !== land) ||
-      ((p.type === "flight" || p.type === "flightFall") && p !== flight)))
+  if (parts.filter((p) => p.type === "flightTakeoff" || p.type === "flightLand" ||
+      p.type === "flight" || p.type === "flightFall").length !== Number(!!push) + Number(!!land) + Number(!!flight))
     return fail("parts", "Successive flights require separate release states.");
   if (!flight) {
     if (push || !land || !input.velocity)
@@ -112,6 +111,12 @@ export function prepareAerialClock(
     else return fail("launch", "The launch needs a resolved velocity or course.");
     if (!(V.length(velocity) + Math.abs(height) <= Number.MAX_VALUE))
       return fail("launch", "The initial velocity or height is outside the available range.", "range");
+    if (push && (velocity.x || velocity.z)) {
+      pushSeconds = input.pushSeconds;
+      if (!(pushSeconds && pushSeconds > 0 && pushSeconds <= Number.MAX_VALUE))
+        return fail("time", "Level travel needs the measured push duration.", "timing");
+      origin = V.addScaled(origin, { ...velocity, y: 0 }, pushSeconds / 2);
+    }
     if (fall && !(height > 0)) return fail("land", "Free fall must start above its support.", "range");
     const area: number = fall?.drag ?? 0;
     if (!(area >= 0 && area <= Number.MAX_VALUE)) return fail("drag", "Invalid drag area.", "range");
@@ -153,6 +158,10 @@ export function prepareAerialClock(
   }
   if (air && velocity.y > 0 && gravity > 0 && velocity.y / gravity <= seconds)
     anchors.apex = velocity.y / gravity;
+  if (air?.shape || air?.turns) {
+    if (air.closed === undefined) anchors.closed = seconds / 5;
+    if (air.open === undefined) anchors.opened = seconds - seconds / 5;
+  }
   if (fall) anchors.touchdown = seconds;
   if (air?.land) anchors.land = seconds;
   if (land && !(final.velocity.y <= 0))
