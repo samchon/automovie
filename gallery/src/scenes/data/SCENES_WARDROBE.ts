@@ -56,7 +56,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
           recover: 0.45,
           seat: {
             type: "offset",
-            of: { type: "site", site: "chest" },
+            of: { type: "link", link: "chest" },
             transform: { position: { x: 0, y: 0.12, z: -0.02 }, rotation: IDENTITY },
           },
         }),

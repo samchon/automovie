@@ -965,13 +965,13 @@ export const SCENES_GAMES: readonly IScene[] = [
       // ball beside the grip.
       {
         ...object("ana-bench", "createBench", "flat", -0.36, 0.75, 0, 0, {
-          height: 0.44,
+          height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
         }),
         fixed: true,
       },
       {
         ...object("bea-bench", "createBench", "flat", 0.35, 5.2, 0, 0, {
-          height: 0.44,
+          height: 0.44, length: 1.25, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3,
         }),
         fixed: true,
       },
@@ -984,11 +984,14 @@ export const SCENES_GAMES: readonly IScene[] = [
           0.19,
           0,
           0.452,
+          { thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011 },
         ),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
       {
-        ...object("bea-racket", "createRacket", "tennis", 0.35, 5.76, 0, 0.452),
+        ...object("bea-racket", "createRacket", "tennis", 0.35, 5.76, 0, 0.452, {
+          thickness: 0.024, handleLength: 0.185, neckRadius: 0.009, rimWidth: 0.011,
+        }),
         rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
       object(
@@ -1001,7 +1004,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         0.474,
       ),
       {
-        ...object("court-net", "createTennisNet", undefined, 0, 3),
+        ...object("court-net", "createTennisNet", undefined, 0, 3, 0, 0, { netDensity: 0.05, mass: 30 }),
         fixed: true,
       },
     ],
@@ -1072,7 +1075,9 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       // The staged turf gives the batted ball a low hop for the fielder.
       object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
-      object("bat", "createBaseballBat", undefined, 0.78, 0.45),
+      object("bat", "createBaseballBat", undefined, 0.78, 0.45, 0, 0, {
+        diameter: 0.065, handleDiameter: 0.024,
+      }),
       fielderGlove(),
     ],
   ),
@@ -1361,14 +1366,25 @@ export const SCENES_GAMES: readonly IScene[] = [
     ],
     [
       // Each club stands on its sole beside its golfer's right foot.
-      object("driver", "createGolfClub", "driver", -1.35, 0.25),
+      object("driver", "createGolfClub", "driver", -1.35, 0.25, 0, 0, {
+        headDensity: 2, shaftDiameter: 0.013, headHeight: 0.06, gripLength: 0.2667,
+        gripDiameter: 0.024, mass: 0.29, headWidth: 0.11, headDepth: 0.1,
+      }),
       {
-        ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, { height: DRIVE_BALL.y }),
+        ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, {
+          height: DRIVE_BALL.y, density: 600,
+        }),
         fixed: true,
       },
       object("golfBall", "createBall", "golf", DRIVE_BALL.x, DRIVE_BALL.z, 0, DRIVE_BALL.y),
-      { ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP), fixed: true },
-      object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP),
+      {
+        ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP, { side: 6, mass: 1000 }),
+        fixed: true,
+      },
+      object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP, {
+        headDensity: 2, shaftDiameter: 0.013, headHeight: 0.03, gripLength: 0.2667,
+        gripDiameter: 0.024, mass: 0.5, headWidth: 0.1, headDepth: 0.025,
+      }),
       object("puttBall", "createBall", "golf", PUTT_BALL.x, PUTT_BALL.z, 0, PUTT_BALL.y),
     ],
   ),
@@ -1507,11 +1523,11 @@ export const SCENES_GAMES: readonly IScene[] = [
     [
       {
         ...object("bar", "createHighJump", "highJump", 0, 0, 90, 0, {
-          height: 1.4,
+          height: 1.4, uprightDensity: 2, barDensity: 0.3, mass: 20, uprightDiameter: 0.05, plateThickness: 0.02,
         }),
         fixed: true,
       },
-      object("mat", "createLandingMat", "highJump", 2.2, 0, 90),
+      object("mat", "createLandingMat", "highJump", 2.2, 0, 90, 0, { mass: 450 }),
     ],
   ),
   scene(
@@ -1945,6 +1961,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
       ]),
     ],
-    [object("hammer", "createHammerThrow", "men", -0.35, 0.32)],
+    [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {
+      handleDiameter: 0.012, handleWidth: 0.11, wireDiameter: 0.003,
+    })],
   ),
 ];

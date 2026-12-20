@@ -11,6 +11,7 @@ import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
+import { GALLERY_ANIMALS } from "./GALLERY_ANIMALS";
 import { GALLERY_CARS } from "./GALLERY_CARS";
 import { SceneTakes } from "./SceneTakes";
 
@@ -135,7 +136,7 @@ export namespace SceneBuild {
     z: number,
     yaw: number = 0,
     y: number = 0,
-    params?: Record<string, IPlaygroundComposition.IObjectParameter>,
+    params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
     return {
       subject,
@@ -147,7 +148,11 @@ export namespace SceneBuild {
       yaw,
       ...(producer === "createCar" && (kind === "sedan" || kind === "pickup" || kind === "van")
         ? { params: { ...GALLERY_CARS[kind], ...params } }
-        : params === undefined ? {} : { params }),
+        : producer === "createHorse"
+          ? { params: GALLERY_ANIMALS.horse(params) }
+          : producer === "createOx"
+            ? { params: GALLERY_ANIMALS.ox(params) }
+            : params === undefined ? {} : { params }),
     };
   }
 
@@ -286,8 +291,8 @@ export namespace SceneBuild {
   ): IPlaygroundComposition.IObject {
     // The scene specifies the carrier outline. Its hip placement reads only the mouth.
     const params: IPlaygroundComposition.IObjectParameters = kind === "scabbard"
-      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006 }
-      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006 };
+      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45 }
+      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006, mass: 0.1 };
     const mouth: IAutoMovieVector3 =
       ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
@@ -466,10 +471,17 @@ export namespace SceneBuild {
     wearer: string,
     side?: "left" | "right",
   ): IPlaygroundComposition.IObject {
+    const params: IPlaygroundComposition.IObjectParameters | undefined =
+      kind === "openHelmet" || kind === "closedHelmet" || kind === "brimmedHelmet"
+        ? { thickness: 0.002, pad: 0.015 }
+        : kind === "gauntlet" || kind === "vambrace" || kind === "greave"
+          ? { thickness: 0.0015 }
+          : undefined;
     return {
       subject: piece,
       producer: "createArmour",
       kind,
+      ...(params === undefined ? {} : { params }),
       x: 0,
       z: 0,
       yaw: 0,

@@ -173,7 +173,7 @@ const MEETING: SceneBuild.Composition = {
             head: 18,
             target: {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: -0.5 } },
               y: { metres: -0.05 },

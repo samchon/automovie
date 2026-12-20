@@ -85,7 +85,7 @@ test("preview sampling retains the admitted prop track after an unrelated model 
     mutuals: [],
     objects: [
       object("unknown-seat", "createSeat", "unpublished-seat-form", 0, 2),
-      object("chair", "createSeat", "dining", 2, 0),
+      object("chair", "createSeat", "dining", 2, 0, 0, 0, { mass: 5 }),
     ],
   };
   const response = TakeCompute.answer({ kind: "take", composition, fps: 12, preview: true });

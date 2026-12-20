@@ -79,7 +79,7 @@ const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -88,7 +88,7 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
 
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },
@@ -375,6 +375,8 @@ interface IEntryStep extends IPlaygroundComposition.IObjectParameters {
 const GOODNIGHT_STEP: IEntryStep = {
   height: 0.196,
   depth: 0.254,
+  length: 1,
+  mass: 60,
 };
 
 /** The partner, riding and work scenes of #3392. */
@@ -857,8 +859,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           0,
           -0.0127,
           {
-            length: 1.87,
-            width: 0.6096,
+            size: "74in",
           },
         ),
         fixed: true,
@@ -1152,7 +1153,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     // height (1.70 m), rather than a seed-drawn length that may not fit her leg.
     [
       object("horse", "createHorse", undefined, 0, 0, 90, 0, {
-        seat: "18in",
+        seatSize: 0.4572,
         stirrupDrop: 0.675,
       }),
     ],
@@ -1215,6 +1216,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           trooper.z + 0.1,
           0,
           0.9,
+          { length: 1.15, mass: 0.55 },
         ),
       ),
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({

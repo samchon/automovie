@@ -40,7 +40,7 @@ function worldAt(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
 /** Performer-relative wrist frame for reading a watch. */
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -54,7 +54,7 @@ const RPS_STROKE: IAutoMovieMotionHumanRepeatBetween = {
     effector: { type: "hand", side: "right", surface: "fist" },
     target: {
       type: "proportional",
-      of: { type: "site", site: "chest" },
+      of: { type: "link", link: "chest" },
       axes: "heading",
       x: { shares: { shoulderHalfWidth: -0.7 } },
       y: { metres: -0.05 },
@@ -66,7 +66,7 @@ const RPS_STROKE: IAutoMovieMotionHumanRepeatBetween = {
     effector: { type: "hand", side: "right", surface: "fist" },
     target: {
       type: "proportional",
-      of: { type: "site", site: "chest" },
+      of: { type: "link", link: "chest" },
       axes: "heading",
       x: { shares: { shoulderHalfWidth: -0.7 } },
       y: { metres: -0.18 },

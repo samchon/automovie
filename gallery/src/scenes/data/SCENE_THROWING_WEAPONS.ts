@@ -45,12 +45,20 @@ const RACK_Y: number = 0.92;
 const RACK_Z: number = 0.32;
 
 const PROPS: IPlaygroundComposition.IObject[] = [
-  object("javelin", "createJavelin", "men", LANES[0] - 0.24, RACK_Z, 0, 0),
-  object("spear", "createPolearm", "spear", LANES[0] - 0.16, RACK_Z + 0.08, 0, RACK_Y - 0.7),
-  object("knife", "createSword", "knife", LANES[1] - 0.24, RACK_Z, 0, RACK_Y),
-  object("grenade", "createStageGrenadeProp", undefined, LANES[1] - 0.16, RACK_Z + 0.08, 0, RACK_Y),
+  object("javelin", "createJavelin", "men", LANES[0] - 0.24, RACK_Z, 0, 0, { cordThickness: 0.003 }),
+  object("spear", "createPolearm", "spear", LANES[0] - 0.16, RACK_Z + 0.08, 0, RACK_Y - 0.7, {
+    length: 2.5, diameter: 0.02,
+  }),
+  object("knife", "createSword", "knife", LANES[1] - 0.24, RACK_Z, 0, RACK_Y, {
+    bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32,
+  }),
+  object("grenade", "createStageGrenadeProp", undefined, LANES[1] - 0.16, RACK_Z + 0.08, 0, RACK_Y, {
+    fuzeRadius: 0.015,
+  }),
   object("stone", "createStageStoneProp", undefined, LANES[2] - 0.22, RACK_Z, 0, RACK_Y),
-  object("sling", "createStageSling", undefined, LANES[3] - 0.22, RACK_Z, 0, RACK_Y),
+  object("sling", "createStageSling", undefined, LANES[3] - 0.22, RACK_Z, 0, RACK_Y, {
+    loop: 0.025, knot: 0.015, mass: 0.075,
+  }),
   object("slingStone", "createStageStoneProp", undefined, LANES[3] - 0.22, RACK_Z, 0, RACK_Y),
 ];
 

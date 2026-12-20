@@ -85,7 +85,7 @@ const SWAGGER = { elbows: 15, armSwing: 1.35 } as const;
 
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -94,7 +94,7 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
 
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },

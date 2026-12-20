@@ -62,7 +62,7 @@ function world(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },
@@ -92,7 +92,7 @@ const BLADE_AXIS = { from: "grip", to: "point", edge: "edge" } as const;
 
 const GUARD_GOAL: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { metres: -0.18 },
   y: { metres: -0.05 },
@@ -110,7 +110,7 @@ const CUT_WINDUP: IAutoMovieMotionFrameTarget = {
 
 const PARRY_HIGH_OUTSIDE: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { metres: -0.24 },
   y: { metres: 0.16 },
@@ -584,8 +584,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6), trajectory: CARRIAGE_ROUTE },
-      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6), trajectory: CARRIAGE_ROUTE },
+      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
+      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(

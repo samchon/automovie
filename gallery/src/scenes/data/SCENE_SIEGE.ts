@@ -99,21 +99,39 @@ export const SCENE_SIEGE: IScene = scene(
   ],
   [
     // Parapet wall standing between the defenders and the besieging trebuchet.
-    { ...object("wall", "createWall", "low", 0, 1.8, 0), fixed: true },
+    { ...object("wall", "createWall", "low", 0, 1.8, 0, 0, { height: 0.8, length: 2, thickness: 0.3, mass: 600 }), fixed: true },
     // Articulated counterweight trebuchet downrange, throwing arm pointing toward the wall.
-    { ...object("trebuchet", "createSiegeEngine", "trebuchet", 0, 14, 0), fixed: true },
+    {
+      ...object("trebuchet", "createSiegeEngine", "trebuchet", 0, 14, 0, 0, {
+        release: 70, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000,
+      }),
+      fixed: true,
+    },
     object("stone", "createStageStoneProp", undefined, 1.4, 13.5, 0),
     // Crossbow and bolt for stirrup spanning and bolt loading.
-    { ...object("cb-stirrup", "createStageStockBowProp", undefined, -1.52, -0.52, 0, 0.48), fixed: true },
-    { ...object("cb-load", "createStageStockBowProp", undefined, -1.76, -0.48, 0, 0.90), fixed: true },
     {
-      ...object("bolt-cor", "createStageShaftToken", "bolt", -1.80, 0.25, 0, 0.90),
+      ...object("cb-stirrup", "createStageStockBowProp", undefined, -1.52, -0.52, 0, 0.48, { triggerTravel: 0.004 }),
+      fixed: true,
+    },
+    {
+      ...object("cb-load", "createStageStockBowProp", undefined, -1.76, -0.48, 0, 0.90, { triggerTravel: 0.004 }),
+      fixed: true,
+    },
+    {
+      ...object("bolt-cor", "createStageShaftToken", "bolt", -1.80, 0.25, 0, 0.90, {
+        model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
+      }),
       rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     },
     // Crossbow for cranequin winding.
-    { ...object("cb-cranequin", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9), fixed: true },
+    {
+      ...object("cb-cranequin", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9, { triggerTravel: 0.004 }),
+      fixed: true,
+    },
     // Crossbow and bolt for parapet aiming and shooting.
-    object("cb-shoot", "createStageStockBowProp", undefined, 1.42, 0.72, 180, 0.95),
-    object("bolt-hal", "createStageShaftToken", "bolt", 1.4, 0.5, 0, 1.4),
+    object("cb-shoot", "createStageStockBowProp", undefined, 1.42, 0.72, 180, 0.95, { triggerTravel: 0.004 }),
+    object("bolt-hal", "createStageShaftToken", "bolt", 1.4, 0.5, 0, 1.4, {
+      model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
+    }),
   ],
 );

@@ -24,7 +24,7 @@ const ROPE: string = "tug-rope";
 
 /** The stock rope lies across two staging benches. */
 const CORD: IPlaygroundComposition.IObject = {
-  ...object(ROPE, "createCord", "rope", 0, DEPTH, 0, BENCH, { length: LENGTH, diameter: DIAMETER }),
+  ...object(ROPE, "createCord", "rope", 0, DEPTH, 0, BENCH, { length: LENGTH, diameter: DIAMETER, linearMass: 0.25 }),
   soft: {
     columns: 1,
     rows: ROWS,

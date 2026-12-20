@@ -102,7 +102,12 @@ describe("playgroundEntityLaw", (): void => {
 
   test("refuses a law on a producer it cannot drive", (): void => {
     const { law, end } = study("entity-bird-walk");
-    const fish: IPlaygroundComposition.IObject = SceneBuild.object(law.subject, "createFish", undefined, 1, 2, 30);
+    const fish: IPlaygroundComposition.IObject = SceneBuild.object(law.subject, "createFish", undefined, 1, 2, 30, 0, {
+      length: 0.3175, peduncle: 0.269875,
+      widths: [0.012, 0.025, 0.038, 0.034, 0.027, 0.019, 0.014],
+      depths: [0.022, 0.046, 0.07, 0.062, 0.049, 0.037, 0.025],
+      caudalSpread: 0.076, dorsalHeight: 0.025, pectoralLength: 0.025, finThickness: 0.002,
+    });
     refused(playgroundEntityLaw(law, fish, SceneArchetype.model(fish), end), fish, law.name, end, {
       path: "entityMotion.laws.subject",
       value: "createFish",

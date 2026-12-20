@@ -278,8 +278,11 @@ export const SCENES_HANDLING: readonly IScene[] = [
       object("control", "createSwitch", "button", 0, 0.35, 180, 0, {
         height: CONTROL_HEIGHT,
         travel: CONTROL_TRAVEL,
+        size: 0.025,
+        width: 0.025,
+        mass: 0.075,
       }),
-      object("turnstile", "createGate", "turnstile", 1, 0.35),
+      object("turnstile", "createGate", "turnstile", 1, 0.35, 0, 0, { mass: 60 }),
     ],
   ),
   scene(
@@ -360,6 +363,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       object("shutter", "createSwitch", "button", 0, 0.35, 180, 0, {
         height: CONTROL_HEIGHT,
         travel: CONTROL_TRAVEL,
+        size: 0.025,
+        width: 0.025,
+        mass: 0.075,
       }),
       ...counter("sample-counter", "sample", "createRemote", undefined, 0, 2),
     ],

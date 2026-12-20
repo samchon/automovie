@@ -8,7 +8,7 @@ const { act, at, person, scene, to }: typeof SceneBuild = SceneBuild;
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },

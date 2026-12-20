@@ -18,7 +18,7 @@ function faceOf(entity: string): IAutoMovieMotionFrameTarget {
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   y: { metres: 0.08 },
   z: { shares: { forearm: 0.85 } },
@@ -469,6 +469,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           steps: STAIRS.count,
           riser: STAIRS.riser,
           tread: STAIRS.tread,
+          mass: 40,
         },
       ),
       // A fixture, so the hands that grip its rungs bear on it.
@@ -484,6 +485,9 @@ export const SCENES_PLACES: readonly IScene[] = [
           {
             rungs: LADDER.placed,
             spacing: LADDER.spacing,
+            width: 0.41,
+            rungDiameter: 0.03,
+            mass: 1.5,
           },
         ),
         fixed: true,

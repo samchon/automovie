@@ -288,9 +288,11 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
     fps: 12,
     composition: {
       ...composition,
-      objects: composition.objects.map((object) => object.subject === "ox"
-        ? { ...object, params: { mass: 300 } }
-        : object),
+      objects: composition.objects.map((object) => {
+        if (object.subject !== "ox") return object;
+        const { equipment: _removed, ...rest } = object.params ?? {};
+        return { ...object, params: { ...rest, mass: 300 } };
+      }),
     },
   };
   const strict: ITakeResponse = TakeCompute.answer(request);

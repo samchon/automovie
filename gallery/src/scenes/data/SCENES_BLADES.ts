@@ -154,7 +154,7 @@ const CUT_LINES: Readonly<
 /** Solo drill target directly ahead of the chest at arm's reach. */
 const DRILL_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   z: { shares: { upperArm: 0.9, forearm: 0.9 } },
 };
@@ -537,9 +537,15 @@ export const SCENES_BLADES: readonly IScene[] = [
     ],
     [
       carrier("sheathC", "sheath", "knife", "cal", "right", 0),
-      seated("knife", "knife", "sheathC"),
+      {
+        ...seated("knife", "knife", "sheathC"),
+        params: { bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32 },
+      },
       carrier("sheathD", "sheath", "dagger", "dee", "right", 0),
-      seated("dagger", "dagger", "sheathD"),
+      {
+        ...seated("dagger", "dagger", "sheathD"),
+        params: { bladeLength: 0.33, bladeWidth: 0.022, hiltLength: 0.145, balance: 0.015, mass: 0.35 },
+      },
     ],
   ),
   scene(
@@ -588,6 +594,7 @@ export const SCENES_BLADES: readonly IScene[] = [
         0.42,
         0,
         SceneBuild.COUNTER_TOP,
+        { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
       ),
     ],
   ),
@@ -637,6 +644,7 @@ export const SCENES_BLADES: readonly IScene[] = [
         0.42,
         0,
         SceneBuild.COUNTER_TOP,
+        { model: "g19", triggerTravel: 0.0125, gripDepth: 0.05 },
       ),
     ],
   ),

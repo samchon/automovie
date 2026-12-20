@@ -34,7 +34,7 @@ const POLE: IAutoMovieVector3 = MODEL.affordance("coupling").frame.translation;
 /** Broadside aim line from the drawing eye to the target to the left of the chariot's advance. */
 const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   type: "aimed",
-  at: { type: "site", site: "eyeRight" },
+  at: { type: "link", link: "rightEye" },
   toward: {
     type: "world",
     transform: { position: { x: 8, y: 1.6, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -136,7 +136,12 @@ export const SCENE_CHARIOT: IScene = scene(
     wheeler("near", 0.6),
     wheeler("off", -0.6),
     {
-      ...object("bow", "createBow", "horseBow", 0, 0, 0, 0, { model: "warrior" }),
+      ...object("bow", "createBow", "horseBow", 0, 0, 0, 0, {
+        model: "warrior",
+        depth: 0.025,
+        nockHeight: 0.012,
+        riserLength: 0.25,
+      }),
       worn: {
         subject: "archer",
         bone: "hips",
@@ -147,7 +152,12 @@ export const SCENE_CHARIOT: IScene = scene(
       },
     },
     {
-      ...object("quiver", "createStageQuiver", undefined, 0, 0, 0),
+      ...object("quiver", "createStageQuiver", undefined, 0, 0, 0, 0, {
+        length: 0.5,
+        diameter: 0.09,
+        slots: 12,
+        mass: 0.65,
+      }),
       worn: {
         subject: "archer",
         bone: "hips",
@@ -161,6 +171,7 @@ export const SCENE_CHARIOT: IScene = scene(
       ...object("arrow", "createArrow", undefined, 0, 0, 0, 0, {
         model: "westminster",
         length: 0.78,
+        pinch: 0.03,
       }),
       worn: {
         subject: "archer",
@@ -171,6 +182,6 @@ export const SCENE_CHARIOT: IScene = scene(
         },
       },
     },
-    { ...object("target", "createPell", undefined, 8, 6, -90), fixed: true },
+    { ...object("target", "createPell", undefined, 8, 6, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
   ],
 );

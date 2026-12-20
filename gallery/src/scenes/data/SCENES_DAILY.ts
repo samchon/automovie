@@ -164,7 +164,7 @@ const SEAT_TIMING = { descent: 0.5, forward: 0.5, settle: 0.5 } as const;
 
 const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: 0.4 } },
   y: { metres: 0.05 },
@@ -173,7 +173,7 @@ const WATCH_FRAME: IAutoMovieMotionFrameTarget = {
 
 const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.5 } },
   y: { metres: -0.05 },
@@ -182,7 +182,7 @@ const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
 
 const SELFIE_FRAME: IAutoMovieMotionFrameTarget = {
   type: "proportional",
-  of: { type: "site", site: "chest" },
+  of: { type: "link", link: "chest" },
   axes: "heading",
   x: { shares: { shoulderHalfWidth: -0.4 } },
   y: { metres: 0.15 },
@@ -607,8 +607,8 @@ export const SCENES_DAILY: readonly IScene[] = [
       ),
       object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }),
       object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }),
-      object("switch", "createSwitch", "rocker", 2.2, 0, 270),
-      object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP),
+      object("switch", "createSwitch", "rocker", 2.2, 0, 270, 0, { size: 0.105, width: 0.04, travel: 0.003, mass: 0.075 }),
+      object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP, { mass: 0.81 }),
     ],
   ),
   scene(
@@ -797,6 +797,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         0.42,
         90,
         SceneBuild.COUNTER_TOP,
+        { length: 0.084, diameter: 0.0079, filter: 0.025, mass: 0.0009 },
       ),
     ],
   ),

@@ -64,6 +64,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
         ...object("hoop", "createBasketballHoop", undefined, 0, -0.85, 0, 0, {
           ring: 0.45,
           thickness: 0.013,
+          mass: 40,
         }),
         fixed: true,
       },
@@ -95,7 +96,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
           recover: 0.4,
           target: {
             type: "proportional",
-            of: { type: "site", site: "chest" },
+            of: { type: "link", link: "chest" },
             axes: "heading",
             y: { metres: 0.08 },
             z: { shares: { forearm: 0.85 } },

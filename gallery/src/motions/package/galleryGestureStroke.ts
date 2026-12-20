@@ -39,7 +39,7 @@ export function galleryGestureStroke(
   if (params.kind === "palmsTogether") {
     const chestSite: IAutoMovieMotionFrameTarget = {
       type: "proportional",
-      of: { type: "site", site: "chest" },
+      of: { type: "link", link: "chest" },
       axes: "heading",
       y: { metres: -0.05 },
       z: { shares: { forearm: 0.7 } },
@@ -87,7 +87,7 @@ export function galleryGestureStroke(
           ? AutoMovieMotionHumanFrame.of({ target: params.target })
           : {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               z: { metres: 2.5 },
             };
@@ -229,7 +229,7 @@ export function galleryGestureStroke(
           bothPalms(
             {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: 1.4 } },
               y: { metres: -0.2 },
@@ -237,7 +237,7 @@ export function galleryGestureStroke(
             },
             {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: -1.4 } },
               y: { metres: -0.2 },
@@ -254,7 +254,7 @@ export function galleryGestureStroke(
           bothPalms(
             {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: 1.1 } },
               y: { metres: -0.22 },
@@ -262,7 +262,7 @@ export function galleryGestureStroke(
             },
             {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: -1.1 } },
               y: { metres: -0.22 },
@@ -276,7 +276,7 @@ export function galleryGestureStroke(
     case "rubHands": {
       const meetSite: IAutoMovieMotionFrameTarget = {
         type: "proportional",
-        of: { type: "site", site: "chest" },
+        of: { type: "link", link: "chest" },
         axes: "heading",
         y: { metres: -0.08 },
         z: { shares: { forearm: 0.85 } },
@@ -392,7 +392,7 @@ export function galleryGestureStroke(
           }
         : {
             type: "proportional",
-            of: { type: "site", site: "chest" },
+            of: { type: "link", link: "chest" },
             axes: "heading",
             x: { shares: { shoulderHalfWidth: sign * 1.1 } },
             y: { metres: 0.15 },
@@ -424,7 +424,7 @@ export function galleryGestureStroke(
     case "beckon": {
       const outTarget: IAutoMovieMotionFrameTarget = {
         type: "proportional",
-        of: { type: "site", site: "chest" },
+        of: { type: "link", link: "chest" },
         axes: "heading",
         x: { shares: { shoulderHalfWidth: sign * 0.9 } },
         y: { metres: 0.02 },
@@ -432,7 +432,7 @@ export function galleryGestureStroke(
       };
       const inTarget: IAutoMovieMotionFrameTarget = {
         type: "proportional",
-        of: { type: "site", site: "chest" },
+        of: { type: "link", link: "chest" },
         axes: "heading",
         x: { shares: { shoulderHalfWidth: sign * 0.9 } },
         y: { metres: 0.06 },
@@ -451,7 +451,7 @@ export function galleryGestureStroke(
             side,
             {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: sign * 0.8 } },
               y: { metres: 0.0 },
@@ -481,7 +481,7 @@ export function galleryGestureStroke(
             side,
             {
               type: "proportional",
-              of: { type: "site", site: "chest" },
+              of: { type: "link", link: "chest" },
               axes: "heading",
               x: { shares: { shoulderHalfWidth: sign * 0.9 } },
               y: { metres: 0.08 },

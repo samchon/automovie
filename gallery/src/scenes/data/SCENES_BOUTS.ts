@@ -1650,8 +1650,14 @@ export const SCENES_BOUTS: readonly IScene[] = [
       ]),
     ],
     [
-      sheathed("sabreR", "sabre", "red", "left"),
-      sheathed("sabreB", "sabre", "blu", "left"),
+      {
+        ...sheathed("sabreR", "sabre", "red", "left"),
+        params: { bladeLength: 0.835, bladeWidth: 0.036, hiltLength: 0.135, balance: 0.14 },
+      },
+      {
+        ...sheathed("sabreB", "sabre", "blu", "left"),
+        params: { bladeLength: 0.835, bladeWidth: 0.036, hiltLength: 0.135, balance: 0.14 },
+      },
     ],
   ),
   scene(

@@ -174,7 +174,12 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "shrug" })),
       ]),
     ],
-    [{ ...object("sled", "createSled", undefined, 0, 0.2), fixed: true }],
+    [{
+      ...object("sled", "createSled", undefined, 0, 0.2, 0, 0, {
+        spacing: 0.5, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+      }),
+      fixed: true,
+    }],
   ),
   scene(
     {
@@ -203,7 +208,9 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         act("stand", { hold: 0.6 }),
       ]),
     ],
-    [object("sled", "createSled", undefined, 0, -0.22, 180, 0, { model: "Slice", spacing: 0.45 })],
+    [object("sled", "createSled", undefined, 0, -0.22, 180, 0, {
+      model: "Slice", spacing: 0.45, base: 0.1, hand: 0.12, pole: 0.04, poleMass: 2.3,
+    })],
   ),
   scene(
     {

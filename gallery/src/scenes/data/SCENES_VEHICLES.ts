@@ -311,7 +311,15 @@ function twoWheelRide(
           reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
           chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
         } }
-      : {}),
+      : kind === "motorcycle"
+        ? { params: {
+            seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2,
+            forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34,
+          } }
+        : { params: {
+            model: "pcx125", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
+            forkRise: 0.2, forkBack: 0.3, footrestHeight: 0.275,
+          } }),
   };
   const enter: SceneBuild.Action = bicycle
     ? act("bikeTransfer", {

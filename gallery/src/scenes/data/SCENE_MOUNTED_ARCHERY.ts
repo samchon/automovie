@@ -9,7 +9,7 @@ const { act, object, person, scene, seat }: typeof SceneBuild = SceneBuild;
 /** Aim line from the drawing eye to the archery butt broadside of the rider's canter track. */
 const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   type: "aimed",
-  at: { type: "site", site: "eyeRight" },
+  at: { type: "link", link: "rightEye" },
   toward: {
     type: "world",
     transform: { position: { x: 24, y: 1.5, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
@@ -97,14 +97,24 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
   [
     {
       ...object("horse", "createHorse", undefined, 0, 0, 0, 0, {
-        seat: "18in",
+        seatSize: 0.4572,
         stirrupDrop: 0.675,
       }),
       trajectory: CANTER_ROUTE,
     },
-    object("bow", "createBow", "horseBow", 0.82, 0.14, 0, 0.86, { model: "warrior" }),
+    object("bow", "createBow", "horseBow", 0.82, 0.14, 0, 0.86, {
+      model: "warrior",
+      depth: 0.025,
+      nockHeight: 0.012,
+      riserLength: 0.25,
+    }),
     {
-      ...object("quiver", "createStageQuiver", undefined, 0, 0, 0),
+      ...object("quiver", "createStageQuiver", undefined, 0, 0, 0, 0, {
+        length: 0.5,
+        diameter: 0.09,
+        slots: 12,
+        mass: 0.65,
+      }),
       worn: {
         subject: "archer",
         bone: "hips",
@@ -118,6 +128,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
       ...object("arrow", "createArrow", undefined, 0, 0, 0, 0, {
         model: "westminster",
         length: 0.78,
+        pinch: 0.03,
       }),
       worn: {
         subject: "archer",
@@ -128,6 +139,6 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         },
       },
     },
-    { ...object("target", "createPell", undefined, 24, 12, -90), fixed: true },
+    { ...object("target", "createPell", undefined, 24, 12, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
   ],
 );
