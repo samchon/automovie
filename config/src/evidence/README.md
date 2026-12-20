@@ -29,6 +29,10 @@ The function declares only the foot contact outcome; the Motion compiler compute
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Its call path reaches no renamed or moved calculation and only genuine Motion compiler paths.
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+The public SDK foot-plant test verifies the compiled contact pose, option effects and impossible-input refusals.
 ```
 
 Write each answer from the function's own implementation. Copy no text from another statement, and generate none. Write no statement or tag in source code, and no `@evidenceExclude`. When you delete or rename a function, delete or move its document in the same change. Reproduce and truthfully satisfy the contract before writing its statement.
