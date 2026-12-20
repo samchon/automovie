@@ -23,6 +23,8 @@ import type {
   IAutoMovieInspectionCamera,
   IAutoMovieMeasureRenderInventory,
   IAutoMovieMixFilmSound,
+  IAutoMovieMotionHumanVerdicts,
+  IAutoMovieMotionInterval,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieMotionTakeProvenance,
@@ -41,6 +43,7 @@ import type {
   IAutoMovieShotReader,
   IAutoMovieResult,
   IAutoMovieTransition,
+  IAutoMovieVector3,
 } from "..";
 
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
@@ -58,6 +61,16 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
 
 /** Each operation requests only its dependencies from the current source. */
 export interface IAutoMovieCompilerFilm {
+  /**
+   * Locate rigid attention poses outside intentional holds on the film clock.
+   *
+   * These spans inform editing. Refuse unavailable keypoints rather than
+   * reporting a clean observation for a performer who could not be sampled.
+   */
+  attention(
+    input: IAutoMovieCompilerFilm.IAttention,
+  ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IAttentionSpan[], IAutoMovieCompilerFinding, null>;
+
   /**
    * Attribute frame costs to the displayed subject and its rendering passes.
    * Preserve a partial inventory when uncertainty prevents a complete bound.
@@ -239,6 +252,25 @@ export interface IAutoMovieCompilerFilm {
 }
 
 export declare namespace IAutoMovieCompilerFilm {
+  /** A retained performance with the requested performers' keypoints. */
+  export interface IAttention {
+    readonly performance: IAutoMoviePerformanceReader;
+    readonly subjects: readonly string[];
+    readonly interval: IAutoMovieMotionInterval;
+    /** Intentional holds in the same film seconds. */
+    readonly holds?: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[];
+  }
+
+  /** Nonblocking editorial observation for a single performer. */
+  export interface IAttentionSpan extends Readonly<IAutoMovieMotionHumanVerdicts.IActingSpan> {
+    /** World position in metres for the inspection marker. */
+    readonly point: Readonly<IAutoMovieVector3>;
+    /** Observed seconds. */
+    readonly duration: number;
+    /** Minimum duration in seconds for reporting this pose. */
+    readonly limit: number;
+  }
+
   /** A validated delivery window in normalized top-left coordinates. */
   export interface ICrop {
     readonly crop: IAutoMovieDeliveryCrop;

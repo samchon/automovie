@@ -16,6 +16,8 @@ import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
+  IAutoMovieGarmentHistory,
+  IAutoMovieGarmentTopology,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult,
@@ -29,6 +31,7 @@ import type {
   IAutoMovieMotionConditionVerdict,
   IAutoMovieMotionError,
   IAutoMovieMotionDefinition,
+  IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionInterval,
   IAutoMovieMotionMoved,
   IAutoMovieMotionPerformance,
@@ -248,6 +251,24 @@ export interface IAutoMovieCompilerMotion {
     condition: IAutoMovieMotionCondition,
   ): IAutoMovieResult<IAutoMovieMotionConditionVerdict, IAutoMovieCompilerMotion.IFinding, null>;
 
+  /**
+   * Observe joint jumps and abrupt turns over a displayed interval in film seconds.
+   *
+   * Include both endpoints. Refuse missing observations. An empty finding list
+   * describes the sampled motion only.
+   */
+  continuity(
+    performance: IAutoMoviePerformanceReader,
+    subject: string,
+    interval: IAutoMovieMotionInterval,
+    rate: IAutoMovieProductionFrameRate,
+  ): IAutoMovieResult<readonly IAutoMovieMotionHumanVerdicts.IFinding[], IAutoMovieCompilerFinding, null>;
+
+  /** Bind externally recorded particles to panel charts without running a cloth solve. */
+  garment(
+    input: IAutoMovieCompilerMotion.IGarment,
+  ): IAutoMovieResult<IAutoMovieGarmentHistory, IAutoMovieCompilerFinding, null>;
+
   /** Assess the entire performance. Passing samples alone cannot establish a proof. */
   audit(
     performance: IAutoMoviePerformanceReader.ISource,
@@ -334,6 +355,23 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** Recorded particle positions with independent drawing vertices at chart seams. */
+  export interface IGarment
+    extends Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut" | "material"> {
+    readonly topology: IAutoMovieGarmentTopology;
+    /** Nonempty and strictly increasing in film time. Interpolate positions linearly. */
+    readonly samples: readonly IAutoMovieCompilerMotion.IGarmentSample[];
+  }
+
+  /** One recorded state, with support effective from this sample. */
+  export interface IGarmentSample {
+    /** Film seconds. */
+    readonly time: number;
+    readonly support: string;
+    /** One finite world XYZ triple in metres per physical particle in topology order. */
+    readonly positions: readonly number[];
+  }
+
   /** An observation on an effect's cue clock. */
   export interface IEffectTime {
     /** Requested seconds, including instants outside the active window. */
