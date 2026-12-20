@@ -275,6 +275,9 @@ export namespace IAutoMovieMotionHumanBase {
      * stance. When absent, the prop both entry feet stand on, if any.
      */
     on?: string;
+
+    /** Named support plane under both soles at spawn on the moving prop. */
+    deck?: string;
   }
 
   /**

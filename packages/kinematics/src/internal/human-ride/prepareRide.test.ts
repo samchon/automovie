@@ -216,6 +216,20 @@ test("an offset rider follows a turning deck through a cut without re-binding at
   assert.equal(at({ filmSecond: 3, side: "right" }).value, null);
 });
 
+test("only a spawn can establish two new plants from a measured deck plane", () => {
+  const part = { type: "stand", props: { on: "bike", deck: "leftPeg", sway: 0 } } as const;
+  const start = action(part, 0, 1);
+  const ride = action({ type: "stand", props: { on: "bike", sway: 0 } });
+  assert.deepEqual(rideSites([start, ride], "bike"), ["leftPeg"]);
+  const result = prepareRide(snapshot(start, ride), context());
+  assert.ok(result.success);
+  assert.equal(result.value.contacts.length, 4);
+  assert.equal(result.value.arms.length, 0);
+  assert.ok(!prepareRide(snapshot(action(part)), context()).success);
+  assert.ok(!prepareRide(snapshot(start), context((_name, _time, local) =>
+    ({ ...local, position: { ...local.position, y: 0.1 } }))).success);
+});
+
 test("standing on a carrier requires two distinct entered plants on the same deck", () => {
   const stand = action({ type: "stand", props: { on: "bike", sway: 0 } });
   const left = prior("leftFoot", "leftPeg");

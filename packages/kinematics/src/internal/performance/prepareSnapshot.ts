@@ -143,7 +143,8 @@ export function prepareSnapshot(
       names.add("hipHeight");
       measures.set(id, names);
     }
-    if (!releaseOnly && (part.type === "ride" || part.type === "glide")) {
+    if (!releaseOnly && (part.type === "ride" || part.type === "glide" || part.type === "board" ||
+        (part.type === "stand" && part.props.on !== undefined))) {
       const failure = checkCarrier(timing.value, propIds, dependencies, action, part);
       if (failure) return failure;
     }

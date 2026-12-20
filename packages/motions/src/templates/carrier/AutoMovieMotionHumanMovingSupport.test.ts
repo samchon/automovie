@@ -27,6 +27,11 @@ test("a rigid ride identifies its missing carrier", () => {
   assert.equal(stance.props.on, "deck");
   assert.equal(stance.props.sway, 0);
   missingDeck(ride);
+  const initial = Deck.ride({ carrier: "deck", deck: "floor", duration: 1.5, sway: 0 });
+  const part = initial.binding?.operands?.deck;
+  assert.ok(part?.type === "stand");
+  assert.equal(part.props.deck, "floor");
+  missingDeck(initial);
 });
 
 test("boarding retains both live foot targets and refuses the missing deck", () => {

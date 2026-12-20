@@ -91,10 +91,12 @@ export function prepareRideSpan(
   if (part.type === "stand") {
     const id = part.props.on;
     const points = new Set(entered.map(({ support }) => support.kind === "prop" ? support.point : undefined));
-    if (entered.length !== 2 || entered[0]!.part === entered[1]!.part ||
-        entered.some(({ support }) => support.kind !== "prop" || support.subject !== id) || points.size !== 1)
+    const initial = start === snapshot.timing.interval.start && !prior.length && part.props.deck !== undefined;
+    if (!initial && (entered.length !== 2 || entered[0]!.part === entered[1]!.part ||
+        entered.some(({ support }) => support.kind !== "prop" || support.subject !== id) || points.size !== 1 ||
+        (part.props.deck !== undefined && !points.has(part.props.deck))))
       return fail("contact", "on", "Both feet must enter on the same deck.");
-    const [point] = points;
+    const point = part.props.deck ?? points.values().next().value;
     if (id && point === undefined && context.props.drives?.has(id))
       return fail("reference", "on", "A driven deck needs its entered material site.");
     site = point === undefined ? { type: "root", entity: id } : { type: "site", entity: id, site: point };
