@@ -3,6 +3,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 export interface IRoute {
   readonly start: number;
   readonly end: number;
+  readonly rowing?: { readonly offsets: readonly number[]; readonly catches: readonly number[]; readonly drives: readonly number[] };
   readonly legs: readonly IRoute.ILeg[];
 }
 

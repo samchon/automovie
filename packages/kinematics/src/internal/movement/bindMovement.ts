@@ -62,6 +62,9 @@ export function bindMovement(
       if (result.success) {
         const gear = result.value;
         inputs = { gear };
+        if (gear.type !== "hull" && source.guide.type === "trajectory" &&
+            (source.guide.rowing || source.guide.surface?.type === "surface"))
+          errors.push(movementFinding(occurrence, "guide", gear.type, "Rowing or moving water requires a hull."));
         if (options.ackermann && gear.type !== "ackermann")
           errors.push(movementFinding(occurrence, "vehicle", gear.type, "The drive requires Ackermann steering."));
         if (gear.type === "ackermann" || gear.type === "differential") {

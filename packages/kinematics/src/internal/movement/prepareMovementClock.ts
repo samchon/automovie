@@ -5,6 +5,7 @@ import { prepareCompanionRoute } from "./prepareCompanionRoute";
 import { prepareEntityClock } from "./prepareEntityClock";
 import { prepareLeggedKeys } from "./prepareLeggedKeys";
 import { prepareRoute } from "./prepareRoute";
+import { prepareStrokeClock } from "./prepareStrokeClock";
 import { prepareStrideClock } from "./prepareStrideClock";
 
 export function prepareMovementClock(
@@ -23,7 +24,7 @@ export function prepareMovementClock(
   if (source.type === "vehicle") {
     const { guide } = source;
     if (guide.type !== "trajectory" || guide.coasts?.length || guide.slips?.length ||
-        guide.cadence !== undefined || guide.rowing || (guide.surface && guide.surface.type !== "plane")) return null;
+        guide.cadence !== undefined || guide.surface?.type === "layer") return null;
     if (!vehiclePath && guide.trajectory.kind !== "timed" && guide.trajectory.transition !== undefined) {
       const planned = planTrajectory(guide.trajectory);
       if (!planned.success) return null;
@@ -31,7 +32,9 @@ export function prepareMovementClock(
     }
     const clock = prepareEntityClock({ type: "entity", model: source.model, travels: source.travels,
       course: { type: "trajectory", trajectory: guide.trajectory } }, vehiclePath);
-    return clock && { ...clock, source };
+    if (!clock) return null;
+    const vehicle = { ...clock, source };
+    return guide.rowing ? prepareStrokeClock(vehicle, guide.rowing) : vehicle;
   }
   if (source.footing || source.tail || source.lean || source.ground?.type === "layer") return null;
   if (source.type === "footfalls" && ("type" in source.trajectory || source.lameness || source.figures?.length ||
