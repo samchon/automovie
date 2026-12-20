@@ -1,5 +1,4 @@
-import { AutoMovieCoreModelValidation } from "@automovie/core";
-import { AutoMovieGeometryMaterial } from "@automovie/geometry";
+import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryMaterial } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
@@ -180,8 +179,8 @@ describe("detail normal maps", (): void => {
     const model: ReturnType<typeof createModel> = createModel();
     function validate(
       patch: Partial<IAutoMovieMaterial>,
-    ): ReturnType<typeof AutoMovieCoreModelValidation.validateModel> {
-      return AutoMovieCoreModelValidation.validateModel({
+    ): ReturnType<typeof AutoMovieGeometryModelValidationOperations.validateModel> {
+      return AutoMovieGeometryModelValidationOperations.validateModel({
         model: {
           ...model,
           materials: [{ ...model.materials[0]!, ...patch } as IAutoMovieMaterial],

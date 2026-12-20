@@ -1,4 +1,4 @@
-import { AutoMovieCoreResolve } from "@automovie/core";
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMoviePropArticulation,
   IAutoMoviePropSpec,
@@ -16,7 +16,7 @@ import type { IJointRest } from "./IJointRest";
  *
  * Each declared joint becomes an object at its local transform, under its
  * declared parent joint or, for a root joint, under the placement group the
- * host built. Its name is `AutoMovieCoreResolve.placementChildNode`'s, so a
+ * host built. Its name is `AutoMovieGeometryProductionModelOperations.placementChildNode`'s, so a
  * clip channel finds it by the string the artifact was gated against. A joint
  * that names a `mesh` carries that part of the prop's model. The part keeps
  * its model-local transform, the frame `propOccupancyBounds` measures the prop
@@ -74,7 +74,7 @@ export function buildScenePropArticulation(
     >();
     for (const joint of articulation.nodes) {
       const object: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
-      object.name = AutoMovieCoreResolve.placementChildNode(
+      object.name = AutoMovieGeometryProductionModelOperations.placementChildNode(
         placement.id,
         joint.id,
       );
@@ -112,7 +112,7 @@ export function buildScenePropArticulation(
         built.parts.get(joint.mesh);
       if (part === undefined)
         throw new Error(
-          `prop joint "${AutoMovieCoreResolve.placementChildNode(placement.id, joint.id)}" drives part "${joint.mesh}", which its built model does not carry`,
+          `prop joint "${local.get(joint.id)!.name}" drives part "${joint.mesh}", which its built model does not carry`,
         );
       // `attach`, not `add`: a part's authored transform is MODEL-local, which
       // is the frame `propOccupancyBounds` measures its volume in and every

@@ -1,9 +1,9 @@
 import {
+  AutoMovieGeometryModelValidationOperations,
   AutoMovieGeometryPicture,
   AutoMovieGeometryRenderMaterial,
   AutoMovieGeometryRenderTexture,
 } from "@automovie/geometry";
-import { AutoMovieCoreModelValidation } from "@automovie/core";
 import type {
   AutoMovieTextureBinding,
   IAutoMovieExportError,
@@ -339,7 +339,7 @@ export function prepareGltfMaterial(
     id: string, mimeType: IGltfImage["mimeType"], bytes: Uint8Array<ArrayBuffer>, digest: string,
   ): number {
     if (
-      AutoMovieCoreModelValidation.readAutoMovieImageFacts(bytes)?.mediaType !==
+      AutoMovieGeometryModelValidationOperations.readImageFacts(bytes)?.mediaType !==
       mimeType
     )
       return refuse(id, "The image header does not match its declared media type.");

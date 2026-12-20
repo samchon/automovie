@@ -1,5 +1,4 @@
-import { AutoMovieCoreModel } from "@automovie/core";
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix4 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMatrix4, AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieExportError,
@@ -51,7 +50,7 @@ export function prepareGltfAsset(
 ): IGltfAsset {
   const initial: number = errors.length;
   const { compose, multiply } = AutoMovieGeometryMatrix4;
-  const { partMatrices: modelPartMatrices } = AutoMovieCoreModel;
+  const { modelPartMatrices } = AutoMovieGeometryProductionModelOperations;
   const asset: IGltfAsset = {
     buffer: {
       length: 0,

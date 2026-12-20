@@ -1,7 +1,5 @@
-import {
-  AutoMovieCoreMotionRootNodeId,
-  AutoMovieCoreResolve,
-} from "@automovie/core";
+import { AutoMovieCoreMotionRootNodeId } from "@automovie/core";
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
@@ -77,15 +75,13 @@ export function inspectExportSubjects(
       for (const node of scene.nodes) {
         claim(node.id, "placement");
         nodes.set(node.id, node);
+        const prefix: string = AutoMovieGeometryProductionModelOperations.placementNodePrefix(node.id);
         for (const joint of props.get(node.model)?.articulation?.nodes ?? [])
-          claim(AutoMovieCoreResolve.placementNodePrefix(node.id) + joint.id, "prop joint of " + node.id);
+          claim(prefix + joint.id, "prop joint of " + node.id);
         const skeleton: IAutoMovieModel["skeleton"] | undefined = models.get(
           node.model,
         )?.skeleton;
         if (skeleton !== undefined && skeleton !== null) {
-          const prefix: string = AutoMovieCoreResolve.placementNodePrefix(
-            node.id,
-          );
           claim(prefix + AutoMovieCoreMotionRootNodeId, "root of " + node.id);
           for (const bone of skeleton.bones)
             claim(prefix + bone.bone, "bone of " + node.id);

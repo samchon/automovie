@@ -1,5 +1,4 @@
-import { AutoMovieCoreValidation } from "@automovie/core";
-import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAxisFrame,
@@ -39,7 +38,7 @@ export function inspectShapeRig(
       }
       const { translation: p, rotation: q, scale: s }: IAutoMovieTransform = rest;
       const before: number = collector.items.length;
-      AutoMovieCoreValidation.validateTransformScalars({
+      AutoMovieGeometryModelValidationOperations.validateTransformScalars({
         transform: rest,
         path: bone,
         label: "Rest",

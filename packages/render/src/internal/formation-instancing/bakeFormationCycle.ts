@@ -1,5 +1,5 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieCoreModel } from "@automovie/core";
+import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationPoseTake,
@@ -58,7 +58,7 @@ export function bakeFormationCycle(
   if (input.takes === undefined) {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      for (const gait of AutoMovieCoreModel.gaits(input.model)) {
+      for (const gait of AutoMovieGeometryProductionModelOperations.modelGaits(input.model)) {
         const result: ReturnType<IAutoMovieCompilerMotion["gait"]> =
           compiler.motion.gait(skeleton.id, gait, samples);
         if (result.success) generated.push(result.value);
