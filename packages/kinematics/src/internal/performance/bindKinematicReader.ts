@@ -95,7 +95,7 @@ export function bindKinematicReader(
   const grips = prepareGripGoals(held.arms, rigs);
   if (!grips.success) return grips;
   contacts.push(...held.contacts);
-  function carrying(custody: Reader["custody"]) {
+  function carrying(custody: Reader["custody"], contacts: Reader["contacts"]) {
     return contacts.flatMap((contact, index) => {
       const { support, part, performer } = contact;
       if (contact.kind !== "grip" || support.kind !== "prop" || support.carries === false) return [];
@@ -106,16 +106,16 @@ export function bindKinematicReader(
       return attachment ? [{ contact, index }] : [];
     });
   }
-  const gripsInHand = carrying(held.custody);
+  const gripsInHand = carrying(held.custody, contacts);
   const footfalls = plans.flatMap((plan) => plan.footfalls).filter((row) => ids.has(row.performer))
     .sort((a, b) => a.filmSecond - b.filmSecond);
   const terminal = timing.interval.end;
   const requested = new Set(demand.frames?.map((f) => JSON.stringify([f.performer, f.type, f.path])));
   const keypoints = new Set(demand.keypoints);
   function prepareReader(fits: Fits, full: boolean, flights?: IPreparedFlights,
-    catches?: ReadonlyMap<string, IInterceptPlan>): Reader {
+    catches?: ReadonlyMap<string, IInterceptPlan>, published: Reader["contacts"] = contacts): Reader {
     const custody = catches ? [...held.custody, ...Array.from(catches.values(), (item) => item.custody)] : held.custody;
-    const gripContacts = catches ? carrying(custody) : gripsInHand;
+    const gripContacts = catches ? carrying(custody, published) : gripsInHand;
     const placed: IRetainedProps["placed"] = catches
       ? (id, instant) => catches.get(id)?.placed(id, instant) ?? held.placed(id, instant)
       : held.placed;
@@ -130,7 +130,7 @@ export function bindKinematicReader(
       cues: timing.cues, interactions: flights
         ? [...timing.interactions, ...flights.interactions].sort((a, b) => a.filmSecond - b.filmSecond)
         : timing.interactions,
-      footfalls, custody, contacts, simulations,
+      footfalls, custody, contacts: published, simulations,
     }, complete ? timing.interval : interval, (instant) => {
       const { filmSecond, side } = instant;
       const left = side === "left" || (side === undefined && filmSecond === terminal);
@@ -338,12 +338,18 @@ export function bindKinematicReader(
   const incoming = prepareReader(fits, true, paths);
   const catches = new Map<string, IInterceptPlan>();
   const receiving: IGoalTrack[] = [];
+  const occupied = mergeGrips(grips.value, arms);
   for (const request of requests) {
     const plan = prepareIntercept(snapshot, incoming, { ...request, terminal });
     if (!plan.success) return plan;
     const { prop } = plan.value.custody;
     if (catches.has(prop)) return motionFailure("motion.intercept", "conflict", prop,
       "a unique receiving grip", "Another receiver already controls this prop.");
+    for (const arm of plan.value.arms)
+      if (occupied.some((other) => other.performer === arm.performer && other.limb === arm.limb &&
+          other.start < arm.end && arm.start < other.end))
+        return motionFailure("motion.intercept", "conflict", arm.limb, "one active target per limb",
+          "Another goal already controls the receiving arm.", [arm.performer, arm.action, arm.limb]);
     catches.set(prop, plan.value);
     receiving.push(...plan.value.arms);
   }
@@ -358,6 +364,15 @@ export function bindKinematicReader(
       return apply(instant, before?.value ?? actor);
     });
   }
-  for (const plan of catches.values()) contacts.push(...plan.contacts);
-  return { success: true, value: prepareReader(combined, false, paths, catches) };
+  // Custody survives the catch. The public contact ledger belongs to the
+  // base action active on each interval, including later settled actions.
+  const published = [...contacts];
+  for (const plan of catches.values()) for (const contact of plan.contacts)
+    for (const row of timing.actions) {
+      if (row.performer !== contact.performer || row.overlay !== null) continue;
+      const start = Math.max(row.interval.start, contact.start);
+      const end = Math.min(row.interval.end, contact.end);
+      if (start < end) published.push({ ...contact, action: row.action, start, end });
+    }
+  return { success: true, value: prepareReader(combined, false, paths, catches, published) };
 }

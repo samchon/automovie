@@ -286,13 +286,20 @@ test("the actual release clocks one receiver and transfers the ball at the right
   assert.equal(catchRow.row.interval.end, 2.625);
   assert.deepEqual(catchRow.row.instants.filter((i) => ["caught", "secured", "held"].includes(i.name))
     .map((i) => i.filmSecond), [2.5, 2.625, 2.625]);
+  const settled: Reader.IAction = { ...catchRow.row, action: "rest", entry: 2.625,
+    interval: { start: 2.625, end: 3 }, instants: [], events: [], decisive: 2.625 };
   const full: IPerformanceSnapshot = { ...declared, releaseOnly: false,
-    timing: { ...snapshot.timing, actions: [row, catchRow.row], humans: [...declared.timing.humans!, catchRow] } };
+    timing: { ...snapshot.timing, actions: [row, catchRow.row, settled, { ...settled, overlay: "gesture" }], humans: [...declared.timing.humans!, catchRow] } };
   const ready = bindKinematicReader(full, { performers: [] }, source);
   assert.ok(ready.success);
   const reader = ready.value;
   assert.deepEqual(reader.custody.map(({ carrier, interval }) => [carrier, interval.start, interval.end]),
     [["a", 0, 2], ["b", 2.5, 3]]);
+  for (const part of ["leftHand", "rightHand"]) {
+    const windows = reader.contacts.filter((c) => c.performer === "b" && c.part === part);
+    assert.deepEqual(windows.map((c) => [c.action, c.start, c.end]),
+      [["catch", 2.5, 2.625], ["rest", 2.625, 3]]);
+  }
   for (const side of ["right", "left", "right"] as const) {
     const instant = { filmSecond: 2.5, side };
     const state = reader.read(instant);
