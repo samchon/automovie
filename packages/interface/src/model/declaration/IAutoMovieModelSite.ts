@@ -22,6 +22,7 @@ export interface IAutoMovieModelSite<
   | "length"
   | "width"
   | "depth"
+  | "height"
   | "aperture"
   | "radius"
   | "parts"
@@ -90,6 +91,9 @@ export interface IAutoMovieModelSite<
 
   /** Size along the site's `+Z`, metres, as the affordance takes it. */
   depth?: IAutoMovieModelSite.Size;
+
+  /** Positive clear height of an aperture or cavity along the site's `+Y`, metres. */
+  height?: IAutoMovieModelSite.Size;
 
   /**
    * Width across the grip, metres, as the affordance takes it; a part gives its
