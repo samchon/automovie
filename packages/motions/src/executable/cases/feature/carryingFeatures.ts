@@ -36,6 +36,7 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
           id: "carryBox",
           location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 37, column: 11 },
           ...AutoMovieMotionHumanCarrying.carryBox({
+            performer: "a",
             prop: "load",
             leftSite: "left",
             rightSite: "right",
@@ -47,14 +48,15 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "carry-tray",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 50, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 51, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [tray()],
       composition: take("leftHandle", "rightHandle")
         .play({
           id: "carryTray",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 56, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 57, column: 11 },
           ...AutoMovieMotionHumanCarrying.carryTray({
+            performer: "a",
             prop: "load",
             leftSite: "leftHandle",
             rightSite: "rightHandle",
@@ -66,14 +68,15 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "carry-generic-box",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 69, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 71, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [box()],
       composition: take("left", "right")
         .play({
           id: "carry",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 75, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 77, column: 11 },
           ...AutoMovieMotionHumanCarrying.carry({
+            performer: "a",
             type: "box",
             prop: "load",
             leftSite: "left",
@@ -86,14 +89,15 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "carry-lift-two-hand",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 89, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 92, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [box()],
       composition: take("left", "right")
         .play({
           id: "liftTwoHand",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 95, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 98, column: 11 },
           ...AutoMovieMotionHumanCarrying.liftTwoHand({
+            performer: "a",
             prop: "load",
             leftSite: "left",
             rightSite: "right",
@@ -108,14 +112,15 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "carry-set-down-two-hand",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 111, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 115, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [box()],
       composition: take("left", "right")
         .play({
           id: "setDownTwoHand",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 117, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 121, column: 11 },
           ...AutoMovieMotionHumanCarrying.setDownTwoHand({
+            performer: "a",
             prop: "load",
             leftSite: "left",
             rightSite: "right",
@@ -145,14 +150,15 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "carry-slide-on-surface",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 148, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 153, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [box()],
       composition: take("left", "right")
         .play({
           id: "slideOnSurface",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 154, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 159, column: 11 },
           ...AutoMovieMotionHumanCarrying.slideOnSurface({
+            performer: "a",
             prop: "load",
             leftSite: "left",
             rightSite: "right",
@@ -168,18 +174,19 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     },
     {
       name: "carry-turn-in-place",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 171, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 177, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
       props: [box()],
       composition: take("left", "right")
         .play({
           id: "turn",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 177, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 183, column: 11 },
           ...AutoMovieMotionHumanCarrying.turn({
+            performer: "a",
             prop: "load",
             leftSite: "left",
             rightSite: "right",
-            facing: { type: "yaw", yaw: 90 },
+            facing: 90,
             seconds: 2,
           }),
         }),
@@ -217,12 +224,12 @@ export function carryingFeatures(): readonly IMotionFeatureCase[] {
     ).map(
       ([name, mass]): IMotionFeatureCase => ({
         name,
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 220, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 227, column: 9 },
         performers: [{ subject: "a", body: "m-average" }],
         props: [box()],
         composition: take("left", "right").play({
           id: "walkWithLoad",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 225, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 232, column: 11 },
           ...AutoMovieMotionHumanCarrying.walkWithLoad({
             kind: "twoHands",
             prop: "load",
@@ -365,7 +372,7 @@ function hanging(): IMotionFeatureCase {
   const bell = (subject: string, x: number): IAutoMovieMotionPerformance.IProp =>
     AutoMovieMotionHumanObject.prop({
       id: subject,
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 368, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 375, column: 7 },
       subject: requireArchetypeFixture(AutoMovieArchetypeKettlebell.create({})),
       frame: { position: { x, y: 0, z: 0.3 }, rotation: AutoMovieGeometryQuaternion.identity() },
     });
@@ -378,29 +385,29 @@ function hanging(): IMotionFeatureCase {
   const end: IMotionFeatureCase.Instant = { type: "film", bound: "end" };
   return {
     name: "carry-hang-kettlebells",
-    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 381, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 388, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     props: [bell("bellL", 0.25), bell("bellR", -0.25)],
     composition: AutoMovieMotionHumanChain.subject("a")
       .play({
         id: "pickUp-left",
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 387, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 394, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellL", handle: "grip", hand: "left" }),
       })
       .play({
         id: "pickUp-right",
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 392, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 399, column: 9 },
         ...AutoMovieMotionHumanHandling.pickUp({ prop: "bellR", handle: "grip", hand: "right" }),
       })
       .play({
         id: "walk",
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 397, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 404, column: 9 },
         ...AutoMovieMotionHumanGait.walk({ to: WALK }),
       })
       .over((overlay) =>
         overlay.play({
           id: "carryHang",
-          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 403, column: 11 },
+          location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 410, column: 11 },
           ...AutoMovieMotionHumanCarrying.carryHang({ left: "bellL", right: "bellR", duration: 3 }),
         }),
       ),
@@ -437,12 +444,12 @@ function take(left: string, right: string): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "pickUp-left",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 440, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 447, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: left, hand: "left", lift: 0 }),
     })
     .play({
       id: "pickUp-right",
-      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 445, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 452, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: right, hand: "right", lift: 0 }),
     });
 }
@@ -452,9 +459,9 @@ function box(): IAutoMovieMotionPerformance.IProp {
   const bands = AutoMovieArchetypeBox.BANDS;
   return AutoMovieMotionHumanObject.prop({
     id: "load",
-    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 455, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 462, column: 5 },
     subject: AutoMovieArchetypeBox.create({
-        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 457, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 464, column: 9 },
         sideHandles: true,
         width: bands.width.minimum,
         height: bands.height.minimum,
@@ -468,7 +475,7 @@ function box(): IAutoMovieMotionPerformance.IProp {
 function tray(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "load",
-    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 471, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/carryingFeatures.ts", line: 478, column: 5 },
     subject: requireArchetypeFixture(AutoMovieArchetypeTray.create({ kind: "tray" })),
     frame: { position: HELD, rotation: AutoMovieGeometryQuaternion.identity() },
   });
