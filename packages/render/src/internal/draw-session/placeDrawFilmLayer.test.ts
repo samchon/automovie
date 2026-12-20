@@ -1,3 +1,4 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import * as THREE from "three";
@@ -31,7 +32,7 @@ describe("placeDrawFilmLayer", (): void => {
           ...draw.props,
           scene: {
             ...draw.props.scene,
-            cut: { entries: [], runtime: 0 },
+            production: createTestProduction([{ shot: "door", duration: 1 }]),
           },
         },
         { entry: 3, shot: "door" },

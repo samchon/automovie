@@ -64,7 +64,9 @@ describe("runProductionPhysics", () => {
         text,
       );
       const manifest: IManifest = JSON.parse(text);
-      assert.ok(manifest.protocol.length > 0);
+      assert.equal(manifest.protocol, "automovie/3/authored-roots/1");
+      const header: Buffer = Buffer.from(manifest.protocol + manifest.identity, "utf8");
+      assert.deepEqual(archive.subarray(0, header.length), header);
       assert.equal(manifest.duration, 0.1);
       assert.equal(manifest.rate, 30);
       assert.equal(manifest.bytes, archive.length);

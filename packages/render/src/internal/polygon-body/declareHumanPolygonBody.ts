@@ -19,7 +19,7 @@ import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJ
  * drawn rings, so a foot's subtalar and midfoot modules ride the foot segment
  * and every toe phalanx the toes), else to the segment named for its bone (a
  * finger phalanx's capsule). Two parts never collide when the profile excludes
- * their segments (`AutoMovieCorePhysics.isPhysicalProfilePairExcluded`: one
+ * their segments (the physical profile exclusion rule: one
  * segment, a joint's two segments, a declared pair), the rule the profile's
  * native filtering, goal fitting and audit share. That is MuJoCo's body pair
  * filter (`filterBodyPair`, mujoco `da8449a`,
@@ -71,7 +71,7 @@ export function declareHumanPolygonBody(
   // O(|joints| + |exclusions|) with zero pair-string allocations, matching
   // MuJoCo's body pair filter (`filterBodyPair`, mujoco `da8449a`,
   // `src/engine/engine_collision_driver.c:514-557`, Apache-2.0) and
-  // `AutoMovieCorePhysics.isPhysicalProfilePairExcluded`.
+  // the physical profile exclusion rule.
   const excluded: Uint8Array = new Uint8Array(segmentCount * segmentCount);
   for (let s: number = 0; s < segmentCount; ++s)
     excluded[s * segmentCount + s] = 1;

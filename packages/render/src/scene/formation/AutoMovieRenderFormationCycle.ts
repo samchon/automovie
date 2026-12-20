@@ -82,7 +82,7 @@ export namespace AutoMovieRenderFormationCycle {
    *
    * The poses are the given pose takes
    * (`IAutoMovieRenderBakeFormationCycleProps.takes`, a performed member's
-   * cycle) or, without them, come from {@link AutoMovieCoreMotionClip.prepareGaitMotion}, whose keyframe `i` of
+   * cycle) or, without them, come from the compiler motion gait reader, whose keyframe `i` of
    * `samples` sits exactly at cycle position `i / samples`. The loop-closing
    * duplicate is omitted because texture playback wraps the last column to the
    * first. This bake uses the pose writer from {@link prepareApplyPose}, as
