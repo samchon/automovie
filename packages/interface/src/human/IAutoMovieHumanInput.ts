@@ -12,7 +12,12 @@ export interface IAutoMovieHumanInput extends IAutoMovieCompilerNode {
   readonly parameters: IAutoMovieHumanInput.IParameters;
   /** Omission requests observed measurements only. Refuse missing required data. */
   readonly prior?: IAutoMovieHumanSurveyPrior;
-  /** Independent landmarks before drawing or fitting a surface. */
+  /**
+   * Independent landmarks before drawing or fitting a surface.
+   *
+   * Each joint and posture pair occurs at most once. Bind and T observations
+   * of the same joint record independent stations for registration.
+   */
   readonly observations?: readonly IAutoMovieHumanInput.IObservation[];
   /** Registered condyles and incisor observations belong to the neutral subject. */
   readonly jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
@@ -47,5 +52,61 @@ export namespace IAutoMovieHumanInput {
     readonly transverse?: IAutoMovieVector3;
     /** Second observed point along the bone, in the same frame and units as center. */
     readonly toward?: IAutoMovieVector3;
+    /**
+     * Observed segment radius in the frame's length unit.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly radius?: number;
+    /** Trunk calipers in this posture and the frame's length unit. */
+    readonly section?: IAutoMovieHumanInput.ISection;
+    /**
+     * Observed wrist ring radius in the frame's length unit.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly wristRadius?: number;
+    /** Foot stations and calipers in this posture and coordinate frame. */
+    readonly foot?: IAutoMovieHumanInput.IFoot;
+  }
+
+  /** Horizontal section measured independently of the joint pivot. */
+  export interface ISection {
+    /**
+     * Full transverse breadth.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly breadth: number;
+    /**
+     * Full sagittal depth.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly depth: number;
+    /** Height above the observed floor when distinct from the pivot height. */
+    readonly height?: number;
+  }
+
+  /** Foot survey at the heel plane and metatarsal heads. */
+  export interface IFoot {
+    /** Point on the heel plane at the transverse station of the hallux tip. */
+    readonly heel: IAutoMovieVector3;
+    /** Midpoint of the measured heel breadth on the rear plane. */
+    readonly heelMiddle: IAutoMovieVector3;
+    /**
+     * Full heel breadth.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly heelBreadth: number;
+    /** Midpoint of the measured breadth across the metatarsal heads. */
+    readonly ballMiddle: IAutoMovieVector3;
+    /**
+     * Full breadth across the metatarsal heads.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly ballBreadth: number;
   }
 }
