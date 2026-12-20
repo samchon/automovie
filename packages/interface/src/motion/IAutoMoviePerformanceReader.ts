@@ -63,6 +63,16 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
   /** Completed windows in declaration order. A refused window contributes no receipt. */
   readonly simulations: readonly IAutoMoviePerformanceReader.ISimulation[];
 
+  /**
+   * Read the prop's local-to-world frame through custody, handover and flight.
+   * Use the requested side at a discontinuity. Refuse an unknown prop or an
+   * instant outside the retained performance.
+   */
+  prop(
+    id: string,
+    instant: IAutoMoviePerformanceReader.IInstant,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
+
   /** Read a declared tether between its moving endpoints, in world metres. */
   tether(
     prop: string,

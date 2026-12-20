@@ -6,6 +6,8 @@ import type {
   IAutoMovieCompilerReader,
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerVerdict,
+  IAutoMovieConstraintValidation,
+  IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
   IAutoMovieHumanoidRetargetProps,
@@ -27,10 +29,12 @@ import type {
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMoviePose,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSampledChannel,
+  IAutoMovieSkeleton,
 } from "..";
 
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
@@ -40,6 +44,22 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 export interface IAutoMovieCompilerMotion {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
+
+  /** Check authored pose channels and ranges against the supplied skeleton. */
+  validatePose(
+    pose: IAutoMoviePose,
+    skeleton: IAutoMovieSkeleton,
+  ): IAutoMovieConstraintValidation;
+
+  /**
+   * Fit world segment targets to a supported physical stance.
+   *
+   * Preserve measured residuals on refusal. The physical fit does not certify
+   * the source pose's clinical limits.
+   */
+  fitStanding(
+    input: IAutoMovieFitHumanPhysicalStandingPose.IInput,
+  ): IAutoMovieFitHumanPhysicalStandingPose.IResult;
 
   /**
    * Retain a supplied clip on its own clock.

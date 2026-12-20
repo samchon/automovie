@@ -5,6 +5,7 @@ export type * from "./IAutoMovieMotionProfile";
 export type * from "./IAutoMovieMotionProfileBraked";
 export type * from "./IAutoMovieMotionProfileDamped";
 export type * from "./IAutoMovieMotionProfileJerkLimited";
+export type * from "./IAutoMovieMotionProfileLinear";
 export type * from "./IAutoMovieMotionProfileMinimumJerk";
 export type * from "./IAutoMovieMotionProfilePendulum";
 export type * from "./IAutoMovieMotionProfileTrapezoid";

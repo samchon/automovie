@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionProfileBraked } from "./IAutoMovieMotionProfileBraked";
 import type { IAutoMovieMotionProfileDamped } from "./IAutoMovieMotionProfileDamped";
 import type { IAutoMovieMotionProfileJerkLimited } from "./IAutoMovieMotionProfileJerkLimited";
+import type { IAutoMovieMotionProfileLinear } from "./IAutoMovieMotionProfileLinear";
 import type { IAutoMovieMotionProfileMinimumJerk } from "./IAutoMovieMotionProfileMinimumJerk";
 import type { IAutoMovieMotionProfilePendulum } from "./IAutoMovieMotionProfilePendulum";
 import type { IAutoMovieMotionProfileTrapezoid } from "./IAutoMovieMotionProfileTrapezoid";
@@ -21,10 +22,11 @@ import type { IAutoMovieMotionProfileTrapezoid } from "./IAutoMovieMotionProfile
  *
  * Values are in the joint's unit (degrees for a revolute or continuous joint,
  * metres for a prismatic one) and seconds are film seconds. Before its start a
- * profile holds its first value at rest. The engine's
- * `AutoMovieCoreMotionProfile.prepare` admits a profile and plans it.
+ * profile holds its first value at rest. Consecutive `linear` moves on one
+ * link preserve piecewise linear keys, including changes of rate at a key.
  */
 export type IAutoMovieMotionProfile =
+  | IAutoMovieMotionProfileLinear
   | IAutoMovieMotionProfileMinimumJerk
   | IAutoMovieMotionProfileTrapezoid
   | IAutoMovieMotionProfileJerkLimited
