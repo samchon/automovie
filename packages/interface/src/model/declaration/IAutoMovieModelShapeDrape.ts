@@ -60,7 +60,6 @@ export interface IAutoMovieModelShapeDrape {
    *
    * @type uint32
    * @minimum 1
-   * @maximum 10000
    */
   segments: number;
 }
