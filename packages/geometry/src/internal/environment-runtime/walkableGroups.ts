@@ -2,6 +2,7 @@ import type { IAutoMovieEnvironmentWalkable, IAutoMovieVector3 } from "@automovi
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
+import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
@@ -13,68 +14,112 @@ export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
   type V = IAutoMovieVector3;
   type Seam = IAutoMovieEnvironmentWalkable.ISeam;
   const eps = SURFACE_EDGE_TOLERANCE;
-  const groups = patches.filter((p) => !p.finish).map((patch) => {
+  const floors = patches.filter((p) => !p.finish).map((patch, index) => {
     const { support } = patch;
     const boundary = [...support.boundary];
-    if (measurePlanarArea(boundary.map((p) => ({ x: p.x, y: p.z }))) < 0) boundary.reverse();
-    const rows = [patch, ...patches.filter((p) => p.finish && p.support.entryId === support.entryId)];
+    if (area(boundary) < 0) boundary.reverse();
+    const edges = boundary.map((p, i) => {
+      const q = boundary[(i + 1) % boundary.length]!;
+      const length = Math.hypot(q.x - p.x, q.z - p.z);
+      if (!(length > 0)) throw new RangeError("Collapsed navigation edge");
+      return { p, q, length, dx: (q.x - p.x) / length, dz: (q.z - p.z) / length,
+        cuts: [] as { lo: number; hi: number }[] };
+    });
+    const contains = prepareSurfaceContainsPoint(boundary);
+    const holes = support.holes.map((h) => prepareSurfaceContainsPoint(h, false));
+    const ground = prepareGroundRule(patch.rule);
     const seams: Seam[] = [];
-    for (const row of rows.slice(1)) {
+    const adjacent = new Set<number>();
+    const overlays = patches.filter((p) => p.finish && p.support.entryId === support.entryId);
+    for (const row of overlays) {
       const ring = row.support.boundary;
       seams.push({ surfaces: [support.surfaceId, row.support.surfaceId], points: [...ring, ring[0]!] });
     }
-    return { boundary, rows, seams, holes: support.holes.map((ring) => [...ring]),
-      height: prepareGroundRule(patch.rule).height };
+    return { index, patch, edges, seams, adjacent, overlays, ground, contains, holes };
   });
-  for (let i = 0; i < groups.length; ++i) {
-    const target = groups[i]!;
-    for (let j = i + 1; j < groups.length;) {
-      const other = groups[j]!;
-      const seam = join(target.boundary, other.boundary);
-      if (!seam) { ++j; continue; }
-      const { from, to, ring } = seam;
-      target.seams.push({ surfaces: [target.rows[0]!.support.surfaceId, other.rows[0]!.support.surfaceId],
-        points: [from, to] }, ...other.seams);
-      target.rows.push(...other.rows);
-      target.holes.push(...other.holes);
-      target.boundary = ring;
-      groups.splice(j, 1);
-      j = i + 1;
+  type Edge = typeof floors[number]["edges"][number];
+  for (const [i, a] of floors.entries()) for (let j = i + 1; j < floors.length; ++j) {
+    const b = floors[j]!;
+    for (const first of a.edges) for (const second of b.edges) {
+      const { p, dx, dz, length } = first;
+      const across = (r: V) => (r.z - p.z) * dx - (r.x - p.x) * dz;
+      if (Math.abs(across(second.p)) > eps || Math.abs(across(second.q)) > eps) continue;
+      const along = (r: V) => (r.x - p.x) * dx + (r.z - p.z) * dz;
+      const u = along(second.p);
+      const v = along(second.q);
+      const lo = Math.max(0, v);
+      const hi = Math.min(length, u);
+      if (hi - lo <= eps) continue;
+      const points = [at(first, lo), at(first, hi)];
+      if (points.some((r) => Math.abs(r.y - b.ground.height(r.x, r.z)) > eps)) continue;
+      if ([a, b].some((floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded"))
+        throw new RangeError("Nonlinear seam needs a common height rule");
+      first.cuts.push({ lo, hi });
+      second.cuts.push({ lo: u - hi, hi: u - lo });
+      a.seams.push({ surfaces: [a.patch.support.surfaceId, b.patch.support.surfaceId], points });
+      a.adjacent.add(j);
+      b.adjacent.add(i);
     }
   }
-  return groups;
-
-  function join(a: V[], b: V[]) {
-    for (const [i, p] of a.entries()) {
-      const q = a[(i + 1) % a.length]!;
-      const dx = q.x - p.x;
-      const dz = q.z - p.z;
-      const length = Math.hypot(dx, dz);
-      if (!length) throw new RangeError("Collapsed navigation edge");
-      const along = (r: V) => ((r.x - p.x) * dx + (r.z - p.z) * dz) / length;
-      const offset = (r: V) => ((r.z - p.z) * dx - (r.x - p.x) * dz) / length;
-      for (const [j, r] of b.entries()) {
-        const s = b[(j + 1) % b.length]!;
-        if (Math.abs(offset(r)) > eps || Math.abs(offset(s)) > eps) continue;
-        const u = along(r);
-        const v = along(s);
-        const lo = Math.max(0, v);
-        const hi = Math.min(length, u);
-        if (hi - lo <= eps) continue;
-        const at = (t: number): V => ({ x: p.x + dx * t / length, z: p.z + dz * t / length,
-          y: p.y + (q.y - p.y) * t / length });
-        if ([lo, hi].some((t) => Math.abs(at(t).y - (s.y + (r.y - s.y) * (t - v) / (u - v))) > eps)) continue;
-        const ring: V[] = [];
-        const append = (x: V): void => {
-          if (!ring.length || !same(ring.at(-1)!, x)) ring.push(x);
-        };
-        for (let k = 1; k <= a.length; ++k) append(a[(i + k) % a.length]!);
-        for (let k = 1; k <= b.length; ++k) append(b[(j + k) % b.length]!);
-        if (same(ring[0]!, ring.at(-1)!)) ring.pop();
-        return { ring, from: at(lo), to: at(hi) };
+  const assigned = new Set<number>();
+  return floors.flatMap((seed) => {
+    if (assigned.has(seed.index)) return [];
+    const component = new Set([seed.index]);
+    for (const index of component) for (const next of floors[index]!.adjacent) component.add(next);
+    const members = [...component].sort((a, b) => a - b).map((i) => floors[i]!);
+    const rows = members.flatMap((m) => [m.patch, ...m.overlays]);
+    const seams = members.flatMap((m) => m.seams);
+    const holes = members.flatMap((m) => m.patch.support.holes.map((h) => [...h]));
+    const edges: { p: V; q: V }[] = [];
+    for (const member of members) {
+      assigned.add(member.index);
+      for (const edge of member.edges) {
+        let start = 0;
+        for (const { lo, hi } of edge.cuts.sort((a, b) => a.lo - b.lo)) {
+          if (lo < start - eps) throw new RangeError("Ambiguous navigation seam");
+          if (lo - start > eps) edges.push({ p: at(edge, start), q: at(edge, lo) });
+          start = hi;
+        }
+        if (edge.length - start > eps) edges.push({ p: at(edge, start), q: edge.q });
       }
     }
-    return null;
+    let boundary: V[] | undefined;
+    const remaining = new Set(edges);
+    for (const start of remaining) {
+      let edge = start;
+      const loop: V[] = [];
+      do {
+        loop.push(edge.p);
+        remaining.delete(edge);
+        if (same(edge.q, start.p)) break;
+        const next = edges.find((candidate) => remaining.has(candidate) && same(candidate.p, edge.q));
+        if (!next) throw new RangeError("Open navigation perimeter");
+        edge = next;
+      } while (true);
+      if (area(loop) < 0) holes.push(loop);
+      else if (boundary) throw new RangeError("Disconnected navigation perimeter");
+      else boundary = loop;
+    }
+    if (!boundary) throw new RangeError("Missing navigation perimeter");
+    return [{ rows, seams, boundary, holes, height }];
+
+    function height(x: number, z: number): number {
+      if (members.length === 1) return seed.ground.height(x, z);
+      const point = { x, z };
+      const owner = members.find((m) => m.contains(point) && !m.holes.some((test) => test(point)));
+      if (!owner) throw new RangeError("No support at the eroded navigation point");
+      return owner.ground.height(x, z);
+    }
+  });
+
+  function at(edge: Edge, t: number): V {
+    const { p, q, dx, dz, length } = edge;
+    if (t <= eps) return p;
+    if (t >= length - eps) return q;
+    return { x: p.x + dx * t, y: p.y + (q.y - p.y) * (t / length), z: p.z + dz * t };
+  }
+  function area(ring: V[]): number {
+    return measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
   }
   function same(a: V, b: V): boolean {
     return Math.hypot(a.x - b.x, a.z - b.z) <= eps;

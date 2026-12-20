@@ -208,6 +208,33 @@ test("coincident floor seams stay traversable while only the inset wall admits t
   assert.equal(portal.frame.position.z, 0);
 });
 
+test("a floor strip preserves the middle seam owner and lifts each patch by its own plane", () => {
+  const spaceId = "gallery";
+  const patches = [0, 2, 4].map((x) => {
+    const polygon = [{ x, y: 0, z: 0 }, { x: x + 2, y: 0, z: 0 }, { x: x + 2, y: 0, z: 2 }, { x, y: 0, z: 2 }];
+    return environmentPatch("site", spaceId, { id: String(x), kind: "floor", polygon, anchor: polygon[0]!,
+      ...(x === 4 ? { rampTo: { x: 6, y: 1, z: 0 } } : {}) }, environmentFrame(), true);
+  });
+  const result = walkableRegions({ patches, portals: [] }, spaceId, { radius: 0.25, height: 1.7 });
+  const [region] = result.regions;
+  assert.ok(region);
+  assert.deepEqual(region.seams.map((s) => s.surfaces), [["site/0", "site/2"], ["site/2", "site/4"]]);
+  assert.equal(Math.max(...region.boundary.map((p) => p.y)), 0.875);
+});
+
+test("the last tile of a four-floor loop joins both of its adjacent edges", () => {
+  const spaceId = "hall";
+  const patches = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x = 0, z = 0], i) => {
+    const polygon = [{ x, y: 0, z }, { x: x + 1, y: 0, z }, { x: x + 1, y: 0, z: z + 1 }, { x, y: 0, z: z + 1 }];
+    return environmentPatch("site", spaceId, { id: String(i), kind: "floor", polygon, anchor: polygon[0]! },
+      environmentFrame(), true);
+  });
+  const { regions } = walkableRegions({ patches, portals: [] }, spaceId, { radius: 0.1, height: 1.7 });
+  assert.equal(regions.length, 1);
+  assert.equal(regions[0]!.seams.length, 4);
+  assert.equal(regions[0]!.holes.length, 0);
+});
+
 test("surface finishes override material classes and disagreeing equal owners are ambiguous", (): void => {
   const point = { spaceId: "floor", x: 0.1, z: 0.1 };
   const polygon = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
