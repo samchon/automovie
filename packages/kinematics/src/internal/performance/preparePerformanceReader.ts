@@ -1,0 +1,58 @@
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocated,
+  IAutoMovieMotionError,
+  IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { motionFailure } from "../motion/motionFailure";
+
+export function preparePerformanceReader(
+  data: Pick<Reader, "actions" | "events" | "cues" | "custody" | "contacts" | "interactions" | "simulations">,
+  interval: IAutoMovieMotionInterval,
+  sample: Reader["read"],
+  domains?: Pick<Reader, "soft" | "softLoad" | "softRim">,
+): Reader {
+  const { start, end } = interval;
+  function read(instant: Reader.IInstant): ReturnType<Reader["read"]> {
+    const { filmSecond, side } = instant;
+    if (!(filmSecond >= start && filmSecond <= end) ||
+        (filmSecond === start && side === "left") || (filmSecond === end && side === "right"))
+      return motionFailure("motion.read", "range", Number.isFinite(filmSecond) ? filmSecond : null,
+        `an available side in [${start}, ${end}]`, "This instant lies outside the retained playback interval.");
+    return sample(instant);
+  }
+  function missing(prop: string): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
+    return { success: false, value: null, errors: [{
+      domain: "motion", kind: "participant", severity: "error", performer: prop, act: "soft", instance: 1,
+      path: "", segments: ["props"], sources: [], iterations: [], axis: "prop", value: prop, feasible: null,
+      expected: "a retained material domain", reason: "This prop has no prepared material domain.",
+      fix: "Select a declared deformable prop.",
+    }] };
+  }
+  return {
+    interval: Object.freeze({ start, end }),
+    actions: data.actions, cues: data.cues, custody: data.custody, contacts: data.contacts,
+    interactions: data.interactions, simulations: data.simulations,
+    events: data.events.filter((event) => event.filmSecond >= start && event.filmSecond < end),
+    read,
+    batch(instants) {
+      const byTime: Map<number, Map<Reader.IInstant["side"],
+        IAutoMovieResult<Reader.ISample, IAutoMovieCompilerFinding, null>>> = new Map();
+      return instants.map((instant) => {
+        let limits: Map<Reader.IInstant["side"], ReturnType<typeof read>> | undefined = byTime.get(instant.filmSecond);
+        if (!limits) byTime.set(instant.filmSecond, limits = new Map());
+        const previous: ReturnType<typeof read> | undefined = limits.get(instant.side);
+        if (previous) return structuredClone(previous);
+        const result: ReturnType<typeof read> = read(instant);
+        limits.set(instant.side, result);
+        return result;
+      });
+    },
+    soft: domains ? (prop, instant) => domains.soft(prop, instant) : missing,
+    softRim: domains ? (prop, rim, instant) => domains.softRim(prop, rim, instant) : missing,
+    softLoad: domains ? (prop, performer, side, instant) => domains.softLoad(prop, performer, side, instant) : missing,
+  };
+}

@@ -1,0 +1,17 @@
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerSelection,
+  IAutoMovieMotionPerformance as Performance,
+} from "@automovie/interface";
+
+import type { IPerformanceTiming } from "./IPerformanceTiming";
+
+export interface IPerformanceSnapshot {
+  readonly selection: IAutoMovieCompilerSelection<"performance">;
+  readonly timing: IPerformanceTiming;
+  readonly performers: readonly Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins">>[];
+  readonly environment: Context.IData<Performance["environment"]>;
+  readonly simulations: Context.IData<NonNullable<Performance["simulations"]>>;
+  readonly props: Context.IData<NonNullable<Performance["props"]>>;
+  readonly forces: Context.IData<NonNullable<Performance["forces"]>>;
+}

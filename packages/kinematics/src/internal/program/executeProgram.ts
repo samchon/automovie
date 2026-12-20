@@ -91,6 +91,13 @@ export function executeProgram(
       };
       const site: (string | number)[] = [...prefix, "commands", i];
       const outputs: IAutoMovieMotionOutput[] = [];
+      function append(rows: readonly IAutoMovieMotionOutput[]): void {
+        if (outputs.length + rows.length >= 2 ** 32) {
+          fail(rows.length, "an output expansion representable as an array", "range");
+          return;
+        }
+        for (const row of rows) outputs.push(row);
+      }
       function fail(value: unknown, expected: string, kind: IAutoMovieMotionProgramError["kind"] = "type"): void {
         if (errors.length) return;
         errors.push({
@@ -167,7 +174,7 @@ export function executeProgram(
           else outputs.push({ type: "track", occurrence, value });
           break;
         }
-        case "call": outputs.push(...invoke(command, 0, [])); break;
+        case "call": append(invoke(command, 0, [])); break;
         case "choice": {
           const { selector } = command;
           let label: string | undefined;
@@ -186,16 +193,18 @@ export function executeProgram(
           }
           const j: number = command.cases.findIndex((c) => c.label === label);
           if (j < 0) fail(label ?? null, "a declared choice label");
-          else outputs.push(...invoke(command.cases[j]!.call, j, ["cases", j, "call"]));
+          else append(invoke(command.cases[j]!.call, j, ["cases", j, "call"]));
           break;
         }
         case "repeat": {
           const count: number = number(command.count);
           if (!(Number.isSafeInteger(count) && count > 0)) fail(count, "a positive integer count", "range");
+          if (!command.carry && count >= 2 ** 32 && program.children[i]![0]!.outputs.length)
+            fail(count, "a representable repeat output", "range");
           let prior: IAutoMovieMotionOutput | undefined;
           for (let j: number = 0; j < count && !errors.length; j++) {
             const rows: IAutoMovieMotionOutput[] = invoke(command.body, 0, ["body"], j, command.carry, prior);
-            if (command.carry === undefined) outputs.push(...rows);
+            if (command.carry === undefined) append(rows);
             else {
               prior = rows[0];
               if (rows.length !== 1 || prior?.type !== "scalar") fail(command.carry, "a scalar repeat port");
