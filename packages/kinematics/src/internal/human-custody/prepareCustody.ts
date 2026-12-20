@@ -209,6 +209,8 @@ export function prepareCustody(
       // A handle on another performer follows that body by default.
       // Only staged props may transfer to the gripping hand.
       if (!item && prop && prop !== performer && take !== true && timing.performers.includes(prop)) {
+        // The paired contact solver follows an articulated partner directly.
+        if (rigs.get(prop)?.human) return done;
         const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
           "No placement is available for the moving station.");

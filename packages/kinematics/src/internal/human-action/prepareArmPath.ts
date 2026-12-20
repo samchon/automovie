@@ -21,6 +21,7 @@ export function prepareArmPath(
   contact?: IAutoMovieVector3,
   unwind = false,
   collar = false,
+  thumb = false,
 ) {
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
@@ -28,7 +29,11 @@ export function prepareArmPath(
   const rates = new Map<AutoMovieHumanoidBone, number>();
   const peak = rate(0.5) * Q.DEG2RAD / (end - start);
   const shoulder = `${side}Shoulder` as const;
-  const curves = (collar ? [...arm, shoulder] : arm).map((bone) => {
+  const baseThumb = `${side}ThumbMetacarpal` as const;
+  const moving: AutoMovieHumanoidBone[] = [...arm];
+  if (collar) moving.push(shoulder);
+  if (thumb) moving.push(baseThumb);
+  const curves = moving.map((bone) => {
     const a = opening?.joints.find((joint) => joint.bone === bone);
     const b = closure?.joints.find((joint) => joint.bone === bone);
     let travel = 0;
@@ -55,7 +60,7 @@ export function prepareArmPath(
   });
   const read: NonNullable<IGoalTrack["pickup"]> = (second, base, root) => {
     const u = share((second - start) / (end - start));
-    const joints = base.joints.filter(({ bone }) => bone !== arm[0] && bone !== arm[1] && bone !== arm[2] && (!collar || bone !== shoulder));
+    const joints = base.joints.filter(({ bone }) => bone !== arm[0] && bone !== arm[1] && bone !== arm[2] && (!collar || bone !== shoulder) && (!thumb || bone !== baseThumb));
     for (const curve of curves) joints.push(curve(u));
     const pose = { ...base, joints };
     const bones = resolve(pose);

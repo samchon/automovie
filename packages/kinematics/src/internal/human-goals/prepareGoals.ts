@@ -22,6 +22,7 @@ import { prepareCarrier } from "./prepareCarrier";
 import { prepareLinkedWalk } from "./prepareLinkedWalk";
 import { prepareLowFiveArm } from "./prepareLowFiveArm";
 import { prepareMeetings } from "./prepareMeetings";
+import { preparePartnerGrip } from "./preparePartnerGrip";
 import { prepareReach } from "./prepareReach";
 
 export { goalSites } from "./goalSites";
@@ -73,6 +74,12 @@ export function prepareGoals(
       const track = prepareCarrier(context, row, part.props, group === undefined ? undefined : choices.get(group)![0]);
       if (!track.success) return track;
       if (track.value.start <= track.value.end) arms.push(track.value);
+    } else if (part.type === "gripOn" && part.props.target.entity &&
+        rigs.get(part.props.target.entity)?.human) {
+      const result = preparePartnerGrip(context, meetings.value, row, part.props);
+      if (!result.success) return result;
+      arms.push(result.value.arm);
+      contacts.push(result.value.contact);
     } else if (part.type === "gripDrive") {
       const { target } = part.props;
       if (carriedDrives && target.type === "site" && target.entity && custody?.some((item) =>

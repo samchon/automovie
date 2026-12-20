@@ -33,7 +33,7 @@ export function prepareFreeReach(
   if (!first) return;
   const side = limb === "leftArm" ? "left" : "right";
   const unwind = track.held !== undefined;
-  const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first, undefined, unwind, freeArm.collar);
+  const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb);
   const spans = [enter];
   const stages = freeArm.stages ?? [{ start: arrival, end: release }];
   let pose = first;
@@ -45,7 +45,7 @@ export function prepareFreeReach(
     const to = next ? boundary({ filmSecond: until }) : exit.motion?.pose;
     // Preserve the requested path and its diagnostic for any inadmissible key.
     if (!last || (next && !to)) return;
-    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind, freeArm.collar));
+    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind, freeArm.collar, freeArm.thumb));
     if (to) pose = to;
   }
   const read = (time: number) => spans.find((span) =>
