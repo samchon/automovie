@@ -53,6 +53,8 @@ export type * from "./IAutoMovieMeshSkin";
 export type * from "./IAutoMovieMeshSkinCorrectives";
 export type * from "./IAutoMovieModel";
 export type * from "./IAutoMovieModelPart";
+export type * from "./IAutoMovieModelProducts";
+export type * from "./IAutoMovieModelPublication";
 export type * from "./IAutoMovieMorphTargetDriver";
 export type * from "./IAutoMovieMorphTargetDriverFactor";
 export type * from "./IAutoMoviePhysicalYInterval";

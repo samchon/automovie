@@ -1,3 +1,5 @@
+export type * from "./IAutoMovieHumanJointTable";
+export type * from "./IAutoMovieHumanSharedSkeleton";
 export type * from "./anatomy";
 export type * from "./anthropometry";
 export type * from "./body";
