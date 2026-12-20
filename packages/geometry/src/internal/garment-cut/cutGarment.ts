@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentLimit,
   IAutoMovieGarmentPanel,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentSpan,
@@ -25,21 +26,69 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   IAutoMovieGarmentCut, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
   const { garment } = input;
+  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const invalid = finiteInputs("garment.cut", garment);
-  if (invalid.length) return { success: false, value: null, errors: invalid };
+  if (invalid.length) {
+    // A formula may copy a public input to several pieces. Name the declared
+    // source once before evaluating any of its dependents.
+    const figures = new Set<string>();
+    for (const { segments } of invalid)
+      if (segments[0] === "figures" && typeof segments[1] === "number")
+        figures.add(garment.figures![segments[1]]!.id);
+    const sources = new Set<string>();
+    for (const limit of garment.limits ?? []) {
+      const value = limit.value;
+      if (sources.has(limit.path)) continue;
+      if (typeof value === "number" ? !Number.isFinite(value)
+        : "plus" in value && Object.keys(value.plus ?? {}).some((id) => figures.has(id))) {
+        sources.add(limit.path);
+        errors.push(familyFinding("garment.cut", "range", fieldPath(limit.path), null,
+          "The declared measurement is not finite.", "Supply a finite value for " + limit.path + "."));
+      } else if (!limit.when && typeof value === "number" && outside(limit, value)) {
+        sources.add(limit.path);
+        errors.push(familyFinding("garment.cut", "range", fieldPath(limit.path), value,
+          limit.reason, `Adjust ${limit.path} to the specified range.`));
+      }
+    }
+    return { success: false, value: null, errors: errors.length ? errors : invalid };
+  }
   const figures: ReturnType<typeof evaluateFigures> = evaluateFigures(input);
   if (!figures.success) return figures;
   const values: Map<string, number> = figures.value;
-  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   let path: (string | number)[] = ["pieces"];
   try {
-    if (garment.spacing !== undefined && !(garment.spacing > 0 && Number.isFinite(garment.spacing)))
-      errors.push(familyFinding("garment.cut", "range", ["spacing"], null,
-        "Invalid material spacing.", "Choose a positive finite spacing in metres."));
-    if (garment.density !== null && !(garment.density > 0 && Number.isFinite(garment.density)))
-      errors.push(familyFinding("garment.cut", "range", ["density"], null,
-        "Invalid areal density.", "Choose a positive density in kg per square metre or null for flat pieces."));
+    const { read } = cutCoordinates(values, new Map());
+    const pending: IAutoMovieGarmentLimit[] = [];
+    const unknowns = new Set(garment.unknowns?.map((item) => item.id));
+    for (const limit of garment.limits ?? []) {
+      const value = limit.value;
+      if ((typeof value === "object" && ("across" in value ||
+          Object.keys(value.plus ?? {}).some((id) => unknowns.has(id)))) ||
+          [limit.when?.figure, limit.above, limit.below, limit.minimum, limit.maximum]
+            .some((key) => typeof key === "string" && unknowns.has(key))) pending.push(limit);
+      else check(limit);
+    }
+    for (const field of ["density", "spacing"] as const) {
+      const value = garment[field];
+      if (value !== undefined && value !== null && !(value > 0) && !errors.some((error) => error.segments[0] === field))
+        errors.push(familyFinding("garment.cut", "range", [field], value,
+          "Invalid material " + field + ".", "Choose a positive " + field + "."));
+    }
+    if (errors.length) return { success: false, value: null, errors };
+    path = ["pieces"];
     const charts: Map<string, ICutChart> = fitPanels(garment, values);
+    for (const limit of pending) check(limit, charts);
+    if (errors.length) return { success: false, value: null, errors };
+
+    function check(limit: IAutoMovieGarmentLimit, fitted?: Map<string, ICutChart>): void {
+      path = fieldPath(limit.path);
+      if (!cutPresent(values, limit.when)) return;
+      const value: number = typeof limit.value === "object" && "across" in limit.value
+        ? cutWidth(limit.value, fitted!, values) : read(limit.value);
+      if (outside(limit, value, values))
+        errors.push(familyFinding("garment.cut", "range", path, Number.isFinite(value) ? value : null,
+          limit.reason, `Adjust ${limit.path} to the specified range.`));
+    }
     const panels: IAutoMovieGarmentPanel[] = [];
     const outlines: IAutoMovieGarmentCut.IOutline[] = [];
     const placements: Map<string, IAutoMovieGarmentCut.IPlacement> = new Map();
@@ -59,20 +108,6 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
           }
           openings.set(edge.opening, length);
         }
-    }
-    const { read } = cutCoordinates(values, new Map());
-    for (const [i, limit] of (garment.limits ?? []).entries()) {
-      path = ["limits", i];
-      if (!cutPresent(values, limit.when)) continue;
-      const value: number = typeof limit.value === "object" && "across" in limit.value
-        ? cutWidth(limit.value, charts, values) : read(limit.value);
-      if (!Number.isFinite(value)
-          || (limit.above !== undefined && value <= cutAmount(values, limit.above))
-          || (limit.below !== undefined && value >= cutAmount(values, limit.below))
-          || (limit.minimum !== undefined && value < cutAmount(values, limit.minimum))
-          || (limit.maximum !== undefined && value > cutAmount(values, limit.maximum)))
-        errors.push(familyFinding("garment.cut", "range", path, Number.isFinite(value) ? value : null,
-          limit.reason, `Adjust ${limit.path} to the specified range.`));
     }
     for (const [i, hold] of (garment.holds ?? []).entries())
       if (!openings.has(hold.opening) || !((hold.depth ?? 0) >= 0))
@@ -107,4 +142,21 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   function active(span: IAutoMovieGarmentSpan): boolean {
     return cutPresent(values, span.when);
   }
+}
+
+/** Before all figures are available, check independent numeric bounds only. */
+function outside(limit: IAutoMovieGarmentLimit, value: number, values?: ReadonlyMap<string, number>): boolean {
+  const bound = (amount: string | number): number => typeof amount === "number"
+    ? amount : values ? cutAmount(values, amount) : NaN;
+  return !Number.isFinite(value)
+    || (limit.above !== undefined && value <= bound(limit.above))
+    || (limit.below !== undefined && value >= bound(limit.below))
+    || (limit.minimum !== undefined && value < bound(limit.minimum))
+    || (limit.maximum !== undefined && value > bound(limit.maximum));
+}
+
+/** Resolve authored fields such as darts[0].depth in the compiler's path syntax. */
+function fieldPath(path: string): (string | number)[] {
+  return Array.from(path.matchAll(/[^.[\]]+|\[(\d+)\]/g), ([part, index]) =>
+    index === undefined ? part : Number(index));
 }

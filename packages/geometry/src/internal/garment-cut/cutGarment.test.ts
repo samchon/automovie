@@ -132,6 +132,20 @@ test("nonfinite input cannot bypass comparisons at limits or supports", (): void
   ]);
 });
 
+test("report independent authored limits in declaration order before drafting invalid pieces", () => {
+  const result = cutGarment({ sections: {}, garment: {
+    ...base, pieces: [], figures: [{ id: "length", value: NaN }],
+    limits: [
+      { path: "darts[0].depth", value: -0.1, above: 0, reason: "positive depth" },
+      { path: "body.length", value: { at: 0, plus: { length: 1 } }, reason: "finite length" },
+    ],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ segments, value }) => [segments, value]), [
+    [["darts", 0, "depth"], -0.1], [["body", "length"], null],
+  ]);
+});
+
 test("a quadratic station uses arc length and refuses two crossings", (): void => {
   const control = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }];
   assert.equal(cutParameter(control, "fraction", 0.25), 0.5);

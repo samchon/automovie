@@ -9,12 +9,14 @@ import { cutMeet } from "./cutMeet";
 // displaced lines, retaining the step between collinear unequal offsets.
 export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.IOutline {
   const ring: IAutoMovieVector2[] = [];
+  const allowances: number[] = [];
   const offsets: [IAutoMovieVector2, IAutoMovieVector2][] = [];
   for (const edge of panel.edges)
     for (let i: number = 1; i < edge.points.length; ++i) {
       const p: IAutoMovieVector2 = edge.points[i - 1]!;
       const q: IAutoMovieVector2 = edge.points[i]!;
       ring.push(p);
+      allowances.push(edge.allowance);
       const scale: number = edge.allowance / Math.hypot(q.x - p.x, q.y - p.y);
       const x: number = scale * (q.y - p.y);
       const y: number = scale * (p.x - q.x);
@@ -23,8 +25,13 @@ export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.
   const grossArea: number = area(ring);
   const points: IAutoMovieVector2[] = [];
   for (const [i, [c, d]] of offsets.entries()) {
-    const [a, b] = offsets[(i + offsets.length - 1) % offsets.length]!;
-    if (b.x === c.x && b.y === c.y) points.push(b);
+    const previous: number = (i + offsets.length - 1) % offsets.length;
+    const [a, b] = offsets[previous]!;
+    const p = ring[previous]!, q = ring[i]!, r = ring[(i + 1) % ring.length]!;
+    // Collinear stations on one run can have different segment lengths.
+    // Their unit normals can differ by a rounding bit after scaling.
+    if ((b.x === c.x && b.y === c.y) || (allowances[i] === allowances[previous] &&
+      (q.x - p.x) * (r.y - q.y) === (q.y - p.y) * (r.x - q.x))) points.push(b);
     else {
       const m: IAutoMovieVector2 | undefined = cutMeet(a, b, c, d);
       if (m) points.push(m);

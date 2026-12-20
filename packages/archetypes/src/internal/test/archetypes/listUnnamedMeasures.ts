@@ -14,8 +14,8 @@ export function listUnnamedMeasures<Params>(
     const cut = cutGarment(draft(value as Params));
     if (cut.success) return [`${path}: accepted`];
     const names: string[] = cut.errors.map((error) => error.path);
-    return names.includes(path) &&
-      !names.some((name) => name.startsWith("figures"))
+    return names.includes("$." + path) &&
+      !names.some((name) => name.startsWith("$.figures"))
       ? []
       : [`${path}: ${names.join(", ")}`];
   });

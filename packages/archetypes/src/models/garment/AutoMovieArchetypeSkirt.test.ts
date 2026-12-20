@@ -97,7 +97,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
           cutGarment(AutoMovieArchetypeSkirt.draft({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 97, column: 22 }, draft({ density: 0, spacing: 0 }))),
         ),
       ),
-      ["density", "spacing"],
+      ["$.density", "$.spacing"],
     );
   });
 
@@ -110,7 +110,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
           )),
         ),
       ),
-      ["frontLeft.hip"],
+      ["$.frontLeft.hip"],
     );
   });
 
@@ -120,7 +120,7 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
         draft({ backRight: { ...QUARTER, depth: 0.2 } }),
       )),
     );
-    assert.deepEqual(fields(errors), ["backRight.depth"]);
+    assert.deepEqual(fields(errors), ["$.backRight.depth"]);
     assert.equal("value" in errors[0]! && errors[0].value, 0.2);
   });
 
@@ -132,9 +132,9 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
       const names: string[] = fields(
         refused(cutGarment(AutoMovieArchetypeSkirt.fromSections({ file: "src/models/garment/AutoMovieArchetypeSkirt.test.ts", line: 133, column: 28 }, waist, hip, STYLE))),
       );
-      assert.ok(names.includes("hipDrop"), names.join(", "));
+      assert.ok(names.includes("$.hipDrop"), names.join(", "));
       assert.deepEqual(
-        names.filter((name) => name.startsWith("figures")),
+        names.filter((name) => name.startsWith("$.figures")),
         [],
       );
     }
@@ -163,9 +163,9 @@ describe("AutoMovieArchetypeSkirt refusals", (): void => {
         )),
       ),
     );
-    assert.ok(names.includes("profile[0].ease.frontLeft"), names.join(", "));
+    assert.ok(names.includes("$.profile[0].ease.frontLeft"), names.join(", "));
     assert.deepEqual(
-      names.filter((name) => name.startsWith("figures")),
+      names.filter((name) => name.startsWith("$.figures")),
       [],
     );
   });

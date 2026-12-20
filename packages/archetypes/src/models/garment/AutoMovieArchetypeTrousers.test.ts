@@ -97,7 +97,7 @@ describe("AutoMovieArchetypeTrousers", (): void => {
     assert.ok(!cut.success);
     assert.deepEqual(
       cut.errors.map((error) => [error.path, error.value]),
-      [["darts[0].depth", 0.2]],
+      [["$.darts[0].depth", 0.2]],
     );
   });
 
