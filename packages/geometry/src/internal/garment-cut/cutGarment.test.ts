@@ -121,6 +121,17 @@ test("a minimum cannot hide overflow, a pole or an unavailable section", (): voi
   ]);
 });
 
+test("nonfinite input cannot bypass comparisons at limits or supports", (): void => {
+  const result: ReturnType<typeof cutGarment> = cutGarment({ sections: {}, garment: {
+    ...base, holds: [{ opening: "waist", depth: Infinity }],
+    limits: [{ path: "width", value: 1, maximum: NaN, reason: "fabric width" }],
+  } });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((e) => e.segments), [
+    ["holds", 0, "depth"], ["limits", 0, "maximum"],
+  ]);
+});
+
 test("a quadratic station uses arc length and refuses two crossings", (): void => {
   const control = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 0 }];
   assert.equal(cutParameter(control, "fraction", 0.25), 0.5);

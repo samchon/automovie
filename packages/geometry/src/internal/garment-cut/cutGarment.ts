@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { finiteInputs } from "../family/finiteInputs";
 import type { ICutChart } from "./ICutChart";
 import type { ICutInput } from "./ICutInput";
 import { cutAmount } from "./cutAmount";
@@ -24,6 +25,8 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
   IAutoMovieGarmentCut, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null
 > {
   const { garment } = input;
+  const invalid = finiteInputs("garment.cut", garment);
+  if (invalid.length) return { success: false, value: null, errors: invalid };
   const figures: ReturnType<typeof evaluateFigures> = evaluateFigures(input);
   if (!figures.success) return figures;
   const values: Map<string, number> = figures.value;
@@ -47,8 +50,15 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       outlines.push(cutOutline(chart.panel));
       if (chart.placement) placements.set(id, chart.placement);
       for (const edge of chart.panel.edges)
-        if (edge.opening !== undefined)
-          openings.set(edge.opening, (openings.get(edge.opening) ?? 0) + chart.lengths.get(edge.id)!);
+        if (edge.opening !== undefined) {
+          const length: number = (openings.get(edge.opening) ?? 0) + chart.lengths.get(edge.id)!;
+          if (!Number.isFinite(length)) {
+            const run: number = garment.pieces[panels.length - 1]!.runs.findIndex((r) => r.id === edge.id);
+            errors.push(familyFinding("garment.cut", "range", [...path, run, "opening"], edge.opening,
+              "The total rim length overflowed.", "Reduce the lengths of the runs on this opening."));
+          }
+          openings.set(edge.opening, length);
+        }
     }
     const { read } = cutCoordinates(values, new Map());
     for (const [i, limit] of (garment.limits ?? []).entries()) {
