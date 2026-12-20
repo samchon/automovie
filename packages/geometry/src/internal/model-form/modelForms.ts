@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
+import { growthForm } from "../model-vegetation/growthForm";
 import { FormFailure } from "./FormFailure";
 import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
@@ -46,6 +47,9 @@ export function modelForms({ shape, physical }: {
       case "sheet":
       case "revolution":
       case "sweep": return { success: true, value: [meshForm(shape, physical)] };
+      case "growth":
+        if (physical) throw new RangeError("Wood growth is a drawing and needs an independent collider");
+        return { success: true, value: [growthForm(shape)] };
       case "oval": return { success: true, value: [ovalForm(shape)] };
       case "stone": return { success: true, value: [stoneForm(shape)] };
       case "net": return { success: true, value: [netForm(shape)] };

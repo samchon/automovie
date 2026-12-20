@@ -3,10 +3,12 @@ import type {
   IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IGrowthTwigs } from "../model-vegetation/IGrowthTwigs";
 import type { ISpatialPathTable } from "../spatial-path/ISpatialPathTable";
 
 /** One form in element space, before any occurrence is named or placed. */
 export interface IModelForm {
+  readonly twigs?: IGrowthTwigs;
   readonly track?: ISpatialPathTable;
   readonly geometry: IAutoMovieGeometry;
   readonly frame: IAutoMovieTransform;
