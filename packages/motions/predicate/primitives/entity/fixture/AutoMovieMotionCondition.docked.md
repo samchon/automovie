@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Returns a standing condition tying the elevator car and doors at one landing to authored values over a window; the compiler verifies the stand.
+The compiler judges whether the car and applicable doors hold their specified values.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Collects the selected landing value and matching door open values into a link map with the two instants, without simulating the elevator.
+The condition uses the same indexed stops as the movement. Selection of the coordinate and active doors belongs to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCondition.docked: Returns a standing condition tying the elevator car and doors at one landing to authored values over a window; the compiler verifies the stand. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` ("docked names the car") exercises `AutoMovieMotionCondition.docked` directly and asserts that docked names the car.
+The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` exercises `AutoMovieMotionCondition.docked` in "docked asks a car resting at the ground to stand at the first landing above with its own door and that landing's door open, and leaves the other landing's door out".

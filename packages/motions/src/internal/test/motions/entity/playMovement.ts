@@ -98,6 +98,12 @@ export function playMovementRig(
   if (!moved.success)
     assert.fail(moved.errors.map((error) => JSON.stringify(error)).join("\n"));
   const plan: IAutoMovieMotionMoved.IBody | undefined = moved.value.bodies.at(-1);
+  requireRig(plan);
+  return plan;
+}
+
+function requireRig(
+  plan: IAutoMovieMotionMoved.IBody | undefined,
+): asserts plan is IAutoMovieMotionEntityPlan & IAutoMovieMotionMoved.IBody {
   assert.ok(plan?.entity, "the movement shows no terminal rig");
-  return { ...plan, entity: plan.entity };
 }

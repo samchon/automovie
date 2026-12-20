@@ -1,12 +1,13 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieMotionCourseHop,
   IAutoMovieMotionFixture,
   IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionStops,
+  IAutoMovieMotionTravelBand,
+  IAutoMovieMotionTravelIndexed,
   IAutoMovieMotionTravelTrack,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import { CONVEYOR_RATINGS } from "../../../internal/entity-movement/CONVEYOR_RATINGS";
 
 /**
  * Installed fixtures: an escalator or moving walkway running, a playground
@@ -14,10 +15,38 @@ import { CONVEYOR_RATINGS } from "../../../internal/entity-movement/CONVEYOR_RAT
  * its trips.
  */
 export namespace AutoMovieMotionFixture {
+  /** The rig and its fixed world frame. */
+  interface IPlaced {
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
+    placement: IAutoMovieRigidTransform;
+  }
+
+  /** A belt with its own rated incline and speed envelope. */
+  export interface IConveyor<Link extends string>
+    extends IPlaced, Omit<IAutoMovieMotionTravelBand, "type" | "link" | "ratings"> {
+    band: Link;
+    ratings: readonly IAutoMovieMotionTravelBand.IRating[];
+  }
+
+  /** The actual angular stop of the loaded suspension, in degrees. */
+  export interface ISwing<Link extends string>
+    extends IPlaced, Omit<IAutoMovieMotionFixture.ISwingProps<Link>, "entity" | "placement"> {
+    limit: number;
+  }
+
+  /** Use the same car and door stops when asking whether the car is docked. */
+  export interface IElevator extends IPlaced {
+    stops: IAutoMovieMotionStops;
+    landing: number;
+    rated: IAutoMovieMotionFixture.IRated;
+    doorDuration: number;
+    trips: readonly IAutoMovieMotionFixture.ITrip[];
+  }
+
   /** A hammock with a fixed line between the two anchors. */
   export interface IHammock<Link extends string>
     extends Omit<
-      IAutoMovieMotionFixture.ISwingProps<Link>,
+      ISwing<Link>,
       "hanger" | "start" | "pumps" | "increment"
     > {
     /** The cradle's revolute link, with its axis through both anchors. */
@@ -35,10 +64,10 @@ export namespace AutoMovieMotionFixture {
   /** A spring-loaded pogo stick hopping in place. */
   export interface IPogo<Link extends string> {
     /** The stick, with its model origin at the moving spring attachment. */
-    entity: IAutoMovieEntity<Link>;
+    model: IPlaced["model"];
 
     /** A free prismatic tip with travel along +Y in the unrotated root frame. */
-    tip: NoInfer<Link>;
+    tip: Link;
 
     /** Film second of the first touchdown. */
     start: number;
@@ -76,7 +105,7 @@ export namespace AutoMovieMotionFixture {
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "hop", start: props.start, ...props.hop, distance: 0 },
       travels: [{ type: "planted", link: props.tip }],
     };
@@ -87,15 +116,15 @@ export namespace AutoMovieMotionFixture {
    * move with the treads under them. It publishes the `tread` cycle.
    */
   export function conveyor<Link extends string>(
-    props: IAutoMovieMotionFixture.IConveyorProps<Link>,
+    props: IConveyor<Link>,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, placement, kind, band, ...loop } = props;
+    const { model, placement, band, ...loop } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
       travels: [
-        { type: "band", link: band, ...loop, ratings: CONVEYOR_RATINGS[kind] },
+        { type: "band", link: band, ...loop },
       ],
     };
   }
@@ -103,8 +132,8 @@ export namespace AutoMovieMotionFixture {
   /**
    * Swing a pumped playground swing.
    *
-   * A pumped half swing ends one increment wider than it began, up to 59
-   * degrees; the rest keep their amplitude. Seated pumping adds a fixed angle
+   * A pumped half swing ends one increment wider than it began, up to the
+   * declared stop. The rest keep their amplitude. Seated pumping adds a fixed angle
    * every half swing (Wirkus, Rand and Ruina, "How to pump a swing", College
    * Math. J. 29:266, 1998). It publishes the `swing` cycle and a `turn<k>` cue
    * at each turning point after the first.
@@ -112,14 +141,14 @@ export namespace AutoMovieMotionFixture {
    * @see {@link https://www.maa.org/pubs/CMJ_September98.html | College Mathematics Journal, September 1998}
    */
   export function swing<Link extends string>(
-    props: IAutoMovieMotionFixture.ISwingProps<Link>,
+    props: ISwing<Link>,
   ): IAutoMovieMotionMovementEntity {
-    const { entity, placement, hanger, ...pendulum } = props;
+    const { model, placement, hanger, ...pendulum } = props;
     return {
       type: "entity",
-      entity,
+      model,
       course: { type: "placement", placement },
-      travels: [{ type: "swing", link: hanger, ...pendulum, limit: 59 }],
+      travels: [{ type: "swing", link: hanger, ...pendulum }],
     };
   }
 
@@ -131,12 +160,12 @@ export namespace AutoMovieMotionFixture {
    * `release`, `landed`, then `push1`, `land1` and so on.
    */
   export function seesaw<Link extends string>(
-    props: IAutoMovieMotionFixture.ISeesawProps<Link>,
+    props: IPlaced & Omit<IAutoMovieMotionFixture.ISeesawProps<Link>, "entity" | "placement">,
   ): IAutoMovieMotionMovementEntity {
     const { beam, limit, rock } = props;
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "placement", placement: props.placement },
       travels: [
         {
@@ -168,11 +197,11 @@ export namespace AutoMovieMotionFixture {
    * with the speed it then has. It publishes `push` and `release`.
    */
   export function turntable<Link extends string>(
-    props: IAutoMovieMotionFixture.ITurntableProps<Link>,
+    props: IPlaced & Omit<IAutoMovieMotionFixture.ITurntableProps<Link>, "entity" | "placement">,
   ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "placement", placement: props.placement },
       travels: [
         {
@@ -195,64 +224,32 @@ export namespace AutoMovieMotionFixture {
    * landing's doors only at their own. The k-th trip publishes `shut<k>`,
    * `depart<k>`, `arrive<k>` and `open<k>`.
    */
-  export function elevator<Link extends string>(
-    props: IAutoMovieMotionFixture.IElevatorProps<Link>,
-  ): IAutoMovieMotionMovementEntity {
-    const { car, landings, rated, trips, doorDuration } = props;
-    function doorsAt(stop: number): readonly IAutoMovieMotionFixture.IDoor<Link>[] {
-      return (props.doors ?? []).filter(
-        ({ landing = stop }: IAutoMovieMotionFixture.IDoor<Link>): boolean =>
-          landing === stop,
-      );
-    }
+  export function elevator(props: IElevator): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      entity: props.entity,
+      model: props.model,
       course: { type: "placement", placement: props.placement },
-      travels: trips.flatMap(
-        (trip: IAutoMovieMotionFixture.ITrip, index: number): IAutoMovieMotionTravelTrack[] => [
-          ...doorsAt(trips[index - 1]?.to ?? props.landing).map(
-            ({ link, open }: IAutoMovieMotionFixture.IDoor<Link>): IAutoMovieMotionTravelTrack => ({
-              type: "track",
-              link,
-              after: trip.start,
-              profile: {
-                type: "minimum-jerk",
-                start: 0,
-                end: doorDuration,
-                from: index === 0 ? 0 : open,
-                to: 0,
-              },
+      travels: [
+        {
+          type: "indexed",
+          stops: props.stops,
+          initial: props.landing,
+          duration: props.doorDuration,
+          rate: props.rated.speed,
+          acceleration: props.rated.acceleration,
+          jerk: props.rated.jerk,
+          trips: props.trips.map(
+            (trip: IAutoMovieMotionFixture.ITrip, index: number): IAutoMovieMotionTravelIndexed.ITrip => ({
+              start: trip.start,
+              to: trip.to,
               begin: `shut${index + 1}`,
-            }),
-          ),
-          {
-            type: "track",
-            link: car,
-            after: trip.start,
-            profile: {
-              type: "jerk-limited",
-              start: doorDuration,
-              from: landings[trips[index - 1]?.to ?? props.landing]!,
-              to: landings[trip.to]!,
-              rate: rated.speed,
-              acceleration: rated.acceleration,
-              jerk: rated.jerk,
-            },
-            begin: `depart${index + 1}`,
-            finish: `arrive${index + 1}`,
-          },
-          ...doorsAt(trip.to).map(
-            ({ link, open }: IAutoMovieMotionFixture.IDoor<Link>): IAutoMovieMotionTravelTrack => ({
-              type: "track",
-              link,
-              after: `arrive${index + 1}`,
-              profile: { type: "minimum-jerk", start: 0, end: doorDuration, from: 0, to: open },
+              depart: `depart${index + 1}`,
+              arrive: `arrive${index + 1}`,
               finish: `open${index + 1}`,
             }),
           ),
-        ],
-      ),
+        },
+      ],
     };
   }
 }
