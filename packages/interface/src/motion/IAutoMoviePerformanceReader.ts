@@ -81,7 +81,12 @@ export interface IAutoMoviePerformanceReader extends IAutoMovieCompilerReader<
     site?: string,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerLocated<IAutoMovieMotionError>, null>;
 
-  /** Read a prop's model-local joint pose independently of its world frame. */
+  /**
+   * Read the prop's world root and model-local joint values at the same
+   * instant as `prop`. Key travels by the driven link, preserving complete
+   * turns. Moving sites and clearance use the same placed articulation.
+   * Refuse unresolved drives instead of returning a rest pose.
+   */
   propPose(
     id: string,
     instant: IAutoMoviePerformanceReader.IInstant,
