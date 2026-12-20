@@ -3,6 +3,7 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
   catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
   throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
   court?: Parameters<typeof import("./courtFeatures").courtFeatures>[0];
@@ -104,7 +105,7 @@ const FAMILIES: readonly Family[] = [
   ["propCue", async () => (await import("./propCueFeatures")).propCueFeatures()],
   ["violin", async () => (await import("./violinFeatures")).violinFeatures()],
   ["percussion", async () => (await import("./percussionFeatures")).percussionFeatures()],
-  ["machine", async () => (await import("./conditioningMachineFeatures")).conditioningMachineFeatures()],
+  ["machine", async (stage) => (await import("./conditioningMachineFeatures")).conditioningMachineFeatures(stage.machine)],
   ["dogPartner", async () => (await import("./dogPartnerFeatures")).dogPartnerFeatures()],
   ["sportStrike", async () => (await import("./sportStrikeFeatures")).sportStrikeFeatures()],
   ["selectiveSetDown", async () => (await import("./selectiveSetDownFeatures")).selectiveSetDownFeatures()],
