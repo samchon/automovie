@@ -98,7 +98,17 @@ export function bindPerformance(
   const fixed = new Map(props.value.declarations.filter((p) =>
     p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
   const sites = props.value.sites;
-  function station(id: string, site?: string) {
+  const sources = new Map(performers.map((actor) => [actor.id, actor]));
+  function station(id: string, site: string | undefined, until: number) {
+    const actor = sources.get(id);
+    if (actor && !rigs.get(id)?.human &&
+        !timing.entities?.some((item) => item.performer === id && item.clock.start < until) &&
+        !timing.tracks.some((item) => item.performer === id && item.start < until) &&
+        !timing.humans?.some((item) => item.row.performer === id && item.row.entry < until)) {
+      if (site === undefined) return actor.root;
+      const frame = actor.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
+      return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+    }
     const frame = fixed.get(id);
     if (!frame || site === undefined) return frame;
     const local = sites.get(id)?.get(site);

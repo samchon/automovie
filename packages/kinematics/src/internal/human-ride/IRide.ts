@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerFinding as Finding,
+  IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
 } from "@automovie/interface";
@@ -7,7 +8,9 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 
-export type RideState = Pick<Reader.ISubject, "root" | "velocity" | "angularVelocity">;
+export type RideState = Pick<Reader.ISubject, "root" | "velocity" | "angularVelocity"> & {
+  readonly legs?: readonly IAutoMovieJointPose[];
+};
 export type RideRoot = (instant: Reader.IInstant) => Result<RideState | null, Finding, null>;
 
 export interface IRide {

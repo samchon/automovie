@@ -155,9 +155,14 @@ export function prepareRootTracks(
     const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
       Q.angle(other.root.rotation, state.root.rotation) !== 0);
     if (offset) state.root = { ...state.root, position: V.add(state.root.position, offset) };
+    let carried: Reader.ISubject | undefined;
     if (apply) {
       const fitted = apply({ filmSecond, side }, { ...subject, ...state });
       if (!fitted.success) errors.push(...fitted.errors);
+      if (fitted.value.root !== state.root) {
+        carried = fitted.value;
+        state.root = carried.root;
+      }
       state.motion = fitted.value.motion;
       state.bones = fitted.value.bones;
       state.limbs = fitted.value.limbs;
@@ -165,8 +170,8 @@ export function prepareRootTracks(
     const world = Rigid.prepareCompose(state.root);
     const value: Reader.ISubject = {
       ...subject, ...state,
-      velocity: unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
-      angularVelocity: discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
+      velocity: carried ? carried.velocity : unknownVelocity || discontinuous || (other && !V.equals(other.velocity, state.velocity)) ? null : state.velocity,
+      angularVelocity: carried ? carried.angularVelocity : discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
         ? null : state.angularVelocity,
       frames: frames.map(({ frame, relative, scale }) => {
         const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",

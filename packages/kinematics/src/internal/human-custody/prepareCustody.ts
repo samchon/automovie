@@ -106,6 +106,13 @@ export function prepareCustody(
       const { target, side, take, release } = part.props;
       const prop = target.entity;
       const item = prop === undefined ? undefined : declarations.get(prop);
+      if (!item && prop && prop !== performer && take === false && timing.performers.includes(prop)) {
+        const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
+        if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
+          "No placement is available for the moving station.");
+        const grasp = prepareGrasp(context, part.props, undefined, at, custody, contacts, terminal);
+        return grasp.success ? done : grasp;
+      }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
         "a staged rigid prop", "The grip does not name a staged prop.");
       if (item.soft || item.tracks?.length || item.mounted || item.worn || item.mate || launched.has(prop) ||

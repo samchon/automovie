@@ -183,6 +183,8 @@ export function prepareRideSpan(
   // and unittest/frames.cpp:153-180. Preserve the entered placement in the
   // station, then shift the station velocity to the rider's origin.
   const local: Frame = Rigid.prepareRelative(initial.root)(owner.root);
+  const legs = posture === "astride" ? owner.motion?.pose.joints.filter(({ bone }) =>
+    /^(left|right)(UpperLeg|LowerLeg|Foot|Toes)$/.test(bone)) : undefined;
   return { success: true, value(time) {
     const station = read(time);
     if (!station) return fail("reference", "site", "The live station disappeared.");
@@ -194,6 +196,6 @@ export function prepareRideSpan(
     const linear = velocity && angularVelocity && V.add(velocity, V.cross(angularVelocity, arm));
     if (!(V.length(root.position) <= Number.MAX_VALUE && (!linear || V.length(linear) <= Number.MAX_VALUE)))
       return fail("range", "site", "The carried position or velocity exceeds the representable range.");
-    return { success: true, value: { root, angularVelocity, velocity: linear } };
+    return { success: true, value: { root, angularVelocity, velocity: linear, legs } };
   } };
 }

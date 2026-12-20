@@ -9,6 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { isMount } from "../human-mount/isMount";
 import { contactHands } from "../human-hand/handSites";
 import { prepareHandKeys } from "../human-hand/prepareHandKeys";
 import { prepareStepTrack } from "../human-step-over/prepareStepTrack";
@@ -41,7 +42,7 @@ export function prepareHumanTracks(
   rig: IRig | undefined,
   actions: readonly IHumanAction[],
   pending?: Set<IHumanAction.Part>,
-  station?: Parameters<typeof prepareSupport>[6],
+  station?: (id: string, site: string | undefined, until: number) => ReturnType<NonNullable<Parameters<typeof prepareSupport>[6]>>,
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: { keys: Keys; stop: number }[] = [];
   const contacts: Reader.IContact[] = [];
@@ -56,6 +57,7 @@ export function prepareHumanTracks(
     fits.set(limb, solve);
     return true;
   }
+  let carried = false;
   const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
@@ -66,6 +68,7 @@ export function prepareHumanTracks(
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const entered = [...joints.values()];
     const placement = root;
+    const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
     let flying = false;
     for (const part of parts) {
       if (part.type === "cue") continue;
@@ -79,7 +82,12 @@ export function prepareHumanTracks(
             part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
             part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
         if (part.type === "handSequence" && part.props.prop !== undefined) pending.add(part);
-        if (part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
+        if (part.type === "ride" || isMount(action, part) || (part.type === "stand" && part.props.on !== undefined)) {
+          carried = true;
+          pending.add(part);
+          continue;
+        }
+        if (part.type === "footPlant" || part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
             part.type === "gripDrive" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "reachArm" || part.type === "meetingLink" ||
@@ -110,9 +118,9 @@ export function prepareHumanTracks(
           return motionFailure("motion.stepOver", "base", row.action, "a measured standing pose",
             "The crossing must start in the standing stance.");
         const result = part.type === "support" || part.type === "footwork"
-          ? prepareSupport(action, part, rig, placement, entered, contacts, station)
+          ? prepareSupport(action, part, rig, placement, entered, contacts, fixed)
           : part.type === "stepOver" && action.step ? prepareStepTrack(action.step, rig, action)
-          : air && action.aerial ? prepareAerialTrack(action.aerial, rig, action, entered, station)
+          : air && action.aerial ? prepareAerialTrack(action.aerial, rig, action, entered, fixed)
           : motionFailure("motion.action", "reference", part.type, "a placed operation clock",
             "The action did not retain its measured clock.");
         flying ||= air;
@@ -231,7 +239,9 @@ export function prepareHumanTracks(
         "This part needs an additional pose or material solution.");
     }
   }
-  return { success: true, value: bind(subject, rig, tracks, contacts, walk, supports, holds, fits) };
+  const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);
+  return { success: true, value: carried ? { ...bound, animated: true, groupMotion: null,
+    footSpeed: () => null } : bound };
 }
 
 function bind(

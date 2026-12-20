@@ -30,6 +30,8 @@ export function prepareGripGoals(
       performer, action, start, end, transport: track.transport, limb: side === "left" ? "leftArm" : "rightArm",
       at(instant, owner) {
         const frame = track.at(instant, owner);
+        if (!frame && track.station !== undefined) return motionFailure("motion.grip", "reference", track.station,
+          "a live handle throughout the grip", "The carrying station disappeared.");
         if (!frame) return { success: true, value: null };
         const wrist = parent(frame);
         const middle = owner.bones?.[elbow];

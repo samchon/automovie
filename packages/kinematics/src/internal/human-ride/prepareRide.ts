@@ -25,6 +25,7 @@ export function prepareRide(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
   prior: readonly Reader.IContact[] = [],
+  mounted?: ReadonlyMap<string, ReadonlySet<number>>,
 ): Result<IRide, Finding, null> {
   const roots: Map<string, RideRoot> = new Map();
   const contacts: Reader.IContact[] = [];
@@ -54,7 +55,8 @@ export function prepareRide(
         parts.some((part) => part.type === "support" || part.type === "travel" || part.type === "footwork"))
       return motionFailure("motion.ride", "conflict", row.action, "one positive carrying interval",
         "A ride must be the sole controller of the base.", [performer, row.action]);
-    const instant: Reader.IInstant = { filmSecond: start, side: "right" };
+    const transferred = mounted?.get(performer)?.has(start);
+    const instant: Reader.IInstant = { filmSecond: start, side: transferred ? "left" : "right" };
     let owner = context.base(performer, instant);
     if (!owner) return motionFailure("motion.ride", "reference", performer, "a posed rider",
       "The entered body is unavailable.", [row.action]);
@@ -67,6 +69,17 @@ export function prepareRide(
     const candidates = active.get(performer) ?? [];
     while (queued?.length && queued.at(-1)!.start < start) candidates.push(queued.pop()!);
     const inherited = candidates.filter((item) => item.end >= start);
+    const trip = parts.find((part) => part.type === "ride");
+    if (trip?.type === "ride" && trip.props.posture === "astride")
+      for (const side of ["left", "right"] as const) {
+        const target = trip.props.feet?.[side];
+        const plants = inherited.filter((c) => c.kind === "plant" && c.part === side + "Foot");
+        const support = plants[0]?.support;
+        if (!target || plants.length !== 1 || support?.kind !== "prop" ||
+            support.subject !== target.entity || support.point !== target.site)
+          return motionFailure("motion.ride", "contact", side, "one entered plant on the named peg",
+            "The rider did not transfer this foot onto the carrier.", [performer, row.action, side]);
+      }
     const first: number = contacts.length;
     const result = prepareRideSpan(snapshot, context, action, owner, riders, inherited, contacts, arms, consumed);
     if (!result.success) return result;

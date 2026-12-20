@@ -159,25 +159,29 @@ test("standing on a carrier requires two distinct entered plants on the same dec
 
 test("a saddle and two pegs cannot replace separate measured flank contacts", () => {
   const trip = snapshot(action(astride));
+  const pegs = [prior("leftFoot", "leftPeg"), prior("rightFoot", "rightPeg")];
   const flanks = [prior("leftUpperLeg", "leftFlank"), prior("rightUpperLeg", "rightFlank")];
+  const entered = [...pegs, ...flanks];
+  assert.ok(!prepareRide(trip, context(), flanks).success);
+  assert.ok(!prepareRide(trip, context(), [...flanks, pegs[0]!, prior("rightFoot", "leftPeg")]).success);
   for (const contacts of [[], flanks.slice(0, 1), [flanks[0]!, prior("rightUpperLeg", "leftFlank")]])
-    assert.ok(!prepareRide(trip, context(), contacts).success);
+    assert.ok(!prepareRide(trip, context(), [...pegs, ...contacts]).success);
   for (const missing of ["seat", "soleLeft", "thighInnerRight"]) {
     const sites = new Map(body.sites);
     sites.delete(missing);
     const input = { ...context(), rigs: new Map([["a", { ...body, sites }]]) };
-    assert.ok(!prepareRide(trip, input, flanks).success);
+    assert.ok(!prepareRide(trip, input, entered).success);
   }
   const inverted = context((name, _t, local) => name === "rightPeg" ? { ...local, rotation: down.rotation } : local);
-  assert.ok(!prepareRide(trip, inverted, flanks).success);
+  assert.ok(!prepareRide(trip, inverted, entered).success);
   for (const lost of ["leftFlank", "rightPeg"]) {
     const result = prepareRide(trip, context((name, t, local) => name === lost
-      ? { ...local, position: { ...local.position, z: t } } : local), flanks);
+      ? { ...local, position: { ...local.position, z: t } } : local), entered);
     assert.ok(result.success);
     const sample = result.value.roots.get("a")!({ filmSecond: 2 });
     assert.ok(!sample.success && sample.errors[0]?.kind === "contact");
   }
-  const result = prepareRide(trip, context(), flanks);
+  const result = prepareRide(trip, context(), entered);
   assert.ok(result.success && result.value.arms.length === 0);
   const end = result.value.roots.get("a")!({ filmSecond: 3 });
   assert.ok(end.success && end.value?.velocity && nclose(end.value.velocity.z, 1, 0));

@@ -22,6 +22,10 @@ import { prepareRelease } from "../human-release/prepareRelease";
 import { admitTaken } from "../human-against/admitTaken";
 import { prepareStrike, type IStrikeLocator } from "../human-strike/prepareStrike";
 import { prepareImpacts } from "../projectile-impact/prepareImpacts";
+import { fitRiders } from "./fitRiders";
+import { isMount, prepareMount } from "../human-mount/prepareMount";
+import { prepareRide } from "../human-ride/prepareRide";
+import type { IRide, RideRoot } from "../human-ride/IRide";
 import { prepareTrace } from "../human-trace/prepareTrace";
 import { prepareHandContacts } from "../human-hand/prepareHandContacts";
 import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
@@ -70,11 +74,15 @@ export function bindKinematicReader(
     return (id, site, instant, selected) => {
       const index = byId.get(id);
       if (index === undefined) return undefined;
-      const subject = selected?.bones ? selected : plans[index]!.sample(instant, offsets?.get(id), fits?.get(id)).subject;
+      const subject = selected?.bones ? selected : base(id, instant, fits);
+      if (!subject) return undefined;
       if (site === undefined) return selected?.root ?? subject.root;
       const rig = rigs.get(id);
       const local = rig && subject.bones && rigSite(rig, subject.bones, site);
-      return local ? Rigid.prepareCompose(selected?.root ?? subject.root)(local) : undefined;
+      if (local) return Rigid.prepareCompose(selected?.root ?? subject.root)(local);
+      if (rig?.human) return undefined;
+      const frame = subject.frames.find((item) => item.type === "site" && item.path.length === 1 && item.path[0] === site);
+      return frame && { position: frame.world.translation, rotation: frame.world.rotation };
     };
   }
   const material = { ...props, carrier: carrier() };
@@ -174,9 +182,15 @@ export function bindKinematicReader(
     if (result.contacts) contacts.push(...result.contacts);
     arms.push(...result.arms);
   }
+  const roots = new Map<string, RideRoot[]>();
+  function carry(ride: IRide) {
+    collect(ride);
+    for (const [id, root] of ride.roots) roots.set(id, [...roots.get(id) ?? [], root]);
+    return refit();
+  }
   function refit() {
     const combined = prepareGoalFits(mergeGrips(grips.value!, arms), rigs, terminal);
-    if (combined.success) fits = combined.value;
+    if (combined.success) fits = fitRiders(roots, rigs, combined.value);
     return combined;
   }
   const launched = timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyLaunch"));
@@ -185,6 +199,28 @@ export function bindKinematicReader(
   let locators: readonly IStrikeLocator[] = [];
   let release: NonNullable<ReturnType<typeof prepareRelease>["value"]> | undefined;
   if (pending.size || swing) {
+    const mounted = new Map<string, Set<number>>();
+    for (const action of timing.humans ?? []) if (action.parts.some((part) => isMount(action, part))) {
+      const { performer, interval } = action.row;
+      const exits = mounted.get(performer) ?? new Set<number>();
+      exits.add(interval.end);
+      mounted.set(performer, exits);
+    }
+    if (mounted.size) {
+      const mount = prepareMount(snapshot, context(fits, prepareReader(fits, true)), contacts);
+      if (!mount.success) return mount;
+      const bound = carry(mount.value);
+      if (!bound.success) return bound;
+      footfalls.push(...mount.value.footfalls.filter((row) => ids.has(row.performer)));
+      footfalls.sort((a, b) => a.filmSecond - b.filmSecond);
+    }
+    if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "ride" ||
+        (part.type === "stand" && part.props.on !== undefined)))) {
+      const ride = prepareRide(snapshot, context(fits, prepareReader(fits, true)), contacts, mounted);
+      if (!ride.success) return ride;
+      const bound = carry(ride.value);
+      if (!bound.success) return bound;
+    }
     const prior = prepareReader(fits, true);
     const before = context(fits, prior);
     if (swing) {

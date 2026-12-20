@@ -30,6 +30,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { mountSites } from "../human-mount/mountSites";
+import { rideSites } from "../human-ride/rideSites";
+import { dressingSites, dressingLinks } from "../human-dressing/dressingSites";
 import { handSites } from "../human-hand/handSites";
 import { traceSites } from "../human-trace/traceSites";
 import { releaseSites } from "../human-release/releaseSites";
@@ -50,7 +53,7 @@ const sockets: ReadonlySet<string> = new Set([
 
 function humanSite(name: string): name is Model.IHumanoidSite["site"] {
   return /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/.test(name) ||
-    sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
+    name === "thighInnerLeft" || name === "thighInnerRight" || sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
 }
 
 /** Bind only demanded projections. Every retained frame and solid is already in world metres. */
@@ -154,6 +157,10 @@ export function prepareSubject(
     }
   }
   const goals = goalFrames(actions, id);
+  goals.links.push(...dressingLinks(actions, id));
+  for (const name of dressingSites(actions, id)) names.add(name);
+  for (const name of mountSites(actions, id)) names.add(name);
+  for (const name of rideSites(actions, id)) names.add(name);
   for (const name of handSites(actions, id)) names.add(name);
   for (const name of traceSites(actions, id)) names.add(name);
   for (const name of releaseSites(actions, id)) names.add(name);

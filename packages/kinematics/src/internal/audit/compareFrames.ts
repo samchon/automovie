@@ -65,7 +65,7 @@ export const compareFrames: Motion["compareFrames"] = (reader, { first, second, 
       const delta = V.subtract(b, a);
       const length = V.length(delta);
       return length > 0 && Number.isFinite(length)
-        ? { point: a, normal: V.scale(delta, 1 / length) } : null;
+        ? { point: a, normal: { x: delta.x / length, y: delta.y / length, z: delta.z / length } } : null;
     }
     const matches = owner.frames.filter((f) => f.type === ref.type && f.performer === ref.performer &&
       f.path.length === ref.path.length && f.path.every((part, i) => part === ref.path[i]) && f.feature === ref.feature);

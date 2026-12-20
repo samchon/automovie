@@ -32,7 +32,9 @@ export function prepareGrasp(
     return motionFailure("motion.custody", "service", target.type,
       "a rigid prop site", "The grip needs a body or material contact solve.");
   const prop: string = target.entity;
-  const handle = props.sites.get(prop)?.get(target.site);
+  const live = request.take === false && !props.declarations.some((item) => item.id === prop);
+  const handle = live ? props.carrier?.(prop, target.site, { filmSecond: row.entry })
+    : props.sites.get(prop)?.get(target.site);
   if (!handle) return motionFailure("motion.custody", "affordance", target.site,
     "an oriented grip on " + prop, "The prop has no measured handle.", ["target", "site"]);
   if (request.take && release !== undefined) return motionFailure("motion.custody", "parameter", prop,
@@ -70,7 +72,8 @@ export function prepareGrasp(
   const drive = props.drives?.has(prop) ? props.drives : undefined;
   if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
     "a driven contact without transport", "The moving handle needs its own attachment law.");
-  const atHandle = (instant: Reader.IInstant) => drive ? drive.at(prop, target.site, instant, entry)
+  const atHandle = (instant: Reader.IInstant) => live ? props.carrier?.(prop, target.site, instant)
+    : drive ? drive.at(prop, target.site, instant, entry)
     : Rigid.prepareCompose(entry)(handle);
   const targetFrame = atHandle({ filmSecond: time });
   if (!targetFrame) return motionFailure("motion.custody", "reference", target.site,
@@ -84,7 +87,8 @@ export function prepareGrasp(
     if (held || stages?.length) return motionFailure("motion.custody", "service", prop,
       "a stationary contact", "The temporary grip needs a moving support.");
     if (time < end) {
-      arms.push({ performer, action, side, start: time, end, at: (instant) => drive ? atHandle(instant) ?? null : targetFrame });
+      arms.push({ performer, action, side, start: time, end, station: target.site,
+        at: (instant) => drive || live ? atHandle(instant) ?? null : targetFrame });
       contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip", counterpart: prop, start: time, end,
         support: { kind: "prop", subject: prop, point: target.site, carries: false } });
@@ -93,7 +97,7 @@ export function prepareGrasp(
       const exit = base(performer, { filmSecond: returned, side: "left" });
       if (!exit) return motionFailure("motion.custody", "reference", back,
         "a return posture", "The return frame is missing.");
-      const final = drive ? atHandle({ filmSecond: end, side: "left" }) : targetFrame;
+      const final = drive || live ? atHandle({ filmSecond: end, side: "left" }) : targetFrame;
       if (!final) return motionFailure("motion.custody", "reference", target.site,
         "the handle at release", "A driven handle has no release frame.");
       const read = prepareRigidPath([{ time: end, pose: final },
