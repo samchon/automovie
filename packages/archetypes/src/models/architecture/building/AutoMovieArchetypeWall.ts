@@ -1,7 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { WALL_BANDS } from "../../../internal/mounted-fixtures/WALL_BANDS";
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
@@ -18,19 +17,19 @@ export namespace AutoMovieArchetypeWall {
    * wall's top is also a `seat` facing `+Z`.
    *
    * A wall with a `breach` and a `fractureEnergy` breaks there
-   * (`AutoMovieArchetype.broken`): it is laid in masonry courses, each block of
+   * (the prepared reader returns the split): it is laid in masonry courses, each block of
    * the breach its own fragment set, and the rest of each course and the whole
    * courses beside the breach stay as the remainder.
    *
-   * @param params The kind, any dimension the author fixes, and an optional
+   * @param params The kind, the measured dimensions and mass, and an optional
    *   breach with its fracture calibration.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or findings about the authored inputs.
+   * @param seed Optional identity of the draw.
+   * @returns The slab or half-bond masonry declaration.
    */
   export function create(
     params: AutoMovieArchetypeWall.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeWall.Affordance,
     AutoMovieArchetypeWall.Dimension
   > {
@@ -56,25 +55,23 @@ export namespace AutoMovieArchetypeWall {
   export type Affordance = "face" | "top" | "seat";
 
   /**
-   * The free dimensions, metres unless stated:
+   * The measured dimensions, metres unless stated:
    *
    * - `height`: the top above the floor.
    * - `length`: along `+X`.
    * - `thickness`: along `+Z`.
    * - `mass`: kilograms.
    */
-  export type Dimension = "height" | "length" | "thickness" | "mass";
+  export type Dimension = "height" | "length" | "thickness" | "mass" | "fractureEnergy";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = WALL_UNITS;
 
-  /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
-   */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  /** Measured span, height, depth and complete mass, before any impact. */
+  export interface IParams extends Record<Exclude<Dimension, "fractureEnergy">, number> {
+    location: IAutoMovieCompilerLocation;
     /** Which wall. */
     kind: Kind;
 
@@ -126,8 +123,4 @@ export namespace AutoMovieArchetypeWall {
   export const MODULE: Readonly<{ length: number; height: number }> =
     WALL_MASONRY_MODULE;
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<
-    Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>
-  > = WALL_BANDS;
 }

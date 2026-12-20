@@ -1,65 +1,110 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type {
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
-import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
-import { WALL_BANDS } from "./WALL_BANDS";
 import { WALL_UNITS } from "./WALL_UNITS";
-import { declareWall } from "./declareWall";
+import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
 
-/** Draw and compile a full-height wall or a low one. */
+/**
+ * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
+ * and each block whose centre lies in the breach breaks off by itself.
+ */
 export function createWallArchetype(
   params: AutoMovieArchetypeWall.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeWall.Affordance,
   AutoMovieArchetypeWall.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeWall.Dimension,
-    { kind: AutoMovieArchetypeWall.Kind }
-  >({
-    family: "wall",
-    units: WALL_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind,
-        options: {
-          full: { bands: WALL_BANDS.full },
-          low: { bands: WALL_BANDS.low },
+  const { height, length, thickness, breach, fractureEnergy } = params;
+  const low = params.kind === "low";
+  const size = { width: length, height, depth: thickness };
+  const front = thickness / 2;
+  const measure = {
+    required: true, minimum: 0, maximum: null, open: "minimum",
+    unit: "m", source: "Measure the finished wall in metres.",
+  } as const;
+  return {
+    type: "model", id: params.id ?? "wall", location: params.location,
+    name: low ? "low wall" : "wall",
+    draw: {
+      family: "wall", units: WALL_UNITS, seed, fixed: params,
+      limits: {
+        height: measure, length: measure, thickness: measure,
+        mass: { ...measure, unit: "kg", source: "Weigh the intact wall." },
+        fractureEnergy: {
+          ...measure, unit: "J", required: breach === undefined ? undefined : true,
+          source: "Calibrated impact threshold for the selected breach.",
         },
       },
+      choices: { kind: { value: params.kind, options: { full: {}, low: {} } } },
     },
-  });
-  if (!dimensions.success) return dimensions;
-  if (params.breach !== undefined && params.fractureEnergy === undefined)
-    return refuseArchetypeOperation({
-      kind: "parameter",
-      archetype: "wall",
-      axis: "fractureEnergy",
-      value: null,
-      reason:
-        "a breach breaks only at a calibrated energy, and no source fixes one for a wall",
-      fix: "author the scene's fracture calibration as fractureEnergy, or leave the breach out",
-    });
-  const built = AutoMovieArchetype.compile(
-    declareWall(dimensions.value, params),
-  );
-  if (built.success) return built;
-  // The compiler names what it refuses by the declaration's fields; an author
-  // fixes it at the wall's own parameters.
-  const names: Readonly<Record<string, string>> =
-    params.breach === undefined
-      ? { "outcome.fracture": "breach" }
-      : { "outcome.fracture": "fractureEnergy", wall: "breach" };
-  return {
-    ...built,
-    errors: built.errors.map((error) =>
-      "axis" in error && Object.hasOwn(names, error.axis)
-        ? { ...error, axis: names[error.axis]! }
-        : error,
-    ),
+    parts: [
+      {
+        id: "wall",
+        color: "#d8d2c4",
+        shape:
+          breach === undefined
+            ? { type: "box", ...size }
+            : {
+                type: "masonry",
+                ...size,
+                block: {
+                  width: WALL_MASONRY_MODULE.length,
+                  height: WALL_MASONRY_MODULE.height,
+                },
+                loose: {
+                  x: breach.centre,
+                  bottom: breach.bottom,
+                  width: breach.width,
+                  height: breach.height,
+                },
+              },
+      },
+    ],
+    connections: [
+      { parent: { part: null }, child: { part: "wall", align: { y: "min" } } },
+    ],
+    sites: [
+      {
+        id: "face",
+        kind: "surface",
+        at: {
+          part: null,
+          offset: { y: height / 2, z: front },
+          facing: { out: { x: 0, y: 0, z: 1 } },
+        },
+        width: length,
+        depth: height,
+      },
+      {
+        id: "top",
+        kind: "ledge",
+        at: { part: null, offset: { y: height, z: front } },
+        length,
+      },
+      ...(low
+        ? [
+            {
+              id: "seat" as const,
+              kind: "seat" as const,
+              at: { part: null, offset: { y: height, z: front } },
+              width: length,
+              depth: thickness,
+            },
+          ]
+        : []),
+    ],
+    ...(breach === undefined
+      ? {}
+      : { fragments: [{ id: "block", parts: ["wall"], each: "loose" }] }),
+    physics: {
+      mass: { dimension: "mass" },
+      material: "concrete",
+      ...(fractureEnergy === undefined
+        ? {}
+        : { outcome: { fracture: { dimension: "fractureEnergy" } as const } }),
+    },
   };
 }
