@@ -14,6 +14,14 @@ export namespace ballStrikeCaseBall {
   export type Declaration = Pick<AutoMovieArchetypeSphericalBall.IParams, "location" | "grip"> &
     ({ seed: number; diameter?: number; mass?: number } |
      { seed?: never; diameter: number; mass: number });
+
+  /** Placed ball prop with its collision sphere, radius, and world centre. */
+  export interface IProp {
+    prop: IAutoMovieMotionPerformance.IProp;
+    shapes: readonly [IAutoMoviePhysicalShapeSphere];
+    radius: number;
+    centre: IAutoMovieVector3;
+  }
 }
 
 /** Place the model's own collision sphere at the requested world centre. */
@@ -21,7 +29,7 @@ export function ballStrikeCaseBall(
   place: (radius: number) => IAutoMovieVector3,
   kind: AutoMovieArchetypeSphericalBall.Kind = "football",
   declaration?: ballStrikeCaseBall.Declaration,
-): IAutoMovieResult<IBallCaseProp, IAutoMovieError, null> {
+): IAutoMovieResult<ballStrikeCaseBall.IProp, IAutoMovieError, null> {
   if (!declaration)
     throw new Error(`The ${kind} needs an authored grip and either a draw seed or both diameter and mass.`);
   const { seed, ...params } = declaration;
@@ -50,11 +58,4 @@ export function ballStrikeCaseBall(
   } finally {
     compiler.close();
   }
-}
-
-interface IBallCaseProp {
-  prop: IAutoMovieMotionPerformance.IProp;
-  shapes: readonly [IAutoMoviePhysicalShapeSphere];
-  radius: number;
-  centre: IAutoMovieVector3;
 }

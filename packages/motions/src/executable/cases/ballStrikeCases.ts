@@ -161,6 +161,14 @@ export namespace ballStrikeCases {
     racket?: Omit<AutoMovieArchetypeRacket.IParams, "kind" | "id"> & { seed?: number };
   }
 
+  export interface IStaged {
+    stage: capturePerformance.IStage & { props: readonly IAutoMovieMotionPerformance.IProp[] };
+    ball: ballStrikeCaseBall.IProp;
+    frames: readonly Reader.IFrameRequest[];
+    touch: Reader.IFrameRequest;
+    launch?: { goal: IAutoMovieVector3; speed: number };
+  }
+
   /** Shared blocking for the individual capture and the feature promises. */
   export function stage(
     compiler: AutoMovieCompiler,
@@ -168,7 +176,7 @@ export namespace ballStrikeCases {
     name: string,
     stroke: "forehand" | "header" | "kick",
     equipment: IStage,
-  ) {
+  ): IStaged {
     if (stroke === "forehand" && (!equipment.tennis || !equipment.racket || !equipment.forehand))
       throw new MissingMotionFeatureInput("Forehand needs tennis ball, racket, face speed and follow distance.");
     if (stroke !== "forehand" && !equipment.football)
@@ -199,7 +207,7 @@ export namespace ballStrikeCases {
     let composition = track;
     let launch: { goal: IAutoMovieVector3; speed: number } | undefined;
     let touch: Reader.IFrameRequest;
-    let ball: Extract<ReturnType<typeof ballStrikeCaseBall>, { success: true }>["value"];
+    let ball: ballStrikeCaseBall.IProp;
     if (stroke === "kick") {
       const [foot, toe] = entry(joint("rightFoot"), site("a", "toeRight"));
       ball = requireValue(ballStrikeCaseBall((radius) => ({
