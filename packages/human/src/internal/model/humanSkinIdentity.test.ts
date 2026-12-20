@@ -32,6 +32,12 @@ test("skin preparation identities exclude the envelope and distinguish requested
   const findings: ReturnType<typeof skinRegistrationFailure> = skinRegistrationFailure(envelope, "human.skin");
   assert.ok(findings.errors.some((error) => error.reason.includes("native bind")));
   assert.ok(findings.errors.some((error) => error.reason.includes("upperChest")));
+  const cage: ReturnType<typeof skinRegistrationFailure> = skinRegistrationFailure({
+    ...envelope, construction: { ...input.construction, construction: "cage" },
+  }, "human.encodeSkin");
+  assert.ok(cage.errors.some((error) => error.reason.includes("skin triangles")));
+  assert.ok(cage.errors.some((error) => error.reason.includes("eyelid margins")));
+  assert.equal(cage.errors.some((error) => error.reason.includes("upperChest")), false);
   assert.notEqual(humanSkinIdentity(context, {
     ...input, construction: { ...input.construction, detail: "contact" },
   }), identity);
