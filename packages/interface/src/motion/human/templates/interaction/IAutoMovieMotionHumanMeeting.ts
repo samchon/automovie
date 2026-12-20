@@ -59,8 +59,13 @@ export namespace IAutoMovieMotionHumanMeeting {
     prop?: string;
 
     /**
-     * The point where the hands meet, the same for every role; placed from both
-     * reaches when absent.
+     * The shared contact frame. For a high five its origin is the palm contact
+     * and its orientation belongs to the first listed role. The second role
+     * keeps +Z along the fingers and opposes +Y by turning half a revolution
+     * about local +Z. Align each palm to its own role frame.
+     *
+     * Omission requires both measured reaches and the kind's placement data.
+     * Refuse when the height bands or facing directions are unavailable.
      */
     at?: IAutoMovieMotionFrameTarget;
   }
