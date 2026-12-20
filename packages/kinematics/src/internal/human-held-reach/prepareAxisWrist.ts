@@ -1,0 +1,24 @@
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+// Without an edge, swing the entered shaft onto the goal's +Z without
+// importing the target's roll. ozz-animation 744eb9d9
+// src/animation/runtime/ik_aim_job.cc:123-183 and
+// test/animation/runtime/ik_aim_job_tests.cc:157-191,449-525.
+export function prepareAxisWrist(material: Frame, entry: Frame): (placed: Frame) => Frame {
+  const forward: Vector = { x: 0, y: 0, z: 1 };
+  const axis: Vector = Q.rotateVector(Q.multiply(entry.rotation, material.rotation), forward);
+  const swing: (direction: Vector) => IAutoMovieQuaternion = Rotation.prepareShortestArcFrom(axis);
+  return (placed: Frame): Frame => {
+    const rotation: IAutoMovieQuaternion = Q.multiply(swing(Q.rotateVector(placed.rotation, forward)), entry.rotation);
+    return { position: V.subtract(placed.position, Q.rotateVector(rotation, material.position)), rotation };
+  };
+}
