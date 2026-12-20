@@ -19,6 +19,7 @@ import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelIncline } from "./IAutoMovieModelIncline";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
 import type { IAutoMovieModelLine } from "./IAutoMovieModelLine";
+import type { IAutoMovieModelOctave } from "./IAutoMovieModelOctave";
 import type { IAutoMovieModelPhysics } from "./IAutoMovieModelPhysics";
 import type { IAutoMovieModelProjection } from "./IAutoMovieModelProjection";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
@@ -178,6 +179,7 @@ export namespace IAutoMovieModelDeclaration {
   export type IMeasure<Dimension extends string = string> =
     | IAutoMovieModelDistance<Dimension>
     | IAutoMovieModelIncline<Dimension>
+    | IAutoMovieModelOctave<Dimension>
     | IAutoMovieModelProjection<Dimension>
     | IAutoMovieModelEllipseRadius<Dimension>;
 
@@ -196,8 +198,10 @@ export namespace IAutoMovieModelDeclaration {
    *
    * Addition, subtraction, minimum and maximum preserve the common unit.
    * A literal in these operations takes the other operand's unit. Literal
-   * factors are dimensionless. Validate both operands even when selecting an
-   * extremum. Reject incompatible units, zero divisors and nonfinite values.
+   * factors are dimensionless. Two lengths multiply to an area in `m2`.
+   * Dividing that area by a length returns a length in metres.
+   * Validate both operands even when selecting an extremum. Reject
+   * incompatible units, zero divisors and nonfinite values.
    * Measured and physical relationships remain distinct compiler services.
    */
   export interface IArithmetic<Dimension extends string> {

@@ -40,6 +40,7 @@ export type * from "./IAutoMovieModelLaw";
 export type * from "./IAutoMovieModelLengthShare";
 export type * from "./IAutoMovieModelLimit";
 export type * from "./IAutoMovieModelLine";
+export type * from "./IAutoMovieModelOctave";
 export type * from "./IAutoMovieModelOption";
 export type * from "./IAutoMovieModelOutlinePoint";
 export type * from "./IAutoMovieModelOvalSection";
