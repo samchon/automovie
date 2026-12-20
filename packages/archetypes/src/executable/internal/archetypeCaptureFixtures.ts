@@ -1,3 +1,4 @@
+import { MIRROR_INPUTS } from "../cases/internal/MIRROR_INPUTS";
 import { WALL_INPUTS } from "../cases/internal/WALL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { OBSTACLE_INPUTS } from "../cases/internal/OBSTACLE_INPUTS";
@@ -160,7 +161,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "mirror",
         AutoMovieArchetypeMirror.KINDS,
         (kind: AutoMovieArchetypeMirror.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeMirror.create({ kind }),
+          AutoMovieArchetypeMirror.create(MIRROR_INPUTS[kind], 3),
       ),
       ...archetypeCaptureKinds(
         "board",

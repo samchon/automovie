@@ -1,3 +1,4 @@
+import { MIRROR_INPUTS } from "./internal/MIRROR_INPUTS";
 import { PLAYGROUND_INPUTS } from "./internal/PLAYGROUND_INPUTS";
 import { SWING_INPUTS } from "./internal/SWING_INPUTS";
 import { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
@@ -537,7 +538,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "mirror-wall": {
-    create: () => AutoMovieArchetypeMirror.create({ kind: "wall" }, 3),
+    create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 3),
     promises: [
       {
         name: "the glass's bottom edge hangs at the ADA's 40 in",
@@ -552,8 +553,32 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: {
           read: { type: "dimension", id: "height" },
           times: 0.5,
-          plus: 40 * INCH,
+          plus: (40 - 0.75) * INCH,
         },
+        within: MM,
+      },
+      {
+        name: "the frame spans the catalogue width",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" } },
+        within: MM,
+      },
+      {
+        name: "the frame spans the catalogue height",
+        read: { type: "extent", along: "y" },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: MM,
+      },
+      {
+        name: "the reflecting surface excludes both side rails",
+        read: { type: "size", site: "face", of: "width" },
+        equals: { read: { type: "dimension", id: "width" }, plus: -1.5 * INCH },
+        within: MM,
+      },
+      {
+        name: "the reflecting surface excludes both end rails",
+        read: { type: "size", site: "face", of: "depth" },
+        equals: { read: { type: "dimension", id: "height" }, plus: -1.5 * INCH },
         within: MM,
       },
       {
@@ -571,7 +596,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "mirror-cheval": {
     // IKEA IKORNNES: 52 by 167 by 52 cm.
-    create: () => AutoMovieArchetypeMirror.create({ kind: "cheval" }, 3),
+    create: () => AutoMovieArchetypeMirror.create(MIRROR_INPUTS.cheval, 3),
     promises: (["x", "y", "z"] as const).map(
       (axis, k): IArchetypePromise => ({
         name: `the cheval mirror is ${[0.52, 1.67, 0.52][k]} m along ${axis}`,

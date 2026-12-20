@@ -1,3 +1,4 @@
+import { MIRROR_INPUTS } from "../executable/cases/internal/MIRROR_INPUTS";
 import { environmentCompiler } from "../internal/test/archetypes/environmentCompiler";
 import { environmentAnchor } from "../internal/test/archetypes/environmentAnchor";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
@@ -6,7 +7,6 @@ import assert from "node:assert/strict";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentContent,
-  IAutoMovieModel,
   IAutoMovieSetPieceSupport,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
@@ -14,15 +14,12 @@ import { describe, test } from "vitest";
 import { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
-import { deriveArchetypeSeed } from "../internal/seeded-parameters/deriveArchetypeSeed";
 import { AutoMovieArchetypeRock } from "../models/nature/AutoMovieArchetypeRock";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 
 describe("AutoMovieArchetypeEnvironment support report", (): void => {
   const create = compileEnvironment;
-  const entrySeed = (id: string, key: string, seed: number = 5): number =>
-    deriveArchetypeSeed(seed, `${id}/${key}`);
   const level = (): IAutoMovieEnvironmentContent =>
 
       AutoMovieArchetypeEnvironment.terrain({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 28, column: 7 },
@@ -36,9 +33,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
     requireArchetypeFixture(environmentCompiler.environment.supportReport(environment)).find(
       (entry: IAutoMovieSetPieceSupport): boolean => entry.node === node,
     );
-  const mirror: IAutoMovieModel = requireArchetypeFixture(
-    AutoMovieArchetypeMirror.create({ kind: "wall" }, 1019),
-  );
+  const mirror = AutoMovieArchetypeMirror.create(MIRROR_INPUTS.wall, 1019);
 
   test("rests every stock cafe piece on a terrain pad's ground", (): void => {
     const set: IAutoMovieCompiledEnvironment = requireArchetypeFixture(
@@ -77,7 +72,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                   room: { width: 10, depth: 8 },
                   tables: 2,
                 },
-                entrySeed("set", "cafe"),
+                5,
               ),
           },
         ],
@@ -239,9 +234,10 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             id: "rock",
             place: { on: ["land", "amenities", "rock"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 254, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.prop({
-              model: requireArchetypeFixture(
-                AutoMovieArchetypeRock.create({ kind: "boulder" }, 1023),
-              ),
+              model: AutoMovieArchetypeRock.create({
+                location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 237, column: 22 },
+                kind: "boulder", form: "irregular", outline: "00000000000003ff",
+              }, 1023),
             }),
           },
           {
