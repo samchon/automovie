@@ -1,8 +1,8 @@
 import type { IAutoMovieConstraintError } from "@automovie/interface";
 
 /**
- * The physical bounds a performance breaks, as the package's `AutoMovieMotionHumanVerdicts`
- * reports them.
+ * The physical bounds a performance breaks, as the compiler's
+ * `IAutoMovieMotionHumanVerdicts` report describes them.
  */
 export interface IPlaygroundVerdicts {
   /** Whether every bound holds. */

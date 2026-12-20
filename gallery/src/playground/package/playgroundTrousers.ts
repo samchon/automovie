@@ -1,22 +1,21 @@
+import { AutoMovieArchetypeTrousers } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
-import { AutoMovieCoreGarmentCompiler, AutoMovieCoreGarmentWearer } from "@automovie/core";
-import { AutoMovieArchetypeTrousers } from "@automovie/archetypes";
-
 import {
   AutoMovieHumanBodyAnatomy,
   AutoMovieHumanTrunkLandmarks,
 } from "@automovie/human";
 import type {
-  IAutoMovieArchetypeError,
+  IAutoMovieCompilerLocation,
+  IAutoMovieDressing,
   IAutoMovieError,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
-  IAutoMovieIndexedSoftCloth,
-  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionPerformance,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -27,80 +26,59 @@ import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "gallery/src/playground/package/playgroundTrousers.ts",
+  line: 1,
+  column: 1,
+};
+
 /**
- * Trousers cut to a performer's own measures, worn at rest on the performer's
- * body and then following it.
+ * Trousers declared to a performer's own measures, submitted to the compiler
+ * through an `IAutoMovieDressing` layer and followed by `AutoMovieMotionGarmentPose`.
  *
- * @returns The cloth as a prop, or every finding on the cut or the fitting.
+ * @returns The cloth as a performance prop declaration, or every finding on the cut.
  */
 export function playgroundTrousers(
   garment: IPlaygroundComposition.IGarment,
   performer: IPlaygroundComposition.IPerformer,
-): IAutoMovieResult<IAutoMovieMotionHumanProp, IAutoMovieError, null> {
+): IAutoMovieResult<IAutoMovieMotionPerformance.IProp, IAutoMovieError, null> {
   const cut = playgroundTrousers.draft(performer.body);
   if (!cut.success) return cut;
-  const { canonical } = PlaygroundBodies.get(performer.body);
-  const wearer = AutoMovieCoreGarmentWearer.body(canonical);
-  if (!wearer.success) return wearer;
-
-  const hips = canonical.profile.segments.find(({ bone }) => bone === "hips")!.neutral;
-  const at = { ...hips.position, y: measure(performer.body).waistHeight };
-  const fit = AutoMovieCoreGarmentCompiler.wear(cut.value, {
-    wearer: wearer.value, at,
-    fabric: playgroundTrousers.FABRIC,
-    clearance: playgroundTrousers.CLEARANCE,
-    stretch: playgroundTrousers.STRETCH,
-  });
-  if (!fit.success) return fit;
-
-  const { positions } = fit.value;
-  const { indices, masses, particles } = cut.value.topology!;
+  const dressing: IAutoMovieDressing = playgroundTrousers.dressing(garment, performer);
   const frame: IAutoMovieRigidTransform = {
     position: { x: performer.x, y: performer.y ?? 0, z: performer.z },
     rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
   };
-  const place = AutoMovieGeometryRigidTransform.preparePoint(frame);
-  const local = AutoMovieGeometryRigidTransform.prepareLocalPoint(hips);
-  const rest: number[] = [];
-  const anchors: IAutoMovieIndexedSoftCloth["anchors"] = [];
-  for (let particle = 0; particle < masses.length; ++particle) {
-    const point = {
-      x: positions[3 * particle]!, y: positions[3 * particle + 1]!, z: positions[3 * particle + 2]!,
-    };
-    const { x, y, z } = place(point);
-    rest.push(x, y, z);
-    if (point.y < at.y - playgroundTrousers.BAND) continue;
-    anchors.push({
-      id: `waist.${particle}`, particle, position: null,
-      binding: { kind: "actor-bone", actor: performer.subject, bone: "hips", offset: local(point) },
-    });
-  }
-  const { warp, weft, bending, thickness } = playgroundTrousers.FABRIC;
-  const cloth: IAutoMovieIndexedSoftCloth = {
-    type: "indexed-cloth", version: 1, id: garment.subject, units: "meter",
-    rest, mass: [...masses], indices: indices.map((i) => particles[i]!),
-    anchors, states: [],
-    // The wearer's displayed body joins the floor here as the cloth follows it.
-    colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
-    wind: null, selfCollision: true, contact: { thickness: thickness / 2, friction: 0 },
-    solver: {
-      fixedStepDuration: 1 / 120, maxSteps: 7200, iterations: 10, referenceSpeed: 1,
-      gravity: AutoMovieGeometryGravity.down(), drag: 0,
-      // Van Gelder, "Approximate simulation of elastic membranes by
-      // triangulated spring meshes", J. Graph. Tools 3(2), 1998, for
-      // equilateral faces: k = E h · Σ area / length².
-      stretchCompliance: 2 / (Math.sqrt(3) * (warp + weft) / 2),
-      // Grinspun et al., "Discrete Shells", SCA 2003, for equilateral faces:
-      // k = B · 3 length² / (area of both faces).
-      dihedralCompliance: 1 / (2 * Math.sqrt(3) * bending),
-    },
+  const prop: IAutoMovieMotionPerformance.IProp = {
+    id: garment.subject,
+    location: LOCATION,
+    frame,
+    points: {},
+    soft: AutoMovieMotionGarmentPose.follow({
+      wearer: performer.subject,
+      cloth: {
+        type: "layer",
+        dressing,
+        layer: garment.subject,
+        band: { joint: "hips", depth: playgroundTrousers.BAND },
+        // The wearer's displayed body joins the floor here as the cloth follows it.
+        colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
+        selfCollision: true,
+        solver: {
+          fixedStepDuration: 1 / 120,
+          maxSteps: 7200,
+          iterations: 10,
+          referenceSpeed: 1,
+          gravity: AutoMovieGeometryGravity.down(),
+          drag: 0,
+        },
+      },
+    }),
   };
   return {
     success: true,
-    value: {
-      subject: garment.subject, frame, points: {}, soft: cloth,
-      movement: AutoMovieMotionGarmentPose.follow({ cloth, wearer: performer.subject }),
-    },
+    value: prop,
+    ...(cut.warnings === undefined ? {} : { warnings: cut.warnings }),
   };
 }
 
@@ -144,10 +122,11 @@ export namespace playgroundTrousers {
     metallic: 0,
   };
 
-  /** Cut the trousers to a body's tape measures, without wearing them. */
-  export function draft(
+  /** Declare the trousers pattern to a body's tape measures. */
+  export function declare(
     body: string,
-  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieArchetypeError, null> {
+    id: string = "trousers",
+  ): IAutoMovieGarmentDeclaration {
     const tape = measure(body);
     const quarters = (value: number): AutoMovieArchetypeTrousers.IQuarters =>
       ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
@@ -162,19 +141,57 @@ export namespace playgroundTrousers {
       thigh: tape.thigh, ease: 0.04, knee: fork - tape.kneeHeight, kneeGirth: tape.knee,
       hem: 0.4, passage: tape.heel, inseam: tape.inseam,
     };
-    return AutoMovieArchetypeTrousers.draft({
-      density: FABRIC.density,
-      waist: quarters(tape.waist / 4),
-      // A quarter circle wider by the clearance.
-      waistEase: quarters(Math.PI / 2 * CLEARANCE),
-      seat: quarters(tape.hip / 4), seatEase: quarters(0.01),
-      crotch: { front: tape.crotchFront, back: tape.crotchBack },
-      crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
-      rise, depth: tape.waistToSeat, band: BAND,
-      left: leg, right: leg, levels: [], darts: [],
-      allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
-      segments: 8, spacing: 0.03,
-    });
+    return {
+      ...AutoMovieArchetypeTrousers.draft(LOCATION, {
+        density: FABRIC.density,
+        waist: quarters(tape.waist / 4),
+        // A quarter circle wider by the clearance.
+        waistEase: quarters(Math.PI / 2 * CLEARANCE),
+        seat: quarters(tape.hip / 4), seatEase: quarters(0.01),
+        crotch: { front: tape.crotchFront, back: tape.crotchBack },
+        crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
+        rise, depth: tape.waistToSeat, band: BAND,
+        left: leg, right: leg, levels: [], darts: [],
+        allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
+        segments: 8, spacing: 0.03,
+      }),
+      id,
+    };
+  }
+
+  /** Declare the dressing that places the trousers on their wearer at waist height. */
+  export function dressing(
+    garment: IPlaygroundComposition.IGarment,
+    performer: Pick<IPlaygroundComposition.IPerformer, "subject" | "body">,
+    cutForBody: string = performer.body,
+  ): IAutoMovieDressing {
+    return {
+      type: "dressing",
+      id: garment.subject,
+      location: LOCATION,
+      wearer: PlaygroundBodies.source(performer.body, performer.subject),
+      layers: [{
+        id: garment.subject,
+        location: LOCATION,
+        garment: declare(cutForBody, `${garment.subject}.cut`),
+        at: { x: 0, y: measure(performer.body).waistHeight, z: 0 },
+        fabric: FABRIC,
+        clearance: CLEARANCE,
+        stretch: STRETCH,
+      }],
+    };
+  }
+
+  /** Cut the trousers to a body's tape measures through the compiler SDK. */
+  export function draft(
+    body: string,
+  ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieError, null> {
+    const compiler = new AutoMovieCompiler();
+    try {
+      return compiler.model.product(declare(body), { type: "cut" });
+    } finally {
+      compiler.close();
+    }
   }
 }
 

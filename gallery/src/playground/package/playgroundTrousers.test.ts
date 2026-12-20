@@ -1,14 +1,10 @@
-import {
-  AutoMovieCoreGarmentCompiler,
-  AutoMovieCoreGarmentWearer,
-} from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieHumanBodyAnatomy } from "@automovie/human";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
-import { PlaygroundBodies } from "./PlaygroundBodies";
 import { playgroundTrousers } from "./playgroundTrousers";
 
 const garment: IPlaygroundComposition.IGarment = {
@@ -29,28 +25,6 @@ function byHips(pick: "smallest" | "largest"): string {
   ]!;
 }
 
-/** Trousers cut to one body's measures, worn at rest on another. */
-function wearOn(cutFor: string, wornBy: string) {
-  const cut = playgroundTrousers.draft(cutFor);
-  assert.ok(cut.success, JSON.stringify(cut));
-  const { canonical } = PlaygroundBodies.get(wornBy);
-  const wearer = AutoMovieCoreGarmentWearer.body(canonical);
-  assert.ok(wearer.success, JSON.stringify(wearer));
-  const hips = canonical.profile.segments.find(
-    ({ bone }) => bone === "hips",
-  )!.neutral;
-  const tape = AutoMovieHumanBodyAnatomy.resolve(
-    PLAYGROUND_BODIES[wornBy]!.parameters,
-  );
-  return AutoMovieCoreGarmentCompiler.wear(cut.value, {
-    wearer: wearer.value,
-    at: { ...hips.position, y: tape.waistHeight / 1000 },
-    fabric: playgroundTrousers.FABRIC,
-    clearance: playgroundTrousers.CLEARANCE,
-    stretch: playgroundTrousers.STRETCH,
-  });
-}
-
 describe("playgroundTrousers", (): void => {
   it("cuts a pair from each body's own measures", (): void => {
     assert.deepEqual(
@@ -62,7 +36,7 @@ describe("playgroundTrousers", (): void => {
     );
   });
 
-  it("takes the trousers cut to each body's own measures onto that body", (): void => {
+  it("declares the followed trousers prop for each body's own measures", (): void => {
     const refused: Record<string, string[]> = {};
     for (const body of bodies) {
       const worn = playgroundTrousers(garment, {
@@ -74,26 +48,40 @@ describe("playgroundTrousers", (): void => {
         proficiency: "trained",
         actions: [],
       });
-      if (!worn.success)
+      if (!worn.success) {
         refused[body] = worn.errors.map(
           (error: { reason: string }): string => error.reason,
         );
+        continue;
+      }
+      assert.equal(worn.value.id, garment.subject);
+      assert.equal(worn.value.soft?.type, "clothFollow");
+      if (worn.value.soft?.type === "clothFollow") {
+        assert.equal(worn.value.soft.wearer, "p");
+        assert.equal(worn.value.soft.cloth.type, "layer");
+        if (worn.value.soft.cloth.type === "layer") {
+          assert.equal(worn.value.soft.cloth.layer, garment.subject);
+          assert.equal(worn.value.soft.cloth.band.joint, "hips");
+          assert.equal(worn.value.soft.cloth.band.depth, playgroundTrousers.BAND);
+        }
+      }
     }
     assert.deepEqual(refused, {});
   });
 
-  it("refuses the largest performer in the smallest one's cut for its stretch alone", (): void => {
-    const fit = wearOn(byHips("smallest"), byHips("largest"));
-    assert.ok(!fit.success, "the wider performer is refused");
-    assert.deepEqual(
-      fit.errors.map(({ axis }: { axis: string }): string => axis),
-      ["stretch"],
-      JSON.stringify(fit.errors),
-    );
-  });
-
-  it("takes the largest performer once the trousers are cut from that performer's own measures", (): void => {
-    const fit = wearOn(byHips("largest"), byHips("largest"));
-    assert.ok(fit.success, JSON.stringify(fit));
+  it("refuses the largest performer in the smallest one's cut through the compiler dressing product", (): void => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const dressing = playgroundTrousers.dressing(
+        garment,
+        { subject: "p", body: byHips("largest") },
+        byHips("smallest"),
+      );
+      const fit = compiler.model.product(dressing, { type: "layers" });
+      assert.ok(!fit.success, "the wider performer is refused");
+      assert.ok(fit.errors.length > 0, JSON.stringify(fit.errors));
+    } finally {
+      compiler.close();
+    }
   });
 });

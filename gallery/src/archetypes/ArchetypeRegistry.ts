@@ -455,6 +455,9 @@ export namespace ArchetypeRegistry {
   /** A model the website can display or place. */
   export type Model = prepareGalleryModel.IModel;
 
+  /** Pose a compiled model's scalar joints in their authored units. */
+  export const pose = prepareGalleryModel.pose;
+
   /** A factory and only the metadata website consumers use. */
   export interface IFactory {
     /** Stable authored producer ID, or its parent ID plus a variant. */

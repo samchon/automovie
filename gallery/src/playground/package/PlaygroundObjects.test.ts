@@ -158,10 +158,23 @@ describe("PlaygroundObjects", (): void => {
       "closedHelmet",
       "ser",
     );
-    const [larger, smaller] = ["m2", "f1"].map((body) => SceneArchetype.drawn(
-      helmet,
-      [{ subject: "ser", measure: PlaygroundBodies.get(body).body.measure }],
-    ).dimensions);
+    const compiler = new AutoMovieCompiler();
+    const [larger, smaller] = (() => {
+      try {
+        return ["m2", "f1"].map((body) => {
+          const measured = compiler.model.product(
+            PlaygroundBodies.source(body, "ser"),
+            { type: "measure" },
+          );
+          assert.ok(measured.success, JSON.stringify(measured));
+          return SceneArchetype.drawn(helmet, [
+            { subject: "ser", measure: measured.value },
+          ]).dimensions;
+        });
+      } finally {
+        compiler.close();
+      }
+    })();
     assert.notDeepEqual(larger, smaller);
     assert.throws(
       (): unknown => SceneArchetype.drawn(helmet, [{ subject: "ser" }]),
