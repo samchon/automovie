@@ -17,6 +17,8 @@ import { prepareGoalFits, type ApplyGoals } from "../human-action/prepareGoalFit
 import { mergeGrips } from "../human-action/mergeGrips";
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import { prepareCustody } from "../human-custody/prepareCustody";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareRelease } from "../human-release/prepareRelease";
 import { prepareGoals } from "../human-goals/prepareGoals";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "./retainedProps";
@@ -141,31 +143,49 @@ export function bindKinematicReader(
   }
   const initial = prepareGoalFits(grips.value, rigs, terminal);
   if (!initial.success) return initial;
-  let fits = initial.value;
-  if (pending.size) {
-    // A target may follow a held prop. The carrier reader deliberately
-    // ends at custody so it cannot read the arm currently being solved.
-    const prior = prepareReader(fits, true);
-    const goals = prepareGoals(snapshot, {
-      ...material, placed: held.placed,
-      carrier(id, site, instant, selected) {
-        if (byId.has(id)) return material.carrier(id, site, instant, selected);
-        const frame = prior.prop(id, instant, site);
-        return frame.success ? frame.value : undefined;
+  function context(fits: Fits, prior: Reader): IGoalContext {
+    const fittedCarrier = carrier(fits);
+    return {
+      actors: new Set(byId.keys()), rigs, custody: held.custody, terminal,
+      declarations: new Map(material.declarations.map((prop) => [prop.id, prop])),
+      driven: new Map(),
+      base: (id, instant) => base(id, instant, fits),
+      props: { ...material, placed: held.placed,
+        carrier(id, site, instant, selected) {
+          if (byId.has(id)) return fittedCarrier(id, site, instant, selected);
+          const frame = prior.prop(id, instant, site);
+          return frame.success ? frame.value : undefined;
+        },
       },
-    }, rigs, performers, (id, instant) => base(id, instant, initial.value), held.custody);
+    };
+  }
+  let fits = initial.value;
+  const launched = timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyLaunch"));
+  const swing = launched && timing.humans?.some(({ parts }) =>
+    parts.some((part) => part.type === "custodyLaunch" && part.props.swing));
+  let release: NonNullable<ReturnType<typeof prepareRelease>["value"]> | undefined;
+  if (pending.size || swing) {
+    const prior = prepareReader(fits, true);
+    const before = context(fits, prior);
+    if (swing) {
+      const result = prepareRelease(snapshot, before, prior);
+      if (!result.success) return result;
+      release = result.value;
+    }
+    const goals = prepareGoals(snapshot, before.props, rigs, performers, before.base, held.custody);
     if (!goals.success) return goals;
-    for (const part of pending) if (!goals.value.consumed.has(part))
+    for (const part of pending) if (!goals.value.consumed.has(part) && !release?.consumed.has(part))
       return motionFailure("motion.goal", "service", part.type, "a registered target law",
         "The goal has no admitted carrier binding.");
-    // Keep the guard sample for approach binding. Only its uncommanded
-    // continuation yields to a reach with the same rigid attachment.
-    const combined = prepareGoalFits(mergeGrips(grips.value, goals.value.arms), rigs, terminal);
+    const arms = [...goals.value.arms, ...release?.arms ?? []];
+    const combined = prepareGoalFits(mergeGrips(grips.value, arms), rigs, terminal);
     if (!combined.success) return combined;
     fits = combined.value;
   }
-  const launched = timing.humans?.some(({ parts }) => parts.some((part) => part.type === "custodyLaunch"));
-  const flight = launched ? prepareFlights(snapshot, prepareReader(fits, true), request) : undefined;
+  const prefix = launched ? prepareReader(fits, true) : undefined;
+  const velocities = prefix && release?.fitted(prefix);
+  if (velocities && !velocities.success) return velocities;
+  const flight = prefix ? prepareFlights(snapshot, prefix, request, velocities?.value) : undefined;
   if (flight && !flight.success) return flight;
   return { success: true, value: prepareReader(fits, false, flight?.value) };
 }

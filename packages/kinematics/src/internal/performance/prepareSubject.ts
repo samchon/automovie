@@ -30,6 +30,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { releaseSites } from "../human-release/releaseSites";
 import { supportSites } from "../human-support/supportSites";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
@@ -132,6 +133,7 @@ export function prepareSubject(
     part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
   for (const action of ownActions) for (const name of supportSites(action)) names.add(name);
   const goals = goalFrames(actions, id);
+  for (const name of releaseSites(actions, id)) names.add(name);
   for (const name of goals.sites) names.add(name);
   for (const name of gripSites(actions, id)) names.add(name);
   for (const force of snapshot.forces) {
@@ -155,7 +157,7 @@ export function prepareSubject(
     "a canonical human", "Segment mass requires a human rig.");
   if (!human) {
     for (const type of ["joint", "site"] as const) {
-      for (const name of type === "joint" ? goals.links : goals.sites)
+      for (const name of type === "joint" ? goals.links : names)
         if (!requests.some((frame) => frame.type === type && frame.path.length === 1 && frame.path[0] === name))
           requests.push({ performer: id, type, path: [name] });
     }

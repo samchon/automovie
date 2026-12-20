@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -13,6 +14,7 @@ import type { IRelease } from "./IRelease";
 export function bindReleases(
   humans: readonly IHumanAction[],
   reader: Reader,
+  fitted?: ReadonlyMap<IHumanAction.Part, IAutoMovieVector3>,
 ): IAutoMovieResult<Map<string, IRelease>, IAutoMovieCompilerFinding, null> {
   function holds(grip: Reader.ICustody, side: AutoMovieHumanSide, time: number): boolean {
     if (grip.site === (side === "left" ? "gripLeft" : "gripRight")) return true;
@@ -33,7 +35,8 @@ export function bindReleases(
       return motionFailure("motion.flight", "reference", props.time, "a placed release instant",
         "The launch has no played anchor.", [...path, "time"]);
     if (time > row.interval.end || time === reader.interval.end) continue;
-    if (props.from || props.swing || props.start !== undefined || aim.type === "rebound")
+    const velocity = props.swing && fitted?.get(part);
+    if (props.from || (props.swing && !velocity) || props.start !== undefined || aim.type === "rebound")
       return motionFailure("motion.flight", "service", prop ?? row.performer, "a measured direct hand release",
         props.from ? "The implement's material release has no measured trajectory."
           : props.swing ? "The requested swing has no measured release fit."
@@ -55,7 +58,8 @@ export function bindReleases(
       const frame: ReturnType<Reader["prop"]> = reader.prop(id, { filmSecond: time, side: "left" });
       if (!frame.success) return motionFailure("motion.flight", "reference", id, "a measured left limit of the prop",
         frame.errors[0]!.reason, path);
-      releases.set(id, { row, props, prop: id, time, frame: frame.value });
+      releases.set(id, { row, prop: id, time, frame: frame.value,
+        props: velocity ? { ...props, aim: { type: "velocity", velocity } } : props });
     }
   }
   return { success: true, value: releases };
