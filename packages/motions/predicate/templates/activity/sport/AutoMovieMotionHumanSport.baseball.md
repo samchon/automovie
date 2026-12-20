@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.baseball
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe pitcher-facing glove opposes the throwing hand. Catcher and ground positions retain their measured crouch targets. The moving grounder binds a named launching action. Batting uses the held or rehearsed address.
 
-Composes the chosen baseball fielding crouch, ground-ball reception or batting stance by delegating to the position or implement-address template; the compiler solves the stance, glove or bat pose.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Switches on the authored position kind, adds the literal family baseball and optional implement bat field, and forwards to playImplementAddress or playBaseballPosition without computing pose.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.baseball binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

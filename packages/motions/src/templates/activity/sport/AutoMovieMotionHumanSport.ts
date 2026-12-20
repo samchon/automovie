@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionContactFreedom,
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAthletics,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanBallSport,
+  IAutoMovieMotionHumanGymnastics,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanChestTrap,
   IAutoMovieMotionHumanEffector,
@@ -22,27 +22,21 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanHeader,
   IAutoMovieMotionHumanKickBall,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRacket,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRelayPass,
   IAutoMovieMotionHumanThighTrap,
-  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { playBallSport } from "../../../internal/ball-sport/playBallSport";
+import { AutoMovieMotionHumanCourt as Court } from "./AutoMovieMotionHumanCourt";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanTrunk as Trunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
 import { AutoMovieMotionHumanClearance as Clearance } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanGrip as Grip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { playCourtStroke } from "../../../internal/racket-stroke/playCourtStroke";
-import { playImplementAddress } from "../../../internal/racket-stroke/playImplementAddress";
-import { playImplementHit } from "../../../internal/racket-stroke/playImplementHit";
-import { playSplitStep } from "../../../internal/racket-stroke/playSplitStep";
+import { AutoMovieMotionHumanThrowing as Throwing } from "./AutoMovieMotionHumanThrowing";
 import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon as Weapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
@@ -264,7 +258,7 @@ export namespace AutoMovieMotionHumanSport {
     tool: string;
 
     /** The explicitly named lead hand when both hands entered holding it. */
-    hand?: AutoMovieHumanSide;
+    hand: AutoMovieHumanSide;
 
     /** The actual ball after it has been placed or pitched. */
     ball: string;
@@ -290,6 +284,9 @@ export namespace AutoMovieMotionHumanSport {
     /** Travel beyond contact in metres along the target's +Y. */
     follow: number;
 
+    /** Seconds from impact to the end of the follow-through. */
+    followSeconds: number;
+
     /** Authored outgoing ball velocity in world metres per second. */
     velocity: IAutoMovieVector3;
 
@@ -297,24 +294,72 @@ export namespace AutoMovieMotionHumanSport {
     lean?: number;
   }
 
-  /**
-   * Strike a real ball with a two-handed club or bat at the authored second.
-   *
-   * The lead hand drives the working face through the ball and the other hand
-   * stays on its own grip. A full drive winds the trunk up and finishes the
-   * turn. The ball leaves with the authored velocity.
-   *
-   * @param context The implement, the ball and the stroke.
-   * @returns The stroke, decisive at `impact`.
-   */
-  export function implementHit(
-    context: IAutoMovieMotionHumanActionContext<ImplementHit>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playImplementHit(context);
+  /** Place the lead implement face and support the opposite hand throughout the swing. */
+  export function implementHit(props: ImplementHit): Play {
+    const { hand, target, speed, follow, velocity, tool, ball, support } = props;
+    const effector: IAutoMovieMotionHumanEffector = {
+      type: "held", prop: tool, site: props.kind === "baseballHit" ? "strike" : "face",
+    };
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      { name: "approach", length: props.ready, fixed: true, event: false },
+      { name: "ready", length: props.swing, fixed: true },
+    ];
+    const swing: IAutoMovieMotionHumanOperand<string>[] = [];
+    if (props.lean !== undefined)
+      swing.push(Trunk.bow({
+        start: "start", end: "end", angle: props.lean,
+        rise: { start: "start", end: "ready" }, fall: { start: "impact", end: "end" },
+      }));
+    phases.push({ name: "impact", length: props.followSeconds, fixed: true });
+    if (props.kind === "golfPutt")
+      phases.push({ name: "through", length: props.recovery - props.followSeconds, fixed: true });
+    else {
+      const { backswing, finish, finishAfter } = props.turn;
+      phases.push(
+        { name: "through", length: finishAfter - props.followSeconds, fixed: true },
+        { name: "finish", length: props.recovery - finishAfter, fixed: true },
+      );
+      swing.push(
+        Trunk.turn({
+          start: "start", end: "impact", by: { type: "yaw", degrees: backswing }, share: "hips",
+          rise: { start: "start", end: "ready" }, fall: { start: "ready", end: "impact" },
+        }),
+        Trunk.turn({
+          start: "impact", end: "end", by: { type: "yaw", degrees: finish }, share: "hips",
+          rise: { start: "impact", end: "finish" }, fall: { start: "finish", end: "end" },
+        }),
+      );
+    }
+    swing.push(
+      Weapon.strike({
+        limb: hand === "left" ? "leftArm" : "rightArm", effector,
+        // The authored face points into the ball. A strike expects the opposing surface.
+        target: {
+          type: "proportional", of: target,
+          facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+        },
+        start: "ready", time: "impact", throughTime: "through", end: "end", speed, follow,
+        outcome: { type: "land" }, tracking: "live",
+        ...(props.kind === "golfPutt" ? {} : { windup: props.windup, windupTime: "ready" }),
+      }),
+      Grip.on({
+        side: hand === "left" ? "right" : "left", target: { type: "site", entity: tool, site: support.site },
+        time: "ready", freedom: support.freedom,
+      }),
+      Custody.strike({
+        prop: ball, hand, effector, time: "impact", contact: "sphere",
+        aim: { type: "velocity", velocity },
+      }),
+    );
+    return {
+      name: "implementHit",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        parts: [{ type: "inputs", name: "swing", over: ["base"], chained: true }],
+        policy: { decisive: "impact" },
+      },
+      binding: { timing: { phases }, groups: { swing } },
+    };
   }
 
   /**
@@ -456,29 +501,99 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  /**
-   * Perform a team ball skill.
-   *
-   * `dribble`, `dig`, `set`, `ready` and `throwIn` need no ball.
-   * `dribbleRelease`, `chestPass`, `bouncePass`, `setShot` and
-   * `handballThrow` let a held ball go. The others are a high-hand contest
-   * and the volleyball serve, spike, block, receive and set. A chest or bounce
-   * pass may play over a walk or a run.
-   *
-   * Events: `ready`, `strokeStart`, `stroke`, `strokeEnd` and `relax`, with
-   * the release of a thrown ball.
-   *
-   * @param context The skill, the ball and its target.
-   * @returns The skill, decisive at its stroke or release.
-   */
-  export function ballSport(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playBallSport(context);
+  /** The five body marks and their elapsed seconds in one rehearsed skill. */
+  export interface ITeamStroke {
+    beats: Readonly<Record<
+      "ready" | "strokeStart" | "stroke" | "strokeEnd" | "relax",
+      IAutoMovieMotionHumanGymnastics.IBeat
+    >>;
+    recovery: number;
+    /** Hand and forearm goals measured on the action's own clock. */
+    arms: readonly IAutoMovieMotionHumanPartReachArm<string>["props"][];
+  }
+
+  export type ITeam =
+    | ({ kind: "chestPass" } & Court.IChestPass)
+    | ({ kind: "highHandContest" } & Court.IContest)
+    | ({ kind: "ready" } & Court.IReady)
+    | ({ kind: "dribbleRelease" } & Court.IDribble)
+    | (ITeamStroke & (
+        | { kind: "throwIn"; prop?: never }
+        | { kind: "throwIn"; prop: string; at: IAutoMovieVector3; flightDuration?: number }
+        | { kind: "bouncePass" | "setShot"; prop: string; at: IAutoMovieVector3; flightDuration: number }
+        | { kind: "handballThrow"; prop: string; at: IAutoMovieVector3; flightDuration: number; hand: AutoMovieHumanSide }
+        | { kind: "dribble"; count: number }
+        | { kind: Exclude<IAutoMovieMotionHumanBallSport.Kind,
+            "chestPass" | "highHandContest" | "ready" | "dribbleRelease" | "throwIn" |
+            "bouncePass" | "setShot" | "handballThrow" | "dribble"> }
+      ));
+
+  /** Bind the planted beats, marked arm work and any outgoing ball to one clock. */
+  export function ballSport(props: ITeam): Play {
+    switch (props.kind) {
+      case "chestPass": return { ...Court.chestPass(props), name: "ballSport" };
+      case "highHandContest": return { ...Court.highHandContest(props), name: "ballSport" };
+      case "ready": return { ...Court.ready(props), name: "ballSport" };
+      case "dribbleRelease": return { ...Court.dribble(props), name: "ballSport" };
+    }
+    const { beats, recovery } = props;
+    const stroke: IAutoMovieMotionHumanOperand<string>[] = props.arms.map((arm) => Reach.arm(arm));
+    const releases = "prop" in props && props.prop !== undefined;
+    if (releases) {
+      const at: IAutoMovieMotionFrameTarget = {
+        type: "world", transform: { position: props.at, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      };
+      const target: IAutoMovieMotionFrameTarget = props.kind === "bouncePass"
+        ? { type: "proportional", of: at, y: { radii: { [props.prop]: 1 } } } : at;
+      stroke.push(Custody.prepareLaunch({
+        prop: props.prop, sides: props.kind === "handballThrow" ? [props.hand] : ["left", "right"],
+        holding: true, time: "stroke",
+        // Linthorne and Everett (2006), soccer throw-in release angle.
+        aim: props.flightDuration === undefined
+          ? { type: "angle", target, elevation: 30 }
+          : { type: "target", target, duration: props.flightDuration },
+      }));
+    }
+    const instants = ["ready", "strokeStart", "stroke", "strokeEnd", "relax"] as const;
+    return {
+      name: "ballSport",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "support", name: "stance" },
+        parts: stroke.length ? [{ type: "inputs", name: "arms", over: ["base"], chained: true }] : [],
+        policy: { family: "ballSport", decisive: "stroke" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "prepare", length: beats.ready.seconds, event: false },
+            { name: "ready", length: beats.strokeStart.seconds },
+            { name: "strokeStart", length: beats.stroke.seconds },
+            { name: "stroke", length: beats.strokeEnd.seconds },
+            { name: "strokeEnd", length: beats.relax.seconds },
+            { name: "relax", length: recovery },
+          ],
+          ...(releases ? { names: { stroke: "release" } } : {}),
+        },
+        ...(props.kind === "dribble" ? {
+          cycle: { first: "strokeStart", last: "stroke", count: props.count, boundary: "next" },
+        } : {}),
+        operands: {
+          stance: Base.support<string>({
+            contacts: [
+              { effector: { type: "foot", side: "left" } },
+              { effector: { type: "foot", side: "right" } },
+            ],
+            keys: [
+              ...instants.map((time) => ({ time, posture: beats[time].posture })),
+              { time: "end", posture: "entered" },
+            ],
+            ends: "standing",
+          }),
+        },
+        ...(stroke.length ? { groups: { arms: stroke } } : {}),
+      },
+    };
   }
 
   type Play = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
@@ -568,7 +683,9 @@ export namespace AutoMovieMotionHumanSport {
       : { type: "proportional", of: centre, axes: "world", toward };
     const hit: IAutoMovieMotionHumanOperand<string>[] = [
       Weapon.strike({
-        ...delivery, time: "stroke", end: "end", tracking: "live", outcome: { type: "land" },
+        ...delivery, time: "stroke", end: "end",
+        ...(name === "header" ? {} : { throughTime: "strokeEnd" }),
+        tracking: "live", outcome: { type: "land" },
         target: {
           type: "proportional", of: line, z: { radii: { [ball]: -1 } },
           facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
@@ -739,39 +856,185 @@ export namespace AutoMovieMotionHumanSport {
 
 
 
-  /**
-   * Play a racket stroke, take a sporting address or hop into a split step.
-   *
-   * The strokes are a tennis serve, forehand, backhand or volley, a badminton
-   * lunge or clear, a table-tennis topspin, a squash drive and a padel glass
-   * return. The feet step to the stroke's base and the racket is drawn back,
-   * swung through the contact point and recovered. A flying stroke takes off
-   * and lands about the contact. The dominant hand swings when `hand` is
-   * absent.
-   *
-   * `readyPosition` and `golfAddress` take the authored footprints and the
-   * implement's authored pose. `splitStep` hops onto the wider stance.
-   *
-   * Events: `stepStart`, `plant`, `ready`, `strokeStart`, `stroke`,
-   * `strokeEnd` and `relax`, with `takeoff` and `landing` for a flying stroke.
-   *
-   * @param context The stroke or address, the hand, the implement and the
-   *   contact point.
-   * @returns The stroke, decisive at `stroke`, the address, decisive at
-   *   `ready`, or the split step, decisive at its landing.
-   */
-  export function racket(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRacket.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const p: IAutoMovieMotionHumanRacket.IParams = context.params;
-    if ("address" in p)
-      return playImplementAddress(context, { ...p, family: "racket" });
-    if (p.kind === "splitStep") return playSplitStep({ ...context, params: p });
-    return playCourtStroke(context, { ...p, family: "racket" });
+  /** Explicit order and swing clearance of the steps into an address. */
+  export interface IAddressLead {
+    first: AutoMovieHumanSide;
+    hand: AutoMovieHumanSide;
+    lift: number;
+  }
+
+  /** A two-step address or the gather into a two-foot split. */
+  export type IRacket =
+    | (IAutoMovieMotionHumanRacket.IPosition & IAddressLead)
+    | (IAutoMovieMotionHumanRacket.ISplit & { hand: AutoMovieHumanSide })
+    | IRacketStroke;
+
+  /** Address the tool, split onto both feet or play a named racket stroke. */
+  export function racket(props: IRacket): Play {
+    if ("address" in props)
+      return address("racket", props, props.implement);
+    if (props.kind === "splitStep") return splitStep(props);
+    return racketStroke(props);
+  }
+
+  function address(
+    name: "racket" | "baseball",
+    props: (IAutoMovieMotionHumanRacket.IPosition | IAutoMovieMotionHumanBaseball.IBattingStance) & IAddressLead,
+    implement?: string,
+  ): Play {
+    const { address: stance, first, hand, manner, lift } = props;
+    const other = first === "left" ? "right" : "left";
+    const { step, feet, lean, tool, hands } = stance;
+    const hold = props.hold ?? 0;
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+      { name: "stepStart", length: step[0], fixed: true },
+      { name: "plant", length: step[1], fixed: true },
+    ];
+    const arms: IAutoMovieMotionHumanOperand<string>[] = [];
+    if (lean !== undefined)
+      arms.push(Trunk.bow({
+        angle: lean, start: "start", end: "end",
+        rise: { start: "start", end: "ready" }, fall: { start: "relax", end: "end" },
+      }));
+    if (tool !== undefined && implement !== undefined) {
+      const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [{ time: "ready", pose: tool.pose }];
+      if (tool.waggle !== undefined) {
+        const { seconds, pose } = tool.waggle;
+        for (const [start, away, back] of [["ready", "away1", "back1"], ["back1", "away2", "back2"]] as const) {
+          phases.push({ name: start, length: seconds, fixed: true }, { name: away, length: seconds, fixed: true });
+          path.push({ time: away, pose }, { time: back, pose: tool.pose });
+        }
+      }
+      path.push({ time: "end", pose: tool.pose });
+      arms.push(Custody.move({
+        prop: implement, lead: hand, frame: tool.frame, path,
+        support: {
+          side: hand === "left" ? "right" : "left",
+          site: tool.support, freedom: tool.freedom, start: "ready",
+        },
+      }));
+    } else if (hands !== undefined)
+      for (const side of ["left", "right"] as const)
+        arms.push(Reach.arm({
+          side, shape: "fist", stages: [{
+            type: "goal", start: "ready", end: "end",
+            goal: { effector: { type: "hand", side, surface: "grip" }, target: hands[side], align: "frame" },
+          }],
+        }));
+    phases.push(
+      { name: tool?.waggle === undefined ? "ready" : "back2", length: hold, fixed: true, still: true },
+      { name: "relax", length: stance.recovery, fixed: true },
+    );
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "feet", operation: "support" },
+        parts: [{ type: "inputs", name: "address", over: ["base"], chained: true }],
+        policy: { decisive: "ready" },
+      },
+      binding: {
+        timing: { phases, ...(manner === undefined ? {} : { manner }) },
+        operands: {
+          feet: Base.support<string>({
+            contacts: [
+              { effector: { type: "foot", side: other }, end: "plant" },
+              { effector: { type: "foot", side: first }, start: "plant", target: feet[first], lift },
+              { effector: { type: "foot", side: other }, start: "ready", target: feet[other], lift },
+            ],
+            ends: "standing",
+          }),
+        },
+        groups: { address: arms },
+      },
+    };
+  }
+
+  function splitStep(props: IAutoMovieMotionHumanRacket.ISplit & { hand: AutoMovieHumanSide }): Play {
+    const { feet, dip, takeoff, flight, absorb, settle } = props.split;
+    const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
+    const hands = props.implement === undefined ? [] : [Custody.prepareCarry({
+      prop: props.implement, sides: [props.hand], start: "start", end: "end",
+    })];
+    return {
+      name: "racket",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "support", name: "hop" },
+        parts: hands.length ? [{ type: "inputs", name: "racket", over: ["base"] }] : [],
+        policy: { decisive: "landing" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "dip", length: dip.seconds },
+            { name: "push", length: takeoff.seconds },
+            { name: "takeoff", length: flight.seconds, fixed: true },
+            { name: "landing", length: absorb.seconds },
+            { name: "absorb", length: settle.seconds },
+            { name: "ready", length: props.hold ?? 0, still: true },
+          ],
+          ...(props.manner === undefined ? {} : { manner: props.manner }),
+        },
+        operands: {
+          hop: Base.support<string>({
+            contacts: sides.flatMap((side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+              { effector: { type: "foot", side }, end: "takeoff" },
+              { effector: { type: "foot", side }, start: "landing", target: feet[side] },
+            ]),
+            flights: [{ start: "takeoff", end: "landing" }],
+            keys: [
+              { time: "push", posture: dip.posture }, { time: "takeoff", posture: takeoff.posture },
+              { time: "landing", posture: flight.posture }, { time: "absorb", posture: absorb.posture },
+              { time: "ready", posture: settle.posture },
+            ],
+            ends: "standing",
+          }),
+        },
+        ...(hands.length ? { groups: { racket: hands } } : {}),
+      },
+    };
+  }
+
+  /** Footwork and exact contact marks for a court stroke with or without a racket. */
+  export interface IRacketStroke extends Omit<IAutoMovieMotionHumanRacket.IStroke, "contactAt"> {
+    hand: AutoMovieHumanSide;
+    stance: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases">;
+    /** The order includes takeoff and landing on a flying stroke. */
+    phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[];
+    /** Frames of the face, or of the rehearsing grip when no racket is held. */
+    marks: Readonly<Record<"ready" | "strokeStart" | "stroke" | "strokeEnd", IAutoMovieMotionFrameTarget>>;
+  }
+
+  function racketStroke(props: IRacketStroke): Play {
+    const { hand: side, implement, marks, manner } = props;
+    const effector: IAutoMovieMotionHumanEffector = implement === undefined
+      ? { type: "hand", side, surface: "grip" }
+      : { type: "held", prop: implement, site: "face" };
+    const times = ["ready", "strokeStart", "stroke", "strokeEnd"] as const;
+    return {
+      name: "racket",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "support", name: "steps" },
+        parts: [{ type: "input", operation: "reachArm", name: "swing", over: ["base"] }],
+        policy: { decisive: "stroke", family: props.kind },
+      },
+      binding: {
+        timing: { phases: props.phases, ...(manner === undefined ? {} : { manner }) },
+        operands: {
+          steps: Base.support<string>(props.stance),
+          swing: Reach.arm<string>({
+            side, back: "end",
+            ...(implement === undefined ? { shape: "fist" } : {}),
+            stages: times.map((start) => ({
+              type: "goal", start, ...(start === "strokeEnd" ? { end: "relax" } : { end: start }),
+              goal: { effector, target: marks[start], align: "frame", track: "live" },
+            })),
+          }),
+        },
+      },
+    };
   }
 
   /** Each runner names the actual passing hand and the same meeting second. */
@@ -851,40 +1114,85 @@ export namespace AutoMovieMotionHumanSport {
     };
   }
 
-  /**
-   * Take a baseball fielding or batting position, hold it and stand again.
-   *
-   * - `catcherCrouch`: the deep squat on raised heels, the glove palm open
-   *   toward the pitch at the authored place and the throwing fist hanging.
-   * - `groundBall`: the parallel squat on flat heels, the glove's fingertips on
-   *   the floor and the throwing palm over it. With `grounder`, the glove
-   *   takes the rolling ball at `ready`.
-   * - `battingStance`: the authored footprints and the bat's authored pose in
-   *   both hands, or the authored hand frames without a bat.
-   *
-   * The throwing hand is the dominant one and the glove is on the other.
-   *
-   * Events: `set` at the start, `ready` at the position and `relax` as it
-   * rises.
-   *
-   * @param context The position, the hold, the glove's place and the manner.
-   * @returns The position, decisive at `ready`.
-   */
-  export function baseball(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBaseball.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    const params: IAutoMovieMotionHumanBaseball.IParams = context.params;
-    if (params.kind === "battingStance")
-      return playImplementAddress(
-        context,
-        params.bat === undefined
-          ? { ...params, family: "baseball" }
-          : { ...params, family: "baseball", implement: params.bat },
-      );
-    return playBaseballPosition({ ...context, params });
+  /** A supplied address, or the descent into a fielding position. */
+  export type IBaseball =
+    | (IAutoMovieMotionHumanBaseball.IBattingStance & IAddressLead)
+    | ((
+      | IAutoMovieMotionHumanBaseball.ICatcherCrouch
+      | (Omit<IAutoMovieMotionHumanBaseball.IGroundBall, "grounder"> & (
+          | { grounder: Throwing.IGrounder["grounder"] }
+          | { grounder?: never; diameter: number }
+        ))
+    ) & { throwing: AutoMovieHumanSide; set: number });
+
+  /** Keep the glove opposite the throwing hand and the stance down until relax. */
+  export function baseball(props: IBaseball): Play {
+    if (props.kind === "battingStance") return address("baseball", props, props.bat);
+    const { throwing, set, hold, relax = set, manner } = props;
+    const side = throwing === "left" ? "right" : "left";
+    // IAutoMovieMotionHumanBaseball cites Escamilla (2001), Endo et al. (2020) and Kasahara et al. (2024).
+    const catcher = props.kind === "catcherCrouch";
+    const knee = catcher ? 150 : 100;
+    const pitch = catcher ? 32.9 : 34.7;
+    if (!catcher && props.grounder !== undefined)
+      return {
+        ...Throwing.fieldGrounder({ side, set, hold, relax, knee, pitch, grounder: props.grounder }),
+        name: "baseball",
+      };
+    const glove: IAutoMovieMotionFrameTarget = catcher ? {
+      type: "proportional", of: { type: "root" },
+      x: { metres: props.glove.x }, y: { shares: { hipHeight: 1 }, metres: props.glove.y },
+      z: { metres: props.glove.z },
+      facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
+    } : { type: "place", name: "floor" };
+    const cover: IAutoMovieMotionFrameTarget = catcher
+      ? { type: "place", name: "hang", side: throwing }
+      : {
+          type: "proportional", of: { type: "site", site: side === "left" ? "palmLeft" : "palmRight" },
+          axes: "world", y: { metres: props.diameter },
+        };
+    const end = relax === 0 ? "end" : "relax";
+    return {
+      name: "baseball",
+      law: {
+        type: "human", timing: { type: "input" }, base: { type: "enteredStanding", props: {} },
+        parts: [{ type: "inputs", name: "field", over: ["base"], chained: true }],
+        policy: { decisive: "ready" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "set", length: set },
+            { name: "ready", length: hold, still: true },
+            ...(relax === 0 ? [] : [{ name: "relax", length: relax }]),
+          ],
+          ...(relax === 0 ? { names: { end: "relax" } } : {}),
+          ...(manner === undefined ? {} : { manner }),
+        },
+        groups: {
+          field: [
+            Trunk.crouch({
+              start: "start", end: "end", rise: { start: "start", end: "ready" },
+              fall: relax === 0 ? 0 : { start: "relax", end: "end" },
+              depth: { type: "knee", degrees: knee, heels: catcher ? "up" : "flat" }, pitch,
+            }),
+            Reach.arm({
+              side, shape: "flat", ...(relax === 0 ? {} : { back: "end" }),
+              stages: [{ type: "goal", start: "ready", end, goal: {
+                effector: { type: "hand", side, surface: catcher ? "palm" : "middleTip" },
+                target: glove, align: catcher ? "frame" : "contact", track: "frozen",
+              } }],
+            }),
+            Reach.arm({
+              side: throwing, shape: catcher ? "fist" : "flat", ...(relax === 0 ? {} : { back: "end" }),
+              stages: [{ type: "goal", start: "ready", end, goal: {
+                effector: { type: "hand", side: throwing, surface: catcher ? "grip" : "palm" },
+                target: cover, align: catcher ? "frame" : "contact", track: "live",
+              } }],
+            }),
+          ],
+        },
+      },
+    };
   }
 }
