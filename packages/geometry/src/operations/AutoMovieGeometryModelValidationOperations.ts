@@ -1,3 +1,7 @@
+import { validateTextureAssets as internalValidateTextureAssets } from "../internal/model-validation/validateTextureAssets";
+import { validateTextureScale as internalValidateTextureScale } from "../internal/model-validation/validateTextureScale";
+import { validateDeclaredReferences as internalValidateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
+import { isMaterialExtension as internalIsMaterialExtension } from "../internal/model-validation/isMaterialExtension";
 import { validateTransformScalars as internalValidateTransformScalars } from "../internal/model-validation/validateTransformScalars";
 import { validateUniqueValues as internalValidateUniqueValues } from "../internal/model-validation/validateUniqueValues";
 import { validateVisemeJoints as internalValidateVisemeJoints } from "../internal/model-validation/validateVisemeJoints";
@@ -14,6 +18,10 @@ import { materialTextureSlots as internalMaterialTextureSlots } from "../interna
 
 /** Shared model validation operations. */
 export namespace AutoMovieGeometryModelValidationOperations {
+  export const validateTextureAssets = internalValidateTextureAssets;
+  export const validateTextureScale = internalValidateTextureScale;
+  export const validateDeclaredReferences = internalValidateDeclaredReferences;
+  export const isMaterialExtension = internalIsMaterialExtension;
   export const materialTextureSlots = internalMaterialTextureSlots;
   export const validateAffordance = internalValidateAffordance;
   export const VISEMES = internalVISEMES;

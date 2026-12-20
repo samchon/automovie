@@ -1,3 +1,6 @@
+import { prepareEntityReader as internalPrepareEntityReader } from "../internal/entity-reader/prepareEntityReader";
+import { prepareArticulatedTravelRanges as internalPrepareArticulatedTravelRanges } from "../internal/articulated-rig/prepareArticulatedTravelRanges";
+import { prepareArticulatedRig as internalPrepareArticulatedRig } from "../internal/articulated-rig/prepareArticulatedRig";
 import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
 import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
 import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
@@ -84,6 +87,9 @@ import { validateClinicalJointAxesBasis as internalValidateClinicalJointAxesBasi
 
 /** Shared kinematics operations. */
 export namespace AutoMovieGeometryKinematicsOperations {
+  export const prepareEntityReader = internalPrepareEntityReader;
+  export const prepareArticulatedTravelRanges = internalPrepareArticulatedTravelRanges;
+  export const prepareArticulatedRig = internalPrepareArticulatedRig;
   export const entityFromModel = entityFromModelInternal;
   export const prepareEntityDrawFromLinks = prepareEntityDrawFromLinksInternal;
   export const prepareEntityDraw = prepareEntityDrawInternal;
