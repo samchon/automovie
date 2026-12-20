@@ -3,6 +3,7 @@ import type {
   IAutoMovieResult, IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { familyFinding } from "../family/familyFinding";
 import { axis } from "../rigid-transforms/transform/axis";
 import { finiteInputs } from "../family/finiteInputs";
@@ -23,6 +24,7 @@ import { partSpan } from "./partSpan";
 import { poseModel } from "./poseModel";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
+import { posedSolids } from "./posedSolids";
 import { prepareEntityPose } from "./prepareEntityPose";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
@@ -90,7 +92,7 @@ export function modelReader(
       if (request.type === "sweep") {
         state(request.start);
         state(request.end);
-        if (!request.obstacles.length) return { type: "sweep", phase: null };
+        if (!request.obstacles.length) return { type: "sweep", phase: null, part: null };
         throw new RangeError("Uncertified continuous clearance");
       }
       if (request.type === "repose") {
@@ -98,10 +100,17 @@ export function modelReader(
         const affordances = record.model.affordances.map((a) => {
           const frame = contacts.get(a.id);
           contacts.delete(a.id);
-          return frame ? { ...a, frame } : a;
+          return frame ? { ...a, frame: admitRigidTransform(frame) } : a;
         });
         if (contacts.size) throw new RangeError("Unknown contact frame");
-        return { type: "repose", model: { ...record.model, affordances } };
+        const replacements = new Map(Object.entries(request.transforms ?? {}));
+        const parts = record.model.parts.map((part) => {
+          const transform = replacements.get(part.id);
+          replacements.delete(part.id);
+          return transform ? { ...part, transform: admitRigidTransform(transform) } : part;
+        });
+        if (replacements.size) throw new RangeError("Unknown replacement part");
+        return { type: "repose", model: { ...record.model, affordances, parts } };
       }
       const resolved = state(request.state);
       if (request.type === "state") return { type: "state", state: resolved };
@@ -112,6 +121,7 @@ export function modelReader(
         poses.set(key, posed);
       }
       switch (request.type) {
+        case "solids": return { type: "solids", solids: posedSolids(record, posed.parts, request.parts) };
         case "siteExtent": {
           if (!sites.has(request.site)) throw new RangeError(`Unprepared site ${request.site}`);
           const site = posed.affordances.find((item) => item.id === request.site)!;

@@ -75,6 +75,45 @@ test("a directed comparison measures the posed pull arm and rejects a vanished p
   assert.ok(!parallel.success);
 });
 
+test("posed solids and replacement frames isolate model-space reads from rest mass", (): void => {
+  const record = compile(panel);
+  const reader = modelReader(record, { tables: ["solids", "repose"], sites: [] });
+  const frame = { ...identity(), translation: { x: 1.25, y: 0, z: 0 } };
+  const [turned, empty, missing, shifted, original] = reader.batch([
+    { type: "solids", state: { hinge: [90] } },
+    { type: "solids", state: {}, parts: [] },
+    { type: "repose", contacts: {}, transforms: { absent: frame } },
+    { type: "repose", contacts: {}, transforms: { leaf: frame } },
+    { type: "solids", state: {} },
+  ]);
+  assert.ok(turned.success && empty.success && !missing.success && shifted.success && original.success);
+  assert.ok(Math.abs(turned.value.solids[0]!.transform.position.z + 1) < 1e-12);
+  assert.equal(empty.value.solids.length, 0);
+  assert.equal(original.value.solids[0]!.transform.position.x, 1);
+  assert.deepEqual(shifted.value.model.properties, record.model.properties);
+  assert.deepEqual(shifted.value.model.parts[0]!.transform, frame);
+});
+
+test("running gear and dry friction are resolved independently of unavailable pairs", (): void => {
+  const wheels = [{ spin: "left", radius: 0.3 }, { spin: "right", radius: 0.3 }];
+  const record = compile({ ...panel, joints: wheels.map(({ spin }, i) => ({
+    id: spin, kind: "knob", at: { part: null, offset: { x: i ? -1 : 1, y: 0.3, z: -0.2 } },
+    carries: [], travel: 360,
+  })), runningGear: { type: "differential", rear: { along: "z", from: "left" }, wheels } });
+  assert.deepEqual(modelProduct(record, { type: "runningGear" }), { type: "differential", rear: 0.2, wheels });
+  const absent = modelAttempt("model.product", () =>
+    modelProduct({ ...record, joints: [] }, { type: "runningGear" }));
+  assert.ok(!absent.success);
+  assert.deepEqual(absent.errors.map((e) => e.value), ["left", "right"]);
+  const missing = modelAttempt("model.product", () =>
+    modelProduct(record, { type: "friction", part: "leaf", against: "glass" }));
+  assert.ok(!missing.success);
+  assert.equal(missing.errors[0]!.value, "glass");
+  assert.deepEqual(missing.errors[0]!.segments, ["friction"]);
+  const pair = modelProduct(record, { type: "friction", part: "leaf", against: "wood" });
+  assert.ok(pair && typeof pair === "object" && "static" in pair && pair.static === 0.5);
+});
+
 test("a child-first entity applies a world root separately and keeps model part order", (): void => {
   const { scene } = compile(panel);
   const value = suppliedModel({

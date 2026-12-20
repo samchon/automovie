@@ -126,7 +126,7 @@ export function installModel(
       const result = resolve(source);
       if (!result.success) return result;
       if (demand.type === "restExtent" || demand.type === "moment" || demand.type === "jointMoment" ||
-        demand.type === "jointResistance" || demand.type === "drivenParts")
+        demand.type === "jointResistance" || demand.type === "drivenParts" || demand.type === "runningGear")
         return request.run({}, (context) => projection(context, { type: "content", input: { record: result.value, demand } }));
       return modelAttempt("model.product", () => structuredClone(modelProduct(result.value, demand)));
     }

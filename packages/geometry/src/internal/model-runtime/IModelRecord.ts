@@ -1,6 +1,6 @@
 import type {
   IAutoMovieCombinePhysicalMassProperties, IAutoMovieCompiledModel, IAutoMovieModel,
-  IAutoMovieModelProducts, IAutoMoviePhysicalShape,
+  IAutoMovieModelProducts, IAutoMovieModelVehicle, IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 /** Detached tables retained with one publication, independently of live source reads. */
@@ -15,4 +15,5 @@ export interface IModelRecord {
   readonly links: Readonly<Record<string, string>>;
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
   readonly runningGear?: IAutoMovieModelProducts["runningGear"];
+  readonly vehicle?: IAutoMovieModelVehicle;
 }
