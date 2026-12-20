@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieModelCavityRequest, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -212,6 +213,36 @@ test("a cuff measures its open disc at the site plane, including the supporting 
   const box: IModelInput = { ...withPost, parts: [...cuff.parts,
     { id: "post", shape: { type: "box", width: 1, height: 2, depth: 1 } }] };
   assert.equal(compile(box).model.affordances[0]!.radius, 0.5);
+});
+
+test("aperture height follows the site's Y axis and preserves distances between anchors", (): void => {
+  const record = compile({ ...panel, sites: [
+    { id: "across", kind: "aperture", at: { part: "leaf", align: { x: "min" },
+      facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } } }, height: { part: "leaf" } },
+    { id: "vertical", kind: "aperture", at: { part: "leaf", align: { y: "min" } },
+      height: { between: [{ part: "leaf", align: { y: "min" } }, { part: "leaf", align: { y: "max" } }] } },
+    { id: "wall", kind: "aperture", at: { part: "leaf" }, height: { through: "leaf" } },
+  ] });
+  const reader = modelReader(record, { tables: ["site"], sites: ["across", "vertical", "wall"] });
+  const [across, vertical, wall] = reader.batch([
+    { type: "site", state: {}, id: "across", v: 1, placement: identity() },
+    { type: "site", state: {}, id: "vertical", v: 1, placement: identity() },
+    { type: "site", state: {}, id: "wall", v: 1, placement: identity() },
+  ]);
+  assert.ok(across.success && vertical.success && wall.success);
+  assert.ok(nclose(across.value.frame.translation.x, 2, 1e-14));
+  assert.ok(nclose(vertical.value.frame.translation.y, 1.5, 1e-14));
+  assert.ok(nclose(wall.value.frame.translation.y, 1.5, 1e-14));
+});
+
+test("collapsed and unresolved opening heights report their own sites", (): void => {
+  const result = modelAttempt("model.assembly", () => compile({ ...panel, sites: [
+    { id: "zero", kind: "aperture", at: { part: null }, height: 0 },
+    { id: "absent", kind: "aperture", at: { part: null }, height: { part: "missing" } },
+    { id: "flat", kind: "aperture", at: { part: null }, height: { between: [{ part: null }, { part: null }] } },
+  ] }));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((issue) => issue.segments), [["sites", 0], ["sites", 1], ["sites", 2]]);
 });
 
 test("a bore measures just the two tube walls ahead of its origin", (): void => {

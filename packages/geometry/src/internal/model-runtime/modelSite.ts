@@ -20,7 +20,7 @@ import type { placeModel } from "./placeModel";
 export function modelSite(
   site: IAutoMovieModelSite, layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
 ): IAutoMovieAffordance {
-  const { at, to, rides, extent, outline, cover, bears, length: span, width, depth, aperture, radius, ...spec } = site;
+  const { at, to, rides, extent, outline, cover, bears, length: span, width, height, depth, aperture, radius, ...spec } = site;
   let limbLength: number | undefined;
   let limbAperture: number | undefined;
   let frame: IAutoMovieTransform = layout.anchor(at, (length, aperture) => {
@@ -41,6 +41,11 @@ export function modelSite(
     ...(owner ? { rides: owner } : {}) };
   if (span !== undefined || distance !== undefined) result.length = span === undefined ? distance! : size(span, "x");
   if (width !== undefined) result.width = size(width, "x");
+  if (height !== undefined) {
+    result.height = size(height, "y");
+    if (!(result.height > 0 && Number.isFinite(result.height)))
+      throw new RangeError("Specify a finite positive site height in metres");
+  }
   if (depth !== undefined) result.depth = size(depth, "z");
   if (aperture !== undefined) result.aperture = size(aperture, "z");
   if (site.kind === "handle" || site.kind === "bar") {
@@ -105,7 +110,7 @@ export function modelSite(
   }
   return result;
 
-  function size(value: IAutoMovieModelSite.Size, axis: "x" | "z"): number {
+  function size(value: IAutoMovieModelSite.Size, axis: "x" | "y" | "z"): number {
     if (typeof value === "number") return value;
     if ("between" in value) return length(subtract(layout.anchor(value.between[0]).translation,
       layout.anchor(value.between[1]).translation));
@@ -118,11 +123,11 @@ export function modelSite(
     return max - min;
   }
 
-  function interval(id: string, axis: "x" | "z"): [number, number] {
+  function interval(id: string, axis: "x" | "y" | "z"): [number, number] {
     const piece: IModelPlacement | undefined = layout.placed.get(id);
     if (!piece) throw new RangeError(`Unknown site support ${id}`);
     const direction: IAutoMovieVector3 = rotateVector(frame.rotation, {
-      x: Number(axis === "x"), y: 0, z: Number(axis === "z"),
+      x: Number(axis === "x"), y: Number(axis === "y"), z: Number(axis === "z"),
     });
     let low: number = Infinity;
     let high: number = -Infinity;

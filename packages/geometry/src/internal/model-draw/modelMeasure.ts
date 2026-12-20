@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
+import { ellipseAxes } from "../model-form/ellipseAxes";
 import { courseShare } from "../model-runtime/courseShare";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 import type { IModelMeasure } from "./IModelMeasure";
@@ -39,6 +40,14 @@ export function modelMeasure(
     if (length.unit !== "m" || angle.unit !== "degrees")
       throw new RangeError("Projection requires metres and degrees");
     return { unit: "m", value: length.value * Math.cos((angle.value % 360) * (Math.PI / 180)) };
+  }
+  if (law.type === "ellipse-complement") {
+    const x: IModelMeasure = read(law.x);
+    const perimeter: IModelMeasure = read(law.perimeter);
+    if (x.unit !== "m" || perimeter.unit !== "m")
+      throw new RangeError("The ellipse perimeter and X radius must both be in metres");
+    const { y } = ellipseAxes({ radii: { x: x.value, perimeter: perimeter.value } });
+    return { value: y, unit: "m" };
   }
   const girth: IModelMeasure = read(law.girth);
   const across: IModelMeasure = read(law.across);

@@ -1,9 +1,61 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieModelDraw, IAutoMovieModelOctave } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { modelCourse } from "../model-runtime/modelCourse";
 import { drawModel } from "./drawModel";
+
+test("the path and its opening share one perimeter inversion per active draw", (): void => {
+  let reads: number = 0;
+  function measure(breadth: number, perimeter: number, preset: boolean = false): Readonly<Partial<Record<string, number>>> {
+    reads = 0;
+    const result = drawModel({
+      family: "loop",
+      units: { breadth: "m", perimeter: "m", x: "m", y: "m", opening: "m", tip: "m" },
+      fixed: { breadth, perimeter },
+      choices: { shape: { value: preset ? "preset" : "measured", options: {
+        preset: { figures: { y: 1 } }, measured: {},
+      } } },
+      laws: {
+        x: { operator: "/", left: { dimension: "breadth" }, right: 2 },
+        y: { type: "ellipse-complement", x: "x", get perimeter(): string { ++reads; return "perimeter"; } },
+        opening: { operator: "-", left: { operator: "*", left: 2, right: { dimension: "y" } }, right: 0.25 },
+        tip: { operator: "+", left: { dimension: "y" }, right: 0.125 },
+      },
+    });
+    assert.ok(result.success);
+    // finiteInputs visits every field once, then only the active law reads its input.
+    assert.equal(reads, preset ? 1 : 2);
+    return result.value.dimensions;
+  }
+  // E(1/2) as in the ellipse-radius case below. Swap the long and short axes.
+  const perimeter = 4 * 1.3506438810476755;
+  const wide = measure(2, perimeter);
+  assert.ok(nclose(wide.y!, Math.SQRT1_2, 2e-15));
+  assert.ok(nclose(wide.opening!, Math.SQRT2 - 0.25, 4e-15));
+  assert.ok(nclose(wide.tip!, Math.SQRT1_2 + 0.125, 2e-15));
+  assert.ok(nclose(measure(Math.SQRT2, perimeter).y!, 1, 2e-15));
+  assert.ok(nclose(measure(2, 2 * Math.PI).opening!, 1.75, 0));
+  assert.ok(nclose(measure(2, 4, true).tip!, 1.125, 0));
+  assert.ok(nclose(wide.y!, Math.SQRT1_2, 2e-15));
+});
+
+test("a missing ellipse axis requires metre lengths and a nondegenerate perimeter", (): void => {
+  const input: IAutoMovieModelDraw = {
+    family: "loop", units: { perimeter: "m", x: "m", y: "m" }, fixed: { x: 1, perimeter: 6 },
+    laws: { y: { type: "ellipse-complement", x: "x", perimeter: "perimeter" } },
+  };
+  for (const change of [
+    { fixed: { x: 0, perimeter: 6 } }, { fixed: { x: -1, perimeter: 6 } },
+    { fixed: { x: 1, perimeter: 4 } }, { fixed: { x: 1, perimeter: 3 } },
+    ...["x", "perimeter", "y"].map((key) => ({ units: { ...input.units, [key]: "kg" as const } })),
+  ]) {
+    const result = drawModel({ ...input, ...change });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((item) => item.segments), [["laws", "y"]]);
+  }
+});
 
 test("octave distances follow repeated stops from the nut independently of the copy count", (): void => {
   const scale: number = 0.625;
