@@ -2,7 +2,7 @@ import type { IAutoMovieResolveHumanoidRingModules } from "@automovie/interface"
 
 import { resolveHumanoidRingModules } from "../internal/humanoid-ring-modules/resolveHumanoidRingModules";
 
-/** Rest sections shared by the polygon drawing, contact solids and hand sites. */
+/** Rest sections shared by the polygon drawing, contact solids and surface sites. */
 export namespace AutoMovieGeometryHumanoidRings {
   /**
    * Build rigid modules in the Human frame, in metres with +X forward, +Y up
@@ -17,6 +17,10 @@ export namespace AutoMovieGeometryHumanoidRings {
    * the wrist radius and the centres and radii of the hand and the proximal
    * index, middle, ring and little fingers. Selecting a distal finger or thumb
    * requires only that bone's centre, radius and tip.
+   *
+   * Select `chest` with the chest, neck, head and both upper arms. Supply
+   * measured chest breadth and depth in metres. The section lies at the
+   * chest pivot height unless a separate height was measured.
    *
    * @throws Error for an unsupported selection, missing required bone or
    *   measurement, or a degenerate section frame.

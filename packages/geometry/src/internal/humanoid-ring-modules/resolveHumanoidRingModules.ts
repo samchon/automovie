@@ -150,7 +150,7 @@ export function resolveHumanoidRingModules(
   }
 
   const footAxes: IFootAxes = { left: undefined, right: undefined };
-  if (selected !== undefined) {
+  if (selected !== undefined && selected !== "chest") {
     if (selected === "leftHand" || selected === "rightHand")
       palm(selected === "leftHand" ? "left" : "right");
     else if (
@@ -160,57 +160,97 @@ export function resolveHumanoidRingModules(
       if (digit.tip === null)
         throw new Error(`Missing fingertip on ${selected}`);
       segment(digit);
-    } else throw new Error(`Unsupported hand ring selection: ${selected}`);
+    } else throw new Error(`Unsupported ring selection: ${selected}`);
     return modules;
   }
 
   // Shared horizontal boundaries keep the rest torso's adjoining modules
   // aligned.
-  const hips: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("hips");
-  const spine: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("spine");
-  const chest: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("chest");
-  const neck: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("neck");
-  const head: IAutoMovieResolveHumanoidRingModules.IBone = boneAt("head");
-  const leftThigh: IAutoMovieResolveHumanoidRingModules.IBone =
-    boneAt("leftUpperLeg");
-  const rightThigh: IAutoMovieResolveHumanoidRingModules.IBone =
-    boneAt("rightUpperLeg");
-  function span(left: string, right: string, floor: number): number {
+  function span(left: Bone, right: Bone, floor: number): number {
     return Math.max(
       floor,
-      Math.abs(boneAt(left).position[2] - boneAt(right).position[2]) / 2 +
-        Math.max(boneAt(left).radius, boneAt(right).radius),
+      Math.abs(left.position[2] - right.position[2]) / 2 +
+        Math.max(left.radius, right.radius),
     );
   }
-  const hipBreadth: number = span("leftUpperLeg", "rightUpperLeg", hips.radius);
-  const shoulderBreadth: number = span(
-    "leftUpperArm",
-    "rightUpperArm",
-    chest.radius,
-  );
-  const shoulderCentre: IAutoMovieVector3 = average([
-    boneAt("leftUpperArm"),
-    boneAt("rightUpperArm"),
-  ]);
-  function trunk(bone: Bone, defaultBreadth: number): ISection {
+  function trunk(bone: Bone, defaultBreadth: number | undefined): ISection {
     const centre: IAutoMovieVector3 = at(bone);
     const site: IAutoMovieResolveHumanoidRingModules.ISection | undefined =
       bone.section;
-    if (site === undefined) return section(centre, bone.radius, defaultBreadth);
+    if (site === undefined) {
+      if (defaultBreadth === undefined)
+        throw new Error(`Missing measured breadth and depth on ${bone.bone}`);
+      return section(centre, bone.radius, defaultBreadth);
+    }
     if (site.height !== undefined) centre.y = site.height;
     if (!(site.breadth > 0 && site.depth > 0 &&
       Number.isFinite(site.breadth) && Number.isFinite(site.depth) && Number.isFinite(centre.y)))
       throw new Error(`Invalid trunk section on ${bone.bone}`);
     return { centre, depth: site.depth / 2, breadth: site.breadth / 2 };
   }
-  const hipRing: ISection = trunk(hips, hipBreadth);
+  const lowerTrunk: [Bone, Bone] | undefined =
+    selected === "chest" ? undefined : [boneAt("hips"), boneAt("spine")];
+  const chest: Bone = boneAt("chest");
+  const neck: Bone = boneAt("neck");
+  const head: Bone = boneAt("head");
+  const leftArm: Bone = boneAt("leftUpperArm");
+  const rightArm: Bone = boneAt("rightUpperArm");
+  const shoulderBreadth: number = span(leftArm, rightArm, chest.radius);
+  const shoulderCentre: IAutoMovieVector3 = average([leftArm, rightArm]);
+  const chestRing: ISection = trunk(
+    chest,
+    selected === "chest"
+      ? undefined
+      : Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
+  );
+  const shoulderRing: ISection = section(
+    shoulderCentre,
+    chest.radius,
+    shoulderBreadth,
+  );
+  const neckTop: number = neck.radius * 0.92;
+  const lowerNeck: IAutoMovieVector3 = at(neck);
+  const headCentre: IAutoMovieVector3 = at(head);
+  // Vertebral centres lie behind the throat. Align the anterior surfaces
+  // at the atlas's anterior tangent and share the lower section with chest.
+  const throat: number = headCentre.x + neckTop;
+  const neckBase: ISection = section(
+    { ...lowerNeck, x: throat - neck.radius },
+    neck.radius,
+    neck.radius,
+  );
+  function addChest(): void {
+    // The midpoint of a quarter-ellipse keeps the shoulder cap on the broad
+    // side of the neck-to-shoulder chord.
+    const trapezius: ISection = {
+      centre: prepareLerp(shoulderCentre, neckBase.centre)(0.5),
+      depth: (shoulderRing.depth + neckBase.depth) / 2,
+      breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
+    };
+    // Close the ribs on the inferior pole of the same joint ellipsoid.
+    // As in three.js 7817146e973c src/geometries/CylinderGeometry.js:169-180
+    // (MIT), one triangle per edge tapers to zero radius.
+    add(
+      chest,
+      [chestRing, shoulderRing, trapezius, neckBase],
+      UP,
+      null,
+      null,
+      addScaled(chestRing.centre, UP, -chestRing.depth),
+    );
+  }
+  if (lowerTrunk === undefined) {
+    addChest();
+    return modules;
+  }
+
+  const [hips, spine]: [Bone, Bone] = lowerTrunk;
+  const leftThigh: Bone = boneAt("leftUpperLeg");
+  const rightThigh: Bone = boneAt("rightUpperLeg");
+  const hipRing: ISection = trunk(hips, span(leftThigh, rightThigh, hips.radius));
   const lumbarRing: ISection = trunk(
     spine,
     Math.max(spine.radius, WAIST_SHARE * shoulderBreadth),
-  );
-  const chestRing: ISection = trunk(
-    chest,
-    Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
   );
   if (spine.section?.height !== undefined &&
     !(hipRing.centre.y < lumbarRing.centre.y &&
@@ -245,11 +285,6 @@ export function resolveHumanoidRingModules(
   );
   // Duplicating the rib cage on the lumbar carrier exposes its upper
   // facets when the chest twists.
-  const shoulderRing: ISection = section(
-    shoulderCentre,
-    chest.radius,
-    shoulderBreadth,
-  );
   const socket: ISection = lumbarSocket(lumbarRing, chestRing, shoulderRing);
   add(
     spine,
@@ -276,14 +311,8 @@ export function resolveHumanoidRingModules(
           y: 2 * head.radius,
           z: 0,
         });
-  const neckTop: number = neck.radius * 0.92;
-  const lowerNeck: IAutoMovieVector3 = at(neck);
-  const headCentre: IAutoMovieVector3 = at(head);
-  // Vertebral centres lie behind the throat. Align the anterior surfaces
-  // at the atlas's anterior tangent and share the lower section with chest.
-  const throat: number = headCentre.x + neckTop;
   const neckRings: ISection[] = [
-    section({ ...lowerNeck, x: throat - neck.radius }, neck.radius, neck.radius),
+    neckBase,
     section({ ...headCentre, x: throat - neckTop }, neckTop, neckTop),
   ];
   const jawTip: readonly [number, number, number] | null | undefined =
@@ -343,25 +372,7 @@ export function resolveHumanoidRingModules(
     null,
     crown,
   );
-  const neckBase: ISection = neckRings[0]!;
-  // The midpoint of a quarter-ellipse keeps the shoulder cap on the broad
-  // side of the neck-to-shoulder chord.
-  const trapezius: ISection = {
-    centre: prepareLerp(shoulderCentre, neckBase.centre)(0.5),
-    depth: (shoulderRing.depth + neckBase.depth) / 2,
-    breadth: neckBase.breadth + (shoulderBreadth - neckBase.breadth) * Math.sqrt(0.75),
-  };
-  // Close the ribs on the inferior pole of the same joint ellipsoid.
-  // As in three.js r187 ConeGeometry (MIT), one triangle per edge tapers
-  // to zero radius. The cap keeps its original fan and has no flat shelf.
-  add(
-    chest,
-    [chestRing, shoulderRing, trapezius, neckBase],
-    UP,
-    null,
-    null,
-    addScaled(chestRing.centre, UP, -chestRing.depth),
-  );
+  addChest();
   // The throat lies in front of the cervical pivot. Continue its own
   // section into the chest so extension does not lift the throat clear.
   add(

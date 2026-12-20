@@ -375,7 +375,7 @@ test("identifies the missing or degenerate hand measurement", (): void => {
   assert.throws(() => resolveHumanoidRingModules([digit], name), /rightThumbDistal must differ/);
   digit.radius = 0;
   assert.throws(() => resolveHumanoidRingModules([digit], name), /positive ring radius on rightThumbDistal/);
-  assert.throws(() => resolveHumanoidRingModules([], "hips"), /Unsupported hand ring selection: hips/);
+  assert.throws(() => resolveHumanoidRingModules([], "hips"), /Unsupported ring selection: hips/);
 
   const hand: Bone = { ...bone("leftHand", null, [0, 0, 0], 0.03), wristRadius: 0.02 };
   const roots: Bone[] = ["Index", "Middle", "Ring", "Little"].map(
@@ -391,6 +391,37 @@ test("identifies the missing or degenerate hand measurement", (): void => {
     () => resolveHumanoidRingModules([hand, ...roots], hand.bone),
     /Invalid wrist radius on leftHand/,
   );
+});
+
+test("shares the measured sternum surface without a lower body or head tip", (): void => {
+  const full: Bone[] = bindBones();
+  const chest: Bone = full.find((item: Bone): boolean => item.bone === "chest")!;
+  chest.section = { breadth: 0.30, depth: 0.20, height: 1.23 };
+  const names: string[] = ["chest", "neck", "head", "leftUpperArm", "rightUpperArm"];
+  const isolated: Bone[] = full
+    .filter((item: Bone): boolean => names.includes(item.bone))
+    .map((item: Bone): Bone => ({ ...item, parent: null, tip: null }));
+  const module: Module = compareSelection(full, isolated, "chest");
+  const ribs: Ring = module.rings[0]!;
+  near(Math.max(...ribs.points.map((p: IAutoMovieVector3): number => p.x)), 0.10);
+  near(Math.max(...ribs.points.map((p: IAutoMovieVector3): number => p.z)), 0.15);
+  near(ribs.centre.y, 1.23);
+  near(module.basePole!.y, 1.13);
+  for (const name of names)
+    assert.throws(
+      () => resolveHumanoidRingModules(isolated.filter((item: Bone): boolean => item.bone !== name), "chest"),
+      new RegExp(`Missing ring module skeleton bone: ${name}`),
+    );
+});
+
+test("requires chest calipers even when the complete bind supplies shoulder width", (): void => {
+  const bones: Bone[] = bindBones();
+  const chest: Bone = bones.find((item: Bone): boolean => item.bone === "chest")!;
+  assert.throws(() => resolveHumanoidRingModules(bones, "chest"), /Missing measured breadth and depth on chest/);
+  chest.section = { breadth: 0.30, depth: 0 };
+  assert.throws(() => resolveHumanoidRingModules(bones, "chest"), /Invalid trunk section on chest/);
+  chest.section = { breadth: 0.30, depth: 0.20 };
+  near(resolveHumanoidRingModules(bones, "chest")[0]!.rings[0]!.centre.y, 1.21);
 });
 
 function compareSelection(full: Bone[], isolated: Bone[], name: string): Module {
