@@ -65,7 +65,9 @@ test("pours a pitcher over its spout's outer tip, at the rim's height", (): void
       ),
     ),
   );
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+  );
   const lip = publication.model.affordances.find((site) => site.id === "lip")!
     .frame.translation;
   near(lip.z, archetypeExtent(reader, "z", WALL).high, "the spout's tip", 1e-10);

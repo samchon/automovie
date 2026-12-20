@@ -47,6 +47,7 @@ function captureBreakage(
     const members: IArchetypeCaptureMember[] = [{
       name: "intact",
       scene: requireArchetypeFixture(compiler.model.product(publication, { type: "scene" })),
+      publication,
       affordances: publication.model.affordances,
     }];
     if (split.remainder && scenes.remainder)

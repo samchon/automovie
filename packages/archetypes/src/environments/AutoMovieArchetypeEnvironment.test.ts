@@ -80,7 +80,7 @@ function prepare() {
     ],
   };
   const environment = requireArchetypeFixture(compileEnvironment(declaration));
-  const empty = requireArchetypeFixture(compileEnvironment({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.test.ts", line: 87, column: 41 },
+  const empty = requireArchetypeFixture(compileEnvironment({
     ...declaration,
     entries: declaration.entries.filter(({ id }) => id !== "wardrobe"),
   }));

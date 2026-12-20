@@ -2,6 +2,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieModel,
   IAutoMovieModelPoseSample,
+  IAutoMovieModelPublication,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -10,6 +11,7 @@ export interface IArchetypeCaptureMember {
   /** First path segment under the set. */
   readonly name: string;
   readonly scene: IAutoMovieModel;
+  readonly publication?: IAutoMovieModelPublication;
   readonly pose?: IAutoMovieModelPoseSample;
   readonly affordances: readonly IAutoMovieAffordance[];
   readonly placement?: IAutoMovieTransform | undefined;

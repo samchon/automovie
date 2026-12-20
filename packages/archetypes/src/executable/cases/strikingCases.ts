@@ -1,6 +1,5 @@
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 import { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
@@ -315,7 +314,18 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "weapon-practice-baton": {
     create: () =>
-      AutoMovieArchetypePracticeBaton.create({ model: "mp24" }, 1),
+      AutoMovieArchetypePracticeBaton.create(
+        {
+          location: {
+            file: "src/executable/cases/strikingCases.ts",
+            line: 318,
+            column: 7,
+          },
+          model: "mp24",
+          mass: 0.55,
+        },
+        1,
+      ),
     promises: [
       {
         name: "the baton stands on its butt at the origin",

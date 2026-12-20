@@ -43,7 +43,7 @@ test("weighs each mortar as its piece and its bed", (): void => {
         }),
       ),
     );
-    near(publication.model.properties.mass, pounds * POUND, model);
+    near(publication.model.properties!.mass, pounds * POUND, model);
   }
 });
 
@@ -99,7 +99,7 @@ describe("the 6-pdr field gun against the 1862 Ordnance Manual", (): void => {
       60 * INCH,
       "track",
     );
-    near(publication.model.properties.mass, (884 + 900) * POUND, "weight");
+    near(publication.model.properties!.mass, (884 + 900) * POUND, "weight");
   });
 
   test("agrees with the carriage's table and the tube's on where the muzzle stands, the trail behind on the ground", (): void => {

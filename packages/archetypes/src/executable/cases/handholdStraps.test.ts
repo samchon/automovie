@@ -33,8 +33,8 @@ test("draws each hanging strap as one of HAPPICH's six, and every one of them", 
         ),
       ),
     ).model;
-    const rail = strap.model.affordances.find(({ id }) => id === "rail")!;
-    const loop = strap.model.affordances.find(({ id }) => id === "strap")!;
+    const rail = strap.affordances.find(({ id }) => id === "rail")!;
+    const loop = strap.affordances.find(({ id }) => id === "strap")!;
     const drop: number = rail.frame.translation.y - loop.frame.translation.y;
     drawn.add(
       `${Number(drop.toFixed(6))}/${Number(strap.properties!.mass.toFixed(6))}`,

@@ -133,7 +133,18 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-cargo-pod": {
-    create: () => AutoMovieArchetypeCargoPod.create(),
+    create: () =>
+      AutoMovieArchetypeCargoPod.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 136,
+          column: 7,
+        },
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -143,7 +154,18 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-plank-coffer": {
-    create: () => AutoMovieArchetypePlankCoffer.create(),
+    create: () =>
+      AutoMovieArchetypePlankCoffer.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 146,
+          column: 7,
+        },
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -153,7 +175,19 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-coil-basket": {
-    create: () => AutoMovieArchetypeScenicBasket.create({ kind: "coilBasket" }),
+    create: () =>
+      AutoMovieArchetypeScenicBasket.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 156,
+          column: 7,
+        },
+        kind: "coilBasket",
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -163,7 +197,19 @@ export const carrierCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "carrier-fish-basket": {
-    create: () => AutoMovieArchetypeScenicBasket.create({ kind: "woodenFishBasket" }),
+    create: () =>
+      AutoMovieArchetypeScenicBasket.create({
+        location: {
+          file: "src/executable/cases/carrierCases.ts",
+          line: 166,
+          column: 7,
+        },
+        kind: "woodenFishBasket",
+        width: 0.5,
+        height: 0.4,
+        depth: 0.3,
+        mass: 1,
+      }),
     promises: [RESTING, spans("x", "width"), spans("y", "height")],
   },
   "carrier-zipper-pouch-shut": {

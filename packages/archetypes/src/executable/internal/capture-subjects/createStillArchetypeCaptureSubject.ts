@@ -30,7 +30,7 @@ export function createStillArchetypeCaptureSubject(
         const publication = requireArchetypeFixture(compiler.model.compile(declaration));
         const scene = requireArchetypeFixture(compiler.model.product(publication, { type: "scene" }));
         const affordances = publication.model.affordances;
-        const member = { name, scene, placement: placements[name] };
+        const member = { name, scene, publication, placement: placements[name] };
         if (!("state" in input)) return { ...member, affordances };
         const state = typeof input.state === "function" ? input.state(affordances) : input.state;
         const reader = requireArchetypeFixture(compiler.model.prepare(publication, {

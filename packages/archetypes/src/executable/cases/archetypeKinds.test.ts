@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IArchetypeFamily } from "./internal/IArchetypeFamily";
+import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "./internal/listArchetypeFamilies";
 
 // The sweep names each kind of a family `<export>/<kind>`.
@@ -34,7 +35,11 @@ describe("a family refuses a dimension that only another of its kinds has", (): 
         for (const [dimension, band] of Object.entries(BANDS)) {
           if (dimension in family.BANDS) continue;
           if (MODEL_BANDED[`${owner}/${kind}`]?.includes(dimension)) continue;
-          if (family.create({ [dimension]: band.minimum }, 1).success)
+          if (
+            archetypeFamilyCompiler.model.compile(
+              family.create({ [dimension]: band.minimum }, 1),
+            ).success
+          )
             findings.push(`${kind} takes the ${other}'s ${dimension}`);
         }
     assert.deepEqual([...new Set(findings)], []);

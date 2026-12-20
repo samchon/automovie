@@ -36,7 +36,7 @@ describe("AutoMovieArchetypeUmbrella", (): void => {
       );
       const y = archetypeExtent(reader, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12);
-      assert.equal(publication.model.properties.mass, mass);
+      assert.equal(publication.model.properties!.mass, mass);
     }
   });
 

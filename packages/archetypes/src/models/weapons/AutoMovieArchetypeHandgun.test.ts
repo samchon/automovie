@@ -33,8 +33,8 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
       }),
     ),
   );
-  assert.ok(nclose(empty.model.properties.mass, 0.708, 1e-9));
-  assert.ok(nclose(loaded.model.properties.mass, 0.945, 1e-9));
+  assert.ok(nclose(empty.model.properties!.mass, 0.708, 1e-9));
+  assert.ok(nclose(loaded.model.properties!.mass, 0.945, 1e-9));
 });
 
 test("draws a pistol's slide and sights back and leaves its muzzle", (): void => {

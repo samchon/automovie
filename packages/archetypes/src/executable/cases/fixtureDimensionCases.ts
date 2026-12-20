@@ -83,7 +83,13 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
         `traffic-cone-${inches}-in`,
         {
           create: () =>
-            AutoMovieArchetypeTrafficCone.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 85, column: 13 },
+            AutoMovieArchetypeTrafficCone.create({
+              location: {
+                file: "src/executable/cases/fixtureDimensionCases.ts",
+                line: 85,
+                column: 13,
+              },
+              baseHeight: 0.025,
               model: `cone ${inches} in` as AutoMovieArchetypeTrafficCone.Model,
             }),
           promises: [

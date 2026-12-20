@@ -1,6 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
@@ -104,7 +104,9 @@ for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
   for (const model of ROWS[kind]) {
     const figures = AutoMovieArchetypeCart.MODELS.figures[kind][model]!;
     const fixed = Object.entries(figures);
-    const ranges = AutoMovieArchetypeCart.MODELS.ranges[model] ?? {};    for (const [dimension, figure] of fixed)
+    const ranges = AutoMovieArchetypeCart.MODELS.ranges[model] ?? {};
+    for (const [dimension, figure] of fixed) {
+      if (typeof figure !== "number") continue;
       test(`${model} refuses a value for its fixed ${dimension}`, () => {
         const refused = create(kind, model, {
           [dimension]: figure * 1.1,
@@ -112,6 +114,7 @@ for (const kind of ["cart", "chariot", "carriage", "rickshaw"] as const) {
         assert.equal(refused.success, false);
         assert.ok(axes(refused).includes(dimension), axes(refused).join(", "));
       });
+    }
 
     for (const [dimension, range] of Object.entries(ranges))
       test(`${model} refuses a ${dimension} outside its range`, () => {

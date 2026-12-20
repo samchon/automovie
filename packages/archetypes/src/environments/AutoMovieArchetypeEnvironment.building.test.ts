@@ -407,7 +407,7 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
     ],
   ] satisfies [
     string,
-    Parameters<typeof AutoMovieArchetypeEnvironment.building>[0],
+    Parameters<typeof AutoMovieArchetypeEnvironment.building>[1],
     string,
   ][]) {
     test(`refuses ${name} by name`, (): void => {

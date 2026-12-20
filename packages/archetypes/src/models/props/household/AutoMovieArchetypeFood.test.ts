@@ -96,7 +96,7 @@ describe("AutoMovieArchetypeFood", (): void => {
     assert.deepEqual(tear.parts, ["torn"]);
     assert.equal(tear.travel, 0.1);
     assert.ok(Math.abs(bite.frame.translation.x + 0.15) <= 1e-12);
-    assert.equal(publication.model.properties.mass, 0.6);
+    assert.equal(publication.model.properties!.mass, 0.6);
   });
 
   test("lays the drumstick's meat on the floor and grips its 30 mm bare knuckle at the +X end", (): void => {
@@ -135,7 +135,7 @@ describe("AutoMovieArchetypeFood", (): void => {
       Math.abs(flesh.low) <= 1e-12 && Math.abs(flesh.high - d) <= 1e-12,
     );
     assert.ok(Math.abs(archetypeExtent(reader, "y").high - (d + 0.015)) <= 1e-12);
-    assert.equal(publication.model.properties.mass, 0.182);
+    assert.equal(publication.model.properties!.mass, 0.182);
     const grip = publication.model.affordances.find(({ id }) => id === "grip");
     const bite = publication.model.affordances.find(({ id }) => id === "bite");
     assert.ok(grip !== undefined && bite !== undefined);
@@ -174,7 +174,7 @@ describe("AutoMovieArchetypeFood", (): void => {
             0.223,
             APPLE,
             (samples: Samples): number =>
-              samples.apple.publication.model.properties.mass,
+              samples.apple.publication.model.properties!.mass,
           ),
           row(
             "drumstick mass",
@@ -182,7 +182,7 @@ describe("AutoMovieArchetypeFood", (): void => {
             0.13,
             DRUMSTICK,
             (samples: Samples): number =>
-              samples.drumstick.publication.model.properties.mass,
+              samples.drumstick.publication.model.properties!.mass,
           ),
         ],
         (seed: number): Samples => ({

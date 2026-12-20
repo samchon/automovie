@@ -95,6 +95,12 @@ const GURNEY: readonly IArchetypePromise[] = [
 ];
 
 /** The two crib sides and ends within the interior limits of 16 CFR 1508. */
+const location = {
+  file: "src/executable/cases/bedCases.ts",
+  line: 98,
+  column: 1,
+} as const;
+
 function crib(
   width: number,
   length: number,
@@ -104,7 +110,7 @@ function crib(
     [name]: {
       create: () =>
         AutoMovieArchetypeCrib.create(
-          { width: width * INCH, length: length * INCH },
+          { location, width: width * INCH, length: length * INCH },
           2,
         ),
       promises: [
@@ -155,7 +161,7 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
   ...crib(27.375, 51.75),
   ...crib(28.625, 53),
   "bed-dispatch-single": {
-    create: () => AutoMovieArchetypeBed.create({ kind: "single" }, 1),
+    create: () => AutoMovieArchetypeBed.create({ location, kind: "single" }, 1),
     promises: [
       siteOnTop("surface", "mattress"),
       ...siteSpans("surface", "mattress"),
@@ -173,7 +179,8 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bed-bunk": {
-    create: () => AutoMovieArchetypeBunkBed.create({ thickness: 0.15 }, 4),
+    create: () =>
+      AutoMovieArchetypeBunkBed.create({ location, thickness: 0.15 }, 4),
     promises: [
       {
         name: "a post stands on the floor",
@@ -238,17 +245,17 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bed-gurney": {
-    create: () => AutoMovieArchetypeGurney.create({ litter: 0.6 }, 5),
+    create: () => AutoMovieArchetypeGurney.create({ location, litter: 0.6 }, 5),
     promises: GURNEY,
   },
   "bed-gurney-raised": {
-    create: () => AutoMovieArchetypeGurney.create({ litter: 0.8 }, 5),
+    create: () => AutoMovieArchetypeGurney.create({ location, litter: 0.8 }, 5),
     promises: GURNEY,
   },
   "bed-platform-double": {
     create: () =>
       AutoMovieArchetypePlatformBed.create(
-        { kind: "double", height: 0.5, thickness: 0.2 },
+        { location, kind: "double", height: 0.5, thickness: 0.2 },
         6,
       ),
     promises: [
@@ -301,7 +308,8 @@ export const bedCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "bed-hospital": {
-    create: () => AutoMovieArchetypeHospitalBed.create({ litter: 0.5 }, 3),
+    create: () =>
+      AutoMovieArchetypeHospitalBed.create({ location, litter: 0.5 }, 3),
     promises: [
       castersOnFloor,
       mattressOnSupport("base", "mattress"),

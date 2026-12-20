@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeStageAtlatl", (): void => {
         `${seed} length`,
       );
       assert.ok(
-        Math.abs(publication.model.properties.mass - mass) <= 1e-12,
+        Math.abs(publication.model.properties!.mass - mass) <= 1e-12,
         `${seed} mass`,
       );
       assert.equal(publication.model.id, "camp/atlatl");

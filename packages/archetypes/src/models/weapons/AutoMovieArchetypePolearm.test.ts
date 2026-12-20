@@ -50,7 +50,7 @@ test("grips a lance behind its centre of mass, so its steel head carries the poi
   );
   const grip = publication.model.affordances.find((site) => site.id === "grip")!;
   assert.ok(
-    grip.frame.translation.y < publication.model.properties.centerOfMass.y,
+    grip.frame.translation.y < publication.model.properties!.centerOfMass.y,
   );
 });
 
@@ -86,7 +86,7 @@ test("draws catalogued spearheads inside their cited lengths over 200 seeds", ()
         maximum: 2.5798,
         source: "published spear mass",
         measure: (seed: number): number =>
-          spear("spear", seed).publication.model.properties.mass,
+          spear("spear", seed).publication.model.properties!.mass,
         tolerance: 1e-6,
       },
     ]),

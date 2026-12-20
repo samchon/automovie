@@ -109,7 +109,7 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
         1.39,
         1.59,
         ALBION,
-        (s) => sword("longsword", s).publication.model.properties.mass,
+        (s) => sword("longsword", s).publication.model.properties!.mass,
       ),
       row(
         "longsword balance",
@@ -117,7 +117,7 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
         0.13,
         ALBION,
         (s) =>
-          sword("longsword", s).publication.model.properties.centerOfMass.y,
+          sword("longsword", s).publication.model.properties!.centerOfMass.y,
       ),
       row("arming sword blade", 0.7779, 0.8, ALBION, (s) =>
         archetypeExtent(sword("armingSword", s).reader, "y", BLADE).size,
@@ -130,7 +130,7 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
         1.19,
         1.2,
         ALBION,
-        (s) => sword("armingSword", s).publication.model.properties.mass,
+        (s) => sword("armingSword", s).publication.model.properties!.mass,
       ),
       row(
         "arming sword balance",
@@ -138,14 +138,14 @@ test("keeps catalogued swords inside their cited dimensions over 200 seeds", ():
         0.1143,
         ALBION,
         (s) =>
-          sword("armingSword", s).publication.model.properties.centerOfMass.y,
+          sword("armingSword", s).publication.model.properties!.centerOfMass.y,
       ),
       row(
         "sabre mass",
         0.83,
         0.96,
         "Pattern 1796 light cavalry sabre",
-        (s) => sword("sabre", s).publication.model.properties.mass,
+        (s) => sword("sabre", s).publication.model.properties!.mass,
       ),
     ]),
     [],
@@ -163,7 +163,7 @@ test("balances every sword at its cited point above the guard", (): void => {
           ),
         ),
       );
-      const centre = publication.model.properties.centerOfMass;
+      const centre = publication.model.properties!.centerOfMass;
       assert.ok(
         Math.abs(centre.y - publication.model.dimensions.balance!) <= 1e-6 &&
           Math.abs(centre.x) <= 1e-9,

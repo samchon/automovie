@@ -103,7 +103,7 @@ test("draws catalogued bucklers inside their cited diameters and weights over 20
         maximum: 3 * POUND + 13 * OUNCE,
         source: "Wallace Collection A315, A316",
         measure: (seed: number): number =>
-          buckler("buckler", seed).publication.model.properties.mass,
+          buckler("buckler", seed).publication.model.properties!.mass,
         tolerance: 1e-6,
       },
     ]),

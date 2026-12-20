@@ -21,7 +21,7 @@ describe("AutoMovieArchetypeStageSling", (): void => {
       const mass: number | undefined = publication.model.dimensions.mass;
       assert.ok(
         mass !== undefined &&
-          Math.abs(publication.model.properties.mass - mass) <= 1e-12,
+          Math.abs(publication.model.properties!.mass - mass) <= 1e-12,
         `${seed} mass`,
       );
       assert.equal(publication.model.id, "camp/sling");
