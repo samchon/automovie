@@ -1,3 +1,4 @@
+import { WALL_INPUTS } from "../cases/internal/WALL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { OBSTACLE_INPUTS } from "../cases/internal/OBSTACLE_INPUTS";
 import { PLUMBING_INPUTS } from "../cases/internal/PLUMBING_INPUTS";
@@ -93,7 +94,7 @@ export function archetypeCaptureFixtures(): Readonly<Record<string, ArchetypeCap
         "wall",
         AutoMovieArchetypeWall.KINDS,
         (kind: AutoMovieArchetypeWall.Kind): IAutoMovieModelDeclaration =>
-          AutoMovieArchetypeWall.create({ kind }),
+          AutoMovieArchetypeWall.create(WALL_INPUTS[kind]),
       ),
     }),
     fixtures: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
