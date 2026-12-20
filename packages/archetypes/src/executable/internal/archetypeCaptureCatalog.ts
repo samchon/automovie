@@ -1,3 +1,4 @@
+import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import { LONG_TOOL_INPUTS } from "../cases/internal/LONG_TOOL_INPUTS";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { BICYCLE_INPUTS } from "../cases/internal/BICYCLE_INPUTS";
@@ -307,7 +308,7 @@ export function archetypeCaptureCatalog(): Readonly<
         deck: AutoMovieArchetypeDeck.create(AutoMovieArchetypeDeck.REFERENCE),
       }),
     horse: (): IArchetypeCaptureSubject =>
-      createStillArchetypeCaptureSubject({ horse: AutoMovieArchetypeHorse.create() }),
+      createStillArchetypeCaptureSubject({ horse: AutoMovieArchetypeHorse.create(EQUID_INPUTS.horse) }),
       // The bird at rest, and with both wings raised 40 degrees and the hands
       // swept 60 degrees back, so a still shows each hinge's sense.
       bird: (): IArchetypeCaptureSubject => createStillArchetypeCaptureSubject({
