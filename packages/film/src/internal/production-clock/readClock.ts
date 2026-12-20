@@ -13,6 +13,7 @@ import { frameTime } from "../edit-clock/frameTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 import { clockInputs } from "./clockInputs";
+import { exactFrameCount } from "./exactFrameCount";
 import { frameBoundaryTick } from "./frameBoundaryTick";
 import { numericRate } from "./numericRate";
 import { prepareFrameClock } from "./prepareFrameClock";
@@ -115,10 +116,8 @@ export function readClock(): IAutoMovieFilmFrameClock {
           "Supply the elapsed time of the output interval."));
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
       const count: number | null = clock?.frames(duration, "nearest") ?? null;
-      if (rounding === "exact" && clock && count !== null &&
-        (clock.seconds(count) !== duration || clock.seconds(count - 1) === duration ||
-          clock.seconds(count + 1) === duration))
-        return result(errors, null, "durationSeconds", duration,
+      if (rounding === "exact" && clock && errors.length === 0)
+        return result(errors, exactFrameCount(clock, duration), "durationSeconds", duration,
           "Duration does not identify exactly one frame boundary.", "Use a unique displayed end boundary.");
       return result(errors, count, "durationSeconds", duration,
         "The encoded count exceeds the safe frame range.", "Shorten the duration or lower the frame rate.");

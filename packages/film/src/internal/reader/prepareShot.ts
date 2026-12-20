@@ -54,7 +54,8 @@ export function prepareShot(
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
     interval: { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) },
-    frames: inputs.frames, display: display ? performers : [], shapes: [...performers, ...props],
+    frames: inputs.frames, display: display ? performers : [], keypoints: display ? performers : [],
+    shapes: [...performers, ...props],
   });
   if (!prepared.success) return { success: false, value: null, errors: prepared.errors.map((error) => ({
     ...refuse("film.window", "service", ["scene", "performance"], error.value,

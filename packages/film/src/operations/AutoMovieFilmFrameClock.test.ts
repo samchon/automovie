@@ -13,6 +13,8 @@ test("distinguishes an encoder rate from a decimal rate and rebases off-grid cut
   assert.equal(clock.rate(0).success, false);
   const rate: IAutoMovieProductionFrameRate = { numerator: 24000, denominator: 1001 };
   assert.equal(clock.frameCount(9009 / 24000, rate, "exact").value, 9);
+  assert.equal(clock.frameCount(9 / (24000 / 1001), rate, "exact").value, 9);
+  assert.equal(clock.frameCount(9009 / 24000 + 2 ** -54, rate, "exact").success, false);
   assert.equal(clock.frameCount(0.375, rate, "exact").success, false);
   assert.equal(clock.seconds(3, rate, 3, 0.125).value, 0);
   assert.equal(clock.seconds(4, rate, 3, 0.125).value, 1004 / 24000);

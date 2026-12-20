@@ -1,0 +1,32 @@
+import type { IAutoMovieInspectionCamera } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { crop } from "./crop";
+import { occlusion } from "./occlusion";
+import { pinhole } from "./pinhole";
+
+test("keeps the principal point of the applied shifted perspective", (): void => {
+  const input: IAutoMovieInspectionCamera.IProjectionIdentity = {
+    width: 320, height: 180, layers: 1,
+    worldToView: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -2, -3, -4, 1],
+    viewToClip: [2, 0, 0, 0, 0, 4, 0, 0, 0.5, -0.5, -2, -1, 0, 0, -1, 0],
+  };
+  const result: ReturnType<typeof pinhole> = pinhole(input);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.translation, { x: -2, y: 3, z: 4 });
+  assert.equal(result.value.cx, 80);
+  assert.equal(result.value.cy, 45);
+  assert.equal(result.value.fx, 320);
+  assert.equal(result.value.fy, 360);
+  assert.equal(pinhole({ ...input, viewToClip: input.worldToView }).success, false);
+});
+
+test("grades the blocked fraction inclusively and rejects invalid evidence", (): void => {
+  assert.equal(crop().value?.whole, true);
+  assert.equal(crop({ left: 0.5, right: 0.5, top: 0, bottom: 1 }).success, false);
+  assert.equal(occlusion({ framing: "possible", pixels: { isolated: 100, visible: 20 },
+    maxOcclusionRatio: 0.8 }).value?.status, "within-limit");
+  assert.equal(occlusion({ framing: "possible", pixels: { isolated: 0, visible: 0 } }).value?.status, "no-target-pixels");
+  assert.equal(occlusion({ framing: "possible", pixels: { isolated: 0, visible: 1 } }).success, false);
+});
