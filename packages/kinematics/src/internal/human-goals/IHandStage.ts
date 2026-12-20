@@ -17,5 +17,6 @@ export interface IHandStage {
   wrist(
     instant: Reader.IInstant,
     owner: Reader.ISubject,
+    returningStroke?: boolean,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieCompilerFinding, null>;
 }

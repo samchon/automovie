@@ -93,6 +93,17 @@ test("a repeated withdrawal follows the moving surface once per seek, independen
     assert.ok(vclose(read(track, t).point, { x: t, y, z: 1 }, precision));
   }
   assert.equal(reads - prepared, 4);
+  const response = action("b");
+  const answering = prepare(stroke, { ...response, row: { ...response.row, entry: 1, interval: { start: 1, end: 4 } } });
+  assert.ok(answering.success);
+  const away = 1 - 2 ** -20;
+  assert.equal(answering.value.arms[0]!.freeArm?.arrival, away);
+  assert.ok(vclose(read(answering.value.arms[0]!, away).point, { x: 0, y: 0.12, z: 1 }, precision));
+  assert.ok(vclose(read(answering.value.arms[0]!, 1).point, { x: 0, y: 0.04, z: 1 }, precision));
+  assert.equal(answering.value.arms[0]!.freeArm?.release, 3);
+  const moving = prepare(stroke, response);
+  assert.ok(moving.success);
+  assert.equal(moving.value.arms[0]!.freeArm, undefined);
 });
 
 test("a wiping palm arrives at the nearest circle point and stays on its slab in random seeks", () => {

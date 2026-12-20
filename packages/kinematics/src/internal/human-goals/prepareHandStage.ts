@@ -253,13 +253,14 @@ export function prepareHandStage(
   }
   return { success: true, value: {
     start, end, contact, limits, touch: stage.touch, fixed, independent,
-    wrist(instant, owner) {
+    wrist(instant, owner, returningStroke) {
       if (fixed) return { success: true, value: fixed };
       if (independent) return independent(instant);
       const time = partner && delay && instant.filmSecond < start
         ? { ...instant, filmSecond: instant.filmSecond - delay } : instant;
       const frame = sample(time, owner);
-      return frame.success ? { success: true, value: wrist(retract ? retract(frame.value, instant.filmSecond) : frame.value) } : frame;
+      const strokeTime = returningStroke ? start + (start - instant.filmSecond) : instant.filmSecond;
+      return frame.success ? { success: true, value: wrist(retract ? retract(frame.value, strokeTime) : frame.value) } : frame;
     },
   } };
 }

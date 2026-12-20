@@ -34,6 +34,7 @@ export function prepareReach(
   props: Extract<IHumanAction.Part, { type: "reachArm" }>["props"],
   enteredWrist?: Frame,
   repeat?: Extract<IHumanAction.Part, { type: "of" }>["props"],
+  partnerEntry?: number,
 ): IAutoMovieResult<IReachTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { side, elbow } = props;
@@ -210,7 +211,19 @@ export function prepareReach(
     stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand") &&
     prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&
     back === end && release < end;
-  const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer || world) &&
+  // A reaction that begins at contact leaves the partner stationary for
+  // every delayed approach read. Fit the arm at the two boundaries and
+  // blend its joints outside the stroke. The held stroke still tracks
+  // every live displacement, including the partner's lean.
+  const ready = prepared[0]!.start;
+  const answering = repeat?.stroke.type === "between" && partnerEntry === ready &&
+    opening.type === "goal" && opening.touch;
+  // Extend the stated return half-stroke backwards from first contact.
+  // Bending straight to contact can sweep an extended finger through
+  // the target before arrival, even when every joint stays in range.
+  const away = answering ? ready - (release - ready) / (2 * repeat.count) : ready;
+  const free = stages.length === 1 && !elbow && !enteredWrist && !held && start < away &&
+    (answering || (!repeat && (local || offer || world))) &&
     back === end && start < prepared[0]!.start && release < end;
   // Outside a single circular stroke the tool leaves and returns to the
   // measured carry. Its path within the stroke remains fully constrained.
@@ -218,7 +231,7 @@ export function prepareReach(
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free || keyed || returning ? { arrival: prepared[0]!.start, release, fixed: !keyed && (offer || world),
+    freeArm: free || keyed || returning ? { arrival: away, release, fixed: !keyed && (offer || world),
       stages: keyed ? prepared : undefined,
       base: (instant) => returning && (instant.filmSecond === start || instant.filmSecond === end)
         ? carry : context.base(performer, instant) } : undefined,
@@ -268,9 +281,11 @@ export function prepareReach(
         held = prepared[i];
       } else {
         const stage = prepared[i]!;
-        const target = stage.wrist(instant, owner);
+        const returningStroke = free && answering && t >= away && t < ready;
+        const target = stage.wrist(instant, owner, returningStroke);
         if (!target.success) return target;
-        if (t < stage.start) {
+        if (returningStroke) pose = target.value;
+        else if (t < stage.start) {
           const from = i ? prepared[i - 1]!.end : start;
           pose = blend(departures[i]!, target.value, (t - from) / (stage.start - from));
         } else {

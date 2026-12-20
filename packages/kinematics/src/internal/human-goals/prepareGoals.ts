@@ -66,6 +66,7 @@ export function prepareGoals(
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
   const carried = new Map<string, IGoalTrack>();
+  let openings: Map<string, number> | undefined;
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type === "limb" && (part.props.on || part.props.alternatives)) {
       const group = part.props.alternatives?.group;
@@ -114,8 +115,18 @@ export function prepareGoals(
         p.props.effector.side === part.props.side && p.props.start === first?.start);
       if (repeat && consumed.has(repeat)) return motionFailure("motion.reach", "conflict", row.action,
         "one arm per stroke", "The same hand stroke was claimed by two reaches.");
+      let partnerEntry: number | undefined;
+      if (repeat?.type === "of" && repeat.props.stroke.type === "between" &&
+          first?.type === "goal" && first.goal.target.type === "site" && first.goal.target.entity) {
+        if (!openings) {
+          openings = new Map();
+          for (const { performer, entry } of snapshot.timing.actions)
+            openings.set(performer, Math.min(entry, openings.get(performer) ?? Infinity));
+        }
+        partnerEntry = openings.get(first.goal.target.entity);
+      }
       const track = prepareReach(context, meetings.value, row, part.props, enteredWrist,
-        repeat?.type === "of" ? repeat.props : undefined);
+        repeat?.type === "of" ? repeat.props : undefined, partnerEntry);
       if (!track.success) return track;
       if (repeat) consumed.add(repeat);
       if (track.value.held !== undefined) carried.set(key, track.value);
