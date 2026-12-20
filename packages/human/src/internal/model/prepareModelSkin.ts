@@ -12,15 +12,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanJawIdentity } from "./admitHumanJawIdentity";
-import { admitSkinConstruction } from "./admitSkinConstruction";
-import { humanBindPaths } from "./humanBindPaths";
 import { humanFinding } from "./humanFinding";
-import { humanJawRegistration } from "./humanJawRegistration";
-import { humanResult } from "./humanResult";
-import { humanRigObservations } from "./humanRigObservations";
-import { humanSkinIdentity } from "./humanSkinIdentity";
 import type { installHumanParameters } from "./installHumanParameters";
+import { prepareHumanSurface } from "./prepareHumanSurface";
 import { readHumanScope } from "./readHumanScope";
 
 /** Resolve the neutral form before transferring it to a preparation child. */
@@ -55,27 +49,6 @@ export function prepareModelSkin(
     success: false, value: null,
     errors: [humanFinding(producer, "reference", ["human"], "a registered Human", "Unknown wearer.", id)],
   };
-  const resolved = calibration.admit(context, human);
-  if (!resolved.success && !human.child("parameters")) return resolved;
-  const rest = calibration.stations(context, human, "T");
-  const original = calibration.stations(context, human, "bind");
-  if (!rest.success || !original.success) return {
-    success: false, value: null,
-    errors: [...(!resolved.success ? resolved.errors : []), ...(!rest.success ? rest.errors : []),
-      ...(!original.success ? original.errors : [])],
-  };
-  const rig = human.child("bones") || human.child("observations")?.child(0) ? skeleton(context, {
-    type: "content", input: humanRigObservations(rest.value, "T"),
-  }) : undefined;
-  const native: IAutoMovieHumanInput.IObservation[] = humanRigObservations(original.value, "bind");
-  const bind: ReturnType<typeof humanBindPaths> | undefined = native.length ? humanBindPaths(native) : undefined;
-  const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
-  if (bind && !bind.success) {
-    const failure: ReturnType<typeof humanResult<never>> = humanResult<never>(producer, bind);
-    if (!failure.success) errors.push(...failure.errors);
-  }
-  if (!resolved.success) errors.push(...resolved.errors);
-  if (rig && !rig.success) errors.push(...rig.errors);
   const chord = skin.field("chord")?.value;
   const grid: IAutoMovieHumanConstructionInput["grid"] = skin.field("grid")?.value;
   const chords: IAutoMovieHumanConstructionInput["chords"] = skin.field("chords")?.value;
@@ -91,22 +64,5 @@ export function prepareModelSkin(
     ...(eyeGrid ? { eyeGrid } : {}),
     ...(mouth ? { mouth } : {}),
   };
-  errors.push(...admitSkinConstruction(construction));
-  const jaw: IAutoMovieCompilerQueryContext.IData<IAutoMovieHumanInput["jaw"]> = human.field("jaw")?.value;
-  if (jaw && resolved.success) errors.push(...admitHumanJawIdentity(resolved.value.head, jaw));
-  if ((rig && !rig.success) || !resolved.success || errors.length)
-    return { success: false, value: null, errors };
-  let registration: Pick<IAutoMovieModelProducts.ISkinPreparation, "skeleton" | "bind">;
-  if (rig) registration = { skeleton: rig.value, ...(bind?.success ? { bind: bind.value } : {}) };
-  else {
-    const generated = calibration.generate(context, resolved.value);
-    if (!generated.success) return generated;
-    registration = { skeleton: generated.value.skeleton, bind: generated.value.bind };
-  }
-  readAppearance?.(human.child("parameters")!);
-  const input: Omit<IAutoMovieModelProducts.ISkinPreparation, "identity"> = {
-    construction, parameters: resolved.value, ...registration,
-    ...(jaw ? { jaw: humanJawRegistration(jaw) } : {}),
-  };
-  return { success: true, value: { ...input, identity: humanSkinIdentity(context, input) } };
+  return prepareHumanSurface(context, human, construction, calibration, skeleton, readAppearance);
 }

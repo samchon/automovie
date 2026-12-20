@@ -117,3 +117,12 @@ it("refuses a figure without a joint or with an arm against the trunk", () => {
   assert.ok(!inside.success);
   assert.equal(inside.errors[0]!.path, "armpit");
 });
+
+it("ends the cross seam on the joined side when a trace step lands between separate legs", () => {
+  const positions = Array.from(FIGURE.positions);
+  for (let i = 1; i < positions.length; i += 3)
+    if (positions[i] === 0.8) positions[i] = 0.80125;
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  assert.ok(result.value.measures.crossSeam > result.value.measures.crossSeamFront);
+});

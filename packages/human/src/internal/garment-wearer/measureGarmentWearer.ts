@@ -91,8 +91,13 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     if (!found) throw new Missing(`joints.${name}`, "The measures stand on this joint.");
     return found;
   };
-  const spine: IAutoMovieVector3[] =
-    (["hips", "spine", "chest", "upperChest", "neck", "head"] as const).map(joint);
+  // The registered chain goes straight from chest to neck. Retain the
+  // intermediate pivot only when the source skeleton actually has it.
+  const spine: IAutoMovieVector3[] = [
+    joint("hips"), joint("spine"), joint("chest"),
+    ...(wearer.joints.upperChest ? [wearer.joints.upperChest] : []),
+    joint("neck"), joint("head"),
+  ];
   const trunk = (y: number): IAutoMovieVector3 => follow(spine, y);
   const limb = (
     upper: "UpperArm" | "UpperLeg",
@@ -114,26 +119,29 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     return axes.map((axis) => nearest(contours, axis(y), LEVEL));
   };
 
-  /** The last level below which the axes lie in contours of their own. */
+  /** Keep both sides of the transition. Only the joined side can carry the median tape. */
   const part = (
     path: string,
     from: number,
     to: number,
     ...axes: readonly ((y: number) => IAutoMovieVector3)[]
-  ): number => {
+  ): { separate: number; joined: number } => {
     let last: number | null = null;
     for (let y: number = from; y < to; y += CLAD.sweep) {
       const found = level(y, ...axes).map(({ contour }) => contour);
-      if (new Set(found).size !== axes.length) break;
+      if (new Set(found).size !== axes.length) {
+        if (last === null) break;
+        return { separate: last, joined: y };
+      }
       last = y;
     }
     if (last === null) throw new Missing(path, "The limbs do not stand apart from each other there.");
-    return last;
+    throw new Missing(path, "No joined contour lies between the limb stations.");
   };
-  const crotch: number = part(
+  const { separate: crotch, joined: bridge } = part(
     "crotch", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
     Math.min(joint("leftUpperLeg").y, joint("rightUpperLeg").y), ...legs);
-  const armpit: number = part(
+  const { separate: armpit } = part(
     "armpit", Math.max(joint("leftLowerArm").y, joint("rightLowerArm").y),
     Math.min(joint("leftUpperArm").y, joint("rightUpperArm").y), trunk, ...arms);
 
@@ -179,7 +187,7 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     "upperLeg", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y), crotch, thigh);
 
   const { neck, shoulder, slope, high } = measureShoulders(wearer, joint, trunk, cut, level);
-  const seam = traceCrossSeam(trunk, level, waist, crotch);
+  const seam = traceCrossSeam(trunk, level, waist, bridge);
   const belt: ITape = level(waist, trunk)[0]!;
   const middle = (axis: "x" | "y"): number => {
     const values: number[] = belt.flat.map((point) => point[axis]);
@@ -304,10 +312,11 @@ function traceCrossSeam(
   trunk: (y: number) => IAutoMovieVector3,
   level: (y: number, axis: (y: number) => IAutoMovieVector3) => ITape[],
   waist: number,
-  crotch: number,
+  bridge: number,
 ): { readonly front: number; readonly back: number } {
   const levels: number[] = [];
-  for (let y: number = waist; y > crotch; y -= CLAD.trace) levels.push(y);
+  for (let y: number = waist; y > bridge; y -= CLAD.trace) levels.push(y);
+  levels.push(bridge);
   const traces = levels.map((y) => {
     const tape: ITape = level(y, trunk)[0]!;
     const base: number = trunk(y).x;

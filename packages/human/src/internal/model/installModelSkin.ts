@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { dressHumanSkin } from "../appearance-model/dressHumanSkin";
+import { garmentWearer } from "../garment-wearer/garmentWearer";
 import { constructRegisteredHuman } from "../registered-construction/constructRegisteredHuman";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
@@ -44,7 +45,13 @@ interface IBakedAppearance extends IAutoMovieModelProducts.IAppearance {
   readonly buffers: readonly (IPreparedMeshBuffers | undefined)[];
 }
 
+interface IRegisteredWearer {
+  readonly neutral: IAutoMovieModelProducts["wearer"];
+  readonly vertices: readonly number[];
+}
+
 interface IQueries {
+  wearer(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IRegisteredWearer>;
   appearance(
     context: IAutoMovieCompilerQueryContext, input: IPreparation,
     author: Parameters<typeof dressHumanSkin>[1], size?: number,
@@ -95,6 +102,13 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       }
     },
   });
+  // Only chart readers request material coordinates. Preserve the compact
+  // draw-only preparation for every other consumer.
+  function withCharts(context: IAutoMovieCompilerQueryContext, input: IPreparation): IPreparation {
+    if (input.construction.detail !== "draw") return input;
+    const construction = { ...input.construction, detail: "coordinates" as const };
+    return { ...input, construction, identity: humanSkinIdentity(context, { ...input, construction }) };
+  }
   const appearance: IQueries["appearance"] = (context, input, author, size = 4096) => {
     if (!Number.isSafeInteger(size) || size < 1) return {
       success: false, value: null,
@@ -104,11 +118,7 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       const neutral = skin(context, input);
       return neutral.success ? { success: true, value: { model: neutral.value.model, losses: [] } } : neutral;
     }
-    // Material charts belong to the appearance read. Keep draw-only archives compact.
-    if (input.construction.detail === "draw") {
-      const construction = { ...input.construction, detail: "coordinates" as const };
-      input = { ...input, construction, identity: humanSkinIdentity(context, { ...input, construction }) };
-    }
+    input = withCharts(context, input);
     const result = bake(context, { type: "content", input: { preparation: input, author, size } });
     if (!result.success) return result;
     const { model, losses, buffers } = result.value;
@@ -150,7 +160,29 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     const { identity, archive } = result.value;
     return { success: true, value: { identity, archive } };
   }
-  return { skin, encode, appearance };
+  const wearer = registry.register<IPreparation, IRegisteredWearer, IAutoMovieModelReader.Finding, "content">({
+    name: "human.skinWearer", keying: "content",
+    execute: (current, { input }) => {
+      const result = query(current, { type: "content", input });
+      if (!result.success) return result;
+      const binding = garmentWearer(restore(result.value.archive, input));
+      if (!binding.success) return {
+        success: false, value: null,
+        errors: binding.errors.map((error) =>
+          humanFinding("human.wearer", "unsupported", ["wearer", error.path], error.expected, error.reason)),
+      };
+      // Preserve anatomical chart membership without returning a closure over the archive.
+      const { accepts, ...neutral } = binding.value.neutral;
+      const vertices: number[] = [];
+      for (let i = 0; i < neutral.positions.length / 3; ++i)
+        if (!accepts || accepts(i)) vertices.push(i);
+      return { success: true, value: { neutral, vertices } };
+    },
+  });
+  return {
+    skin, encode, appearance,
+    wearer: (current, input) => wearer(current, { type: "content", input: withCharts(current, input) }),
+  };
 }
 
 function compile(input: IPreparation): IResult<IRegisteredArchive> {
