@@ -66,7 +66,7 @@ export function registeredCaptureFigure(
       points: stations.flatMap(({ position: { x, y, z } }) => [z, y, -x]),
     },
   }));
-  const sections = sectionMarks(source.value);
+  const sections = sectionMarks(source.value, "human", "right");
   const object = new THREE.Group();
   object.name = "human";
   object.rotation.y = -Math.PI / 2;
@@ -109,7 +109,12 @@ function lines(name: string, marks: IAutoMovieMark[]) {
 }
 
 /** Read the admitted station records in place, before trimming or triangulation. */
-function sectionMarks(body: IAutoMovieHumanBodyLaw.IDefinition): IAutoMovieMark[] {
+export function sectionMarks(
+  body: IAutoMovieHumanBodyLaw.IDefinition,
+  person: string,
+  lateral: "left" | "right",
+  selected?: ReadonlyMap<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
+): IAutoMovieMark[] {
   const curves: IAutoMovieConstructionCurve[] = [];
   // The assembly defers most lofts to realization. Reuse any already
   // admitted for the same part and request the rest once, without joins.
@@ -117,13 +122,14 @@ function sectionMarks(body: IAutoMovieHumanBodyLaw.IDefinition): IAutoMovieMark[
   for (const { part, loft } of body.prepared.rawSources?.values() ?? [])
     if (part && loft) prepared.set(part, loft);
   for (const [part, input] of body.lane.sourceParts) {
-    const loft = prepared.get(input) ?? AutoMovieGeometryViewLoft.create(input);
+    if (selected && !selected.has(input)) continue;
+    const loft = selected?.get(input) ?? prepared.get(input) ?? AutoMovieGeometryViewLoft.create(input);
     if (loft.diagnostics.length || !loft.chain)
       throw new Error(`Cannot inspect ${part} sections.`, { cause: loft.diagnostics });
     for (const row of loft.sections) section(part, row);
     for (const row of loft.chains) section(part, row);
   }
-  return AutoMovieGeometryConstruction.markConstructionCurves(curves, "human");
+  return AutoMovieGeometryConstruction.markConstructionCurves(curves, person);
 
   function section(
     part: string,
@@ -131,10 +137,10 @@ function sectionMarks(body: IAutoMovieHumanBodyLaw.IDefinition): IAutoMovieMark[
   ): void {
     const { origin, u, v } = row.frame;
     const points: number[] = [];
-    // Source charts face forward/up/left in mm. The neutral mesh uses forward/up/right in m.
+    // Source charts face forward/up/left in mm. Reflect only for a rightward local Z axis.
     function emit([a, b]: AutoMovieVector2Tuple): void {
       for (let i = 0; i < 3; ++i)
-        points.push((origin[i]! + u[i]! * a + v[i]! * b) / (i === 2 ? -1000 : 1000));
+        points.push((origin[i]! + u[i]! * a + v[i]! * b) / (i === 2 && lateral === "right" ? -1000 : 1000));
     }
     if ("chain" in row)
       for (const arc of row.chain.arcs) sampleHumanConicInput(arc, emit);

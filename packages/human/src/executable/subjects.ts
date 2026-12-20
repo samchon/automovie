@@ -22,6 +22,7 @@ import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSub
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { handSourceFigure } from "./capture/handSourceFigure";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
 import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
@@ -70,7 +71,8 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * `f-average` and `m-average` are generated from parameters alone and draw
  * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.
  * `lash-matrix` measures each drawn lash on the posed lids through blinking,
- * gaze and a turned head.
+ * gaze and a turned head. Their `hand-sources` views draw both arms and
+ * each digit before joining, with the original sections under `curve/section`.
  */
 export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
@@ -110,6 +112,12 @@ export function subjects(props?: unknown): Readonly<
     ),
     ...commission("f-average", F_AVERAGE_PARAMETERS),
     ...commission("m-average", M_AVERAGE_PARAMETERS),
+    "f-average@hand-sources": {
+      create: async () => neutralScene(handSourceFigure("f-average", F_AVERAGE_PARAMETERS)),
+    },
+    "m-average@hand-sources": {
+      create: async () => neutralScene(handSourceFigure("m-average", M_AVERAGE_PARAMETERS)),
+    },
   };
 }
 
