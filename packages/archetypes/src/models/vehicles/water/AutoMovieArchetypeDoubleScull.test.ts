@@ -1,15 +1,22 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeDoubleScull } from "./AutoMovieArchetypeDoubleScull";
 
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
+
 describe("AutoMovieArchetypeDoubleScull vehicle", (): void => {
   test("reports the hull waterline and the two sculling stations with their oars", (): void => {
-    const hull = requireArchetypeFixture(
-      AutoMovieArchetypeDoubleScull.create({}, 1),
+    const publication = requireArchetypeFixture(
+      compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ location: { file: "src/models/vehicles/water/AutoMovieArchetypeDoubleScull.test.ts", line: 14, column: 30 }, }, 1)),
     );
-    const sheet = AutoMovieArchetypeDoubleScull.vehicle(hull);
+    const hull = publication.model;
+    const sheet = requireArchetypeFixture(
+      compiler.model.product(publication, { type: "runningGear" }),
+    );
     assert.equal(sheet.type, "hull");
     assert.deepEqual(
       sheet.samples.map((point) => [point.x, point.y, point.z]),

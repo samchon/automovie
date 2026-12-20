@@ -1,15 +1,13 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
-  IAutoMovieVehicleHull,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
-import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
-import { DOUBLE_SCULL_VEHICLE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_VEHICLE";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {
@@ -28,13 +26,12 @@ export namespace AutoMovieArchetypeDoubleScull {
    *
    * @param params Optional scene ID and fixed values in metres or kilograms.
    * @param seed Optional seed for the factory. The dimension bands are fixed.
-   * @returns The hull and its two articulated stations, or all invalid
-   *   overrides of the fixed figures.
+   * @returns The model declaration with its authored contacts.
    */
   export function create(
-    params: AutoMovieArchetypeDoubleScull.IParams | undefined = undefined,
+    params: AutoMovieArchetypeDoubleScull.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDoubleScull.Affordance,
     AutoMovieArchetypeDoubleScull.Dimension
   > {
@@ -77,26 +74,11 @@ export namespace AutoMovieArchetypeDoubleScull {
   export type Dimension = "length" | "beam" | "oarLength" | "mass";
   /** Optional scene ID and values equal to the figures in {@link BANDS}. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `doubleScull`. */
     id?: string;
   }
 
-  /**
-   * The stock rig's hull, four sculls and two sliding seats as
-   * `AutoMovieMotionRowing.scull` reads them.
-   *
-   * @param hull The model from {@link create}.
-   * @returns The vehicle sheet in the model's frame with level reference water
-   *   at `Y = 0`.
-   */
-  export function vehicle(
-    hull: AutoMovieArchetype<Affordance, Dimension>,
-  ): IAutoMovieVehicleHull<Affordance> {
-    // The command's type decides the sheet's.
-    return readArchetypeOperation(
-      hull.vehicle(DOUBLE_SCULL_VEHICLE),
-    ) as IAutoMovieVehicleHull<Affordance>;
-  }
   /** Units of the fixed reference dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DOUBLE_SCULL_UNITS;

@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
@@ -15,6 +16,9 @@ const near = (actual: number, expected: number, label: string): void =>
     Math.abs(actual - expected) <= 1e-9,
     `${label}: ${actual} is not ${expected}`,
   );
+
+const compiler = new AutoMovieCompiler();
+afterAll(() => compiler.close());
 
 describe("a car", (): void => {
   const build = (params: AutoMovieArchetypeCar.IParams, seed?: number) =>
@@ -416,14 +420,14 @@ describe("a motorcycle's running gear", (): void => {
 
 describe("a double scull", (): void => {
   test("reports a beam and an oar length of nothing together", (): void => {
-    const result = AutoMovieArchetypeDoubleScull.create({
+    const result = compiler.model.compile(AutoMovieArchetypeDoubleScull.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 423, column: 43 },
       beam: 0,
       oarLength: 0,
-    });
+    }));
     assert.ok(!result.success, "admitted");
-    assert.deepEqual(result.errors.map(({ path }) => path).sort(), [
-      "beam",
-      "oarLength",
+    assert.deepEqual(result.errors.map(({ segments }) => segments.slice(-2).join(".")).sort(), [
+      "fixed.beam",
+      "fixed.oarLength",
     ]);
   });
 });

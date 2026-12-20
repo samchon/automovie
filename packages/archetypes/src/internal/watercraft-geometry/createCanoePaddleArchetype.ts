@@ -1,10 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
@@ -12,48 +10,35 @@ import { declarePaddleBlade } from "./declarePaddleBlade";
 
 /** A single-blade wooden canoe paddle with a transverse T-grip. */
 export function createCanoePaddleArchetype(
-  params: AutoMovieArchetypeCanoePaddle.IParams = {},
+  params: AutoMovieArchetypeCanoePaddle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeCanoePaddle.Affordance,
   AutoMovieArchetypeCanoePaddle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeCanoePaddle.Dimension> = {
     family: "canoePaddle",
     units: CANOE_PADDLE_UNITS,
     seed,
     fixed: params,
     bands: CANOE_PADDLE_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareCanoePaddle(dimensions.value, params.id),
-  );
-}
-
-function declareCanoePaddle(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeCanoePaddle.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeCanoePaddle.Affordance,
-  AutoMovieArchetypeCanoePaddle.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeCanoePaddle.Dimension, number>
-  >;
+  };
+  // Fixed blade and overall dimensions from the 56-inch reference.
   const wood: string = "#b7854d";
   const shaft: number = 0.0155;
   const grip = { radius: 0.017, length: 0.11 };
-  const tip: number = -0.5 * d.length;
-  const shoulder: number = (tip + d.bladeLength);
-  const top: number = (0.5 * d.length - grip.radius);
+  const tip: number = -0.5 * CANOE_PADDLE_BANDS.length.minimum;
+  const shoulder: number = (tip + CANOE_PADDLE_BANDS.bladeLength.minimum);
+  const top: number = (0.5 * CANOE_PADDLE_BANDS.length.minimum - grip.radius);
   // The shaft's two ends, read in the model's axes.
   const throat = { part: "shaft", align: { y: "min" }, axes: "model" } as const;
   const crown = { part: "shaft", align: { y: "max" }, axes: "model" } as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "canoePaddle",
     name: "canoe paddle",
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",
@@ -76,12 +61,12 @@ function declareCanoePaddle(
         },
         color: "#5d3c25",
       },
-      ...declarePaddleBlade({
+      ...declarePaddleBlade<AutoMovieArchetypeCanoePaddle.Dimension>({
         id: "blade",
         shoulder,
         direction: -1,
-        length: d.bladeLength,
-        width: d.bladeWidth,
+        length: CANOE_PADDLE_BANDS.bladeLength.minimum,
+        width: CANOE_PADDLE_BANDS.bladeWidth.minimum,
         ridge: 0.003,
         color: wood,
       }),
@@ -120,10 +105,10 @@ function declareCanoePaddle(
           offset: { x: tip },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        width: 0.66 * d.bladeWidth,
+        width: 0.66 * CANOE_PADDLE_BANDS.bladeWidth.minimum,
         depth: 0.009,
       },
     ],
-    physics: { mass: d.mass, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

@@ -1,13 +1,13 @@
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 
 
 /** A paddle's blade along X, from its shoulder on the shaft outward. */
-interface IBlade {
+interface IBlade<D extends string> {
   /** The blade's id; its two halves are `<id>-left` and `<id>-right`. */
   id: string;
 
   /** The shoulder's place along X, metres. */
-  shoulder: number;
+  shoulder: IAutoMovieModelDeclaration.IBind<number, D>;
 
   /** The way the blade points along X. */
   direction: -1 | 1;
@@ -25,7 +25,7 @@ interface IBlade {
  * and the outline, stated as shares of the length, the width and the ridge, are
  * authored.
  */
-export function declarePaddleBlade({
+export function declarePaddleBlade<D extends string>({
   id,
   shoulder,
   direction,
@@ -33,7 +33,7 @@ export function declarePaddleBlade({
   width,
   ridge,
   color,
-}: IBlade): IAutoMovieModelElement[] {
+}: IBlade<D>): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[] {
   const thickness: number = 0.009;
   const outline = [
     { along: 0, half: 0.022, rise: 0 },
@@ -51,7 +51,11 @@ export function declarePaddleBlade({
     shape: {
       type: "loft",
       outer: outline.map(({ along, half, rise }) => {
-        const x: number = shoulder + direction * along * length;
+        const x = {
+          operator: "+",
+          left: shoulder,
+          right: direction * along * length,
+        } as const;
         return [
           { x, y: rise, z: 0 },
           { x, y: 0, z: sign * half },

@@ -1,26 +1,23 @@
-import type { IAutoMovieModelVehicle } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelVehicle } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { DOUBLE_SCULL_BLADE_LENGTH } from "./DOUBLE_SCULL_BLADE_LENGTH";
 
 type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
 type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
-type Law = IAutoMovieModelVehicle.ILaw<Dimension>;
-
-const STEM: Law = { law: { terms: [{ factor: 0.5, powers: { length: 1 } }] } };
-const STERN: Law = { law: { terms: [{ factor: -0.5, powers: { length: 1 } }] } };
-const PORT: Law = { law: { terms: [{ factor: 0.5, powers: { beam: 1 } }] } };
-const STARBOARD: Law = { law: { terms: [{ factor: -0.5, powers: { beam: 1 } }] } };
-
+const STEM = { operator: "*", left: 0.5, right: { dimension: "length" } } as const;
+const STERN = { operator: "*", left: -0.5, right: { dimension: "length" } } as const;
+const PORT = { operator: "*", left: 0.5, right: { dimension: "beam" } } as const;
+const STARBOARD = { operator: "*", left: -0.5, right: { dimension: "beam" } } as const;
 /**
  * The shell's waterline at the stem, the stern and either side amidships, and
  * its two scullers on their slides, each with two oars read from their sweep,
  * dip, feather, handle and blade-tip sites.
  */
-export const DOUBLE_SCULL_VEHICLE: IAutoMovieModelVehicle.IHull<
+export const DOUBLE_SCULL_VEHICLE: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle.IHull<
   Affordance,
   Dimension
-> = {
+>, Dimension> = {
   type: "hull",
   samples: [
     { x: 0, y: 0, z: STEM },

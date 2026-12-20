@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { CANOE_PADDLE_BANDS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_UNITS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_UNITS";
 import { createCanoePaddleArchetype } from "../../../internal/watercraft-geometry/createCanoePaddleArchetype";
@@ -20,12 +21,12 @@ export namespace AutoMovieArchetypeCanoePaddle {
    * @param params Optional scene ID and explicit reference figures in metres or
    *   kilograms as listed in {@link UNITS}.
    * @param seed Optional seed for the factory. The dimension bands are fixed.
-   * @returns The canoe paddle and its authored contacts, or the independent findings.
+   * @returns The model declaration with its authored contacts.
    */
   export function create(
-    params: AutoMovieArchetypeCanoePaddle.IParams | undefined = undefined,
+    params: AutoMovieArchetypeCanoePaddle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCanoePaddle.Affordance,
     AutoMovieArchetypeCanoePaddle.Dimension
   > {
@@ -42,6 +43,7 @@ export namespace AutoMovieArchetypeCanoePaddle {
   export type Dimension = "length" | "bladeLength" | "bladeWidth" | "mass";
   /** Optional scene ID and values equal to the fixed figures in {@link BANDS}. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `canoePaddle`. */
     id?: string;
   }

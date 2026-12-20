@@ -1,11 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
+  IAutoMovieModelDraw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
@@ -13,64 +11,55 @@ import { declarePaddleBlade } from "./declarePaddleBlade";
 
 /** A straight kayak paddle with two non-feathered blades. */
 export function createKayakPaddleArchetype(
-  params: AutoMovieArchetypeKayakPaddle.IParams = {},
+  params: AutoMovieArchetypeKayakPaddle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeKayakPaddle.Affordance,
   AutoMovieArchetypeKayakPaddle.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const draw: IAutoMovieModelDraw<AutoMovieArchetypeKayakPaddle.Dimension> = {
     family: "kayakPaddle",
     units: KAYAK_PADDLE_UNITS,
     seed,
     fixed: params,
     bands: KAYAK_PADDLE_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareKayakPaddle(dimensions.value, params.id),
-  );
-}
-
-function declareKayakPaddle(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeKayakPaddle.Dimension>,
-  id: string | undefined,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypeKayakPaddle.Affordance,
-  AutoMovieArchetypeKayakPaddle.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeKayakPaddle.Dimension, number>
-  >;
+  };
+  const length = { dimension: "length" } as const;
   // The shaft's 29 mm diameter is authored.
   const diameter: number = 0.029;
-  const shoulder: number = 0.5 * d.length - d.bladeLength;
+  const shoulder = {
+    operator: "-",
+    left: { operator: "*", left: 0.5, right: length },
+    right: KAYAK_PADDLE_BANDS.bladeLength.minimum,
+  } as const;
   const sides = [
     ["left", 1],
     ["right", -1],
   ] as const;
   return {
-    id,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "kayakPaddle",
     name: "kayak paddle",
-    dimensions,
+    draw,
     parts: [
       {
         id: "shaft",
         shape: {
           type: "strut",
           radius: diameter / 2,
-          from: { part: null, offset: { x: -shoulder } },
+          from: { part: null, offset: { x: { operator: "*", left: -1, right: shoulder } } },
           to: { part: null, offset: { x: shoulder } },
         },
         color: "#353b40",
       },
       ...sides.flatMap(([side, sign]) =>
-        declarePaddleBlade({
+        declarePaddleBlade<AutoMovieArchetypeKayakPaddle.Dimension>({
           id: `${side}-blade`,
-          shoulder: sign * shoulder,
+          shoulder: { operator: "*", left: sign, right: shoulder },
           direction: sign,
-          length: d.bladeLength,
-          width: d.bladeWidth,
+          length: KAYAK_PADDLE_BANDS.bladeLength.minimum,
+          width: KAYAK_PADDLE_BANDS.bladeWidth.minimum,
           ridge: 0.011,
           color: "#e3af2b",
         }),
@@ -80,7 +69,7 @@ function declareKayakPaddle(
       ([
         side,
         sign,
-      ]): IAutoMovieModelSite<AutoMovieArchetypeKayakPaddle.Affordance>[] => [
+      ]): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeKayakPaddle.Affordance>, AutoMovieArchetypeKayakPaddle.Dimension>[] => [
         {
           id: `${side}Grip`,
           kind: "handle",
@@ -102,17 +91,17 @@ function declareKayakPaddle(
           kind: "surface",
           at: {
             part: null,
-            offset: { x: 0.5 * sign * d.length },
+            offset: { x: { operator: "*", left: 0.5 * sign, right: length } },
             facing: {
               out: { x: sign, y: 0, z: 0 },
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: 0.66 * d.bladeWidth,
+          width: 0.66 * KAYAK_PADDLE_BANDS.bladeWidth.minimum,
           depth: 0.009,
         },
       ],
     ),
-    physics: { mass: d.mass, material: "composite", acoustic: "plastic" },
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "plastic" },
   };
 }

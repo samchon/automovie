@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { KAYAK_PADDLE_BANDS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_UNITS } from "../../../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
 import { createKayakPaddleArchetype } from "../../../internal/watercraft-geometry/createKayakPaddleArchetype";
@@ -19,14 +20,13 @@ export namespace AutoMovieArchetypeKayakPaddle {
    *
    * @param params Optional scene ID and fixed values admitted by {@link BANDS}.
    *   Overall length ranges from 2.2 to 2.6 m. Blade size and mass are fixed.
-   * @param seed Draws omitted length within its band, or uses 2.4 m when
-   *   absent.
-   * @returns The kayak paddle and its authored contacts, or the independent findings.
+   * @param seed Required to draw an omitted length within its band.
+   * @returns The model declaration with its authored contacts.
    */
   export function create(
-    params: AutoMovieArchetypeKayakPaddle.IParams | undefined = undefined,
+    params: AutoMovieArchetypeKayakPaddle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKayakPaddle.Affordance,
     AutoMovieArchetypeKayakPaddle.Dimension
   > {
@@ -52,6 +52,7 @@ export namespace AutoMovieArchetypeKayakPaddle {
   export type Dimension = "length" | "bladeLength" | "bladeWidth" | "mass";
   /** Optional scene ID and fixed values within each dimension's band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayakPaddle`. */
     id?: string;
   }

@@ -1,9 +1,10 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
@@ -21,12 +22,12 @@ export namespace AutoMovieArchetypeKayak {
    * @param params Optional scene ID and explicit reference figures, in metres
    *   or kilograms as listed in {@link UNITS}.
    * @param seed Optional seed for the factory. The dimension bands are fixed.
-   * @returns The kayak and its authored contacts, or the independent findings.
+   * @returns The model declaration with its authored contacts.
    */
   export function create(
-    params: AutoMovieArchetypeKayak.IParams | undefined = undefined,
+    params: AutoMovieArchetypeKayak.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeKayak.Affordance,
     AutoMovieArchetypeKayak.Dimension
   > {
@@ -58,6 +59,7 @@ export namespace AutoMovieArchetypeKayak {
     | "mass";
   /** Optional scene ID and values equal to the fixed figures in {@link BANDS}. */
   export interface IParams extends Partial<Record<Dimension, number>> {
+    readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `kayak`. */
     id?: string;
   }
