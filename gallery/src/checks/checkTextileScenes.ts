@@ -1,8 +1,9 @@
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { strict as assert } from "node:assert";
 
 import { playgroundRefusal } from "../playground/package/playgroundRefusal";
+import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 
 /** The five textile actions supply moving native material to the drawn take. */
@@ -27,22 +28,23 @@ export const checkTextileScenes: checkSceneTakes.IReader = {
           `${subject} has nonempty indexed panel topology`);
       else
         assert(track.cordRadius !== undefined && track.cordRadius > 0);
-      const segment = performance.segments(actor).find(({ name }) => name === action);
-      const event = segment?.motion.events.find(({ name }) => name === cue);
+      const segment = readPerformance.actions(performance, actor, false).find(
+        ({ program }) => program === action,
+      );
+      const event = segment?.events.find(({ name }) => name === cue);
       assert(segment && event);
       const frame = AutoMovieRenderFrameGrid.nearest(
-        segment.offset + event.time, baked.duration, baked.track.fps, baked.track.frames - 1,
+        event.filmSecond, baked.duration, baked.track.fps, baked.track.frames - 1,
       );
       const sample = AutoMovieRenderFrameGrid.time(frame, baked.duration, baked.track.fps);
       const positions = track.frames[frame]!.mesh.positions;
-      const reader = performance.soft(subject);
-      if (!reader.success) assert.fail(playgroundRefusal(reader.errors, reader.warnings).message);
-      const native = reader.value(sample);
-      assert.equal(positions.length, native.length);
-      assert(positions.every((value, index) => value === native[index]));
+      const native = performance.soft(subject, { filmSecond: sample });
+      if (!native.success) assert.fail(playgroundRefusal(native.errors, native.warnings).message);
+      assert.equal(positions.length, native.value.length);
+      assert(positions.every((value, index) => value === native.value[index]));
       const start = track.frames[0]!.mesh.positions;
       assert(positions.some((value, index) =>
-        Math.abs(value - start[index]!) > AutoMovieCoreFilmTolerance.SITE),
+        Math.abs(value - start[index]!) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE),
       `${subject} has displayed material displacement at ${cue}`);
     }
     assert.equal(textiles.find(({ subject }) => subject === "flag")?.staff, "staff");

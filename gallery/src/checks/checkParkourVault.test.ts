@@ -1,13 +1,15 @@
-import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
-import { AutoMovieCoreFilmTolerance } from "@automovie/core";
-import { AutoMovieGeometryPhysics } from "@automovie/geometry";
-import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanVerdicts } from "@automovie/motions";
+import {
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryPhysics,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../scenes/SceneTake";
 import { SCENES_PLANNED } from "../scenes/data/SCENES_PLANNED";
+import { readPerformance } from "../takes/package/readPerformance";
 
 /**
  * The parkour runner on the exchanged body vaults the low table: every
@@ -20,25 +22,50 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const cast = SceneTake.apply(scene.composition, scene.takes[2]!);
   const ren = cast.performers.find(({ subject }) => subject === "ren")!;
   assert.equal(ren.body, "f2");
-  const built = PlaygroundPerformance.prepare({
-    ...cast,
-    performers: [{ ...ren, actions: ren.actions.slice(0, 1) }],
-  });
+  const built = PlaygroundPerformance.prepare(
+    {
+      ...cast,
+      performers: [{ ...ren, actions: ren.actions.slice(0, 1) }],
+    },
+    undefined,
+    undefined,
+    false,
+    { keypoints: ["ren"], shapes: ["ren"], mass: ["ren"] },
+  );
   assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
-  const [vault] = built.value.performance.segments("ren");
+  const [vault] = readPerformance.actions(built.value.performance, "ren", false);
   assert.ok(vault);
   assert.ok(
-    vault.motion.events.some(({ name }) => name === "lift2Via2"),
+    vault.events.some(({ name }) => name === "lift2Via2") ||
+      vault.instants.some(({ name }) => name === "lift2Via2"),
     "the vault reaches the through foot over the top",
   );
-  const { body } = vault.context;
   const { performance, models } = built.value;
-  const bones = performance.bones("ren");
-  const table = performance.prop("vault");
+  const bones = readPerformance.bones(performance, "ren");
+  const table = readPerformance.prop(performance, "vault");
   const surfaces = prepareGalleryModel.solids(models.get("vault")!);
-  const place = AutoMovieMotionHumanPosture.prepareColliderPlacement(body);
-  const tangles = AutoMovieMotionHumanVerdicts.prepareTangle(body);
-  const gaps = new Map(body.colliders.segments.flatMap(({ shapes }) =>
+  const segments = readPerformance.colliderSegments(ren.body, "ren");
+  const place = readPerformance.prepareColliderPlacement(ren.body, "ren");
+  const vaultEnd = vault.interval.end;
+  const times = [
+    2.425,
+    ...Array.from({ length: Math.ceil(vaultEnd * 120) + 1 },
+      (_, i) => Math.max(0, vaultEnd - i / 120)),
+  ];
+  const depths = readPerformance.penetration(performance, {
+    subject: "ren",
+    bones: segments.map(({ bone }) => bone),
+    prop: "vault",
+    shape: surfaces[0]!,
+    interval: vault.interval,
+    rate: { numerator: 120, denominator: 1 },
+    instants: times,
+  });
+  assert.ok(
+    depths.self <= AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+    `ren self penetration reaches ${depths.self} m`,
+  );
+  const gaps = new Map(segments.flatMap(({ shapes }) =>
     shapes.map((shape) => [
       shape,
       surfaces.map((part) => AutoMovieGeometryPhysics.preparePhysicalShapePairDistance(shape, part)),
@@ -46,19 +73,13 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   ));
   // Read the contact between the 60 Hz stations first, then traverse the
   // crossing backwards. An endpoint-only check missed the hand at 2.425 s.
-  for (const time of [
-    2.425,
-    ...Array.from({ length: Math.ceil(vault.motion.end * 120) + 1 },
-      (_, i) => Math.max(0, vault.motion.end - i / 120)),
-  ]) {
+  for (const time of times) {
     const posed = bones(time);
     const fixture = table(time);
-    for (const { a, b, depth } of tangles(posed))
-      assert.ok(depth <= AutoMovieCoreFilmTolerance.SELF, `${a} crosses ${b} at ${time}`);
     for (const segment of place(posed))
       for (const shape of segment.shapes)
         for (const distance of gaps.get(shape)!)
-          assert.ok(distance(segment.pose, fixture) >= -AutoMovieCoreFilmTolerance.RIGID,
+          assert.ok(distance(segment.pose, fixture) >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID,
             `${segment.bone} crosses the table at ${time}`);
   }
 });

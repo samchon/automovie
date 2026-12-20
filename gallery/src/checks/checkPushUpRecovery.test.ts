@@ -1,10 +1,9 @@
 import {
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieCoreFilmTolerance, AutoMovieCoreKinematics } from "@automovie/core";
 import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -12,6 +11,7 @@ import { test } from "vitest";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../scenes/SceneTake";
 import { SCENES_WORKOUT } from "../scenes/data/SCENES_WORKOUT";
+import { readPerformance } from "../takes/package/readPerformance";
 import { requireSceneResult } from "./requireSceneResult";
 
 test("the stretch after decline push-ups keeps both feet planted", () => {
@@ -22,46 +22,53 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
   const { performance } = requireSceneResult(
     PlaygroundPerformance.prepare({ ...cast, performers: [mo] }),
   );
-  const stretch = performance.segments("mo").find(({ name }) => name === "stretch");
+  const stretch = readPerformance.actions(performance, "mo", false).find(
+    ({ program }) => program === "stretch",
+  );
   assert.ok(stretch);
-  const { body } = stretch.context;
-  const bones = performance.bones("mo");
-  const entry = bones(stretch.offset);
+  const bones = readPerformance.bones(performance, "mo");
+  const segments = readPerformance.colliderSegments(mo.body, "mo");
+  const entry = bones(stretch.interval.start);
   for (const side of ["left", "right"] as const) {
-    const socket = body.surfaces.sockets[side === "left" ? "soleLeft" : "soleRight"];
-    const sole = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket);
-    const index = AutoMovieGeometryBoneIndex[socket.bone];
-    const planted = sole(entry[index]!);
+    const sole = readPerformance.prepareBoneSite(
+      mo.body,
+      side === "left" ? "soleLeft" : "soleRight",
+      "mo",
+    );
+    const planted = sole.at(entry).point;
     const feet = ([`${side}Foot`, `${side}Toes`] as const).flatMap((name) =>
-      body.colliders.segments
+      segments
         .filter(({ bone }) => bone === name)
-        .map(({ offset, rotation, shapes }) => ({
+        .map(({ shapes }) => ({
           bone: AutoMovieGeometryBoneIndex[name],
-          local: { position: offset, rotation },
           bounds: shapes.map(AutoMovieGeometryPhysics.preparePhysicalShapeBoundsLowest),
         })),
     );
     for (const time of [
-      stretch.end,
-      stretch.offset,
-      (stretch.offset + stretch.end) / 2,
-      stretch.end,
+      stretch.interval.end,
+      stretch.interval.start,
+      (stretch.interval.start + stretch.interval.end) / 2,
+      stretch.interval.end,
     ]) {
       const pose = bones(time);
-      const slip = AutoMovieGeometryVector3.distance(sole(pose[index]!), planted);
-      assert.ok(slip <= AutoMovieCoreFilmTolerance.SLIP, `${side} at ${time} slipped ${slip} m`);
+      const slip = AutoMovieGeometryVector3.distance(sole.at(pose).point, planted);
+      assert.ok(
+        slip <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP,
+        `${side} at ${time} slipped ${slip} m`,
+      );
       let height = Infinity;
       for (const segment of feet) {
         const bone = pose[segment.bone]!;
-        const parent = AutoMovieGeometryRigidTransform.prepareCompose({
+        const frame = {
           position: bone.worldPosition,
           rotation: bone.worldRotation,
-        })(segment.local);
+        };
         for (const lowest of segment.bounds)
-          height = Math.min(height, lowest(parent));
+          height = Math.min(height, lowest(frame));
       }
       assert.ok(
-        height >= -AutoMovieCoreFilmTolerance.RIGID && height <= AutoMovieMotionHumanFoot.BEARING,
+        height >= -AutoMovieGeometryFilmToleranceOperations.FILM_RIGID &&
+          height <= AutoMovieMotionHumanFoot.BEARING,
         `${side} at ${time} clearance ${height} m`,
       );
     }
