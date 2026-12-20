@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerMotion,
   IAutoMoviePhysicalPlaybackError,
@@ -136,7 +136,7 @@ export async function runHostCommand(
       await import("../motionTake/runMotionTakeCommand");
     const result: IAutoMovieResult<
       string,
-      IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+      IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
       AutoMovieHostMotionTake.IOpenFallback | null
     > = await runMotionTakeCommand({
       root: cwd,

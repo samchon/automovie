@@ -45,4 +45,5 @@ export function assertMotionTakeBindings(source: IMotionTakeBindings): void {
     }
   }
   visit(source.declarations, "declarations");
+  visit(source.branch, "branch");
 }

@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 import type {
   IAutoMovieConstraintError,
+  IAutoMovieCompilerMotion,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
@@ -37,7 +38,7 @@ export async function prepareMotionTake(
 ): Promise<
   IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
@@ -61,7 +62,7 @@ async function prepare(
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
   const { recipe, provenance }: IMotionTakeSourceRecord =
     await readMotionTakeSource(root, props.source, saved);
-  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [];
   if (
     props.create &&
     (props.create.mode === "branch") !== (recipe.branch !== undefined)
@@ -77,8 +78,9 @@ async function prepare(
   let parent: IAutoMovieHostMotionTakeSource | undefined;
   let parentCut: IResolvedMotionTakeCut | undefined;
   let originalRequest: IAutoMovieCompilerFilm.ITake | undefined;
+  let previous: AutoMovieCompiler | undefined;
   if (recipe.branch) {
-    const previous: AutoMovieCompiler = compiler.open(recipe.branch.source);
+    previous = compiler.open(recipe.branch.source);
     const original: IMotionTakeArtifact =
       await readMotionTakeArtifact(root, recipe.branch.artifact, previous.film);
     const originalInputs: IMotionTakeSourceRecord = await readMotionTakeSource(
@@ -164,6 +166,24 @@ async function prepare(
           });
   warnings.push(...(admitted.warnings ?? []));
   if (!admitted.success) return { ...admitted, value: { cut }, warnings };
+  let continuation: IAutoMovieCompilerMotion.IBranch | undefined;
+  if (recipe.branch?.edit && parentCut && previous) {
+    const source = parentCut.production.performance(parentCut.occurrence.entryId);
+    warnings.push(...(source.warnings ?? []));
+    if (!source.success) return { ...source, value: { cut: parentCut }, warnings };
+    const joined = previous.motion.branch(source.value, {
+      ...recipe.branch.edit,
+      savedSecond: parentCut.occurrence.filmSecond,
+    });
+    warnings.push(...(joined.warnings ?? []));
+    if (!joined.success)
+      return {
+        ...joined,
+        value: { cut: parentCut, ...(joined.value ? { original: joined.value } : {}) },
+        warnings,
+      };
+    continuation = joined.value;
+  }
   const take: IAutoMovieMotionTake = admitted.value;
   return {
     success: true,
@@ -172,6 +192,7 @@ async function prepare(
       take,
       recipe,
       cut,
+      ...(continuation ? { continuation } : {}),
       ...(parent === undefined ? {} : { parent }),
       ...(parentCut === undefined ? {} : { parentCut }),
     },
@@ -184,7 +205,7 @@ async function prepare(
     expected: string,
     reason: string,
     fix: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError | IAutoMovieCompilerFinding> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding> {
     return {
       success: false,
       value: null,

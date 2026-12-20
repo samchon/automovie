@@ -4,5 +4,6 @@ export interface IMotionTakeBindings {
     readonly id: string;
     readonly value: unknown;
   }[];
+  readonly branch?: unknown;
   readonly declarations: unknown;
 }

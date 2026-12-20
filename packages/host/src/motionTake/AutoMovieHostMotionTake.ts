@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
@@ -34,6 +34,8 @@ export namespace AutoMovieHostMotionTake {
   /** A retained production and the exact observation admitted for this take. */
   export interface IReplay {
     readonly production: IAutoMovieProductionReader;
+    /** A separate editable continuation on the verified parent clock. */
+    readonly continuation?: IAutoMovieCompilerMotion.IBranch;
     readonly sample: IAutoMoviePerformanceReader.ISample;
   }
 
@@ -55,7 +57,7 @@ export namespace AutoMovieHostMotionTake {
     /** Admitted edit when selection or replay refused after cut preparation. */
     cut?: ICutTimeline;
     /** Compiled original source when its requested continuation refused. */
-    replay?: IReplay;
+    original?: IAutoMoviePerformanceReader;
   }
 
   /**
@@ -73,7 +75,7 @@ export namespace AutoMovieHostMotionTake {
   ): Promise<
     IAutoMovieResult<
       IOpenResult,
-      IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+      IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
       IOpenFallback | null
     >
   > {

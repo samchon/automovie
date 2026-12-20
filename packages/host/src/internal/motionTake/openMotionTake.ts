@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -23,24 +23,26 @@ export async function openMotionTake(
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostMotionTake.IOpenResult,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(props);
   if (!prepared.success) return prepared;
   const { root, take, cut }: IPreparedMotionTake = prepared.value;
   const compiled: ReturnType<typeof replayMotionTake> = replayMotionTake(cut);
-  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [
     ...(prepared.warnings ?? []),
     ...(compiled.warnings ?? []),
   ];
   if (!compiled.success) return { ...compiled, value: { cut }, warnings };
-  const replay: AutoMovieHostMotionTake.IReplay = compiled.value;
+  const replay: AutoMovieHostMotionTake.IReplay = prepared.value.continuation
+    ? { ...compiled.value, continuation: prepared.value.continuation }
+    : compiled.value;
   if (props.create)
     await writeMotionTakeArtifact(
       await resolveMotionTakePath(root, props.artifact, "create"),

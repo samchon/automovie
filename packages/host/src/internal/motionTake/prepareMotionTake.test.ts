@@ -1,7 +1,7 @@
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type {
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieResult,
@@ -34,7 +34,7 @@ const ESBUILD: string = path.resolve(
  */
 function takeSource(
   take: string,
-  branch?: { artifact: string; source: string },
+  branch?: IAutoMovieHostMotionTakeSource["branch"],
   sequence: IAutoMovieSequence = takeSequence(),
 ): string {
   const recipe: IAutoMovieHostMotionTakeSource = {
@@ -64,7 +64,7 @@ async function prepare(
 ): Promise<IPreparedMotionTake> {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert(prepared.success);
@@ -77,7 +77,7 @@ async function refuses(
 ): Promise<void> {
   const result: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert.equal(result.success, false);
@@ -127,6 +127,29 @@ describe("prepareMotionTake", () => {
           artifact: "takes/take.json",
         }),
       );
+    });
+  });
+
+  test("retains the parent reader after a continuation selects an unknown action", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const original = await prepare({
+        root, source: "src/take.mjs", artifact: "takes/take.json",
+        create: { mode: "save", outputSeconds: 3 },
+      });
+      await publish(root, "takes/take.json", original.take);
+      await fs.writeFile(path.join(root, "src", "branch.mjs"), takeSource("take-2", {
+        artifact: "takes/take.json", source: "src/take.mjs",
+        edit: { after: { performer: "ball", action: "missing" }, suffix: [] },
+      }));
+      const result = await prepareMotionTake({
+        root, source: "src/branch.mjs", artifact: "takes/branch.json",
+        create: { mode: "branch" },
+      });
+      assert(!result.success);
+      assert.equal(result.value?.cut?.production.sequenceId, "film");
+      assert(result.value?.original);
+      assert.equal(result.value.original.actions.length, 1);
+      await assert.rejects(fs.access(path.join(root, "takes", "branch.json")), { code: "ENOENT" });
     });
   });
 

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDeclaration,
+  IAutoMovieCompilerMotion,
   IAutoMovieMotionTakeProvenance,
 } from "@automovie/interface";
 
@@ -45,5 +46,7 @@ export interface IAutoMovieHostMotionTakeSource {
     /** Production-relative trusted module that registered the original. */
     source: string;
 
+    /** Use the saved parent occurrence for the film second and performer scope. */
+    edit?: Omit<IAutoMovieCompilerMotion.IBranchEdit, "savedSecond">;
   };
 }

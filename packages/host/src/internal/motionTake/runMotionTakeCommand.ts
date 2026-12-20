@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ export async function runMotionTakeCommand(props: {
 }): Promise<
   IAutoMovieResult<
     string,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
@@ -69,7 +69,7 @@ export async function runMotionTakeCommand(props: {
 
   const opened: IAutoMovieResult<
     AutoMovieHostMotionTake.IOpenResult,
-    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
+    IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await AutoMovieHostMotionTake.open({
     root: props.root,
