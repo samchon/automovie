@@ -1,13 +1,7 @@
 # src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.unicycle
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdA seated ride supports the pelvis while each ball of the foot follows its live pedal until action end.
 
-Combines a pedal-duration seated ride with live left and right foot plants on the supplied pedal sites through CARRIED_RIDE; the compiler solves balance and pedaling.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanVehicleRiding.unicycle binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Builds literal pedal phase, ride posture and footPlant records from the authored duration, seat and pedal sites, without solving wheel or balance motion.
-
-## @evidence .agents/skills/contracts/templates.md#feature-promise-test
-
-AutoMovieMotionHumanVehicleRiding.unicycle: Combines a pedal-duration seated ride with live left and right foot plants on the supplied pedal sites through CARRIED_RIDE; the compiler solves balance and pedaling. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts` ("vehicle riding unicycle refuses an unstaged unicycle") calls `AutoMovieMotionHumanVehicleRiding.unicycle` on the `saddle`, `leftPedal` and `rightPedal` sites of prop `unicycle`, its params cast past the type, in the `humanTemplateFixture` context, which stages an average performer and a partner standing 0.52 m ahead but no prop, and asserts that the result is refused with a finding whose path is not empty. It does not check which parameter the refusal names. No case rides a staged unicycle, so the ride itself is unmeasured.
+## @evidence .agents/skills/contracts/templates.mdA seated ride supports the pelvis while each ball of the foot follows its live pedal until action end. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts` ("vehicle riding unicycle refuses an unstaged unicycle") calls `AutoMovieMotionHumanVehicleRiding.unicycle` on the `saddle`, `leftPedal` and `rightPedal` sites of prop `unicycle`, its params cast past the type, in the `humanTemplateFixture` context, which stages an average performer and a partner standing 0.52 m ahead but no prop, and asserts that the result is refused with a finding whose path is not empty. It does not check which parameter the refusal names. No case rides a staged unicycle, so the ride itself is unmeasured.
