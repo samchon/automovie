@@ -33,10 +33,14 @@ export function prepareReach(
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "reachArm" }>["props"],
   enteredWrist?: Frame,
+  repeat?: Extract<IHumanAction.Part, { type: "of" }>["props"],
 ): IAutoMovieResult<IReachTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { side, elbow } = props;
   const [first, second] = props.stages;
+  if (repeat && (first?.type !== "goal" || second || repeat.end !== first.end))
+    return motionFailure("motion.reach", "service", action, "one matching hand stroke",
+      "The repeated stroke must occupy the complete hand goal.", [action, side]);
   // A stroke's setup names its frame and effector. With no hold between
   // them, approach the first point of the path directly.
   const setup = first?.type === "goal" && !first.end && !first.touch && !first.fixedWrist &&
@@ -111,7 +115,7 @@ export function prepareReach(
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
     }
     const bound = stage.type === "goal"
-      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point")
+      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat)
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
           props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
@@ -176,7 +180,7 @@ export function prepareReach(
   const offer = opening.type === "goal" && !opening.touch && target?.type === "meeting" &&
     target.meeting.kind === "handshake" && target.meeting.at?.type === "world" &&
     prepared[0]!.start < release;
-  const free = stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer) &&
+  const free = !repeat && stages.length === 1 && !elbow && !enteredWrist && !held && (local || offer) &&
     back === end && start < prepared[0]!.start && release < end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,

@@ -1,12 +1,15 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget as Target,
+  IAutoMovieMotionHumanPartOf,
   IAutoMovieMotionHumanReachGoalStage as Stage,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
@@ -35,6 +38,7 @@ export function prepareHandStage(
   departure: number,
   enteredWrist?: Frame,
   pointing = false,
+  repeat?: IAutoMovieMotionHumanPartOf["props"],
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
@@ -148,6 +152,35 @@ export function prepareHandStage(
   const sample = against?.value ?? ((instant: Reader.IInstant, owner: Reader.ISubject) =>
     goalFrame(context, target, instant, owner));
   const live = track === "live" || (track === undefined && entity !== undefined && context.actors.has(entity));
+  let retract: ((at: Frame, time: number) => Frame) | undefined;
+  if (repeat) {
+    const { stroke, count, events, envelope } = repeat;
+    if (stroke.type !== "between" || stroke.to.target.type !== "offset" ||
+        target.type !== "site" || !live || !entity || !context.actors.has(entity) ||
+        effector.type !== "hand" || offset || events !== undefined || envelope === "sine2" ||
+        Object.keys(stroke.from).length !== 2 || Object.keys(stroke.to).length !== 2 ||
+        JSON.stringify(stroke.from.target) !== JSON.stringify(target) ||
+        JSON.stringify(stroke.to.target.of) !== JSON.stringify(target) ||
+        [stroke.from.effector, stroke.to.effector, repeat.effector].some((point) =>
+          point?.type !== "hand" || point.side !== side || point.surface !== effector.surface))
+      return motionFailure("motion.reach", "service", stroke.type, "a live hand stroke along one material offset",
+        "The stroke requires another path or effector.", [action, stage.start]);
+    const { position, rotation } = stroke.to.target.transform;
+    if (!Number.isSafeInteger(count) || count <= 0 || !(end > start) ||
+        ![position.x, position.y, position.z].every(Number.isFinite) ||
+        rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0 || Math.abs(rotation.w) !== 1)
+      return motionFailure("motion.reach", "range", count, "positive cycles and a finite translation",
+        "The repeated hand withdrawal needs a translation and an ordered window.", [action, stage.start]);
+    const { share } = Sampling.prepareMinimumJerk();
+    retract = (at, time) => {
+      if (time <= start || time >= end) return at;
+      const phase = (time - start) / (end - start) * count;
+      const fraction = phase - Math.floor(phase);
+      if (fraction === 0) return at;
+      const weight = share(2 * Math.min(fraction, 1 - fraction));
+      return Rigid.prepareCompose(at)({ position: V.scale(position, weight), rotation });
+    };
+  }
   const partner = live && entity !== undefined && entity !== performer && context.actors.has(entity);
   // A driven prop site already carries its world frame. Its release needs no
   // fitted performer and cannot depend on another arm's simultaneous fit.
@@ -185,7 +218,7 @@ export function prepareHandStage(
       const time = partner && delay && instant.filmSecond < start
         ? { ...instant, filmSecond: instant.filmSecond - delay } : instant;
       const frame = sample(time, owner);
-      return frame.success ? { success: true, value: wrist(frame.value) } : frame;
+      return frame.success ? { success: true, value: wrist(retract ? retract(frame.value, instant.filmSecond) : frame.value) } : frame;
     },
   } };
 }

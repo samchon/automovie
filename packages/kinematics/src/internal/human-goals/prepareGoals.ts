@@ -98,8 +98,14 @@ export function prepareGoals(
         if (!exit.success) return exit;
         if (exit.value?.rotation) enteredWrist = { position: exit.value.point, rotation: exit.value.rotation };
       }
-      const track = prepareReach(context, meetings.value, row, part.props, enteredWrist);
+      const repeat = parts.find((p) => p.type === "of" && p.props.effector?.type === "hand" &&
+        p.props.effector.side === part.props.side && p.props.start === first?.start);
+      if (repeat && consumed.has(repeat)) return motionFailure("motion.reach", "conflict", row.action,
+        "one arm per stroke", "The same hand stroke was claimed by two reaches.");
+      const track = prepareReach(context, meetings.value, row, part.props, enteredWrist,
+        repeat?.type === "of" ? repeat.props : undefined);
       if (!track.success) return track;
+      if (repeat) consumed.add(repeat);
       if (track.value.held !== undefined) carried.set(key, track.value);
       else carried.delete(key);
       contacts.push(...track.value.contacts);

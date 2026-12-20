@@ -118,7 +118,7 @@ export function prepareHumanTracks(
             part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
             part.type === "gripDrive" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
-            part.type === "reachArm" || part.type === "meetingLink" ||
+            part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
           if (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point")) continue;

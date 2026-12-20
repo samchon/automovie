@@ -66,6 +66,35 @@ function prepare(...actions: IHumanAction[]) {
   return prepareGoals(snapshot(...actions), props, rigs, [actor("a"), actor("b")], (id) => actor(id));
 }
 
+test("a repeated withdrawal follows the moving surface once per seek, independent of count", () => {
+  const target = { type: "site", entity: "b", site: "sternum" } as const;
+  const stroke = action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "next", touch: true,
+      goal: { effector: right, target, track: "live", align: "contact", delay: 0 } }],
+  } }, { type: "of", props: {
+    effector: right, start: "meet", end: "next", count: 1048576, stroke: { type: "between",
+      from: { effector: right, target },
+      to: { effector: right, target: { type: "offset", of: target,
+        transform: { position: { ...zero, y: 0.08 }, rotation } } },
+    },
+  } });
+  let reads = 0;
+  const result = prepareGoals(snapshot(stroke), props, rigs, [actor("a"), actor("b")], (id, instant) => {
+    if (id === "a") return actor(id);
+    ++reads;
+    return actor(id, { position: { ...zero, x: instant.filmSecond }, rotation });
+  });
+  assert.ok(result.success);
+  assert.equal(result.value.consumed.size, 2);
+  const track = result.value.arms[0]!;
+  const prepared = reads;
+  for (const t of [2, 1, 2 + 2 ** -20, 2]) {
+    const y = t > 2 ? 0.12 : 0.04;
+    assert.ok(vclose(read(track, t).point, { x: t, y, z: 1 }, precision));
+  }
+  assert.equal(reads - prepared, 4);
+});
+
 test("a wiping palm arrives at the nearest circle point and stays on its slab in random seeks", () => {
   const frame = { type: "world", transform: { position: forward, rotation } } as const;
   const wipe = action("a", { type: "reachArm", props: {
