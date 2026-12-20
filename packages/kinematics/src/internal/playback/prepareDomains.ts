@@ -144,17 +144,30 @@ export function prepareDomains(
   replay?: ReturnType<typeof installReplay>,
 ): Binding {
   const physical = prepareWindows(request, snapshot, reader);
-  const base = physical.value ?? reader;
-  const errors: Finding[] = physical.success ? [] : [...physical.errors];
+  if (!physical.value) return physical;
+  const cloth = prepareMaterials(physical.value, snapshot.props, snapshot.timing.performers,
+    replay ? (input, path) => request.run({ segments: path }, (context) =>
+      replay(context, { type: "content", input })) : undefined);
+  if (physical.success) return cloth;
+  return { success: false, value: cloth.value, errors: [...physical.errors, ...(cloth.success ? [] : cloth.errors)] };
+}
+
+export function prepareMaterials(
+  base: Reader,
+  props: IPerformanceSnapshot["props"],
+  performers: readonly string[],
+  query?: (input: IReplayInput, path: (string | number)[]) => IAutoMovieResult<History, Finding, null>,
+): Binding {
+  const errors: Finding[] = [];
   const materials = new Map<string, ReturnType<typeof bindMaterial>>();
-  for (const [i, prop] of snapshot.props.entries()) {
+  for (const [i, prop] of props.entries()) {
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
     const soft = structuredClone(prop.soft) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
     const domain = soft.type === "clothFollow" ? soft.cloth : soft;
     const wearer = soft.type === "clothFollow" ? soft.wearer : undefined;
     if ((domain.type !== "indexed-cloth" && domain.type !== "lattice") ||
-        (wearer !== undefined && !snapshot.timing.performers.includes(wearer))) {
+        (wearer !== undefined && !performers.includes(wearer))) {
       errors.push(...motionFailure("motion.soft", "service", prop.id, "a resolved cloth or lattice and wearer",
         "This material requires an unavailable rest mesh or attachment.", path).errors);
       continue;
@@ -165,8 +178,7 @@ export function prepareDomains(
       continue;
     }
     const input: IReplayInput = { domain, boundaries: boundaries.value };
-    const result = replay ? request.run({ segments: path }, (context) => replay(context, { type: "content", input }))
-      : { success: true as const, value: integrate(input) };
+    const result = query ? query(input, path) : { success: true as const, value: integrate(input) };
     if (!result.success) {
       errors.push(...result.errors);
       continue;
@@ -183,7 +195,7 @@ export function prepareDomains(
     }
     materials.set(prop.id, bindMaterial(domain, history.value, wearer));
   }
-  if (!materials.size) return errors.length ? { success: false, value: base, errors } : physical;
+  if (!materials.size) return errors.length ? { success: false, value: base, errors } : { success: true, value: base };
   const value = preparePerformanceReader(base, base.interval, (instant) => {
     const result = base.read(instant);
     if (!result.success) return result;
@@ -207,7 +219,7 @@ export function prepareDomains(
   };
   value.softLoad = (prop, performer, side, instant) => {
     const domain = active(prop, instant);
-    return domain && snapshot.timing.performers.includes(performer)
+    return domain && performers.includes(performer)
       ? { success: true, value: domain.load(performer, side, instant.filmSecond) }
       : base.softLoad(prop, performer, side, instant);
   };

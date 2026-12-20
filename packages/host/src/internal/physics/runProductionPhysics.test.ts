@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
+import type {
+  IAutoMovieMotionSimulatedWindow,
+  IAutoMoviePhysicalPlayback,
+} from "@automovie/interface";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
@@ -18,6 +21,23 @@ import { runProductionPhysics } from "./runProductionPhysics";
  * follows libuipc 60ff5bae apps/tests/sim_case/8_abd_multi_contact_model.cpp:49-53
  * (include/uipc/core/contact_tabular.h:36-39). No contact occurs in this case.
  */
+function ballWindow(start: number): IAutoMovieMotionSimulatedWindow {
+  return {
+    kind: "simulated", start, end: start + 0.1, step: 1 / 30,
+    world: {
+      gravity: { x: 0, y: 0, z: 0 }, floor: -1,
+      floorBounds: { min: { x: -1, z: -1 }, max: { x: 1, z: 1 }, thickness: 1 },
+      maximumSteps: 3, maximumSegments: 1, substeps: 1,
+      checkpointEvery: 3, yieldEvery: 3,
+    },
+    subjects: { ball: {
+      materials: [{ id: "rubber", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      strength: 0, rootStiffness: 0, rootDamping: 0,
+      maximumRootForce: 0, complianceDuration: 0, complianceStrength: 0,
+    } },
+  };
+}
+
 const INPUT: string = `
 globalThis.automoviePhysicsImports = (globalThis.automoviePhysicsImports ?? 0) + 1;
 export function createSimulation() {
@@ -26,20 +46,7 @@ export function createSimulation() {
     window: 0,
     declarations: [{
       ...${JSON.stringify(takePerformance(0.1))},
-      simulations: [{
-        kind: "simulated", start: 0, end: 0.1, step: 1 / 30,
-        world: {
-          gravity: { x: 0, y: 0, z: 0 }, floor: -1,
-          floorBounds: { min: { x: -1, z: -1 }, max: { x: 1, z: 1 }, thickness: 1 },
-          maximumSteps: 3, maximumSegments: 1, substeps: 1,
-          checkpointEvery: 3, yieldEvery: 3,
-        },
-        subjects: { ball: {
-          materials: [{ id: "rubber", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
-          strength: 0, rootStiffness: 0, rootDamping: 0,
-          maximumRootForce: 0, complianceDuration: 0, complianceStrength: 0,
-        } },
-      }],
+      simulations: [${JSON.stringify(ballWindow(0))}],
     }],
   };
 }
@@ -59,6 +66,30 @@ interface IManifest {
 }
 
 describe("runProductionPhysics", () => {
+  test("a nonzero start keeps exact film endpoints and refuses ambiguous contact materials", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const window = ballWindow(1);
+      const input = takePerformance(window.end);
+      const result = compiler.motion.prepare({ ...input, simulations: [window] });
+      assert.ok(result.success);
+      assert.equal(result.value.simulations[0]!.duration, 0.1);
+      assert.ok(result.value.read({ filmSecond: window.end }).success);
+      const policy = window.subjects.ball!;
+      const material = policy.materials![0]!;
+      const duplicate = compiler.motion.prepare({ ...input, simulations: [{
+        ...window, subjects: { ball: { ...policy, materials: [material, { ...material, restitution: 1 }] } },
+      }] });
+      assert.ok(!duplicate.success && duplicate.errors[0]!.kind === "body");
+      assert.equal(duplicate.value?.simulations.length, 0);
+      assert.ok(duplicate.value?.read({ filmSecond: 0.5 }).success);
+      const offGrid = compiler.motion.prepare({ ...input, simulations: [{ ...window, start: 1.01 }] });
+      assert.ok(!offGrid.success && offGrid.errors[0]!.kind === "timing");
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("writes the archive and a manifest that describes it", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const result = await runProductionPhysics(root, {

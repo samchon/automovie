@@ -122,9 +122,9 @@ function bindWindow(
   window: Window, index: number,
 ): IAutoMovieResult<Inspection.ISimulation, Finding, null> {
   const { start, end, world, subjects, released = [] } = window;
-  const duration = end - start;
   const rate = 1 / window.step;
-  const count = duration * rate;
+  const count = Math.round((end - start) * rate);
+  const duration = count / rate;
   const path = ["simulations", index];
   function refuse(kind: string, reason: string, filmTime = start, subject?: string) {
     const result = motionFailure("motion.simulate", kind, index, "an admitted physical window", reason, path);
@@ -133,7 +133,7 @@ function bindWindow(
   if (!world?.floorBounds || !world.gravity)
     return refuse("parameter", "Declare gravity and a finite floor domain.");
   if (!(start >= reader.interval.start && end <= reader.interval.end && duration > 0 &&
-        Number.isSafeInteger(rate) && rate > 0 && Number.isSafeInteger(count) &&
+        Number.isSafeInteger(rate) && rate > 0 && Number.isSafeInteger(count) && start + duration === end &&
         count > 0 && count < 2 ** 32 - 1 && count <= world.maximumSteps))
     return refuse("timing", "The archive rate and number of covered steps must be positive integers within budget.");
   if (end !== reader.interval.end)
@@ -316,7 +316,10 @@ export function prepareWindows(
     const actors = new Map<string, Reader.ISubject>();
     for (const { start, solve } of completed) {
       if (instant.filmSecond < start || (instant.filmSecond === start && instant.side === "left")) continue;
-      const states = solve.playback.at(instant.filmSecond - start).bodies;
+      const { playback } = solve;
+      const time = instant.filmSecond - start;
+      const tick = Math.round(time * playback.rate) / playback.rate;
+      const states = playback.at(start + tick === instant.filmSecond ? tick : time).bodies;
       for (const actor of sample.performers) if (Object.hasOwn(states, actor.id))
         actors.set(actor.id, projected(actor, states[actor.id]!, rigs?.get(actor.id)));
     }
