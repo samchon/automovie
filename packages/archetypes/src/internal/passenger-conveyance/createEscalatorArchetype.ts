@@ -1,6 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
@@ -197,15 +198,18 @@ function declareEscalator(
       ...runs.map(
         ({ run, from, to }): IAutoMovieModelElement => ({
           id: `${run}Steps`,
-          shape: {
-            type: "loft",
-            outer: [from, to].map((at) => [
-              at(otherSide, 0),
-              at(side, 0),
-              at(side, -ESCALATOR_PLATE),
-              at(otherSide, -ESCALATOR_PLATE),
-            ]),
-          },
+          // The incline meets the level runs vertically, not square to the slope.
+          shape: run === "incline"
+            ? {
+                type: "loft",
+                outer: [from, to].map((at) => [
+                  at(otherSide, 0),
+                  at(side, 0),
+                  at(side, -ESCALATOR_PLATE),
+                  at(otherSide, -ESCALATOR_PLATE),
+                ]),
+              }
+            : { type: "box", width: d.width, height: ESCALATOR_PLATE, depth: flat },
           color: "#4b5058",
         }),
       ),
@@ -224,7 +228,15 @@ function declareEscalator(
         }),
       ),
     ],
-    connections: landings.connections,
+    connections: [
+      ...landings.connections,
+      ...runs.filter(({ run }) => run !== "incline").map(
+        ({ run, from }): IAutoMovieModelConnection => ({
+          parent: from(0, 0),
+          child: { part: `${run}Steps`, align: { y: "max", z: "min" } },
+        }),
+      ),
+    ],
     sites: [
       ...(["lowerLanding", "upperLanding"] as const).map(
         (landing) =>
