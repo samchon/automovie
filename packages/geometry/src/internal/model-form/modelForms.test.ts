@@ -11,6 +11,18 @@ function build(shape: IAutoMovieModelShape): readonly IModelForm[] {
   return result.value;
 }
 
+test("a reversed face through the origin cannot hide behind a positive signed volume", (): void => {
+  const mesh = {
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+    indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3], normals: null, uvs: null, skin: null,
+  };
+  assert.equal(build({ type: "mesh", mesh }).length, 1);
+  mesh.indices.splice(0, 3, 0, 1, 2);
+  const result = modelForms({ shape: { type: "mesh", mesh }, physical: true });
+  assert.ok(!result.success);
+  assert.match(result.errors[0]!.reason, /winding/);
+});
+
 test("the central opening of a square tube removes half-width squared from the section", (): void => {
   const forms: readonly IModelForm[] = build({ type: "tube", segments: 4,
     stations: [{ y: -1, outer: 2, inner: 1 }, { y: 1, outer: 2, inner: 1 }] });

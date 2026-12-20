@@ -7,6 +7,8 @@ import { revolveProfile } from "../form-geometry/revolveProfile";
 import { sweepForm } from "../form-geometry/sweepForm";
 import { meshOf } from "../mesh-building/meshOf";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
+import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
@@ -41,15 +43,25 @@ export function meshForm(
     throw new RangeError("Mesh attributes and triangles have incompatible lengths");
   for (const index of mesh.indices ?? [])
     if (!Number.isInteger(index) || index < 0 || index >= n) throw new RangeError("Triangle index outside mesh");
-  const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh);
+  const welded = weldMeshCorners(mesh, "model form");
+  const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
   if (!topology.triangles || topology.degenerate || topology.nonManifoldEdges)
     throw new RangeError("A surface needs nondegenerate manifold triangles");
   const frame = identity();
-  if (!physical || shape.type === "sheet")
+  if (!physical || shape.type !== "mesh")
     return { geometry: { type: "mesh", mesh }, frame, volume: 0, centroid: frame.translation,
       unit: { x: 0, y: 0, z: 0 }, inertiaRotation: frame.rotation };
   if (!topology.watertight || !(topology.volume > 0))
     throw new RangeError("A physical mesh needs a closed outward shell");
+  // A closed two-manifold has exactly one incidence of each directed edge.
+  const key = createMeshEdgeKey(welded.identities);
+  const directed: Set<number | string> = new Set();
+  for (let i: number = 0; i < welded.corners.length; i += 3)
+    for (let side: number = 0; side < 3; ++side) {
+      const edge = key(welded.corners[i + side]!, welded.corners[i + (side + 1) % 3]!);
+      if (directed.has(edge)) throw new RangeError("Inconsistent physical mesh winding");
+      directed.add(edge);
+    }
   const points: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < mesh.positions.length; i += 3)
     points.push({ x: mesh.positions[i]!, y: mesh.positions[i + 1]!, z: mesh.positions[i + 2]! });

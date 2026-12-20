@@ -45,7 +45,9 @@ export function modelDirection(
 
   function site(id: string): IAutoMovieTransform {
     if (!sites.has(id)) throw new RangeError(`Unprepared site ${id}`);
-    return posed.affordances.find((a) => a.id === id)!.frame;
+    const found = posed.affordances.find((a) => a.id === id);
+    if (!found) throw new RangeError(`Missing site ${id}`);
+    return found.frame;
   }
 
   function checked(value: IAutoMovieVector3): IAutoMovieVector3 {
