@@ -1729,8 +1729,14 @@ export namespace IAutoMovieMotionHumanBase {
     friction?: number;
 
     /**
-     * The weight the support takes. It shares the body's weight with the other
-     * supports when absent.
+     * The share of body weight this support takes. When all supports are
+     * new and none states a load, they share the weight equally. For
+     * example, two hands taking the full weight on a bar each bear half.
+     * A continuing grip preserves its incoming load unless an explicit
+     * load changes it.
+     *
+     * Record a load-bearing grip's share on the prepared contact. A grip
+     * window without a load carries no body weight.
      */
     load?: ISupportLoad<Instant>;
   }

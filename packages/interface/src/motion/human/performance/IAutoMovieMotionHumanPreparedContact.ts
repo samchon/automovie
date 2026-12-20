@@ -36,6 +36,9 @@ export interface IAutoMovieMotionHumanPreparedContact {
 
   /**
    * The share of the body's weight this contact bears, in [0, 1].
+   * Omission follows the rules of {@link IAutoMovieMotionHumanContactWindow.load}.
+   * A grip carries weight only when its prepared window states a load.
+   * Preserve that share when clipping or continuing the grip.
    *
    * @minimum 0
    * @maximum 1
