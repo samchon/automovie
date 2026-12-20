@@ -75,11 +75,27 @@ export function assembleModel(
       if (surface !== undefined) surfaces.set(id, surface);
       const feature: IAutoMovieModelProducts.IFeature = {
         partId: id, frame: transform, cells: cells.has(id) ? [index] : [],
-        source: forms.length > 1 ? { path: [name], feature: index } : { path: [name] },
+        source: forms.length > 1 || element.shape.type === "strap" || element.shape.type === "drape"
+          ? { path: [name], feature: index } : { path: [name] },
       };
       features.push(feature);
       for (const key of Object.keys(element.features ?? {}).sort())
         if (element.features![key] === index) features.push({ ...feature, source: { path: [name], feature: key } });
+    }
+  }
+  const byPath = new Map<string, IModelPiece[]>();
+  if (input.sites.length || input.lines.length) {
+    const byId = new Map(pieces.map((piece) => [piece.part.id, piece]));
+    for (const { source, partId } of features) {
+      const piece = byId.get(partId)!;
+      const key = JSON.stringify(source.path);
+      if (typeof source.feature !== "string") {
+        let group = byPath.get(key);
+        if (!group) byPath.set(key, group = []);
+        group.push(piece);
+      }
+      if (source.feature !== undefined)
+        byPath.set(JSON.stringify([source.path, source.feature]), [piece]);
     }
   }
   const { masses, properties, moments } = modelMass(input, layout, pieces);
@@ -89,23 +105,18 @@ export function assembleModel(
   for (const mount of mounts) mount(assembly, contacts);
   for (const [i, site] of input.sites.entries()) {
     let value: IAutoMovieAffordance;
+    let part: string | null;
     try {
       value = modelSite(site, layout, owners);
+      const carrier = support(site.at.part);
+      part = carrier?.part.id ?? null;
+      if (site.rides === undefined && carrier) {
+        const rides = owners.get(carrier.part.id) ?? owners.get(carrier.element.id);
+        if (rides) value.rides = rides;
+      }
     } catch (error) {
       issues.collect(error, "model.site", ["sites", i]);
       continue;
-    }
-    const reference = site.at.part;
-    let part: string | null = modelPartName(reference);
-    if (reference && typeof reference !== "string" && reference.path.length > 1) {
-      const ids = features.filter(({ source }) => reference.path.length === source.path.length &&
-        reference.path.every((name, index) => name === source.path[index]) &&
-        (reference.feature === undefined || source.feature === reference.feature)).map((entry) => entry.partId);
-      const carriers = new Set(ids.map((id) => owners.get(id) ?? owners.get(reference.path[0])));
-      if (carriers.size !== 1) throw new RangeError(`Select a single carrier for site ${site.id}`);
-      part = ids[0]!;
-      const rides = owners.get(part);
-      if (site.rides === undefined && rides) value.rides = rides;
     }
     affordances.push(value);
     if (part) contacts.push({ id: site.id, part, point: value.frame.translation,
@@ -167,14 +178,26 @@ export function assembleModel(
   return { key: digest({ content, rig, joints, features, solids, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
     moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
+  function support(reference: IAutoMovieModelLine.IEnd["part"]): IModelPiece | null {
+    const name = modelPartName(reference);
+    if (name === null) return null;
+    const path = typeof reference === "object" && reference ? reference.path : [name];
+    const feature = typeof reference === "object" && reference ? reference.feature : undefined;
+    const key = JSON.stringify(feature === undefined ? path : [path, feature]);
+    const group = byPath.get(key) ?? (feature === 0 ? byPath.get(JSON.stringify(path)) : undefined);
+    if (!group?.length) throw new RangeError(`Missing model support ${key}`);
+    const owner = owners.get(group[0]!.part.id) ?? owners.get(name);
+    if (group.some(({ part }) => (owners.get(part.id) ?? owners.get(name)) !== owner))
+      throw new RangeError(`Select one moving carrier on ${name}`);
+    return group[0]!;
+  }
+
   function endpoint(end: IAutoMovieModelLine.IEnd): IAutoMovieCompiledModel.ILineEnd {
     if (end.contact) return { type: "affordance", affordance: end.contact,
       ...(end.overhang === undefined ? {} : { overhang: end.overhang }) };
     const at: IAutoMovieVector3 = layout.anchor(end).translation;
-    const name: string | null = modelPartName(end.part);
-    if (name === null) return { type: "part", part: null, at };
-    const piece = pieces.find((p: IModelPiece): boolean => p.element.id === name);
-    if (!piece) throw new RangeError(`Missing line attachment ${name}`);
+    const piece = support(end.part);
+    if (!piece) return { type: "part", part: null, at };
     const local: IAutoMovieTransform = invertFrame(piece.frame);
     return { type: "part", part: piece.part.id,
       at: preparePoint({ position: local.translation, rotation: local.rotation })(at) };

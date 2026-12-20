@@ -642,3 +642,17 @@ test("a ball distinguishes the actual support from the bulk and declared ground"
   assert.equal(bound.scene.body!.kineticFriction, 0.7);
   assert.throws(() => modelProduct(bound, { ...pair, against: "felt" }));
 });
+
+test("named and numbered attachments choose the same segment for sites and lines", (): void => {
+  const record = compile({ ...panel, physics: null, joints: [], connections: [],
+    parts: [{ id: "path", features: { last: 1 }, shape: { type: "path", radius: 0.01,
+      points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 2, z: 0 }] } }],
+    sites: [{ id: "grip", kind: "handle", at: { part: { path: ["path"], feature: "last" } } }],
+    lines: [{ id: "cord", from: { part: { path: ["path"], feature: 1 } }, to: { part: null }, radius: 0.01 }],
+  });
+  const end = record.model.spans[0]!.from;
+  assert.ok(end.type === "part");
+  assert.equal(end.part, record.model.parts[1]!.id);
+  assert.equal(record.contacts[0]!.part, end.part);
+  assert.deepEqual(end.at, { x: 0, y: 0, z: 0 });
+});
