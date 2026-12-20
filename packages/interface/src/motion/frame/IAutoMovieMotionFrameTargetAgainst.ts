@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
 
 /**
- * A place another performer's placed action names, read when the action is
- * entered: the region of the performer that it strikes, or a point along the
- * blade it wields, from the grip toward its tip (its `tip` affordance, else
- * `point`), with the performer's heading on the floor as its axes.
+ * A place identified by another performer's placed action. Bind the action
+ * and its material sites on entry. Read their pose on the requesting goal's
+ * clock, so a live parry follows the moving blade. The requesting performer's
+ * heading on the floor supplies the axes.
  */
 export interface IAutoMovieMotionFrameTargetAgainst {
   /** The variant. */
@@ -14,9 +14,10 @@ export interface IAutoMovieMotionFrameTargetAgainst {
   against: IAutoMovieMotionPerformance.IActionKey;
 
   /**
-   * What of it: the struck region of the performer (`struck`), refused when
-   * the action strikes nothing of the performer, or a point of its blade
-   * (`wielded`), refused when it wields none.
+   * `struck` selects the region of the requesting performer targeted by the
+   * strike. `wielded` selects the held tool's working line from its declared
+   * `from` site to its `tip` site. A parry can wield a tool without striking.
+   * Refuse a missing or ambiguous region or working line.
    */
   part: "struck" | "wielded";
 
