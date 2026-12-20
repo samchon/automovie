@@ -6,6 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { takePerformance } from "../test/takePerformance";
 import { runProductionPhysics } from "./runProductionPhysics";
 
 /*
@@ -15,47 +16,12 @@ import { runProductionPhysics } from "./runProductionPhysics";
  */
 const INPUT: string = `
 globalThis.automoviePhysicsImports = (globalThis.automoviePhysicsImports ?? 0) + 1;
-const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-const location = { file: "input.mjs", line: 1, column: 1 };
 export function createSimulation() {
   return {
     performance: "trial",
     window: 0,
     declarations: [{
-      type: "performance", id: "trial", location,
-      performers: [{
-        id: "ball", location,
-        source: {
-          type: "spawn", frame: origin,
-          subject: {
-            type: "model", id: "sphere", name: "Ball", location,
-            draw: { family: "ball", units: {} },
-            parts: [{ id: "root", shape: { type: "sphere", radius: 0.1 } }],
-            physics: { mass: 1, material: "rubber" },
-          },
-        },
-        actions: [{
-          id: "rest", location, bindings: [],
-          program: {
-            type: "program", id: "hold", location,
-            parameters: [
-              { type: "seconds", name: "start", clock: "local", default: 0 },
-              { type: "seconds", name: "end", clock: "local", default: 0.1 },
-            ],
-            commands: [{
-              id: "pose", location, type: "hold", start: "start", end: "end",
-              constant: {
-                type: "transform", value: origin,
-                channel: {
-                  type: "transform", entity: "ball", name: "root",
-                  fromFrame: "ball", toFrame: "world",
-                },
-              },
-            }],
-            outputs: ["pose"],
-          },
-        }],
-      }],
+      ...${JSON.stringify(takePerformance(0.1))},
       simulations: [{
         kind: "simulated", start: 0, end: 0.1, step: 1 / 30,
         subjects: { ball: {

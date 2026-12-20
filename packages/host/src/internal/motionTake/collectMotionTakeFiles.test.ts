@@ -16,7 +16,7 @@ const ESBUILD: string = path.resolve(
 
 const FILM: string = [
   'import * as fs from "node:fs";',
-  'import { AutoMovieGeometryText } from "@automovie/core";',
+  'import { AutoMovieGeometryText } from "@automovie/geometry";',
   'import fp from "lodash/fp";',
   'import { value } from "./util";',
   "export const film = [fs, AutoMovieGeometryText, fp, value];",
@@ -42,7 +42,7 @@ describe("collectMotionTakeFiles", () => {
       ]);
       // Builtins are no package; a subpath names its package.
       assert.deepEqual(collected.packages, [
-        { name: "@automovie/core", issuer: "src/film.ts" },
+        { name: "@automovie/geometry", issuer: "src/film.ts" },
         { name: "lodash", issuer: "src/film.ts" },
       ]);
       // The extensionless spelling maps to the measured file.

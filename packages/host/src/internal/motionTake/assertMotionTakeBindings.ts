@@ -13,9 +13,6 @@ export function assertMotionTakeBindings(source: IMotionTakeBindings): void {
     bound.add(binding.value);
   }
   const visited: Set<unknown> = new Set();
-  // Canonical bodies rebind their lazy internal readers through the installed owner.
-  for (const input of Object.values(source.human))
-    for (const performer of input.performers) visited.add(performer.body);
   /** Traverse runtime owner data without evaluating property getters. */
   function visit(value: unknown, field: string): void {
     if (typeof value === "function") {
@@ -47,6 +44,5 @@ export function assertMotionTakeBindings(source: IMotionTakeBindings): void {
       visit(descriptor.value, `${field}.${String(key)}`);
     }
   }
-  visit(source.human, "human");
-  visit(source.branch?.suffix, "branch.suffix");
+  visit(source.declarations, "declarations");
 }

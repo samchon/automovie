@@ -1,7 +1,8 @@
-import { AutoMovieCoreMotionTake } from "@automovie/core";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionError,
+  IAutoMovieCompilerFinding,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieResult,
@@ -10,6 +11,7 @@ import { realpath } from "node:fs/promises";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
+import type { IMotionTakeArtifact } from "./IMotionTakeArtifact";
 import type { IMotionTakeSelection } from "./IMotionTakeSelection";
 import type { IMotionTakeSourceRecord } from "./IMotionTakeSourceRecord";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
@@ -35,18 +37,31 @@ export async function prepareMotionTake(
 ): Promise<
   IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieMotionError,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    return await prepare(compiler, props);
+  } finally {
+    compiler.close();
+  }
+}
+
+async function prepare(
+  compiler: AutoMovieCompiler,
+  props: AutoMovieHostMotionTake.IOpenInput,
+): ReturnType<typeof prepareMotionTake> {
   const root: string = await realpath(props.root);
-  const saved: IAutoMovieMotionTake | undefined =
-    props.create === undefined
-      ? (await readMotionTakeArtifact(root, props.artifact)).take
-      : undefined;
+  const current: AutoMovieCompiler = compiler.open(props.source);
+  const artifact: IMotionTakeArtifact | undefined = props.create === undefined
+    ? await readMotionTakeArtifact(root, props.artifact, current.film)
+    : undefined;
+  const saved: IAutoMovieMotionTake | undefined = artifact?.take;
   const { recipe, provenance }: IMotionTakeSourceRecord =
     await readMotionTakeSource(root, props.source, saved);
-  const warnings: IAutoMovieConstraintError[] = [];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [];
   if (
     props.create &&
     (props.create.mode === "branch") !== (recipe.branch !== undefined)
@@ -61,57 +76,22 @@ export async function prepareMotionTake(
 
   let parent: IAutoMovieHostMotionTakeSource | undefined;
   let parentCut: IResolvedMotionTakeCut | undefined;
-  let lineage: IAutoMovieMotionTake["parent"];
+  let originalRequest: IAutoMovieCompilerFilm.ITake | undefined;
   if (recipe.branch) {
-    const original: { take: IAutoMovieMotionTake; sha256: string } =
-      await readMotionTakeArtifact(root, recipe.branch.artifact);
-    if (original.take.parent !== undefined)
-      return refuse(
-        "$input.source.branch.artifact",
-        { artifact: recipe.branch.artifact, parent: original.take.parent },
-        "A saved original take with no parent.",
-        "take-provenance: branch the saved original take",
-        "Select the original saved artifact as the branch parent.",
-      );
-    lineage = { path: recipe.branch.artifact, sha256: original.sha256 };
-    if (
-      saved &&
-      (saved.parent?.path !== lineage.path ||
-        saved.parent.sha256 !== lineage.sha256)
-    )
-      throw new Error(
-        "take-provenance: saved branch parent differs from the original artifact",
-      );
+    const previous: AutoMovieCompiler = compiler.open(recipe.branch.source);
+    const original: IMotionTakeArtifact =
+      await readMotionTakeArtifact(root, recipe.branch.artifact, previous.film);
     const originalInputs: IMotionTakeSourceRecord = await readMotionTakeSource(
       root,
       recipe.branch.source,
       original.take,
     );
     parent = originalInputs.recipe;
-    if (
-      parent.branch ||
-      parent.production !== recipe.production ||
-      parent.take === recipe.take
-    )
-      return refuse(
-        "$input.source.take",
-        {
-          original: {
-            production: parent.production,
-            take: parent.take,
-            branch: parent.branch !== undefined,
-          },
-          requested: { production: recipe.production, take: recipe.take },
-        },
-        "A different take name in the same production, using the original source.",
-        "take-provenance: branch requires a distinct take in the original production",
-        "Give the branch its own name and load the original source from the same production.",
-      );
     const originalCut: IAutoMovieResult<
       IResolvedMotionTakeCut,
-      IAutoMovieConstraintError,
+      IAutoMovieCompilerFinding,
       AutoMovieHostMotionTake.ICutTimeline | null
-    > = resolveMotionTakeCut(parent, original.take.anchor);
+    > = resolveMotionTakeCut(previous, parent, original.take.anchor);
     if (!originalCut.success)
       return {
         ...originalCut,
@@ -119,16 +99,15 @@ export async function prepareMotionTake(
       };
     warnings.push(...(originalCut.warnings ?? []));
     parentCut = originalCut.value;
-    AutoMovieCoreMotionTake.verifyMotionTake(original.take, {
-      production: parent.production,
+    originalRequest = {
+      production: parentCut.production,
+      productionId: parent.production,
       take: parent.take,
-      anchor: parentCut.anchor,
-      source: {
-        module: recipe.branch.source,
-        export: "createMotionTakeSource",
-      },
+      source: { module: recipe.branch.source, export: "createMotionTakeSource" },
       provenance: originalInputs.provenance,
-    });
+      artifact: original.bytes,
+      file: { path: recipe.branch.artifact, sha256: original.sha256 },
+    };
   }
 
   const parentAnchor: IAutoMovieMotionTakeAnchor | undefined =
@@ -147,9 +126,9 @@ export async function prepareMotionTake(
     );
   const resolved: IAutoMovieResult<
     IResolvedMotionTakeCut,
-    IAutoMovieConstraintError,
+    IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.ICutTimeline | null
-  > = resolveMotionTakeCut(recipe, selection);
+  > = resolveMotionTakeCut(current, recipe, selection);
   warnings.push(...(resolved.warnings ?? []));
   if (!resolved.success) {
     const admitted: AutoMovieHostMotionTake.ICutTimeline | undefined =
@@ -161,38 +140,31 @@ export async function prepareMotionTake(
     };
   }
   const cut: IResolvedMotionTakeCut = resolved.value;
-  const { anchor }: IResolvedMotionTakeCut = cut;
-  if (
-    parentAnchor &&
-    (anchor.sequence !== parentAnchor.sequence ||
-      anchor.shot !== parentAnchor.shot ||
-      anchor.sourceSeconds !== parentAnchor.sourceSeconds)
-  )
-    return {
-      success: false,
-      value: { cut },
-      errors: [
-        motionTakeConstraint(
-          "$input.branch.anchor",
-          { original: parentAnchor, branch: anchor },
-          "The original saved sequence, shot and source second.",
-          "take-anchor: branch changes the original saved placement",
-          "Keep the original anchor while changing only the eligible continuation.",
-        ),
-      ],
-      ...(warnings.length !== 0 ? { warnings } : {}),
-    };
-  const take: IAutoMovieMotionTake = AutoMovieCoreMotionTake.admitMotionTake({
-    version: 1,
-    production: recipe.production,
+  const identity: IAutoMovieCompilerFilm.IIdentity = {
+    production: cut.production,
+    productionId: recipe.production,
     take: recipe.take,
     source: { module: props.source, export: "createMotionTakeSource" },
-    replay: "authored",
-    anchor,
     provenance,
-    ...(lineage === undefined ? {} : { parent: lineage }),
-  });
-  if (saved) AutoMovieCoreMotionTake.verifyMotionTake(saved, take);
+  };
+  const admitted: ReturnType<IAutoMovieCompilerFilm["save"]> =
+    originalRequest !== undefined
+      ? current.film.branch({
+          ...identity,
+          parent: originalRequest,
+          join: cut.occurrence,
+          ...(artifact === undefined ? {} : { saved: artifact.bytes }),
+        })
+      : artifact === undefined
+        ? current.film.save({ ...identity, anchor: cut.occurrence })
+        : current.film.admit({
+            ...identity,
+            artifact: artifact.bytes,
+            file: { path: props.artifact, sha256: artifact.sha256 },
+          });
+  warnings.push(...(admitted.warnings ?? []));
+  if (!admitted.success) return { ...admitted, value: { cut }, warnings };
+  const take: IAutoMovieMotionTake = admitted.value;
   return {
     success: true,
     value: {
@@ -212,7 +184,7 @@ export async function prepareMotionTake(
     expected: string,
     reason: string,
     fix: string,
-  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError | IAutoMovieCompilerFinding> {
     return {
       success: false,
       value: null,

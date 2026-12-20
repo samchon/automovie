@@ -1,15 +1,11 @@
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
-  IAutoMoviePose,
-  IAutoMoviePreparePlaybackTimeline,
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionReader,
   IAutoMovieResult,
-  IAutoMovieSequence,
-  IAutoMovieShot,
 } from "@automovie/interface";
 
 import { openMotionTake } from "../internal/motionTake/openMotionTake";
@@ -35,28 +31,10 @@ export namespace AutoMovieHostMotionTake {
       | { mode: "branch" };
   }
 
-  /** The reusable reads a replay needs from the production's motion runtime. */
-  export interface IPerformance {
-    /** Total source seconds. */
-    readonly end: number;
-    /** People included in the prepared take. */
-    readonly performers: readonly IAutoMovieMotionHumanPerformer[];
-    /** Sample a named person at exact source seconds. */
-    pose(subject: string): (t: number) => IAutoMoviePose;
-    /** Return the named person's admitted actions in source order. */
-    segments(subject: string): readonly IAutoMovieMotionHumanSegment[];
-  }
-
-  /** Prepared original and optional branch, reusable for source-time reads. */
+  /** A retained production and the exact observation admitted for this take. */
   export interface IReplay {
-    /** The original performance compiled from the selected shot. */
-    source: IPerformance;
-    /** The alternative with its admitted continuation, when a branch exists. */
-    branch?: IPerformance;
-    /** Source seconds at which the branch starts. */
-    branchStart?: number;
-    /** Return the prepared performance for a source time and edit occurrence. */
-    performanceAt: (seconds: number, entry?: number) => IPerformance;
+    readonly production: IAutoMovieProductionReader;
+    readonly sample: IAutoMoviePerformanceReader.ISample;
   }
 
   /** An admitted artifact and the prepared runtime selected by its anchor. */
@@ -69,12 +47,7 @@ export namespace AutoMovieHostMotionTake {
 
   /** A cut admitted for playback before a motion take is published. */
   export interface ICutTimeline {
-    /** Edited sequence in the original authored order. */
-    sequence: IAutoMovieSequence;
-    /** Shot sources used for this edit. */
-    shots: readonly IAutoMovieShot[];
-    /** Prepared source-to-output clock mapping. */
-    prepared: IAutoMoviePreparePlaybackTimeline.IResult;
+    readonly production: IAutoMovieProductionReader;
   }
 
   /** Independently usable data from a refused open, save or branch. */
@@ -100,7 +73,7 @@ export namespace AutoMovieHostMotionTake {
   ): Promise<
     IAutoMovieResult<
       IOpenResult,
-      IAutoMovieConstraintError | IAutoMovieMotionError,
+      IAutoMovieConstraintError | IAutoMovieCompilerFinding,
       IOpenFallback | null
     >
   > {

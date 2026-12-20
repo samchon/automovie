@@ -1,12 +1,17 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieMotionTake } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { afterEach, beforeEach, describe, test } from "vitest";
 
 import { readMotionTakeArtifact } from "./readMotionTakeArtifact";
+
+let compiler: AutoMovieCompiler;
+beforeEach((): void => { compiler = new AutoMovieCompiler(); });
+afterEach((): void => compiler.close());
 
 const TAKE: IAutoMovieMotionTake = {
   version: 1,
@@ -17,7 +22,7 @@ const TAKE: IAutoMovieMotionTake = {
   anchor: { sequence: "film", entry: 1, shot: "B", outputSeconds: 3, sourceSeconds: 1, side: "after" },
   provenance: {
     files: [{ path: "src/take.ts", sha256: "0".repeat(64) }],
-    providers: [{ id: "npm:@automovie/core", version: "1.0.0" }],
+    providers: [{ id: "npm:@automovie/compiler", version: "1.0.0" }],
     seeds: [],
   },
 };
@@ -29,8 +34,9 @@ describe("readMotionTakeArtifact", () => {
       const text: string = JSON.stringify(TAKE, null, 2) + "\n";
       await fs.mkdir(path.join(root, "takes"));
       await fs.writeFile(path.join(root, "takes", "take.json"), text);
-      assert.deepEqual(await readMotionTakeArtifact(root, "takes/take.json"), {
+      assert.deepEqual(await readMotionTakeArtifact(root, "takes/take.json", compiler.film), {
         take: TAKE,
+        bytes: Buffer.from(text),
         sha256: createHash("sha256").update(text).digest("hex"),
       });
     });
@@ -39,8 +45,8 @@ describe("readMotionTakeArtifact", () => {
   test("refuses malformed JSON with the reference", async () => {
     await withRoot(async (root: string): Promise<void> => {
       await fs.writeFile(path.join(root, "take.json"), "{");
-      await assert.rejects(readMotionTakeArtifact(root, "take.json"), {
-        message: "take-schema: malformed JSON in take.json",
+      await assert.rejects(readMotionTakeArtifact(root, "take.json", compiler.film), {
+        message: /take\.json: .*JSON/iu,
       });
     });
   });
@@ -48,8 +54,8 @@ describe("readMotionTakeArtifact", () => {
   test("refuses a take the schema gate rejects", async () => {
     await withRoot(async (root: string): Promise<void> => {
       await fs.writeFile(path.join(root, "take.json"), JSON.stringify({ ...TAKE, version: 2 }));
-      await assert.rejects(readMotionTakeArtifact(root, "take.json"), {
-        message: "take-version: expected version 1 at $take.version",
+      await assert.rejects(readMotionTakeArtifact(root, "take.json", compiler.film), {
+        message: /take\.json: .*version/iu,
       });
     });
   });
@@ -60,7 +66,7 @@ describe("readMotionTakeArtifact", () => {
       await fs.writeFile(outside, JSON.stringify(TAKE));
       try {
         const reference: string = `../${path.basename(outside)}`;
-        await assert.rejects(readMotionTakeArtifact(root, reference), {
+        await assert.rejects(readMotionTakeArtifact(root, reference, compiler.film), {
           message: `Motion take path escapes the production: ${reference}`,
         });
       } finally {

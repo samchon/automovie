@@ -26,8 +26,8 @@ export function createMotionTakeSource() {
   return {
     assets: ["media/cue.json"],
     bindings: [{ id: "motions:sway", version: "2.0.0", value: sway }],
-    seeds: [{ id: "crowd", value: 7 }],
-    human: { shot1: { seed: 11, performers: [], cue: sway } },
+    seeds: [{ id: "crowd", value: "7" }, { id: "human:shot1", value: "11" }],
+    declarations: [], sequence: "film",
   };
 }
 `;
@@ -52,13 +52,13 @@ describe("readMotionTakeSource", () => {
           { path: "tsconfig.json", sha256: sha256("{}") },
         ],
         providers: [
-          { id: "npm:@automovie/core", version: "1.0.0" },
+          { id: "npm:@automovie/compiler", version: "1.0.0" },
           { id: "npm:@automovie/motions", version: "1.1.0" },
           { id: "motions:sway", version: "2.0.0" },
         ],
         seeds: [
-          { id: "crowd", value: 7 },
-          { id: "human:shot1", value: 11 },
+          { id: "crowd", value: "7" },
+          { id: "human:shot1", value: "11" },
         ],
       });
       assert.deepEqual(
@@ -224,7 +224,7 @@ async function withProduction(
     await fs.mkdir(path.join(root, "media"));
     await fs.writeFile(path.join(root, "media", "cue.json"), "{}");
     for (const [name, version] of [
-      ["@automovie/core", "1.0.0"],
+      ["@automovie/compiler", "1.0.0"],
       ["@automovie/motions", "1.1.0"],
     ] as const) {
       const folder: string = path.join(

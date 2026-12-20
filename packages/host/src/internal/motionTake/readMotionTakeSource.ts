@@ -64,7 +64,7 @@ export async function readMotionTakeSource(
   const installed: Map<string, string> = new Map();
   const resolved: Set<string> = new Set();
   for (const { name, issuer } of [
-    { name: "@automovie/core", issuer: "package.json" },
+    { name: "@automovie/compiler", issuer: "package.json" },
     { name: "@automovie/motions", issuer: "package.json" },
     ...graph.packages,
   ]) {
@@ -150,13 +150,7 @@ export async function readMotionTakeSource(
         ...[...installed].map(([id, version]) => ({ id, version })),
         ...recipe.bindings.map(({ id, version }) => ({ id, version })),
       ],
-      seeds: [
-        ...recipe.seeds,
-        ...Object.entries(recipe.human).map(([shot, input]) => ({
-          id: `human:${shot}`,
-          value: input.seed,
-        })),
-      ],
+      seeds: recipe.seeds,
     },
   };
 }

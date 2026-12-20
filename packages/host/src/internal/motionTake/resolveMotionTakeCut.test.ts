@@ -1,134 +1,64 @@
-import type {
-  IAutoMovieResult,
-  IAutoMovieConstraintError,
-} from "@automovie/interface";
-import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";
-import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
-import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieSequence } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 
+import { takeSequence } from "../test/takeSequence";
+import type { IMotionTakeSelection } from "./IMotionTakeSelection";
+import { replayMotionTake } from "./replayMotionTake";
 import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
 
-/** An edit of two two-second shots, A then B, at 24 fps. */
-function source(
-  entries: readonly string[] = ["A", "B"],
-): Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots"> {
-  const shot = (
-    id: string,
-  ): Pick<
-    IAutoMovieHostMotionTakeSource,
-    "edit" | "shots"
-  >["shots"][number] => ({
-    id,
-    name: null,
-    scene: "kitchen",
-    camera: "main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration: 2,
-    events: [],
-  });
-  return {
-    edit: {
-      sequence: { id: "film", name: "Film" },
-      fps: 24,
-      entries: entries.map((id: string) => ({
-        shot: id,
-        trim: null,
-        playbackRate: 1,
-        transition: null,
-      })),
-      requiredEvents: [],
-      pacing: "Even.",
-      continuity: "Kept.",
-    },
-    shots: [shot("A"), shot("B")],
-  };
+function resolve(sequence: IAutoMovieSequence, selection: IMotionTakeSelection): ReturnType<typeof resolveMotionTakeCut> {
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  try {
+    return resolveMotionTakeCut(compiler, { declarations: [sequence], sequence: sequence.id }, selection);
+  } finally {
+    compiler.close();
+  }
 }
 
-describe("resolveMotionTakeCut", () => {
-  test("retains the preceding side at a unit-rate seam and forwards retiming refusals", (): void => {
-    const original: Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots"> =
-      source();
-    for (const playbackRate of [1, 2, Number.MAX_VALUE, Number.MIN_VALUE]) {
-      const input: Pick<IAutoMovieHostMotionTakeSource, "edit" | "shots"> = {
-        edit: {
-          ...original.edit,
-          entries: [
-            original.edit.entries[0]!,
-            { ...original.edit.entries[1]!, playbackRate },
-          ],
-        },
-        shots: [
-          { ...original.shots[0]!, duration: 1 },
-          {
-            ...original.shots[1]!,
-            duration: playbackRate === Number.MIN_VALUE ? 1 : 1e-17,
-          },
-        ],
-      };
-      const result: IAutoMovieResult<
-        IResolvedMotionTakeCut,
-        IAutoMovieConstraintError,
-        AutoMovieHostMotionTake.ICutTimeline | null
-      > = resolveMotionTakeCut(input, { outputSeconds: 1, side: "before" });
-      if (playbackRate === 1) {
-        assert.ok(result.success);
-        assert.equal(result.value.anchor.shot, "A");
-        assert.equal(result.value.anchor.sourceSeconds, 1);
-        assert.equal(result.value.prepared.timeline.entries.length, 2);
-      } else {
-        assert.ok(!result.success);
-        assert.equal(result.value, null);
-        assert.equal(result.errors[0]?.domain, "constraint");
-        assert.equal(result.errors[0]?.path, "$input.entries[1].playbackRate");
-        assert.equal(result.errors[0]?.value, playbackRate);
-      }
-    }
-  });
-
-  test("resolves an output time to the occurrence and source time of its shot", () => {
-    const admitted: IAutoMovieResult<
-      IResolvedMotionTakeCut,
-      IAutoMovieConstraintError,
-      AutoMovieHostMotionTake.ICutTimeline | null
-    > = resolveMotionTakeCut(source(), { outputSeconds: 3 });
-    assert(admitted.success);
-    const cut: (typeof admitted)["value"] = admitted.value;
-    assert.deepEqual(cut.anchor, {
-      sequence: "film",
-      entry: 1,
-      shot: "B",
-      outputSeconds: 3,
-      sourceSeconds: 1,
-      side: "after",
+test("retains both sides of a cut and reads the selected layer after closing", (): void => {
+  for (const side of ["before", "after"] as const) {
+    const selected: ReturnType<typeof resolve> = resolve(takeSequence(), { outputSeconds: 2, side });
+    assert(selected.success);
+    const before: boolean = side === "before";
+    assert.deepEqual(selected.value.anchor, {
+      sequence: "film", entry: before ? 0 : 1, shot: before ? "A" : "B",
+      outputSeconds: 2, sourceSeconds: before ? 2 : 0, side,
     });
-    assert.equal(cut.sequence.id, "film");
-    assert.deepEqual(
-      cut.shots.map(({ id }) => id),
-      ["A", "B"],
-    );
-  });
+    const replay: ReturnType<typeof replayMotionTake> = replayMotionTake(selected.value);
+    assert(replay.success);
+    assert.equal(replay.value.sample.filmSecond, before ? 2 : 0);
+  }
+});
 
-  test("refuses an edit the editorial owner refuses, naming its violations", () => {
-    const refused: IAutoMovieResult<
-      IResolvedMotionTakeCut,
-      IAutoMovieConstraintError,
-      AutoMovieHostMotionTake.ICutTimeline | null
-    > = resolveMotionTakeCut(source(["A", "C"]), { outputSeconds: 1 });
-    assert.equal(refused.success, false);
+test("keeps an admitted timeline when the selected second lies outside it", (): void => {
+  const result: ReturnType<typeof resolve> = resolve(takeSequence(), { outputSeconds: 5 });
+  assert(!result.success);
+  assert.equal(result.errors[0]?.domain, "compiler");
+  assert.equal(result.value?.production.sequenceId, "film");
+  assert.equal(result.value?.production.duration, 4);
+});
+
+test("refuses an unresolved shot and retiming that collapses a boundary", (): void => {
+  const sequence: IAutoMovieSequence = takeSequence();
+  const second = sequence.entries[1]!;
+  assert(second.type === "play" && second.shot.type === "shot");
+  for (const playbackRate of [Number.MAX_VALUE, Number.MIN_VALUE]) {
+    const result: ReturnType<typeof resolve> = resolve({
+      ...sequence, entries: [sequence.entries[0]!, { ...second, playbackRate }],
+    }, { outputSeconds: 1 });
+    assert(!result.success);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]?.domain, "compiler");
+  }
+  for (const id of ["C", "toString", "constructor"]) {
+    const refused: ReturnType<typeof resolve> = resolve({
+      ...sequence,
+      entries: [{ ...second, shot: { type: "reference", target: "shot", location: second.location, id } }],
+    }, { outputSeconds: 1 });
+    assert(!refused.success);
     assert.equal(refused.value, null);
-    assert.equal(refused.errors[0]?.domain, "constraint");
-    const unanchored: IAutoMovieResult<
-      IResolvedMotionTakeCut,
-      IAutoMovieConstraintError,
-      AutoMovieHostMotionTake.ICutTimeline | null
-    > = resolveMotionTakeCut(source(), { outputSeconds: 5 });
-    assert.equal(unanchored.success, false);
-    assert.equal(unanchored.errors[0]?.path, "$input.selection.outputSeconds");
-    assert.equal(unanchored.value?.sequence.id, "film");
-    assert.equal(unanchored.value?.prepared.timeline.runtime, 4);
-  });
+    assert.equal(refused.errors[0]?.domain, "compiler");
+  }
 });

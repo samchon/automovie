@@ -1,6 +1,6 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieMotionError,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -19,7 +19,7 @@ export async function runMotionTakeCommand(props: {
 }): Promise<
   IAutoMovieResult<
     string,
-    IAutoMovieConstraintError | IAutoMovieMotionError,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
@@ -69,7 +69,7 @@ export async function runMotionTakeCommand(props: {
 
   const opened: IAutoMovieResult<
     AutoMovieHostMotionTake.IOpenResult,
-    IAutoMovieConstraintError | IAutoMovieMotionError,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await AutoMovieHostMotionTake.open({
     root: props.root,
@@ -92,16 +92,10 @@ export async function runMotionTakeCommand(props: {
   const { take, replay }: AutoMovieHostMotionTake.IOpenResult = opened.value;
   if (mode !== "open") return { ...opened, value: JSON.stringify(take) };
 
-  const secondsAtAnchor: number = take.anchor.sourceSeconds;
-  const performance: AutoMovieHostMotionTake.IPerformance =
-    replay.performanceAt(secondsAtAnchor);
   const value: string = JSON.stringify({
     take,
     poses: Object.fromEntries(
-      performance.performers.map(({ subject }) => [
-        subject,
-        performance.pose(subject)(secondsAtAnchor),
-      ]),
+      replay.sample.performers.map(({ id, motion }) => [id, motion?.pose ?? null]),
     ),
   });
   return { ...opened, value };

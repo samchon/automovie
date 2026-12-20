@@ -1,9 +1,13 @@
+import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type {
-  IAutoMovieMotionError,
+  IAutoMovieCompilerFinding,
   IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieResult,
+  IAutoMovieSequence,
+  IAutoMovieSequenceShot,
+  IAutoMovieShot,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -13,6 +17,7 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import { takeSequence } from "../test/takeSequence";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 import { writeMotionTakeArtifact } from "./writeMotionTakeArtifact";
@@ -30,43 +35,17 @@ const ESBUILD: string = path.resolve(
 function takeSource(
   take: string,
   branch?: { artifact: string; source: string },
+  sequence: IAutoMovieSequence = takeSequence(),
 ): string {
-  const shot = (id: string) => ({
-    id,
-    name: null,
-    scene: "kitchen",
-    camera: "main",
-    cameraMotion: null,
-    performances: [],
-    objectMotions: [],
-    duration: 2,
-    events: [],
-  });
-  const entry = (id: string) => ({
-    shot: id,
-    trim: null,
-    playbackRate: 1,
-    transition: null,
-  });
-  const recipe = {
+  const recipe: IAutoMovieHostMotionTakeSource = {
     production: "rain",
     take,
-    edit: {
-      sequence: { id: "film", name: "Film" },
-      fps: 24,
-      entries: [entry("A"), entry("B")],
-      requiredEvents: [],
-      pacing: "Even.",
-      continuity: "Kept.",
-    },
-    shots: [shot("A"), shot("B")],
+    sequence: "film",
+    declarations: [sequence],
     assets: [],
     bindings: [],
-    seeds: [],
-    human: { B: { seed: "7", performers: [] } },
-    ...(branch === undefined
-      ? {}
-      : { branch: { ...branch, retainedParts: 1, suffix: {} } }),
+    seeds: [{ id: "human:B", value: "7" }],
+    ...(branch === undefined ? {} : { branch }),
   };
   return `export function createMotionTakeSource() { return ${JSON.stringify(recipe)}; }\n`;
 }
@@ -85,7 +64,7 @@ async function prepare(
 ): Promise<IPreparedMotionTake> {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieMotionError,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert(prepared.success);
@@ -98,12 +77,14 @@ async function refuses(
 ): Promise<void> {
   const result: IAutoMovieResult<
     IPreparedMotionTake,
-    IAutoMovieConstraintError | IAutoMovieMotionError,
+    IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
   > = await prepareMotionTake(input);
   assert.equal(result.success, false);
   assert.equal(result.errors[0]?.reason, reason);
-  assert.equal(result.value, null);
+  if (input.create?.mode === "branch" && result.errors[0]?.domain === "compiler")
+    assert.equal(result.value?.cut?.production.sequenceId, "film");
+  else assert.equal(result.value, null);
 }
 
 describe("prepareMotionTake", () => {
@@ -216,6 +197,67 @@ describe("prepareMotionTake", () => {
     });
   });
 
+  test("checks staging, event ownership and the entire branch prefix against the saved bytes", async (): Promise<void> => {
+    await withProduction(async (root: string): Promise<void> => {
+      const source: string = "src/take.mjs";
+      const artifact: string = "takes/take.json";
+      const original: IPreparedMotionTake = await prepare({
+        root, source, artifact, create: { mode: "save", outputSeconds: 3 },
+      });
+      await publish(root, artifact, original.take);
+      const sequence: IAutoMovieSequence = takeSequence();
+      const [a, b] = sequence.entries;
+      assert(a?.type === "play" && b?.type === "play");
+      assert(a.shot.type === "shot" && b.shot.type === "shot");
+      const shot: IAutoMovieShot = b.shot;
+      assert(shot.scene.type === "scene" && shot.placement.type === "fixed");
+      const changed = (entry: Partial<IAutoMovieSequenceShot>): IAutoMovieSequence =>
+        ({ ...sequence, entries: [a, { ...b, ...entry }] });
+      const event = (seconds: number): IAutoMovieSequence => changed({
+        shot: {
+          ...shot,
+          events: [{
+            location: shot.location, id: "arrive", kind: "arrival", subjects: ["ball"],
+            at: { type: "second", location: shot.location, seconds },
+          }],
+        },
+      });
+      const invalid: IAutoMovieSequence[] = [
+        { ...sequence, rate: { numerator: 25, denominator: 1 } },
+        { ...sequence, entries: [{ ...a, playbackRate: 2 }, b] },
+        { ...sequence, entries: [{ ...a, shot: { ...a.shot, name: "Renamed" } }, b] },
+        { ...sequence, entries: [{ ...a, shot }, b] },
+        changed({ trim: { type: "seconds", start: 0.25, duration: 1.75, location: b.location } }),
+        changed({ shot: { ...shot, scene: { ...shot.scene, id: "hall" } } }),
+        changed({ shot: { ...shot, lens: { ...shot.lens, focalLength: 35 } } }),
+        {
+          ...sequence,
+          entries: [
+            { ...a, transition: { kind: "fade", location: a.location, inOffset: 0.25, outOffset: 0 } },
+            { ...b, trim: { type: "seconds", location: b.location, start: 0.25, duration: 1.75 } },
+          ],
+        },
+        event(0.5),
+      ];
+      const edits: IAutoMovieSequence[] = [...invalid, takeSequence(["A", "B", "C"]), event(1.5)];
+      for (const [index, edit] of edits.entries()) {
+        const module: string = "src/branch-" + index + ".mjs";
+        await fs.writeFile(path.join(root, module), takeSource("take-" + (index + 2), { source, artifact }, edit));
+        const result: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake({
+          root, source: module, artifact: "takes/new.json", create: { mode: "branch" },
+        });
+        if (index < invalid.length) {
+          assert(!result.success);
+          assert.equal(result.errors[0]?.domain, "compiler");
+        } else {
+          assert(result.success);
+          assert.deepEqual(result.value.take.anchor, ANCHOR);
+          assert.equal(result.value.take.parent?.path, artifact);
+        }
+      }
+    });
+  });
+
   test("refuses a branch that keeps the original take's name", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const original: IPreparedMotionTake = await prepare({
@@ -283,7 +325,7 @@ async function withProduction(
         source: "src/take.mjs",
       }),
     );
-    for (const name of ["@automovie/core", "@automovie/motions"]) {
+    for (const name of ["@automovie/compiler", "@automovie/motions"]) {
       const folder: string = path.join(
         root,
         "node_modules",
