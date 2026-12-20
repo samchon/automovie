@@ -24,6 +24,7 @@ import type {
   IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationError,
+  IAutoMoviePhysicalSimulationInput,
   IAutoMovieProductionFrameRate,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -74,11 +75,33 @@ export interface IAutoMovieCompilerMotion {
     cue: IAutoMovieMotionPerformance.ICue,
   ): IAutoMovieResult<number, IAutoMovieCompilerMotion.IFinding, null>;
 
-  /** Prepare a full performance or selected tracks with their dependencies. */
+  /**
+   * Prepare a full performance or selected tracks with their dependencies.
+   *
+   * On refusal a partial reader exposes only certified results, including
+   * each cue track's valid prefix. Never assign an instant to a dropped cue.
+   */
   prepare(
     performance: IAutoMoviePerformanceReader.ISource,
     request?: IAutoMoviePerformanceReader.IRequest,
   ): IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieCompilerMotion.IFinding, IAutoMoviePerformanceReader | null>;
+
+  /**
+   * Replace the tail at the compiled exit of a named action.
+   *
+   * Keep the original source and all samples before the join. Resolve new
+   * actions in the retained scope. Refuse an empty head, tail or replacement,
+   * a cut through coupled actions or a replacement that changes the prefix.
+   * Return the original reader alone if the source prepared but the edit failed.
+   */
+  branch(
+    source: IAutoMoviePerformanceReader.ISource,
+    edit: IAutoMovieCompilerMotion.IBranchEdit,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerMotion.IBranch,
+    IAutoMovieCompilerMotion.IFinding,
+    IAutoMoviePerformanceReader | null
+  >;
 
   /** Inspect all independent actions, including those after a dropped action. */
   diagnose(
@@ -126,6 +149,21 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IRecording, IAutoMovieCompilerMotion.IFinding, IAutoMovieCompilerMotion.IPreview | null>;
 
   /**
+   * Simulate an independent physical scene and publish its playback archive.
+   *
+   * Apply the same identity, byte limit and partial failure rules as a
+   * performance window. Keep solver state private.
+   */
+  simulate(
+    input: IAutoMoviePhysicalSimulationInput.IInput,
+    maximumBytes: number,
+  ): IAutoMovieResult<
+    IAutoMovieCompilerMotion.IArchive,
+    IAutoMovieCompilerMotion.IFinding | IAutoMovieCompilerLocated<IAutoMoviePhysicalPlaybackError>,
+    IAutoMoviePhysicalSimulation.IPrefix | null
+  >;
+
+  /**
    * Publish one complete physical window for solver-free playback.
    *
    * Select the zero-based index in simulations. Refuse missing or kinematic
@@ -162,6 +200,29 @@ export interface IAutoMovieCompilerMotion {
 }
 
 export declare namespace IAutoMovieCompilerMotion {
+  /** One replacement per affected performer, starting on the shared join. */
+  export interface IBranchEdit {
+    /** A retained film second inside the source and strictly before the join. */
+    readonly savedSecond: number;
+    readonly after: IAutoMovieMotionPerformance.IActionKey;
+    /** Every omitted performer keeps its original track. */
+    readonly suffix: readonly IAutoMovieCompilerMotion.ISuffix[];
+  }
+
+  /** Replace all later actions on one track. Its first implicit start is the join. */
+  export interface ISuffix {
+    readonly performer: string;
+    readonly actions: readonly IAutoMovieMotionPerformance.IAction[];
+  }
+
+  /** Independent retained performances with a common prefix. */
+  export interface IBranch {
+    readonly source: IAutoMoviePerformanceReader;
+    readonly branch: IAutoMoviePerformanceReader;
+    /** First film second owned by the replacement. */
+    readonly branchStart: number;
+  }
+
   /** Independent allocation limits, including frames omitted by held runs. */
   export interface IArchiveLimits {
     /**
