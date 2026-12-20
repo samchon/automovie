@@ -1,3 +1,4 @@
+import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
@@ -209,7 +210,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hat": {
-    create: () => AutoMovieArchetypeHat.create(),
+    create: () => AutoMovieArchetypeHat.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 213, column: 19 },  ...WEARABLE_INPUTS.hat }, 1),
     promises: [
       RESTING,
       spans("y", "height"),

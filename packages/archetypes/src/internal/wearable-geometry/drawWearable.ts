@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDraw } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDraw } from "@automovie/interface";
 
 import { WORN_PROP_DRAW_BANDS } from "./WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "./WORN_PROP_DRAW_UNITS";
@@ -8,7 +8,11 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
 /** The dimensions of a watch, a hat, spectacles or a cycling helmet. */
 export function drawWearable(
   kind: WornPropDrawKind,
-  params: Readonly<Partial<Record<WornPropDrawDimension, number>>>,
+  { location, id, kind: selector, ...fixed }: Readonly<Partial<Record<WornPropDrawDimension, number>>> & {
+    location: IAutoMovieCompilerLocation;
+    id?: string;
+    kind?: WornPropDrawKind;
+  },
   seed: number | undefined,
 ): IAutoMovieModelDraw<WornPropDrawDimension> {
   const span = {
@@ -35,7 +39,7 @@ export function drawWearable(
     family: "wearable",
     units: WORN_PROP_DRAW_UNITS,
     seed,
-    fixed: params,
+    fixed,
     bands: WORN_PROP_DRAW_BANDS[kind],
     limits: limits[kind],
     constraints: kind === "hat" ? [

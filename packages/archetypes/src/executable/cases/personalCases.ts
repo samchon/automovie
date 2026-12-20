@@ -1,3 +1,4 @@
+import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { WRIST_INPUTS } from "./internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
@@ -72,7 +73,7 @@ function meets(
 /** The facts that make each worn or carried personal thing right. */
 export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-watch": {
-    create: () => AutoMovieArchetypeWatch.create(),
+    create: () => AutoMovieArchetypeWatch.create({ location: { file: "src/executable/cases/personalCases.ts", line: 76, column: 19 },  ...WEARABLE_INPUTS.watch }, 1),
     promises: [
       RESTING,
       spans("z", "depth", ["strap"]),
@@ -82,7 +83,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-spectacles": {
-    create: () => AutoMovieArchetypeSpectacles.create(),
+    create: () => AutoMovieArchetypeSpectacles.create({ location: { file: "src/executable/cases/personalCases.ts", line: 86, column: 19 },  ...WEARABLE_INPUTS.spectacles }, 1),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -311,7 +312,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-wearable-watch": {
-    create: () => AutoMovieArchetypeWearable.create({ kind: "watch" }, 1),
+    create: () => AutoMovieArchetypeWearable.create({ location: { file: "src/executable/cases/personalCases.ts", line: 315, column: 19 },  ...WEARABLE_INPUTS.watch }, 1),
     promises: [
       RESTING,
       {

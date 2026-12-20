@@ -53,7 +53,7 @@ export function createSpectaclesArchetype(
       ),
     ],
     connections: [
-      { parent: { part: null }, child: { part: "front", align: { y: "min" } } },
+      { parent: { part: null }, child: { part: "front", align: { y: "min", z: "min" } } },
     ],
     sites: [
       {
