@@ -9,8 +9,11 @@ import { durability } from "./durability";
 
 // Salsa 72657530fc98 src/runtime.rs:223–246. Write the least durable clocks
 // through the modified collection's clock, once for the whole edit.
-export function indexForest(previous: IForest, roots: ReadonlyMap<string, IRoot>): IForest {
-  const revision: number = previous.revision + 1;
+export function indexForest(
+  previous: IForest,
+  roots: ReadonlyMap<string, IRoot>,
+  revision: number = previous.revision + 1,
+): IForest {
   const groups: Map<string, Map<string, IMember>> = new Map();
   const collections: Map<string, ICollection> = new Map();
   const modified: number[] = [...previous.modified];

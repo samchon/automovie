@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionDefinition, IAutoMovieScene } from "@automovie/interface";
+import type { IAutoMovieMotionDefinition, IAutoMovieScene, IAutoMovieSuppliedModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { box } from "../test/box";
 import type { IForest } from "./IForest";
 import { collectionKey } from "./collectionKey";
 import { emptyForest } from "./emptyForest";
@@ -11,6 +12,41 @@ const program: IAutoMovieMotionDefinition = {
   type: "program", id: "one", location: { file: "a", line: 1, column: 1 },
   parameters: [], commands: [], outputs: [],
 };
+
+test("reject declared and supplied models with the same id and locate functions", (): void => {
+  const supplied: IAutoMovieSuppliedModel = {
+    type: "supplied-model", id: "box", location: { file: "rig.ts", line: 2, column: 1 },
+    source: { type: "rig", entity: {
+      profile: null, rig: { id: "box", bones: [] }, bodies: [], sites: [], slots: [], effectors: [],
+    } },
+  };
+  const duplicate: ReturnType<typeof stage> = stage(emptyForest(), [box(), supplied]);
+  assert.ok(!duplicate.success);
+  assert.equal(duplicate.errors[0].kind, "duplicate");
+  assert.deepEqual(duplicate.errors[0].sources.map((source) => source.file), ["box.ts", "rig.ts"]);
+  const invalid: IAutoMovieMotionDefinition & { payload: { build(): number } } = {
+    ...program, payload: { build: (): number => 1 },
+  };
+  const refused: ReturnType<typeof stage> = stage(emptyForest(), [invalid]);
+  assert.ok(!refused.success);
+  assert.equal(refused.errors[0].kind, "function");
+  assert.deepEqual(refused.errors[0].segments, [0, "payload", "build"]);
+});
+
+test("snapshot input buffers and order map keys without mutating the sender", (): void => {
+  const bytes: Uint8Array = new Uint8Array([1, 2, 3]);
+  const payload: Map<number, Uint8Array> = new Map([[10, bytes], [2, bytes.subarray(1)]]);
+  const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
+  const accepted: ReturnType<typeof stage> = stage(emptyForest(), [input]);
+  assert.ok(accepted.success);
+  bytes.fill(0);
+  const saved: unknown = accepted.value.roots.values().next().value!.node.data.payload;
+  assert.ok(saved instanceof Map);
+  assert.deepEqual([...saved.keys()], [2, 10]);
+  assert.deepEqual([...payload.keys()], [10, 2]);
+  assert.deepEqual(saved.get(2), new Uint8Array([2, 3]));
+  assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
+});
 
 test("an invalid batch preserves the accepted forest and reports independent conflicts", () => {
   const batch: ReturnType<typeof stage> = stage(emptyForest(), [program]);

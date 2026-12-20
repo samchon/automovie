@@ -22,7 +22,7 @@ export function projectMember(
     if (key === -1 && typeof selector === "object") {
       const sources: IAutoMovieCompilerLocation[] = [];
       for (const candidate of value as readonly ISelector[])
-        if (candidate.id === selector.id)
+        if (candidate?.id === selector.id)
           for (const root of request.forest.roots.values() as Iterable<IRoot>) {
             const source: IAutoMovieCompilerLocation | undefined = root.locations.get(candidate);
             if (source) sources.push(source);

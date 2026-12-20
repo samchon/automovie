@@ -7,7 +7,7 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { digest, encode, type IEncoding } from "../content";
+import { compareKeys, digest, encode, type IEncoding } from "../content";
 import { finding } from "../diagnostics";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
@@ -25,6 +25,7 @@ export function snapshotRoot(
   node: IAutoMovieDeclaration,
   segments: readonly (string | number)[],
   errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
+  revision: number = previous.revision + 1,
 ): IRoot {
   const locations: WeakMap<object, IAutoMovieCompilerLocation> = new WeakMap();
   const scopes: WeakMap<object, readonly IAutoMovieCompilerOwner[]> = new WeakMap();
@@ -72,9 +73,9 @@ export function snapshotRoot(
       }
       if (value instanceof Map) {
         const map: Map<unknown, unknown> = new Map();
-        for (const [key, item] of value) {
+        for (const key of [...value.keys()].sort(compareKeys)) {
           path.push(map.size);
-          map.set(visit(key, field), visit(item, field));
+          map.set(visit(key, field), visit(value.get(key), field));
           path.pop();
         }
         return map;
@@ -97,7 +98,7 @@ export function snapshotRoot(
         scopes.set(data, [...scope]);
       }
       for (const name of Object.keys(record).sort()) {
-        if (name === "location" && located) continue;
+        if (name === "location" && (located || source === undefined)) continue;
         path.push(name);
         data[name] = visit(record[name], name);
         path.pop();
@@ -118,7 +119,7 @@ export function snapshotRoot(
             keys.set(name, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
             if (path.length === 0) bytes += encoded.bytes.length + encode(name).bytes.length;
           }
-          const member: IMember = reviseMember(prior, previous.revision + 1, {type: owner.type, id: owner.id},
+          const member: IMember = reviseMember(prior, revision, { type: owner.type, id: owner.id },
             [...scope], [...sources], data, keys);
           if (path.length === 0) root = member;
           else children.push(member);

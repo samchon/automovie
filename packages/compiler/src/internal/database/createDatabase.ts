@@ -79,6 +79,11 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[],
   ): IAutoMovieCompilerRequest["run"] {
     const entry: string = typeof source === "string" ? source : source.entry;
+    // A bound inline owner has its own identity. Capture it once, before a
+    // caller can mutate its fields between requests on the same binding.
+    const admission: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+    const bound: IRoot[] = locals.map((node: IAutoMovieDeclaration): IRoot =>
+      snapshotRoot(emptyForest(), node, [], admission, 0));
     return function run<Value, Kind extends string, Fallback = null>(
       site: IAutoMovieCompilerRequest.ISite,
       operation: (context: IAutoMovieCompilerQueryContext) =>
@@ -93,18 +98,18 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       };
       let forest: IForest = base;
       let namespace: string = JSON.stringify([entry, base === current ? null : base.revision]);
-      if (locals.length || site.local) {
+      if (bound.length || site.local) {
         const roots: Map<string, IRoot> = new Map(base.roots);
-        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
+        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(admission);
         const identities: unknown[] = [];
-        for (const node of site.local ? [...locals, site.local] : locals) {
-          const root: IRoot = snapshotRoot(base, node, site.segments ?? [], errors);
-          roots.set(rootKey(node), root);
+        const local: IRoot | undefined = site.local && snapshotRoot(base, site.local, site.segments ?? [], errors, base.revision);
+        for (const root of local ? [...bound, local] : bound) {
+          roots.set(rootKey(root.node), root);
           identities.push([...root.node.fields].map(([name, field]) => [name, field.digest]));
         }
         if (errors.length) return { success: false, value: null, errors };
-        const overlay: IForest = indexForest(base, roots);
-        forest = { ...overlay, revision: base.revision, modified: base.modified };
+        const overlay: IForest = indexForest(base, roots, base.revision);
+        forest = { ...overlay, modified: base.modified };
         namespace += digest(identities);
       }
       const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };

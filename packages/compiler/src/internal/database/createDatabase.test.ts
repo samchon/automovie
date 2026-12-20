@@ -54,6 +54,20 @@ test("membership, optional fields, entry isolation and remove/recreate", () => {
   assert.equal(value(), "new");
 });
 
+test("bound owners shadow the live source without advancing its revision", (): void => {
+  const db: IDatabase = createDatabase();
+  const local = { ...program("a"), name: "bound" };
+  const call: IAutoMovieCompilerRequest["run"] = db.bind("", [local]);
+  const name = query(db, "name", (ctx, id) => ctx.member("program", id)?.field("name")?.value);
+  local.name = "mutated";
+  assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
+  assert.equal(db.snapshot("")!.revision, 0);
+  assert.equal(db.store.memos.values().next().value!.changed, 0);
+  db.submit("", [program("a", "published")]);
+  assert.equal(call({}, (ctx) => ({ success: true, value: name(ctx, "a") })).value, "bound");
+  assert.equal(read(db, (ctx) => name(ctx, "a")), "published");
+});
+
 test("verify in order, backdate equal output and propagate decreased durability", () => {
   const events: string[] = [];
   const db: IDatabase = createDatabase({ observe(e: IAutoMovieCompilerExecution): void {
