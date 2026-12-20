@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartStanceSupport,
+  IAutoMovieMotionHumanPartStepLocomote,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -22,8 +22,10 @@ export namespace AutoMovieMotionHumanTerrain {
   type Contact = IAutoMovieMotionHumanSupport.IContact;
   type Clock = IAutoMovieMotionHumanPhases.ISequence<string, string>;
 
-  export interface IMediumWalk extends Omit<IAutoMovieMotionHumanStep.IMeasureLocomote,
-    "mode" | "path" | "straight" | "cycles"> {
+  export interface IMediumWalk extends Omit<
+    IAutoMovieMotionHumanPartStepLocomote.IProps<"start" | "end">,
+    "start" | "end" | "mode" | "path" | "straight" | "cycles"
+  > {
     to: IAutoMovieVector3;
     via?: readonly IAutoMovieVector3[];
   }

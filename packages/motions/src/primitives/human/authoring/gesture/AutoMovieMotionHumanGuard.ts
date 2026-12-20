@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhasesEntered,
-  IAutoMovieMotionHumanSideRule,
+  IAutoMovieMotionHumanSideRuleStance,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
@@ -76,7 +76,7 @@ export namespace AutoMovieMotionHumanGuard {
 
   /** Keep one glove up while the other strikes, or guard with both hands. */
   export function hold<Instant extends string>(props: IHold<Instant>): IAutoMovieMotionHumanOperand<Instant> {
-    return byLead(props.lead, (lead) => {
+    return byLead<Instant>(props.lead, (lead) => {
       function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
         const { fist, elbow } = props.targets[lead][side === lead ? "lead" : "rear"];
         return {
@@ -115,8 +115,8 @@ export namespace AutoMovieMotionHumanGuard {
    * @param foot The foot that stands farther along the heading, or the other.
    */
   export function stance(
-    foot: IAutoMovieMotionHumanSideRule.IStance["foot"],
-  ): IAutoMovieMotionHumanSideRule.IStance {
+    foot: IAutoMovieMotionHumanSideRuleStance["foot"],
+  ): IAutoMovieMotionHumanSideRuleStance {
     return { type: "stance", foot };
   }
 

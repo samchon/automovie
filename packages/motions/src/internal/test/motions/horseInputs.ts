@@ -4,7 +4,10 @@ import { AutoMovieArchetypeEquine, AutoMovieArchetypeHorse } from "@automovie/ar
 // Only the bare adult uses the Jensen et al. warmblood cohort weight.
 const horse = {
   body: AutoMovieArchetypeHorse.BODY, tack: "bare", tempo: 0,
-  ...AutoMovieArchetypeEquine.JENSEN, saddleBehind: 0.45,
+  withersHeight: AutoMovieArchetypeEquine.JENSEN.withers,
+  girth: AutoMovieArchetypeEquine.JENSEN.girth,
+  mass: AutoMovieArchetypeEquine.JENSEN.mass,
+  saddleBehind: 0.45,
 } as const;
 
 /** Distinguish unladen, nursing, newborn and fitted subjects at declaration time. */

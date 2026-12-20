@@ -13,7 +13,7 @@ import type {
   IAutoMovieMotionHumanPartStrike,
   IAutoMovieMotionHumanPhasesEffectorTravel,
   IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanSideRule,
+  IAutoMovieMotionHumanSideRuleStrain,
 } from "@automovie/interface";
 
 /**
@@ -310,7 +310,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param right The operation when the right hand acts.
    */
   export function side<Instant extends string>(
-    by: IAutoMovieMotionHumanSideRule.IStrain,
+    by: IAutoMovieMotionHumanSideRuleStrain,
     left: IAutoMovieMotionHumanPartSided<Instant>["left"],
     right: IAutoMovieMotionHumanPartSided<Instant>["right"],
   ): IAutoMovieMotionHumanPartSided<Instant> {

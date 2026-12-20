@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanReach,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanBend,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanReachForearmLevel,
   IAutoMovieMotionHumanReachLevel,
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionHumanBend {
       side: AutoMovieHumanSide,
       link: string,
       share: number,
-    ): Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases"> {
+    ): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
       return {
         side,
         elbow: { type: "preset", preset: "folded" },

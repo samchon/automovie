@@ -19,7 +19,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    */
   export function over(
     part: IAutoMovieMotionHumanPartInput,
-    beneath: readonly number[],
+    beneath: readonly string[],
   ): IAutoMovieMotionHumanPartInput {
     return { ...part, over: beneath };
   }

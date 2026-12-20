@@ -210,7 +210,10 @@ export namespace AutoMovieMotionHumanBase {
       hold: number;
       posture?: ISeating<string>["posture"];
       manner?: IAutoMovieMotionHumanSit.IParams["manner"];
-      cross?: { duration: number; target: NonNullable<ISeating<string>["cross"]>["target"] };
+      cross?: {
+        duration: number;
+        target: NonNullable<ISeating<"forward" | "seatContact" | "seated" | "crossed">["cross"]>["target"];
+      };
     },
   ): IAutoMovieMotionHumanTimedOperation<
     "descent" | "forward" | "seatContact" | "seated" | "crossed",
@@ -572,7 +575,7 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The settle base.
    */
   export function settle<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanBase.ISettle<Instant>, "phases">,
+    props: IAutoMovieMotionHumanPartSettle.IProps<Instant>,
   ): IAutoMovieMotionHumanPartSettle<Instant> {
     return { type: "settle", props };
   }

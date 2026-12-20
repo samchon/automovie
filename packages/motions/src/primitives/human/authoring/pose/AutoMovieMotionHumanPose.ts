@@ -28,7 +28,7 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The keyed postures.
    */
   export function keys<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases">,
+    props: IAutoMovieMotionHumanPartPoseKeys.IProps<Instant>,
   ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
     return { type: "poseKeys", props };
   }
@@ -95,7 +95,7 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The root's path.
    */
   export function root<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "channels">,
+    props: Omit<IAutoMovieMotionHumanPartPoseKeys.IProps<Instant>, "channels">,
   ): IAutoMovieMotionHumanPartPoseKeys<Instant> {
     return { type: "poseKeys", props: { ...props, channels: ["root"] } };
   }

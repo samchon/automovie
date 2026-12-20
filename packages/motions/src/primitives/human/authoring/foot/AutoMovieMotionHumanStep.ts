@@ -284,7 +284,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The locomotion.
    */
   export function locomote<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases">,
+    props: IAutoMovieMotionHumanPartStepLocomote.IProps<Instant>,
   ): IAutoMovieMotionHumanPartStepLocomote<Instant> {
     return { type: "stepLocomote", props };
   }
@@ -296,7 +296,7 @@ export namespace AutoMovieMotionHumanStep {
    * @returns The locomotion on its own clock.
    */
   export function prepareLocomote(
-    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+    props: Omit<IAutoMovieMotionHumanPartStepLocomote.IProps<"start" | "end">, "start" | "end">,
   ): IAutoMovieMotionHumanTimedOperation<
     "travel",
     IAutoMovieMotionHumanPartStepLocomote<"start" | "end">

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanTool,
@@ -180,7 +179,7 @@ export namespace AutoMovieMotionHumanTool {
     phases.push({ name: "recover", length: relax });
     function arm(
       which: AutoMovieHumanSide,
-    ): Omit<IAutoMovieMotionHumanReach.IArm<LongPhase | "end">, "phases"> {
+    ): IAutoMovieMotionHumanPartReachArm<LongPhase | "end">["props"] {
       return {
         side: which,
         stages: which === side ? trailing : leading,

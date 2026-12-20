@@ -19,10 +19,10 @@ const location: IAutoMovieCompilerLocation = {
 };
 
 describe("AutoMovieMotionHumanAuthoring", () => {
-  test("over attaches earlier part indices without mutating the input part and admits in a human program", () => {
+  test("over attaches earlier part names without mutating the input part and admits in a human program", () => {
     const reach: IAutoMovieMotionHumanPartInput = { type: "input", operation: "reachArm", name: "reach" };
-    const layered = Authoring.over(reach, [0]);
-    assert.deepEqual(layered, { type: "input", operation: "reachArm", name: "reach", over: [0] });
+    const layered = Authoring.over(reach, ["crouch"]);
+    assert.deepEqual(layered, { type: "input", operation: "reachArm", name: "reach", over: ["crouch"] });
     assert.equal(reach.over, undefined);
 
     const [action] = humanPerformer(location, "a", [{

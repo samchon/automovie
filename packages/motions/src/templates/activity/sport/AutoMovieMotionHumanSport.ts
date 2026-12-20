@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanChestTrap,
+  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,

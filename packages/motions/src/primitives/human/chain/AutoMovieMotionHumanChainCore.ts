@@ -86,10 +86,11 @@ export class AutoMovieMotionHumanChainCore {
   }
 
   private carrier(): IAutoMovieMotionPerformance.IAction {
-    const carrier: IAutoMovieMotionPerformance.IAction | undefined =
-      this.actions.findLast((action) => action.overlay === undefined);
-    if (carrier === undefined) throw new Error("Append an action first.");
-    return carrier;
+    for (let i: number = this.actions.length - 1; i >= 0; i--) {
+      const action: IAutoMovieMotionPerformance.IAction = this.actions[i]!;
+      if (action.overlay === undefined) return action;
+    }
+    throw new Error("Append an action first.");
   }
 
   private modify(
