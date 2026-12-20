@@ -391,6 +391,19 @@ export interface IAutoMovieCompilerMotion {
   ): IAutoMovieResult<IAutoMovieCompilerMotion.IPlantPeaks, IAutoMovieCompilerFinding, null>;
 
   /**
+   * Observe the displayed feet during a placed obstacle crossing.
+   *
+   * Divide each swing from toe-off to contact into ceil(duration × rate)
+   * equal intervals, including both exact endpoints. Read the three material
+   * sites on the posed foot at each instant. Refuse missing sites, incomplete
+   * swings and ambiguous actions. Samples cannot certify continuous clearance.
+   */
+  stepOver(
+    performance: IAutoMoviePerformanceReader,
+    request: IAutoMovieCompilerMotion.IStepOverRequest,
+  ): IAutoMovieResult<IAutoMovieCompilerMotion.IStepOver, IAutoMovieCompilerFinding, null>;
+
+  /**
    * Measure the extrapolated centre of mass against the XZ convex hull of
    * both feet's heel, ball and toe points. Return signed metres, positive
    * inside. Use standard gravity and a centred difference of world positions.
@@ -741,6 +754,45 @@ export declare namespace IAutoMovieCompilerMotion {
     readonly slip: IPlantPeak | null;
     /** Maximum absolute world Y of the selected socket on ground plants only. */
     readonly grounded: IPlantPeak | null;
+  }
+
+  /** Select one crossing and the minimum sampling rate for both swings. */
+  export interface IStepOverRequest {
+    readonly subject: string;
+    readonly action: string;
+    /** Omit only when the subject and action identify a single occurrence. */
+    readonly occurrence?: IAutoMoviePerformanceReader.IAction["occurrence"];
+    readonly rate: IAutoMovieProductionFrameRate;
+  }
+
+  /** Both swings in the order the feet crossed. */
+  export interface IStepOver {
+    readonly lead: IStepSwing;
+    readonly trail: IStepSwing;
+  }
+
+  /** Measurements in metres against the obstacle and the landing surface. */
+  export interface IStepSwing {
+    readonly side: "left" | "right";
+    /** Sole clearance required by the crossing law. */
+    readonly required: number;
+    readonly heel: IStepSocket;
+    readonly ball: IStepSocket;
+    readonly toe: IStepSocket;
+    /** Lowest signed height of the three sites above the landing floor at contact. */
+    readonly landingHeight: number;
+  }
+
+  /** Crossing and landing of one displayed foot site. */
+  export interface IStepSocket {
+    /**
+     * Earliest minimum signed height above the top in the closed interval
+     * between the near and far edges along the entered heading. Null if no
+     * sample fell in that interval.
+     */
+    readonly clearance: IPeak | null;
+    /** Signed distance along the entered heading past the far edge at contact. */
+    readonly beyond: number;
   }
 
   /** Parameters for a two-foot stability observation. */
