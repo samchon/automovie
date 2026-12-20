@@ -7,6 +7,7 @@ import { test } from "vitest";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
+import { rotateVector } from "../rotation/quaternion";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { assembleModel } from "./assembleModel";
@@ -52,6 +53,28 @@ test("a hanging pole declared before its panel raises both while a later connect
     assert.ok(!result.success);
     assert.deepEqual(result.errors[0]!.segments, ["connections", 2]);
   }
+});
+
+test("a drawn rail retains unequal span boundaries and carries its bank into distance stations", (): void => {
+  const track: IModelInput = { ...panel, joints: [], connections: [], physics: null,
+    parts: [{ id: "rail", shape: { type: "track", segments: 2, path: { join: "straight", tilt: [0, 90, 0],
+      points: [0, 1, 5].map((z) => ({ x: 0, y: 0, z })) },
+      section: [{ x: -0.1, y: -0.2 }, { x: 0.1, y: -0.2 }, { x: 0.1, y: 0.2 }, { x: -0.1, y: 0.2 }] } }],
+    sites: [{ id: "turn", kind: "surface", at: { part: "rail", station: { distance: 1 } } }],
+  };
+  const record = compile(track);
+  const rail = record.model.parts[0]!.geometry;
+  assert.ok(rail.type === "mesh");
+  const zs = rail.mesh.positions.filter((_, i) => i % 3 === 2);
+  assert.deepEqual([...new Set(zs)].sort((a, b) => a - b), [0, 0.5, 1, 3, 5]);
+  assert.equal(record.model.properties, null);
+  const { translation, rotation } = record.model.affordances[0]!.frame;
+  assert.equal(translation.z, 1);
+  assert.ok(Math.abs(rotateVector(rotation, { x: 1, y: 0, z: 0 }).z - 1) < 1e-12);
+  assert.ok(Math.abs(rotateVector(rotation, { x: 0, y: 1, z: 0 }).x + 1) < 1e-12);
+  assert.throws(() => compile({ ...track, sites: [
+    { id: "end", kind: "surface", at: { part: "rail", station: { distance: 6 } } },
+  ] }));
 });
 
 test("a coil consumes only the rope left by the lead and the first loop", (): void => {

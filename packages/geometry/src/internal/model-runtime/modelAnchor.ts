@@ -11,6 +11,7 @@ import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
 import { multiply, prepareAxisAngle, prepareFromEuler, rotateVector } from "../rotation/quaternion";
+import { spatialFrame } from "../spatial-path/spatialFrame";
 import { add, cross, dot, normalize, scale, subtract } from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 import { arcStation } from "./arcStation";
@@ -106,6 +107,13 @@ export function modelAnchor(
     const limb = extrusionLimb(placed.element.shape, anchor.limb);
     measure?.(limb.length, limb.aperture);
     frame = compose(placed.frame, limb.frame);
+  } else if (anchor.station && "distance" in anchor.station) {
+    const track = forms.length === 1 ? forms[0]!.track : undefined;
+    const { distance } = anchor.station;
+    if (!track || !(distance >= 0 && distance <= track.length)) throw new RangeError("Missing or out-of-range track");
+    const { position, rotation } = spatialFrame(track, distance);
+    frame = compose(frame, facing(position, rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+      rotateVector(rotation, { x: 0, y: 0, z: 1 })));
   } else if (anchor.station && "arc" in anchor.station) {
     if (placed?.element.shape.type !== "path" || feature !== undefined)
       throw new RangeError("An arc station requires the original path");

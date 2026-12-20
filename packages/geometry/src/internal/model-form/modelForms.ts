@@ -17,6 +17,7 @@ import { ovalForm } from "./ovalForm";
 import { primitiveForm } from "./primitiveForm";
 import { radialForms } from "./radialForms";
 import { stoneForm } from "./stoneForm";
+import { trackForm } from "./trackForm";
 
 export function modelForms({ shape, physical }: {
   readonly shape: IAutoMovieModelShape;
@@ -48,6 +49,7 @@ export function modelForms({ shape, physical }: {
       case "oval": return { success: true, value: [ovalForm(shape)] };
       case "stone": return { success: true, value: [stoneForm(shape)] };
       case "net": return { success: true, value: [netForm(shape)] };
+      case "track": return { success: true, value: [trackForm(shape)] };
       case "bar":
       case "path":
       case "strut":
