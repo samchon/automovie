@@ -52,17 +52,29 @@ export function linearForms(
     const center: IAutoMovieVector3 = scale(add(add(a, b), scale(up, shape.lies === "above" ? shape.thickness : -shape.thickness)), 0.5);
     return [primitiveForm({ type: "box", width: shape.width, height: shape.thickness, depth: height }, facing(center, up, x))];
   }
-  if (!height && shape.vanish) return [];
+  if (shape.vanish) {
+    if (shape.length || shape.rim || shape.scale || shape.clear || typeof shape.radius === "object" ||
+      (shape.section === undefined) === (shape.radius === undefined))
+      throw new RangeError("Only a fixed-profile bar can vanish");
+    if (!height) return [];
+  }
   if (shape.clear || shape.scale) throw new RangeError("A strut chain requires clearance or floor resolution");
   let profile = shape.section ?? shape.radius;
   if (typeof profile === "object" && "density" in profile) {
-    if (profile.mass === undefined || !(profile.density > 0)) throw new RangeError("Resolve the strut mass before sizing");
-    profile = Math.sqrt(profile.mass / (Math.PI * height * profile.density));
+    if (profile.mass === undefined || !(profile.mass > 0 && profile.density > 0) ||
+      (profile.minimum !== undefined && !(profile.minimum > 0)) || shape.round || shape.rim || shape.vanish)
+      throw new RangeError("Weigh a solid flat-ended cylinder before sizing");
+    const areaHeight = profile.mass / (Math.PI * profile.density);
+    const radius = shape.length ? Math.cbrt(areaHeight / shape.length.radii) : Math.sqrt(areaHeight / height);
+    profile = Math.max(profile.minimum ?? 0, radius);
   }
   if (profile === undefined || (!!shape.section && shape.radius !== undefined)) throw new RangeError("Choose one strut profile");
   if (shape.length || shape.rim) {
     if (typeof profile !== "number" || !(height > 0)) throw new RangeError("A rim needs a round straight bar");
-    if (shape.length) b = add(a, scale(direction, profile * shape.length.radii / height));
+    if (shape.length) {
+      if (!(shape.length.radii > 0)) throw new RangeError("A radial length must be positive");
+      b = add(a, scale(direction, profile * shape.length.radii / height));
+    }
     if (shape.rim) {
       const offset: number = profile * Math.hypot(direction.x, direction.z) / Math.abs(direction.y);
       if (!(offset < height)) throw new RangeError("No finite strut rim meets the specified level");

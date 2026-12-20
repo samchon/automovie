@@ -74,7 +74,8 @@ export function modelMass(
   }
   for (const group of physics.shares ?? []) {
     if (new Set(group.parts).size !== group.parts.length ||
-      group.parts.some((id: string): boolean => !layout.placed.has(id)) ||
+      group.parts.some((id: string): boolean => !layout.placed.has(id) &&
+        !input.parts.some((p) => p.id === id && p.shape.type === "strut" && p.shape.vanish)) ||
       (group.mass !== undefined && group.share !== undefined))
       throw new RangeError("A mass group needs distinct declared parts and one mass basis");
     const amount: number | undefined = group.mass ?? (group.share !== undefined && total !== undefined

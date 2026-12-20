@@ -34,6 +34,37 @@ function compile(input: IModelInput): IModelRecord {
   }, (value: unknown): string => "sha256:" + createHash("sha256").update(serialize(value)).digest("hex"));
 }
 
+test("a measured head can be placed by the shaft whose mass it determines", (): void => {
+  const record = compile({ ...panel, joints: [], sites: [],
+    parts: [{ id: "head", mass: 10, shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      { id: "shaft", shape: { type: "strut", radius: { density: 100, after: ["head"] },
+        from: { part: null }, to: { part: null, offset: { y: 2 } } } }],
+    connections: [{ parent: { part: "shaft", align: { y: "max" } }, child: { part: "head" } }],
+  });
+  assert.equal(record.model.masses.shaft, 2);
+  assert.equal(record.model.parts[0]!.transform.translation.y, 2);
+  const shaft = record.model.parts[1]!.geometry;
+  assert.ok(shaft.type === "primitive" && shaft.shape.type === "cylinder");
+  assert.equal(shaft.shape.radius, Math.sqrt(1 / (100 * Math.PI)));
+});
+
+test("two heads share the residual steel mass and solve the cubic for their own length", (): void => {
+  const record = compile({ ...panel, joints: [], sites: [], connections: [],
+    physics: { mass: 5 * Math.PI, material: "steel" },
+    parts: [{ id: "grip", shape: { type: "cylinder", height: 1, radius: 1 } },
+      ...[-1, 1].map((side) => ({ id: String(side), shape: { type: "strut" as const,
+        radius: { density: 1, after: ["grip"] }, length: { radii: 2 },
+        from: { part: null, offset: { y: side / 2 } }, to: { part: null, offset: { y: side } } } }))],
+  });
+  for (const part of record.model.parts.slice(1)) {
+    assert.equal(record.model.masses[part.id], 2 * Math.PI);
+    const geometry = part.geometry;
+    assert.ok(geometry.type === "primitive" && geometry.shape.type === "cylinder");
+    assert.equal(geometry.shape.radius, 1);
+    assert.equal(geometry.shape.height, 2);
+  }
+});
+
 test("the largest centered support rectangle respects every repeated wall", (): void => {
   const record = compile({ ...panel, joints: [],
     parts: [{ id: "base", shape: { type: "box", width: 8, height: 1, depth: 6 } },

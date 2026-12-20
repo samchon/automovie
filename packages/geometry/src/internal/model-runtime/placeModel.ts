@@ -22,6 +22,7 @@ import { modelPartName } from "./modelPartName";
 import { nestedForms } from "./nestedForms";
 import { partSpan } from "./partSpan";
 import { placementExtent } from "./placementExtent";
+import { prepareStrutMass } from "./prepareStrutMass";
 
 export function placeModel(
   source: IModelInput,
@@ -70,6 +71,7 @@ export function placeModel(
     }
   }
   floorChains(elements);
+  const weigh = prepareStrutMass(input, elements, place);
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
     try {
@@ -136,7 +138,14 @@ export function placeModel(
 
   function buildOne(name: string, element: IAutoMovieModelElement, index: number): IModelPlacement {
     const link = connections.get(name);
-    const shape: IAutoMovieModelShape = resolve(element.shape);
+    let shape: IAutoMovieModelShape = resolve(element.shape);
+    if (shape.type === "strut" && typeof shape.radius === "object") {
+      const mass = weigh(shape.radius);
+      if (element.mass !== undefined && element.mass !== mass)
+        throw new RangeError("The stated strut mass differs from its sizing mass");
+      shape = { ...shape, radius: { ...shape.radius, mass } };
+      element = { ...element, mass };
+    }
     if (shape.type === "strap" || shape.type === "drape") {
       if (link) throw new RangeError(`Wrapped part ${name} already determines its placement`);
       const forms = shape.type === "strap" ? strapForms(shape, place, anchor) : drapeForms(shape, place, anchor);
