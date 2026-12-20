@@ -1,3 +1,4 @@
+import { createTestProduction } from "../test/engine/createTestProduction";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMoviePlaybackTimeline } from "@automovie/interface";
@@ -43,13 +44,17 @@ const CUT: IAutoMoviePlaybackTimeline = {
 test("places each layer on its own entry's clock before delegating", async (): Promise<void> => {
   const seeks: number[] = [];
   const shotSeeks: [string, number, number][] = [];
-  const film: Pick<IAutoMovieRenderDrawScene, "cut" | "seek"> = {
+  const film: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek"> = {
     cut: CUT,
+    production: createTestProduction([
+      { shot: "old", start: 2, duration: 2, rate: 2 },
+      { shot: "next", start: 0.25, duration: 1 },
+    ]),
     seek: async (seconds: number): Promise<void> => {
       seeks.push(seconds);
     },
   };
-  const byShot: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot"> = {
+  const byShot: Pick<IAutoMovieRenderDrawScene, "production" | "cut" | "seek" | "seekShot"> = {
     ...film,
     seekShot: async (
       shot: string,
