@@ -112,7 +112,7 @@ export namespace IAutoMovieModelVehicle {
     /** The root's distance ahead of the rear axle, metres. */
     rear: IMeasure<Id, Dimension>;
 
-    /** The steering axis's rake from vertical, degrees. */
+    /** Rake from vertical in degrees, required for a turning fork and optional at rest on a rigid fork. */
     caster?: IMeasure<Id, Dimension>;
 
     /** The wheels. */
