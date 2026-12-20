@@ -52,7 +52,6 @@ export type * from "./IAutoMovieMeshPhysicalVertices";
 export type * from "./IAutoMovieMeshSkin";
 export type * from "./IAutoMovieMeshSkinCorrectives";
 export type * from "./IAutoMovieModel";
-export type * from "./IAutoMovieModelQueries";
 export type * from "./IAutoMovieModelPart";
 export type * from "./IAutoMovieModelProducts";
 export type * from "./IAutoMovieModelPublication";

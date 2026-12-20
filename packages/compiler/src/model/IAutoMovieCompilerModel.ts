@@ -1,0 +1,136 @@
+import type {
+  AutoMovieHumanJointName,
+  AutoMovieHumanPoseChannel,
+  AutoMovieModelMaterial,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerSelection,
+  IAutoMovieDeclaration,
+  IAutoMovieHumanInput,
+  IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+/** Demand independent projections of a declared or supplied model. */
+export interface IAutoMovieCompilerModel {
+  /**
+   * Compile a registered model or an independent declaration.
+   *
+   * Resolve local dependencies in the current module without changing it.
+   */
+  compile(
+    model: IAutoMovieCompilerModel.ISource,
+  ): IAutoMovieResult<IAutoMovieModelPublication, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Resolve only the requested rest product. An unavailable measurement refuses. */
+  product<const Request extends IAutoMovieCompilerModel.IProduct>(
+    ...request: Request
+  ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Bind the named sites and tables to this immutable model occurrence. */
+  prepare(
+    model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
+    request: IAutoMovieModelReader.IPreparation,
+  ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+}
+
+export declare namespace IAutoMovieCompilerModel {
+  /** A string selects the shared model id space. Other roots keep their tag. */
+  export type ISource =
+    | string
+    | IAutoMovieCompilerModel.IInput<"model" | "supplied-model" | "human" | "skin" | "dressing">;
+
+  /** Typed selection or one-shot declaration. */
+  export type IInput<Tag extends IAutoMovieDeclaration["type"]> =
+    | IAutoMovieCompilerSelection<Tag>
+    | Extract<IAutoMovieDeclaration, { type: Tag }>;
+
+  /** Additional inputs required by the state or material being measured. */
+  export interface IArguments {
+    readonly control: IAutoMovieCompilerModel.IControl;
+    readonly kinematics: IAutoMovieCompilerModel.IKinematics;
+    readonly dressed: IAutoMovieCompilerModel.IDressed;
+    readonly section: IAutoMovieCompilerModel.ISection;
+    readonly cut: IAutoMovieCompilerModel.ICut;
+    readonly surface: IAutoMovieCompilerModel.ISurface;
+    readonly friction: IAutoMovieCompilerModel.IFriction;
+    /** Axis through a point in model metres, with a unit direction. */
+    readonly moment: IAutoMovieCompilerModel.IMoment;
+    readonly jointMoment: IAutoMovieCompilerModel.IJointMoment;
+    readonly jointResistance: IAutoMovieCompilerModel.IJointResistance;
+  }
+
+  export interface IControl {
+    readonly path: AutoMovieHumanPoseChannel;
+    readonly pose: IAutoMovieHumanInput.IPose;
+  }
+
+  export interface IKinematics {
+    readonly pose: IAutoMovieHumanInput.IPose;
+    readonly joints?: readonly AutoMovieHumanJointName[];
+  }
+
+  export interface IDressed {
+    readonly pose: IAutoMovieHumanInput.IPose;
+  }
+
+  export interface ISection {
+    readonly name: string;
+  }
+
+  export interface ICut {
+    readonly dressing?: IAutoMovieCompilerSelection<"dressing">;
+  }
+
+  export interface ISurface {
+    readonly part: string;
+  }
+
+  export interface IFriction {
+    readonly part: string;
+    readonly against: AutoMovieModelMaterial;
+  }
+
+  export interface IMoment {
+    readonly point: IAutoMovieVector3;
+    readonly direction: IAutoMovieVector3;
+  }
+
+  export interface IJointMoment {
+    readonly joint: string;
+    readonly channel: string;
+  }
+
+  export interface IJointResistance {
+    readonly joint: string;
+    readonly channel: string;
+    readonly site: string;
+  }
+
+  /** Only products with distinct source requirements narrow the common input. */
+  export type ISubject<Name extends keyof IAutoMovieModelProducts> =
+    Name extends "anthropometry" | "measure" | "skeleton" | "jointTable" | "polygon" | "kinematics" | "control"
+      ? IAutoMovieCompilerModel.IInput<"human">
+      : Name extends "skin"
+        ? IAutoMovieCompilerModel.IInput<"skin">
+        : Name extends "cut"
+          ? IAutoMovieCompilerModel.IInput<"garment">
+          : Name extends "wearer" | "section" | "layers" | "dressed"
+            ? IAutoMovieCompilerModel.IInput<"dressing">
+            : IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication;
+
+  /** One product discriminator, independent of the source's spelling. */
+  export interface ISelection<Name extends keyof IAutoMovieModelProducts> {
+    readonly type: Name;
+  }
+
+  /** Preserve the source, required arguments and inferred value together. */
+  export type IProduct = {
+    [Name in keyof IAutoMovieModelProducts]: readonly [
+      model: IAutoMovieCompilerModel.ISubject<Name>,
+      request: IAutoMovieCompilerModel.ISelection<Name> & (Name extends keyof IAutoMovieCompilerModel.IArguments ? IAutoMovieCompilerModel.IArguments[Name] : unknown),
+    ];
+  }[keyof IAutoMovieModelProducts];
+}

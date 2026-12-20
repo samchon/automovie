@@ -33,7 +33,8 @@ declare const prior: Parameters<AutoMovieCompiler["film"]["admit"]>[0];
 declare const storage: IAutoMovieCompilerStorage;
 
 declare const identity: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
-const compiler = new AutoMovieCompiler({ identity });
+const props: AutoMovieCompiler.IProps = { identity };
+const compiler: AutoMovieCompiler = new AutoMovieCompiler(props);
 const skeleton = compiler.model.product(human, { type: "skeleton" });
 if (skeleton.success) skeleton.value satisfies IAutoMovieHumanSharedSkeleton;
 compiler.model.product(human, { type: "sites" });

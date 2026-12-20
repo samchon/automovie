@@ -4,15 +4,15 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerScope,
   IAutoMovieDeclaration,
-  IAutoMovieEnvironmentQueries,
-  IAutoMovieModelQueries,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IAutoMovieCompilerEdit } from "./IAutoMovieCompilerEdit";
 import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
+import type { IAutoMovieCompilerEnvironment } from "./environment";
 import type { IAutoMovieCompilerFilm } from "./film";
 import type { IDatabase } from "./internal/database";
+import type { IAutoMovieCompilerModel } from "./model";
 import type { IAutoMovieCompilerMotion } from "./motion";
 
 /**
@@ -29,13 +29,13 @@ import type { IAutoMovieCompilerMotion } from "./motion";
 export declare class AutoMovieCompiler {
   private readonly database: IDatabase;
 
-  constructor(options?: AutoMovieCompiler.IOptions);
+  constructor(props?: AutoMovieCompiler.IProps);
 
   /** Request static geometry, anatomy and rig data. */
-  get model(): IAutoMovieModelQueries;
+  get model(): IAutoMovieCompilerModel;
 
   /** Resolve placements and their spatial relationships. */
-  get environment(): IAutoMovieEnvironmentQueries;
+  get environment(): IAutoMovieCompilerEnvironment;
 
   /** Compose and sample performances without a camera or edit. */
   get motion(): IAutoMovieCompilerMotion;
@@ -110,8 +110,8 @@ export declare namespace AutoMovieCompiler {
     readonly id: string;
   }
 
-  /** Omit options for ordinary in-memory use. */
-  export interface IOptions {
+  /** Omit for ordinary in-memory use. */
+  export interface IProps {
     /**
      * Retained memo capacity in bytes. Zero disables retention across requests.
      *
