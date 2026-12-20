@@ -12,20 +12,25 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IReachStage {
+  box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number };
+}
 
 /**
  * A hand sent to a low place keeps both feet where they stand and lowers the
  * body to it, so the grip meets the handle; a place beyond the body's reach is
  * refused with the axis that names it.
  */
-export function reachFeatures(): readonly IMotionFeatureCase[] {
+export function reachFeatures(stage: IReachStage = {}): readonly IMotionFeatureCase[] {
   return [
     ...BODIES.map(
       (body): IMotionFeatureCase => ({
         name: `reach-low-${body}`,
         location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 26, column: 9 },
         performers: [{ subject: "a", body }],
-        props: [crate(LOW)],
+        get props() { return [crate(LOW, stage.box)]; },
         composition: takeByHandle(),
         promises: [
           {
@@ -129,7 +134,7 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-beyond-the-arm",
       location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 130, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [crate(FAR)],
+      get props() { return [crate(FAR, stage.box)]; },
       composition: takeByHandle(),
       promises: [{ type: "refuse", axis: "groups[0][0].props.leans[0].goal.target" }],
     },
@@ -152,18 +157,16 @@ function takeByHandle(): IMotionFeatureCase["composition"] {
 }
 
 /** An empty carton with two side handles on the floor at a place. */
-function crate(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
-  const bands = AutoMovieArchetypeBox.BANDS;
+function crate(at: IAutoMovieVector3, spec?: IReachStage["box"]): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...box } = need(spec, "reachFeatures needs carton dimensions and mass.");
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 159, column: 5 },
     subject: AutoMovieArchetypeBox.create({
+        ...box,
         location: { file: "packages/motions/src/executable/cases/feature/reachFeatures.ts", line: 161, column: 9 },
         sideHandles: true,
-        width: bands.width.minimum,
-        height: bands.height.minimum,
-        depth: bands.depth.minimum,
-      }),
+      }, seed),
     frame: { position: at, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }

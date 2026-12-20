@@ -16,6 +16,8 @@ interface IPropCueStage {
   motorcycle?: Omit<AutoMovieArchetypeMotorcycle.IMotorcycleParams, "location" | "kind" | "id"> & {
     seed?: number;
   };
+  mount?: Omit<NonNullable<AutoMovieMotionHumanScene.IDisplay["mount"]>, "seat">;
+  fall?: Pick<Extract<AutoMovieMotionHumanScene.IResponse["response"], { type: "fall" }>, "seated" | "roll">;
 }
 
 /**
@@ -34,7 +36,7 @@ export function propCueFeatures(stage: IPropCueStage = {}): readonly IMotionFeat
       get props() {
         return [heldCup(need(stage.cup, "Prop cue needs a cup model declaration with a handle site."))];
       },
-      composition: composed(),
+      composition: composed(stage),
       promises: [
         {
           type: "order",
@@ -69,11 +71,12 @@ export function propCueFeatures(stage: IPropCueStage = {}): readonly IMotionFeat
  */
 function mountedDisplay(stage: IPropCueStage): IMotionFeatureCase {
   const seat = AutoMovieMotionHumanObject.prepareSeat("bike", "seat");
+  const mountTiming = need(stage.mount, "Mounted display needs authored mount descent, forward, settle and hold.");
   const shown = AutoMovieMotionHumanScene.mountedPropDisplay(
     AutoMovieMotionHumanChain.subject("a"),
     {
       location: { file: "packages/motions/src/executable/cases/feature/propCueFeatures.ts", line: 74, column: 7 },
-      mount: { seat, hold: 0.25 },
+      mount: { ...mountTiming, seat },
       ride: {
         on: "bike",
         duration: 6,
@@ -165,7 +168,8 @@ function heldCup(subject: IAutoMovieModelDeclaration) {
   };
 }
 
-function composed(): IMotionFeatureCase["composition"] {
+function composed(stage: IPropCueStage): IMotionFeatureCase["composition"] {
+  const fall = need(stage.fall, "Prop-cue fall needs authored seated and roll durations.");
   return AutoMovieMotionHumanScene.propCueResponse(
     AutoMovieMotionHumanChain.subject("a"),
     AutoMovieMotionHumanChain.subject("b"),
@@ -183,7 +187,7 @@ function composed(): IMotionFeatureCase["composition"] {
         hold: 1,
         recover: 1,
       },
-      response: { type: "fall", hold: 0.5 },
+      response: { type: "fall", ...fall, hold: 0.5 },
     },
   );
 }

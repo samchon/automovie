@@ -3,17 +3,23 @@ import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/Aut
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGait } from "../../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IRelayStage {
+  start?: Omit<Parameters<typeof AutoMovieMotionHumanSport.athletics>[0], "hold">;
+}
 
 /**
  * Two sprinting runners pass a mimed baton: at the named second the incoming
  * fist is in the outgoing runner's open palm.
  */
-export function relayFeatures(): readonly IMotionFeatureCase[] {
-  return [mimedPass()];
+export function relayFeatures(stage: IRelayStage = {}): readonly IMotionFeatureCase[] {
+  return [mimedPass(stage)];
 }
 
 /** The first leg of the gallery's relay, in adjacent lanes. */
-function mimedPass(): IMotionFeatureCase {
+function mimedPass(stage: IRelayStage): IMotionFeatureCase {
+  const start = need(stage.start, "sport-relay-pass needs authored sprint start stance, postures and landmarks.");
   const at = (subject: string, event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject,
@@ -25,7 +31,7 @@ function mimedPass(): IMotionFeatureCase {
     .play({
       id: "athletics",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 27, column: 7 },
-      ...AutoMovieMotionHumanSport.athletics({ hold: 1.3 }),
+      ...AutoMovieMotionHumanSport.athletics({ ...start, hold: 1.3 }),
     })
     .play({
       id: "sprint",

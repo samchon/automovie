@@ -16,6 +16,11 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+interface IReachArmStage {
+  cup?: Omit<Extract<AutoMovieArchetypeDrinkware.IParams, { kind: "cup" }>, "location" | "kind"> & { seed?: number };
+}
 
 /**
  * The public reach primitive, composed into a template of the test's own: the
@@ -23,7 +28,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
  * end; a point past the arm is leaned to when the lean is allowed and refused
  * when it is not.
  */
-export function reachArmFeatures(): readonly IMotionFeatureCase[] {
+export function reachArmFeatures(stage: IReachArmStage = {}): readonly IMotionFeatureCase[] {
   return [
     {
       name: "reach-arm-palm-on-point",
@@ -407,7 +412,7 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       name: "reach-arm-held-prop-of-the-other-hand",
       location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 408, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [heldCup()],
+      get props() { return [heldCup(stage.cup)]; },
       composition: staged(
         {
           type: "goal",
@@ -763,12 +768,13 @@ function fixedStage(point: IAutoMovieVector3, start: string): IAutoMovieMotionHu
 }
 
 /** A cup the left hand holds as the film opens. */
-function heldCup(): NonNullable<IMotionFeatureCase["props"]>[number] {
+function heldCup(spec?: IReachArmStage["cup"]): NonNullable<IMotionFeatureCase["props"]>[number] {
+  const { seed, ...cup } = need(spec, "reachArmFeatures held-cup case needs cup dimensions and mass.");
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
       location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 770, column: 7 },
-      subject: AutoMovieArchetypeDrinkware.create({ location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 771, column: 53 }, kind: "cup" }),
+      subject: AutoMovieArchetypeDrinkware.create({ ...cup, location: { file: "packages/motions/src/executable/cases/feature/reachArmFeatures.ts", line: 771, column: 53 }, kind: "cup" }, seed),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
     held: { subject: "a", side: "left", site: "body" },

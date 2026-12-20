@@ -10,6 +10,8 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IRingStage {
   ring?: Omit<AutoMovieArchetypeFingerRing.IParams, "location" | "id"> & { seed?: number };
+  present?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.presentHand>[0], "hold">;
+  slip?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.slipRing>[0], "prop" | "partner">;
 }
 
 /**
@@ -37,22 +39,26 @@ export function ringFeatures(stage: IRingStage = {}): readonly IMotionFeatureCas
               subject: AutoMovieArchetypeFingerRing.create({ ...rest, id: "ring", location }, seed),
               frame: { position: { x: 0, y: 1, z: 0.2 }, rotation: IDENTITY },
             }),
-            held: { subject: "a", side: "right", site: "hold" },
+            held: { subject: "a", side: "right" as const, site: "hold" },
           },
         ];
       },
-      composition: [
-        AutoMovieMotionHumanChain.subject("b").play({
-          id: "present",
-          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 46, column: 11 },
-          ...AutoMovieMotionHumanWardrobe.presentHand({ hold: 6 }),
-        }),
-        AutoMovieMotionHumanChain.subject("a").play({
-          id: "slip",
-          location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 51, column: 11 },
-          ...AutoMovieMotionHumanWardrobe.slipRing({ prop: "ring", partner: "b" }),
-        }),
-      ],
+      get composition() {
+        const present = need(stage.present, "dress-slip-ring needs authored presentHand visit and target frame.");
+        const slip = need(stage.slip, "dress-slip-ring needs authored slipRing timing and placement parameters.");
+        return [
+          AutoMovieMotionHumanChain.subject("b").play({
+            id: "present",
+            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 46, column: 11 },
+            ...AutoMovieMotionHumanWardrobe.presentHand({ ...present, hold: 6 }),
+          }),
+          AutoMovieMotionHumanChain.subject("a").play({
+            id: "slip",
+            location: { file: "packages/motions/src/executable/cases/feature/ringFeatures.ts", line: 51, column: 11 },
+            ...AutoMovieMotionHumanWardrobe.slipRing({ ...slip, prop: "ring", partner: "b" }),
+          }),
+        ];
+      },
       promises: [
         { type: "order", instants: ["ready", "strokeEnd"] },
         {

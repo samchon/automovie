@@ -5,12 +5,18 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanPlay } from "../../../templates/performance/play/AutoMovieMotionHumanPlay";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { need } from "./need";
+
+interface IPlayStage {
+  rps?: Pick<AutoMovieMotionHumanPlay.IRockPaperScissors, "fist" | "signs" | "rise" | "recover">;
+}
 
 /**
  * Two players who share a beat reveal their signs together, keep their feet
  * planted and bring the hand back where it was.
  */
-export function playFeatures(): readonly IMotionFeatureCase[] {
+export function playFeatures(stage: IPlayStage = {}): readonly IMotionFeatureCase[] {
+  const rps = need(stage.rps, "playFeatures needs authored rockPaperScissors fist, signs, rise and recover.");
   return ROUNDS.map(([mine, theirs]): IMotionFeatureCase => ({
     name: `play-rock-paper-scissors-${mine}-${theirs}`,
     location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 16, column: 5 },
@@ -23,7 +29,7 @@ export function playFeatures(): readonly IMotionFeatureCase[] {
         yaw: 180,
       },
     ],
-    composition: [play("a", mine), play("b", theirs)],
+    composition: [play("a", mine, rps), play("b", theirs, rps)],
     promises: [
       { type: "order", instants: [at("a", "reveal"), at("a", "relax")] },
       {
@@ -49,11 +55,13 @@ export function playFeatures(): readonly IMotionFeatureCase[] {
 function play(
   subject: string,
   sign: AutoMovieMotionHumanPlay.Sign,
+  rps: Pick<AutoMovieMotionHumanPlay.IRockPaperScissors, "fist" | "signs" | "rise" | "recover">,
 ): AutoMovieMotionHumanChainCore {
   return AutoMovieMotionHumanChain.subject(subject).play({
     id: "round",
     location: { file: "packages/motions/src/executable/cases/feature/playFeatures.ts", line: 55, column: 5 },
     ...AutoMovieMotionHumanPlay.rockPaperScissors({
+      ...rps,
       side: "right",
       sign,
       beat: 0.4,

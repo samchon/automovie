@@ -19,6 +19,7 @@ interface ISelectiveSetDownStage {
     seed?: number;
   };
   block?: IAutoMovieBody;
+  timing?: AutoMovieMotionHumanSelectiveSetDown.IProps["timing"];
 }
 
 /**
@@ -28,15 +29,6 @@ interface ISelectiveSetDownStage {
 export function selectiveSetDownFeatures(
   stage: ISelectiveSetDownStage = {},
 ): readonly IMotionFeatureCase[] {
-  const staged = AutoMovieMotionHumanSelectiveSetDown.stage({
-    id: "selectiveSetDown/sort",
-    location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 33, column: 5 },
-    performer: "a",
-    hand: "right",
-    selected: { prop: "selected", grip: "grip" },
-    retained: { prop: "retained", grip: "grip" },
-    table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
-  });
   const at = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
     subject: "a",
@@ -86,7 +78,18 @@ export function selectiveSetDownFeatures(
           }),
         };
       },
-      composition: staged,
+      get composition() {
+        return AutoMovieMotionHumanSelectiveSetDown.stage({
+          id: "selectiveSetDown/sort",
+          location: { file: "packages/motions/src/executable/cases/feature/selectiveSetDownFeatures.ts", line: 33, column: 5 },
+          performer: "a",
+          hand: "right",
+          selected: { prop: "selected", grip: "grip" },
+          retained: { prop: "retained", grip: "grip" },
+          table: { prop: "table", face: "top", mark: { x: -0.05, y: 0, z: 0 } },
+          timing: need(stage.timing, "handling-selective-set-down needs authored phase timing."),
+        });
+      },
       promises: [
         {
           type: "order",

@@ -98,7 +98,7 @@ function event(name: string): IMotionFeatureCase.IEvent {
 
 /** Stand, then lead the dog by the right hand. */
 function lead(
-  params: Parameters<typeof AutoMovieMotionHumanAnimalLeading.leadAnimal>[0]["params"],
+  params: Parameters<typeof AutoMovieMotionHumanAnimalLeading.leadAnimal>[0],
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
     .play({

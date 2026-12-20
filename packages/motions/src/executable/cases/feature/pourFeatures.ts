@@ -45,7 +45,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
               subject: need(stage.pitcher, "Pouring needs a pitcher model declaration with handle and lip sites."),
               frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
             }),
-            held: { subject: "a", side: "right", site: "handle" },
+            held: { subject: "a", side: "right" as const, site: "handle" },
           },
           AutoMovieMotionHumanObject.prop({
             id: "cup",
@@ -59,6 +59,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
         id: "pour",
         location: { file: "packages/motions/src/executable/cases/feature/pourFeatures.ts", line: 59, column: 9 },
         ...AutoMovieMotionHumanHandling.pour({
+          hand: "right",
           source: "pitcher",
           target: "cup",
           tilt: 70,

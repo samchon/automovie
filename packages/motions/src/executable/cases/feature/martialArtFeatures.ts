@@ -58,10 +58,10 @@ function form(
   stage: martialArtCases.IStage,
 ): IMotionFeatureCase["composition"] {
   const declaration: AutoMovieMotionHumanMartialArt.IForm = kind === "horseStance"
-    ? { ...need(stage.horseStance, "Horse stance needs authored lead step, hold, hand shape and postures."), kind }
+    ? { ...need(stage.horseStance, "Horse stance needs authored lead step, hold, hand shape and postures."), kind: "horseStance" }
     : kind === "chokuZuki"
-      ? { ...need(stage.chokuZuki, "Choku zuki needs authored lead step, punch count, timings and postures."), kind }
-      : { ...need(stage.taiChiPush, "Tai chi push needs authored lead step, push and draw timings and postures."), kind };
+      ? { ...need(stage.chokuZuki, "Choku zuki needs authored lead step, punch count, timings and postures."), kind: "chokuZuki" }
+      : { ...need(stage.taiChiPush, "Tai chi push needs authored lead step, push and draw timings and postures."), kind: "taiChiPush" };
   return AutoMovieMotionHumanChain.subject("a").play({
     id: "martialArt",
     location: { file: "packages/motions/src/executable/cases/feature/martialArtFeatures.ts", line: 67, column: 5 },

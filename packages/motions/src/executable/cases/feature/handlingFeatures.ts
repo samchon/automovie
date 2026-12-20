@@ -7,19 +7,26 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IHandlingStage {
+  lift?: number;
+  box?: Omit<AutoMovieArchetypeBox.IParams, "location" | "sideHandles"> & { seed?: number };
+}
 
 /**
  * A held prop is set down at a mark and let go: the grip is closed until the
  * prop is placed, the fingers have opened by the release, and the hand holds
  * nothing after it.
  */
-export function handlingFeatures(): readonly IMotionFeatureCase[] {
+export function handlingFeatures(stage: IHandlingStage = {}): readonly IMotionFeatureCase[] {
+  const lift = need(stage.lift, "handlingFeatures needs authored pickup lift in metres.");
   return (["right", "left"] as const).map(
     (hand): IMotionFeatureCase => ({
       name: `handling-put-down-${hand}`,
       location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 20, column: 7 },
       performers: [{ subject: "a", body: "m-average" }],
-      props: [carton()],
+      props: [carton(stage.box)],
       composition: AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "stand",
@@ -29,7 +36,7 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
         .play({
           id: "pickUp",
           location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 31, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "load", handle: hand, hand, lift }),
         })
         // The chain's put-down step, which names the action `putDown`.
         .play({
@@ -72,18 +79,16 @@ export function handlingFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** An empty carton with two side handles, on a table before the person. */
-function carton(): IAutoMovieMotionPerformance.IProp {
-  const bands = AutoMovieArchetypeBox.BANDS;
+function carton(spec?: IHandlingStage["box"]): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...box } = need(spec, "handlingFeatures needs carton dimensions and mass.");
   return AutoMovieMotionHumanObject.prop({
     id: "load",
     location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 79, column: 5 },
     subject: AutoMovieArchetypeBox.create({
+        ...box,
         location: { file: "packages/motions/src/executable/cases/feature/handlingFeatures.ts", line: 81, column: 9 },
         sideHandles: true,
-        width: bands.width.minimum,
-        height: bands.height.minimum,
-        depth: bands.depth.minimum,
-      }),
+      }, seed),
     frame: { position: { x: 0, y: 0.8, z: 0.45 }, rotation: AutoMovieGeometryQuaternion.identity() },
   });
 }

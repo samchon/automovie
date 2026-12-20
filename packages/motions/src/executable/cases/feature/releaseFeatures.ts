@@ -10,12 +10,19 @@ import { AutoMovieMotionHumanPropActs } from "../../../templates/interaction/han
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import { need } from "./need";
+
+interface IReleaseStage {
+  release?: Pick<AutoMovieMotionHumanPropActs.IRelease, "before" | "after">;
+  cup?: Omit<Extract<AutoMovieArchetypeDrinkware.IParams, { kind: "cup" }>, "location" | "kind"> & { seed?: number };
+}
 
 /**
  * A standing performer opens the hand on a held ball: the hand holds it until
  * it opens, has let it go afterwards, and the ball falls.
  */
-export function releaseFeatures(): readonly IMotionFeatureCase[] {
+export function releaseFeatures(stage: IReleaseStage = {}): readonly IMotionFeatureCase[] {
+  const timing = need(stage.release, "release-held-ball needs authored before and after release durations.");
   const open: IMotionFeatureCase.IEvent = {
     type: "event",
     subject: "a",
@@ -35,7 +42,7 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
     during: { type: "at", instants: [during] },
   });
   return [
-    dropped(),
+    dropped(stage.cup),
     {
       name: "release-held-ball",
       location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 40, column: 7 },
@@ -52,7 +59,7 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
           overlay.play({
             id: "release",
             location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 53, column: 13 },
-            ...AutoMovieMotionHumanPropActs.release({ hand: "right", prop: THROW_CASE_BALL.id }),
+            ...AutoMovieMotionHumanPropActs.release({ ...timing, hand: "right", prop: THROW_CASE_BALL.id }),
           }),
         ),
       promises: [
@@ -72,12 +79,13 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** A held cup slips from the hand: gripped until the drop, then falling. */
-function dropped(): IMotionFeatureCase {
+function dropped(cupSpec?: IReleaseStage["cup"]): IMotionFeatureCase {
+  const { seed, ...cupParams } = need(cupSpec, "release-dropped-cup needs cup dimensions and mass.");
   const cup: IAutoMovieMotionPerformance.IProp = {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
       location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 78, column: 7 },
-      subject: AutoMovieArchetypeDrinkware.create({ location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 79, column: 53 }, kind: "cup" }),
+      subject: AutoMovieArchetypeDrinkware.create({ ...cupParams, location: { file: "packages/motions/src/executable/cases/feature/releaseFeatures.ts", line: 79, column: 53 }, kind: "cup" }, seed),
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
     held: { subject: "a", side: "right", site: "body" },
