@@ -34,14 +34,19 @@ function rail(
 export const movingWalkwayCases: Readonly<Record<string, IArchetypeCase>> = {
   "moving-walkway-20-m": {
     create: () =>
-      AutoMovieArchetypeMovingWalkway.create({
+      AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/movingWalkwayCases.ts", line: 37, column: 7 },
         length: LENGTH,
+        plate: 0.05,
+        landing: 1,
+        railDiameter: 0.08,
+        railOffset: 0.1,
+        mass: 4500,
         width: WIDTH,
         handrail: HANDRAIL,
       }),
     promises: [
-      rail("left", "x", WIDTH / 2 + AutoMovieArchetypeMovingWalkway.RAIL_OFFSET),
-      rail("right", "x", -(WIDTH / 2 + AutoMovieArchetypeMovingWalkway.RAIL_OFFSET)),
+      rail("left", "x", WIDTH / 2 + 0.1),
+      rail("right", "x", -(WIDTH / 2 + 0.1)),
       rail("left", "y", HANDRAIL),
       rail("right", "y", HANDRAIL),
       rail("left", "z", LENGTH / 2),
