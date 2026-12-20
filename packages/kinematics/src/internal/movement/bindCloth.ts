@@ -22,6 +22,8 @@ export function bindCloth(
       errors: [movementFinding(occurrence, axis, value, reason, "service")] } };
   }
   switch (movement.type) {
+    case "rigid":
+      break;
     case "clothFollow":
       return unavailable("wearer", movement.wearer,
         "Bind the cloth as a performance prop to supply its wearer's timed poses.");
