@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.chestTrap
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe trunk carries the sternum to the marked point at trap and returns to standing. Spherical contact deflects with zero restitution to absorb normal speed.
 
-Composes prepare and trap phases with sternum lean to the incoming point and a striking deflection of the ball at contact; the compiler solves the trunk and ball response.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playChestTrap, which writes literal phase durations, a within target from floorPoint and a sphere-contact deflect request with zero restitution, without computing chest or ball motion.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.chestTrap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

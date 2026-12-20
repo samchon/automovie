@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.thighTrap
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdThe receiving foot leaves after gather and returns to its entered sole frame before settle. The front of the selected upper leg deflects the ball at the declared fraction with zero restitution.
 
-Composes the single-support gather, thigh lift, reception and return with a segment deflect on the ball; the compiler solves the stance and ball response.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playThighTrap, which writes literal phase durations and support key postures from the authored beat seconds and postures, plus the segment share target and zero-restitution deflect, without solving the thigh.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanSport.thighTrap binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

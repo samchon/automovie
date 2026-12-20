@@ -29,10 +29,9 @@ import type {
 } from "@automovie/interface";
 
 import { playBallSport } from "../../../internal/ball-sport/playBallSport";
-import { playChestTrap } from "../../../internal/ball-sport/playChestTrap";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
-import { playThighTrap } from "../../../internal/ball-sport/playThighTrap";
+import { AutoMovieMotionHumanTrunk as Trunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { playBaseballPosition } from "../../../internal/baseball/playBaseballPosition";
 import { playFosburyFlop } from "../../../internal/field-athletics/playFosburyFlop";
 import { playHammerTurn } from "../../../internal/field-athletics/playHammerTurn";
@@ -394,44 +393,91 @@ export namespace AutoMovieMotionHumanSport {
 
 
 
-  /**
-   * Cushion an incoming football on the sternum while the feet stay planted.
-   *
-   * The trunk hinges to the authored point and rises again. The contact takes
-   * away the ball's inward velocity and gravity carries it down.
-   *
-   * Events: `prepare`, `trap` (contact) and `relax`.
-   *
-   * @param context The ball, the world contact point and the seconds.
-   * @returns The reception, decisive at `trap`.
-   */
-  export function chestTrap(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanChestTrap>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playChestTrap(context);
+  /** Bring the sternum to the authored contact and remove the ball's incoming normal speed. */
+  export function chestTrap({ point, ball, impact, recovery }: IAutoMovieMotionHumanChestTrap): Play {
+    return {
+      name: "chestTrap",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "enteredStanding", props: {} },
+        parts: [{ type: "inputs", name: "trap", over: ["base"], chained: true }],
+        policy: { decisive: "trap" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "prepare", length: impact, fixed: true },
+            { name: "trap", length: recovery, fixed: true },
+          ],
+          names: { end: "relax" },
+        },
+        groups: {
+          trap: [
+            Trunk.lean({
+              start: "start", end: "end",
+              rise: { start: "start", end: "trap" }, fall: { start: "trap", end: "end" },
+              within: [{
+                effector: { type: "chest" },
+                target: { type: "world", transform: { position: point, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+              }],
+            }),
+            Custody.strike({
+              prop: ball, time: "trap", effector: { type: "chest" },
+              contact: "sphere", aim: { type: "deflect", restitution: 0 },
+            }),
+          ],
+        },
+      },
+    };
   }
 
-  /**
-   * Receive a descending football against the front of the raised thigh.
-   * The opposite foot bears as the thigh lifts, yields and returns to the
-   * entered stance. `trap` takes away the ball's velocity into the thigh.
-   *
-   * @param context The ball, the raised side, the contact's place along the
-   *   thigh and the timed body keys.
-   * @returns The reception, decisive at `trap`.
-   */
-  export function thighTrap(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThighTrap>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return playThighTrap(context);
+  /** Keep the opposite sole planted while the thigh receives the descending ball. */
+  export function thighTrap(props: IAutoMovieMotionHumanThighTrap): Play {
+    const { side, ball, share, gather, lift, receive, lower, settle } = props;
+    const left = side === "left";
+    return {
+      name: "thighTrap",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "stance", operation: "support" },
+        parts: [{ type: "input", name: "ball", operation: "custodyStrike", over: ["base"] }],
+        policy: { decisive: "trap" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "gather", length: gather.seconds, fixed: true },
+            { name: "lift", length: lift.seconds, fixed: true },
+            { name: "receive", length: receive.seconds, fixed: true },
+            { name: "trap", length: lower.seconds, fixed: true },
+            { name: "settle", length: settle.seconds, fixed: true },
+          ],
+        },
+        operands: {
+          stance: Base.support<string>({
+            contacts: [
+              { effector: { type: "foot", side: left ? "right" : "left" } },
+              { effector: { type: "foot", side }, end: "lift" },
+              { effector: { type: "foot", side }, start: "settle",
+                target: { type: "site", site: left ? "soleLeft" : "soleRight" } },
+            ],
+            keys: [
+              { time: "lift", posture: gather.posture },
+              { time: "receive", posture: lift.posture },
+              { time: "trap", posture: receive.posture },
+              { time: "settle", posture: lower.posture },
+              { time: "end", posture: settle.posture },
+            ],
+            ends: "standing",
+          }),
+          ball: Custody.strike({
+            prop: ball, time: "trap", contact: "sphere",
+            effector: { type: "segment", link: left ? "leftUpperLeg" : "rightUpperLeg", face: "front", share },
+            aim: { type: "deflect", restitution: 0 },
+          }),
+        },
+      },
+    };
   }
 
   /** Turn a quarter about the forward axis and slide on the side that reaches the ground. */
