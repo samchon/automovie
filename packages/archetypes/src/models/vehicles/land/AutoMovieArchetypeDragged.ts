@@ -1,8 +1,7 @@
+import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { DRAGGED_DIMENSIONS } from "../../../internal/wheeled-carriages/DRAGGED_DIMENSIONS";
-import { DRAGGED_SIZES } from "../../../internal/wheeled-carriages/DRAGGED_SIZES";
 import { DRAGGED_UNITS } from "../../../internal/wheeled-carriages/DRAGGED_UNITS";
 import { createDraggedArchetype } from "../../../internal/wheeled-carriages/createDraggedArchetype";
 
@@ -19,18 +18,15 @@ export namespace AutoMovieArchetypeDragged {
    * whippletree is hooked to, at the front on the centreline. A plough carries
    * two `leftHandle` and `rightHandle` grips behind it, `+X` the ploughman's
    * left, and its `share`, the share's point at the furrow bottom, the frame a
-   * working depth is read at; a sledge carries a `bed` it is loaded on. The
-   * dimensions are construction estimates, `SIZES`, one set per kind; no
-   * maker's drawing was read, so each is provisional, and the author may fix
-   * any of them.
+   * working depth is read at; a sledge carries a `bed` it is loaded on. The author supplies the actual spans and mass.
    *
    * @param params The kind, any dimension the author fixes, and the load's
    *   mass.
-   * @returns The load at rest or findings for its kind, dimensions and mass.
+   * @returns A declaration of the implement at rest.
    */
   export function create(
     params: AutoMovieArchetypeDragged.IParams,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeDragged.Affordance,
     AutoMovieArchetypeDragged.Dimension
   > {
@@ -61,12 +57,13 @@ export namespace AutoMovieArchetypeDragged {
   /**
    * The dimensions, metres unless stated: `length` along the load, `width`
    * across it (a log's diameter, a plough's share width), `height` of the
-   * coupling or the frame, a plough's `handleHeight` and `handleSpread`, and
+   * coupling or the frame, sledge `bedLength`, a plough's `handleHeight` and `handleSpread`, and
    * `mass` in kilograms.
    */
   export type Dimension =
     | "length"
     | "width"
+    | "bedLength"
     | "height"
     | "handleHeight"
     | "handleSpread"
@@ -75,25 +72,20 @@ export namespace AutoMovieArchetypeDragged {
   /** Every dimension, in declaration order. */
   export const DIMENSIONS: readonly Dimension[] = DRAGGED_DIMENSIONS;
 
-  /** The parameters: the kind and any dimension fixed. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** Which load. */
-    kind: Kind;
-    /** The model's id, unique in a scene. */
+  /** Measure only the spans present on the selected implement. */
+  export type IParams = {
+    location: IAutoMovieCompilerLocation;
     id?: string;
-  }
+    mass: number;
+    length: number;
+    width: number;
+  } & (
+    | { kind: "log" }
+    | { kind: "harrow"; height: number }
+    | { kind: "sledge"; height: number; bedLength: number }
+    | { kind: "plough"; height: number; handleHeight: number; handleSpread: number }
+  );
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
-    DRAGGED_UNITS;
-
-  /**
-   * Construction estimates per kind, none read from a maker: a walking plough
-   * about 2.4 m over its handles with a 0.25 m share and 1.15 m high grips 0.45
-   * m apart, about a walker's waist when the share is in the ground; a 1.2 by
-   * 1.5 m harrow; a 4 m log 0.4 m through; a 2 m by 0.9 m sledge.
-   */
-  export const SIZES: Readonly<
-    Record<Kind, Readonly<Record<Dimension, number>>>
-  > = DRAGGED_SIZES;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = DRAGGED_UNITS;
 }

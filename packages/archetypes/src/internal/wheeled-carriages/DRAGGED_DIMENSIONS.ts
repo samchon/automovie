@@ -5,6 +5,7 @@ export const DRAGGED_DIMENSIONS: readonly AutoMovieArchetypeDragged.Dimension[] 
   "length",
   "width",
   "height",
+  "bedLength",
   "handleHeight",
   "handleSpread",
   "mass",

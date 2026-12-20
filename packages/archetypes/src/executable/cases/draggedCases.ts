@@ -5,8 +5,8 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   "dragged-plough": {
     create: () =>
-      AutoMovieArchetypeDragged.create({
-        kind: "plough",
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 8, column: 7 },
+        kind: "plough", width: 0.25, mass: 60,
         length: 2,
         height: 0.5,
         handleSpread: 0.6,
@@ -67,7 +67,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-log": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ kind: "log", length: 4, width: 0.4 }),
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 70, column: 7 },  kind: "log", mass: 300, length: 4, width: 0.4 }),
     promises: [
       {
         name: "the chain hooks at the log's axis, half its diameter up",
@@ -83,15 +83,15 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-sledge": {
     create: () =>
-      AutoMovieArchetypeDragged.create({
-        kind: "sledge",
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 86, column: 7 },
+        kind: "sledge", bedLength: 1.8, mass: 80,
         length: 2,
         width: 0.8,
         height: 0.3,
       }),
     promises: [
       {
-        name: "the load beds over the whole drawn bed; its share of the sledge's length is a construction estimate no source states",
+        name: "the load beds over the whole measured bed",
         read: { type: "size", site: "bed", of: "depth" },
         equals: { read: { type: "extent", parts: ["bed"], along: "z" } },
         within: 1e-9,
@@ -120,7 +120,7 @@ export const draggedCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dragged-harrow-of-no-width": {
     create: () =>
-      AutoMovieArchetypeDragged.create({ kind: "harrow", width: 0 }),
+      AutoMovieArchetypeDragged.create({ location: { file: "src/executable/cases/draggedCases.ts", line: 123, column: 7 },  kind: "harrow", mass: 50, length: 1.5, height: 0.15, width: 0 }),
     refused: true,
   },
 };
