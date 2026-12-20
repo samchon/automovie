@@ -34,13 +34,14 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
     at(event, "loadLaundry");
   return [
     {
-      // Played through its playing, which names the action `loadLaundry`.
       name: "household-load-laundry",
       location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 39, column: 7 },
       performers: [PERFORMER],
       props: [cloth()],
-      composition: taken().play(
-        AutoMovieMotionHumanHousehold.loadLaundryPlaying({
+      composition: taken().play({
+        id: "loadLaundry",
+        location: { file: "packages/motions/src/executable/cases/feature/householdFeatures.ts", line: 43, column: 9 },
+        ...AutoMovieMotionHumanHousehold.loadLaundry({
           bundle: "item",
           side: "right",
           baseSite: "face",
@@ -52,7 +53,7 @@ export function householdFeatures(): readonly IMotionFeatureCase[] {
           dwellSeconds: 0.3,
           retractSeconds: 0.6,
         }),
-      ),
+      }),
       promises: [
         { type: "order", instants: [laundry("loaded"), laundry("released")] },
         {
