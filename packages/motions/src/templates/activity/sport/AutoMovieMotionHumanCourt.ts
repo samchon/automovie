@@ -596,6 +596,7 @@ function stroke(
           { name: "strokeEnd", length: hold, still: true },
           { name: "relax", length: relax },
         ],
+        ...(name === "chestPass" ? { names: { stroke: "release" } } : {}),
         ...(manner === undefined ? {} : { manner }),
       },
       groups: { stroke: [

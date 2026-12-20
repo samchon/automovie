@@ -16,6 +16,7 @@ test("the chest pass only releases holding hands and the paired catch reads that
     },
   });
   assert.equal(pass.law.policy.decisive, "stroke");
+  assert.deepEqual(pass.binding?.timing?.names, { stroke: "release" });
   assert.deepEqual(pass.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
     ["preparation", 1], ["ready", 0], ["strokeStart", 2],
     ["stroke", 3], ["strokeEnd", 4], ["relax", 5],
