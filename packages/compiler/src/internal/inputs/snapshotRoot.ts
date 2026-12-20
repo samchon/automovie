@@ -7,7 +7,7 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { compareKeys, encode, type IEncoding } from "../content";
+import { compareKeys, decode, encode, type IEncoding } from "../content";
 import { finding } from "../diagnostics";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
@@ -45,6 +45,9 @@ export function snapshotRoot(
       return;
     }
     if (value === null || typeof value !== "object") return value;
+    // structuredClone preserves shared storage. Admit those views from an
+    // owned byte snapshot so subsequent writes cannot change a revision.
+    if (ArrayBuffer.isView(value) && !(value.buffer instanceof ArrayBuffer)) return decode(encode(value).bytes);
     if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return structuredClone(value);
     if (active.has(value)) {
       errors.push(finding("cycle", [...segments, ...path], [...sources], null,

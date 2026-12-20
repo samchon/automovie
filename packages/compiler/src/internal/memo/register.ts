@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { digest, encode, type IEncoding, orderMaps } from "../content";
+import { decode, digest, encode, type IEncoding, orderMaps } from "../content";
 import type { IFrame } from "./IFrame";
 import type { IIntern } from "./IIntern";
 import type { IMemo } from "./IMemo";
@@ -50,7 +50,8 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     else {
       const encoded: IEncoding = encode(key.input, store.handles);
       input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
-      if (encoded.unordered) ordered = orderMaps(key);
+      if (encoded.shared) ordered = { ...key, input: decode(encoded.bytes) };
+      else if (encoded.unordered) ordered = orderMaps(key);
     }
     const content: string = digest([query.name, key.type, input, key.occurrence]);
     const local: string = digest([request.namespace, content]);

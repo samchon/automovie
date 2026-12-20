@@ -35,16 +35,20 @@ test("reject declared and supplied models with the same id and locate functions"
 
 test("snapshot input buffers and order map keys without mutating the sender", (): void => {
   const bytes: Uint8Array = new Uint8Array([1, 2, 3]);
-  const payload: Map<number, Uint8Array> = new Map([[10, bytes], [2, bytes.subarray(1)]]);
+  const shared: Uint8Array = new Uint8Array(new SharedArrayBuffer(2));
+  shared.set([4, 5]);
+  const payload: Map<number, Uint8Array> = new Map([[10, bytes], [2, bytes.subarray(1)], [3, shared]]);
   const input: IAutoMovieMotionDefinition & { payload: typeof payload } = { ...program, payload };
   const accepted: ReturnType<typeof stage> = stage(emptyForest(), [input]);
   assert.ok(accepted.success);
   bytes.fill(0);
+  shared.fill(0);
   const saved: unknown = accepted.value.roots.values().next().value!.node.data.payload;
   assert.ok(saved instanceof Map);
-  assert.deepEqual([...saved.keys()], [2, 10]);
-  assert.deepEqual([...payload.keys()], [10, 2]);
+  assert.deepEqual([...saved.keys()], [2, 3, 10]);
+  assert.deepEqual([...payload.keys()], [10, 2, 3]);
   assert.deepEqual(saved.get(2), new Uint8Array([2, 3]));
+  assert.deepEqual(saved.get(3), new Uint8Array([4, 5]));
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 

@@ -41,6 +41,12 @@ export function decode(bytes: Uint8Array): unknown {
       case "Uint16Array": return new Uint16Array(buffer(2));
       case "Int32Array": return new Int32Array(buffer(4));
       case "Uint32Array": return new Uint32Array(buffer(4));
+      case "Float16Array": {
+        const half: unknown = Reflect.get(globalThis, "Float16Array");
+        if (typeof half !== "function")
+          throw new TypeError("Half precision arrays are unavailable in this runtime");
+        return Reflect.construct(half, [buffer(2)]) as ArrayBufferView;
+      }
       case "Float32Array": return new Float32Array(buffer(4));
       case "Float64Array": return new Float64Array(buffer(8));
       case "BigInt64Array": return new BigInt64Array(buffer(8));

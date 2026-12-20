@@ -10,6 +10,7 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
   let offset: number = 0;
   let payload: number = 0;
   let unordered: boolean = false;
+  let shared: boolean = false;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
 
@@ -42,6 +43,7 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     const buffer: ArrayBufferLike = ArrayBuffer.isView(data) ? data.buffer : data;
     const start: number = ArrayBuffer.isView(data) ? data.byteOffset : 0;
     const size: number = data.byteLength;
+    shared ||= !(buffer instanceof ArrayBuffer);
     owners.set(buffer, buffer.byteLength);
     payload += size;
     const kind: string = Object.prototype.toString.call(data).slice(8, -1);
@@ -131,5 +133,5 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     active.delete(item);
   }
   write(value);
-  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload, unordered };
+  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload, unordered, shared };
 }

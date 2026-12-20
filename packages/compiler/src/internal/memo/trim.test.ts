@@ -2,11 +2,24 @@ import type { IAutoMovieCompilerQueryContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { createDatabase, type IBinding, type IDatabase } from "../database";
+import { createDatabase, type IDatabase } from "../database";
 import { program } from "../test/program";
 import { query } from "../test/query";
 import { read } from "../test/read";
 import { backdate } from "./backdate";
+
+test("isolate shared result views from the producer and every subsequent reader", (): void => {
+  const db: IDatabase = createDatabase();
+  const bytes: Uint8Array = new Uint8Array(new SharedArrayBuffer(4));
+  bytes[1] = 9;
+  const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "shared", () => bytes.subarray(1, 2));
+  const output: Uint8Array = read(db, (ctx) => fetch(ctx, "key"));
+  bytes[1] = 3;
+  assert.equal(output[0], 9);
+  output[0] = 1;
+  assert.equal(read(db, (ctx) => fetch(ctx, "key"))[0], 9);
+  assert.equal(bytes[1], 3);
+});
 
 test("an interned argument keeps one backing allocation across entries and consumers", (): void => {
   const db: IDatabase = createDatabase({ capacity: 48000 });

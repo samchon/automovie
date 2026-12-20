@@ -3,4 +3,5 @@ export interface IEncoding {
   readonly owners: ReadonlyMap<object, number>;
   readonly overhead: number;
   readonly unordered: boolean;
+  readonly shared: boolean;
 }

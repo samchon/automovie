@@ -1,7 +1,7 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
 
-import { encode, type IEncoding, orderMaps } from "../content";
+import { decode, encode, type IEncoding, orderMaps } from "../content";
 import type { IFrame } from "./IFrame";
 import type { IIntern } from "./IIntern";
 import type { IMemo } from "./IMemo";
@@ -24,8 +24,11 @@ export function saveMemo(
 ): IMemo {
   const store: IStore = request.store;
   const old: IMemo | undefined = store.memos.get(id);
-  const encoded: IEncoding = encode(result, store.handles);
-  if (encoded.unordered) result = orderMaps(result);
+  let encoded: IEncoding = encode(result, store.handles);
+  if (encoded.shared) {
+    result = decode(encoded.bytes) as ReturnType<IQuery["execute"]>;
+    encoded = encode(result);
+  } else if (encoded.unordered) result = orderMaps(result);
   const hash: string = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
   const verified: number = request.forest.revision;
   const changed: number = old?.value?.digest === hash && !frame.untracked && !old.untracked && !old.restored
