@@ -1,4 +1,5 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
+import { BufferAttribute, BufferGeometry } from "three";
 
 /**
  * Reconstruct missing normals with Render's area-weighted, indexed shading.
@@ -18,41 +19,33 @@ export function deriveGltfNormals(
   const referenced: Uint8Array | null = mesh.indices
     ? new Uint8Array(points.length / 3)
     : null;
-  const count: number = mesh.indices?.length ?? points.length / 3;
-  for (let i: number = 0; i < count; i += 3) {
-    const a: number = 3 * (mesh.indices?.[i] ?? i);
-    const b: number = 3 * (mesh.indices?.[i + 1] ?? i + 1);
-    const c: number = 3 * (mesh.indices?.[i + 2] ?? i + 2);
-    const x: number = points[c]! - points[b]!;
-    const y: number = points[c + 1]! - points[b + 1]!;
-    const z: number = points[c + 2]! - points[b + 2]!;
-    const u: number = points[a]! - points[b]!;
-    const v: number = points[a + 1]! - points[b + 1]!;
-    const w: number = points[a + 2]! - points[b + 2]!;
-    const nx: number = y * w - z * v;
-    const ny: number = z * u - x * w;
-    const nz: number = x * v - y * u;
-    for (let j: number = i; j < i + 3; ++j) {
-      const k: number = 3 * (mesh.indices?.[j] ?? j);
-      if (referenced) referenced[k / 3] = 1;
-      normals[k] = normals[k]! + nx;
-      normals[k + 1] = normals[k + 1]! + ny;
-      normals[k + 2] = normals[k + 2]! + nz;
+  const geometry: BufferGeometry = new BufferGeometry();
+  try {
+    geometry.setAttribute("position", new BufferAttribute(points, 3));
+    geometry.setAttribute("normal", new BufferAttribute(normals, 3));
+    if (mesh.indices && referenced) {
+      geometry.setIndex(mesh.indices);
+      for (const index of mesh.indices) referenced[index] = 1;
     }
-  }
-  for (let i: number = 0; i < normals.length; i += 3) {
-    if (referenced && referenced[i / 3] === 0) {
-      normals[i + 2] = 1;
-      continue;
+    geometry.computeVertexNormals();
+    for (let i: number = 0; i < normals.length; i += 3) {
+      if (referenced && referenced[i / 3] === 0) {
+        normals[i + 2] = 1;
+        continue;
+      }
+      const x: number = normals[i]!;
+      const y: number = normals[i + 1]!;
+      const z: number = normals[i + 2]!;
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        !Number.isFinite(z) ||
+        (x === 0 && y === 0 && z === 0)
+      )
+        return null;
     }
-    const x: number = normals[i]!;
-    const y: number = normals[i + 1]!;
-    const z: number = normals[i + 2]!;
-    const scale: number = 1 / Math.sqrt(x * x + y * y + z * z);
-    if (!(scale > 0 && Number.isFinite(scale))) return null;
-    normals[i] = x * scale;
-    normals[i + 1] = y * scale;
-    normals[i + 2] = z * scale;
+    return normals;
+  } finally {
+    geometry.dispose();
   }
-  return normals;
 }

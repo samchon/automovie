@@ -1,8 +1,6 @@
+import { AutoMovieIngestExternalModel } from "@automovie/exchange";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import type * as THREE from "three";
-
-import { IMPORTED_HUMANOID_ALIASES } from "./IMPORTED_HUMANOID_ALIASES";
-import { normalizeImportedBoneName } from "./normalizeImportedBoneName";
 
 /**
  * Map loaded glTF/VRM nodes onto requested humanoid slots.
@@ -16,21 +14,12 @@ export function mapImportedHumanoidBones(
   object: THREE.Object3D,
   slots: readonly AutoMovieHumanoidBone[],
 ): Map<AutoMovieHumanoidBone, THREE.Object3D> {
-  const requested: Set<AutoMovieHumanoidBone> = new Set(slots);
-  const directSlots: Map<string, AutoMovieHumanoidBone> = new Map();
-  for (const slot of slots) {
-    const name: string = normalizeImportedBoneName(slot);
-    // Preserve Array.find's first requested slot for a normalized name.
-    if (!directSlots.has(name)) directSlots.set(name, slot);
-  }
+  const resolve: (name: string) => AutoMovieHumanoidBone | undefined =
+    AutoMovieIngestExternalModel.boneResolver(slots);
   const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
   object.traverse((node: THREE.Object3D): void => {
-    const normalized: string = normalizeImportedBoneName(node.name);
-    const direct: AutoMovieHumanoidBone | undefined =
-      directSlots.get(normalized);
-    const slot: AutoMovieHumanoidBone | undefined =
-      direct ?? IMPORTED_HUMANOID_ALIASES[normalized];
-    if (slot !== undefined && requested.has(slot) && bones.has(slot) === false)
+    const slot: AutoMovieHumanoidBone | undefined = resolve(node.name);
+    if (slot !== undefined && bones.has(slot) === false)
       bones.set(slot, node);
   });
   return bones;

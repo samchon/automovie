@@ -1,6 +1,7 @@
 import type {
   AutoMovieExternalModelIngestProfile,
   AutoMovieGltfMotionInterpretationProfile,
+  AutoMovieHumanoidBone,
   IAutoMovieExternalModelInspection,
   IAutoMovieExternalMotionAdoptionReceipt,
 } from "@automovie/interface";
@@ -10,9 +11,35 @@ import { MOTION_INTERPRETATION_PROFILE } from "../internal/gltf/MOTION_INTERPRET
 import { inspectExternalModelBytes } from "../internal/gltf/inspectExternalModelBytes";
 import { isExternalModelProfile } from "../internal/gltf/isExternalModelProfile";
 import { adoptExternalModelMotion } from "../internal/gltf/rig/adoptExternalModelMotion";
+import { HUMANOID_ALIASES } from "../internal/gltf/rig/HUMANOID_ALIASES";
+import { normalizeImportedBoneName } from "../internal/gltf/rig/normalizeImportedBoneName";
 
 /** Admits external glTF, GLB and VRM bytes and validates authored motion use. */
 export namespace AutoMovieIngestExternalModel {
+  /**
+   * Matches loaded node names when the source has no inspected joint indices.
+   * Exact requested slots take precedence over the ingest profile's aliases.
+   *
+   * @param slots Humanoid slots requested by the target rig, in priority order.
+   * @returns A resolver restricted to the requested slots.
+   */
+  export function boneResolver(
+    slots: readonly AutoMovieHumanoidBone[],
+  ): (name: string) => AutoMovieHumanoidBone | undefined {
+    const direct: Map<string, AutoMovieHumanoidBone> = new Map();
+    const requested: Set<AutoMovieHumanoidBone> = new Set(slots);
+    for (const slot of slots) {
+      const key: string = normalizeImportedBoneName(slot);
+      if (!direct.has(key)) direct.set(key, slot);
+    }
+    return (name: string): AutoMovieHumanoidBone | undefined => {
+      const key: string = normalizeImportedBoneName(name);
+      const slot: AutoMovieHumanoidBone | undefined =
+        direct.get(key) ?? HUMANOID_ALIASES.get(key);
+      return slot !== undefined && requested.has(slot) ? slot : undefined;
+    };
+  }
+
   /** Frozen list of the four supported external-model profile literals. */
   export const profiles: readonly AutoMovieExternalModelIngestProfile[] = EXTERNAL_MODEL_PROFILES;
 

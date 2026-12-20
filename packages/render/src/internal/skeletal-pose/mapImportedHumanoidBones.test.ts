@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { GLTFLoader, type GLTF } from "#three-addon/loaders/GLTFLoader";
 import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
@@ -19,6 +20,23 @@ describe("mapImportedHumanoidBones", (): void => {
   ): Map<AutoMovieHumanoidBone, THREE.Object3D> {
     return mapImportedHumanoidBones(object, slots);
   }
+
+  test("resolves loader names in scene order across duplicate rigs", async (): Promise<void> => {
+    const loaded: GLTF = await new GLTFLoader().parseAsync(
+      JSON.stringify({
+        asset: { version: "2.0" },
+        scenes: [{ nodes: [0, 1, 2] }],
+        nodes: [{ name: "Pelvis" }, { name: "Pelvis" }, { name: "Jaw" }],
+      }),
+      "",
+    );
+    const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> = map(
+      loaded.scene,
+      ["hips", "jaw"],
+    );
+    assert.equal(bones.get("hips"), loaded.scene.children[0]);
+    assert.equal(bones.get("jaw"), loaded.scene.children[2]);
+  });
 
   test("matches exact names after case, Mixamo prefix and separators are dropped", (): void => {
     const hips: THREE.Object3D = named("mixamorig:Hips");

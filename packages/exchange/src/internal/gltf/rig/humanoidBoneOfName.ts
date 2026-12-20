@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { HUMANOID_ALIASES } from "./HUMANOID_ALIASES";
+import { normalizeImportedBoneName } from "./normalizeImportedBoneName";
 
 /**
  * Resolves glTF joint names through the supported humanoid aliases.
@@ -11,10 +12,5 @@ import { HUMANOID_ALIASES } from "./HUMANOID_ALIASES";
 export function humanoidBoneOfName(
   name: string,
 ): AutoMovieHumanoidBone | undefined {
-  return HUMANOID_ALIASES.get(
-    name
-      .toLowerCase()
-      .replace(/^mixamorig:?/u, "")
-      .replace(/[\s_.:|-]/gu, ""),
-  );
+  return HUMANOID_ALIASES.get(normalizeImportedBoneName(name));
 }

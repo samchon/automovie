@@ -47,7 +47,8 @@
     "@automovie/core": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@gltf-transform/core": "catalog:gltf",
-    "saxes": "catalog:media"
+    "saxes": "catalog:media",
+    "three": "catalog:three"
   },
   "devDependencies": {
     "@automovie/film": "workspace:^",
@@ -57,6 +58,7 @@
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
+    "@types/three": "catalog:three",
     "@types/node": "catalog:utils",
     "rolldown": "catalog:rolldown",
     "vitest": "catalog:vite"
