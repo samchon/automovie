@@ -5,7 +5,10 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { DriveStation } from "./DriveStation";
+
 export interface IDrives {
+  station(prop: string, site: string): DriveStation | undefined;
   has(prop: string): boolean;
   at(prop: string, site: string | undefined, instant: Reader.IInstant, root?: Frame): Frame | undefined;
   pose(prop: string, instant: Reader.IInstant, root?: Frame): IAutoMovieMotionPose | undefined;

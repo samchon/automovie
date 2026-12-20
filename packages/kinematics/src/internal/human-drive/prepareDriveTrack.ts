@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryInterpolationOperations as Interpolation,
   AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryOutwardIntervalOperations as Bounds,
@@ -85,7 +86,17 @@ export function prepareDriveTrack(
         return Math.min(high, Math.max(low, curve((second - a.time) / width)));
       }
       exit = at(stop);
-      spans.push({ start: a.time, end: stop, exit, at, speed });
+      // SciPy e29dcb65 scipy/interpolate/_cubic.py:143-155 and
+      // tests/test_polyint.py:893-899. Differentiate the same unclipped
+      // Hermite segment in film seconds, including the incoming rate at a cut.
+      const slope: number = (b.x - a.x) / width;
+      function rate(second: number): number {
+        if (second === a.time) return left;
+        if (second === b.time) return right;
+        const [, h10, h01, h11] = Interpolation.cubicHermiteBasis((second - a.time) / width, 1);
+        return h01 * slope + h10 * left + h11 * right;
+      }
+      spans.push({ start: a.time, end: stop, exit, at, rate, speed });
       min = Math.min(min, exit);
       max = Math.max(max, exit);
     }
@@ -99,6 +110,17 @@ export function prepareDriveTrack(
       const span: IDriveSpan | undefined = spans[index];
       if (span && span.start <= second) return span.at(second);
       return index ? spans[index - 1]!.exit : 0;
+    },
+    sample(second) {
+      const index: number = firstAfter(second);
+      const span: IDriveSpan | undefined = spans[index];
+      const previous: IDriveSpan | undefined = spans[index - 1];
+      const active: IDriveSpan | undefined = span && span.start <= second ? span : undefined;
+      const value: number = active ? active.at(second) : previous?.exit ?? 0;
+      const right: number = active ? active.rate(second) : 0;
+      const left: number = active && active.start < second ? right :
+        previous?.end === second ? previous.rate(second) : 0;
+      return { value, left, right };
     },
     speed({ start, end }) {
       let speed: number = 0;

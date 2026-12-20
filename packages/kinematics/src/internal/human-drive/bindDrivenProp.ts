@@ -13,6 +13,7 @@ import type { IDriveModel } from "./IDriveModel";
 import type { IDriveTrack } from "./IDriveTrack";
 import type { IDrivenProp } from "./IDrivenProp";
 import { prepareDriveBound } from "./prepareDriveBound";
+import { prepareDriveStation } from "./prepareDriveStation";
 import { prepareDriveTrack } from "./prepareDriveTrack";
 
 export function bindDrivenProp(
@@ -51,6 +52,7 @@ export function bindDrivenProp(
   const fixed: boolean = !(prop.held || prop.worn || prop.mounted || prop.mate);
   return { success: true, value: {
     frame: fixed ? prop.frame : undefined,
+    station: fixed ? prepareDriveStation(model, tracks, prop.frame) : () => undefined,
     travels(second): Pose["travels"] {
       return Object.fromEntries(Array.from(tracks, ([id, track]) => [id, track.at(second)]));
     },

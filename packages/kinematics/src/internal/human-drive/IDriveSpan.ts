@@ -4,4 +4,5 @@ export interface IDriveSpan {
   readonly exit: number;
   readonly speed: number;
   at(second: number): number;
+  rate(second: number): number;
 }

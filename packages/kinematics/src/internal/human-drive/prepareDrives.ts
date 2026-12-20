@@ -65,6 +65,7 @@ export function prepareDrives(
   const { start, end } = timing.interval;
   return { success: true, value: {
     has: (id) => drives.has(id),
+    station: (id, site) => drives.get(id)?.station(site),
     at(id, site, instant, root) {
       const drive: IDrivenProp | undefined = drives.get(id);
       const frame: Frame | undefined = root ?? drive?.frame;

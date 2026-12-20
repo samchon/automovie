@@ -31,7 +31,7 @@ const cord: IAutoMoviePhysicalShape = {
 };
 const rope: IDriveModel = {
   joints: [crank], affordances: [], solids: { cord: [cord] },
-  validate: () => [], site: () => undefined,
+  validate: () => [], site: () => undefined, frames: () => undefined,
 };
 const prop = { id: "rope", frame, points: {} };
 
@@ -110,6 +110,78 @@ test("an interrupted turn holds the cut coordinate and the next drive enters fro
   assert.equal(result.value.bound({ start: 1, end: 2 }), 0);
   // A stopped cubic covering a turn in two seconds reaches 270 degrees/s.
   assert.ok(result.value.bound({ start: 0, end: 1 })! >= 3 * Math.PI);
+});
+
+test("a translating pedal on a turning arm inherits the pivot velocity up to the cut", () => {
+  const slide: Model.IJoint = {
+    id: "slide", kind: "slider", parent: crank.id, parts: [],
+    rest: Transform.of({ x: 0, y: 1, z: 0 }, frame.rotation),
+    axes: [{ channel: "travel", unit: "m", range: [0, 2], direction: { x: 0, y: 1, z: 0 } }],
+  };
+  const turn = Q.prepareAxisAngle(crank.axes[0]!.direction);
+  let batches: number = 0;
+  const model: IDriveModel = {
+    ...rope, joints: [crank, slide],
+    affordances: [
+      { id: crank.id, kind: "crank", frame: Transform.identity(), extent: null },
+      { id: slide.id, kind: "slider", frame: slide.rest, extent: null, rides: crank.id },
+      { id: "pedal", kind: "surface", frame: slide.rest, extent: null, rides: slide.id },
+    ],
+    frames(ids, state, root) {
+      ++batches;
+      const rotation = turn(state.ropeTurn![0]!);
+      const arm = Rigid.prepareCompose({ position: root.position, rotation });
+      return { state, frames: ids.map((id) => id === crank.id ? root :
+        arm({ position: { x: 0, y: id === slide.id ? 1 : 1 + state.slide![0]!, z: 0 }, rotation: frame.rotation })) };
+    },
+  };
+  const result = bindDrivenProp(prop, model, new Map([
+    [crank.id, [move(0, 2, 180, 1)]], [slide.id, [move(0, 2, 2, 1)]],
+  ]));
+  assert.ok(result.success);
+  const read = result.value.station("pedal");
+  assert.ok(read);
+  // At a quarter turn the arm points along +Z and extends at 1.5 m/s.
+  // Its two-metre lever sweeps toward -Y. Allow roundoff in the rotation.
+  const incoming = read({ filmSecond: 1, side: "left" });
+  assert.ok(incoming?.velocity && incoming.angularVelocity);
+  assert.ok(vclose(incoming.root.position, { x: 2, y: 3, z: 2 }, 16 * Number.EPSILON));
+  assert.ok(vclose(incoming.velocity, { x: 0, y: -1.5 * Math.PI, z: 1.5 }, 16 * Number.EPSILON));
+  assert.ok(nclose(incoming.angularVelocity.x, 0.75 * Math.PI, 4 * Number.EPSILON));
+  assert.equal(read({ filmSecond: 1 })?.velocity, null);
+  assert.equal(read({ filmSecond: 1 })?.angularVelocity, null);
+  assert.equal(read({ filmSecond: 1, side: "right" })?.velocity?.y, 0);
+  assert.equal(read({ filmSecond: 0 })?.angularVelocity?.x, 0);
+  assert.equal(read({ filmSecond: 1, side: "left" })?.velocity?.y, incoming.velocity.y);
+  assert.equal(batches, 6);
+});
+
+test("a transmission reversal changes the angular rate without moving a coaxial station", () => {
+  const follower: Model.IJoint = { ...crank, id: "follower", parts: [] };
+  const model: IDriveModel = {
+    ...rope, joints: [crank, follower],
+    affordances: [
+      { id: follower.id, kind: "crank", frame: Transform.identity(), extent: null,
+        follows: { type: "table", id: crank.id, table: [
+          { leader: 0, follower: 0 }, { leader: 45, follower: 90 }, { leader: 90, follower: 0 },
+        ] } },
+      { id: "hub", kind: "surface", frame: Transform.identity(), extent: null, rides: follower.id },
+    ],
+    frames(ids, state, root) { return { state, frames: ids.map(() => root) }; },
+  };
+  const result = bindDrivenProp(prop, model, new Map([[crank.id, [move(0, 1, 90)]]]));
+  assert.ok(result.success);
+  const read = result.value.station("hub");
+  assert.ok(read);
+  const knot = read({ filmSecond: 0.5 });
+  assert.equal(knot?.angularVelocity, null);
+  assert.equal(knot?.velocity?.y, 0);
+  for (const side of ["left", "right"] as const) {
+    const spin = read({ filmSecond: 0.5, side })?.angularVelocity;
+    assert.ok(spin);
+    // Allow degree-to-radian conversion of the 270 degree/s extremum.
+    assert.ok(nclose(spin.x, (side === "left" ? 1.5 : -1.5) * Math.PI, 4 * Number.EPSILON));
+  }
 });
 
 test("uneven pass times preserve monotonicity and explicit stops and reversals have zero tangent", () => {
