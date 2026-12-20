@@ -24,6 +24,7 @@ import { aerialCompression } from "./aerialCompression";
 import { aerialFoot } from "./aerialFoot";
 
 interface IStance extends ISupportTrack {
+  readonly lowest: number;
   readonly feet: readonly NonNullable<ReturnType<typeof aerialFoot>>[];
 }
 
@@ -123,5 +124,5 @@ export function aerialStance(
     return { root: { position, rotation: frame.rotation }, velocity: { x: a.rate, y: b.rate, z: c.rate },
       angularVelocity: zero, joints: [], limbs };
   }
-  return { success: true, value: { contacts, footfalls, knots: [start, lowest, end], at, feet } };
+  return { success: true, value: { contacts, footfalls, knots: [start, lowest, end], at, feet, lowest } };
 }

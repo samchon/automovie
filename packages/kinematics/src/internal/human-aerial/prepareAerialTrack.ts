@@ -22,6 +22,7 @@ import { type IRig, rigSite } from "../performance/retainedRigs";
 import { prepareArc } from "../projectile-flight/prepareArc";
 import type { IAerialClock } from "./IAerialClock";
 import type { IAerialInput } from "./IAerialInput";
+import { aerialFootSpeed } from "./aerialFootSpeed";
 import { aerialPosture } from "./aerialPosture";
 import { aerialStance } from "./aerialStance";
 import { readVerticalFall } from "./readVerticalFall";
@@ -91,8 +92,9 @@ export function prepareAerialTrack(
   if (arc === null) return fail("launch", "The prepared flight is not representable.", "range");
   const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
-  let takeoff: ISupportTrack | undefined;
+  let takeoff: NonNullable<ReturnType<typeof aerialStance>["value"]> | undefined;
   let recovery: ISupportTrack | undefined;
+  let footSpeed: ISupportTrack["footSpeed"];
   const free: ((root: Vector, u: number, limbs: ITravelPose["limbs"]) => void)[] = [];
   function append(track: ISupportTrack): void {
     for (const t of track.knots) knots.add(t);
@@ -121,12 +123,11 @@ export function prepareAerialTrack(
         const from: Frame = foot.pivot.frame;
         const to: Frame = foot.flat.frame;
         const offset = V.prepareLerp(V.subtract(from.position, origin), V.subtract(to.position, entry.position));
-        const turn = Q.prepareSlerp(from.rotation, to.rotation);
         free.push((root, u, limbs) => {
           const share: number = Unit.smoothstep(u);
           const point: Vector = V.add(root, offset(share));
           point.y += rise * Unit.smoothstep(2 * Math.min(u, 1 - u));
-          limbs[`${foot.side}Leg`] = { point, rotation: turn(share), bend: V.add(root, foot.pole),
+          limbs[`${foot.side}Leg`] = { point, rotation: foot.rotate(1 - share), bend: V.add(root, foot.pole),
             reach: "exact", planted: false };
         });
       }
@@ -144,6 +145,7 @@ export function prepareAerialTrack(
       recovery = stance.value;
       append(recovery);
     }
+    if (!posture) footSpeed = aerialFootSpeed(clock, bones, takeoff, release, touch, rise, start, cut);
   }
   function at(second: number, left: boolean): ITravelPose {
     const time: number = Math.min(cut, Math.max(second, start));
@@ -163,6 +165,6 @@ export function prepareAerialTrack(
       velocity: sample.velocity, angularVelocity: pose?.angularVelocity ?? zero, joints: pose?.joints ?? [], limbs };
   }
   return { success: true, value: {
-    at, contacts, footfalls, knots: [...knots].filter((t) => t <= cut).sort((a, b) => a - b),
+    at, contacts, footfalls, footSpeed, knots: [...knots].filter((t) => t <= cut).sort((a, b) => a - b),
   } };
 }

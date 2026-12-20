@@ -52,7 +52,7 @@ export function aerialFoot(
   const flat = { site, socket: sole.position, frame: ankle };
   const final: Vector = V.add(leg, drift);
   if (heel === undefined && V.length(final) <= reach + Tolerance.FILM_REFINEMENT)
-    return { side, pole, flat, compression, heel: 0, pivot: flat, at: () => ankle };
+    return { side, pole, flat, compression, heel: 0, pivot: flat, at: () => ankle, rotate: () => ankle.rotation };
   const ball = supportSocket(rig, bones, `${side}Foot`, "ball" + suffix);
   if (!ball) return null;
   const centre: Vector = Rigid.preparePoint(ankle)(ball.position);
@@ -68,13 +68,16 @@ export function aerialFoot(
   const degrees: number = heel ?? (Math.atan2(cross, dot) - Math.acos(chord / Math.hypot(dot, cross))) / Q.DEG2RAD;
   if (!(degrees > 0 && degrees <= 45)) return null;
   const pitch = Q.prepareAxisAngle(Q.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }));
+  function rotate(share: number): Frame["rotation"] {
+    return Q.multiply(pitch(degrees * share), ankle.rotation);
+  }
   function at(share: number): Frame {
-    const rotation = Q.multiply(pitch(degrees * share), ankle.rotation);
+    const rotation = rotate(share);
     return { rotation, position: V.subtract(centre, Q.rotateVector(rotation, ball!.position)) };
   }
   const released: Frame = at(1);
   const rootHip: Vector = V.add(Rigid.preparePoint(frame)(hip), travel);
   if (!(V.distance(rootHip, released.position) <= reach + Tolerance.FILM_REFINEMENT)) return null;
-  return { side, pole, flat, compression, heel: degrees, at,
+  return { side, pole, flat, compression, heel: degrees, at, rotate,
     pivot: { site: centre, socket: ball.position, frame: released } };
 }

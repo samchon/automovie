@@ -93,6 +93,9 @@ test("the planted crouch, ballistic arc and landing meet at the same position an
   assert.ok(nclose(at(3.25, false).root.position.y, -0.25, tolerance));
   assert.ok(at(4.125, false).root.position.y < 0);
   assert.ok(vclose(at(4.5, true).root.position, entry.position, tolerance));
+  assert.equal(track.value.footSpeed?.("leftFoot", 0.2, 3, 3.5), 0);
+  const speed = track.value.footSpeed?.("rightFoot", 0.2, 3, 4.5);
+  assert.ok(speed && speed >= Gravity.STANDARD / 4);
   assert.equal(reads, 1);
   const prefix = prepareAerialTrack(clock.value, athlete(), action(parts, times, 3.75), []);
   assert.ok(prefix.success);
@@ -116,6 +119,9 @@ test("a heel rise fixes the ball of the foot in world space until release", () =
   const { at } = track.value;
   const ankle = at(1.5, true).limbs.leftLeg!;
   assert.ok(ankle.point.y > 0.125);
+  const bound = track.value.footSpeed?.("leftFoot", 0, 1.25, 1.5);
+  assert.ok(bound && bound * 0.25 >= ankle.point.y - 0.125);
+  assert.equal(track.value.footSpeed?.("leftToes", 0, 1.25, 1.5), null);
   assert.ok(vclose(ankle.point, at(1.5, false).limbs.leftLeg!.point, tolerance));
   for (const time of [1.5, 1.375, 1.25]) {
     const foot = at(time, time === 1.5).limbs.leftLeg!;
