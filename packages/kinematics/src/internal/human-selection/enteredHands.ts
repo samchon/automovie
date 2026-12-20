@@ -1,0 +1,91 @@
+import type { AutoMovieHumanSide as Side } from "@automovie/interface";
+
+import type { IHumanSelection } from "./IHumanSelection";
+
+export function enteredHands(
+  state: Pick<IHumanSelection, "props" | "previous" | "start">,
+  performer: string,
+): Readonly<Record<Side, ReadonlySet<string>>> {
+  const hands: Record<Side, Set<string>> = { left: new Set(), right: new Set() };
+  for (const { id, held } of state.props)
+    if (held?.subject === performer) hands[held.side].add(id);
+
+  // Placement can visit a later dependency first. Replay only changes reached
+  // by the retained prefix, in film order, preserving ties in declaration order.
+  interface IChange {
+    readonly time: number;
+    apply(): void;
+  }
+  const changes: IChange[] = [];
+  function release(prop: string): void {
+    hands.left.delete(prop);
+    hands.right.delete(prop);
+  }
+  for (const { row, parts } of state.previous) {
+    if (row.entry > state.start) continue;
+    function at(name: string, apply: () => void): void {
+      const time: number | undefined = row.instants.find((instant) => instant.name === name)?.filmSecond;
+      if (time !== undefined && time <= row.interval.end && time <= state.start)
+        changes.push({ time, apply });
+    }
+    for (const part of parts) {
+      if (part.type === "custodyTransfer") {
+        const { prop, time, to } = part.props;
+        at(time, () => {
+          release(prop);
+          if (to.type === "hand" && (to.subject ?? row.performer) === performer)
+            hands[to.side].add(prop);
+        });
+      } else if (part.type === "custodyShare") {
+        const { holders, prop } = part.props;
+        for (const grip of holders) {
+          if ((grip.subject ?? row.performer) !== performer) continue;
+          if (grip.start !== undefined) at(grip.start, () => hands[grip.side].add(prop));
+          if (grip.end !== undefined) at(grip.end, () => hands[grip.side].delete(prop));
+        }
+      } else if (row.performer === performer) {
+        if (part.type === "gripOn") {
+          const { side, target, time, take, release: open } = part.props;
+          const prop: string | undefined = target.entity;
+          if (prop === undefined || !state.props.some((item) => item.id === prop)) continue;
+          at(time, () => {
+            if ((take !== false && open === undefined) || hands.left.has(prop) || hands.right.has(prop))
+              hands[side].add(prop);
+          });
+          if (open !== undefined) at(open, () => hands[side].delete(prop));
+        } else if (part.type === "custodyPlace") {
+          const { prop, time, holdEnd } = part.props;
+          at(holdEnd ?? time, () => release(prop));
+        } else if (part.type === "custodyLoose") {
+          const { prop, time } = part.props;
+          at(time, () => release(prop));
+        } else if (part.type === "custodyLaunch") {
+          const { prop, time, sides, holding, aim } = part.props;
+          if (prop === undefined && !holding && aim.type !== "inherit") continue;
+          at(time, () => {
+            for (const side of sides)
+              for (const held of hands[side])
+                if (prop === undefined || prop === held) release(held);
+          });
+        } else if (part.type === "custodyGive" || part.type === "custodyReceive") {
+          const { prop, outcome, side, time, release: open } = part.props;
+          if (prop === undefined || (outcome !== undefined && outcome !== "transfer")) continue;
+          if (part.type === "custodyGive") at(open ?? "release", () => hands[side].delete(prop));
+          else at(time ?? "contact", () => hands[side].add(prop));
+        } else if (part.type === "intercept") {
+          const { prop, time, receiver } = part.props;
+          if (receiver.type === "palms") at(time, () => {
+            hands.left.add(prop);
+            hands.right.add(prop);
+          });
+          else if (receiver.type === "grip") {
+            const side: Side | undefined = receiver.side;
+            if (side) at(time, () => hands[side].add(prop));
+          }
+        }
+      }
+    }
+  }
+  for (const change of changes.sort((a, b) => a.time - b.time)) change.apply();
+  return hands;
+}
