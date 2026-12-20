@@ -35,7 +35,7 @@ test("project retained prop points, supported arms and a slack line on the same 
   const frame = { position: origin, rotation: { ...origin, w: 1 } };
   const up = { ...origin, y: 1 };
   const subject: Reader.ISubject = {
-    id: "a", root: frame, placement: null, frames: [], motion: null, clinical: null,
+    id: "a", root: frame, placement: null, frames: [], motion: null, clinical: null, bones: null,
     velocity: origin, angularVelocity: origin, surfaces: [], bindings: [], travel: [], limbs: [],
     layers: [], coverage: null,
   };
@@ -43,15 +43,24 @@ test("project retained prop points, supported arms and a slack line on the same 
     actions: [], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
   }, { start: 0, end: 1 }, ({ filmSecond }) => ({ success: true, value: {
     filmSecond, performers: [subject], shapes: [], flights: [], effects: [], inHand: [],
-  } }), undefined, [
+  } }), undefined, { sites: new Map([["bob", new Map([["socket", { ...frame, position: up }]])]]), declarations: [
     { id: "rod", frame, held: undefined, points: { tip: { point: up, normal: up } }, tethers: [
       { id: "line", from: "tip", to: { prop: "bob", point: "hook" }, length: { kind: "free", metres: 3 } },
     ] },
     { id: "bob", frame: { ...frame, position: { ...origin, x: 2 } }, points: { hook: { point: up, normal: up } } },
     { id: "ball", frame, points: { grip: { point: origin, normal: up } },
       held: { subject: "a", side: "right", site: "grip" } },
-  ]);
+  ] });
   const instant = { filmSecond: 0.5 };
+  assert.deepEqual(reader.prop("bob", instant).value?.position, { ...origin, x: 2 });
+  assert.equal(reader.prop("bob", { filmSecond: -1 }).success, false);
+  const missing = reader.prop("missing", instant);
+  assert.ok(!missing.success);
+  assert.deepEqual(missing.errors[0]?.feasible, { kind: "alternatives", values: ["rod", "bob", "ball"] });
+  assert.equal(reader.prop("bob", instant, "hook").success, false);
+  assert.deepEqual(reader.prop("bob", instant, "socket").value, {
+    ...frame, position: { x: 2, y: 1, z: 0 },
+  });
   assert.deepEqual(reader.bearing("a", instant).value, { leftArm: false, rightArm: true, trunk: false });
   assert.deepEqual(reader.aim("a", { kind: "prop", subject: "bob", point: "hook" }, instant).value,
     { point: { x: 2, y: 1, z: 0 }, normal: up });

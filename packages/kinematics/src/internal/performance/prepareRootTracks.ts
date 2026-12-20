@@ -8,6 +8,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionTrack,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieQuaternion,
@@ -51,6 +52,7 @@ export function prepareRootTracks(
   shapes: readonly Shape[],
   tracks: readonly IPlacedTrack[],
   interval: Reader["interval"],
+  movements: readonly { body: Moved.IBody; stop: number }[] = [],
 ) {
   const rows = tracks.filter((row) => row.performer === subject.id).map(channel);
   const local = Rigid.prepareRelative(subject.root);
@@ -62,13 +64,40 @@ export function prepareRootTracks(
   const frames = subject.frames.map(({ world, ...frame }) => ({
     frame, scale: world.scale, relative: local({ position: world.translation, rotation: world.rotation }),
   }));
+  function movement(time: number, left: boolean) {
+    for (let i = movements.length - 1; i >= 0; i--) {
+      const row = movements[i]!;
+      if (row.body.start < time || (row.body.start === time && !left)) return row;
+    }
+    return undefined;
+  }
   function pose(time: number, left: boolean) {
     let position: Vector = subject.root.position;
     let rotation: IAutoMovieQuaternion = subject.root.rotation;
     let velocity: Vector = zero;
     let angularVelocity: Vector = zero;
     const travel: Reader.ITravel[] = subject.travel.map((channel) => ({ ...channel, rate: 0 }));
+    const entity = movement(time, left);
+    if (entity) {
+      const { body, stop } = entity;
+      const t = Math.min(time, stop);
+      const state = body.pose(t);
+      position = state.root.position;
+      rotation = state.root.rotation;
+      const sample = body.rate(t);
+      if (sample && (time < stop || (left && time === stop))) {
+        velocity = sample.velocity;
+        angularVelocity = sample.angularVelocity;
+      }
+      for (const { bone, joint } of body.entity?.rig.bones ?? []) {
+        const value = state.travels[bone];
+        if (value === undefined) continue;
+        travel.push({ joint: bone, channel: bone, value, rate: null,
+          unit: joint.type === "prismatic" ? "m" : "deg", driven: "coupling" in joint && !!joint.coupling });
+      }
+    }
     for (const row of rows) {
+      if (entity && row.start < entity.body.start) continue;
       if (row.start > time || (row.start === time && left)) break;
       const { track } = row;
       const t = Math.min(time, row.stop);
@@ -94,9 +123,11 @@ export function prepareRootTracks(
   }
   function sample({ filmSecond, side }: Reader.IInstant): { subject: Reader.ISubject; shapes: Shape[] } {
     const state = pose(filmSecond, side === "left");
+    const entity = movement(filmSecond, side === "left");
     const world = Rigid.prepareCompose(state.root);
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
-      rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ? pose(filmSecond, true) : null;
+      (rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
+        movements.some((r) => r.body.start === filmSecond || r.stop === filmSecond)) ? pose(filmSecond, true) : null;
     const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
       Q.angle(other.root.rotation, state.root.rotation) !== 0);
     const value: Reader.ISubject = {
@@ -105,7 +136,9 @@ export function prepareRootTracks(
       angularVelocity: discontinuous || (other && !V.equals(other.angularVelocity, state.angularVelocity))
         ? null : state.angularVelocity,
       frames: frames.map(({ frame, relative, scale }) => {
-        const posed: Frame = world(relative);
+        const link = frame.type === "part" ? null : entity?.body.frame(frame.type === "joint" ? "link" : "site",
+          frame.path[0]!, Math.min(filmSecond, entity.stop));
+        const posed: Frame = link ?? world(relative);
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }),
     };
@@ -114,5 +147,5 @@ export function prepareRootTracks(
       return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
     }) };
   }
-  return { id: subject.id, sample, rows, pose };
+  return { id: subject.id, sample, rows, pose, movements };
 }

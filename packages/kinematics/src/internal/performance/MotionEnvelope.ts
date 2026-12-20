@@ -36,7 +36,7 @@ export class MotionEnvelope {
 
   public bound(id: string, interval: Interval): Reader.IBound | null {
     const plan = this.plans.get(id);
-    if (!plan) return null;
+    if (!plan || plan.movements.length) return null;
     const { start, end } = interval;
     const keys: Set<number> = new Set([start, end]);
     for (const row of plan.rows) {

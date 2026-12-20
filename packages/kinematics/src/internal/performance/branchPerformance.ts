@@ -9,6 +9,7 @@ import { admitProgram } from "../program/admitProgram";
 import { programNode } from "../program/programNode";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import { MotionEnvelope } from "./MotionEnvelope";
+import { prepareEntityTracks } from "./prepareEntityTracks";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { prepareRootTracks } from "./prepareRootTracks";
 import type { registerPhaseClock } from "./registerPhaseClock";
@@ -86,9 +87,13 @@ export function branchPerformance(
   const interval = { start: source.interval.start, end: actions.reduce((t, row) => Math.max(t, row.interval.end), join) };
   const independentEnd = source.simulations.reduce((end, row) => Math.max(end, row.window.end), join);
   interval.end = Math.max(interval.end, independentEnd);
-  const plans = new Map(entry.value.performers.filter((subject) => affected.has(subject.id)).map((subject) => [
-    subject.id, prepareRootTracks(subject, entry.value.shapes, timing.tracks, interval),
-  ]));
+  const plans = new Map<string, ReturnType<typeof prepareRootTracks>>();
+  for (const subject of entry.value.performers) {
+    if (!affected.has(subject.id)) continue;
+    const tracks = prepareEntityTracks(request, subject, timing);
+    if (!tracks.success) return { ...tracks, value: source };
+    plans.set(subject.id, prepareRootTracks(subject, entry.value.shapes, timing.tracks, interval, tracks.value));
+  }
   const events = [...source.events.filter((e) => !affected.has(e.performer) || e.filmSecond < join), ...timing.events]
     .sort((a, b) => a.filmSecond - b.filmSecond);
   const branch = preparePerformanceReader({ ...source, actions, events,
@@ -107,8 +112,9 @@ export function branchPerformance(
       { subject, shapes: prior.value.shapes.filter((shape) => shape.entryId === subject.id) });
     return { success: true, value: { ...prior.value, filmSecond: instant.filmSecond,
       performers: structuredClone(rows.map((row) => row.subject)),
-      shapes: structuredClone(rows.flatMap((row) => row.shapes)),
+      shapes: structuredClone([...rows.flatMap((row) => row.shapes),
+        ...prior.value.shapes.filter((shape) => !names.includes(shape.entryId))]),
     } };
-  });
+  }, source, undefined, join);
   return { success: true, value: { source, branch, branchStart: join } };
 }

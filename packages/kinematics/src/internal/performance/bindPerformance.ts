@@ -11,7 +11,9 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { MotionEnvelope } from "./MotionEnvelope";
+import { prepareEntityTracks } from "./prepareEntityTracks";
 import { preparePerformanceReader } from "./preparePerformanceReader";
+import { preparePropSites } from "./preparePropSites";
 import { prepareRootTracks } from "./prepareRootTracks";
 import { prepareSubject } from "./prepareSubject";
 import { retainedMotion } from "./retainedMotion";
@@ -74,9 +76,16 @@ export function bindPerformance(
     simulations.push({ window, duration });
   }
   const ids: Set<string> = new Set(performers.map((row) => row.id));
-  const plans = performers.map((row) => prepareRootTracks(row, shapes, timing.tracks, timing.interval));
+  const plans: ReturnType<typeof prepareRootTracks>[] = [];
+  for (const row of performers) {
+    const tracks = prepareEntityTracks(request, row, timing);
+    if (!tracks.success) return tracks;
+    plans.push(prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value));
+  }
   const byId = new Map(performers.map(({ id }, index) => [id, index]));
   const order = demand.performers?.map((id) => byId.get(id)!);
+  const props = preparePropSites(request, snapshot);
+  if (!props.success) return props;
   const reader: Reader = preparePerformanceReader({
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
@@ -91,7 +100,7 @@ export function bindPerformance(
       shapes: structuredClone(rows.flatMap((row) => row.shapes)),
       flights: [], inHand: [], effects: [],
     } };
-  }, undefined, snapshot.props);
+  }, undefined, props.value);
   if (!snapshot.forces.length && !snapshot.props.length)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection) });
   return { success: true, value: reader };

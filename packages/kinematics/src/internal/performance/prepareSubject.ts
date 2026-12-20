@@ -1,8 +1,11 @@
 import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel as Model,
@@ -16,12 +19,14 @@ import type {
   IAutoMovieModelReader,
   IAutoMovieMotionSample,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResolvedBone,
+  IAutoMovieSkeleton,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareRetargetRig } from "../clip/prepareRetargetRig";
+import { clinicalBones } from "./clinicalBones";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
@@ -87,20 +92,25 @@ export function prepareSubject(
   const requests: Reader.IFrameRequest[] = demand.frames?.filter((f) => f.performer === id) ?? [];
   const projected: Map<string, IAutoMovieRigidTransform> = new Map();
   const keypoints: boolean = demand.keypoints?.includes(id) === true;
-  if (clinical) {
-    for (const bone of clinical.projection.posed) projected.set(bone.bone, bone);
-  } else if (keypoints || (motion && requests.some((frame) => frame.type === "joint"))) {
-    const scene: IAutoMovieResult<IAutoMovieModelProducts["scene"], IAutoMovieCompilerFinding, null> =
-      request.model.product(model, { type: "scene" });
-    if (!scene.success) return scene;
-    const { skeleton } = scene.value;
+  let bones: Reader.ISubject["bones"] = null;
+  if (keypoints || requests.some((frame) => frame.type === "joint")) {
+    let skeleton: IAutoMovieSkeleton | null | undefined;
+    if (typeof model !== "string" && "target" in model && model.target === "human") {
+      const rig = request.model.product({ target: "human", id: model.id, scope: model.scope }, { type: "humanoid" });
+      if (!rig.success) return rig;
+      skeleton = rig.value.skeleton;
+    } else {
+      const scene = request.model.product(model, { type: "scene" });
+      if (!scene.success) return scene;
+      skeleton = scene.value.skeleton;
+    }
     if (skeleton) {
-      const rig: ReturnType<typeof prepareRetargetRig> = prepareRetargetRig(skeleton);
-      if (rig) {
-        const posed = rig.frames(motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
-        for (const { bone } of skeleton.bones) projected.set(bone, posed.get(bone)!);
-      } else if (motion) return motionFailure("motion.frame", "parameter", id,
-        "a compatible skeleton", "The pose cannot be projected onto this rig.");
+      const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection)
+        : K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame)(
+          motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] });
+      if (keypoints) bones = K.indexResolvedBones(posed);
+      for (const bone of posed)
+        projected.set(bone.bone, { position: bone.worldPosition, rotation: bone.worldRotation });
     }
   }
   if (keypoints) for (const name of projected.keys())
@@ -190,7 +200,7 @@ export function prepareSubject(
   return { success: true, value: {
     shapes,
     subject: {
-      id, root, placement: source.type === "placement" ? source : null, frames, motion, clinical,
+      id, root, placement: source.type === "placement" ? source : null, frames, motion, clinical, bones,
       velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 },
       surfaces, bindings, travel: [], limbs: [], layers: [], coverage: null,
     },

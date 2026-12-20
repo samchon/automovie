@@ -23,6 +23,7 @@ export function schedulePerformance(
   cues: readonly Reader.ICue[],
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const errors: Registry.IRelative<string>[] = [];
+  const entities: IPerformanceTiming.IEntity[] = [];
   const tracks: IPlacedTrack[] = [];
   const active: Set<IPerformanceCall> = new Set();
   const done: Map<IPerformanceCall, readonly Reader.IAction[]> = new Map();
@@ -87,7 +88,7 @@ export function schedulePerformance(
     if (action.until?.type === "instant") lookup({ performer: action.until.performer, action: action.until.anchor });
     const prior: Reader.IAction[] = calls.flatMap((item) => done.get(item) ?? []);
     const placed: ReturnType<typeof placeAction> = placeAction(context, clock, call, start,
-      { actions: prior, cues, interactions: [] }, tracks);
+      { actions: prior, cues, interactions: [] }, tracks, entities);
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);
@@ -128,7 +129,7 @@ export function schedulePerformance(
     .filter((event) => event.filmSecond >= 0 && event.filmSecond < end)
     .sort((a, b) => a.filmSecond - b.filmSecond);
   const value: IPerformanceTiming = { interval: { start: 0, end }, performers, actions, cues, events, interactions: [],
-    tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
+    entities, tracks, calls: calls.map(({ index, ordinal, action }) => ({ index, ordinal, action: action.id })),
   };
   return errors.length ? { success: false, value, errors } : { success: true, value };
 }

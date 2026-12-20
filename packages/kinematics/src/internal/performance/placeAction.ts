@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionEmitOutput,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionOccurrence,
+  IAutoMovieMotionMovementOutput,
   IAutoMovieMotionPlan,
   IAutoMovieMotionTrack,
   IAutoMoviePerformanceReader as Reader,
@@ -11,6 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import type { IEntityClock } from "../movement/IEntityClock";
+import { prepareEntityClock } from "../movement/prepareEntityClock";
 import { executeProgram } from "../program/executeProgram";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
@@ -26,6 +29,7 @@ export function placeAction(
   start: number,
   prior: Pick<IPerformanceTiming, "actions" | "cues" | "interactions">,
   tracks: IPlacedTrack[] = [],
+  entities: IPerformanceTiming.IEntity[] = [],
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -52,9 +56,24 @@ export function placeAction(
   }
   const sources: Map<IAutoMovieMotionTrack, IPlacedTrack["command"]> = new Map();
   const pending: IPlacedTrack[] = [];
+  const movements = new Map<IAutoMovieMotionMovementOutput, IEntityClock>();
+  const pendingBodies: IEntityClock[] = [];
   const result: ReturnType<IAutoMovieMotionPlan["bind"]> = executeProgram(program, action.bindings, {
     track: (track, command) => { sources.set(track, command); },
     evaluate(command, occurrence, input) {
+      if (command.type === "solve" && command.law.type === "movement") {
+        const bound = input(command.law.movement);
+        if (bound?.type !== "movement" || !("name" in bound) || bound.value.type !== "entity") return null;
+        const timeline = prepareEntityClock(bound.value);
+        if (!timeline) return null;
+        // This evaluation selects timing outputs only. Keep the clock on
+        // the occurrence and leave the body demand to prepareEntityTracks.
+        const output: IAutoMovieMotionMovementOutput = {
+          type: "movement", occurrence, value: { success: true, value: { bodies: [] } },
+        };
+        movements.set(output, timeline);
+        return output;
+      }
       if (command.type !== "compose") return null;
       const human: ReturnType<typeof input> = input(command.input);
       if (human?.type !== "human" || human.performer !== performer) return null;
@@ -84,7 +103,19 @@ export function placeAction(
     result.errors[0]!.expected, result.errors[0]!.reason, result.errors[0]!.segments);
   let finish: number = cursor;
   for (const output of result.value)
-    if (output.type === "track") {
+    if (output.type === "movement") {
+      const timeline = movements.get(output);
+      if (!timeline || timeline.start < start || !Number.isFinite(timeline.end))
+        return motionFailure("motion.movement", "timing", action.id, "a finite movement on the film clock",
+          "The movement does not cover a finite action interval after entry.");
+      cursor = timeline.start;
+      const cues = timeline.instants.map((item) => ({ name: item.name, filmSecond: item.time - cursor }));
+      append(output.occurrence, timeline.end, [
+        { name: "start", filmSecond: 0 }, ...cues, { name: "end", filmSecond: timeline.end - cursor },
+      ], cues);
+      pendingBodies.push(timeline);
+      finish = Math.max(finish, timeline.end);
+    } else if (output.type === "track") {
       const command = sources.get(output.value);
       const { start: opening, end } = output.value;
       if (!command || opening < start) return motionFailure("motion.track", "timing", opening,
@@ -96,7 +127,7 @@ export function placeAction(
       finish = Math.max(finish, end);
     }
   cursor = finish;
-  if (pending.length) rows.sort((a, b) => a.interval.end - b.interval.end);
+  if (pending.length || pendingBodies.length) rows.sort((a, b) => a.interval.end - b.interval.end);
   if (!rows.length) {
     if (!emitted.length) return motionFailure("motion.action", "service", action.id,
       "an action with a timed output", "No selected output has a playback interval.");
@@ -136,6 +167,8 @@ export function placeAction(
     }
   }
   const closing: number = rows[rows.length - 1]?.interval.end ?? start;
+  for (const clock of pendingBodies) if (clock.start <= closing)
+    entities.push({ performer, action: action.id, clock, stop: Math.min(closing, clock.end) });
   for (const item of pending) if (item.start <= closing)
     tracks.push({ ...item, stop: Math.min(closing, item.end) });
   return { success: true, value: rows };

@@ -13,17 +13,19 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import type { IRetainedProps } from "./retainedProps";
 import { readTether } from "./readTether";
 
-type Services = Pick<Reader, "tether" | "aim" | "bearing" | "fracture">;
+type Services = Pick<Reader, "prop" | "tether" | "aim" | "bearing" | "fracture">;
 
 function refuse(
   performer: string, act: string, axis: string, value: string,
+  alternatives?: string[],
 ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
   return { success: false, value: null, errors: [{
     domain: "motion", kind: "participant", severity: "error", performer, act, instance: 1,
-    path: "", segments: [axis], sources: [], iterations: [], axis, value, feasible: null,
+    path: "", segments: [axis], sources: [], iterations: [], axis, value,
+    feasible: alternatives ? { kind: "alternatives", values: alternatives } : null,
     expected: "a retained " + axis, reason: "The request cannot be resolved at this instant.",
     fix: "Select a covered instant and a declared " + axis + ".",
   }] };
@@ -42,39 +44,94 @@ function direction(point: Vector, normal: Vector) {
 
 export function prepareProjections(
   data: Pick<Reader, "contacts" | "custody" | "interactions">,
-  props: IPerformanceSnapshot["props"],
+  prepared: IRetainedProps | undefined,
   read: Reader["read"],
-  retained?: Services,
+  source?: Services,
+  join?: number,
 ): Services {
+  const props = prepared?.declarations ?? [];
+  function previous(instant: Reader.IInstant): Services | undefined {
+    return join === undefined || instant.filmSecond < join || (instant.filmSecond === join && instant.side === "left")
+      ? source : undefined;
+  }
   const declarations = new Map(props.map((prop) => [prop.id, prop]));
-  function site(sample: Reader.ISample, id: string, name: string) {
+  function frameOf(sample: Reader.ISample, instant: Reader.IInstant, id: string, seen = new Set<string>()): Frame | null {
+    if (seen.has(id)) return null;
+    seen.add(id);
     const actor = sample.performers.find((row) => row.id === id);
-    const socket = actor?.frames.find((row) => row.type === "site" &&
-      row.path.length === 1 && row.path[0] === name);
-    if (socket) return direction(socket.world.translation,
-      Q.rotateVector(socket.world.rotation, { x: 0, y: 1, z: 0 }));
+    if (actor) return structuredClone(actor.root);
     const prop = declarations.get(id);
-    if (!prop || !Object.hasOwn(prop.points, name)) return null;
-    const point = prop.points[name]!;
-    let frame: Frame = prop.frame;
+    if (!prop) return null;
+    const flight = sample.flights.find((row) => row.prop === id);
+    if (flight) return { position: { ...flight.state.position }, rotation: { ...(flight.state.rotation ?? prop.frame.rotation) } };
+    const custody = data.custody.find((row) => row.prop === id && active(row.interval.start, row.interval.end, instant));
+    if (custody) {
+      const carrier = siteFrame(sample, instant, custody.carrier, custody.site, seen);
+      return carrier ? Rigid.prepareCompose(carrier)(custody.frame) : null;
+    }
     if (prop.worn) {
       const { subject, bone, offset } = prop.worn;
-      const anchor = sample.performers.find((row) => row.id === subject)?.frames.find((row) =>
-        row.type === "joint" && row.path.length === 1 && row.path[0] === bone);
+      const anchor = siteFrame(sample, instant, subject, bone, seen);
+      return anchor ? Rigid.prepareCompose(anchor)(offset) : null;
+    }
+    if (prop.mounted) {
+      const { prop: owner, point, offset } = prop.mounted;
+      const anchor = siteFrame(sample, instant, owner, point, seen);
+      return anchor ? Rigid.prepareCompose(anchor)(offset) : null;
+    }
+    if (prop.mate?.type === "socket") {
+      const { carrier, mouth } = prop.mate;
+      const anchor = siteFrame(sample, instant, carrier, mouth, seen);
       if (!anchor) return null;
-      frame = Rigid.prepareCompose({ position: anchor.world.translation, rotation: anchor.world.rotation })(offset);
-    } else if (prop.held || prop.mounted) return null;
-    return direction(Rigid.preparePoint(frame)(point.point), Q.rotateVector(frame.rotation, point.normal));
+      return { position: anchor.position, rotation: Q.multiply(anchor.rotation, { x: 1, y: 0, z: 0, w: 0 }) };
+    }
+    if (prop.held || prop.mate) return null;
+    return structuredClone(prop.frame);
+  }
+  function siteFrame(sample: Reader.ISample, instant: Reader.IInstant, id: string, name: string,
+    seen = new Set<string>()): Frame | null {
+    const actor = sample.performers.find((row) => row.id === id);
+    const socket = actor?.frames.find((row) => (row.type === "site" || row.type === "joint") &&
+      row.path.length === 1 && row.path[0] === name);
+    if (socket) return { position: { ...socket.world.translation }, rotation: { ...socket.world.rotation } };
+    const local = prepared?.sites.get(id)?.get(name);
+    if (!local) return null;
+    const frame = frameOf(sample, instant, id, seen);
+    return frame ? Rigid.prepareCompose(frame)(local) : null;
+  }
+  function site(sample: Reader.ISample, instant: Reader.IInstant, id: string, name: string) {
+    const prop = declarations.get(id);
+    if (prop && Object.hasOwn(prop.points, name)) {
+      const point = prop.points[name]!;
+      const frame = frameOf(sample, instant, id);
+      return frame ? direction(Rigid.preparePoint(frame)(point.point), Q.rotateVector(frame.rotation, point.normal)) : null;
+    }
+    const socket = siteFrame(sample, instant, id, name);
+    return socket ? direction(socket.position, Q.rotateVector(socket.rotation, { x: 0, y: 1, z: 0 })) : null;
   }
   return {
+    prop(id, instant, name) {
+      const sample = read(instant);
+      if (!sample.success) return refuse(id, "prop", "instant", String(instant.filmSecond));
+      const original = previous(instant);
+      if (original) return original.prop(id, instant, name);
+      if (!declarations.has(id)) return refuse(id, "prop", "prop", id, [...declarations.keys()]);
+      const frame = name === undefined
+        ? frameOf(sample.value, instant, id)
+        : siteFrame(sample.value, instant, id, name);
+      if (frame) return { success: true, value: frame };
+      return name === undefined ? refuse(id, "prop", "placement", id)
+        : refuse(id, "prop", "site", name, [...(prepared?.sites.get(id)?.keys() ?? [])]);
+    },
     tether(prop, id, instant) {
       const sample = read(instant);
       if (!sample.success) return refuse(prop, "tether", "instant", String(instant.filmSecond));
+      const retained = previous(instant);
       if (retained) return retained.tether(prop, id, instant);
       const line = declarations.get(prop)?.tethers?.find((item) => item.id === id);
       if (!line) return refuse(prop, "tether", "tether", id);
-      const from = site(sample.value, prop, line.from);
-      const to = site(sample.value, line.to.prop, line.to.point);
+      const from = site(sample.value, instant, prop, line.from);
+      const to = site(sample.value, instant, line.to.prop, line.to.point);
       if (!from || !to) return refuse(prop, "tether", "point", !from ? line.from : line.to.point);
       let length = line.length.metres;
       if (line.length.kind === "driven") {
@@ -91,6 +148,7 @@ export function prepareProjections(
       const sample = read(instant);
       if (!sample.success || !sample.value.performers.some((row) => row.id === performer))
         return refuse(performer, "bearing", "performer", performer);
+      const retained = previous(instant);
       if (retained) return retained.bearing(performer, instant);
       const load = data.contacts.filter((row) => row.performer === performer && row.kind !== "strike" &&
         active(row.start, row.end, instant));
@@ -107,9 +165,10 @@ export function prepareProjections(
       const sample = read(instant);
       const actor = sample.value?.performers.find((row) => row.id === performer);
       if (!sample.success || !actor) return refuse(performer, "aim", "performer", performer);
+      const retained = previous(instant);
       if (retained) return retained.aim(performer, target, instant);
       if (target.kind === "prop") {
-        const value = site(sample.value, target.subject, target.point);
+        const value = site(sample.value, instant, target.subject, target.point);
         return value ? { success: true, value } : refuse(performer, "aim", "point", target.point);
       }
       if (target.kind !== "point" || target.frame === "stature")
@@ -124,6 +183,7 @@ export function prepareProjections(
     fracture(request, instant) {
       const sample = read(instant);
       if (!sample.success) return sample;
+      const retained = previous(instant);
       if (retained) return retained.fracture(request, instant);
       const hit = data.interactions.find((row) => row.id === request.hit &&
         row.target === request.subject && row.kind === "hit");

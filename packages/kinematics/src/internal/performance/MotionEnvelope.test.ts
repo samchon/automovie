@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { installAudit } from "../audit/installAudit";
+import { bindEntity } from "../movement/bindEntity";
+import { prepareEntityClock } from "../movement/prepareEntityClock";
 import type { IPlacedTrack } from "./IPlacedTrack";
 import { MotionEnvelope } from "./MotionEnvelope";
 import { preparePerformanceReader } from "./preparePerformanceReader";
@@ -25,7 +27,7 @@ const track: IPlacedTrack = {
 function body(id: string, x: number, tracks: IPlacedTrack[]) {
   const subject: Reader.ISubject = {
     id, root: frame(x), placement: null, frames: [], velocity: vector(0), angularVelocity: vector(0),
-    clinical: null, motion: null, layers: [], travel: [], limbs: [], bindings: [], surfaces: [], coverage: null,
+    clinical: null, bones: null, motion: null, layers: [], travel: [], limbs: [], bindings: [], surfaces: [], coverage: null,
   };
   const shape: Shape = { id, entryId: id, partId: "solid", frame: frame(x), material: null,
     geometry: { kind: "sphere", radius: 0.05 }, anchored: false, bounds: { min: vector(x), max: vector(x) } };
@@ -60,4 +62,19 @@ test("a held jump at closing keeps the incoming limit and the terminal pose dist
   assert.equal(plan.sample({ filmSecond: 0.1, side: "left" }).subject.root.position.x, 1);
   assert.equal(plan.sample({ filmSecond: 0.1 }).subject.root.position.x, 3);
   assert.equal(new MotionEnvelope([plan]).bound("a", interval)?.bounds.max.x, 3.05);
+});
+
+test("an entity course owns its entry and the exact cut holds through playback", () => {
+  const initial = body("carrier", 4, []).sample({ filmSecond: 0 });
+  const clock = prepareEntityClock({ type: "entity", start: 0.02, end: 0.1,
+    course: { type: "translation", frame: frame(0), velocity: vector(10) } });
+  assert.ok(clock);
+  const movement = bindEntity(clock, null);
+  assert.ok(movement);
+  const plan = prepareRootTracks(initial.subject, initial.shapes, [], interval, [{ body: movement, stop: 0.05 }]);
+  assert.equal(plan.sample({ filmSecond: 0.02, side: "left" }).subject.root.position.x, 4);
+  assert.equal(plan.sample({ filmSecond: 0.02 }).subject.root.position.x, 0.2);
+  assert.equal(plan.sample({ filmSecond: 0.05, side: "left" }).subject.velocity?.x, 10);
+  assert.equal(plan.sample({ filmSecond: 0.08 }).shapes[0]?.frame.position.x, 0.5);
+  assert.equal(new MotionEnvelope([plan]).bound("carrier", interval), null);
 });
