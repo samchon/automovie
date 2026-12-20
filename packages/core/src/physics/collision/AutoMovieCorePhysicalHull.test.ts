@@ -10,14 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCorePhysicalHull,
-  AutoMovieCorePhysicalHullFaces,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "../../index";
 import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCorePhysics } from "../dynamics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysicalHull } from "./AutoMovieCorePhysicalHull";
+import { AutoMovieCorePhysicalHullFaces } from "./AutoMovieCorePhysicalHullFaces";
 
 /**
  * How far a native shape-pair distance may stand from its closed form, metres:
@@ -28,7 +26,7 @@ const NATIVE_DISTANCE: number = 1e-7;
 describe("AutoMovieCorePhysicalHull.createShapeFactory", (): void => {
   /**
    * A convex hull shape is read like the other shape kinds: its faces, mass,
-   * nearest point, bounds, span, erosion and distance to another shape agree with
+   * nearest point, bounds, span and distance to another shape agree with
    * closed forms.
    *
    * Scenarios:
@@ -47,12 +45,10 @@ describe("AutoMovieCorePhysicalHull.createShapeFactory", (): void => {
    *    interior distances under two composed turns for both a hull and a box.
    * 4. The hull's world bounds equal the box's, and the span of each kind along an
    *    axis and a diagonal is the hand value.
-   * 5. Eroding the box by 0.05 m leaves the box 0.05 m smaller on every side;
-   *    eroding it by its whole inscribed depth is refused.
-   * 6. Shape pairs read their hand distance in either order: two spheres, two
+   * 5. Shape pairs read their hand distance in either order: two spheres, two
    *    overlapping capsules, two cubes face to face, and two cubes turned so that
    *    a pair of skew edges are their nearest features, as boxes and as hulls.
-   * 7. A prepared pair retains its original hull after the points are replaced.
+   * 6. A prepared pair retains its original hull after the points are replaced.
    *    Preparing the narrower hull gives the new gap.
    */
   test("a convex hull shape is read like the other shape kinds", (): void => {
@@ -152,8 +148,8 @@ describe("AutoMovieCorePhysicalHull.createShapeFactory", (): void => {
       (p: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieCoreVector3.add(p, { x: 1, y: 2, z: 3 }),
     );
-    const mass: ReturnType<typeof AutoMovieCorePhysics.hullMass> =
-      AutoMovieCorePhysics.hullMass(moved);
+    const mass: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> =
+      AutoMovieCorePhysics.hullFacesMass(AutoMovieCorePhysicalHullFaces.build(moved));
     const axes: IAutoMovieVector3[] = [
       { x: 1, y: 0, z: 0 },
       { x: 0, y: 1, z: 0 },
@@ -183,8 +179,10 @@ describe("AutoMovieCorePhysicalHull.createShapeFactory", (): void => {
               ) - 1,
             ) < PhysicalTolerance.ACCUMULATED,
         ), "cuboid mass properties");
-    const tetrahedron: ReturnType<typeof AutoMovieCorePhysics.hullMass> =
-      AutoMovieCorePhysics.hullMass([{ x: 0, y: 0, z: 0 }, ...axes]);
+    const tetrahedron: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> =
+      AutoMovieCorePhysics.hullFacesMass(
+        AutoMovieCorePhysicalHullFaces.build([{ x: 0, y: 0, z: 0 }, ...axes]),
+      );
     assert.ok(Math.abs(tetrahedron.volume - 1 / 6) < PhysicalTolerance.ROUNDING &&
         close(
           tetrahedron.centerOfMass,
@@ -327,26 +325,7 @@ describe("AutoMovieCorePhysicalHull.createShapeFactory", (): void => {
         spans(rodSpan, axes[0]!, -0.1, 0.1) &&
         spans(sphereSpan, axes[0]!, 1.8, 2.2), "bounds and spans");
 
-    // 5. Erosion.
-    const erode: (depth: number) => IAutoMovieVector3[] =
-      AutoMovieCorePhysics.preparePhysicalHullErode(vertices);
-    const eroded: IAutoMovieVector3[] = erode(0.05);
-    const erodedBounds: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieCorePhysics.preparePhysicalShapeBounds(hullOf(eroded))(still);
-    assert.ok(AutoMovieCorePhysicalHullFaces.build(eroded).vertices.length === 8 &&
-        close(
-          erodedBounds.max,
-          { x: 0.45, y: 0.15, z: 0.05 },
-          PhysicalTolerance.ROUNDING,
-        ) &&
-        close(
-          erodedBounds.min,
-          { x: -0.45, y: -0.15, z: -0.05 },
-          PhysicalTolerance.ROUNDING,
-        ), "eroded box");
-    assert.throws((): IAutoMovieVector3[] => erode(0.1), /volume/i);
-
-    // 6. Shape pairs.
+    // 5. Shape pairs.
     function at(
       x: number,
       rotation: IAutoMovieRigidTransform["rotation"] = still.rotation,

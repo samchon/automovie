@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
-  IAutoMovieAuditPhysicalOutcomes,
   IAutoMoviePhysicalShape,
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import {
-  AutoMovieCorePhysicalGeometry as Geometry,
-  AutoMovieCorePhysicalSimulation,
-} from "../../index";
 import { PhysicalTolerance } from "../../internal/test/engine/PhysicalTolerance";
+import { AutoMovieCorePhysicalGeometry as Geometry } from "./AutoMovieCorePhysicalGeometry";
 
 /**
  * How far a native clearance query may stand from the closed-form height,
@@ -21,8 +17,7 @@ const CLEARANCE: number = 1e-5;
 describe("AutoMovieCorePhysicalGeometry.prepare", (): void => {
   /**
    * Native geometry finds penetrations and reads a rotated box's clearance. Its
-   * contact receipts have no measured impulse and cannot satisfy an outcome that
-   * requires solver contact.
+   * contact receipts have no measured impulse.
    */
   test("native geometry finds penetrations and reads a rotated box's clearance", async (): Promise<void> => {
     const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
@@ -96,30 +91,5 @@ describe("AutoMovieCorePhysicalGeometry.prepare", (): void => {
         clearance.normal.y < -0.999 &&
         clearance.impulse === null &&
         geometry.contact(box, floor, 0) === null, "a quarter-turn swaps the vertical box extent without inventing floor overlap");
-    const outcome: IAutoMovieAuditPhysicalOutcomes.IFinding[] =
-      AutoMovieCorePhysicalSimulation.auditOutcomes({
-        actions: [
-          {
-            id: "planned-hit",
-            time: 1,
-            tolerance: 0.01,
-            actor: "a",
-            target: "b",
-            actorShapes: ["surface"],
-            targetShapes: ["surface"],
-            expected: "contact",
-            source: "solver",
-          },
-        ],
-        contacts: hit ? [hit] : [],
-        falls: [],
-        observedFalls: {},
-        missDistance: (): number => 0.05,
-        allowUnplanned: (): boolean => true,
-      });
-    assert.ok(outcome.some(
-          (finding: (typeof outcome)[number]): boolean =>
-            finding.actionId === "planned-hit" && finding.missDistance === 0.05,
-        ), "a solver promise fails loudly on geometric evidence");
   });
 });

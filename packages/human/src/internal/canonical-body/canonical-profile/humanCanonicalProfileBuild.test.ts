@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
-  AutoMovieCoreMotionAudit,
   AutoMovieCoreDefaultHumanoidRom,
   AutoMovieCoreDefaultJointAxes,
   AutoMovieCoreHumanoidJointAxes,
@@ -20,13 +19,10 @@ import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMeasurePhysicalJointLimits,
-  IAutoMovieMotionAudit,
-  IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalSegmentState,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -334,7 +330,7 @@ test("holds each displayed clinical range end on its native joint limit", () => 
   assert.deepEqual(defects, []);
 });
 
-test("lets the motion audit find a floor above the lowest collider, not the bone origins", async () => {
+test("places the lowest resting collider below the bone origins", () => {
   const lowest: number = lowestCollider();
   const millimetre: number = 0.001;
   const origins: number = Math.min(
@@ -343,18 +339,6 @@ test("lets the motion audit find a floor above the lowest collider, not the bone
     ),
   );
   assert(origins > lowest + millimetre, "bone origins stand above both floors");
-  const raised: IAutoMovieMotionAudit.IFinding[] = await audit(
-    lowest + millimetre,
-  );
-  const deepest: number = Math.max(
-    0,
-    ...raised.map((f: IAutoMovieMotionAudit.IFinding): number => f.actual),
-  );
-  assert(
-    Math.abs(deepest - millimetre) <= 1e-6,
-    `the raised floor reads ${deepest} m`,
-  );
-  assert.deepEqual(await audit(lowest - millimetre), []);
 });
 
 test("drives each hip with its measured abduction and rotation strength per kilogram", () => {
@@ -521,51 +505,6 @@ function lowestCollider(): number {
       }
     }
   return lowest;
-}
-
-/** Floor findings of the motion audit on the resting profile. */
-async function audit(floor: number): Promise<IAutoMovieMotionAudit.IFinding[]> {
-  const frame: IAutoMoviePhysicalFrame = {
-    time: 0,
-    bodies: {
-      [profile.id]: Object.fromEntries(
-        profile.segments.map(
-          (s: IAutoMoviePhysicalSegment): [string, IAutoMoviePhysicalSegmentState] => [
-            s.bone,
-            {
-              position: s.neutral.position,
-              rotation: s.neutral.rotation,
-              velocity: { x: 0, y: 0, z: 0 },
-              angularVelocity: { x: 0, y: 0, z: 0 },
-            },
-          ],
-        ),
-      ),
-    },
-  };
-  const result: Awaited<ReturnType<typeof AutoMovieCoreMotionAudit.run>> = await AutoMovieCoreMotionAudit.run({
-    bodies: [
-      {
-        id: profile.id,
-        profile,
-        speeds: {},
-        supports: [],
-        floorTolerance: 0,
-        overlapTolerance: 0,
-        jointTolerance: Math.PI,
-      },
-    ],
-    start: 0,
-    end: 0,
-    rate: 1,
-    floor,
-    sample: (): IAutoMoviePhysicalFrame => frame,
-    allowed: (): boolean => false,
-  });
-  assert.ok(result.success);
-  return result.value.findings.filter(
-    (finding: IAutoMovieMotionAudit.IFinding): boolean => finding.kind === "floor",
-  );
 }
 
 /** The world placement of a collider carried by its resting segment. */

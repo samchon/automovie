@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import { nclose, throwsError } from "@automovie/config";
-import type { IAutoMovieAuditOutcome, IAutoMovieContactReceipt, IAutoMovieMark, IAutoMovieMarkArrows, IAutoMovieMeasureContact, IAutoMovieMotionInterval, IAutoMoviePhysicalOwnershipEvent, IAutoMoviePhysicalProfile, IAutoMoviePhysicalShapeCapsule, IAutoMoviePhysicalShapeSphere, IAutoMoviePhysicalSupportWrench, IAutoMoviePreparePhysicalGeometry, IAutoMovieResolveContactEvents, IAutoMovieResolveContactEventsAffinePath, IAutoMovieRigidTransform, IAutoMovieStepPlanner, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieAuditOutcome, IAutoMovieContactReceipt, IAutoMovieMark, IAutoMovieMarkArrows, IAutoMovieMeasureContact, IAutoMovieMotionInterval, IAutoMoviePhysicalOwnershipEvent, IAutoMoviePhysicalProfile, IAutoMoviePhysicalShapeCapsule, IAutoMoviePhysicalShapeSphere, IAutoMoviePhysicalSupportWrench, IAutoMoviePreparePhysicalGeometry, IAutoMovieResolveContactEvents, IAutoMovieResolveContactEventsAffinePath, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 import { PhysicalFixtures } from "../internal/test/engine/PhysicalFixtures";
-import { PhysicalModelFixtures } from "../internal/test/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../internal/test/engine/PhysicalSupportFixtures";
 import { AutoMovieCorePhysicalGeometry as Geometry } from "../physics/collision/AutoMovieCorePhysicalGeometry";
-import { AutoMovieCoreStepPlanner as Planner } from "../physics/solver/AutoMovieCoreStepPlanner";
 import { AutoMovieCoreCompositionContact } from "./AutoMovieCoreCompositionContact";
 import { AutoMovieCoreCompositionOutcome } from "./AutoMovieCoreCompositionOutcome";
 
@@ -936,74 +933,19 @@ describe("AutoMovieCoreCompositionContact.prepareMeasure", (): void => {
 
 describe("AutoMovieCoreCompositionContact.prepareResolveEvents degenerate steps", (): void => {
   /**
-   * Step planning and contact search terminate at their numerical limits.
+   * Contact search terminates at its numerical limits.
    *
    * Scenarios:
    *
-   * 1. A step planner over [1e20, 1e20 + 1e6] s, where doubles lie 16384 s apart,
-   *    sampling at 120 Hz, whose period no longer moves the clock, is refused;
-   *    the same planner over [0, 2] s schedules a swing and replays its departure.
-   * 2. A weapon resting inside a wall and live from 1e7 + 0.3 s, past 2^23 s where
+   * 1. A weapon resting inside a wall and live from 1e7 + 0.3 s, past 2^23 s where
    *    adjacent doubles lie farther apart (1.86e-9 s) than the scan's 1e-9 s
    *    resolution, on a 1/120 s grid from 1e7 s, is reported against the wall at
    *    its first live second: the halving toward an unmeasured clear end stops at
    *    adjacent doubles.
-   * 3. A contact span to an infinite end, and a step (1e-20 s) whose count over one
+   * 2. A contact span to an infinite end, and a step (1e-20 s) whose count over one
    *    second passes 2^53, are refused.
    */
-  test("step planning and contact search terminate at their numerical limits", (): void => {
-    // 1. A clock period under the time resolution.
-    const pattern: IAutoMovieStepPlanner.IInput["pattern"] =
-      PhysicalSupportFixtures.body(PhysicalModelFixtures.quadrupod(), 0).balance!
-        .pattern;
-    function planner(start: number, span: number): IAutoMovieStepPlanner {
-      return new Planner({
-        pattern,
-        start,
-        end: start + span,
-        rate: 120,
-        desired: (
-          seconds: number,
-        ): Record<string, IAutoMovieStepPlanner.IPlacement> =>
-          Object.fromEntries(
-            pattern.limbs.map(
-              (
-                limb: (typeof pattern.limbs)[number],
-              ): [string, IAutoMovieStepPlanner.IPlacement] => [
-                limb.bone,
-                {
-                  point: [seconds - start, limb.offset.left],
-                  yaw: 0,
-                  pitch: 0,
-                  clearance: 0,
-                },
-              ],
-            ),
-          ),
-        heading: (): number => 0,
-        reservations: [],
-        duration: 0.2,
-        threshold: 0.1,
-        height: 0.04,
-        maximumStride: 0.6,
-        overlap: 0,
-        reservationMargin: 0,
-        margin: 0,
-        yawLever: 0,
-        pitchLever: 0,
-        alternationWindow: 0,
-      });
-    }
-    assert.ok(throwsError((): unknown => planner(1e20, 1e6), "resolution"), "a period that no longer moves the clock is refused");
-    const normal: IAutoMovieStepPlanner = planner(0, 2);
-    const first: IAutoMovieStepPlanner.IStep = normal.steps[0]!;
-    assert.deepEqual(first?.kind, "swing", "the normal schedule starts with a swing");
-    const departure: IAutoMovieStepPlanner.IState = normal.prepareAt(first.bone)(
-      first.start,
-    );
-    assert.deepEqual(departure.phase, "swing", "the first step replays as a swing");
-    assert.ok(Math.abs(departure.placement.point[0]) <= 1e-9, "the swing departs from the initial placement within 1 nm");
-
+  test("contact search terminates at its numerical limits", (): void => {
     // 2. A late-live weapon past 2^23 s.
     const from: number = 1e7;
     const live: number = from + 0.3;

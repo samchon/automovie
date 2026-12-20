@@ -3,10 +3,10 @@ import { describe, it, test } from "vitest";
 import {
   AutoMovieCorePhysicalInertiaTensor,
   AutoMovieCorePhysicalInertiaTensor as Tensor,
-  AutoMovieCorePhysics,
-  AutoMovieCoreQuaternion,
-  AutoMovieCoreVector3,
-} from "../../index";
+} from "./AutoMovieCorePhysicalInertiaTensor";
+import { physicalPrincipalAxes } from "../../internal/physical-mass-properties/physicalPrincipalAxes";
+import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieQuaternion,
@@ -240,8 +240,8 @@ describe("AutoMovieCorePhysicalInertiaTensor.prepareSpin", (): void => {
             [0, 0, 3],
           ];
       const principal: ReturnType<
-        typeof AutoMovieCorePhysics.physicalPrincipalAxes
-      > = AutoMovieCorePhysics.physicalPrincipalAxes(tensor);
+        typeof physicalPrincipalAxes
+      > = physicalPrincipalAxes(tensor);
       const moments: readonly number[] = [
         principal.moments.x,
         principal.moments.y,
@@ -291,7 +291,7 @@ describe("AutoMovieCorePhysicalInertiaTensor.prepareSpin", (): void => {
     }
     assert.ok(
       throwsError((): void => {
-        AutoMovieCorePhysics.physicalPrincipalAxes([
+        physicalPrincipalAxes([
           [0, 0, 0],
           [0, 0, 0],
           [0, 0, 0],

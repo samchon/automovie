@@ -12,7 +12,6 @@ import { filmEffectZone } from "../internal/test/engine/filmEffectZone";
 import { nodeCanonicalDigest } from "../internal/test/engine/nodeCanonicalDigest";
 import { PhysicalTolerance } from "../internal/test/engine/PhysicalTolerance";
 import { shotContractFixture } from "../internal/test/engine/shotContractFixture";
-import { AutoMovieCorePhysics } from "../physics/dynamics/AutoMovieCorePhysics";
 import { AutoMovieCoreEffect } from "./AutoMovieCoreEffect";
 
 describe("AutoMovieCoreEffect compiled streams", (): void => {
@@ -770,16 +769,16 @@ describe("AutoMovieCoreEffect compiled impact sprays", (): void => {
       separation: -0.01,
       compression: 0.01,
     };
-    const streams: ReturnType<typeof AutoMovieCorePhysics.compileImpactEffects> = [
+    const streams: IAutoMovieCompiledEffect[] = [
       false,
       true,
     ].flatMap(
-      (retainStains: boolean): ReturnType<typeof AutoMovieCorePhysics.compileImpactEffects> => {
+      (retainStains: boolean): IAutoMovieCompiledEffect[] => {
         const recipe: IAutoMovieEffectRecipe = {
           id: retainStains ? "settling-coating" : "evaporating-spray",
           kind: "spray",
           seed: 1,
-          emission: { rate: 0, burst: 1, duration: 1 / 120 },
+          emission: { rate: 0, burst: 40, duration: 1 / 120 },
           particle: {
             lifetime: { min: 1, max: 1 },
             size: { min: 0.02, max: 0.03 },
@@ -787,8 +786,8 @@ describe("AutoMovieCoreEffect compiled impact sprays", (): void => {
             opacity: { min: 0.8, max: 0.8, envelope: "constant" },
           },
           motion: {
-            wind: { x: 0, y: 0, z: 0 },
-            rise: 0,
+            wind: { x: -2, y: 0, z: 0 },
+            rise: 1,
             turbulence: 0.5,
             ballistic: {
               gravity: 9.81,
@@ -801,16 +800,26 @@ describe("AutoMovieCoreEffect compiled impact sprays", (): void => {
           budget: { maxParticles: 64, lodDistance: 100 },
           blend: "alpha",
         };
-        return AutoMovieCorePhysics.compileImpactEffects({
-          contacts: [receipt],
-          geometricImpulses: {},
-          recipe,
-          end: 30,
-          fixedStepDuration: 1 / 120,
-          particlesPerImpulse: 40,
-          speedPerImpulse: 2,
-          upwardFraction: 0.5,
-          maximumEffects: 1,
+        return AutoMovieCoreEffect.materializeCompiledEffects({
+          type: "film",
+          world: {
+            effectRecipes: [recipe],
+            effectZones: [{
+              id: receipt.id,
+              recipe: recipe.id,
+              seed: 1,
+              bounds: { min: receipt.point, max: receipt.point },
+            }],
+          },
+          seedOwner: { production: "spray", film: "impact" },
+          fixedStepSeconds: 1 / 120,
+          cues: [{
+            id: recipe.id,
+            zone: receipt.id,
+            start: receipt.start,
+            end: 30,
+            intensity: { from: 1, to: 1 },
+          }],
         });
       },
     );
@@ -854,7 +863,8 @@ describe("AutoMovieCoreEffect compiled impact sprays", (): void => {
       } else if (late.particles.length !== 0)
         findings.push(`${stream.id}: airborne spray survives its lifetime`);
     }
-    const source: ReturnType<typeof AutoMovieCorePhysics.compileImpactEffects>[number] = streams[0]!;
+    assert.equal(streams.length, 2);
+    const source: IAutoMovieCompiledEffect = streams[0]!;
     const invalid: ((recipe: IAutoMovieEffectRecipe) => void)[] = [
       (recipe: IAutoMovieEffectRecipe): void => {
         recipe.motion.ballistic!.gravity = -1;
@@ -868,31 +878,7 @@ describe("AutoMovieCoreEffect compiled impact sprays", (): void => {
       change(recipe);
       let refused: boolean = false;
       try {
-        AutoMovieCorePhysics.compileImpactEffects({
-          contacts: [
-            {
-              id: "receipt",
-              source: "solver",
-              start: 1,
-              end: 1,
-              a: { body: "a", bone: "root", shape: "surface", material: "solid" },
-              b: { body: "b", bone: "root", shape: "surface", material: "solid" },
-              point: { x: 0, y: 1, z: 0 },
-              normal: { x: 1, y: 0, z: 0 },
-              impulse: 1,
-              separation: 0,
-              compression: 0,
-            },
-          ],
-          geometricImpulses: {},
-          recipe,
-          end: 3,
-          fixedStepDuration: 1 / 120,
-          particlesPerImpulse: 1,
-          speedPerImpulse: 1,
-          upwardFraction: 1,
-          maximumEffects: 1,
-        });
+        AutoMovieCoreEffect.admitEffectTransport(recipe);
       } catch (error: unknown) {
         // Only the transport's own refusal counts; any other error is a crash.
         refused =

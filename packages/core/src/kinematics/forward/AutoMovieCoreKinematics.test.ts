@@ -12,7 +12,7 @@ import { uniform } from "../../internal/test/kinematics/uniform";
 import { AutoMovieCoreViolationCollector } from "../../internal/validation-diagnostics/AutoMovieCoreViolationCollector";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import { AutoMovieCorePhysicalInertiaTensor } from "../../physics/dynamics/AutoMovieCorePhysicalInertiaTensor";
+import { preparePhysicalInertiaSpin } from "../../internal/physical-inertia/preparePhysicalInertiaSpin";
 import { AutoMovieCoreDefaultHumanoidRom } from "../../rom/AutoMovieCoreDefaultHumanoidRom";
 import { AutoMovieCoreHumanoidRestFrame } from "../../rom/AutoMovieCoreHumanoidRestFrame";
 import { AutoMovieCoreRomTolerance } from "../../rom/AutoMovieCoreRomTolerance";
@@ -850,12 +850,12 @@ describe("AutoMovieCoreKinematics momentum intervals", (): void => {
       {
         name: "tensor spin",
         outer: (): IAutoMovieVector3 =>
-          AutoMovieCorePhysicalInertiaTensor.prepareSpin(before.parts[0]!)(
+          preparePhysicalInertiaSpin(before.parts[0]!)(
             { x: Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) },
             { x: 1, y: 0, z: 0 },
           ),
         nested: (): IAutoMovieVector3 =>
-          AutoMovieCorePhysicalInertiaTensor.prepareSpin(
+          preparePhysicalInertiaSpin(
             nestedBefore.parts[0]!,
           )(
             { x: 0, y: 0, z: Math.sin(0.125), w: Math.cos(0.125) },

@@ -1,1 +1,0 @@
-export const PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW: number = 100;

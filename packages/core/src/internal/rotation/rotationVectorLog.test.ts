@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { rotationVectorExp } from "./rotationVectorExp";
+import { length } from "../vectors/vector3/length";
+import { readRotationVectorExponential } from "./readRotationVectorExponential";
 import { rotationVectorLog } from "./rotationVectorLog";
 
 function close(actual: number, expected: number, tolerance: number = 1e-12): void {
@@ -40,7 +41,8 @@ describe("rotationVectorLog", () => {
       { x: 0.48, y: -0.6, z: 0, w: 0.64 },
       { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
     ]) {
-      const back: IAutoMovieQuaternion = rotationVectorExp(rotationVectorLog(q));
+      const vector = rotationVectorLog(q);
+      const back: IAutoMovieQuaternion = readRotationVectorExponential(vector, length(vector));
       for (const axis of ["x", "y", "z", "w"] as const)
         close(back[axis], q[axis], 1e-15);
     }
