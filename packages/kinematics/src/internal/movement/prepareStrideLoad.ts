@@ -86,14 +86,18 @@ export function prepareStrideLoad(
     lower = Math.atan2(advance, withers) * Rotation.RAD2DEG / links.length;
   }
   const base = { x: 0, y: withers, z: hind.z };
+  const arm = lameness && V.subtract(poll!, pivot!);
+  const neckLength: number = arm ? Math.hypot(arm.y, arm.z) : 0;
+  const elevation: number = arm ? Math.atan2(arm.y, arm.z) : 0;
+  const shoulderOffset = lameness && V.subtract(pivot!, base);
   return (t: number, pose: Pose): Pose => {
     const loaded: boolean = !!pull && t >= start && t <= end;
     if (!loaded && !lameness) return pose;
-    const links: Record<string, IAutoMovieQuaternion> = { ...pose.links };
+    const links: Partial<Record<string, IAutoMovieQuaternion>> = { ...pose.links };
     function turn(id: string, angle: number): void {
       links[id] = Q.multiply(axes.get(id)!(angle), links[id] ?? Q.identity());
     }
-    if (loaded) for (const link of pull.links) turn(link, lower);
+    if (loaded && pull) for (const link of pull.links) turn(link, lower);
     let pitchDegrees: number = 0;
     let pelvis: number = 0;
     if (lameness) {
@@ -105,12 +109,11 @@ export function prepareStrideLoad(
       const shoulder: number = pelvis * lameness.withers;
       pitchDegrees = Math.asin((pelvis - shoulder) / span) * Rotation.RAD2DEG;
       const head: number = lameness.head * Math.cos(2 * Math.PI * (phase - fore.phase)) / 2;
-      const arm = V.subtract(poll!, pivot!);
-      const origin = Q.rotateVector(pitch(pitchDegrees), V.subtract(pivot!, base));
+      const origin = Q.rotateVector(pitch(pitchDegrees), shoulderOffset!);
       const height: number = poll!.y + head - (base.y + pelvis + origin.y);
-      const sine: number = height / Math.hypot(arm.y, arm.z);
+      const sine: number = height / neckLength;
       if (!(Math.abs(sine) <= 1)) throw new RangeError("The head excursion exceeds the neck reach.");
-      turn(neck, (Math.atan2(arm.y, arm.z) - Math.asin(sine)) * Rotation.RAD2DEG - pitchDegrees);
+      turn(neck, (elevation - Math.asin(sine)) * Rotation.RAD2DEG - pitchDegrees);
     }
     const rotation = pitch(pitchDegrees);
     const shift = V.subtract(base, Q.rotateVector(rotation, base));
