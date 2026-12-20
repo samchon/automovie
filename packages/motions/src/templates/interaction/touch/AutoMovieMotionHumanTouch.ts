@@ -82,7 +82,10 @@ export namespace AutoMovieMotionHumanTouch {
 
   export interface IFive extends Timing {
     kind: "highFive" | "lowFive" | "fistBump" | "toast";
-    participants: readonly [IParticipant, IParticipant];
+    participants: readonly [
+      IParticipant & { role: "initiator" },
+      IParticipant & { role: "responder" },
+    ];
     role: "initiator" | "responder";
     /** Width of the meeting surface in metres. */
     width: number;

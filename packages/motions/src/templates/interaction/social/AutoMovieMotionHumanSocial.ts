@@ -196,7 +196,15 @@ export namespace AutoMovieMotionHumanSocial {
     });
     return contactPlay("armWrestle", props, [
       { type: "reachArm", props: {
-        side: "right", back: "end", stages: [{
+        side: "right", back: "end",
+        brace: {
+          start: "clasp", end: "release",
+          goal: {
+            effector: { type: "elbow", side: "right" },
+            target: { ...meeting.frames[role]!, contact: "elbow" }, align: "contact",
+          },
+        },
+        stages: [{
           type: "goal", start: "clasp", touch: true,
           goal: {
             effector: { type: "hand", side: "right", surface: "grip" },

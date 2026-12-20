@@ -54,7 +54,11 @@ export function contactPlay(
       policy: { decisive: enter },
     },
     binding: {
-      ...(cast ? { partners: cast.participants.filter((row) => row.role !== cast.role) } : { timing: props }),
+      ...(cast ? {
+        partners: cast.participants
+          .filter((row) => row.role !== cast.role)
+          .map(({ performer, action, role }) => ({ performer, action, role })),
+      } : { timing: props }),
       groups: { contact: operations },
     },
   };
