@@ -1,0 +1,24 @@
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+export interface IAerialClock {
+  readonly entry: Frame;
+  readonly exit: Frame;
+  readonly velocity: Vector;
+  // Operation seconds exclude the adjoining push and recovery.
+  readonly seconds: number;
+  readonly anchors: Readonly<Record<string, number>>;
+  readonly origin: Vector;
+  readonly launch: Vector;
+  readonly gravity: number;
+  readonly impact: Vector;
+  readonly pushSeconds?: number;
+  readonly drag?: {
+    readonly terminal: number;
+    readonly coefficient: number;
+    readonly rise: number;
+    readonly ascent: number;
+  };
+}
