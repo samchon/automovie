@@ -1,5 +1,6 @@
 import type { AutoMovieFilmFindingKind, IAutoMovieCompilerFinding, IAutoMovieCompilerFilm, IAutoMovieResult } from "@automovie/interface";
 
+import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
 import { playback } from "./playback";
 
@@ -16,8 +17,11 @@ export function audioStarts(
     IAutoMovieResult<IAutoMovieCompilerFilm.IStart | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null> => {
     const source: IAutoMovieCompilerFilm.IAsset | null | undefined = decoded.get(cue.asset);
     if (!source || source.digest !== cue.digest || !(source.duration > 0 && Number.isFinite(source.duration)))
-      return refuse("film.audio", "audio", ["cues", index, "asset"], cue.asset,
-        "One decoded asset with matching digest", "Missing, ambiguous or changed audio.", "Decode the referenced revision.");
+      return { success: false, value: null, errors: [{
+        ...filmFinding("film.audio", "audio", ["cues", index, "asset"], cue.asset,
+          "One decoded asset with matching digest", "Missing, ambiguous or changed audio.", "Decode the referenced revision."),
+        location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },
+      }] };
     const playbackRate: number = cue.rate * clock.rate;
     if (!(cue.clock === clock.clock && cue.offset >= 0 && cue.offset <= source.duration &&
       Number.isFinite(cue.start) && (cue.duration === null || (cue.duration >= 0 && Number.isFinite(cue.duration))) &&

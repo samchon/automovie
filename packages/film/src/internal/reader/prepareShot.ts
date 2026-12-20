@@ -1,0 +1,147 @@
+import type {
+  AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieCompilerFilm, IAutoMovieCompilerMotion,
+  IAutoMovieCompilerRequest, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieResolvedCamera,
+  IAutoMovieRigidTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IBinding } from "../binding/IBinding";
+import type { IFilmResult } from "../binding/IFilmResult";
+import type { filmQueries } from "../binding/filmQueries";
+import type { IPlacement } from "../camera/IPlacement";
+import { axialDepth } from "../camera/axialDepth";
+import { frameInputs } from "../camera/frameInputs";
+import { placeCamera } from "../camera/placeCamera";
+import { placementInput } from "../camera/placementInput";
+import { pushPosition } from "../camera/pushPosition";
+import { targetPoint } from "../camera/targetPoint";
+import { refuse } from "../diagnostics/refuse";
+import { displayTime } from "../edit-clock/displayTime";
+import type { IShotReader } from "./IShotReader";
+import { cameraParent } from "./cameraParent";
+import { candidates } from "./candidates";
+
+export function prepareShot(
+  request: IAutoMovieCompilerRequest,
+  queries: ReturnType<typeof filmQueries>,
+  binding: IBinding,
+  samples: readonly number[],
+  interval: readonly [number, number],
+  display: boolean,
+): IFilmResult<IShotReader> {
+  const { shot, performance, environment, performers, props, range } = binding;
+  const { lens, exposure: settings, clearance, placement, solve } = shot;
+  const start: number = displayTime(range.start);
+  const end: number = displayTime(range.end);
+  function fault(field: string, reason: string): ReturnType<typeof refuse> {
+    return refuse("film.prepare", field === "lens" || field === "exposure" || field === "focus" ? "optics" :
+      field === "clearance" ? "clearance" : "framing", [field], shot.id,
+      "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
+  }
+  if (!(clearance.radius > 0 && Number.isFinite(clearance.radius))) return fault("clearance", "Invalid camera radius.");
+  if (placement.type === "single" || placement.type === "pair" || placement.type === "move")
+    return refuse("film.frame", "service", ["placement"], placement.type, "An evidenced camera law",
+      "No supported solver determines this constrained pose.", "Use fixed, path, aim or fixed-orientation group placement.");
+  const projection: ReturnType<typeof queries.projection> = queries.projection(request, lens);
+  const exposure: ReturnType<typeof queries.exposure> = queries.exposure(request, { settings, focalLength: lens.focalLength });
+  if (!projection.success) return projection;
+  if (!exposure.success) return exposure;
+  if (!projection.value) return fault("lens", "The shifted gate or clip range is degenerate.");
+  if (!exposure.value) return fault("exposure", "Invalid photographic settings.");
+  const gate: IAutoMovieFilmView.IProjection = projection.value;
+  const optics: Pick<IAutoMovieFilmView, "pupilDiameter" | "exposure"> = exposure.value;
+  const inputs: ReturnType<typeof frameInputs> = frameInputs(shot);
+  const held: number | null = solve.type === "hold" ? solve.seconds : null;
+  const prepared: ReturnType<IAutoMovieCompilerMotion["prepare"]> = request.motion.prepare(performance, {
+    interval: { start: Math.min(interval[0], held ?? interval[0]), end: Math.max(interval[1], held ?? interval[1]) },
+    frames: inputs.frames, display: display ? performers : [], shapes: [...performers, ...props],
+  });
+  if (!prepared.success) return { success: false, value: null, errors: prepared.errors.map((error) => ({
+    ...refuse("film.window", "service", ["scene", "performance"], error.value,
+      error.expected, error.reason, error.fix).errors[0]!,
+    ...(error.location ? { location: error.location } : {}),
+  })) };
+  const reader: IAutoMoviePerformanceReader = prepared.value;
+  const stage: IAutoMovieFilmView["environment"] = environment && request.environment.compile(environment).value;
+  if (environment && !stage) return fault("scene", "The environment could not be compiled.");
+  let lighting: IAutoMovieEnvironmentLightSet | null = null;
+  if (stage) {
+    const sets: ReturnType<IAutoMovieCompilerEnvironment["lightSets"]> = request.environment.lightSets(stage);
+    if (!sets.success) return fault("lightSet", "The environment light sets are unavailable.");
+    lighting = shot.lightSet === null ? sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === "") ??
+      (sets.value.length === 1 ? sets.value[0]! : null) :
+      sets.value.find((set: IAutoMovieEnvironmentLightSet): boolean => set.id === shot.lightSet) ?? null;
+  }
+  if (shot.lightSet !== null && !lighting) return fault("lightSet", "Unknown light set.");
+  const world: ReturnType<IAutoMovieCompilerEnvironment["collisionWorld"]> | null =
+    stage && request.environment.collisionWorld(stage);
+  if (world && !world.success) return fault("clearance", "The environment collision index is unavailable.");
+  const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world ?
+    [...world.value.anchored, ...world.value.movable] : [];
+  function anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform | null {
+    return stage ? request.environment.anchor({ environment: stage, path }).value?.frame ?? null : null;
+  }
+  const parentPath: IAutoMovieEnvironmentAnchor["path"] | undefined = cameraParent(placement);
+  const parent: IAutoMovieRigidTransform | null = parentPath ? anchor(parentPath) : null;
+  if (parentPath && !parent) return fault("placement", "The parent anchor is unavailable.");
+  const safeAnchor: IAutoMovieRigidTransform | null = clearance.type === "push" && clearance.safe.type === "anchor" ?
+    anchor(clearance.safe.anchor) : null;
+
+  function desired(sample: IAutoMoviePerformanceReader.ISample, tracked: boolean): IAutoMovieResolvedCamera | null {
+    const key: IPlacement | null = placementInput(placement, inputs, sample, gate, sample.filmSecond - start, parent);
+    return key ? (tracked ? queries.placement(request, key).value : placeCamera(key)) : null;
+  }
+  const opening: ReturnType<typeof reader.read> = reader.read({ filmSecond: held ?? interval[0] });
+  if (!opening.success) return fault("source", "The opening or held pose is unavailable.");
+  const initial: IAutoMovieResolvedCamera | null = desired(opening.value, true);
+  if (!initial) return fault("placement", "A target, path or orientation is degenerate.");
+  const fixed: IAutoMovieResolvedCamera | null = held !== null || placement.type === "fixed" ? initial : null;
+  const pushes: IShotReader["pushes"][number][] = [];
+  if (clearance.type === "push") {
+    if (!samples.length) return fault("clearance", "Push requires a production grid or a standalone grid.");
+    const safe: typeof clearance.safe = clearance.safe;
+    for (const second of samples) {
+      const sample: ReturnType<typeof reader.read> = second === opening.value.filmSecond ? opening : reader.read({ filmSecond: second });
+      if (!sample.success) return fault("clearance", "A required push pose is unavailable.");
+      const pose: IAutoMovieResolvedCamera | null = fixed ?? (sample === opening ? initial : desired(sample.value, true));
+      const from: IAutoMovieVector3 | null = safe.type === "anchor" ? safeAnchor?.position ?? null :
+        targetPoint(inputs, sample.value, safe, second - start);
+      if (!from || !pose) return fault("clearance", "The safe point or intended camera is unavailable.");
+      const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(
+        [...obstacles, ...sample.value.shapes], from, pose.position, clearance.radius,
+        "performer" in safe ? safe.performer : undefined,
+      );
+      const sweep: ReturnType<typeof queries.push> = queries.push(request, { from, to: pose.position, radius: clearance.radius, shapes });
+      if (!sweep.success) return sweep;
+      const position: IAutoMovieVector3 | null = pushPosition(from, pose.position, sweep.value);
+      if (!position) return fault("clearance", sweep.value.type === "uncertain" ? sweep.value.reason : "The safe point is blocked.");
+      pushes.push({ second, position, sweep: sweep.value });
+    }
+  }
+  function read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView> {
+    if (!(second >= start && second <= end && second >= interval[0] && second <= interval[1]))
+      return fault("source", "The requested pose lies outside the source.");
+    const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
+    if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
+    const pose: IAutoMovieResolvedCamera | null = fixed ??
+      (!side && second === opening.value.filmSecond ? initial : desired(sample.value, false));
+    if (!pose) return fault("placement", "The camera placement is unresolved at this time.");
+    let lo: number = 0;
+    let hi: number = pushes.length;
+    while (lo < hi) {
+      const mid: number = Math.floor((lo + hi) / 2);
+      if (side === "left" ? pushes[mid]!.second < second : pushes[mid]!.second <= second) lo = mid + 1;
+      else hi = mid;
+    }
+    const camera: IAutoMovieResolvedCamera = { ...pose, position: pushes[lo - 1]?.position ?? pose.position };
+    const focusPoint: IAutoMovieVector3 | null = shot.focus.type === "distance" ? null :
+      targetPoint(inputs, sample.value, shot.focus, second - start);
+    const focus: number = shot.focus.type === "distance" ? shot.focus.metres : focusPoint ? axialDepth(camera, focusPoint) : NaN;
+    if (!(focus > 0 && Number.isFinite(focus))) return fault("focus", "Focus must lie in front of the actual camera.");
+    return { success: true, value: {
+      shotId: shot.id, shotSecond: second - start, performance: sample.value,
+      environment: stage, lighting, camera, projection: gate, focus, focusPoint, lens, settings, ...optics,
+    } };
+  }
+  return { success: true, value: { binding, reader, inputs, obstacles, pushes, read } };
+}
