@@ -1,0 +1,226 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieMesh, IAutoMovieMeshPartSkin, IAutoMovieModelElement, IAutoMovieModelPart,
+  IAutoMovieModelShapeSkin, IAutoMovieTransform, IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { serialize } from "node:v8";
+import { test } from "vitest";
+
+import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
+import { modelForms } from "../model-form/modelForms";
+import type { IModelInput } from "../model-runtime/IModelInput";
+import type { IModelRecord } from "../model-runtime/IModelRecord";
+import { assembleModel } from "../model-runtime/assembleModel";
+import { invertFrame } from "../model-runtime/invertFrame";
+import { modelAttempt } from "../model-runtime/modelAttempt";
+import { modelReader } from "../model-runtime/modelReader";
+import { validateModel } from "../model-validation/validateModel";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { compose, identity } from "../rigid-transforms/transform";
+import { addScaled } from "../vectors/vector3";
+
+function bar(id: string, from: Partial<IAutoMovieVector3>, to: Partial<IAutoMovieVector3>): IAutoMovieModelElement {
+  return { id, shape: { type: "strut", radius: 0.1,
+    from: { part: null, offset: from }, to: { part: null, offset: to } } };
+}
+
+function build(
+  tubes: IAutoMovieModelShapeSkin["tubes"], parts: IModelInput["parts"], joints: IModelInput["joints"] = [],
+): IModelRecord {
+  const input: IModelInput = {
+    id: "sample", family: "animal", name: "sample", stands: false, dimensions: {},
+    provenance: { models: {}, bands: {}, figures: {}, units: {} },
+    parts: [{ id: "skin", shape: { type: "skin", tubes } }, ...parts],
+    connections: [], sites: [], joints, materials: [], images: [], fragments: [], lines: [],
+    physics: { mass: 12, material: "wood" }, entity: { effectors: [] },
+  };
+  const result = modelAttempt("model.assembly", (issues) =>
+    assembleModel(input, (shape, physical, index) => issues.take(modelForms({ shape, physical }),
+      ["parts", index, "shape"]), (value: unknown): string =>
+      createHash("sha256").update(serialize(value)).digest("hex"), issues));
+  if (!result.success) throw new Error(result.errors.map((error) => error.reason).join(" / "));
+  return result.value;
+}
+
+function sameFrame(a: IAutoMovieTransform, b: IAutoMovieTransform): void {
+  assert.ok(vclose(a.translation, b.translation, 1e-12));
+  assert.ok(qclose(a.rotation, b.rotation, 1e-12));
+  assert.ok(vclose(a.scale, b.scale, 1e-12));
+}
+
+function drawing(parts: readonly IAutoMovieModelPart[]): IAutoMovieMesh & { partSkin: IAutoMovieMeshPartSkin } {
+  const coat = parts.find(({ id }) => id === "skin");
+  assert.ok(coat?.geometry.type === "mesh" && coat.transform);
+  sameFrame(coat.transform, identity());
+  const mesh = coat.geometry.mesh;
+  const skin = mesh.partSkin;
+  assert.ok(skin);
+  assert.equal(skin.joints.length, new Set(skin.joints).size);
+  assert.equal(skin.binds.length, skin.joints.length);
+  assert.equal(skin.weights.length, mesh.positions.length / 3 * 4);
+  assert.equal(skin.boneIndices.length, skin.weights.length);
+  for (let i: number = 0; i < skin.weights.length; i += 4) {
+    let sum: number = 0;
+    for (let k: number = i; k < i + 4; ++k) {
+      const index = skin.boneIndices[k]!;
+      assert.ok(Number.isInteger(index) && index >= 0 && index < skin.joints.length);
+      const weight = skin.weights[k]!;
+      assert.ok(weight >= 0 && weight <= 1);
+      sum += weight;
+    }
+    assert.ok(nclose(sum, 1, 1e-6));
+  }
+  return { ...mesh, partSkin: skin };
+}
+
+function vertex(mesh: IAutoMovieMesh, x: number, y: number, z: number): number {
+  for (let i: number = 0; i < mesh.positions.length; i += 3) {
+    if (nclose(mesh.positions[i]!, x, 1e-12) && nclose(mesh.positions[i + 1]!, y, 1e-12) &&
+      nclose(mesh.positions[i + 2]!, z, 1e-12)) return i / 3;
+  }
+  assert.fail(`Missing surface point (${x}, ${y}, ${z})`);
+}
+
+function weight(skin: IAutoMovieMeshPartSkin, vertex: number, name: string): number {
+  let sum: number = 0;
+  for (let i: number = vertex * 4; i < vertex * 4 + 4; ++i)
+    if (skin.joints[skin.boneIndices[i]!] === name) sum += skin.weights[i]!;
+  return sum;
+}
+
+test("a reversed first bar retains its rest bind as the other half of the coat turns", (): void => {
+  const record = build([{
+    type: "chain", sides: 8, start: { share: 0.25 }, end: 0.5,
+    bars: [{ part: "rear", across: 0.25, along: 0.125 }, { part: "front", across: 0.25, along: 0.125 }],
+    joints: [{ across: 0.5, along: 0.25, steps: 2, reach: 1 }],
+  }], [bar("front", {}, { z: 2 }), bar("rear", {}, { z: -2 })],
+  [{ id: "bend", kind: "hinge", at: { part: null }, carries: ["front"], travel: 90 }]);
+  const rest = drawing(record.scene.parts);
+  const verdict = validateModel({ model: record.scene });
+  if (!verdict.success) assert.fail(JSON.stringify(verdict.errors));
+  const topology = inspectMeshTopology(rest);
+  assert.ok(topology.watertight && !topology.degenerate && topology.volume > 0);
+  assert.ok(record.model.entity!.bodies.every((body) => !body.parts.includes("skin")));
+  assert.ok(!Object.hasOwn(record.solids, "skin") && !Object.hasOwn(record.model.masses, "skin"));
+  assert.deepEqual(rest.partSkin.joints, ["rear", "front"]);
+  assert.equal(weight(rest.partSkin, vertex(rest, 0, 0, -3), "rear"), 1);
+  assert.equal(weight(rest.partSkin, vertex(rest, 0, 0, 2.5), "front"), 1);
+  assert.ok(nclose(weight(rest.partSkin, vertex(rest, 0.375, 0, -0.5), "rear"), 0.75));
+  const reader = modelReader(record, { tables: ["entityPose"], sites: [] });
+  const root = { position: { x: 7, y: 0, z: 1 }, rotation: identity().rotation };
+  for (const angle of [90, 0, 90]) {
+    const result = reader.read({ type: "entityPose", pose: { root, travels: { bend: angle }, links: {} } });
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const { parts, placement } = result.value;
+    assert.ok(vclose(placement.translation, root.position));
+    const mesh = drawing(parts);
+    const skin = mesh.partSkin;
+    assert.deepEqual(skin.joints, rest.partSkin.joints);
+    const at: number = vertex(mesh, 0.5, 0, 0);
+    let point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    for (const [j, id] of skin.joints.entries()) {
+      const bind = skin.binds[j]!;
+      sameFrame(bind, record.scene.parts.find((part) => part.id === id)!.transform!);
+      const pose = parts.find((part) => part.id === id)!.transform!;
+      const delta = compose(pose, invertFrame(bind));
+      const move = preparePoint({ position: delta.translation, rotation: delta.rotation });
+      point = addScaled(point, move({ x: 0.5, y: 0, z: 0 }), weight(skin, at, id));
+    }
+    // One half stays at +X. A quarter turn takes the other half to -Z.
+    assert.ok(vclose(point, angle ? { x: 0.25, y: 0, z: -0.25 } : { x: 0.5, y: 0, z: 0 }, 1e-12));
+  }
+});
+
+test("unequal spans bisect the turn and a second tube reuses the same rigid joint", (): void => {
+  const section = { across: 0.5, along: 0.25 };
+  const record = build([
+    { type: "chain", sides: 8, bars: [{ part: "up", ...section }, { part: "out", ...section }],
+      joints: [{ ...section, reach: 1, steps: 2 }] },
+    { type: "chain", sides: 8, bars: [{ part: "tip", ...section }],
+      before: { part: "out", reach: 0.5, steps: 1 } },
+  ], [
+    { id: "up", shape: { type: "strut", from: { part: null }, to: { part: null, offset: { y: 8 } },
+      radius: 0.25, length: { radii: 8 } } },
+    { id: "out", shape: { type: "strut", from: { part: "up", align: { y: "max" } },
+      to: { part: null, offset: { y: 2, z: 3 } }, radius: 0.25 } },
+    bar("tip", { y: 2, z: 4 }, { y: 2, z: 5 }),
+  ]);
+  const mesh = drawing(record.scene.parts);
+  assert.deepEqual(mesh.partSkin.joints, ["up", "out", "tip"]);
+  const offset: number = 0.25 * Math.SQRT1_2;
+  const elbow: number = vertex(mesh, 0, 2 + offset, -offset);
+  assert.ok(nclose(weight(mesh.partSkin, elbow, "out"), 0.5));
+  assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 0.5, 2, 4), "out"), 0.5));
+  assert.ok(inspectMeshTopology(mesh).watertight);
+});
+
+test("a buried limb starts on the body axis and hands off to distinct carriers at each end", (): void => {
+  const record = build([{
+    type: "chain", sides: 8, bars: [{ part: "limb", across: 0.25, along: 0.125 }],
+    before: { part: "blade", reach: 1, steps: 2, within: { part: "body", depth: 2 } },
+    after: { part: "foot", reach: 1, steps: 2 },
+  }], [
+    bar("body", { y: 1, z: -2 }, { y: 1, z: 2 }), bar("blade", {}, { z: 1 }),
+    bar("limb", {}, { y: -2 }), bar("foot", { y: -2 }, { y: -2, z: 1 }),
+  ]);
+  const mesh = drawing(record.model.parts);
+  assert.ok(inspectMeshTopology(mesh).watertight);
+  for (const [y, id, share] of [
+    [1, "body", 1], [0, "blade", 0.5], [-0.5, "blade", 0.25], [-1, "limb", 1],
+    [-1.5, "foot", 0.25], [-2, "foot", 0.5],
+  ] as const)
+    assert.ok(nclose(weight(mesh.partSkin, vertex(mesh, 0.25, y, 0), id), share));
+});
+
+test("stated sections use model anchors, preserve all four influences and reject invalid sums", (): void => {
+  const parts = ["a", "b", "c", "d"].map((id, x) => bar(id, { x }, { x, y: 2 }));
+  const tube: IAutoMovieModelShapeSkin.ISections = {
+    type: "sections", sides: 8, sections: [
+      { at: { part: "a" }, perimeter: Math.PI, ratio: 1, influences: [{ part: "a", weight: 1 }] },
+      { at: { part: "a", align: { y: "max" } }, across: 0.25, along: 0.5,
+        influences: parts.map(({ id }) => ({ part: id, weight: 0.25 })) },
+    ],
+  };
+  const mesh = drawing(build([tube], parts).model.parts);
+  assert.equal(weight(mesh.partSkin, vertex(mesh, 0.5, 1, 0), "a"), 1);
+  const at = vertex(mesh, 0.25, 2, 0);
+  for (const { id } of parts) assert.ok(nclose(weight(mesh.partSkin, at, id), 0.25));
+  for (const invalid of [0.999998, 1.1, -0.1])
+    assert.throws(() => build([{ ...tube, sections: [
+      { ...tube.sections[0]!, influences: [{ part: "a", weight: invalid }] }, tube.sections[1]!,
+    ] }], parts), /weight/);
+});
+
+test("a convex cover diffuses heat across faces and splits coincident sources evenly", (): void => {
+  const tube: IAutoMovieModelShapeSkin.ICover = { type: "cover", parts: ["box"], bones: ["left", "right"] };
+  const box: IAutoMovieModelElement = { id: "box", shape: { type: "box", width: 2, height: 2, depth: 2 } };
+  const stem = (id: string, x: number): IAutoMovieModelElement => bar(id, { x, y: -0.5 }, { x, y: 0.5 });
+  for (const x of [0.5, 0]) {
+    const mesh = drawing(build([tube], [box, stem("left", x), stem("right", -x)]).model.parts);
+    const topology = inspectMeshTopology(mesh);
+    assert.ok(topology.watertight && nclose(topology.volume, 8));
+    for (let i: number = 0; i < mesh.positions.length / 3; ++i) {
+      const w = weight(mesh.partSkin, i, "left");
+      if (!x) assert.ok(nclose(w, 0.5, 1e-12));
+      else if (mesh.positions[i * 3]! > 0) assert.ok(w > 0.5 && w < 1);
+      else assert.ok(w > 0 && w < 0.5);
+    }
+  }
+  assert.throws(() => build([tube], [box, stem("left", 3), stem("right", -3)]), /visible/);
+});
+
+test("missing joints, detached bars, overlapping blends and deforming carriers are refused", (): void => {
+  const tube: IAutoMovieModelShapeSkin.IChain = {
+    type: "chain", sides: 4, bars: [{ part: "a", across: 1, along: 1 }, { part: "b", across: 1, along: 1 }],
+    joints: [{ steps: 1, reach: 1, across: 1, along: 1 }],
+  };
+  const a = bar("a", {}, { y: 2 });
+  const b = bar("b", { y: 2 }, { y: 4 });
+  assert.throws(() => build([{ ...tube, joints: [] }], [a, b]), /joint/);
+  assert.throws(() => build([tube], [a, bar("b", { y: 3 }, { y: 4 })]), /meet/);
+  assert.throws(() => build([{ ...tube, before: { part: "b", steps: 1, reach: 2 } }], [a, b]), /overlap/);
+  assert.throws(() => build([{ ...tube, after: { part: "other", steps: 1, reach: 1 } }],
+    [a, b, { id: "other", shape: { type: "skin", tubes: [tube] } }]), /rigid/);
+});
