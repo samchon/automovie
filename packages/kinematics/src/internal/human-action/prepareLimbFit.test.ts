@@ -415,6 +415,14 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
   assert.deepEqual(contacts.map(({ part, start, end }) => [part, start, end]), [
     ["leftFoot", 0.4, 0.5], ["rightFoot", 0.4, 1], ["leftFoot", 0.9, 1.5], ["rightFoot", 1.4, 1.9],
   ]);
+  const hold = prepareHumanTracks(subject, body, [{ row, parts: [part], travel: planned.value }, {
+    row: { ...row, action: "hold", entry: 1.9, interval: { start: 1.9, end: 2.9 },
+      instants: [{ name: "start", filmSecond: 1.9 }, { name: "end", filmSecond: 2.9 }] },
+    parts: [{ type: "entered", props: { require: { planted: ["left", "right"] } } }],
+  }]);
+  assert.ok(hold.success);
+  assert.deepEqual(hold.value.contacts.slice(contacts.length).map(({ part, start, end }) => [part, start, end]),
+    [["rightFoot", 1.9, 2.9], ["leftFoot", 1.9, 2.9]]);
   const cut = prepareHumanTracks(subject, body, [{ row: { ...row, interval: { start: 0.4, end: 1.2 } },
     parts: [part], travel: planned.value }]);
   assert.ok(cut.success);

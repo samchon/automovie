@@ -87,6 +87,7 @@ export function prepareHumanTracks(
   let carried = false;
   let previousStart = 0, previousEnd = 0;
   let previousStop: number | undefined;
+  let previousTouch: Reader.IContact | undefined;
   const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
@@ -100,6 +101,7 @@ export function prepareHumanTracks(
     const placement = root;
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
     const firstContact = contacts.length;
+    let touchdown: Reader.IContact | undefined;
     let flying = false;
     const leans = rig && parts.length > 1 && parts.some((part) => part.type === "trunkLean")
       ? prepareLeanSequence(parts, times, placement, entered, rig) : undefined;
@@ -150,7 +152,9 @@ export function prepareHumanTracks(
             "a compatible base", "The previous action left a different support state.");
         if (pending || (!required?.partner?.length && !required?.free?.length && !required?.held?.length &&
             !required?.bearing?.length && !required?.hoist)) {
-          const entry = enteredSupports(action, base, contacts.slice(previousStart, previousEnd), fixed,
+          const incoming = contacts.slice(previousStart, previousEnd);
+          if (previousTouch) incoming.push(previousTouch);
+          const entry = enteredSupports(action, base, incoming, fixed,
             opening === action && rig && subject.bones && !subject.clinical && !subject.motion?.pose.root
               ? { rig, root: placement, bones: subject.bones } : undefined, previousStop);
           if (!entry.success) return entry;
@@ -263,9 +267,13 @@ export function prepareHumanTracks(
         function plant(side: "left" | "right", until: number): void {
           const end = Math.min(row.interval.end, until);
           if (plants[side] > end || (plants[side] === end && end !== row.interval.end)) return;
-          contacts.push({ performer: subject.id, action: row.action, kind: "plant",
+          const contact: Reader.IContact = { performer: subject.id, action: row.action, kind: "plant",
             part: side === "left" ? "leftFoot" : "rightFoot", support: { kind: "ground", height: placement.position.y },
-            start: plants[side], end, counterpart: null });
+            start: plants[side], end, counterpart: null };
+          // A landing at the cut belongs to the next hold. The route
+          // publishes the footfall but owns no positive plant interval.
+          if (contact.start === end) touchdown = contact;
+          else contacts.push(contact);
         }
         for (const step of travel.footfalls) {
           const leave = film(step.leave), touch = film(step.time);
@@ -372,6 +380,7 @@ export function prepareHumanTracks(
       previousStart = firstContact;
       previousEnd = contacts.length;
       previousStop = row.interval.end;
+      previousTouch = touchdown;
     }
   }
   const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);
