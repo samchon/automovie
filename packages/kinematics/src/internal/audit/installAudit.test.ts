@@ -180,6 +180,19 @@ test("one performer retains a measured support check and an unresolved contact c
   assert.ok(missing.success && !missing.value.clean && missing.value.errors?.some((e) => e.axis === "balance"));
 });
 
+test("synchronized rests keep the measured feet before, between and after independent actions", () => {
+  const spans = [{ start: 0.125, end: 0.375 }, { start: 0.625, end: 0.875 }];
+  const actions = spans.map((interval, i) => ({ ...action, action: "stand" + i, interval, entry: interval.start }));
+  const contacts = actions.flatMap((row) => feet.map((c) => ({ ...c, action: row.action, ...row.interval })));
+  const still = take(() => person(), contacts, actions);
+  const result = audit(still).audit(still, rate);
+  assert.ok(result.success && result.value[0]?.verdict.type === "sampled", JSON.stringify(result));
+  assert.ok(result.value[0].samples.includes(0.5));
+  const gap = take(() => person(), contacts.slice(0, 2), actions);
+  const missing = audit(gap).audit(gap, rate);
+  assert.ok(missing.success && missing.value[0]?.verdict.type === "undecided");
+});
+
 test("a planted foot sliding on the ground breaches its action even if the mass stays still", () => {
   const reader = take((t) => ({ ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", -1 + t / 10),
     joint("rightFoot", 1)] }));

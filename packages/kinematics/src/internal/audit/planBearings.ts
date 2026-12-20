@@ -14,8 +14,36 @@ export function planBearings(reader: Reader, grid: number[]) {
   const changes = new Map<string, Map<number, IChange>>();
   const extra = new Set<number>();
   const missing = new Map<string, number>();
+  // Public windows remain clipped to their actions. Playback holds the
+  // endpoint pose while a base waits for a cue or its next partner.
+  // Extend only a measured ground plant touching that exact boundary.
+  const bases = new Map<string, Reader.IAction[]>();
+  for (const row of reader.actions) if (row.overlay === null) {
+    const list = bases.get(row.performer) ?? [];
+    list.push(row);
+    bases.set(row.performer, list);
+  }
+  const rests = new Map<string, Map<number, number>>();
+  const prefixes = new Map<string, number>();
+  for (const [id, list] of bases) {
+    list.sort((a, b) => a.interval.start - b.interval.start);
+    const first = list[0]!;
+    if (first.entryBase === "standing" && first.interval.start > start) prefixes.set(id, first.interval.start);
+    for (const [i, row] of list.entries()) {
+      const until = list[i + 1]?.interval.start ?? end;
+      if (row.exitBase !== "standing" || row.interval.end >= until) continue;
+      const idle = rests.get(id) ?? new Map<number, number>();
+      idle.set(row.interval.end, until);
+      rests.set(id, idle);
+    }
+  }
   for (const [ordinal, c] of reader.contacts.entries()) {
-    if (c.start > end || c.end < start || c.start > c.end || !bearsLoad(c)) continue;
+    if (c.start > c.end || !bearsLoad(c)) continue;
+    const ground = c.kind === "plant" && c.support.kind === "ground" &&
+      (c.part === "leftFoot" || c.part === "rightFoot");
+    const from = ground && prefixes.get(c.performer) === c.start ? start : c.start;
+    const to = ground ? rests.get(c.performer)?.get(c.end) ?? c.end : c.end;
+    if (from > end || to < start) continue;
     if (c.kind === "grip" && c.support.kind !== "ground" &&
         (c.support.kind !== "prop" || c.support.followDisplayedHand || c.support.materialParticle !== undefined)) continue;
     const schedule = changes.get(c.performer) ?? new Map<number, IChange>();
@@ -25,8 +53,8 @@ export function planBearings(reader: Reader, grid: number[]) {
       schedule.set(time, event);
       return event;
     }
-    change(Math.max(start, c.start)).enter.push(ordinal);
-    change(Math.min(end, c.end)).leave.push(ordinal);
+    change(Math.max(start, from)).enter.push(ordinal);
+    change(Math.min(end, to)).leave.push(ordinal);
   }
   const tracks = new Map<string, (time: number) => Reader.IContact[]>();
   for (const [id, schedule] of changes) {

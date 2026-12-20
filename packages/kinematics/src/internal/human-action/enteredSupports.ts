@@ -29,11 +29,15 @@ export function enteredSupports(
   previous: readonly Reader.IContact[],
   station?: (id: string, site?: string) => Frame | undefined,
   initial?: IInitial,
+  previousStop?: number,
 ): IAutoMovieResult<Reader.IContact[], IAutoMovieCompilerFinding, null> {
   const { require: required, releaseArm } = part.props;
   const { entry, performer, action, interval } = row;
   const incoming = previous.filter((contact) => contact.performer === performer &&
-    contact.start < entry && contact.end >= entry && contact.kind !== "strike" &&
+    ((contact.start < entry && contact.end >= entry) ||
+      (previousStop !== undefined && previousStop <= entry && contact.end === previousStop &&
+        contact.kind === "plant" && contact.support.kind === "ground" &&
+        (contact.part === "leftFoot" || contact.part === "rightFoot"))) && contact.kind !== "strike" &&
     (contact.kind !== "grip" || contact.support.kind !== "prop" || contact.support.carries === false));
   if (initial && row.entryBase === "standing" && !previous.length) {
     const world = Rigid.preparePoint(initial.root);
@@ -54,7 +58,8 @@ export function enteredSupports(
     if (failure) return failure;
   }
   if (row.overlay !== null || !(interval.start < interval.end)) return { success: true, value: [] };
-  if (parts.some((p) => p.type === "support" || p.type === "ride" || p.type === "footwork" ||
+  if (parts.some((p) => (p.type === "bearPerson" && p.props.role === "borne") ||
+      p.type === "support" || p.type === "ride" || p.type === "footwork" ||
       p.type === "footSlide" || p.type === "footPlant" ||
       p.type === "travel" || p.type === "stepClimb" || p.type === "stepOver" || p.type === "stepShuffle" ||
       p.type === "flightFall" || p.type === "flight" || p.type === "flightLand" || p.type === "flightTakeoff"))

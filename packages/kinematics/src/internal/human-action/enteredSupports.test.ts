@@ -62,6 +62,22 @@ test("a neutral stand and an entered gesture publish only measured plants and re
   }
 });
 
+test("a borne participant defers to the shared body fit without inheriting planted feet", () => {
+  const part = { type: "bearPerson", props: {
+    role: "borne", partners: { bearer: "b", borne: "a" }, start: "start", end: "end",
+    key: { rests: "abdomen", on: "sternum", turn: 180, pitch: 0,
+      legs: [0, 0, 0], clings: [null, null], holds: [null, null] },
+  } } as const;
+  const action: IHumanAction = { row, parts: [{ type: "entered", props: {} }, part] };
+  const pending = new Set<IHumanAction.Part>();
+  const planned = prepareHumanTracks({ id: "a", root: fixed, placement: null, frames: [], motion: null,
+    clinical: null, polygon: null, velocity: null, angularVelocity: null, surfaces: [], bindings: [],
+    travel: [], limbs: [], layers: [], coverage: null, bones: null }, undefined, [action], pending);
+  assert.ok(planned.success);
+  assert.ok(pending.has(part));
+  assert.deepEqual(planned.value.contacts, []);
+});
+
 test("stationary entry checks even unloaded fixed grips and retains their actual shares", () => {
   const part = { type: "entered", props: { require: { stationary: true } } } as const;
   const action = { row, parts: [part] };
