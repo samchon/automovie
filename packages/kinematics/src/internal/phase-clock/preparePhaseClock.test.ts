@@ -5,6 +5,25 @@ import { test } from "vitest";
 
 import { preparePhaseClock } from "./preparePhaseClock";
 
+test("a paced insertion times the outward turn and return without enumerating cycles", () => {
+  const target = { type: "site", entity: "socket", site: "mouth" } as const;
+  const from = { effector: { type: "held", prop: "rod", site: "tip" }, target, align: "contact" } as const;
+  const to = { ...from, target: { type: "within", of: target, depth: 0.25 } } as const;
+  const props = { stroke: { type: "between", from, to }, count: 1000000,
+    start: "start", end: "end", events: "home" } as const;
+  function read(speed?: number, end?: string, cycleSeconds?: number) {
+    return preparePhaseClock({ phases: [{ name: "press", length: {
+      type: "operation", operation: { type: "of", props: { ...props, speed, cycleSeconds } }, end,
+    } }] }, { start: 0 });
+  }
+  assert.equal(read(0.5).value?.seconds, 1000000);
+  assert.equal(read(0.5, "home999999").value?.seconds, 999998.5);
+  assert.equal(read(undefined, "home1", 3).value?.seconds, 1.5);
+  assert.ok(!read(0).success);
+  assert.ok(!read(0.5, "home1000001").success);
+  assert.ok(!read().success);
+});
+
 test("body-scaled spans retain the square-root time ratio inside a split duration", () => {
   const of = { type: "scaled", duration: 3, reference: 0.25, by: "legLength" } as const;
   const result = preparePhaseClock({ phases: [

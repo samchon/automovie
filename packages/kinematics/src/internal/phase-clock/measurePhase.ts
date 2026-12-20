@@ -7,6 +7,7 @@ import type {
 import type { IPhaseInputs } from "./IPhaseInputs";
 import { beatTime } from "./beatTime";
 import { prepareBeatSource } from "./prepareBeatSource";
+import { repeatSeconds } from "./repeatSeconds";
 import { scaledSeconds } from "./scaledSeconds";
 
 /**
@@ -119,7 +120,7 @@ export function measurePhase(
       const turn: number = cycle.when(n + length.start) < film ? n + 1 : n;
       return cycle.when(turn + length.end) - film;
     }
-    case "operation": return inputs.operation?.(length) ?? "service";
+    case "operation": return inputs.operation ? inputs.operation(length) ?? "service" : repeatSeconds(length);
     case "reaction": {
       if (relativeOnly) return "timing";
       const movement: ReturnType<typeof measure> = measure(length.movement, true);
