@@ -1,7 +1,16 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
+import type { IAutoMovieCompilerLocation, IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanTerrain as Terrain } from "./AutoMovieMotionHumanTerrain";
+
+const location: IAutoMovieCompilerLocation = {
+  file: "packages/motions/src/templates/locomotion/terrain/AutoMovieMotionHumanTerrain.test.ts",
+  line: 10,
+  column: 3,
+};
 
 test("a bearing slide lands at the last footfall before the separate settle", () => {
   const target = { type: "site", entity: "ice", site: "mark" } as const;
@@ -86,5 +95,90 @@ test("palms stay on the ledge until both feet can take the weight, and right foo
       assert.equal(stances[1]?.contacts[1]?.inset, -0.25);
     }
   }
+});
+
+test("terrain support refuses missing surfaces, invalid free limbs, standing slideOff and bad lift while reusing repeated compiles", () => {
+  const compiler = motionSession();
+  const missingSurface = compiler.motion.prepare({
+    type: "performance", id: "missing-on", location,
+    performers: [humanPerformer(location, "a", [
+      Terrain.support({
+        stances: [{
+          contacts: [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear", target: "on" }],
+          duration: 0.5,
+        }],
+      }),
+    ])],
+  });
+  assert.equal(missingSurface.success, false);
+
+  const invalidFree = compiler.motion.prepare({
+    type: "performance", id: "invalid-free", location,
+    performers: [humanPerformer(location, "a", [
+      Terrain.support({
+        stances: [{
+          contacts: [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }],
+          free: ["leftHand"],
+          duration: 0.5,
+        }],
+      }),
+    ])],
+  });
+  assert.equal(invalidFree.success, false);
+
+  const standingSlideOff = compiler.motion.prepare({
+    type: "performance", id: "standing-slide-off", location,
+    performers: [humanPerformer(location, "a", [
+      Terrain.slideOff({
+        on: { kind: "ground", point: { x: 0, y: 0, z: -0.2 } },
+        insets: { seat: -0.5, palms: -0.25 },
+        durations: [0.5, 0.5, 0.5],
+        bear: 0.25,
+      }),
+    ])],
+  });
+  assert.equal(standingSlideOff.success, false);
+
+  const zeroLiftScramble = compiler.motion.prepare({
+    type: "performance", id: "zero-lift-scramble", location,
+    performers: [humanPerformer(location, "a", [
+      Terrain.scramble({
+        on: { kind: "ground", point: { x: 0, y: 0, z: 0.4 } },
+        durations: [0.5, 0.3, 0.4, 0.5, 0.3, 0.4, 0.3, 0.3],
+        lift: 0,
+        insets: { palms: 0.7, knee: 0.25, feet: 0.15 },
+      }),
+    ])],
+  });
+  assert.equal(zeroLiftScramble.success, false);
+
+  const work: IAutoMovieCompilerExecution[] = [];
+  const observed = new AutoMovieCompiler({ observe: (event) => work.push(event) });
+  onTestFinished(() => observed.close());
+  const performance: IAutoMovieMotionPerformance = {
+    type: "performance", id: "terrain-support-reuse", location,
+    performers: [humanPerformer(location, "a", [
+      Terrain.support({
+        stances: [
+          {
+            contacts: [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }],
+            duration: 0.5,
+            event: "settled",
+          },
+        ],
+        ends: { kind: "standing" },
+      }),
+    ])],
+  };
+  const submitted = observed.replace([performance]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const first = observed.motion.prepare(performance.id);
+  if (!first.success) assert.fail(JSON.stringify(first.errors));
+  assert.ok(work.some(({ type, name }) => type === "execute" && name === "motion.performance"));
+  work.length = 0;
+  const second = observed.motion.prepare(performance.id);
+  if (!second.success) assert.fail(JSON.stringify(second.errors));
+  assert.equal(work.filter(({ type, name }) => type === "execute" && name === "motion.performance").length, 0);
+  assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));
 });
 

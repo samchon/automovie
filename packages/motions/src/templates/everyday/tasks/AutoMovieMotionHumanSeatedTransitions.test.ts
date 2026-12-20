@@ -1,3 +1,4 @@
+import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
@@ -7,7 +8,7 @@ import type {
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { onTestFinished, test } from "vitest";
 
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
 import { movementModel } from "../../../internal/test/motions/entity/playMovement";
@@ -236,4 +237,29 @@ test("fixed and moving seats bear from first contact and a distant seat refuses"
   assert.ok(carried.contacts.some((c) => c.part === "seat" && c.kind === "seat" &&
     c.support.kind === "prop" && c.support.subject === carrier.id &&
     nclose(c.start, sit.decisive!, 1e-6) && c.end === sit.interval.end));
+
+  const movingCross = perform(p, humanPerformer(location, "a", [
+    Seated.sitCarried({ ...timing, seat: { ...seat, at, carrier: carrier.id, point: "seat" } }),
+    Seated.crossAnkleOverKnee(cross),
+  ]), [carrier]);
+  assert.equal(movingCross.success, false);
+  assert.ok(movingCross.errors.some((e) => e.kind === "base"));
+
+  const work: IAutoMovieCompilerExecution[] = [];
+  const observed = new AutoMovieCompiler({ observe: (event) => work.push(event) });
+  onTestFinished(() => observed.close());
+  const performance: IAutoMovieMotionPerformance = {
+    type: "performance", id: "seated-reuse", location,
+    performers: [humanPerformer(location, "a", [p.sit, Seated.seatedHeelBounce(heel)])],
+  };
+  const submitted = observed.replace([performance]);
+  if (!submitted.success) assert.fail(JSON.stringify(submitted.errors));
+  const first = observed.motion.prepare(performance.id);
+  if (!first.success) assert.fail(JSON.stringify(first.errors));
+  assert.ok(work.some(({ type, name }) => type === "execute" && name === "motion.performance"));
+  work.length = 0;
+  const second = observed.motion.prepare(performance.id);
+  if (!second.success) assert.fail(JSON.stringify(second.errors));
+  assert.equal(work.filter(({ type, name }) => type === "execute" && name === "motion.performance").length, 0);
+  assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));
 });
