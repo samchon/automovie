@@ -29,7 +29,7 @@ describe("AutoMovieArchetypeSpinningRod", (): void => {
     for (const crank of [0.045, 0.055]) {
       const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSpinningRod.create({ ...FISHING_INPUTS.rod, crank }, 4)));
       const rod = publication.model;
-      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: ["handle"] }));
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent", "site"], sites: ["handle"] }));
       const hub = rod.affordances.find(({ id }) => id === "crank")!;
       const handle = rod.affordances.find(({ id }) => id === "handle")!;
       assert.equal(handle.rides, "crank");

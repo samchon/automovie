@@ -312,7 +312,10 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-stage-hammer-prop": {
-    create: () => AutoMovieArchetypeStageHammerProp.create({ height: 1.2 }, 1),
+    create: () => AutoMovieArchetypeStageHammerProp.create({
+      location: { file: "src/executable/cases/workshopCases.ts", line: 317, column: 19 },
+      height: 1.2, mass: 0.2,
+    }, 1),
     promises: [
       RESTING,
       spans("y", "height"),
