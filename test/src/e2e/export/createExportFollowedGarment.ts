@@ -1,25 +1,19 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
-import { AutoMovieHumanCanonicalBody as Body } from "@automovie/human";
 import type {
   IAutoMovieExportFile,
   IAutoMovieGarmentHistory,
   IAutoMovieGarmentLayer,
-  IAutoMovieHumanCanonicalBody,
   IAutoMovieIndexedSoftCloth,
-  IAutoMovieMotionMovementClothFollow,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionGarmentPose as Garment,
-  AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { AutoMovieRenderGarment } from "@automovie/render";
 import assert from "node:assert/strict";
 
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 
 /**
  * The film second the delivery samples, inside the one-second stand. A record
@@ -32,58 +26,55 @@ const SECOND: number = 0.5;
 /**
  * Stage a one-triangle cape on a standing man as followed cloth, record the
  * performance's own solve, check that the draw page draws that record, and
- * bind it for export: the first user of `AutoMovieMotionGarmentPose.follow`
- * and `record` across the file boundary.
+ * bind the same recorded surface for export.
  *
  * @returns The displayed neck and the recorded cape at {@link SECOND}, which
  *   the recipient's vertices must match, and a writer per format.
  */
 export function createExportFollowedGarment() {
   const subject: string = "ann";
-  const canonical: IAutoMovieHumanCanonicalBody.IBody = Body.prepare(M_AVERAGE.params, {
-    id: subject,
-    mass: M_AVERAGE.mass,
-  });
-  const movement: IAutoMovieMotionMovementClothFollow = Garment.follow({
-    cloth: cape(subject),
-    wearer: subject,
-  });
-  // The quotient carries the rounding of 1/120, not a fraction of a step.
-  const steps: number = SECOND / movement.cloth.solver.fixedStepDuration;
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const human = sdkBody(subject);
+  const { location } = human;
+  const cloth: IAutoMovieIndexedSoftCloth = cape(subject);
+  const steps: number = SECOND / cloth.solver.fixedStepDuration;
   assert.ok(Math.abs(steps - Math.round(steps)) <= 1e-9, `${steps} solver steps`);
-  const performance = AutoMovieMotionHumanPerformance.prepare({
-    seed: "export-followed-garment",
+  const performance = compiler.motion.prepare({
+    type: "performance", id: "export-followed-garment", location,
     performers: [{
-      subject,
-      body: AutoMovieMotionHumanBody.create(canonical.skeleton, canonical.profile, canonical.anthropometry),
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
+      id: subject, location, seed: "export-followed-garment",
+      source: {
+        type: "spawn", subject: human,
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+      profile: { proficiency: { type: "level", level: "trained" } },
+      actions: AutoMovieMotionHumanChain.subject(subject).play({
+        id: "stand", location, ...AutoMovieMotionHumanEveryday.stand({ hold: 1 }),
+      }).actions,
     }],
     props: [{
-      subject: "cape",
+      id: "cape", location,
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       points: {},
-      movement,
+      soft: { type: "clothFollow", cloth, wearer: subject },
     }],
-    composition: AutoMovieMotionHumanChain.subject(subject).play({
-      name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1 },
-    }).node,
-  });
+  }, { frames: [{ type: "joint", performer: subject, path: ["neck"] }] });
+  compiler.close();
   if (!performance.success) assert.fail(JSON.stringify(performance.errors));
-  assert.ok(performance.value.end > SECOND);
-  const recorded = Garment.record(performance.value, {
-    subject: "cape", item: "cape", cut: "cape-1", material: "wool", movement,
+  assert.ok(performance.value.interval.end > SECOND);
+  const recorded = performance.value.garment({
+    subject: "cape", item: "cape", cut: "cape-1", material: "wool",
   });
   if (!recorded.success) assert.fail(JSON.stringify(recorded.errors));
   const history: IAutoMovieGarmentHistory = recorded.value;
   const frame = history.sample(SECOND);
   assert.ok(frame !== null);
   assert.equal(frame.support, subject);
-  const neck: IAutoMovieResolvedBone | undefined = performance.value
-    .bones(subject)(SECOND)
-    .find((bone) => bone?.bone === "neck");
-  assert.ok(neck !== undefined);
+  const sample = performance.value.read({ filmSecond: SECOND });
+  if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+  const neck = sample.value.performers[0]!.frames[0];
+  assert.ok(neck?.type === "joint" && neck.path[0] === "neck");
+  const { x, y, z } = neck.world.translation;
   const layer: IAutoMovieGarmentLayer = {
     history,
     finish: {
@@ -99,7 +90,7 @@ export function createExportFollowedGarment() {
   assert.deepEqual(Array.from(drawn.surface.mesh.positions), Array.from(frame.surface.mesh.positions));
   assert.deepEqual(Array.from(drawn.surface.mesh.indices ?? []), [0, 1, 2]);
   return {
-    neck: [neck.worldPosition.x, neck.worldPosition.y, neck.worldPosition.z],
+    neck: [x, y, z],
     vertices: Array.from(frame.surface.mesh.positions),
     deliver: (format: "glb" | "gltf"): Promise<readonly IAutoMovieExportFile[]> =>
       deliver(layer, format),
