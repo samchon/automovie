@@ -1,24 +1,13 @@
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
-  IAutoMovieHumanCanonicalBody,
-  IAutoMoviePose,
 } from "@automovie/interface";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import * as THREE from "three";
 
-/*
- * The polygon man of one canonical Human body, drawn by the renderer's polygon
- * builder and posed from canonical poses.
- *
- * The builder reads Human's registered frame, so the drawing takes
- * `AutoMovieHumanCanonicalBody.prepareDisplay` (the T-pose bones and placements
- * reflected back) and sits under a group carrying
- * `AutoMovieHumanCanonicalBody.REFLECTION`, which shows it in the canonical
- * world; three.js reverses winding for that mirrored matrix, so faces keep
- * their orientation. The drawing is the bare polygon body.
- */
+import type { IMotionCaptureProps } from "./IMotionCaptureProps";
+
+/** Draw the compiler's posed polygon under the Human-to-world basis change. */
 export class MotionCaptureFigure {
   /*
    * The figure root, in the canonical world.
@@ -27,16 +16,8 @@ export class MotionCaptureFigure {
 
   private readonly drawing: AutoMovieRenderHumanPolygon.IDrawing;
 
-  private readonly display: IAutoMovieHumanCanonicalBody.IDisplay;
-
-  /*
-   * Build the drawing of a body.
-   * Parameter body: The canonical body.
-   * Parameter color: Optional colour of every part.
-   */
-  public constructor(body: IAutoMovieHumanCanonicalBody.IBody, color?: number) {
-    this.display = AutoMovieHumanCanonicalBody.prepareDisplay(body);
-    const bones: IAutoMovieHumanBindBone[] = this.display.bones;
+  public constructor(body: IMotionCaptureProps.IBody, color?: number) {
+    const bones: IAutoMovieHumanBindBone[] = [...body.bones];
     this.drawing = AutoMovieRenderHumanPolygon.build(
       {
         bones,
@@ -64,24 +45,13 @@ export class MotionCaptureFigure {
     );
     this.object = new THREE.Group();
     this.object.matrixAutoUpdate = false;
-    this.object.matrix.fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);
+    // Human +X points forward and +Z left. The reader already applied spawn and root.
+    this.object.matrix.set(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
     this.object.add(this.drawing.object);
   }
 
-  /*
-   * Prepare the displayed bone placements for the capture's fixed samples.
-   * Parameter poses: The canonical poses in sample order.
-   * Returns: The reader that installs a prepared sample on the drawing.
-   */
-  public prepare(poses: readonly IAutoMoviePose[]): (index: number) => void {
-    const samples: Parameters<
-      AutoMovieRenderHumanPolygon.IDrawing["setPose"]
-    >[0][] = poses.map((pose: IAutoMoviePose) => ({
-      posed: this.display.posed(pose),
-      ...(pose.compression === undefined
-        ? {}
-        : { compression: pose.compression }),
-    }));
+  /** Select an existing sample without evaluating a second skeleton. */
+  public prepare(samples: readonly IMotionCaptureProps.IPose[]): (index: number) => void {
     return (index: number): void => {
       this.drawing.setPose(samples[index]!);
       this.object.updateMatrixWorld(true);

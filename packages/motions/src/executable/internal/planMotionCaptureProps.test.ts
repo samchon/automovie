@@ -1,47 +1,45 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
-import type {
-  IAutoMovieHumanCanonicalBody,
-  IAutoMoviePose,
-} from "@automovie/interface";
 
-import type { IHumanFixture } from "../../internal/test/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../internal/test/human/fixtures/humanFixture";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./IMotionCaptureProps";
 import { planMotionCaptureProps } from "./planMotionCaptureProps";
-import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
 
-/**
- * Plan a case's playback props: its drawn instants, then the 32 Hz grid up to
- * the last, with its ghost styling kept.
- */
-test("plans the drawn instants, the 32 Hz grid and the ghost", async () => {
-  const fixture: IHumanFixture = await humanFixture("m-average");
-  const body: IAutoMovieHumanCanonicalBody.IBody = {
-    skeleton: fixture.skeleton,
-    profile: fixture.profile,
-    anthropometry: fixture.anthropometry,
-    joints: [],
+test("keeps exact film samples when captions share a millisecond", () => {
+  const body: IMotionCaptureProps.IBody = {
+    bones: [{ bone: "probe", parent: null, position: [0, 0, 0], radius: 0.1, tip: [0, 1, 0] }],
+    profile: {
+      id: "probe", mass: 1, centerOfMass: { x: 0, y: 0, z: 0 },
+      segments: [], joints: [], materials: [], provenance: "capture serialization test",
+    },
   };
-  const pose = (): IAutoMoviePose => ({
-    skeleton: fixture.skeleton.id,
-    root: null,
-    joints: [],
-  });
+  function pose(time: number): IMotionCaptureProps.IPose {
+    return {
+      posed: [{
+        bone: "probe", position: { x: time, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      }],
+    };
+  }
   const capture: IMotionCaptureCase = {
     name: "probe",
     times: [
       { time: 0.1, label: "a" },
       { time: 0.05, label: "b" },
+      { time: 0.0501, label: "c" },
     ],
     performers: [{ id: "a", body, pose }],
+    trails: [{ color: 0x003300, points: [{ x: 0, y: 1, z: 2 }] }],
     ghosts: [{ id: "g", body, pose, opacity: 0.4, color: 0xff0000 }],
   };
   const props: IMotionCaptureProps = planMotionCaptureProps(capture, {
     width: 720,
     height: 720,
   });
-  assertDeepClose(props.times, [0.1, 0.05, 0, 1 / 32, 2 / 32, 3 / 32]);
-  assertDeepClose(props.end, 4 / 32);
-  assertDeepClose(props.ghosts[0]!.opacity, 0.4);
+  assert.deepEqual(props.times, [0.1, 0.05, 0.0501, 0, 1 / 32, 2 / 32, 3 / 32]);
+  assert.deepEqual(props.instants, [{ time: 0.1, label: "a" }, { time: 0.05, label: "b / c" }]);
+  assert.deepEqual(props.performers[0]?.poses.map(({ posed }) => posed[0]?.position.x), props.times);
+  assert.deepEqual(props.marks[0]?.shape, { type: "points", points: [0, 1, 2] });
+  assert.deepEqual(props.end, 4 / 32);
+  assert.deepEqual(props.ghosts[0]!.opacity, 0.4);
 });

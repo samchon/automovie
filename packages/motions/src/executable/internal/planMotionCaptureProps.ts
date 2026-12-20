@@ -1,11 +1,10 @@
 import type {
-  IAutoMoviePose,
+  IAutoMovieMark,
+  IAutoMovieMotionHumanMotionCaptureOverlays,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { markMotionCaptureCase } from "../../internal/capture/markMotionCaptureCase";
-import { planMotionCaptureInstants } from "../../internal/capture/planMotionCaptureInstants";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./IMotionCaptureProps";
 
@@ -47,7 +46,7 @@ export function planMotionCaptureProps(
       id: performer.id,
       body: performer.body,
       color: performer.color ?? null,
-      poses: times.map((t: number): IAutoMoviePose => performer.pose(t)),
+      poses: times.map((t: number): IMotionCaptureProps.IPose => performer.pose(t)),
     };
   }
   return {
@@ -109,3 +108,94 @@ const FPS: number = 32;
  * The record of `IPlanMotionCapturePropsRaster`'s site.
  */
 type IPlanMotionCapturePropsRaster = { width: number; height: number };
+
+/** Combine labels at the capture file's millisecond precision only. */
+function planMotionCaptureInstants(
+  times: readonly IMotionCaptureCase.ITime[],
+): IMotionCaptureProps["instants"] {
+  const rows = new Map<string, { time: number; labels: Set<string> }>();
+  for (const { time, label } of times) {
+    const key = time.toFixed(3);
+    const known = rows.get(key);
+    if (known === undefined) rows.set(key, { time, labels: new Set([label]) });
+    else known.labels.add(label);
+  }
+  return Array.from(rows.values(), ({ time, labels }) => ({
+    time, label: [...labels].join(" / "),
+  }));
+}
+
+const DRIFT = 0x7b4fa8;
+
+/** Format the case's already measured points for the draw page and legend. */
+function markMotionCaptureCase(
+  props: IAutoMovieMotionHumanMotionCaptureOverlays,
+): IAutoMovieMark[] {
+  // A kind per colour, labelled by the overlays drawn in it.
+  const colors: Record<number, "trail" | "target" | "trail and target"> = {};
+  for (const trail of props.trails)
+    if (trail.points.length !== 0) colors[trail.color] = "trail";
+  for (const target of props.targets)
+    colors[target.color] =
+      colors[target.color] === undefined || colors[target.color] === "target"
+        ? "target"
+        : "trail and target";
+  const kinds: Record<number, Pick<IAutoMovieMark, "kind" | "label">> = {};
+  for (const [color, used] of Object.entries(colors)) {
+    const hex: string = Number(color).toString(16).padStart(6, "0");
+    kinds[Number(color)] = {
+      kind: `case/${hex}`,
+      label: `${used} ${hex}`,
+    };
+  }
+  function flat(points: readonly IAutoMovieVector3[]): number[] {
+    return points.flatMap((p: IAutoMovieVector3): number[] => [p.x, p.y, p.z]);
+  }
+
+  const marks: IAutoMovieMark[] = [];
+  for (const [index, trail] of props.trails.entries()) {
+    if (trail.points.length === 0) continue;
+    marks.push({
+      path: `case/trail/${index}`,
+      ...kinds[trail.color]!,
+      color: trail.color,
+      shape:
+        trail.points.length === 1
+          ? { type: "points", points: flat(trail.points) }
+          : { type: "polyline", points: flat(trail.points), closed: false },
+      flagged: false,
+      anchor: null,
+    });
+  }
+  for (const [index, target] of props.targets.entries())
+    marks.push({
+      path: `case/target/${index}`,
+      ...kinds[target.color]!,
+      color: target.color,
+      shape: { type: "points", points: flat([target.at]) },
+      flagged: false,
+      anchor: null,
+    });
+  for (const [index, set] of props.drift.entries()) {
+    const within: IAutoMovieVector3[] = [];
+    const beyond: IAutoMovieVector3[] = [];
+    for (const sample of set.samples)
+      (sample.drift > set.limit ? beyond : within).push(sample.at);
+    for (const [flagged, samples] of [
+      [false, within],
+      [true, beyond],
+    ] as const) {
+      if (samples.length === 0) continue;
+      marks.push({
+        path: `case/drift/${index}/${flagged ? "beyond" : "within"}`,
+        kind: "case/drift",
+        label: "drift",
+        color: DRIFT,
+        shape: { type: "points", points: flat(samples) },
+        flagged,
+        anchor: null,
+      });
+    }
+  }
+  return marks;
+}
