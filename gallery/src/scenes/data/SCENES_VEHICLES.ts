@@ -405,7 +405,9 @@ export const SCENES_VEHICLES: readonly IScene[] = [
         act("stand", { hold: 0.8 }),
       ]),
     ],
-    [object("cart", "createCart", "trolley", 0, 0)],
+    [object("cart", "createCart", "trolley", 0, 0, 0, 0, {
+      handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
+    })],
   ),
   twoWheelRide(
     "city",

@@ -216,6 +216,7 @@ export const SCENES_UPPER: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { thickness: 0.004, mass: 0.12 },
       ),
     ],
   ),

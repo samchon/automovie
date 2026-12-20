@@ -297,7 +297,12 @@ export const SCENES_ENTITY: readonly IScene[] = [
             hook: { radius: 0.01, opening: 0.06, depth: 0.05 },
           } },
         }),
-        SceneBuild.object("cart", "createCart", "cart", 0, -2),
+        SceneBuild.object("cart", "createCart", "cart", 0, -2, 0, 0, {
+          mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
+          saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
+          draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
+          lineGripHeight: 1.55, lineGripAhead: 0.35,
+        }),
       ],
       entityMotion: {
         end: 4,
@@ -332,7 +337,12 @@ export const SCENES_ENTITY: readonly IScene[] = [
       mutuals: [],
       objects: [
         SceneBuild.object("horse", "createHorse", undefined, 0, 0, 0, 0, { tack: "harness" }),
-        SceneBuild.object("cart", "createCart", "cart", 0, 0),
+        SceneBuild.object("cart", "createCart", "cart", 0, 0, 0, 0, {
+          mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
+          saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,
+          draftHeight: 1.016, buttockLength: 1.72, halfWidthPerGirth: 0.125735,
+          lineGripHeight: 1.55, lineGripAhead: 0.35,
+        }),
       ],
       entityMotion: {
         end: 5,

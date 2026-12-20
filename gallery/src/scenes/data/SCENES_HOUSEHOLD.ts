@@ -132,7 +132,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       // The pan stands on the stirring right hand's side, as the useTool law's
       // own stir case stages it: stirred at the body's midline, the right
       // forearm would cross the belly.
-      fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP),
+      fixture("pan", "createVessel", "saucepan", -0.22, 0.39, 0, TOP, { mass: 1.2 }),
       fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP, { mass: 0.4, wall: 0.004 }),
       {
         ...object("spoon", "createTool", "spoon", -0.18, 0.27, 0, TOP + 0.005, {

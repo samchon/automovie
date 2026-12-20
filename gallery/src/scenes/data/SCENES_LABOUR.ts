@@ -219,6 +219,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
         0.39,
         0,
         SceneBuild.COUNTER_TOP,
+        { mass: 1.2 },
       ),
       // The spoon lies level on the counter by the pan, its bowl toward the
       // far side: `createSpoon` stands the spoon along +Y from the butt of its
@@ -239,8 +240,12 @@ export const SCENES_LABOUR: readonly IScene[] = [
       object("bar", "createTable", "counter", 0, 0.65, 180, 0, { length: 1.8, mass: 65 }),
       // The guest's two cases stand on end beside the porter's feet, clear
       // of them, their handles along his heading as a hanging hand holds one.
-      object("caseL", "createBag", "briefcase", 2.26, -0.65, 90),
-      object("caseR", "createBag", "briefcase", 1.74, -0.65, 90),
+      object("caseL", "createBag", "briefcase", 2.26, -0.65, 90, 0, {
+        width: 0.42, height: 0.31, depth: 0.1, handleDiameter: 0.02, mass: 1.4,
+      }),
+      object("caseR", "createBag", "briefcase", 1.74, -0.65, 90, 0, {
+        width: 0.42, height: 0.31, depth: 0.1, handleDiameter: 0.02, mass: 1.4,
+      }),
       // The stable hand's counter stands before her as `SceneBuild.counter`
       // lays one out, turned to face her, the apple near its front edge in
       // line with her right shoulder.

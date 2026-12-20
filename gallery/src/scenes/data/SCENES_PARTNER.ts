@@ -1472,7 +1472,9 @@ export const SCENES_PARTNER: readonly IScene[] = [
         mass: 0.6,
         headMass: 0.45,
       }),
-      object("trolley", "createCart", "trolley", 1.5, -0.09),
+      object("trolley", "createCart", "trolley", 1.5, -0.09, 0, 0, {
+        handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
+      }),
       ...counter(
         "basket-counter",
         "basket",

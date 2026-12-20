@@ -126,6 +126,8 @@ export const SCENES_WARDROBE: readonly IScene[] = [
     [
       object("chair", "createSeat", "office", 0, -0.25, 0, 0, {
         seatHeight: 0.42,
+        mass: 14,
+        seatWidth: 0.48,
       }),
       object("table", "createTable", "desk", 0.62, 0.25, 180, 0, {
         height: DESK_TOP,
@@ -139,6 +141,7 @@ export const SCENES_WARDROBE: readonly IScene[] = [
         sleeveLength: 0.04,
         length: 0.48,
         zipTravel: 0.15,
+        mass: 0.46,
       }),
       // The opening clears every stock body's foot, heel included, by the
       // dressing law's air, the shoe fitted along the foot's own axis: m2's

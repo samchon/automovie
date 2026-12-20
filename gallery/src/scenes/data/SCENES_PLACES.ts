@@ -194,6 +194,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         0.42,
         90,
         SceneBuild.COUNTER_TOP,
+        { width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45 },
       ),
     ],
   ),
@@ -360,7 +361,9 @@ export const SCENES_PLACES: readonly IScene[] = [
       ]),
     ],
     [
-      object("bag", "createBag", "tote", -0.3, 0.55),
+      object("bag", "createBag", "tote", -0.3, 0.55, 0, 0, {
+        width: 0.36, height: 0.34, depth: 0.12, handleDiameter: 0.016, handleDrop: 0.12, strapDrop: 0.28, mass: 0.45,
+      }),
       // A counter to the left of the bag and the hat near its front edge in
       // line with the left shoulder, the mirror of `SceneBuild.counter`'s
       // place for the right hand, so the left hand takes it standing.
@@ -373,6 +376,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { thickness: 0.004, mass: 0.12 },
       ),
     ],
   ),

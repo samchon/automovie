@@ -250,7 +250,9 @@ export const SCENES_INTERACTION: readonly IScene[] = [
       ]),
     ],
     [
-      ...counter("counter", "mug", "createDrinkware", "mug", 0, 0),
+      ...counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
       object(
         "mug2",
         "createDrinkware",
@@ -259,6 +261,7 @@ export const SCENES_INTERACTION: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31 },
       ),
     ],
   ),

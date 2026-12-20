@@ -239,7 +239,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
         act("gestureWave", { hand: "left", count: 1 }),
       ]),
     ],
-    counter("counter", "mug", "createDrinkware", "mug", 0, 0),
+    counter("counter", "mug", "createDrinkware", "mug", 0, 0, {
+      wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+    }),
   ),
   scene(
     {
@@ -405,7 +407,9 @@ export const SCENES_HANDLING: readonly IScene[] = [
       ]),
     ],
     [
-      ...counter("counter", "bottle", "createDrinkware", "waterBottle", 0, 0),
+      ...counter("counter", "bottle", "createDrinkware", "waterBottle", 0, 0, {
+        diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04,
+      }),
       object(
         "bottle2",
         "createDrinkware",
@@ -414,6 +418,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
         0.3,
         0,
         SceneBuild.COUNTER_TOP,
+        { diameter: 0.07, height: 0.22, neckDiameter: 0.03, neckHeight: 0.035, wall: 0.002, mass: 0.04 },
       ),
       object("basket", "createCarryBasket", undefined, 0, 1, 0, 0, {
         mass: 0.8,

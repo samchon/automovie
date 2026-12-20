@@ -15,26 +15,49 @@ const COVERED_PRODUCERS: ReadonlySet<string> = new Set([
   "createSpoon",
   "createLongTool",
   "createDesktopKeyboard",
+  "createSeat",
+  "createCart",
+  "createVessel",
+  "createCookingPot",
+  "createBag",
+  "createGuitar",
+  "createUprightPiano",
+  "createSideDrum",
+  "createPaper",
+  "createPen",
+  "createDrinkware",
+  "createTableware",
+  "createHat",
+  "createGlove",
+  "createLaceUpShoe",
+  "createStageFootwear",
+  "createStageJacket",
 ]);
 
-describe("authored table, tray, basket, tool and keyboard scene props", () => {
-  test("every staged table, tray, basket, tool and keyboard builds without missing authored measurements", () => {
+describe("authored scene props across the catalog", () => {
+  test("every staged prop in the covered authored families builds cleanly", () => {
     const failures: string[] = [];
     let checked: number = 0;
     for (const scene of SCENES) {
       for (const object of scene.composition?.objects ?? []) {
         if (!COVERED_PRODUCERS.has(object.producer)) continue;
         ++checked;
-        const built = SceneArchetype.prepare(object);
-        if (!built.success) {
+        try {
+          const built = SceneArchetype.prepare(object);
+          if (!built.success) {
+            failures.push(
+              `${scene.id}.${object.subject} (${object.producer}/${object.kind ?? "default"}): ` +
+                built.errors.map(({ path, reason }) => `${path}: ${reason}`).join("; "),
+            );
+          }
+        } catch (error: unknown) {
           failures.push(
-            `${scene.id}.${object.subject} (${object.producer}/${object.kind ?? "default"}): ` +
-              built.errors.map(({ path, reason }) => `${path}: ${reason}`).join("; "),
+            `${scene.id}.${object.subject} (${object.producer}/${object.kind ?? "default"}): THREW ${error instanceof Error ? error.message : String(error)}`,
           );
         }
       }
     }
-    assert.ok(checked > 0, "at least one covered scene prop was checked");
-    assert.deepEqual(failures, []);
+    assert.ok(checked > 0, "at least one staged prop was checked");
+    assert.equal(failures.length, 0, `${failures.length} of ${checked} failed:\n${failures.join("\n")}`);
   });
 });

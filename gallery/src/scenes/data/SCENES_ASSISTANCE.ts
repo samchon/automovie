@@ -159,7 +159,7 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
       ]),
     ],
     [
-      object("chair", "createSeat", "dining", 0.22, -0.72, -90),
+      object("chair", "createSeat", "dining", 0.22, -0.72, -90, 0, { mass: 5 }),
       object("bed", "createBed", "single", 0.45, 0.5, 0, 0, { height: 0.49 }),
     ],
     [

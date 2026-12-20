@@ -503,11 +503,15 @@ export const SCENES_DAILY: readonly IScene[] = [
     ],
     [
       object("table", "createTable", "dining", 0, 1.5, 0, 0, { mass: 34 }),
-      object("chairA", "createSeat", "dining", -0.9, 1.5, 90),
-      object("chairB", "createSeat", "dining", 0.9, 1.5, 270),
+      object("chairA", "createSeat", "dining", -0.9, 1.5, 90, 0, { mass: 5 }),
+      object("chairB", "createSeat", "dining", 0.9, 1.5, 270, 0, { mass: 5 }),
       // The +Z lip faces the diner and the +X handle opens to the right.
-      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y),
-      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y),
+      object("mugA", "createDrinkware", "mug", ANA_MUG.x, ANA_MUG.z, 270, ANA_MUG.y, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
+      object("mugB", "createDrinkware", "mug", BEN_MUG.x, BEN_MUG.z, 90, BEN_MUG.y, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
     ],
   ),
   scene(
@@ -589,7 +593,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       // Deep enough that its front edge, at z 0.4, lies under the keyboard
       // where the seated typist reaches it.
       object("deskD", "createTable", "desk", -1.2, 0.75, 0, 0, { depth: 0.7, length: 1.4, mass: 30 }),
-      object("chairD", "createSeat", "office", -1.2, 0.08),
+      object("chairD", "createSeat", "office", -1.2, 0.08, 0, 0, { mass: 14, seatWidth: 0.48 }),
       // Turned half round, so its typist's +Z side faces the chair.
       object(
         "keyboard",
@@ -602,7 +606,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         { margin: 0.01 },
       ),
       object("deskE", "createTable", "desk", 1, 0.75, 0, 0, { length: 1.4, mass: 30 }),
-      object("chairE", "createSeat", "office", 1, -0.15),
+      object("chairE", "createSeat", "office", 1, -0.15, 0, 0, { mass: 14, seatWidth: 0.48 }),
       object("switch", "createSwitch", "rocker", 2.2, 0, 270),
       object("lamp", "createLight", "tableLamp", -1.45, 0.92, 0, DESK_TOP),
     ],
