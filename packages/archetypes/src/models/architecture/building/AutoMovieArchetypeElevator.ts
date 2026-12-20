@@ -1,9 +1,10 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { ELEVATOR_BANDS } from "../../../internal/passenger-conveyance/ELEVATOR_BANDS";
 import { ELEVATOR_CARS } from "../../../internal/passenger-conveyance/ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "../../../internal/passenger-conveyance/ELEVATOR_DOORS";
@@ -32,14 +33,13 @@ export namespace AutoMovieArchetypeElevator {
    * @param params The car's and the door's heights and any dimension the author
    *   fixes.
    * @param seed The seed that draws each height not given and every dimension
-   *   left free inside its band; absent, the least heights and the middle of
-   *   each band.
-   * @returns The admitted model or independent authored input findings.
+   *   left free inside its band.
+   * @returns The car declaration for compiler.model.
    */
   export function create(
-    params: AutoMovieArchetypeElevator.IParams | undefined = undefined,
+    params: AutoMovieArchetypeElevator.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeElevator.Affordance,
     AutoMovieArchetypeElevator.Dimension
   > {
@@ -118,7 +118,15 @@ export namespace AutoMovieArchetypeElevator {
   export interface IParams extends Partial<
     Record<Exclude<Dimension, "height" | "doorHeight">, number>
   > {
-    /** The car's height inside; drawn from the seed when absent. */
+    /** Position of the builder call. */
+    readonly location: IAutoMovieCompilerLocation;
+    /** Wall, floor and roof thickness in metres. */
+    readonly wall: number;
+    /** Door panel thickness in metres. */
+    readonly leaf: number;
+    /** Empty car mass in kilograms. */
+    readonly mass: number;
+    /** The car's height inside, drawn from the seed when absent. */
     car?: Height;
 
     /**
@@ -133,6 +141,6 @@ export namespace AutoMovieArchetypeElevator {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "height" | "doorHeight">, IAutoMovieModelBand>
+    Record<Exclude<Dimension, "height" | "doorHeight" | "mass">, IAutoMovieModelBand>
   > = ELEVATOR_BANDS;
 }

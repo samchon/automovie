@@ -2,8 +2,6 @@ import type { IAutoMovieEnvironmentDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
-import { deriveArchetypeSeed } from "../../internal/seeded-parameters/deriveArchetypeSeed";
-import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 /**
  * The places on open ground that the capture module draws, by subject name.
@@ -76,17 +74,16 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
     entries: [
       {
         id: "lift",
-        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 80, column: 9 }, content: requireArchetypeFixture(
-          AutoMovieArchetypeEnvironment.lift(
+        type: "place", location: { file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 80, column: 9 }, content: AutoMovieArchetypeEnvironment.lift({ file: "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts", line: 77, column: 129 },
             {
               stops: { ground: 0, middle: 3.2, roof: 6.4 },
               rest: { stop: "middle", doors: "open" },
               gap: 0.035,
               landingDepth: 1.6,
+              car: { mass: 750, wall: 0.05, leaf: 0.03 },
             },
-            deriveArchetypeSeed(5, "tower/lift"),
+            5,
           ),
-        ),
       },
     ],
   },

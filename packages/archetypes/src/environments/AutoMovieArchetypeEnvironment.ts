@@ -301,10 +301,9 @@ export namespace AutoMovieArchetypeEnvironment {
     rest: ILiftRest;
 
     /**
-     * Metres between the cab floor edge and the fixed landing edge, at least
-     * the cab leaf's depth of 0.03.
+     * Metres between the cab floor edge and the fixed landing edge, at least the authored panel thickness.
      *
-     * @minimum 0.03
+     * @exclusiveMinimum 0
      */
     gap: number;
 
@@ -316,7 +315,7 @@ export namespace AutoMovieArchetypeEnvironment {
     landingDepth: number;
 
     /** The catalogue car choices. The composer owns the instance id. */
-    car?: Omit<AutoMovieArchetypeElevator.IParams, "id">;
+    car: Omit<AutoMovieArchetypeElevator.IParams, "id" | "location">;
   }
 
   /** A generated opening anchor carrying clear section frames. */
@@ -439,10 +438,11 @@ export namespace AutoMovieArchetypeEnvironment {
    *   rest state.
    */
   export function lift(
+    location: IAutoMovieCompilerLocation,
     input: ILiftProps,
-    seed?: number,
+    seed: number,
   ): ReturnType<typeof declareEnvironmentLift> {
-    return declareEnvironmentLift(input, seed);
+    return declareEnvironmentLift(location, input, seed);
   }
 
   /**

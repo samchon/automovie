@@ -9,7 +9,7 @@ import { ELEVATOR_CALL_SOURCE } from "./ELEVATOR_CALL_SOURCE";
 /** The band of each free dimension. */
 export const ELEVATOR_BANDS: Readonly<
   Record<
-    Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight">,
+    Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight" | "mass">,
     IAutoMovieModelBand
   >
 > = {
@@ -21,12 +21,5 @@ export const ELEVATOR_BANDS: Readonly<
     ADA_RANGES.reach.low,
     ADA_RANGES.reach.high,
     ELEVATOR_CALL_SOURCE,
-  ),
-  mass: AutoMovieArchetypeBand.of(
-    "kg",
-    500,
-    1000,
-    AutoMovieArchetypeBand.TYPICAL_MASS,
-    true,
   ),
 };

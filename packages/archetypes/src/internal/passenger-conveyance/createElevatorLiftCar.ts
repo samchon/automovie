@@ -1,7 +1,5 @@
-import type { IAutoMovieModelDimensions } from "@automovie/interface";
-
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
@@ -14,21 +12,18 @@ import { declareElevatorLeaves } from "./declareElevatorLeaves";
  * body steps in and out.
  */
 export function createElevatorLiftCar(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeElevator.Dimension>,
-): AutoMovieArchetype.IConstruction<
-  "entrance" | "floor" | "sill" | "leftDoor" | "rightDoor",
-  AutoMovieArchetypeElevator.Dimension
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeElevator.Dimension, number>
-  >;
-  const cab = declareElevatorCab(d);
-  const leaves = declareElevatorLeaves(d, { side: "min", z: 0 });
-  return AutoMovieArchetype.compile({
+  params: AutoMovieArchetypeElevator.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
+): IAutoMovieModelDeclaration<"entrance" | "floor" | "sill" | "leftDoor" | "rightDoor", AutoMovieArchetypeElevator.Dimension> {
+  const cab = declareElevatorCab(params.wall);
+  const leaves = declareElevatorLeaves(params.leaf, { side: "min", z: 0 });
+  return {
+    type: "model",
+    location: params.location,
     id: "car",
     name: "lift car",
-    dimensions,
-    ...declareBoxes([...cab.rows, ...leaves.rows]),
+    draw,
+    ...declareBoxes<AutoMovieArchetypeElevator.Dimension>([...cab.rows, ...leaves.rows]),
     joints: leaves.joints,
     sites: [
       ...cab.sites,
@@ -36,10 +31,10 @@ export function createElevatorLiftCar(
         id: "sill",
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
-        width: d.door,
-        depth: d.depth,
+        width: { dimension: "door" },
+        depth: { dimension: "depth" },
       },
     ],
-    physics: { mass: d.mass, material: "composite", acoustic: "metal" },
-  });
+    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
+  };
 }

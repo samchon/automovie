@@ -21,15 +21,14 @@ import { requireArchetypeFixture } from "../internal/seeded-parameters/requireAr
 function lift(
   input: Partial<AutoMovieArchetypeEnvironment.ILiftProps> = {},
 ): IAutoMovieEnvironmentLift {
-  return requireArchetypeFixture(
-    AutoMovieArchetypeEnvironment.lift({
+  return AutoMovieArchetypeEnvironment.lift({ file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 24, column: 10 }, {
       stops: { lobby: 0, roof: 8, deck: 4 },
       rest: { stop: "roof", doors: "open" },
       gap: 0.05,
       landingDepth: 1.5,
+      car: { mass: 750, wall: 0.05, leaf: 0.03 },
       ...input,
-    }),
-  );
+    }, 31);
 }
 
 function compile(content: IAutoMovieEnvironmentLift): IAutoMovieCompiledEnvironment {
@@ -58,6 +57,20 @@ function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnviro
   }));
 }
 describe("a lift of the stock elevator", (): void => {
+  test("binds the car, landing aperture and call height to the same catalogue draw", (): void => {
+    const content = lift();
+    const { car, doors, call } = content;
+    assert.ok(car.model.type === "model" && doors.model.type === "model" && call?.model.type === "model");
+    assert.deepEqual(doors.model.draw, car.model.draw);
+    assert.deepEqual(call.model.draw, car.model.draw);
+    const dimensions = requireArchetypeFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
+    const place = compile(content);
+    for (const { id, frame } of mechanism(place).stops) {
+      const button = environmentAnchor(place, "lift", id, "call");
+      assert.ok(nclose(button.position.y - frame.position.y, dimensions.callHeight!, 1e-9));
+    }
+  });
+
   test("opens one door set at each stop", (): void => {
     const place = compile(lift());
     const openings = mechanism(place).stops.map(({ doorId }) => doorId);
@@ -70,7 +83,7 @@ describe("a lift of the stock elevator", (): void => {
 
   test("stands the car and each landing with floor and sill surfaces at the rest stop", (): void => {
     const place = compile(lift());
-    const props = requireArchetypeFixture(environmentCompiler.environment.props(place));
+    const display = requireArchetypeFixture(environmentCompiler.environment.display(place));
     for (const part of [
       "cab",
       "stops/lobby/landing",
@@ -80,8 +93,8 @@ describe("a lift of the stock elevator", (): void => {
       assert.deepEqual(
         ["floor", "sill"].map(
           (site) =>
-            props
-              .find(({ node }) => node === `yard/lift/${part}`)
+            display
+              .find(({ placement }) => placement === `yard/lift/${part}`)
               ?.model.affordances?.find(({ id }) => id === site)?.kind,
         ),
         ["surface", "surface"],
@@ -130,14 +143,13 @@ describe("a lift of the stock elevator", (): void => {
               offset: { x: 10, y: 2, z: 5 },
               turn: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
             },
-            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 133, column: 13 }, content: requireArchetypeFixture(
-              AutoMovieArchetypeEnvironment.lift({
+            type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 133, column: 13 }, content: AutoMovieArchetypeEnvironment.lift({ file: "src/environments/AutoMovieArchetypeEnvironmentLift.test.ts", line: 146, column: 142 }, {
                 stops: { lobby: 0, roof: 8, deck: 4 },
                 rest: { stop: "lobby", doors: "open" },
                 gap: 0.05,
                 landingDepth: 1.5,
-              }),
-            ),
+                car: { mass: 750, wall: 0.05, leaf: 0.03 },
+              }, 31),
           },
         ],
       }),
@@ -270,17 +282,10 @@ describe("a lift of the stock elevator", (): void => {
   });
 
   test("refuses an impossible car and builds nothing", (): void => {
-    const result = AutoMovieArchetypeEnvironment.lift({
-      stops: { lobby: 0, roof: 8, deck: 4 },
-      rest: { stop: "roof", doors: "open" },
-      gap: 0.05,
-      landingDepth: 1.5,
-      car: { door: -1 },
-    });
-    assert.ok(!result.success);
+    const errors = refuse(lift({ car: { mass: 750, wall: 0.05, leaf: 0.03, door: -1 } }));
     assert.ok(
-      result.errors.some(({ path, value }) => /door/.test(path) && value === -1),
-      JSON.stringify(result.errors),
+      errors.some(({ path, value }) => /door/.test(path) && value === -1),
+      JSON.stringify(errors),
     );
   });
 });

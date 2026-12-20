@@ -1,12 +1,8 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelDimensions } from "@automovie/interface";
-
+import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_DOOR_FRAME } from "./ELEVATOR_DOOR_FRAME";
-import { ELEVATOR_WALL } from "./ELEVATOR_WALL";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
 const STEEL = { color: "#c3c8cd" };
@@ -19,43 +15,28 @@ const STEEL = { color: "#c3c8cd" };
  * `+Z` points to the landing.
  */
 export function createElevatorLandingDoors(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeElevator.Dimension>,
-): AutoMovieArchetype.IAdmission<
-  AutoMovieArchetype<
-    "entrance" | "leftDoor" | "rightDoor",
-    AutoMovieArchetypeElevator.Dimension,
-    null
-  >
-> {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeElevator.Dimension, number>
-  >;
-  const leaves = declareElevatorLeaves(d, {
+  params: AutoMovieArchetypeElevator.IParams,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
+): IAutoMovieModelDeclaration<"entrance" | "leftDoor" | "rightDoor", AutoMovieArchetypeElevator.Dimension> {
+  const leaves = declareElevatorLeaves(params.leaf, {
     side: "max",
-    z: -ELEVATOR_WALL / 2,
+    z: -params.wall / 2,
   });
-  const law = (factor: number, constant: number = 0): number =>
-    AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor, powers: { door: 1 } }, { factor: constant }] },
-      { door: d.door },
-    );
-  return AutoMovieArchetype.compile<
-    "entrance" | "leftDoor" | "rightDoor",
-    AutoMovieArchetypeElevator.Dimension,
-    null
-  >({
+  return {
+    type: "model",
+    location: params.location,
     id: "landing-doors",
     name: "lift landing doors",
-    dimensions,
-    ...declareBoxes([
+    draw,
+    ...declareBoxes<AutoMovieArchetypeElevator.Dimension>([
       {
         id: "head",
         size: [
-          law(1, 2 * ELEVATOR_DOOR_FRAME),
+          { operator: "+", left: { dimension: "door" }, right: 2 * ELEVATOR_DOOR_FRAME },
           ELEVATOR_DOOR_FRAME,
-          ELEVATOR_WALL,
+          params.wall,
         ],
-        on: { part: null, offset: { y: d.doorHeight } },
+        on: { part: null, offset: { y: { dimension: "doorHeight" } } },
         by: { y: "min" },
         ...STEEL,
       },
@@ -65,10 +46,10 @@ export function createElevatorLandingDoors(
           ["right", -1, "max"],
         ] as const
       ).map(
-        ([side, sign, inner]): IBoxRow => ({
+        ([side, sign, inner]): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension> => ({
           id: `jamb-${side}`,
-          size: [ELEVATOR_DOOR_FRAME, d.doorHeight, ELEVATOR_WALL],
-          on: { part: null, offset: { x: law(sign * 0.5) } },
+          size: [ELEVATOR_DOOR_FRAME, { dimension: "doorHeight" }, params.wall],
+          on: { part: null, offset: { x: { operator: "*", left: sign * 0.5, right: { dimension: "door" } } } },
           by: { x: inner, y: "min" },
           ...STEEL,
         }),
@@ -81,10 +62,10 @@ export function createElevatorLandingDoors(
         id: "entrance",
         kind: "aperture",
         at: { part: null },
-        width: d.door,
-        height: d.doorHeight,
+        width: { dimension: "door" },
+        height: { dimension: "doorHeight" },
       },
     ],
     physics: null,
-  });
+  };
 }

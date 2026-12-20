@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
@@ -9,6 +10,18 @@ import type { IBoxRow } from "./IBoxRow";
 export function declareBoxes(rows: readonly IBoxRow[]): {
   parts: IAutoMovieModelElement[];
   connections: IAutoMovieModelConnection[];
+};
+export function declareBoxes<D extends string>(
+  rows: readonly IAutoMovieModelDeclaration.IBind<IBoxRow, D>[],
+): {
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
+  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
+};
+export function declareBoxes<D extends string>(
+  rows: readonly IAutoMovieModelDeclaration.IBind<IBoxRow, D>[],
+): {
+  parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
+  connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
 } {
   return {
     parts: rows.map(
