@@ -32,8 +32,9 @@ export function prepareSnapshot(
   const root: Context.IMember<Performance> = context.member("performance", selection.id, selection.scope)!;
   const rows: Context.IProjection<Performance["performers"]> = root.child("performers")!;
   const performers: IPerformanceSnapshot["performers"][number][] = [];
-  function subjectAt(subject: NonNullable<IPerformanceSnapshot["props"][number]["subject"]>,
-    type: "prop" | "performer", id: string): typeof subject {
+  function subjectAt<T extends NonNullable<IPerformanceSnapshot["props"][number]["subject"]>>(
+    subject: T, type: "prop" | "performer", id: string,
+  ): T {
     if (subject.type !== "reference" || subject.scope !== undefined) return subject;
     const path: IAutoMovieCompilerOwner[] = [...(selection.scope ?? []),
       { type: "performance", id: selection.id }, { type, id }];
@@ -60,8 +61,13 @@ export function prepareSnapshot(
       };
     });
   }
-  const props = declarations().map((prop) => prop.subject
-    ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
+  const props = declarations().map((prop): IPerformanceSnapshot["props"][number] => {
+    const row = prop.subject ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop;
+    const { soft } = row;
+    if (soft?.type !== "clothFollow" || soft.cloth.type !== "layer") return row;
+    const dressing = subjectAt(soft.cloth.dressing, "prop", row.id);
+    return { ...row, soft: { ...soft, cloth: { ...soft.cloth, dressing } } };
+  });
   const propIds = new Set(props.map((row) => row.id));
   let launches = false;
   for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
@@ -102,14 +108,13 @@ export function prepareSnapshot(
     if (!soft) continue;
     if (soft.type === "clothFollow") domainActors.add(soft.wearer);
     const domain = soft.type === "clothFollow" ? soft.cloth : soft;
-    if (domain.type !== "indexed-cloth" && domain.type !== "lattice") continue;
     if (domain.type === "lattice" && domain.skin) domainActors.add(domain.skin.actor);
-    for (const { binding } of domain.anchors) {
+    for (const { binding } of ("anchors" in domain ? domain.anchors : undefined) ?? []) {
       if (!binding) continue;
       if (binding.kind !== "node") domainActors.add(binding.actor);
-      else if (!props.some((prop) => prop.id === binding.node)) dependencies.add(binding.node);
+      else if (!propIds.has(binding.node)) dependencies.add(binding.node);
     }
-    for (const collider of domain.colliders)
+    for (const collider of domain.colliders ?? [])
       if (collider.kind === "body-capsule") domainActors.add(collider.actor);
   }
   for (const id of domainActors) dependencies.add(id);

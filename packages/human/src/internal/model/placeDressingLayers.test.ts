@@ -39,11 +39,52 @@ test("flat charts keep their material points and cannot overlap another layer", 
   const result: ReturnType<typeof placeDressingLayers> = placeDressingLayers(surface, [layer], [cut], {});
   assert.ok(result.success);
   assert.deepEqual(result.value[0]!.surface.mesh.positions, [0, 0, 1, 1, 0, 1, 0, 1, 1]);
+  assert.equal(result.value[0]!.rest, null);
   const overlap: ReturnType<typeof placeDressingLayers> = placeDressingLayers(
     surface, [layer, { ...layer, id: "outer" }], [cut, cut], {},
   );
   assert.ok(!overlap.success);
   assert.equal(overlap.errors[0]!.kind, "uncertain");
+});
+
+test("an indexed fabric publishes the resolved origin and one rest triple per sewn particle", (): void => {
+  const indexed = { stretchCompliance: 0.002, dihedralCompliance: 0.1 };
+  const panel: IAutoMovieGarmentCut = { ...cut, topology: {
+    flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 },
+      { x: 0, y: 1 }, { x: 1, y: 0 }, { x: 1, y: 1 }],
+    panels: Array<string>(6).fill("panel"), particles: [2, 0, 3, 3, 0, 1], indices: [0, 1, 2, 3, 4, 5],
+    masses: [1 / 3, 1 / 6, 1 / 6, 1 / 3], seams: [], rims: [],
+  } };
+  const placed = placeDressingLayers(surface, [{
+    ...layer, fabric: { ...layer.fabric, indexed },
+    at: { type: "section", name: "waist", offset: { x: 1, y: 0, z: 0 } },
+  }], [panel], { waist: { x: 0, y: 2, z: 1 } });
+  assert.ok(placed.success);
+  const piece = placed.value[0]!;
+  assert.deepEqual(piece.origin, { x: 1, y: 2, z: 1 });
+  assert.ok(piece.rest);
+  assert.deepEqual(piece.rest.rest, [2, 2, 1, 2, 3, 1, 1, 2, 1, 1, 3, 1]);
+  assert.deepEqual(piece.rest.indices, [2, 0, 3, 3, 0, 1]);
+  assert.deepEqual(piece.rest.uvs, [1, 0, 1, 1, 0, 0, 0, 1]);
+  assert.deepEqual(piece.rest.mass, panel.topology!.masses);
+  assert.deepEqual(piece.rest.solver, indexed);
+  indexed.stretchCompliance = 0;
+  piece.rest.mass[0] = 0;
+  piece.rest.rest[0] = 0;
+  assert.equal(piece.rest.solver.stretchCompliance, 0.002);
+  assert.equal(panel.topology!.masses[0], 1 / 3);
+  assert.equal(piece.surface.mesh.positions[3], 2);
+});
+
+test("an unplaced mass and invalid indexed compliance cannot produce a simulation rest", (): void => {
+  const missing = { ...cut, topology: { ...cut.topology!, masses: [...cut.topology!.masses, 1] } };
+  for (const [panel, stretchCompliance, kind] of [[missing, 0, "closure"], [cut, -1, "range"], [cut, NaN, "range"], [cut, Infinity, "range"]] as const) {
+    const result = placeDressingLayers(surface, [{
+      ...layer, fabric: { ...layer.fabric, indexed: { stretchCompliance } },
+    }], [panel], {});
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.kind, kind);
+  }
 });
 
 test("held layers share one wearer triangle selection and retain separate support refusals", (): void => {

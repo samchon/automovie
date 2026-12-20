@@ -55,7 +55,7 @@ export function frameDemands(
     for (const [key, child] of Object.entries(value)) {
       if (props && typeof child === "string" && (key === "prop" || key === "entity" ||
           key === "subject" || key === "carrier" || key === "obstacle" || key === "object" ||
-          key === "staff" || key === "board" || key === "garment" || key === "item" ||
+          key === "staff" || key === "textile" || key === "board" || key === "garment" || key === "item" ||
           key === "keyboard" || key === "held" || key === "bow")) props.add(child);
       if (typeof child === "string" && (key === "entity" || key === "performer" ||
           key === "partner" || key === "subject") && names.has(child)) selected.add(child);

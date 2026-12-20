@@ -6,11 +6,15 @@ import {
   type IAutoMovieGarmentTopology,
   type IAutoMovieIndexedSoftCloth,
   type IAutoMovieMeshPiece,
+  type IAutoMovieModelProducts,
+  type IAutoMovieMotionHumanSoftCord,
   type IAutoMovieMotionIndexedCloth,
   type IAutoMovieMotionLattice,
+  type IAutoMovieMotionTextile,
   type IAutoMovieProjectSoftClothSelfContact,
   type IAutoMovieProjectSoftCordSelfContact,
   type IAutoMovieResult,
+  type IAutoMovieRigidTransform,
   type IAutoMovieSimulateWearableSoftBody,
   type IAutoMovieSoftBodyBoundarySample,
   type IAutoMovieSoftBodyBudget,
@@ -69,9 +73,46 @@ import { productionSoftBodyUsesMovingBoundary as productionSoftBodyUsesMovingBou
 import { readProductionLiveWearableSoftBodies as readProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/readProductionLiveWearableSoftBodies";
 import { selectProductionLiveWearableSoftBodies as selectProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/selectProductionLiveWearableSoftBodies";
 import type { IStepHistory } from "../internal/step-history/IStepHistory";
+import { prepareCord } from "../internal/soft-body-textile/prepareCord";
+import { prepareTextile } from "../internal/soft-body-textile/prepareTextile";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMoviePhysicsSoftBody {
+  /** Measured textile and its placement at the first boundary. */
+  export interface ITextile {
+    readonly id: string;
+    readonly textile: IAutoMovieMotionTextile;
+    /** Model to world, or the matching staff's placement for a flag. */
+    readonly root: IAutoMovieRigidTransform;
+    readonly dimensions: IAutoMovieModelProducts["dimensions"];
+    /** Panel centre in model space, width along X and length along Z. */
+    readonly panel?: IAutoMovieRigidTransform;
+    /** Model-space endpoints of a one-column textile. */
+    readonly firstEnd?: IAutoMovieVector3;
+    readonly secondEnd?: IAutoMovieVector3;
+  }
+
+  /** Resolved line on the owner of a suspended cord. */
+  export interface ICord {
+    readonly id: string;
+    readonly cord: IAutoMovieMotionHumanSoftCord;
+    /** Owner model to world at the first boundary. */
+    readonly root: IAutoMovieRigidTransform;
+    /** Owner-local line ends including any overhang. */
+    readonly from: IAutoMovieVector3;
+    readonly to: IAutoMovieVector3;
+    /** Physical radius in metres. */
+    readonly radius: number;
+    /** Rest length in metres. A line without one cannot supply a cord. */
+    readonly length: number | null;
+  }
+
+  /** Distribute measured mass over particle spans and preserve authored bindings. */
+  export const textile = prepareTextile;
+
+  /** Place the full rest length and bind both terminal particles to their owner. */
+  export const cord = prepareCord;
+
   /** Data retained by the compiler independently of any reader or request. */
   export interface IHistory {
     readonly frames: readonly Float64Array[];

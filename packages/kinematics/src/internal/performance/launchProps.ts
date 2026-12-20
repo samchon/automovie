@@ -31,6 +31,8 @@ export function launchProps(
     row.prop = prop;
     if (prop.mounted) names.add(prop.mounted.prop);
     if (prop.mate?.type === "socket") names.add(prop.mate.carrier);
+    if (prop.soft?.type === "textile" && prop.soft.staff !== undefined) names.add(prop.soft.staff);
+    if (prop.soft?.type === "cord") names.add(prop.soft.owner);
   }
   return order.flatMap((row) => row.prop ?? []);
 }

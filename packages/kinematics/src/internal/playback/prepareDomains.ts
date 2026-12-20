@@ -23,7 +23,8 @@ export function prepareDomains(
   if (!physical.value) return physical;
   const cloth = prepareMaterials(physical.value, snapshot.props, snapshot.timing.performers,
     replay ? (input, path) => request.run({ segments: path }, (context) =>
-      replay(context, { type: "content", input })) : undefined, unavailable);
+      replay(context, { type: "content", input })) : undefined, unavailable,
+    { model: request.model, selection: snapshot.selection });
   if (physical.success) return cloth;
   return { success: false, value: cloth.value, errors: [...physical.errors, ...(cloth.success ? [] : cloth.errors)] };
 }

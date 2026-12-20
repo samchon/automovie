@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding as Finding,
+  IAutoMovieCompilerModel,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
@@ -14,18 +16,20 @@ import type {
   IAutoMovieSoftBodyResolvedAnchor,
   IAutoMovieSoftBodyResolvedCapsule,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
+import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IReplayInput } from "./IReplayInput";
 import { integrateReplay } from "./integrateReplay";
+import { resolveMaterial } from "./resolveMaterial";
 
 type Binding = IAutoMovieResult<Reader, Finding, Reader | null>;
 
 function boundariesFor(
-  domain: IReplayInput["domain"], reader: Reader, path: (string | number)[],
+  domain: IReplayInput["domain"], reader: Reader, path: (string | number)[], performers: readonly string[],
+  span?: { length: number; last: number; sites: ReadonlyMap<number, string> },
 ): IAutoMovieResult<Boundary[], Finding, null> {
   const { fixedStepDuration: dt, maxSteps } = domain.solver;
   const end = reader.interval.end;
@@ -36,6 +40,8 @@ function boundariesFor(
   const moving = domain.anchors.filter((row) => row.binding);
   const colliders = domain.colliders.filter((row) => row.kind === "body-capsule");
   const skin = domain.type === "lattice" ? domain.skin : undefined;
+  const needsPose = skin !== undefined || colliders.length > 0 || moving.some(({ binding }) =>
+    binding && (binding.kind !== "node" || performers.includes(binding.node)));
   const boundaries: Boundary[] = [];
   for (let step = 0; step <= last; ++step) {
     const filmSecond = Math.min(end, step * dt);
@@ -45,9 +51,9 @@ function boundariesFor(
       boundaries.push({ step, anchors, capsules });
       continue;
     }
-    const result = reader.read({ filmSecond });
-    if (!result.success) return result;
-    const actors = new Map(result.value.performers.map((row) => [row.id, row]));
+    const result = needsPose ? reader.read({ filmSecond }) : undefined;
+    if (result && !result.success) return result;
+    const actors = new Map(result?.value.performers.map((row) => [row.id, row]));
     function bone(id: string, name: AutoMovieHumanoidBone): Frame | undefined {
       const actor = actors.get(id);
       const local = actor?.bones?.[Index[name]];
@@ -65,6 +71,13 @@ function boundariesFor(
     for (const { particle, binding } of moving) {
       if (!binding) continue;
       const owner = binding.kind === "node" ? binding.node : binding.actor;
+      const site = span?.sites.get(particle);
+      if (site !== undefined) {
+        const endFrame = reader.prop(owner, { filmSecond }, site);
+        if (!endFrame.success) return missing(owner);
+        anchors.push({ particle, position: endFrame.value.position });
+        continue;
+      }
       let frame = binding.kind === "node" ? actors.get(owner)?.root : bone(owner, binding.bone);
       if (!frame && binding.kind === "node") {
         const prop = reader.prop(owner, { filmSecond });
@@ -72,6 +85,15 @@ function boundariesFor(
       }
       if (!frame) return missing(owner);
       anchors.push({ particle, position: Rigid.preparePoint(frame)(binding.offset) });
+    }
+    if (span) {
+      const from = anchors.find((row) => row.particle === 0);
+      const to = anchors.find((row) => row.particle === span.last);
+      if (!from || !to) return missing(domain.id);
+      const distance = Vector.distance(from.position, to.position);
+      if (!(distance <= span.length))
+        return motionFailure("motion.soft", "constraint", distance, "endpoint distance within the cord length",
+          "The moving span exceeds the cord length.", [...path, "boundaries", step]);
     }
     for (const { id, actor, capsule } of colliders) {
       const from = bone(actor, capsule.from);
@@ -119,6 +141,7 @@ export function prepareMaterials(
   performers: readonly string[],
   query?: (input: IReplayInput, path: (string | number)[]) => IAutoMovieResult<ReturnType<typeof integrateReplay>, Finding, null>,
   unavailable?: ReadonlySet<string>,
+  source?: { model: Pick<IAutoMovieCompilerModel, "product">; selection: IPerformanceSnapshot["selection"] },
 ): Binding {
   const errors: Finding[] = [];
   const materials = new Map<string, ReturnType<typeof bindMaterial>>();
@@ -126,14 +149,18 @@ export function prepareMaterials(
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
     const soft = structuredClone(prop.soft) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
-    const domain = soft.type === "clothFollow" ? soft.cloth : soft;
     const wearer = soft.type === "clothFollow" ? soft.wearer : undefined;
-    if ((domain.type !== "indexed-cloth" && domain.type !== "lattice") ||
-        (wearer !== undefined && !performers.includes(wearer))) {
+    if (wearer !== undefined && !performers.includes(wearer)) {
       errors.push(...motionFailure("motion.soft", "service", prop.id, "a resolved cloth or lattice and wearer",
         "This material requires an unavailable rest mesh or attachment.", path).errors);
       continue;
     }
+    const resolved = resolveMaterial(base, props, prop, soft, path, source);
+    if (!resolved.success) {
+      errors.push(...resolved.errors);
+      continue;
+    }
+    const { domain, span } = resolved.value;
     if (unavailable?.size && ((wearer !== undefined && unavailable.has(wearer)) ||
         domain.anchors.some(({ binding }) => binding && unavailable.has(
           binding.kind === "node" ? binding.node : binding.actor)) ||
@@ -143,7 +170,7 @@ export function prepareMaterials(
         "A participant in this material failed physical preparation.", path).errors);
       continue;
     }
-    const boundaries = boundariesFor(domain, base, path);
+    const boundaries = boundariesFor(domain, base, path, performers, span);
     if (!boundaries.success) {
       errors.push(...boundaries.errors);
       continue;
