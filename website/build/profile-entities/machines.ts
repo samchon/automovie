@@ -1,3 +1,4 @@
+import { CANNON_DRILL } from "@automovie/gallery";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieArchetypeCannon,
@@ -203,7 +204,7 @@ function dimensionsOf(declaration: IAutoMovieModelDeclaration) {
 /** Field-gun carriage recoil and wheel-rolling run-up back into battery. */
 function cannonRecoilStudy(): IProfileEntityPlan {
   const gun = AutoMovieArchetypeCannon.create(
-    { location: profileEntityLocation, id: "gun", kind: "fieldGun" },
+    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: CANNON_DRILL.recoil },
     7,
   );
   const round = AutoMovieArchetypeStageRoundProp.create({
@@ -254,7 +255,7 @@ function cannonRecoilStudy(): IProfileEntityPlan {
 /** Bouncing 6-pdr round-shot trajectory launched from the field gun's muzzle. */
 function cannonShotStudy(): IProfileEntityPlan {
   const gun = AutoMovieArchetypeCannon.create(
-    { location: profileEntityLocation, id: "gun", kind: "fieldGun" },
+    { location: profileEntityLocation, id: "gun", kind: "fieldGun", recoil: CANNON_DRILL.recoil },
     7,
   );
   const round = AutoMovieArchetypeStageRoundProp.create({

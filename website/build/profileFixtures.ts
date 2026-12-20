@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
-import { ArchetypeRegistry, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
@@ -489,21 +489,16 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     mutuals: [],
   });
 
-  const gunModel = ArchetypeRegistry.build("createCannon", { kind: "fieldGun" });
-  const rammerModel = ArchetypeRegistry.build("createStageSpongeRammer", {});
-  const gunMuzzle = gunModel.affordance("muzzle").frame.translation;
-  const gunVent = gunModel.affordance("vent").frame.translation;
-  const gunScrew = gunModel.affordance("screw").frame.translation;
-  const gunLanyard = gunModel.affordance("lanyard").frame.translation;
-  const rammerShaftY: number = rammerModel.affordance("shaft").frame.translation.y;
-  const gunObj = { ...object("gun", "createCannon", "fieldGun", 0, 0, 0), fixed: true };
+  const {
+    gun: gunObj, muzzle: gunMuzzle, vent: gunVent, screw: gunScrew, lanyard: gunLanyard, rammerShaftY,
+  } = CANNON_DRILL;
   const rammerObj = object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 - rammerShaftY);
   const rammerInvertedObj = {
     ...object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 + rammerShaftY),
     rotation: { x: 1, y: 0, z: 0, w: 0 },
   };
-  const chargeObj = object("charge", "createStageCartridgeProp", undefined, -0.12, gunMuzzle.z - 0.32, 0, 1.02);
-  const wireObj = object("wire", "createStagePrimingWire", undefined, 0.18, gunVent.z + 0.34, 0, 0.95);
+  const chargeObj = object("charge", "createStageCartridgeProp", undefined, -0.12, gunMuzzle.z - 0.32, 0, 1.02, { diameter: 0.0165 });
+  const wireObj = object("wire", "createStagePrimingWire", undefined, 0.18, gunVent.z + 0.34, 0, 0.95, { mass: 0.026 });
   for (const name of ["sponge", "ram"] as const)
     fixtures.set(name, {
       version: 3,

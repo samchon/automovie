@@ -7,9 +7,11 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
+const recoil: number = 1.6;
+
 /** Field gun at battery on the origin facing +Z, fixed during the crew drill. */
 const GUN: IPlaygroundComposition.IObject = {
-  ...object("gun", "createCannon", "fieldGun", 0, 0, 0, 0, { recoil: 1.6 }),
+  ...object("gun", "createCannon", "fieldGun", 0, 0, 0, 0, { recoil }),
   fixed: true,
 };
 const GUN_MODEL: SceneArchetype.Model = SceneArchetype.model(GUN);
@@ -20,6 +22,12 @@ const LANYARD: IAutoMovieVector3 = GUN_MODEL.affordance("lanyard").frame.transla
 
 const RAMMER_BASE: IPlaygroundComposition.IObject = object("rammer", "createStageSpongeRammer", undefined, 0, 0, 0);
 const RAMMER_SHAFT_Y: number = SceneArchetype.model(RAMMER_BASE).affordance("shaft").frame.translation.y;
+
+/** Published battery marks shared by the crew scene and its individual drills. */
+export const CANNON_DRILL = {
+  gun: GUN, recoil, muzzle: MUZZLE, vent: VENT, screw: SCREW, lanyard: LANYARD,
+  rammerShaftY: RAMMER_SHAFT_Y,
+} as const;
 
 /**
  * Cannon crew drill: gunners sponge, load, ram, prime, point and fire a
