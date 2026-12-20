@@ -3,6 +3,7 @@ import type { IMotionFeatureFamily } from "./IMotionFeatureFamily";
 
 /** Independent staging for cases whose inputs are supplied by the caller. */
 export interface IMotionFeatureStaging {
+  weapon?: Parameters<typeof import("./weaponFeatures").weaponFeatures>[0];
   machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
   catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
   throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
@@ -87,7 +88,7 @@ const FAMILIES: readonly Family[] = [
   ["armWrestle", async () => (await import("./armWrestleFeatures")).armWrestleFeatures()],
   ["finger", async () => (await import("./fingerFeatures")).fingerFeatures()],
   ["reachArm", async () => (await import("./reachArmFeatures")).reachArmFeatures()],
-  ["weapon", async () => (await import("./weaponFeatures")).weaponFeatures()],
+  ["weapon", async (stage) => (await import("./weaponFeatures")).weaponFeatures(stage.weapon)],
   ["dart", async () => (await import("./dartFeatures")).dartFeatures()],
   ["household", async () => (await import("./householdFeatures")).householdFeatures()],
   ["faceRest", async () => (await import("./faceRestFeatures")).faceRestFeatures()],
