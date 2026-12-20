@@ -1,0 +1,26 @@
+import { AutoMovieMotionQuadrupedGait } from "../../../primitives/legged/quadruped/AutoMovieMotionQuadrupedGait";
+
+/**
+ * Test placements with an explicitly staged lateral walk. Only the clock
+ * comes from the study. The symmetric contralateral lag, joint excursions,
+ * reference heights and foot clearances are independent test inputs.
+ */
+export function walkingTable(
+  kind: keyof typeof AutoMovieMotionQuadrupedGait.WALK,
+): AutoMovieMotionQuadrupedGait.ITable {
+  const reference = { dog: 0.55, cat: 0.25, camel: 1.85, ox: 1.2 };
+  const lag = { dog: 0.15, cat: 0.206, camel: 0.14293928555816957, ox: 0.22450064886615764 };
+  return AutoMovieMotionQuadrupedGait.walk({
+    reference: reference[kind],
+    rows: AutoMovieMotionQuadrupedGait.WALK[kind],
+    phases: {
+      leftFore: 0, rightFore: 0.5,
+      leftHind: 1 - lag[kind], rightHind: 0.5 - lag[kind],
+    },
+    bob: 0,
+    nod: { range: 0, timing: "support" },
+    lift: { fore: 0.04, hind: 0.04 },
+    fold: { fore: 45, hind: 30 },
+    follow: { fore: 0.3, hind: 0.3 },
+  });
+}

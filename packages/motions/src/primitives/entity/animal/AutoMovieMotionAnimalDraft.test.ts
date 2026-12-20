@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionAnimalDraft } from "./AutoMovieMotionAnimalDraft";
-import { AutoMovieMotionQuadrupedGait } from "../../legged/quadruped/AutoMovieMotionQuadrupedGait";
+import { walkingTable } from "../../../internal/test/motions/walkingTable";
 import { type IMovementModel, movementModel, playMovement } from "../../../internal/test/motions/entity/playMovement";
 
 /**
@@ -52,7 +52,7 @@ test("a draft cart stays on the walking ox's hitch", (): void => {
   );
   const animal: AutoMovieMotionAnimalDraft.IProps["animal"] = {
     model: ox.reference,
-    table: AutoMovieMotionQuadrupedGait.TABLES.ox,
+    table: walkingTable("ox"),
     trajectory: route,
     ground: { type: "plane", height: 0 },
     neck: "neck",
