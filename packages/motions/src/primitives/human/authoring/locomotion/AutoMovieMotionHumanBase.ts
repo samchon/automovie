@@ -624,6 +624,7 @@ export namespace AutoMovieMotionHumanBase {
         line: { type: "site", entity: route.rope, site: route.line },
         along,
         style,
+        ...("entry" in route ? { entry: route.entry } : {}),
       },
       start: "start",
       end: "end",

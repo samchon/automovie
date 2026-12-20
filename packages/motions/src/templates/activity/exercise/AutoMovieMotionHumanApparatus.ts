@@ -1,26 +1,21 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBaseClimbHands,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanFlightRebound,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRopeTraverseRope,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { apparatusHold } from "../../../internal/apparatus/apparatusHold";
-import { apparatusMonkeyTraverse } from "../../../internal/apparatus/apparatusMonkeyTraverse";
-import { apparatusRopeSwing } from "../../../internal/apparatus/apparatusRopeSwing";
-import { apparatusRopeTraverse } from "../../../internal/apparatus/apparatusRopeTraverse";
-import { apparatusSwing } from "../../../internal/apparatus/apparatusSwing";
-import { apparatusTrampolineBounce } from "../../../internal/apparatus/apparatusTrampolineBounce";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
+
+type IPlay = Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding">;
 
 /** Gymnastics actions on staged apparatus. */
 export namespace AutoMovieMotionHumanApparatus {
@@ -89,6 +84,9 @@ export namespace AutoMovieMotionHumanApparatus {
   /** A trampoline bed and the bouncing on it. */
   export interface ITrampolineBounce
     extends Omit<IAutoMovieMotionHumanFlightRebound, "type"> {
+    /** Seconds to blend into the next supported action. */
+    blend: number;
+
     /** The bed's surface at rest: origin on it under the feet, +Y up. */
     bed: IAutoMovieMotionFrameTargetRoot & {
       /** The bed's scene subject. */
@@ -112,6 +110,9 @@ export namespace AutoMovieMotionHumanApparatus {
 
   /** An entered rope, the landing and the second the hands let go. */
   export interface IRopeSwing {
+    /** Seconds to blend into the next supported action. */
+    blend: number;
+
     /** The rope's anchor, its pivot. */
     anchor: IAutoMovieMotionFrameTarget;
 
@@ -178,17 +179,53 @@ export namespace AutoMovieMotionHumanApparatus {
    * stance foot on beam. Pommel support must finish before the next act.
    * Skill and seed leave the two durations unchanged.
    *
-   * @param context The occurrence, with the apparatus sites and hold clock.
+   * @param props The occurrence, with the apparatus sites and hold clock.
    * @returns The hold, ending hanging from bar or rings and standing on a beam.
    */
-  export function hold(
-    context: IAutoMovieMotionHumanActionContext<IHold>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return apparatusHold(context, context.params.apparatus);
+  export function hold(props: IHold): IPlay {
+    const { apparatus, left, right, prefer, approach, hold } = props;
+    const grips: boolean = apparatus === "bar" || apparatus === "rings";
+    const beam: boolean = apparatus === "beam";
+    return {
+      name: "hold",
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", name: "hold", operation: "support" },
+        parts: [],
+        policy: {
+          decisive: "supported",
+          interrupts: apparatus === "pommel" ? {} : {
+            any: [{
+              window: { start: "held", end: 1 }, kind: "inertialize", entry: 0,
+              keep: [beam ? "stanceFoot" : "grip"],
+            }],
+          },
+        },
+      },
+      binding: {
+        timing: { phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          { name: "supported", length: hold, fixed: true },
+          { name: "held", length: 0 },
+        ] },
+        operands: {
+          hold: AutoMovieMotionHumanBase.support<"supported">({
+            contacts: (["left", "right"] as const).map((side) => ({
+              effector: { type: beam ? "foot" : "hand", side },
+              target: side === "left" ? left : right,
+              kind: grips ? "grip" : "bear",
+              start: "supported",
+            })),
+            ...(prefer === undefined ? {} : {
+              keys: [{ time: "supported", posture: { ...prefer, yaw: 0, lift: 0 } }],
+            }),
+            balance: "free",
+            ...(grips ? { ends: "hanging" } : beam ? { ends: "standing" } : {}),
+          }),
+        },
+      },
+    };
   }
 
   /**
@@ -199,17 +236,32 @@ export namespace AutoMovieMotionHumanApparatus {
    * `bottom1`, `bottom2` and so on for each crossing. A cut at the end keeps the
    * grips.
    *
-   * @param context The occurrence with its entered grips and displayed window.
+   * @param props The occurrence with its entered grips and displayed window.
    * @returns The swing, ending hanging.
    */
-  export function swing(
-    context: IAutoMovieMotionHumanActionContext<ISwing>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return apparatusSwing(context);
+  export function swing(props: ISwing): IPlay {
+    return {
+      name: "swing",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "swing", operation: "swing" },
+        parts: [],
+        policy: { interrupts: {
+          any: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
+        } },
+      },
+      binding: {
+        timing: { phases: [{ name: "swing", length: props.seconds, fixed: true, event: false }] },
+        operands: {
+          swing: AutoMovieMotionHumanBase.swing({
+            start: "start", end: "end", amplitude: props.amplitude,
+            holds: props.grips.map(({ side, target }) => ({
+              effector: { type: "hand", side }, target, kind: "grip",
+            })),
+          }),
+        },
+      },
+    };
   }
 
   /**
@@ -218,17 +270,35 @@ export namespace AutoMovieMotionHumanApparatus {
    * Enter with both feet at the rest height. The apexes build up to `apex` and
    * then hold. `relax`, the decisive end, opens the next bout or a stand.
    *
-   * @param context The occurrence, trampoline and authored bounce window.
+   * @param props The occurrence, trampoline and authored bounce window.
    * @returns The bounces and the stand on the moving bed.
    */
-  export function trampolineBounce(
-    context: IAutoMovieMotionHumanActionContext<ITrampolineBounce>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return apparatusTrampolineBounce(context);
+  export function trampolineBounce(props: ITrampolineBounce): IPlay {
+    const { seconds, blend, ...bounce } = props;
+    return {
+      name: "trampolineBounce",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "bounce", operation: "flightBounce" },
+        parts: [],
+        policy: {
+          family: "trampolineBounce", decisive: "relax",
+          interrupts: {
+            stand: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend, keep: ["stanceFoot"] }],
+            trampolineBounce: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend, keep: ["stanceFoot"] }],
+          },
+        },
+      },
+      binding: {
+        timing: {
+          phases: [{ name: "bounce", length: seconds, fixed: true, event: false }],
+          names: { end: "relax" },
+        },
+        operands: {
+          bounce: AutoMovieMotionHumanFlight.bounce({ ...bounce, start: "start", end: "end" }),
+        },
+      },
+    };
   }
 
   /**
@@ -237,17 +307,52 @@ export namespace AutoMovieMotionHumanApparatus {
    * The body flies on with the velocity it has at `release`, the decisive
    * instant. `relax` opens a stand once the feet have settled on the landing.
    *
-   * @param context The occurrence, entered rope, landing and authored clock.
+   * @param props The occurrence, entered rope, landing and authored clock.
    * @returns The swing, the flight and the planted landing.
    */
-  export function ropeSwing(
-    context: IAutoMovieMotionHumanActionContext<IRopeSwing>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return apparatusRopeSwing(context);
+  export function ropeSwing(props: IRopeSwing): IPlay {
+    const { anchor, landing, rope, release, seconds, blend } = props;
+    const flight = AutoMovieMotionHumanFlight.arc({
+      start: "release", end: "land", launch: { type: "carried" }, land: landing, landing: "feet",
+    });
+    return {
+      name: "ropeSwing",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "swing", operation: "swing" },
+        parts: [
+          { type: "input", name: "flight", operation: "flight", over: ["base"], as: "air" },
+          { type: "input", name: "land", operation: "flightLand", over: ["base", "air"] },
+        ],
+        policy: {
+          family: "ropeSwing", decisive: "release",
+          interrupts: {
+            stand: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend, keep: ["stanceFoot"] }],
+          },
+        },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "swing", length: release, fixed: true, event: false },
+            { name: "release", length: { type: "operation", operation: flight } },
+            { name: "land", length: { type: "at", time: seconds }, event: false },
+          ],
+          names: { end: "relax" },
+        },
+        operands: {
+          swing: AutoMovieMotionHumanBase.swing({
+            pivot: anchor,
+            holds: (["left", "right"] as const).map((side) => ({
+              effector: { type: "hand", side }, target: rope, kind: "grip",
+            })),
+            amplitude: "entered", start: "start", end: "release", release: true,
+          }),
+          flight,
+          land: AutoMovieMotionHumanFlight.land({ time: "land", end: "end", feet: "both" }),
+        },
+      },
+    };
   }
 
   /**
@@ -257,17 +362,36 @@ export namespace AutoMovieMotionHumanApparatus {
    * grasps. `settle` marks the last transfer, and the final hand keeps its grip
    * into the next traverse.
    *
-   * @param context The hanging entry, named holds and authored clock.
+   * @param props The hanging entry, named holds and authored clock.
    * @returns The traverse, ending hanging.
    */
-  export function ropeTraverse(
-    context: IAutoMovieMotionHumanActionContext<IRopeTraverse>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return apparatusRopeTraverse(context);
+  export function ropeTraverse(props: IRopeTraverse): IPlay {
+    const { holds, body, seconds, hold } = props;
+    return {
+      name: "ropeTraverse",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "course", operation: "climb" },
+        parts: [],
+        policy: {
+          family: "ropeTraverse", decisive: "settle",
+          interrupts: {
+            ropeTraverse: [{ window: { start: "settle", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
+          },
+        },
+      },
+      binding: {
+        timing: { phases: [
+          { name: "traverse", length: seconds, fixed: true, event: false },
+          { name: "settle", length: hold ?? 0, fixed: true },
+        ] },
+        operands: {
+          course: AutoMovieMotionHumanBase.climb({
+            route: { type: "hands", holds, body }, start: "start", end: "settle",
+          }),
+        },
+      },
+    };
   }
 
   /**
@@ -286,16 +410,22 @@ export namespace AutoMovieMotionHumanApparatus {
    * one foot at a time. One hand advances while the other hand and both feet
    * hold, then the feet advance separately. All four contacts remain at the end.
    *
-   * @param context The staged entry, fixed rope and requested travel.
+   * @param props The staged entry, fixed rope and requested travel.
    * @returns The crossing, ending hanging.
    */
-  export function monkeyTraverse(
-    context: IAutoMovieMotionHumanActionContext<IMonkeyTraverse>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return apparatusMonkeyTraverse(context);
+  export function monkeyTraverse(props: IMonkeyTraverse): IPlay {
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareRopeTraverse({
+      ...props, kind: "traverse", style: "monkey",
+    });
+    return {
+      name: "monkeyTraverse",
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "course", operation: "climb" },
+        parts: [],
+        policy: {},
+      },
+      binding: { timing: clock, operands: { course: operation } },
+    };
   }
 }
