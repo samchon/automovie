@@ -1,0 +1,200 @@
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide as Side,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import { initialCustody } from "../performance/initialCustody";
+import type { IRetainedProps } from "../performance/retainedProps";
+import type { Rigs } from "../performance/retainedRigs";
+import type { ICustodyPlan } from "./ICustodyPlan";
+import { prepareCustody } from "./prepareCustody";
+
+function frame(x: number, y: number, z: number): Frame {
+  return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+}
+
+const origin: Frame = frame(0, 0, 0);
+const rigs: Rigs = new Map([["a", {
+  parents: new Map(), sites: new Map([
+    ["gripLeft", { bone: "leftHand", frame: origin }],
+    ["gripRight", { bone: "rightHand", frame: origin }],
+  ]),
+}]]);
+const props: IRetainedProps = {
+  declarations: [{ id: "box", points: {}, frame: frame(0, 1, 1) }],
+  sites: new Map([["box", new Map([
+    ["L", frame(0.25, 0, 0)], ["R", frame(-0.25, 0, 0)], ["foot", frame(0, -0.5, 0)],
+  ])]]),
+};
+
+function actor(second: number): Reader.ISubject {
+  const root = frame(0, 0, Math.min(1, Math.max(0, second - 3)));
+  return {
+    id: "a", root, placement: null, frames: [], motion: null, clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, surfaces: [], bindings: [], travel: [], limbs: [],
+    layers: [], coverage: null,
+    bones: K.indexResolvedBones([
+      { bone: "rightHand", worldPosition: frame(-0.25, 1, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+      { bone: "leftHand", worldPosition: frame(0.25, 1, 0).position,
+        worldRotation: origin.rotation, localRotation: origin.rotation },
+    ]),
+  };
+}
+
+function action(
+  name: string, start: number, end: number, parts: IHumanAction.Part[], marks: Record<string, number> = {},
+): IHumanAction {
+  return { parts, row: {
+    performer: "a", action: name, program: name, occurrence: { root: name, path: [], iterations: [] },
+    role: null, overlay: null, entry: start, interval: { start, end }, decisive: null,
+    requested: undefined, entryBase: null, exitBase: null, defaults: [], variations: [], events: [],
+    instants: Object.entries({ start, ...marks, end }).map(([name, filmSecond]) => ({ name, filmSecond })),
+  } };
+}
+
+function prepare(
+  humans: IHumanAction[], retained: IRetainedProps = props, bodies: Rigs = rigs, reads: number[] = [],
+): ReturnType<typeof prepareCustody> {
+  const interval = { start: 0, end: 8 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "stage" }, environment: undefined,
+    performers: [], props: retained.declarations, groupContacts: [], forces: [], simulations: [],
+    timing: {
+      humans, interval, performers: ["a"], actions: humans.map(({ row }) => row),
+      calls: [], events: [], cues: [], interactions: [], tracks: [],
+    },
+  };
+  const initial = initialCustody(retained, bodies, interval);
+  assert.ok(initial.success);
+  return prepareCustody(snapshot, retained, bodies, initial.value, (_, instant) => {
+    reads.push(instant.filmSecond);
+    return actor(instant.filmSecond);
+  });
+}
+
+function hand(plan: ICustodyPlan, side: Side, second: number, left = false): Frame {
+  const rows = plan.arms.filter((a) => a.side === side && (left
+    ? a.start < second && second <= a.end : a.start <= second && second < a.end));
+  assert.equal(rows.length, 1);
+  const target = rows[0]!.at({ filmSecond: second, side: left ? "left" : "right" }, actor(second));
+  assert.ok(target);
+  return target;
+}
+
+const pickup: IHumanAction = action("take", 0, 2, [{
+  type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "R" }, side: "right", time: "close", take: true,
+    stages: [{ type: "goal", start: "end", goal: {
+      effector: { type: "held", prop: "box" }, track: "frozen",
+      target: { type: "offset", of: { type: "root", entity: "box" },
+        axes: "world", transform: frame(0, 1, 0) },
+    } }],
+  },
+}], { close: 1 });
+const secondHand: IHumanAction = action("join", 2, 3, [{
+  type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "L" }, side: "left", time: "end", take: true,
+  },
+}]);
+const carry: IHumanAction = action("carry", 3, 4, [{
+  type: "custodyCarry", props: { prop: "box", sides: ["left", "right"], start: "start", end: "end" },
+}]);
+const place: IHumanAction = action("deposit", 4, 7, [{
+  type: "custodyPlace", props: {
+    prop: "box", side: "right", via: "foot", target: { type: "rest", on: { type: "world", transform: frame(0, 0, 2) } },
+    start: "start", time: "settle", holdEnd: "release", end: "end", setback: 0, retreat: 0.25,
+    support: { side: "left", site: "L", freedom: { type: "fixed" }, end: "release" },
+  },
+}], { settle: 5, release: 6 });
+
+test("the two handles follow one carried pose until both hands leave the supported box", () => {
+  const reads: number[] = [];
+  const result = prepare([pickup, secondHand, carry, place], props, rigs, reads);
+  assert.ok(result.success);
+  const plan = result.value;
+  const count = reads.length;
+  assert.equal(plan.custody.length, 1);
+  assert.deepEqual(plan.custody[0]!.interval, { start: 1, end: 6 });
+  assert.ok(nclose(plan.custody[0]!.frame.position.x, 0.25, 1e-12));
+  assert.equal(plan.contacts.filter((c) => c.end === 6).length, 2);
+  assert.ok(vclose(plan.placed("box", { filmSecond: 8 })!.position, { x: 0, y: 0.5, z: 2 }, 1e-12));
+  assert.equal(plan.placed("box", { filmSecond: 6, side: "left" }), null);
+  assert.ok(nclose(plan.placed("box", { filmSecond: 6 })!.position.y, 0.5, 1e-12));
+  assert.ok(nclose(hand(plan, "right", 1.5).position.y, 1.5, 1e-12));
+  assert.ok(nclose(hand(plan, "left", 6.5).position.y, 0.625, 1e-12));
+  for (const second of [5.75, 3.5, 4, 5, 3.5]) {
+    const a = hand(plan, "left", second).position;
+    const b = hand(plan, "right", second).position;
+    assert.ok(nclose(a.x - b.x, 0.5, 1e-12));
+    assert.ok(nclose(a.z, second === 3.5 ? 1.5 : 2, 1e-12));
+    assert.ok(nclose(a.y, second >= 5 ? 0.5 : 2, 1e-12));
+  }
+  assert.equal(reads.length, count);
+});
+
+test("a joint release closes the incoming grip exactly once and leaves no resting pose", () => {
+  const launch: IHumanAction.Part = { type: "custodyLaunch", props: {
+    prop: "box", time: "throw", sides: ["left", "right"],
+    aim: { type: "velocity", velocity: { x: 0, y: 1, z: 2 } },
+  } };
+  const send = (parts: IHumanAction.Part[]) =>
+    prepare([pickup, secondHand, action("pass", 3, 5, parts, { throw: 4 })]);
+  const result = send([launch]);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 1);
+  assert.equal(result.value.custody[0]!.interval.end, 4);
+  assert.ok(nclose(hand(result.value, "right", 4, true).position.z, 2, 1e-12));
+  assert.equal(result.value.arms.some((arm) => arm.end > 4), false);
+  assert.equal(result.value.placed("box", { filmSecond: 5 }), null);
+  assert.equal(send([launch, launch]).success, false);
+  assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
+});
+
+test("a shared pickup drives both grips through a lift and a slide without creating another owner", () => {
+  const result = prepare([action("lift", 0, 2, [{
+    type: "custodyShare", props: {
+      prop: "box", approach: "together", frame: { type: "world", transform: origin },
+      holders: [{ side: "left", site: "L", start: "close" }, { side: "right", site: "R", start: "close" }],
+      path: [{ time: "close", pose: frame(0, 1, 1) }, { time: "end", pose: frame(0, 2, 1) }],
+    },
+  }], { close: 1 }), action("slide", 2, 3, [{
+    type: "moveHeld", held: { prop: "box", performer: "a", axis: "prop", side: "right" },
+    props: {
+      frame: { type: "world", transform: origin }, support: { site: "L", freedom: { type: "fixed" } },
+      path: [{ time: "start", pose: { type: "root", entity: "box" } },
+        { time: "end", pose: { type: "proportional", of: { type: "root", entity: "box" },
+          x: { from: { type: "world", transform: frame(1, 0, 0) } } } }],
+    },
+  }])]);
+  assert.ok(result.success);
+  assert.equal(result.value.custody.length, 1);
+  assert.ok(nclose(hand(result.value, "right", 1.5).position.y, 1.5, 1e-12));
+  assert.ok(vclose(hand(result.value, "left", 2.5).position, { x: 0.75, y: 2, z: 1 }, 1e-12));
+});
+
+test("an unmeasured grip, absent handle and conflicting take remain distinct refusals", () => {
+  const missing = prepare([pickup], props, new Map());
+  assert.ok(!missing.success);
+  assert.equal(missing.errors[0]!.value, "gripRight");
+  const reads: number[] = [];
+  const invalid = prepare([action("take", 0, 1, [
+    { type: "gripOn", props: {
+      side: "left", time: "end", target: { type: "site", entity: "box", site: "absent" },
+    } },
+    { type: "gripOn", props: {
+      side: "right", time: "end", target: { type: "site", entity: "box", site: "R" },
+      take: true, release: "end",
+    } },
+  ])], props, rigs, reads);
+  assert.ok(!invalid.success);
+  assert.deepEqual(invalid.errors.map(({ kind }) => kind), ["affordance", "parameter"]);
+  assert.equal(reads.length, 0);
+});
