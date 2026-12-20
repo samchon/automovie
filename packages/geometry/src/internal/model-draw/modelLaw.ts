@@ -10,6 +10,27 @@ export function modelLaw(
   law: IAutoMovieModelLaw,
   read: (name: string) => IModelMeasure,
 ): IModelMeasure {
+  if (law.source === "Bauforumstahl2018.steelSheetThickness") {
+    // Equivalent solid sheet by mass. Density only, Bauforumstahl 2018 p.3.
+    // https://steelconstruction.info/upload/Wiki-Files/6/64/Bauforumstahl_EPD_2018.pdf#page=3
+    const inputs = new Map(law.inputs.map(({ variable, dimension }) => [variable, dimension]));
+    if (inputs.size !== 3 || law.inputs.length !== 3) throw new RangeError("Expected three distinct sheet inputs");
+    const mass: number = positive("mass", "kg");
+    const width: number = positive("width", "m");
+    const height: number = positive("height", "m");
+    const value: number = mass / (7850 * width * height);
+    if (!(Number.isFinite(value) && value > 0)) throw new RangeError("Unrepresentable sheet thickness");
+    return { value, unit: "m" };
+
+    function positive(name: string, unit: "kg" | "m"): number {
+      const id = inputs.get(name);
+      if (!id) throw new RangeError(`Missing sheet ${name}`);
+      const measure = read(id);
+      if (!(measure.unit === unit && measure.value > 0 && Number.isFinite(measure.value)))
+        throw new RangeError(`Expected positive sheet ${name} in ${unit}`);
+      return measure.value;
+    }
+  }
   if (law.source === "FishBase.OncorhynchusMykiss.totalLengthWeight") {
     // FishBase Ref. 93245, Bayesian length-weight estimate in grams from
     // total length in centimetres. https://www.fishbase.org/summary/239

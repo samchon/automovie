@@ -121,6 +121,21 @@ test("a draw reports both fixed range errors, missing seeds and incompatible uni
   assert.ok(!drawModel({ ...box, seed: 1, units: { ...box.units, sum: "kg" } }).success);
 });
 
+test("equivalent steel gauge uses full developed area and three independent roles", (): void => {
+  const trial: IAutoMovieModelDraw = {
+    family: "plate", units: { mass: "kg", span: "m", height: "m", thickness: "m" },
+    laws: { thickness: { source: "Bauforumstahl2018.steelSheetThickness", inputs: [
+      { variable: "height", dimension: "height" }, { variable: "width", dimension: "span" },
+      { variable: "mass", dimension: "mass" },
+    ] } },
+  };
+  const fixed = { mass: 15.7, span: 2, height: 1 };
+  const result = drawModel({ ...trial, fixed });
+  assert.ok(result.success && Math.abs(result.value.dimensions.thickness! - 0.001) < 1e-18);
+  assert.ok(!drawModel({ ...trial, fixed: { ...fixed, span: 0 } }).success);
+  assert.ok(!drawModel({ ...trial, fixed, units: { ...trial.units, mass: "m" } }).success);
+});
+
 test("the FishBase total length estimate yields kilograms only for the selected population", (): void => {
   const trial: IAutoMovieModelDraw = { family: "trout", units: { length: "m", mass: "kg" },
     laws: { mass: { source: "FishBase.OncorhynchusMykiss.totalLengthWeight",
