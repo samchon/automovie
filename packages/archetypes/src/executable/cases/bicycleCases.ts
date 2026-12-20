@@ -1,3 +1,4 @@
+import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
@@ -5,8 +6,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const bicycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "bicycle-reach": {
     create: () =>
-      AutoMovieArchetypeBicycle.create(
-        { reach: 0.5, seatAngle: 73, saddleHeight: 0.7 },
+      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/bicycleCases.ts", line: 9, column: 7 },  ...BICYCLE_INPUTS, reach: 0.5, seatAngle: 73, saddleHeight: 0.7 },
         1,
       ),
     promises: [

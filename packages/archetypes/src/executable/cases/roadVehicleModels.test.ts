@@ -1,3 +1,4 @@
+import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import assert from "node:assert/strict";
@@ -229,27 +230,36 @@ describe("a car", (): void => {
 });
 
 describe("a bicycle's running gear", (): void => {
-  const bicycle = requireArchetypeFixture(AutoMovieArchetypeBicycle.create());
+  const build = (gears?: AutoMovieArchetypeBicycle.IParams["gears"]) =>
+    requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 235, column: 7 },  ...BICYCLE_INPUTS, stem: 0.105, gears }),
+    ));
+  const gear = (bicycle: ReturnType<typeof build>) => {
+    const sheet = requireArchetypeFixture(compiler.model.product(bicycle, { type: "runningGear" }));
+    assert.equal(sheet.type, "two-wheel");
+    return sheet;
+  };
 
   test("is single-track, spanning its axles and raked by its head angle", (): void => {
-    const sheet = AutoMovieArchetypeBicycle.vehicle(bicycle);
-    const front: number = bicycle.affordance("frontSpin").frame.translation.z;
-    const rear: number = bicycle.affordance("rearSpin").frame.translation.z;
+    const bicycle = build();
+    const sheet = gear(bicycle);
+    const front: number = bicycle.model.affordances.find((site) => site.id === "frontSpin")!.frame.translation.z;
+    const rear: number = bicycle.model.affordances.find((site) => site.id === "rearSpin")!.frame.translation.z;
     assert.equal(sheet.type, "two-wheel");
     near(sheet.wheelbase, front - rear, "wheelbase");
     near(sheet.rear, -rear, "rear");
-    near(sheet.caster!, 90 - bicycle.dimensions.headAngle!, "caster");
-    assert.equal(sheet.lean, AutoMovieArchetypeBicycle.LEAN);
+    near(sheet.caster!, 90 - bicycle.model.dimensions.headAngle!, "caster");
+    assert.equal(sheet.lean, BICYCLE_INPUTS.lean);
     assert.deepEqual(
       sheet.wheels?.map(({ spin }) => spin),
       ["frontSpin", "rearSpin"],
     );
     for (const { radius } of sheet.wheels!)
-      near(radius, bicycle.dimensions.wheelDiameter! / 2, "radius");
+      near(radius, bicycle.model.dimensions.wheelDiameter! / 2, "radius");
   });
 
   test("drives the rear wheel from the crank through 34 by 17 unless given gears", (): void => {
-    assert.deepEqual(AutoMovieArchetypeBicycle.vehicle(bicycle).chain, {
+    assert.deepEqual(gear(build()).chain, {
       crank: "crank",
       driven: "rearSpin",
       gears: [{ chainring: 34, sprocket: 17 }],
@@ -259,7 +269,7 @@ describe("a bicycle's running gear", (): void => {
       { chainring: 34, sprocket: 28 },
     ];
     assert.deepEqual(
-      AutoMovieArchetypeBicycle.vehicle(bicycle, gears).chain?.gears,
+      gear(build(gears)).chain?.gears,
       gears,
     );
   });
@@ -267,12 +277,14 @@ describe("a bicycle's running gear", (): void => {
 
 describe("a bicycle's frame", (): void => {
   const build = (
-    params: AutoMovieArchetypeBicycle.IParams,
+    params: Partial<AutoMovieArchetypeBicycle.IParams>,
     seed?: number,
   ) =>
-    requireArchetypeFixture(AutoMovieArchetypeBicycle.create(params, seed));
+    requireArchetypeFixture(compiler.model.compile(
+      AutoMovieArchetypeBicycle.create({ location: { file: "src/executable/cases/roadVehicleModels.test.ts", line: 284, column: 7 },  ...BICYCLE_INPUTS, ...params }, seed),
+    ));
   const axle = (bicycle: ReturnType<typeof build>, id: "front" | "rear") =>
-    bicycle.affordance(`${id}Spin`).frame.translation;
+    bicycle.model.affordances.find((site) => site.id === `${id}Spin`)!.frame.translation;
 
   test("keeps level axles and a road bicycle's wheelbase over 24 seeds", (): void => {
     for (let seed: number = 1; seed <= 24; ++seed) {
@@ -293,7 +305,7 @@ describe("a bicycle's frame", (): void => {
       const bicycle = build({ headAngle, forkOffset, stem });
       // The fork's head lies down the stem from the grips, which climbs
       // 90 - headAngle - 6 degrees; the steering axis runs (0, -sin, cos).
-      const grip = bicycle.affordance("leftGrip").frame.translation;
+      const grip = bicycle.model.affordances.find((site) => site.id === "leftGrip")!.frame.translation;
       const rise: number = ((90 - headAngle - 6) * Math.PI) / 180;
       const radians: number = (headAngle * Math.PI) / 180;
       const dy: number =

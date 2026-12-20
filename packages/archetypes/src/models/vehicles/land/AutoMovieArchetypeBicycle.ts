@@ -1,21 +1,13 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type {
   AutoMovieModelUnit,
-  IAutoMovieModelBand,
+  IAutoMovieCompilerLocation,
   IAutoMovieVehicle,
-  IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { BICYCLE_BANDS } from "../../../internal/vehicle-structures/BICYCLE_BANDS";
-import { BICYCLE_CHAINSTAY } from "../../../internal/vehicle-structures/BICYCLE_CHAINSTAY";
-import { BICYCLE_LEAN } from "../../../internal/vehicle-structures/BICYCLE_LEAN";
-import { BICYCLE_PEDAL } from "../../../internal/vehicle-structures/BICYCLE_PEDAL";
-import { BICYCLE_SADDLE } from "../../../internal/vehicle-structures/BICYCLE_SADDLE";
 import { BICYCLE_STEM_RISE } from "../../../internal/vehicle-structures/BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
 import { createBicycleArchetype } from "../../../internal/vehicle-structures/createBicycleArchetype";
-import { readArchetypeOperation } from "../../../internal/seeded-parameters/readArchetypeOperation";
-import { BICYCLE_VEHICLE } from "../../../internal/vehicle-structures/BICYCLE_VEHICLE";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeBicycle {
@@ -30,29 +22,22 @@ export namespace AutoMovieArchetypeBicycle {
    * `saddle`, whose height along the seat tube from the bottom bracket is the
    * `saddleHeight` dimension, and holds the two grips.
    *
-   * `AutoMovieArchetypeBicycle.vehicle` gives its running gear, which a vehicle
-   * law (`AutoMovieMotionVehicle.drive`) rides along a trajectory.
+   * The running gear reads both axles. The rigid fork has a measured caster
+   * and no steering joint. Supply a gear list to replace the 34/17 drive.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed Draws within each free dimension's band. Omit for midpoints.
-   * @returns The admitted model or independent authored input findings.
-
+   * @param params Frame and rider contact dimensions.
+   * @param seed Draw a stock stem when the author supplies no stem length.
+   * @returns The bicycle declaration with its drive.
    */
   export function create(
-    params: AutoMovieArchetypeBicycle.IParams | undefined = undefined,
+    params: AutoMovieArchetypeBicycle.IParams,
     seed?: number,
-  ): AutoMovieArchetype.IConstruction<
+  ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBicycle.Affordance,
     AutoMovieArchetypeBicycle.Dimension
   > {
     return createBicycleArchetype(params, seed);
   }
-
-  /**
-   * The rear axle from the bottom bracket, metres: a typical road chain stay,
-   * not read at a source.
-   */
-  export const CHAINSTAY: number = BICYCLE_CHAINSTAY;
 
   /**
    * The stem's rise from the steering axis's perpendicular, degrees: the
@@ -64,12 +49,6 @@ export namespace AutoMovieArchetypeBicycle {
    * https://bike-components.de/en/Syncros/RR-2-0-31-8-Stem-p87132).
    */
   export const STEM_RISE: number = BICYCLE_STEM_RISE;
-
-  /** A saddle's length, metres: typical, not read at a source. */
-  export const SADDLE: number = BICYCLE_SADDLE;
-
-  /** A pedal's platform, metres: typical, not read at a source. */
-  export const PEDAL: Readonly<IPedal> = BICYCLE_PEDAL;
 
   /**
    * The affordance ids:
@@ -132,69 +111,24 @@ export namespace AutoMovieArchetypeBicycle {
     | "stem"
     | "handlebarWidth"
     | "gripDiameter"
+    | "chainstay"
+    | "saddleLength"
+    | "pedalWidth"
+    | "pedalDepth"
+    | "lean"
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BICYCLE_UNITS;
 
-  /** The parameters: any free dimension fixed to a value inside its band. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
-    /** The model's id, unique in a scene; `bicycle` when absent. */
-    id?: string;
-  }
-
-  /**
-   * The band of each free dimension; every one is provisional, read at
-   * secondary sources or not at all.
-   */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
-    BICYCLE_BANDS;
-
-  /**
-   * The greatest lean, degrees: provisional. No figure for a bicycle was read
-   * at a source; the road motorcycle's limit of
-   * `AutoMovieArchetypeMotorcycle.LEAN` is taken as the bound a narrower tyre
-   * does not exceed.
-   */
-  export const LEAN: number = BICYCLE_LEAN;
-
-  /**
-   * The bicycle's running gear as a vehicle law reads it
-   * (`AutoMovieMotionVehicle.drive` over the bicycle's entity): a single-track
-   * vehicle leaning into its turns up to `LEAN`, its root at the bottom bracket
-   * ahead of the rear tyre's contact by the chain stay's run, both wheels
-   * rolling on their spins, and the crank driving the rear wheel through the
-   * gear. Its caster is the steering axis's rake from vertical,
-   * `90 - headAngle`; the fork is drawn, not articulated, so it steers nothing.
-   *
-   * @param bicycle The bicycle.
-   * @param gears The gears the rider shifts through; the compact road
-   *   chainset's 34 teeth on the cassette's 17 when absent, a ratio of 2
-   *   (Wikipedia, Bicycle gearing,
-   *   https://en.wikipedia.org/wiki/Bicycle_gearing).
-   * @returns The bicycle's vehicle sheet.
-   */
-  export function vehicle(
-    bicycle: AutoMovieArchetype<Affordance, Dimension>,
-    gears: IAutoMovieVehicle.IGear[] | undefined = undefined,
-  ): IAutoMovieVehicleTwoWheel<Affordance> {
-    // The command's type decides the sheet's.
-    return readArchetypeOperation(
-      bicycle.vehicle(
-        gears === undefined
-          ? BICYCLE_VEHICLE
-          : { ...BICYCLE_VEHICLE, chain: { ...BICYCLE_VEHICLE.chain!, gears } },
-      ),
-    ) as IAutoMovieVehicleTwoWheel<Affordance>;
-  }
-
-  /** A pedal platform's size, the shape of `PEDAL`. */
-  export interface IPedal {
-    /** The pedal platform's width, metres. */
-    width: number;
-
-    /** The pedal platform's depth, metres. */
-    depth: number;
+  /** Authored geometry in metres, angles in degrees and mass in kilograms. */
+  export interface IParams extends Record<Exclude<Dimension, "stem">, number> {
+    readonly location: IAutoMovieCompilerLocation;
+    readonly id?: string;
+    /** Stem length in metres. Omit for the Syncros stock sizes. */
+    readonly stem?: number;
+    /** Chainring and sprocket tooth counts in shift order. */
+    readonly gears?: readonly IAutoMovieVehicle.IGear[];
   }
 }

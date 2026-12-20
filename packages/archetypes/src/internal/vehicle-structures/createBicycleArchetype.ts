@@ -1,53 +1,27 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { AXLE } from "./AXLE";
-import { BICYCLE_BANDS } from "./BICYCLE_BANDS";
-import { BICYCLE_CHAINSTAY } from "./BICYCLE_CHAINSTAY";
-import { BICYCLE_PEDAL } from "./BICYCLE_PEDAL";
-import { BICYCLE_SADDLE } from "./BICYCLE_SADDLE";
 import { BICYCLE_STEM_RISE } from "./BICYCLE_STEM_RISE";
 import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
 import { UPRIGHT } from "./UPRIGHT";
 
 /** Two wheels, a frame, a saddle, handlebars and a crank with its pedals. */
 export function createBicycleArchetype(
-  params: AutoMovieArchetypeBicycle.IParams = {},
+  params: AutoMovieArchetypeBicycle.IParams,
   seed?: number,
-): AutoMovieArchetype.IConstruction<
-  AutoMovieArchetypeBicycle.Affordance,
-  AutoMovieArchetypeBicycle.Dimension
-> {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "bicycle",
-    units: BICYCLE_UNITS,
-    seed,
-    fixed: params,
-    bands: BICYCLE_BANDS,
-  });
-  if (!dimensions.success) return dimensions;
-  return AutoMovieArchetype.compile(
-    declareBicycle(dimensions.value, params.id),
-  );
-}
-
-function declareBicycle(
-  dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeBicycle.Dimension>,
-  id: string | undefined,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBicycle.Affordance,
   AutoMovieArchetypeBicycle.Dimension
 > {
-  const d = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeBicycle.Dimension, number>
-  >;
+  const { location, id, gears, ...fixed } = params;
+  const d = params;
+  type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeBicycle.Dimension>;
+  type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBicycle.Dimension>;
   const radius: number = 0.5 * d.wheelDiameter;
   // The stem's rise above the horizontal, degrees.
   const rise: number = (90 + BICYCLE_STEM_RISE - d.headAngle);
@@ -57,29 +31,29 @@ function declareBicycle(
   const halfbar: number = 0.5 * d.handlebarWidth;
   const halfstance: number = 0.5 * d.stance;
 
-  const bracket: IAutoMovieModelAnchor = {
+  const bracket: Anchor = {
     part: null,
     offset: { y: d.bottomBracket },
   };
-  const bars: IAutoMovieModelAnchor = {
+  const bars: Anchor = {
     part: "saddle",
     align: { y: "max", z: "max" },
     offset: { z: d.reach },
   };
-  const steerer: IAutoMovieModelAnchor = {
+  const steerer: Anchor = {
     ...bars,
     turn: { x: -rise },
-    reach: { z: -d.stem },
+    reach: { z: { operator: "*", left: -1, right: { dimension: "stem" } } },
   };
-  const cluster: IAutoMovieModelAnchor = {
+  const cluster: Anchor = {
     part: "saddle",
     align: { y: "max" },
     offset: { y: -0.1, z: 0.02 },
   };
   const tubes: readonly (readonly [
     string,
-    IAutoMovieModelAnchor,
-    IAutoMovieModelAnchor,
+    Anchor,
+    Anchor,
   ])[] = [
     ["seat-tube", bracket, { part: "saddle", align: { y: "min" } }],
     ["down-tube", bracket, steerer],
@@ -93,7 +67,7 @@ function declareBicycle(
         cast: {
           from: { part: null, offset: { y: radius } },
           toward: { x: 0, y: 0, z: -1 },
-          stop: { distance: BICYCLE_CHAINSTAY, from: bracket },
+          stop: { distance: d.chainstay, from: bracket },
         },
       },
     ],
@@ -127,11 +101,62 @@ function declareBicycle(
     { side: "right", sign: -1, pedal: "rightPedal", inner: "max" },
   ] as const;
   return {
-    id,
+    id: id ?? "bicycle",
+    type: "model",
+    location,
     name: "bicycle",
-    dimensions,
+    draw: {
+      family: "bicycle",
+      seed,
+      units: BICYCLE_UNITS,
+      fixed,
+      limits: {
+        wheelDiameter: LENGTH, forkOffset: LENGTH, bottomBracket: LENGTH,
+        crank: LENGTH, stance: LENGTH, saddleHeight: LENGTH, saddleWidth: LENGTH,
+        reach: LENGTH, handlebarWidth: LENGTH, gripDiameter: LENGTH,
+        chainstay: LENGTH, saddleLength: LENGTH, pedalWidth: LENGTH, pedalDepth: LENGTH,
+        headAngle: ANGLE, seatAngle: ANGLE, lean: ANGLE,
+        mass: {
+          minimum: 0, maximum: null, open: "minimum", required: true,
+          unit: "kg", source: "A complete bicycle has positive mass.",
+        },
+        ...(d.stem === undefined ? {} : { stem: LENGTH }),
+      },
+      choices: d.stem === undefined ? {
+        // Syncros RR 2.0 model 288123, -6 degrees, eight stock lengths.
+        // https://www.syncros.com/in/en/product/syncros-rr-2-0-stem
+        stemSize: {
+          options: {
+            "70mm": { figures: { stem: 0.07 } },
+            "80mm": { figures: { stem: 0.08 } },
+            "90mm": { figures: { stem: 0.09 } },
+            "100mm": { figures: { stem: 0.1 } },
+            "110mm": { figures: { stem: 0.11 } },
+            "120mm": { figures: { stem: 0.12 } },
+            "130mm": { figures: { stem: 0.13 } },
+            "140mm": { figures: { stem: 0.14 } },
+          },
+        },
+      } : undefined,
+    },
+    runningGear: {
+      type: "two-wheel",
+      wheelbase: { along: "z", from: "rearSpin", to: "frontSpin" },
+      rear: { along: "z", from: "rearSpin" },
+      caster: 90 - d.headAngle,
+      lean: d.lean,
+      wheels: [
+        { spin: "frontSpin", radius: { along: "y", to: "frontSpin" } },
+        { spin: "rearSpin", radius: { along: "y", to: "rearSpin" } },
+      ],
+      chain: {
+        crank: "crank",
+        driven: "rearSpin",
+        gears: gears ?? [{ chainring: 34, sprocket: 17 }],
+      },
+    },
     parts: [
-      ...wheels.flatMap((wheel): IAutoMovieModelElement[] => [
+      ...wheels.flatMap((wheel): Element[] => [
         {
           id: wheel.id,
           shape: {
@@ -166,7 +191,7 @@ function declareBicycle(
         },
       ]),
       ...tubes.map(
-        ([tube, from, to]): IAutoMovieModelElement => ({
+        ([tube, from, to]): Element => ({
           id: tube,
           shape: { type: "strut", radius: 0.016, from, to },
           color: "#b8412f",
@@ -178,7 +203,7 @@ function declareBicycle(
           type: "box",
           width: d.saddleWidth,
           height: 0.03,
-          depth: BICYCLE_SADDLE,
+          depth: d.saddleLength,
         },
         color: "#22262b",
       },
@@ -202,7 +227,7 @@ function declareBicycle(
         },
         color: "#55595f",
       },
-      ...cranks.flatMap(({ side, sign }): IAutoMovieModelElement[] => [
+      ...cranks.flatMap(({ side, sign }): Element[] => [
         {
           id: `crank-${side}`,
           shape: {
@@ -230,9 +255,9 @@ function declareBicycle(
           id: `pedal-${side}`,
           shape: {
             type: "box",
-            width: BICYCLE_PEDAL.width,
+            width: d.pedalWidth,
             height: 0.02,
-            depth: BICYCLE_PEDAL.depth,
+            depth: d.pedalDepth,
           },
           color: "#22262b",
         },
@@ -295,8 +320,8 @@ function declareBicycle(
         id: pedal,
         kind: "pedal" as const,
         at: { part: `pedal-${side}`, align: { y: "max" as const } },
-        width: BICYCLE_PEDAL.width,
-        depth: BICYCLE_PEDAL.depth,
+        width: d.pedalWidth,
+        depth: d.pedalDepth,
         carries: [`pedal-${side}`],
         rides: "crank" as const,
       })),
@@ -306,7 +331,7 @@ function declareBicycle(
         id: "saddle",
         kind: "seat",
         at: { part: "saddle", align: { y: "max", z: "max" } },
-        depth: BICYCLE_SADDLE,
+        depth: d.saddleLength,
         width: d.saddleWidth,
         astride: true,
         // The rider's feet rest on the two pedals the crank carries.
@@ -341,3 +366,13 @@ function declareBicycle(
     },
   };
 }
+
+const LENGTH = {
+  minimum: 0, maximum: null, open: "minimum", required: true,
+  unit: "m", source: "Positive frame, wheel and contact dimensions.",
+} as const;
+
+const ANGLE = {
+  minimum: 0, maximum: 90, open: "minimum", required: true,
+  unit: "degrees", source: "Forward road geometry measured from horizontal and lean from upright.",
+} as const;
