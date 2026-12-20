@@ -93,7 +93,6 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { createEllipticLoftAtlas as createEllipticLoftAtlasImplementation } from "../../internal/ellipse-atlas/createEllipticLoftAtlas";
 import { ellipsePerimeterRamanujan1 as ellipsePerimeterRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipsePerimeterRamanujan1";
 import { ellipseSemiAxisRamanujan1 as ellipseSemiAxisRamanujan1Implementation } from "../../internal/ellipse-atlas/ellipseSemiAxisRamanujan1";
 import { featureEdgeDistance as featureEdgeDistanceImplementation } from "../../internal/feature-edges/featureEdgeDistance";
@@ -473,7 +472,7 @@ export namespace AutoMovieCoreGeometry {
   export function createEllipticLoftAtlas(
     input: IAutoMovieCreateEllipticLoftAtlas.IInput,
   ): IAutoMovieResult<IAutoMovieCreateEllipticLoftAtlas.IResult, IAutoMovieGeometryError, null> {
-    return createEllipticLoftAtlasImplementation(input);
+    return AutoMovieGeometryBicubicAtlasOperations.createEllipticLoftAtlas(input);
   }
 
   /**
