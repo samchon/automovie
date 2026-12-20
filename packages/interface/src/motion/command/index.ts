@@ -238,6 +238,8 @@ export type * from "./IAutoMovieMotionLeggedMoveOutput";
 export type * from "./IAutoMovieMotionLeggedSupportBinding";
 export type * from "./IAutoMovieMotionLeggedTiming";
 export type * from "./IAutoMovieMotionLeggedTimingBinding";
+export type * from "./IAutoMovieMotionLeggedTimingMeasured";
+export type * from "./IAutoMovieMotionLeggedTimingModel";
 export type * from "./IAutoMovieMotionOccurrence";
 export type * from "./IAutoMovieMotionOperand";
 export type * from "./IAutoMovieMotionOperandSlot";

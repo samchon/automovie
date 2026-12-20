@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionLegged } from "../entity/legged/IAutoMovieMotionLegged";
 import type { IAutoMovieMotionTrajectory } from "../trajectory/IAutoMovieMotionTrajectory";
+import type { IAutoMovieMotionLeggedTimingMeasured } from "./IAutoMovieMotionLeggedTimingMeasured";
+import type { IAutoMovieMotionLeggedTimingModel } from "./IAutoMovieMotionLeggedTimingModel";
 
 /** Timing can be requested without building a performer or a display rig. */
 export interface IAutoMovieMotionLeggedTimingBinding {
@@ -14,8 +16,14 @@ export interface IAutoMovieMotionLeggedTimingBinding {
 }
 
 export namespace IAutoMovieMotionLeggedTimingBinding {
-  export interface IValue
-    extends Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory"> {
+  /** Choose one source of body dimensions for the entire shared clock. */
+  export type IValue =
+    | IAutoMovieMotionLeggedTimingMeasured
+    | IAutoMovieMotionLeggedTimingModel;
+
+  /** Gait and trajectory inputs common to both timing sources. */
+  export interface ICourse
+    extends Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory" | "body"> {
     readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
   }
 }
