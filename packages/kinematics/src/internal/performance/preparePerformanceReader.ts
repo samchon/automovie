@@ -9,11 +9,15 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { prepareProjections } from "./prepareProjections";
+
 export function preparePerformanceReader(
-  data: Pick<Reader, "actions" | "events" | "cues" | "custody" | "contacts" | "interactions" | "simulations">,
+  data: Pick<Reader, "actions" | "events" | "cues" | "custody" | "contacts" | "interactions" | "simulations"> & Partial<Pick<Reader, "footfalls">>,
   interval: IAutoMovieMotionInterval,
   sample: Reader["read"],
-  domains?: Pick<Reader, "soft" | "softLoad" | "softRim">,
+  domains?: Pick<Reader, "soft" | "softLoad" | "softRim" | "aim" | "bearing" | "tether" | "fracture">,
+  props: IPerformanceSnapshot["props"] = [],
 ): Reader {
   const { start, end } = interval;
   function read(instant: Reader.IInstant): ReturnType<Reader["read"]> {
@@ -37,6 +41,8 @@ export function preparePerformanceReader(
     actions: data.actions, cues: data.cues, custody: data.custody, contacts: data.contacts,
     interactions: data.interactions, simulations: data.simulations,
     events: data.events.filter((event) => event.filmSecond >= start && event.filmSecond < end),
+    footfalls: (data.footfalls ?? []).filter((row) => row.filmSecond >= start && row.filmSecond < end),
+    ...prepareProjections(data, props, read, domains),
     read,
     batch(instants) {
       const byTime: Map<number, Map<Reader.IInstant["side"],

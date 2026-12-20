@@ -1,5 +1,6 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerSelection,
   IAutoMovieMotionInterval as Interval,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieWorldBounds as Bounds,
@@ -21,7 +22,10 @@ function include(a: Bounds, b: Bounds): void {
 export class MotionEnvelope {
   private readonly plans: ReadonlyMap<string, ReturnType<typeof prepareRootTracks>>;
 
-  public constructor(plans: readonly ReturnType<typeof prepareRootTracks>[]) {
+  public constructor(
+    plans: readonly ReturnType<typeof prepareRootTracks>[],
+    public readonly selection?: IAutoMovieCompilerSelection<"performance">,
+  ) {
     this.plans = new Map(plans.map((plan) => [plan.id, plan]));
   }
 

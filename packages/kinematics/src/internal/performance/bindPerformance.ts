@@ -75,6 +75,8 @@ export function bindPerformance(
   }
   const ids: Set<string> = new Set(performers.map((row) => row.id));
   const plans = performers.map((row) => prepareRootTracks(row, shapes, timing.tracks, timing.interval));
+  const byId = new Map(performers.map(({ id }, index) => [id, index]));
+  const order = demand.performers?.map((id) => byId.get(id)!);
   const reader: Reader = preparePerformanceReader({
     actions: timing.actions.filter((row) => ids.has(row.performer)),
     events: timing.events.filter((event) => ids.has(event.performer)),
@@ -83,12 +85,14 @@ export function bindPerformance(
   }, interval, (instant) => {
     const rows = plans.map((plan) => plan.sample(instant));
     return { success: true, value: {
-      filmSecond: instant.filmSecond, performers: structuredClone(rows.map((row) => row.subject)),
+      filmSecond: instant.filmSecond, performers: order
+        ? order.map((index) => structuredClone(rows[index]!.subject))
+        : structuredClone(rows.map((row) => row.subject)),
       shapes: structuredClone(rows.flatMap((row) => row.shapes)),
       flights: [], inHand: [], effects: [],
     } };
-  });
+  }, undefined, snapshot.props);
   if (!snapshot.forces.length && !snapshot.props.length)
-    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans) });
+    Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection) });
   return { success: true, value: reader };
 }

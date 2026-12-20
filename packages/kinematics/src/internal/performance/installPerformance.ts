@@ -13,6 +13,7 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { bindPerformance } from "./bindPerformance";
+import { branchPerformance } from "./branchPerformance";
 import { prepareCueTracks } from "./prepareCueTracks";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { prepareSnapshot } from "./prepareSnapshot";
@@ -23,7 +24,7 @@ import { selectWindow } from "./selectWindow";
 
 type Selection = IAutoMovieCompilerSelection<"performance">;
 type Timing = IAutoMovieResult<IPerformanceTiming, IAutoMovieCompilerFinding, IPerformanceTiming | null>;
-type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" |
+type Methods = Pick<Motion, "extent" | "instant" | "eventWindow" | "diagnose" | "branch" |
   "playbackWindow" | "shapeWindow"> & {
     prepare(source: Reader.ISource, demand?: Reader.IRequest): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
     diagnostic: Motion["prepare"];
@@ -77,6 +78,12 @@ export function installPerformance(
     }
     return {
       prepare,
+      branch(source, edit) {
+        const original = prepare(source);
+        if (!original.success) return original;
+        const scope = typeof source !== "string" && "type" in source ? request.with(source) : request;
+        return branchPerformance(scope, clock, original.value, edit);
+      },
       diagnostic(source, demand) {
         const result = prepare(source, demand);
         if (result.success || !result.errors.some((e) => e.producer === "motion.cues") ||

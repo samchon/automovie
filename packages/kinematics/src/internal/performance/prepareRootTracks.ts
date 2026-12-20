@@ -67,7 +67,7 @@ export function prepareRootTracks(
     let rotation: IAutoMovieQuaternion = subject.root.rotation;
     let velocity: Vector = zero;
     let angularVelocity: Vector = zero;
-    const travel: Reader.ITravel[] = [];
+    const travel: Reader.ITravel[] = subject.travel.map((channel) => ({ ...channel, rate: 0 }));
     for (const row of rows) {
       if (row.start > time || (row.start === time && left)) break;
       const { track } = row;

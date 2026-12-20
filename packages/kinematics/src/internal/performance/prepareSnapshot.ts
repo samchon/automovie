@@ -24,11 +24,10 @@ export function prepareSnapshot(
   const rows: Context.IProjection<Performance["performers"]> = root.child("performers")!;
   const performers: IPerformanceSnapshot["performers"][number][] = [];
   const ids: readonly string[] = demand.performers ?? timing.value.performers;
-  for (const id of ids) {
+  for (const id of new Set(ids)) {
     const row: Context.IProjection<Performance.IPerformer> | undefined = rows.named(id);
-    if (!row || performers.some((item) => item.id === id))
-      return motionFailure("motion.prepare", "reference", id, "one performer per requested id",
-        "A requested performer is absent or duplicated.");
+    if (!row) return motionFailure("motion.prepare", "reference", id, "a declared performer",
+      "A requested performer is absent.");
     performers.push({
       id, source: row.child("source")!.value, pose: row.child("pose")?.value,
       skins: demand.display?.includes(id) ? row.child("skins")?.value : undefined,

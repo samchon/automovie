@@ -29,3 +29,36 @@ test("samples include the closing pose and events exclude its boundary", () => {
   assert.notEqual(batch[0]?.value, batch[2]?.value);
   assert.ok(!reader.soft("missing", { filmSecond: 1 }).success);
 });
+
+test("project retained prop points, supported arms and a slack line on the same film clock", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const frame = { position: origin, rotation: { ...origin, w: 1 } };
+  const up = { ...origin, y: 1 };
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, placement: null, frames: [], motion: null, clinical: null,
+    velocity: origin, angularVelocity: origin, surfaces: [], bindings: [], travel: [], limbs: [],
+    layers: [], coverage: null,
+  };
+  const reader = preparePerformanceReader({
+    actions: [], events: [], cues: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 1 }, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [subject], shapes: [], flights: [], effects: [], inHand: [],
+  } }), undefined, [
+    { id: "rod", frame, held: undefined, points: { tip: { point: up, normal: up } }, tethers: [
+      { id: "line", from: "tip", to: { prop: "bob", point: "hook" }, length: { kind: "free", metres: 3 } },
+    ] },
+    { id: "bob", frame: { ...frame, position: { ...origin, x: 2 } }, points: { hook: { point: up, normal: up } } },
+    { id: "ball", frame, points: { grip: { point: origin, normal: up } },
+      held: { subject: "a", side: "right", site: "grip" } },
+  ]);
+  const instant = { filmSecond: 0.5 };
+  assert.deepEqual(reader.bearing("a", instant).value, { leftArm: false, rightArm: true, trunk: false });
+  assert.deepEqual(reader.aim("a", { kind: "prop", subject: "bob", point: "hook" }, instant).value,
+    { point: { x: 2, y: 1, z: 0 }, normal: up });
+  assert.deepEqual(reader.aim("a", { kind: "point", at: up, frame: "world" }, instant).value?.normal.y, -1);
+  assert.equal(reader.tether("rod", "line", instant).value?.taut, false);
+  assert.equal(reader.tether("rod", "missing", instant).success, false);
+  assert.equal(reader.tether("rod", "line", { filmSecond: 1, side: "right" }).success, false);
+  assert.deepEqual(reader.fracture({ subject: "bob", hit: "missing", budget: { energy: 1, momentum: up } },
+    instant), { success: true, value: null });
+});
