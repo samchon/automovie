@@ -1,9 +1,12 @@
 import type {
-  IAutoMovieModelEntityPoseSample, IAutoMovieModelPart, IAutoMovieMotionPose, IAutoMovieTransform,
+  IAutoMovieAffordance, IAutoMovieModelEntityPoseSample, IAutoMovieModelPart, IAutoMovieMotionPose,
+  IAutoMovieRigidTransform, IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
+import type { IPlacedPart } from "../entity-reader/IPlacedPart";
+import { prepareLines } from "../model-lines/prepareLines";
 import { compose, identity, of } from "../rigid-transforms/transform";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
@@ -15,8 +18,22 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
   const placed = preparePlacedEntity(entity);
   const owner: Map<string, string> = new Map();
   for (const body of entity.bodies) for (const id of body.parts) owner.set(id, body.link);
-  const links = new Set(owner.values());
-  const read = placed.demand([...links]);
+  const links: Set<string> = new Set(owner.values());
+  const model = record.model;
+  const lines = model.spans.length ? prepareLines(model.spans, model.parts, model.affordances) : undefined;
+  const anchors: Map<string, IPlacedPart<string>> = new Map();
+  const demand: Set<string> = new Set(links);
+  if (lines) {
+    const sites: Map<string, IPlacedPart<string>> = new Map(placed.sites.map((site) => [site.id, site]));
+    for (const line of model.spans) for (const end of [line.from, line.to]) {
+      if (end.type !== "affordance") continue;
+      const site: IPlacedPart<string> | undefined = sites.get(end.affordance);
+      if (!site) throw new RangeError(`Line ${line.id} is missing entity site ${end.affordance}`);
+      anchors.set(site.id, site);
+      demand.add(placed.links[site.at]!);
+    }
+  }
+  const read = placed.demand([...demand]);
   const root = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
   const rest = read({ root, travels: {}, links: {} });
   const carriers = [...links].map((id: string) => {
@@ -39,9 +56,18 @@ export function prepareEntityPose(record: IModelRecord): (pose: IAutoMovieMotion
       const frame = frames[index]!;
       changes[index] = compose(of(frame.position, frame.rotation), inverse);
     }
-    return { type: "entityPose", placement, parts: record.model.parts.map((part, i) => {
+    const parts: IAutoMovieModelPart[] = lines ? lines(movePart, moveSite).parts : model.parts.map(movePart);
+    return { type: "entityPose", placement, parts };
+
+    function movePart(part: IAutoMovieModelPart, i: number): IAutoMovieModelPart {
       const index: number | undefined = rows[i];
       return index === undefined ? part : { ...part, transform: compose(changes[index]!, part.transform ?? identity()) };
-    }) };
+    }
+
+    function moveSite(site: IAutoMovieAffordance): IAutoMovieAffordance {
+      const anchor: IPlacedPart<string> = anchors.get(site.id)!;
+      const frame: IAutoMovieRigidTransform = anchor.compose(frames[anchor.at]!);
+      return { ...site, frame: of(frame.position, frame.rotation) };
+    }
   };
 }

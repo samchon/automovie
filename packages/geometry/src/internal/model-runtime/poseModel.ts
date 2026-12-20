@@ -2,6 +2,8 @@ import type {
   IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieModelReader, IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { ILinePose } from "../model-lines/ILinePose";
+import { prepareLines } from "../model-lines/prepareLines";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { prepareAxisAngle } from "../rotation/quaternion";
@@ -9,10 +11,13 @@ import { scale } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 
-export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.IState) => {
-  parts: IAutoMovieModelPart[];
-  affordances: IAutoMovieAffordance[];
-} {
+export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.IState) => ILinePose {
+  const model = record.model;
+  const lines = model.spans.length ? prepareLines(model.spans, model.parts, model.affordances) : undefined;
+  const atRest: ILinePose = {
+    parts: model.parts, affordances: model.affordances,
+    span: lines ? lines((part) => part, (site) => site).span : missing,
+  };
   const rest: Map<string, IAutoMovieTransform> = new Map();
   const steps = record.joints.map((joint) => {
     const frame: IAutoMovieTransform = joint.parent ? compose(rest.get(joint.parent)!, joint.rest) : joint.rest;
@@ -20,7 +25,7 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
     const turns = joint.axes.map((axis) => prepareAxisAngle(axis.direction));
     return { joint, frame, inverse: invertFrame(frame), turns };
   });
-  return (state: IAutoMovieModelReader.IState) => {
+  return (state: IAutoMovieModelReader.IState): ILinePose => {
     const deltas: Map<string, IAutoMovieTransform> = new Map();
     for (const { joint, frame, inverse, turns } of steps) {
       const parent = joint.parent && deltas.get(joint.parent);
@@ -35,22 +40,32 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
       }
       if (value !== frame) deltas.set(joint.id, compose(value, inverse));
     }
-    if (!deltas.size) return { parts: record.model.parts, affordances: record.model.affordances };
+    if (!deltas.size) return atRest;
+    if (lines) return lines(movePart, moveSite);
     let parts: IAutoMovieModelPart[] | undefined;
     let affordances: IAutoMovieAffordance[] | undefined;
     return {
       get parts(): IAutoMovieModelPart[] {
-        return parts ??= record.model.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart => {
-          const delta = deltas.get(record.links[part.id]!);
-          return delta ? { ...part, transform: compose(delta, part.transform ?? identity()) } : part;
-        });
+        return parts ??= model.parts.map(movePart);
       },
       get affordances(): IAutoMovieAffordance[] {
-        return affordances ??= record.model.affordances.map((site: IAutoMovieAffordance): IAutoMovieAffordance => {
-          const delta = site.rides && deltas.get(site.rides);
-          return delta ? { ...site, frame: compose(delta, site.frame) } : site;
-        });
+        return affordances ??= model.affordances.map(moveSite);
       },
+      span: missing,
     };
+
+    function movePart(part: IAutoMovieModelPart): IAutoMovieModelPart {
+      const delta: IAutoMovieTransform | undefined = deltas.get(record.links[part.id]!);
+      return delta ? { ...part, transform: compose(delta, part.transform ?? identity()) } : part;
+    }
+
+    function moveSite(site: IAutoMovieAffordance): IAutoMovieAffordance {
+      const delta = site.rides && deltas.get(site.rides);
+      return delta ? { ...site, frame: compose(delta, site.frame) } : site;
+    }
   };
+
+  function missing(): never {
+    throw new RangeError(`Model ${model.id} has no lines`);
+  }
 }
