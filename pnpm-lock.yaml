@@ -1091,9 +1091,6 @@ importers:
 
   packages/recovery:
     dependencies:
-      '@automovie/core':
-        specifier: workspace:^
-        version: link:../core
       '@automovie/geometry':
         specifier: workspace:^
         version: link:../geometry
@@ -1101,6 +1098,9 @@ importers:
         specifier: workspace:^
         version: link:../interface
     devDependencies:
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
