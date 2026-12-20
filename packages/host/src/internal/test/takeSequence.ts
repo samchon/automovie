@@ -10,6 +10,7 @@ import { takePerformance } from "./takePerformance";
 /** Two uninterrupted establishing shots with independent occurrences. */
 export function takeSequence(
   ids: readonly string[] = ["A", "B"],
+  seconds: number = 2,
 ): IAutoMovieSequence {
   const location: IAutoMovieCompilerLocation = { file: "take.mjs", line: 1, column: 1 };
   return {
@@ -20,11 +21,11 @@ export function takeSequence(
         type: "shot", id, location, name: null,
         scene: {
           type: "scene", id: "studio", name: null, location,
-          performance: takePerformance(2),
+          performance: takePerformance(seconds),
         },
         source: {
           start: { type: "second", seconds: 0, location },
-          end: { type: "second", seconds: 2, location },
+          end: { type: "second", seconds, location },
         },
         subjects: [],
         placement: {

@@ -1,5 +1,6 @@
 import { readReviewOptions } from "./readReviewOptions";
 import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
@@ -43,13 +44,23 @@ describe("reviewPublishedFile", () => {
         };
       };
     };
-    cut: {
-      entry: number;
-      shot: string;
-      start: number;
-      played: number;
-      liveFrames: number[];
-    }[];
+    cut: IAutoMovieCompilerFilm.ICutEntry[];
+  }
+
+  function row(
+    entry: number,
+    shotId: string,
+    start: number,
+    end: number,
+    liveFrames: [number, number],
+  ): IAutoMovieCompilerFilm.ICutEntry {
+    const duration: number = end - start;
+    const trim = { start: 0, end: duration, duration };
+    return {
+      type: "play", entryId: "play-" + entry, start, end,
+      activeStart: start, activeEnd: end, liveFrames, filler: null,
+      play: { shotId, playbackRate: 1, central: trim, trim, played: duration, transition: null },
+    };
   }
   function publication(digest: string): IPublication {
     return {
@@ -71,27 +82,9 @@ describe("reviewPublishedFile", () => {
         },
       },
       cut: [
-        {
-          entry: 0,
-          shot: "repeat",
-          start: 0,
-          played: 2 * frame,
-          liveFrames: [0, 2],
-        },
-        {
-          entry: 1,
-          shot: "middle",
-          start: 2 * frame,
-          played: 2 * frame,
-          liveFrames: [2, 4],
-        },
-        {
-          entry: 2,
-          shot: "repeat",
-          start: 4 * frame,
-          played: 2 * frame,
-          liveFrames: [4, 6],
-        },
+        row(0, "repeat", 0, 2 * frame, [0, 2]),
+        row(1, "middle", 2 * frame, 4 * frame, [2, 4]),
+        row(2, "repeat", 4 * frame, 6 * frame, [4, 6]),
       ],
     };
   }
@@ -216,13 +209,7 @@ describe("reviewPublishedFile", () => {
       await assert.rejects(review([["mark", "before/review.json"]]));
       await writeReport({
         ...retake,
-        cut: [
-          {
-            ...(retake.cut[0] as object),
-            shot: "replacement",
-            liveFrames: [0, 6],
-          },
-        ],
+        cut: [row(0, "replacement", 0, 6 * frame, [0, 6])],
       });
       await assert.rejects(
         review([["mark", "before/review.json"]]),
@@ -235,28 +222,10 @@ describe("reviewPublishedFile", () => {
           ),
       );
       retake.cut = [
-        { entry: 0, shot: "new", start: 0, played: frame, liveFrames: [0, 1] },
-        {
-          entry: 1,
-          shot: "repeat",
-          start: frame,
-          played: 2 * frame,
-          liveFrames: [1, 3],
-        },
-        {
-          entry: 2,
-          shot: "middle",
-          start: 3 * frame,
-          played: 2 * frame,
-          liveFrames: [3, 5],
-        },
-        {
-          entry: 3,
-          shot: "repeat",
-          start: 5 * frame,
-          played: frame,
-          liveFrames: [5, 6],
-        },
+        row(0, "new", 0, frame, [0, 1]),
+        row(1, "repeat", frame, 3 * frame, [1, 3]),
+        row(2, "middle", 3 * frame, 5 * frame, [3, 5]),
+        row(3, "repeat", 5 * frame, 6 * frame, [5, 6]),
       ];
       await writeReport(retake);
       const rebound: IAutoMovieHostReviewObservation = await review([

@@ -479,14 +479,24 @@ function resolveCut(
   let selected: IResolveCutSelected | null = null;
   let nextFrame: number = 0;
   let touching: number = 0;
-  for (const entry of cut as unknown[]) {
+  for (const [index, entry] of (cut as unknown[]).entries()) {
     if (
       !record(entry) ||
-      !whole(entry.entry) ||
-      typeof entry.shot !== "string" ||
-      entry.shot.trim() === "" ||
+      typeof entry.entryId !== "string" ||
+      entry.entryId.trim() === "" ||
       !nonnegative(entry.start) ||
-      !nonnegative(entry.played) ||
+      !nonnegative(entry.end) ||
+      !nonnegative(entry.activeStart) ||
+      !nonnegative(entry.activeEnd) ||
+      entry.activeStart > entry.start ||
+      entry.end < entry.start ||
+      entry.end > entry.activeEnd ||
+      (entry.type === "gap"
+        ? entry.play !== null
+        : entry.type !== "play" ||
+          !record(entry.play) ||
+          typeof entry.play.shotId !== "string" ||
+          entry.play.shotId.trim() === "") ||
       !Array.isArray(entry.liveFrames) ||
       entry.liveFrames.length !== 2 ||
       !whole(entry.liveFrames[0]) ||
@@ -500,12 +510,13 @@ function resolveCut(
         reason: "The published cut is incomplete",
       };
     nextFrame = entry.liveFrames[1];
-    if (entry.start < end && start < entry.start + entry.played) touching++;
+    if (entry.activeStart < end && start < entry.activeEnd) touching++;
     if (
+      record(entry.play) && typeof entry.play.shotId === "string" &&
       entry.liveFrames[0] <= observed.firstFrame &&
       observed.endFrame <= entry.liveFrames[1]
     )
-      selected = { entry: entry.entry, shot: entry.shot };
+      selected = { entry: index, shot: entry.play.shotId };
   }
   if (nextFrame !== clock.frameCount)
     return {
@@ -624,9 +635,11 @@ function originalAddress(
     replacement.cut.every(
       (item: unknown): boolean =>
         record(item) &&
-        typeof item.shot === "string" &&
-        item.shot.trim() !== "" &&
-        item.shot !== shot,
+        ((item.type === "gap" && item.play === null) ||
+          (item.type === "play" && record(item.play) &&
+            typeof item.play.shotId === "string" &&
+            item.play.shotId.trim() !== "" &&
+            item.play.shotId !== shot)),
     )
     ? `${occurrence} Shot ${shot} is absent from the replacement cut.`
     : occurrence;

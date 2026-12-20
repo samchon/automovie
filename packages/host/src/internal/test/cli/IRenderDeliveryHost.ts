@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionDiagnostics,
-  IAutoMoviePlaybackTimeline,
+  IAutoMovieCompilerFilm,
 } from "@automovie/interface";
 import type { AutoMovieHostRender } from "../../../render/AutoMovieHostRender";
 
@@ -53,7 +53,7 @@ interface IRenderDeliveryHostState {
   /** The subject's declared delivery intent; absent, a generic render. */
   intent: IAutoMovieDeliveryContentAudit.IIntent | undefined;
   /** The subject's playback cut; absent, none. */
-  cut: IAutoMoviePlaybackTimeline | undefined;
+  schedule: IAutoMovieCompilerFilm.ISchedule | undefined;
   /** Whether each frame carries a confirmed scene fault at 0.25 s. */
   sceneError: boolean;
   /** Explicit measured findings at 0.25 s for this attempt. */

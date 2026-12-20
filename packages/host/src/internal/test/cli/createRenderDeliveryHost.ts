@@ -33,7 +33,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
   const report: string = path.join(root, "out", "render-report.json");
   const state: IRenderDeliveryHost["state"] = {
     intent: undefined,
-    cut: undefined,
+    schedule: undefined,
     sceneError: false,
     sceneFindings: undefined,
     includeAudio: false,
@@ -63,7 +63,7 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
           marks: [],
           drawables: [],
           ...(state.intent === undefined ? {} : { delivery: state.intent }),
-          ...(state.cut === undefined ? {} : { cut: state.cut }),
+          ...(state.schedule === undefined ? {} : { schedule: state.schedule }),
         },
         frame: async (seconds: number) => [
           {
