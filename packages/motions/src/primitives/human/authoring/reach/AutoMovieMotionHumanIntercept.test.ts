@@ -152,11 +152,18 @@ function caught(
     location,
     alongside: [
       AutoMovieMotionHumanChain.subject("a").play({
-        id: "pass", location,
+        id: "chestPass", location,
         ...AutoMovieMotionHumanCourt.chestPass({
           prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
-          prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34,
-          depth: 0.025, pitch: 6,
+          // Count one beat per phase. Keep the passer upright and open
+          // the palms one quarter arm length each after the midline push.
+          prepare: FLIGHT, attack: FLIGHT, follow: FLIGHT, hold: FLIGHT, relax: FLIGHT,
+          depth: 0, pitch: 0,
+          marks: {
+            ready: { x: 0, y: -1 / 4, z: 1 / 3 },
+            stroke: { x: 0, y: -1 / 4, z: 2 / 3 },
+            strokeEnd: { x: 1 / 4, y: -1 / 4, z: 3 / 4 },
+          },
         }),
       }),
     ],
@@ -170,7 +177,7 @@ function caught(
     declare: () => [
       declare({
         prop: THROW_CASE_BALL.id,
-        against: { performer: "a", action: "pass" },
+        against: { performer: "a", action: "chestPass" },
         after: FLIGHT,
         start: "start",
         time: "contact",

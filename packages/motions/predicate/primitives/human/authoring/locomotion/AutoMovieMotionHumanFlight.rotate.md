@@ -6,7 +6,7 @@ Motion primitive. It declares a flight with somersaults or twists as a flight op
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The body separates the authored shape option from the flight props and either keeps the straight flight literal or injects the cited FLIGHT_SHAPES joint-angle data for the named shape; it performs no rotation integration or pose solve, leaving the turning flight to the compiler.
+The straight option omits the held shape. A turning pose supplies its clinical joint angles directly. The compiler resolves rotation and the transitions into and out of that pose.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

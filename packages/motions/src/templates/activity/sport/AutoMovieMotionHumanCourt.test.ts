@@ -7,9 +7,19 @@ test("the chest pass only releases holding hands and the paired catch reads that
   const at = { x: 0, y: 1.3, z: 3.45 };
   const pass = AutoMovieMotionHumanCourt.chestPass({
     prop: "ball", at, flightDuration: 0.42,
-    prepare: 0.37, attack: 0.24, follow: 0.22, hold: 0.85, relax: 0.34, depth: 0.025, pitch: 6,
+    // Distinct counts expose any permutation of the five phases.
+    prepare: 1, attack: 2, follow: 3, hold: 4, relax: 5, depth: 0, pitch: 0,
+    marks: {
+      ready: { x: 0, y: -0.25, z: 0.25 },
+      stroke: { x: 0, y: 0, z: 0.5 },
+      strokeEnd: { x: 0.25, y: 0, z: 0.75 },
+    },
   });
   assert.equal(pass.law.policy.decisive, "stroke");
+  assert.deepEqual(pass.binding?.timing?.phases.map(({ name, length }) => [name, length]), [
+    ["preparation", 1], ["ready", 0], ["strokeStart", 2],
+    ["stroke", 3], ["strokeEnd", 4], ["relax", 5],
+  ]);
   const launch = pass.binding?.groups?.stroke?.find((op) => op.type === "custodyLaunch");
   assert.ok(launch?.type === "custodyLaunch");
   assert.equal(launch.props.holding, true);

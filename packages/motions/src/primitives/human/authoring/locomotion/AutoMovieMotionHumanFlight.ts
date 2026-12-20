@@ -11,26 +11,6 @@ import type {
   IAutoMovieMotionHumanPartFlightTether,
 } from "@automovie/interface";
 
-/** Authored choreography for turning flights, in clinical degrees. */
-const FLIGHT_SHAPES: Readonly<
-  Record<
-    Exclude<IAutoMovieMotionHumanFlight.Shape, "straight">,
-    IAutoMovieMotionHumanExerciseKey.IShape
-  >
-> = {
-  // AutoMovie 3ec4f299e48a755b639db52c3d71d0e1fcc77ba1,
-  // exercise/internal/trampolineBounce.ts, SHAPES.
-  tuck: { both: { hip: 110, knee: 120 } },
-  pike: { both: { hip: 100, knee: 0 } },
-  straddle: { both: { hip: 90, knee: 0, spread: 45 } },
-  // AutoMovie eb9a001caed3a263b994c92a27c0cd49d8ac988f,
-  // sport/internal/AutoMovieMotionHumanHighJump.ts, arched.
-  arch: {
-    trunk: { spine: [-25, 0, 0], chest: [-20, 0, 0], neck: -30 },
-    both: { hip: -20, knee: 80, ankle: -20, shoulder: 10, raise: 15, elbow: 20 },
-  },
-};
-
 /**
  * Declares how a body leaves the ground, flies and arrives.
  *
@@ -129,12 +109,14 @@ export namespace AutoMovieMotionHumanFlight {
    * @returns The flight declaration, which emits `closed`, `apex` and `opened`.
    */
   export function rotate<Instant extends string>(
-    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
+    props: Omit<IAutoMovieMotionHumanFlight.IRotate<Instant>, "shape"> & {
+      shape: "straight" | IAutoMovieMotionHumanExerciseKey.IShape;
+    },
   ): IAutoMovieMotionHumanPartFlight<Instant> {
-    const { shape, ...flight }: IAutoMovieMotionHumanFlight.IRotate<Instant> = props;
+    const { shape, ...flight } = props;
     return {
       type: "flight",
-      props: shape === "straight" ? flight : { ...flight, shape: FLIGHT_SHAPES[shape] },
+      props: shape === "straight" ? flight : { ...flight, shape },
     };
   }
 

@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieError,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -25,6 +26,7 @@ export function* handlingCases(
   family?: "grasp",
   bodies: readonly string[] = ["f-small", "m-average", "m-tall"],
   only?: (name: string) => boolean,
+  steps?: IAutoMovieMotionHumanWalkParams.ISteps,
 ): Generator<IMotionCaptureCase> {
   if (family !== undefined && family !== "grasp") return;
   for (const id of bodies) {
@@ -36,10 +38,10 @@ export function* handlingCases(
       if (end === undefined) throw new Error(`Unknown population body ${id}`);
       const subject: IAutoMovieHumanInput = {
         type: "human", id, parameters: HumanPopulation.params(end),
-        location: { file: "packages/motions/src/executable/cases/handlingCases.ts", line: 36, column: 45 },
+        location: { file: "packages/motions/src/executable/cases/handlingCases.ts", line: 38, column: 45 },
       };
       // Stage the same 10 cm lift as the water-bottle transfer case.
-      yield graspCase(compiler, subject, 0.1);
+      yield graspCase(compiler, subject, 0.1, steps);
     } catch (error) {
       yield {
         name, times: [], performers: [],
@@ -66,13 +68,14 @@ export function graspCase(
   compiler: AutoMovieCompiler,
   subject: IAutoMovieHumanInput,
   lift: number,
+  steps?: IAutoMovieMotionHumanWalkParams.ISteps,
 ): IMotionCaptureCase {
   const { motion, model } = compiler;
   const measure = requireValue(model.product(subject, { type: "measure" }));
   const elbow = measure.shoulderHeight - measure.upperArm;
   const desk = elbow - 0.15;
   const surface = elbow - 0.1;
-  const rehearsal = requireValue(motion.prepare(handlingGraspPerformance(subject), {
+  const rehearsal = requireValue(motion.prepare(handlingGraspPerformance(subject, steps), {
     frames: [shoulder], keypoints: ["a"],
   }));
   function station(filmSecond: number, height: number): IAutoMovieRigidTransform {
@@ -97,7 +100,7 @@ export function graspCase(
   if (stand === undefined) throw new Error("Missing opening stand.");
   const place = station(stand.interval.end, desk).position;
   const target = station(rehearsal.interval.end, surface);
-  const source = handlingGraspPerformance(subject, { place, target: target.position, lift });
+  const source = handlingGraspPerformance(subject, steps, { place, target: target.position, lift });
   const reader = requireValue(motion.prepare(source, { ...graspDemand, polygon: ["a"] }));
   function action(id: string): IAutoMoviePerformanceReader.IAction {
     const row = reader.actions.find((item) => item.performer === "a" && item.action === id);

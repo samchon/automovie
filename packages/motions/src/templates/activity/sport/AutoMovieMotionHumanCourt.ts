@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionManner,
   IAutoMovieMotionPerformance,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -136,6 +135,11 @@ export namespace AutoMovieMotionHumanCourt {
   export interface IChestPass extends IStroke {
     prop: string;
     flightDuration: number;
+    /**
+     * Palm marks from the shoulder midpoint in arm lengths. X is additional
+     * outward clearance beyond the ball, Y is up and Z is forward.
+     */
+    marks: Readonly<Record<"ready" | "stroke" | "strokeEnd", IAutoMovieVector3>>;
     /** A locomotion carrier supplies the support when passing on the move. */
     moving?: boolean;
   }
@@ -144,7 +148,7 @@ export namespace AutoMovieMotionHumanCourt {
   export function chestPass(props: IChestPass): IPlay {
     const arms: Operand[] = [];
     for (const side of SIDES) {
-      const keys = CHEST[side];
+      const keys = props.marks;
       function reach(held: boolean): Operand {
         return AutoMovieMotionHumanReach.arm({
           side, recourse: [], elbow: { type: "preset", preset: "akimbo" },
@@ -638,60 +642,7 @@ function raised(side: AutoMovieHumanSide, height: number, forward: number): Goal
   };
 }
 
-interface IKey extends IAutoMovieVector3 {
-  palm: IAutoMovieQuaternion;
-}
-
-/** The shot's authored blocking in arm lengths from the shoulder midpoint. */
-const CHEST: Readonly<
-  Record<
-    AutoMovieHumanSide,
-    Readonly<Record<"ready" | "stroke" | "strokeEnd", IKey>>
-  >
-> = {
-  left: {
-    ready: {
-      x: 0,
-      y: -0.2,
-      z: 0.31,
-      palm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-    },
-    stroke: {
-      x: 0,
-      y: -0.25,
-      z: 0.76,
-      palm: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-    },
-    strokeEnd: {
-      x: 0.06,
-      y: -0.25,
-      z: 0.84,
-      palm: { x: 0.5, y: 0, z: 0.5, w: Math.SQRT1_2 },
-    },
-  },
-  right: {
-    ready: {
-      x: 0,
-      y: -0.2,
-      z: 0.31,
-      palm: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-    },
-    stroke: {
-      x: 0,
-      y: -0.25,
-      z: 0.76,
-      palm: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-    },
-    strokeEnd: {
-      x: 0.06,
-      y: -0.25,
-      z: 0.84,
-      palm: { x: 0.5, y: 0, z: -0.5, w: Math.SQRT1_2 },
-    },
-  },
-};
-
-function palm(side: AutoMovieHumanSide, key: IKey, ball: string, held: boolean): Goal {
+function palm(side: AutoMovieHumanSide, key: IAutoMovieVector3, ball: string, held: boolean): Goal {
   const outward = side === "left" ? 1 : -1;
   const pose: IAutoMovieMotionFrameTarget = {
     type: "offset",
@@ -708,7 +659,11 @@ function palm(side: AutoMovieHumanSide, key: IKey, ball: string, held: boolean):
       },
       y: armLengths(key.y), z: armLengths(key.z),
     },
-    transform: { position: { x: 0, y: 0, z: 0 }, rotation: key.palm },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      // Quarter-turn local +Y toward the ball on each side.
+      rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
+    },
   };
   return {
     effector: { type: "hand", side },

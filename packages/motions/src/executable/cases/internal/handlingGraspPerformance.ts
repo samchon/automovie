@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMovieRigidTransform,
@@ -34,6 +35,7 @@ interface IMarks {
 /** Rehearse the two stance marks before staging the pickup and delivery. */
 export function handlingGraspPerformance(
   subject: IAutoMovieHumanInput,
+  steps: IAutoMovieMotionHumanWalkParams.ISteps | undefined,
   marks?: IMarks,
 ): IAutoMovieMotionPerformance {
   const seed = `handling-grasp-${subject.id}`;
@@ -50,11 +52,9 @@ export function handlingGraspPerformance(
     id: "walk", location,
     ...AutoMovieMotionHumanGait.walk({
       to: { x: 0, y: 0, z: 0.6 },
-      // Two equal advances and a closing step. WalkParams gives 120 steps/min
-      // and WalkGait gives 40% swing per stride. The 6 cm stage direction is
-      // the reference mid-swing lift in c86e551ac2^:locomotion/WALK_LIFT.ts
-      // (Perry and Burnfield mid-swing, Winter segment table).
-      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.06 },
+      // Leave an unscheduled route visible to the compiler when the case
+      // supplies no step clock or measured ankle rise.
+      ...(steps === undefined ? {} : { steps }),
     }),
   });
   if (marks !== undefined)

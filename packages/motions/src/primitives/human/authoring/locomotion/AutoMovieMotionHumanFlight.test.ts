@@ -2,6 +2,7 @@ import { AutoMovieCoreAir, AutoMovieCoreFilmTolerance } from "@automovie/core";
 import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanOperand,
@@ -85,6 +86,11 @@ const world = (position: IAutoMovieVector3) => ({
   transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
 }) as const;
 
+// FIG Women's Artistic Gymnastics Code 2025–2028 §8.1 requires included
+// angles below 90° at both joints. For these two turns direct the gymnast
+// to make an equilateral fold (60° included, 120° clinical flexion).
+const tuck: IAutoMovieMotionHumanExerciseKey.IShape = { both: { hip: 120, knee: 120 } };
+
 describe("AutoMovieMotionHumanFlight declarations in a composition", () => {
   let body: IAutoMovieMotionHumanBody;
   beforeAll(async () => {
@@ -116,7 +122,7 @@ describe("AutoMovieMotionHumanFlight declarations in a composition", () => {
     const launch = { type: "course" as const, start: "support" as const, apex: APEX };
     const turned = AutoMovieMotionHumanFlight.rotate<"push" | "flight" | "start" | "end">({
       start: "flight", end: "end", launch, landing: "feet",
-      turns: { somersaults: 1 }, shape: "tuck",
+      turns: { somersaults: 1 }, shape: tuck,
     });
     const motion = requireMotionValue(jump(context, {
       timing: jumpClock(turned),
@@ -205,7 +211,7 @@ describe("AutoMovieMotionHumanFlight declarations in a composition", () => {
 
     const turned = AutoMovieMotionHumanFlight.rotate<"push" | "flight" | "start" | "end">({
       start: "flight", end: "end", launch: velocity, landing: "feet",
-      turns: { somersaults: 1, twists: 0.5 }, shape: "tuck",
+      turns: { somersaults: 1, twists: 0.5 }, shape: tuck,
     });
     const motion = requireMotionValue(jump(context, {
       timing: jumpClock(turned),
