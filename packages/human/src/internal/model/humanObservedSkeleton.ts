@@ -30,6 +30,14 @@ export function humanObservedSkeleton(
   return registeredPaths(observations, "T");
 }
 
+/** Internal kinematics projection. A partial path cannot supply a full rig or binding. */
+export function humanObservedPaths(
+  observations: readonly IAutoMovieHumanInput.IObservation[],
+  joints: readonly AutoMovieHumanJointName[],
+): IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanError, null> {
+  return registeredPaths(observations, "T", new Set(joints));
+}
+
 /** Retain the native bind station frames without publishing a second rest rig. */
 export function humanBindPaths(
   observations: readonly IAutoMovieHumanInput.IObservation[],
@@ -41,6 +49,7 @@ export function humanBindPaths(
 function registeredPaths(
   observations: readonly IAutoMovieHumanInput.IObservation[],
   posture: "bind" | "T",
+  selected?: ReadonlySet<AutoMovieHumanJointName>,
 ): IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieHumanError, null> {
   const errors: IAutoMovieHumanError[] = [];
   const landmarks: Map<AutoMovieHumanJointName, ILandmark> = new Map();
@@ -73,7 +82,11 @@ function registeredPaths(
       transverse: item.transverse && convert(item.transverse, true),
     });
   }
-  humanBranches((region, side, parent, groups, end): void => {
+  humanBranches((region, side, parent, branch, endpoint): void => {
+    const groups = selected === undefined ? branch :
+      branch.map((group) => group.filter((joint) => selected.has(joint))).filter((group) => group.length);
+    if (!groups.length) return;
+    const end = branch[groups.length]?.[0] ?? endpoint;
     const id: AutoMovieHumanJointName = groups[0]![0]!;
     const points: Parameters<typeof humanCenterline>[0][number][] = [];
     for (const group of groups) {
@@ -94,6 +107,8 @@ function registeredPaths(
     const tip: IAutoMovieVector3 | undefined = end ? landmarks.get(end)?.center : last.toward;
     if (!start.transverse)
       errors.push(humanParameterError("constraint", start.path + ".transverse", "a transverse datum", `Unknown ${id} phase.`));
+    if (!tip && end && selected)
+      errors.push(humanParameterError("constraint", "$.observations", end, `Missing ${end} frame reference for ${id}.`));
     if (!tip && !end)
       errors.push(humanParameterError("constraint", last.path + ".toward", "an endpoint", `Unknown ${id} endpoint.`));
     if (!start.transverse || !tip) return;

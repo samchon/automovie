@@ -31,7 +31,8 @@ import { humanJointTable } from "./humanJointTable";
 import { humanKinematics } from "./humanKinematics";
 import { humanLegEfforts } from "./humanLegEfforts";
 import { humanMotionMeasure } from "./humanMotionMeasure";
-import { humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanObservedPaths, humanObservedSkeleton } from "./humanObservedSkeleton";
+import { humanPosePaths } from "./humanPosePaths";
 import { humanPolygon } from "./humanPolygon";
 import { humanResult } from "./humanResult";
 import { humanRigObservations } from "./humanRigObservations";
@@ -56,6 +57,13 @@ export function installHumanModel(
     name: "human.skeleton", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>): IProjection<"skeleton"> =>
       humanResult("human.skeleton", humanObservedSkeleton(key.input)),
+  });
+  const paths: IQuery<ReturnType<typeof humanPosePaths>, "skeleton"> = registry.register<
+    ReturnType<typeof humanPosePaths>, IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding, "content"
+  >({
+    name: "human.posePaths", keying: "content",
+    execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<ReturnType<typeof humanPosePaths>>): IProjection<"skeleton"> =>
+      humanResult("human.posePaths", humanObservedPaths(key.input.observations, key.input.joints)),
   });
   const polygon: IQuery<IPolygon, "polygon"> = registry.register<IPolygon, IAutoMovieModelProducts["polygon"], IAutoMovieModelReader.Finding, "content">({
     name: "human.polygon", keying: "content",
@@ -334,7 +342,11 @@ export function installHumanModel(
             },
             kinematics: (): IProjection<"kinematics"> => {
               if (demand.type !== "kinematics") return unavailable("kinematics", "a clinical pose");
-              const rig: IProjection<"skeleton"> = results.skeleton!();
+              const member = find(context, source);
+              if (!member) return unavailable("kinematics", "a registered Human");
+              const rig: IProjection<"skeleton"> = demand.joints === undefined
+                ? results.skeleton!()
+                : paths(context, { type: "content", input: humanPosePaths(member.field("observations")?.value ?? [], demand) });
               if (!rig.success) return rig;
               const joints: IProjection<"jointTable"> = table(context, { type: "content", input: rig.value });
               if (!joints.success) return joints;

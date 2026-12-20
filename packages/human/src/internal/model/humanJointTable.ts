@@ -26,6 +26,20 @@ import { humanRigControlsBounds } from "../kinematics/rig-controls/humanRigContr
 export function humanJointTable(
   skeleton: IAutoMovieHumanSharedSkeleton,
 ): IAutoMovieHumanJointTable {
+  const byBone = humanJointAxes();
+  return {
+    joints: skeleton.bones.map(
+      (bone: IAutoMovieHumanSharedSkeleton.IBone): IAutoMovieHumanJointTable.IJoint => ({
+        bone: bone.bone,
+        axes: byBone.get(bone.bone) ?? [],
+        couplings: [],
+      }),
+    ),
+  };
+}
+
+/** Axis owners also determine which paths a sparse pose reads. */
+export function humanJointAxes(): Map<AutoMovieHumanJointName, IAutoMovieHumanJointTable.IAxis[]> {
   const byBone: Map<AutoMovieHumanJointName, IAutoMovieHumanJointTable.IAxis[]> = new Map();
   const measured: string = "Soucie et al. 2011, CDC reference table, ages 20–44, sex means averaged";
   const handbook: string = "Hendriks et al. 2020, AAOS reference arcs";
@@ -72,13 +86,5 @@ export function humanJointTable(
       add(`${side}${name}Distal`, "flexion", `arms.${side}.hand.${digit}.dipFlexion`, handbook);
     }
   }
-  return {
-    joints: skeleton.bones.map(
-      (bone: IAutoMovieHumanSharedSkeleton.IBone): IAutoMovieHumanJointTable.IJoint => ({
-        bone: bone.bone,
-        axes: byBone.get(bone.bone) ?? [],
-        couplings: [],
-      }),
-    ),
-  };
+  return byBone;
 }
