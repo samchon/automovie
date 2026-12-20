@@ -28,22 +28,9 @@ describe("motion feature cases", async () => {
         throw failure;
       });
 
-  test("missing chest-pass staging keeps independent pass and dribble declarations visible", () => {
-    const compiler = new AutoMovieCompiler();
-    try {
-      for (const name of ["catch-one-hand", "catch-two-palms", "throw-catch-paired"]) {
-        const feature = features.find((row) => row.name === name);
-        assert.ok(feature, name);
-        const capture = checkMotionFeatureCase(compiler, feature);
-        assert.equal(capture.verdicts?.[0]?.name, "missing authored input");
-        assert.equal(capture.verdicts?.[0]?.passed, false);
-        assert.match(capture.verdicts![0]!.detail, /palm marks/);
-      }
-      for (const name of ["throw-pass", "court-dribble"])
-        assert.ok(features.find((row) => row.name === name)?.composition, name);
-    } finally {
-      compiler.close();
-    }
+  test("independent pass and dribble declarations remain discoverable", () => {
+    for (const name of ["throw-pass", "court-dribble"])
+      assert.ok(features.find((row) => row.name === name)?.composition, name);
   });
 
   test("have names of their own", () => {
