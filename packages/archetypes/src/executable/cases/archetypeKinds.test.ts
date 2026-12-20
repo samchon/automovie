@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieModelChoice,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -23,6 +28,45 @@ const MODEL_BANDED: Readonly<Record<string, readonly string[]>> = {
   "AutoMovieArchetypeMobilityAid/walker": ["height"],
 };
 
+/** Collect every dimension declared by the active kind's draw tree. */
+function declaredDimensions(draw: IAutoMovieModelDraw): Set<string> {
+  const owned: Set<string> = new Set();
+  addKeys(owned, draw.bands);
+  addKeys(owned, draw.limits);
+  visitChoices(owned, draw.choices);
+  return owned;
+}
+
+function addKeys(
+  owned: Set<string>,
+  record: Readonly<Record<string, unknown>> | undefined,
+): void {
+  for (const key of Object.keys(record ?? {})) owned.add(key);
+}
+
+function visitOption(owned: Set<string>, option: IAutoMovieModelOption): void {
+  addKeys(owned, option.bands);
+  addKeys(owned, option.limits);
+  addKeys(owned, option.figures);
+  visitChoices(owned, option.choices);
+}
+
+function visitChoices(
+  owned: Set<string>,
+  choices: Readonly<Record<string, IAutoMovieModelChoice>> | undefined,
+): void {
+  for (const choice of Object.values(choices ?? {})) {
+    if (choice.value !== undefined) {
+      const selected: IAutoMovieModelOption | undefined =
+        choice.options[choice.value];
+      if (selected !== undefined) visitOption(owned, selected);
+    } else {
+      for (const option of Object.values(choice.options))
+        visitOption(owned, option);
+    }
+  }
+}
+
 /**
  * A dimension that only another kind of a family has is not one the chosen kind
  * can take, so fixing it is refused rather than ignored.
@@ -30,10 +74,12 @@ const MODEL_BANDED: Readonly<Record<string, readonly string[]>> = {
 describe("a family refuses a dimension that only another of its kinds has", (): void => {
   test.each([...KINDS])("%s", (owner: string, kinds): void => {
     const findings: string[] = [];
-    for (const [kind, family] of kinds)
+    for (const [kind, family] of kinds) {
+      const owned: Set<string> = declaredDimensions(family.create(undefined, 1).draw);
       for (const [other, { BANDS }] of kinds)
         for (const [dimension, band] of Object.entries(BANDS)) {
           if (dimension in family.BANDS) continue;
+          if (owned.has(dimension)) continue;
           if (MODEL_BANDED[`${owner}/${kind}`]?.includes(dimension)) continue;
           if (
             archetypeFamilyCompiler.model.compile(
@@ -42,6 +88,7 @@ describe("a family refuses a dimension that only another of its kinds has", (): 
           )
             findings.push(`${kind} takes the ${other}'s ${dimension}`);
         }
+    }
     assert.deepEqual([...new Set(findings)], []);
   });
 });

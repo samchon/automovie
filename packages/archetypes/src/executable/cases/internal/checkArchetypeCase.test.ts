@@ -8,6 +8,7 @@ import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArch
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";
+import { FURNITURE_INPUTS } from "./FURNITURE_INPUTS";
 import { inspectArchetypeModel } from "./inspectArchetypeModel";
 
 const compiler = new AutoMovieCompiler();
@@ -79,7 +80,7 @@ describe("checkArchetypeCase", (): void => {
 
   it("keeps a promise for every part of a group, so one loose part fails it", (): void => {
     const crib = () =>
-      AutoMovieArchetypeCrib.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 82, column: 7 }, }, 2);
+      AutoMovieArchetypeCrib.create({ location: { file: "src/executable/cases/internal/checkArchetypeCase.test.ts", line: 82, column: 7 }, ...FURNITURE_INPUTS.bed.crib }, 2);
     const gap: IArchetypeCase.IBuilt["promises"][number] = {
       name: "slats close",
       each: "slat-side-a-",

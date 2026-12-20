@@ -90,6 +90,14 @@ export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
                 column: 13,
               },
               baseHeight: 0.025,
+              ...(inches === 18
+                ? {
+                    mass: 3 * AutoMovieArchetypeUnits.POUND,
+                    base: (13.4 / 28) * inches * INCH,
+                    foot: (9.8 / 28) * inches * INCH,
+                    tip: (2.1 / 28) * inches * INCH,
+                  }
+                : {}),
               model: `cone ${inches} in` as AutoMovieArchetypeTrafficCone.Model,
             }),
           promises: [

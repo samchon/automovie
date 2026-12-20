@@ -20,11 +20,13 @@ describe("AutoMovieArchetypeRemote", (): void => {
     }
   });
 
-  test("admits the recorded width and names an incompatible width", () => {
-    const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 24, column: 37 },  model: "siri", width: 0.035 }));
+  test("builds the recorded Siri Remote without a seed and refuses overriding its fixed width", () => {
+    const fixed = prepareStationery(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 24, column: 37 }, model: "siri" }));
     assert.ok(Math.abs(archetypeExtent(fixed.reader, "x").size - 0.035) <= 1e-12);
-    const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 26, column: 44 },  model: "siri", width: 0.043 }));
-    assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes("width")));
+    for (const width of [0.035, 0.043]) {
+      const invalid = compiler.model.compile(AutoMovieArchetypeRemote.create({ location: { file: "src/models/props/instrument/AutoMovieArchetypeRemote.test.ts", line: 26, column: 44 }, model: "siri", width }));
+      assert.ok(!invalid.success && invalid.errors.some(({ segments }) => segments.includes("width")), `${width}`);
+    }
   });
   test("presses the button out of the front and holds the case by its back and a pinch across its width", (): void => {
     for (const seed of [0, 1, 2]) {

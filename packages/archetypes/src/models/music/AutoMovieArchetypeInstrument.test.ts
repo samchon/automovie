@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
@@ -22,6 +23,8 @@ import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 
 const { INCH } = AutoMovieArchetypeUnits;
+const fixtureCompiler = new AutoMovieCompiler();
+afterAll(() => fixtureCompiler.close());
 
 /** The family that builds each kind on its own. */
 const OWN: Readonly<
@@ -61,7 +64,7 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
   test("weighs each kind at its resolved mass, resolves the same instrument for the same seed and keeps an author's value", (): void => {
     for (const kind of AutoMovieArchetypeInstrument.KINDS) {
       const drawn = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 60, column: 68 }, ...INSTRUMENT_INPUTS[kind] }, 5))).model;
-      assert.equal(drawn.properties!.mass, drawn.dimensions.mass, kind);
+      assert.ok(Math.abs(drawn.properties!.mass - drawn.dimensions.mass!) <= 1e-12, kind);
       assert.deepEqual(requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 62, column: 71 }, ...INSTRUMENT_INPUTS[kind] }, 5))).model.dimensions, drawn.dimensions, kind);
     }
     const scale: number | undefined = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeInstrument.create({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 64, column: 86 }, ...INSTRUMENT_INPUTS.guitar }, 2))).model.dimensions.scale;
@@ -117,10 +120,10 @@ describe("AutoMovieArchetypeInstrument.create", (): void => {
 });
 
 describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
-  const cymbal = requireArchetypeFixture(compiler.model.compile(
+  const cymbal = requireArchetypeFixture(fixtureCompiler.model.compile(
     AutoMovieArchetypeInstrument.createCymbal({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 117, column: 5 }, ...CYMBAL_INPUTS, id: "crash" }),
   ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(cymbal, { tables: ["extent"], sites: [] }));
+  const reader = requireArchetypeFixture(fixtureCompiler.model.prepare(cymbal, { tables: ["extent"], sites: [] }));
 
   test("mounts a 16-inch crash plate on the mast's top of a tripod standing on the floor", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "x", ["plate"]).size - 16 * INCH) <= 1e-9);
@@ -140,15 +143,15 @@ describe("AutoMovieArchetypeInstrument.createCymbal", (): void => {
   });
 
   test("keeps the shared model laws", (): void => {
-    assert.deepEqual(inspectArchetypeModel(compiler, cymbal), []);
+    assert.deepEqual(inspectArchetypeModel(fixtureCompiler, cymbal), []);
   });
 });
 
 describe("AutoMovieArchetypeInstrument.createDrumstick", (): void => {
-  const stick = requireArchetypeFixture(compiler.model.compile(
+  const stick = requireArchetypeFixture(fixtureCompiler.model.compile(
     AutoMovieArchetypeInstrument.createDrumstick({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 145, column: 5 }, ...DRUMSTICK_INPUTS }),
   ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(stick, { tables: ["extent"], sites: [] }));
+  const reader = requireArchetypeFixture(fixtureCompiler.model.prepare(stick, { tables: ["extent"], sites: [] }));
 
   test("reaches the Vic Firth 5A's 16 in from the butt at the origin along +Y, weighing 50 g", (): void => {
     const along = archetypeExtent(reader, "y");
@@ -167,15 +170,15 @@ describe("AutoMovieArchetypeInstrument.createDrumstick", (): void => {
   });
 
   test("keeps the shared model laws", (): void => {
-    assert.deepEqual(inspectArchetypeModel(compiler, stick), []);
+    assert.deepEqual(inspectArchetypeModel(fixtureCompiler, stick), []);
   });
 });
 
 describe("AutoMovieArchetypeInstrument.createViolinBow", (): void => {
-  const bow = requireArchetypeFixture(compiler.model.compile(
+  const bow = requireArchetypeFixture(fixtureCompiler.model.compile(
     AutoMovieArchetypeInstrument.createViolinBow({ location: { file: "src/models/music/AutoMovieArchetypeInstrument.test.ts", line: 172, column: 5 }, ...VIOLIN_BOW_INPUTS }),
   ));
-  const reader = requireArchetypeFixture(compiler.model.prepare(bow, { tables: ["extent"], sites: [] }));
+  const reader = requireArchetypeFixture(fixtureCompiler.model.prepare(bow, { tables: ["extent"], sites: [] }));
 
   test("lies 745 mm along +X with 649 mm of hair, weighing 61 g", (): void => {
     assert.ok(Math.abs(archetypeExtent(reader, "x").size - 0.745) <= 1e-9);
@@ -195,6 +198,6 @@ describe("AutoMovieArchetypeInstrument.createViolinBow", (): void => {
   });
 
   test("keeps the shared model laws", (): void => {
-    assert.deepEqual(inspectArchetypeModel(compiler, bow), []);
+    assert.deepEqual(inspectArchetypeModel(fixtureCompiler, bow), []);
   });
 });

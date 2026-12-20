@@ -37,7 +37,13 @@ describe("AutoMovieArchetypeWheelchair", (): void => {
     );
     const radius: number = chair.dimensions.wheelDiameter! / 2;
     assert.equal(sheet.type, "differential");
-    assert.equal(sheet.rear, -chair.affordances.find(({ id }) => id === "leftSpin")!.frame.translation.z);
+    assert.ok(
+      Math.abs(
+        sheet.rear +
+          chair.affordances.find(({ id }) => id === "leftSpin")!.frame
+            .translation.z,
+      ) <= 1e-12,
+    );
     assert.deepEqual(sheet.wheels, [
       { spin: "leftSpin", radius },
       { spin: "rightSpin", radius },

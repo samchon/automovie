@@ -183,7 +183,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
       );
       assert.ok(!fit.success, field);
       assert.ok(
-        fit.errors.some((error) => error.path === `layers[0].${field}`),
+        fit.errors.some((error) => error.path === `$.layers[0].${field}`),
         `${field}: ${JSON.stringify(fit.errors)}`,
       );
     }
@@ -197,7 +197,7 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     });
     assert.ok(!fit.success);
     assert.ok(
-      fit.errors.some((error) => error.path === "layers[0].color"),
+      fit.errors.some((error) => error.path === "$.layers[0].color"),
       JSON.stringify(fit.errors),
     );
   });

@@ -82,7 +82,11 @@ describe("AutoMovieArchetypeStagePrimingWire", (): void => {
       Math.abs(archetypeExtent(reader, "x", ["ring"]).size - WIRE) <= 1e-12,
       "the ring's wire",
     );
-    assert.equal(publication.model.surfaces.ring, "steel");
+    const ringParts = publication.model.parts.filter(({ name }) => name === "ring");
+    assert.ok(
+      ringParts.length > 0 &&
+        ringParts.every(({ id }) => publication.model.surfaces[id] === "steel"),
+    );
     assert.equal(publication.model.surfaces.stem, "steel");
   });
 

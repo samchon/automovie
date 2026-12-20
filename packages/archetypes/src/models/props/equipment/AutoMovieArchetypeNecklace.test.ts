@@ -142,8 +142,8 @@ describe("AutoMovieArchetypeNecklace", (): void => {
       for (const breadth of [0.2, 0.22])
         necklaces.push(compileNecklace({ length, breadth }, 1));
     for (const necklace of necklaces) {
-      const pieces = necklace.model.parts.filter(({ id }): boolean =>
-        id.startsWith("loop"),
+      const pieces = necklace.model.parts.filter(({ name }): boolean =>
+        name === "loop",
       );
       assert.ok(pieces.length > 0, "the loop is drawn");
       const chords: number = pieces.reduce((sum: number, { geometry }): number => {

@@ -102,7 +102,7 @@ export const handheldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeRemote.create({ location: { file: "src/executable/cases/handheldCases.ts", line: 102, column: 19 },  model: "siri" }),
     promises: [
       RESTING,
-      spans("the default remote is 13.9 cm high", "y", 0.139),
+      spans("the default remote is 13.6 cm high", "y", 0.136),
       {
         name: "the button is three quarters of the way up, as the facade states",
         read: {

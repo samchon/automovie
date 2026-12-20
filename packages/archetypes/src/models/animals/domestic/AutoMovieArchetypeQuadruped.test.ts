@@ -46,6 +46,6 @@ test("refuses an undocumented kind, offering the documented kinds", (): void => 
   const issue = result.errors.find(({ segments }) => segments.includes("kind"));
   assert.equal(issue?.value, "zebra");
   assert.deepEqual(issue?.feasible, {
-    kind: "alternatives", values: [...AutoMovieArchetypeQuadruped.KINDS],
+    kind: "alternatives", values: [...AutoMovieArchetypeQuadruped.KINDS].sort(),
   });
 });

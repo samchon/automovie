@@ -6,8 +6,8 @@ import { describe, test } from "vitest";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypePuttingGreen } from "./AutoMovieArchetypePuttingGreen";
 
-/** The turf's pieces round the hole. */
-const TURF: string[] = Array.from({ length: 16 }, (_, i): string => `turf-${i}`);
+/** The turf round the hole. */
+const TURF: string[] = ["turf"];
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(Math.abs(got - wanted) <= 1e-12, `${label}: ${got}, ${wanted} expected`);

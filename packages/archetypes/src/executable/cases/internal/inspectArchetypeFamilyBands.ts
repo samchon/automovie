@@ -41,7 +41,7 @@ export function inspectArchetypeFamilyBands(
             // for one with the model's own figure as the reason, and that
             // refusal is its promise, not a finding. The dimension is checked
             // in each form whose model leaves it free.
-            if (fixedByModel(built)) {
+            if (fixedByModel(built, dimension)) {
               fixed = true;
               continue;
             }
@@ -76,14 +76,35 @@ export function inspectArchetypeFamilyBands(
   );
 }
 
-/** Whether every reason of a refusal names a model's own figure. */
+/** Whether every draw refusal states that a read model fixes `dimension`. */
 function fixedByModel(
-  refused: { readonly errors: readonly { readonly reason: string }[] },
+  refused: {
+    readonly errors: readonly {
+      readonly producer?: string;
+      readonly segments?: readonly (string | number)[];
+      readonly reason: string;
+    }[];
+  },
+  dimension: string,
 ): boolean {
-  return (
-    refused.errors.length > 0 &&
-    refused.errors.every((error) => error.reason === "A selected option fixes this measurement.")
+  const drawErrors = refused.errors.filter(
+    (error) => error.producer === "model.draw",
   );
+  if (drawErrors.length === 0) return false;
+  return drawErrors.every((error) => {
+    if (error.reason === "A selected option fixes this measurement.") return true;
+    if (error.segments?.at(-1) === "model") {
+      const clauses: string[] = error.reason
+        .split(". ")
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0);
+      return (
+        clauses.length > 0 &&
+        clauses.every((clause) => clause.endsWith(`: derived ${dimension}`))
+      );
+    }
+    return false;
+  });
 }
 
 function notRefusal(finding: string): boolean {

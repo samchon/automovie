@@ -119,7 +119,10 @@ test("the left suspension swings without carrying the other ring or the beam", (
   const { model } = publication;
   near(model.properties!.mass, 147);
   for (const side of ["left", "right"]) {
-    near(model.masses[`${side}-ring`]!, 0.3);
+    const ringMass = model.parts
+      .filter(({ name }) => name === `${side}-ring`)
+      .reduce((sum, { id }) => sum + (model.masses[id] ?? 0), 0);
+    near(ringMass, 0.3);
     near(model.masses[`${side}-strap`]!, 0.15);
     near(model.masses[`${side}-cable`]!, 0.3);
   }

@@ -62,10 +62,8 @@ test("ends the point a blade length from the guard, curved or straight", (): voi
 /** Albion Swords' published figures for two longswords and two single-hand swords. */
 const ALBION: string = "Albion Swords: Crecy, Regent, Knight, Poitiers";
 
-/** The parts of a blade, from the guard out, and of a hilt. */
-const BLADE: string[] = [0, 1, 2, 3, 4, 5].map(
-  (k: number): string => `blade-${k}`,
-);
+/** The blade, from the guard out, and the hilt. */
+const BLADE: string[] = ["blade"];
 const HILT: string[] = ["guard", "grip", "pommel"];
 
 test("keeps catalogued swords inside their cited dimensions over 200 seeds", (): void => {
