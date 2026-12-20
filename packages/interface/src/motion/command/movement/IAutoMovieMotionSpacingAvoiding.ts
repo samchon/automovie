@@ -4,6 +4,8 @@ import type { IAutoMovieMotionHumanObstacle } from "../../human/templates/locomo
 import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd";
 import type { IAutoMovieMotionSpacingPace } from "./IAutoMovieMotionSpacingPace";
 import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWalker";
+import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
+import type { IAutoMovieMotionMovement } from "./IAutoMovieMotionMovement";
 
 /**
  * Performers on foot who head for their own goals and avoid one another and the
@@ -44,7 +46,7 @@ export interface IAutoMovieMotionSpacingAvoiding {
   readonly flight?: IAutoMovieSteerCrowd.IPanic;
 
   /** What they go round; nothing when absent. */
-  readonly obstacles?: readonly IAutoMovieMotionHumanObstacle[];
+  readonly obstacles?: readonly IAutoMovieMotionSpacingAvoiding.IObstacle[];
 
   /** The subjects who go together, each in one set; none when absent. */
   readonly together?: readonly (readonly string[])[];
@@ -52,6 +54,12 @@ export interface IAutoMovieMotionSpacingAvoiding {
 
 /** Named shapes of {@link IAutoMovieMotionSpacingAvoiding}. */
 export namespace IAutoMovieMotionSpacingAvoiding {
+  /** Footprints use local metres on a moving obstacle and world metres otherwise. */
+  export interface IObstacle extends Omit<IAutoMovieMotionHumanObstacle, "motion"> {
+    /** Film-clock root path or an existing placed movement. Omit for a fixed obstacle. */
+    readonly motion?: IAutoMovieMotionCourse | IAutoMovieMotionMovement.IOccurrence;
+  }
+
   /** One member and where they go. */
   export interface IMember extends IAutoMovieMotionSpacingWalker {
     /**

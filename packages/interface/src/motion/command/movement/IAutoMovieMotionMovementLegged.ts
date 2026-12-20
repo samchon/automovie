@@ -16,52 +16,68 @@ import type { IAutoMovieMotionTrajectoryHitched } from "./IAutoMovieMotionTrajec
  * A gait along a trajectory. With an entity the body stands on its planted
  * feet. Without one the footfalls alone are planned.
  */
-export interface IAutoMovieMotionMovementLegged
-  extends
-    Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory">,
-    Partial<
-      Pick<
-        IAutoMovieMotionLegged.IMove<string, string, string, string>,
-        "neck" | "tail" | "lean"
-      >
-    > {
-  /** The walking, trotting or running entity. */
-  readonly type: "legged";
-  /** Omit for footfall timing alone. */
-  readonly model?: IAutoMovieCompilerReference<"model" | "supplied-model">;
-  /** Required when fitting feet to a placed support. */
-  readonly ground?: IAutoMovieMotionGroundSource;
+export type IAutoMovieMotionMovementLegged = IAutoMovieMotionMovementLegged.ITravel & (
+  | {
+      /** Derive hip, withers and mass from this rig. Refuse missing landmarks. */
+      readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
+      readonly body?: never;
+      /** Individual stride tempo as a share of the gait table's spread. */
+      readonly tempo?: number;
+    }
+  | {
+      /** Independent footfall timing with measured dimensions and no rig. */
+      readonly body: IAutoMovieMotionLegged.IBody;
+      readonly model?: never;
+      readonly tempo?: never;
+    }
+);
 
-  /**
-   * The trajectory its root follows, or its place beside a leader or in a
-   * hitched team.
-   */
-  readonly trajectory:
-    | IAutoMovieMotionTrajectory.ITrajectory
-    | IAutoMovieMotionTrajectoryBeside
-    | IAutoMovieMotionTrajectoryHitched;
+export namespace IAutoMovieMotionMovementLegged {
+  export interface ITravel
+    extends
+      Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory" | "body">,
+      Partial<
+        Pick<
+          IAutoMovieMotionLegged.IMove<string, string, string, string>,
+          "neck" | "tail" | "lean"
+        >
+      > {
+    /** The walking, trotting or running entity. */
+    readonly type: "legged";
+    /** Required when fitting feet to a placed support. */
+    readonly ground?: IAutoMovieMotionGroundSource;
 
-  /** The limb it spares and how far its body shows it; sound when absent. */
-  readonly lameness?: IAutoMovieMotionLeggedLameness;
+    /**
+     * The trajectory its root follows, or its place beside a leader or in a
+     * hitched team.
+     */
+    readonly trajectory:
+      | IAutoMovieMotionTrajectory.ITrajectory
+      | IAutoMovieMotionTrajectoryBeside
+      | IAutoMovieMotionTrajectoryHitched;
 
-  /** What it does over stretches of the gait; the plain gait when absent. */
-  readonly figures?: readonly IAutoMovieMotionLeggedFigure[];
+    /** The limb it spares and how far its body shows it; sound when absent. */
+    readonly lameness?: IAutoMovieMotionLeggedLameness;
 
-  /** What it turns to, in windows that do not overlap; nothing when absent. */
-  readonly attention?: readonly IAutoMovieMotionLeggedAttention[];
+    /** What it does over stretches of the gait; the plain gait when absent. */
+    readonly figures?: readonly IAutoMovieMotionLeggedFigure[];
 
-  /** Its breathing; none shown when absent. */
-  readonly breath?: IAutoMovieMotionLeggedBreath;
+    /** What it turns to, in windows that do not overlap; nothing when absent. */
+    readonly attention?: readonly IAutoMovieMotionLeggedAttention[];
 
-  /**
-   * Ground that gives way under its feet, poles its swing clears and extra
-   * swing height; firm and clear when absent.
-   */
-  readonly footing?: IAutoMovieMotionLeggedFooting;
+    /** Its breathing; none shown when absent. */
+    readonly breath?: IAutoMovieMotionLeggedBreath;
 
-  /** The load it draws; none when absent. */
-  readonly pull?: IAutoMovieMotionLeggedPull;
+    /**
+     * Ground that gives way under its feet, poles its swing clears and extra
+     * swing height; firm and clear when absent.
+     */
+    readonly footing?: IAutoMovieMotionLeggedFooting;
 
-  /** Twitches of its skin, in any order; none when absent. */
-  readonly twitches?: readonly IAutoMovieMotionLeggedTwitch[];
+    /** The load it draws; none when absent. */
+    readonly pull?: IAutoMovieMotionLeggedPull;
+
+    /** Twitches of its skin, in any order; none when absent. */
+    readonly twitches?: readonly IAutoMovieMotionLeggedTwitch[];
+  }
 }

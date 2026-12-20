@@ -11,6 +11,14 @@ import type {
   IAutoMovieMotionHumanPartReachBoth,
   IAutoMovieMotionHumanPartReachThread,
   IAutoMovieMotionMovementDrawn,
+  IAutoMovieMotionMovementLegged,
+  IAutoMovieMotionMovementLeggedPose,
+  IAutoMovieMotionMovementClothFollow,
+  IAutoMovieMotionMovementClothDressing,
+  IAutoMovieMotionMovementClothClosure,
+  IAutoMovieMotionRigidCloth,
+  IAutoMovieMotionSpacingAvoiding,
+  IAutoMovieMotionTrajectory,
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -129,7 +137,7 @@ const fitted = { ...posture, limbs: { rightArm: solved } };
 // @ts-expect-error Entering a live frame still requires authored goals.
 ({ ...settle, props: { ...settle.props, posture: fitted } } satisfies IAutoMovieMotionHumanOperand);
 // @ts-expect-error A nested key cannot bring back a previously solved family.
-({ ...keys, props: { keys: [{ time: "release", posture: fitted }] } } satisfies IAutoMovieMotionHumanOperand);
+({ ...keys, props: { ...keys.props, keys: [{ time: "ready", posture }, { time: "release", posture: fitted }] } } satisfies IAutoMovieMotionHumanOperand);
 const blade = { type: "wields", against: { performer: "a", action: "strike" } } satisfies IAutoMovieMotionHumanAgainst;
 // @ts-expect-error A second performer can have an action with the same name.
 ({ ...blade, against: "strike" } satisfies IAutoMovieMotionHumanAgainst);
@@ -167,6 +175,62 @@ const grip = { type: "gripOn", props: {
 ({ ...grip, props: { ...grip.props, beneath: priorPart } } satisfies IAutoMovieMotionHumanOperand);
 const floor = { environment: { type: "reference", target: "environment", id: "set", location },
   space: "hall", surfaceId: "ramp" } as const;
+declare const gait: IAutoMovieMotionMovementLegged.ITravel;
+declare const poseKeys: IAutoMovieMotionMovementLeggedPose["keys"];
+declare const supportPath: IAutoMovieMotionTrajectory.ITrajectory;
+declare const previousPlan: IAutoMovieMotionTrajectory.IPlan;
+const animal = { type: "reference", target: "model", id: "ox", location } as const;
+const gaitOnRig = { ...gait, model: animal, ground: floor } satisfies IAutoMovieMotionMovementLegged;
+const measured = { ...gait, body: { withers: 1.5, hip: 1.2 } } satisfies IAutoMovieMotionMovementLegged;
+// @ts-expect-error A rig owns its measurements even when the source is a variable.
+({ ...gaitOnRig, body: measured.body } satisfies IAutoMovieMotionMovementLegged);
+declare const table: IAutoMovieMotionMovementLeggedPose["table"];
+const stand = {
+  type: "leggedPose", model: animal, ground: floor, table, keys: poseKeys, trajectory: supportPath,
+} satisfies IAutoMovieMotionMovementLeggedPose;
+// @ts-expect-error Use the support path, never the result of a different plan.
+({ ...stand, trajectory: previousPlan } satisfies IAutoMovieMotionMovementLeggedPose);
+const gate = {
+  subject: "gate", footprint: [start, end, { x: 0, y: 0, z: 1 }], bottom: 0, top: 2,
+  motion: { type: "translation", frame, velocity },
+} satisfies IAutoMovieMotionSpacingAvoiding.IObstacle;
+// @ts-expect-error External obstacle motion would bypass placed movement dependencies.
+({ ...gate, motion: (t: number) => ({ position: { x: t, y: 0, z: 0 }, yaw: 0 }) } satisfies IAutoMovieMotionSpacingAvoiding.IObstacle);
+declare const panelSolver: IAutoMovieMotionRigidCloth.IPanel["solver"];
+const towel = {
+  domain: { type: "panel", prop: "towel", part: { path: ["panel"] }, columns: 9, rows: 11, solver: panelSolver },
+  start: 0, pins: [
+    { particle: { u: 0, v: 0 } }, { particle: { u: 1, v: 0 } },
+    { particle: { u: 0, v: 1 } }, { particle: { u: 1, v: 1 } },
+  ],
+} satisfies IAutoMovieMotionRigidCloth;
+// @ts-expect-error A list of solved per-step targets cannot stand in for material pins.
+({ ...towel, pins: [[{ particle: 0, position: start }]] } satisfies IAutoMovieMotionRigidCloth);
+const layer = {
+  type: "layer", dressing: { type: "reference", target: "dressing", id: "uniform", location }, layer: "trousers",
+} as const;
+declare const garmentSolver: IAutoMovieMotionMovementClothFollow.IFit["solver"];
+declare const dress: Omit<IAutoMovieMotionMovementClothDressing, "topology">;
+declare const close: Omit<IAutoMovieMotionMovementClothClosure, "topology" | "sites">;
+declare const band: number;
+const follow = { type: "clothFollow", wearer: "a", cloth: {
+  ...layer, solver: garmentSolver, band: { joint: "hips", depth: band }, colliders: [], selfCollision: true,
+} } satisfies IAutoMovieMotionMovementClothFollow;
+// @ts-expect-error A bare layer id has no owner from which to recover topology.
+({ ...follow, cloth: layer.layer } satisfies IAutoMovieMotionMovementClothFollow);
+if (movement.success) {
+  const avoiding = { type: "avoiding", members: [{ subject: "a", goals: [end] }],
+    pace: { gait: "walk", seed: "crowd" }, start: 0, end: 2, obstacles: [gate],
+  } satisfies IAutoMovieMotionSpacingAvoiding;
+  const requests = [
+    gaitOnRig, measured, stand, follow,
+    { ...dress, topology: layer }, { ...close, topology: layer, sites: ["button"] },
+    { type: "group", spacing: avoiding },
+    { type: "rigid", bodies: [{ model: { ...animal, id: "capsule" }, shape: { type: "entity" }, from: frame, velocity }],
+      cloth: towel, end: 2 },
+  ] as const;
+  for (const value of requests) movement.value.bind([{ type: "movement", name: "route", value }]);
+}
 const walk = { type: "stepLocomote", props: {
   mode: "walk", start: "start", end: "end", path: [end], ground: floor,
 } } satisfies IAutoMovieMotionHumanOperand;

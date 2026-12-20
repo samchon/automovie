@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionPerformance } from "../IAutoMovieMotionPerformance";
+
 /**
  * A place another performer's placed action names, read when the action is
  * entered: the region of the performer that it strikes, or a point along the
@@ -9,7 +11,7 @@ export interface IAutoMovieMotionFrameTargetAgainst {
   type: "against";
 
   /** The anchor of the other performer's action. */
-  against: string;
+  against: IAutoMovieMotionPerformance.IActionKey;
 
   /**
    * What of it: the struck region of the performer (`struck`), refused when

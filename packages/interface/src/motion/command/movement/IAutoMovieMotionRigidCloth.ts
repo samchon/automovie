@@ -1,14 +1,36 @@
 import type { IAutoMovieIndexedSoftCloth } from "../../../soft/IAutoMovieIndexedSoftCloth";
-import type { IAutoMovieSoftBodyResolvedAnchor } from "../../../soft/IAutoMovieSoftBodyResolvedAnchor";
+import type { IAutoMovieModelAnchor } from "../../../model/declaration/IAutoMovieModelAnchor";
+import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 
 /** A pinned cloth the loose bodies run into. */
 export interface IAutoMovieMotionRigidCloth {
-  /** Frictionless indexed cloth without named states, anchors or colliders. */
-  readonly domain: IAutoMovieIndexedSoftCloth;
+  /** Supplied indexed data or a panel of an already placed textile. */
+  readonly domain: IAutoMovieIndexedSoftCloth | IAutoMovieMotionRigidCloth.IPanel;
 
   /** The film second of the initial state. */
   readonly start: number;
 
-  /** World pin targets at consecutive fixed steps from zero. */
-  readonly pins: readonly (readonly IAutoMovieSoftBodyResolvedAnchor[])[];
+  /** Resolve fixed and moving targets on the integration clock, including step zero. */
+  readonly pins: readonly IAutoMovieMotionRigidCloth.IPin[];
+}
+
+export namespace IAutoMovieMotionRigidCloth {
+  /** Read panel dimensions, placement and areal mass from the prop's model. */
+  export interface IPanel {
+    readonly type: "panel";
+    readonly prop: string;
+    readonly part: IAutoMovieModelAnchor.IPart;
+    /** Particle counts along the panel's local X and Z axes, each at least two. */
+    readonly columns: number;
+    readonly rows: number;
+    /** The compiler obtains the required step count from the declared time span. */
+    readonly solver: Omit<IAutoMovieIndexedSoftCloth.ISolver, "maxSteps">;
+  }
+
+  export interface IPin {
+    /** Physical index in supplied data or an exact corner of a generated panel. */
+    readonly particle: number | { readonly u: 0 | 1; readonly v: 0 | 1 };
+    /** Hold the placed rest point when absent. A live frame follows its source. */
+    readonly target?: IAutoMovieMotionFrameTarget;
+  }
 }

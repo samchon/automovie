@@ -1,5 +1,7 @@
+import type { IAutoMovieGarmentClosure } from "../../../garment/IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionGarmentLayer } from "./IAutoMovieMotionGarmentLayer";
 
 /**
  * A soft shirt or pair of trousers handed from hanger to grip to wearer and
@@ -21,7 +23,7 @@ export interface IAutoMovieMotionMovementClothDressing {
   readonly garment: "shirt" | "trousers";
 
   /** The garment's sewn mid-surface. */
-  readonly topology: IAutoMovieGarmentTopology;
+  readonly topology: IAutoMovieGarmentTopology | IAutoMovieMotionGarmentLayer;
 
   /**
    * The holders in order: the hanger, the dressing grip, the wearer, the
@@ -59,8 +61,8 @@ export namespace IAutoMovieMotionMovementClothDressing {
     /** The film second it lets go, after `start`. */
     readonly end: number;
 
-    /** The material particle it holds, in the topology's physical order. */
-    readonly particle: number;
+    /** Physical index or a retained panel point, resolved once against the cut. */
+    readonly particle: number | IAutoMovieGarmentClosure.ISite;
 
     /** Where the particle is held: the hook, the grip or the wearer's bone. */
     readonly anchor: IAutoMovieMotionFrameTarget;

@@ -1,6 +1,7 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieGarmentClosure } from "../../../garment/IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
+import type { IAutoMovieMotionGarmentLayer } from "./IAutoMovieMotionGarmentLayer";
 
 /**
  * Buttons or a zipper of a garment worked by a person's hands.
@@ -22,14 +23,14 @@ export interface IAutoMovieMotionMovementClothClosure {
   readonly performer: string;
 
   /** The garment's sewn mid-surface. */
-  readonly topology: IAutoMovieGarmentTopology;
+  readonly topology: IAutoMovieGarmentTopology | IAutoMovieMotionGarmentLayer;
 
   /**
-   * The sites in the order of the teeth, from the lower stop of a zipper.
+   * Sites in tooth order from the lower stop. Resolve ids on the declared layer.
    *
    * @minItems 1
    */
-  readonly sites: readonly IAutoMovieGarmentClosure[];
+  readonly sites: readonly (IAutoMovieGarmentClosure | string)[];
 
   /** What the sites are. */
   readonly mechanism: IAutoMovieMotionMovementClothClosure.IMechanism;

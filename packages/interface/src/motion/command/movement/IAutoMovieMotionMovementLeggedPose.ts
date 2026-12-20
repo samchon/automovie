@@ -4,11 +4,16 @@ import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotio
 import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
 import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovieMotionLeggedTwitch";
+import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 
 /** A legged entity passing through keyed postures over its planted feet. */
 export interface IAutoMovieMotionMovementLeggedPose
-  extends Omit<IAutoMovieMotionLegged.IPose<string, string, string>, "entity" | "ground"> {
+  extends Omit<IAutoMovieMotionLegged.IPose<string, string, string>, "entity" | "ground" | "trajectory" | "body"> {
+  /** The compiler resolves the animal's dimensions and mass from this model. */
   readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
+  readonly body?: never;
+  /** Path of a moving support. Omit for a stationary support. */
+  readonly trajectory?: IAutoMovieMotionTrajectory.ITrajectory;
   readonly ground: IAutoMovieMotionGroundSource;
   /** The keyed postures. */
   readonly type: "leggedPose";
