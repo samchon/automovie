@@ -24,7 +24,7 @@ export function prepareHandStage(
   meetings: ReadonlyMap<Meeting, Frame>,
   row: Reader.IAction,
   side: AutoMovieHumanSide,
-  stage: Stage,
+  stage: Stage<string>,
   start: number,
   end: number,
   departure: number,
@@ -53,7 +53,11 @@ export function prepareHandStage(
     return motionFailure("motion.reach", "range", action, "nonnegative tolerance and delay",
       "A distance or reaction time is negative.", [action, stage.start]);
   const contact = material.position;
-  const limits = bound === undefined ? undefined : [{ contact, bound }];
+  const precision = row.defaults.find((use) => use.key === (stage.touch ? "contact.touch" : "contact.point") &&
+    use.source.type !== "provisional" && use.unit === "m");
+  const measured = typeof precision?.value === "number" ? precision.value : undefined;
+  const limit = bound === undefined ? measured : stage.touch && measured !== undefined ? Math.min(bound, measured) : bound;
+  const limits = limit === undefined ? undefined : [{ contact, bound: limit }];
   const parent = Rigid.prepareParent(material);
   // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and
   // math/test/rigid_transform_test.cc:446-514. W_wrist = W_surface * inverse(wrist_surface).
@@ -90,7 +94,7 @@ export function prepareHandStage(
     fixed = wrist(frame.value);
   }
   return { success: true, value: {
-    start, end, contact, limits, touch: stage.touch,
+    start, end, contact, limits, touch: stage.touch, fixed,
     wrist(instant, owner) {
       if (fixed) return { success: true, value: fixed };
       const time = partner && delay && instant.filmSecond < start

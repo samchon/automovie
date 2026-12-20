@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
@@ -43,6 +44,15 @@ export function prepareReach(
   const end = Math.min(back ?? row.interval.end, row.interval.end);
   const prepared: IHandStage[] = [];
   const released: Frame[] = [];
+  const hand = Index[`${side}Hand`];
+  const lower = Index[`${side}LowerArm`];
+  function rest(instant: Reader.IInstant): Frame | undefined {
+    const actor = context.base(performer, instant);
+    const wrist = actor?.bones?.[hand];
+    return actor && wrist && Rigid.prepareCompose(actor.root)(Rigid.bone(wrist));
+  }
+  const approaches = new Map<number, (second: number) => Frame>();
+  const departures: Frame[] = [];
   let departure = start;
   for (const [i, stage] of stages.entries()) {
     if (stage.type !== "goal") return motionFailure("motion.reach", "service", stage.type,
@@ -57,7 +67,19 @@ export function prepareReach(
     const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure);
     if (!bound.success) return bound;
     prepared.push(bound.value);
-    if (stop < end) {
+    if (arrival > departure && (departure < end || (i === 0 && start === end))) {
+      const from = i ? released[i - 1] : rest({ filmSecond: start });
+      if (!from) return motionFailure("motion.reach", "reference", performer, "the wrist at departure",
+        "The arm cannot approach without an entered wrist.", [action, side, i]);
+      if (bound.value.fixed) {
+        const path = prepareRigidPath([{ time: departure, pose: from }, { time: arrival, pose: bound.value.fixed }]);
+        if (!path) return motionFailure("motion.reach", "timing", action, "a positive approach interval",
+          "The approach has no time to travel.", [action, side, i]);
+        approaches.set(i, path);
+      } else departures[i] = from;
+    }
+    if (stop < end && bound.value.fixed) released[i] = bound.value.fixed;
+    else if (stop < end) {
       const instant: Reader.IInstant = { filmSecond: stop, side: "left" };
       const actor = context.base(performer, instant);
       if (!actor) return motionFailure("motion.reach", "reference", performer, "the base at release",
@@ -68,6 +90,17 @@ export function prepareReach(
     }
     departure = stop;
   }
+  let withdraw: ((second: number) => Frame) | null = null;
+  const last = prepared.length - 1;
+  const release = prepared[last]!.end;
+  if (back !== undefined && release < end) {
+    const finish = rest({ filmSecond: back, side: "left" });
+    if (!finish) return motionFailure("motion.reach", "reference", performer, "the wrist at rest",
+      "The arm has no return pose.", [action, side]);
+    withdraw = prepareRigidPath([{ time: release, pose: released[last]! }, { time: back, pose: finish }]);
+    if (!withdraw) return motionFailure("motion.reach", "timing", action, "a positive withdrawal interval",
+      "The arm has no time to return.", [action, side]);
+  }
   // three.js 7817146 src/math/MathUtils.js:188-197 and Quaternion.js:709-760.
   // test/unit/src/math/MathUtils.tests.js:90-100 and Quaternion.tests.js:97-158.
   const { share } = Sampling.prepareMinimumJerk();
@@ -75,8 +108,6 @@ export function prepareReach(
     const u = share(fraction);
     return { position: V.prepareLerp(a.position, b.position)(u), rotation: Q.prepareSlerp(a.rotation, b.rotation)(u) };
   }
-  const hand = Index[`${side}Hand`];
-  const lower = Index[`${side}LowerArm`];
   return { success: true, value: {
     performer, action, limb: `${side}Arm`, start, end,
     at(instant, owner) {
@@ -92,29 +123,34 @@ export function prepareReach(
         if (!pole.success) return pole;
         bend = pole.value.position;
       }
-      const rest = (): Frame => Rigid.prepareCompose(owner.root)(Rigid.bone(wrist));
-      let pose: Frame | undefined;
+      let pose: Frame;
       let held: IHandStage | undefined;
-      for (let i = 0; i < prepared.length; ++i) {
+      // Drake a09e1934 common/trajectories/piecewise_trajectory.cc:54-82 and
+      // test/piecewise_trajectory_test.cc:53-80. A left limit owns the preceding span.
+      let low = 0;
+      let high = prepared.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        const stage = prepared[mid]!;
+        if (t > stage.end || (t === stage.end && instant.side !== "left" &&
+            t !== stage.start && prepared[mid + 1]?.start === t)) low = mid + 1;
+        else high = mid;
+      }
+      const i = low;
+      const path = approaches.get(i);
+      if (i === prepared.length) pose = withdraw ? withdraw(t) : released[last]!;
+      else if (path && t < prepared[i]!.start) pose = path(t);
+      else {
         const stage = prepared[i]!;
-        if (t > stage.end || (t === stage.end && instant.side !== "left" && t !== stage.start &&
-            prepared[i + 1]?.start === t)) continue;
         const target = stage.wrist(instant, owner);
         if (!target.success) return target;
         if (t < stage.start) {
           const from = i ? prepared[i - 1]!.end : start;
-          pose = blend(i ? released[i - 1]! : rest(), target.value, (t - from) / (stage.start - from));
+          pose = blend(departures[i]!, target.value, (t - from) / (stage.start - from));
         } else {
           pose = target.value;
           held = stage;
         }
-        break;
-      }
-      if (!pose) {
-        const last = prepared.length - 1;
-        const from = prepared[last]!.end;
-        pose = back === undefined ? released[last]! :
-          blend(released[last]!, rest(), (t - from) / (back - from));
       }
       return { success: true, value: {
         point: pose.position, rotation: pose.rotation, bend, reach: "exact",

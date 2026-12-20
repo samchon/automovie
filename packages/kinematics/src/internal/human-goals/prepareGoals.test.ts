@@ -95,6 +95,7 @@ test("the first listed palm owns the tilted frame even when the second role bind
       const goal = read(track, 1);
       const sign = track.performer === "a" ? 1 : -1;
       assert.ok(goal.rotation && goal.contact && goal.touch);
+      assert.equal(goal.limits, undefined);
       assert.ok(vclose(goal.point, { ...point, z: point.z - sign * 0.04 }, precision));
       assert.ok(vclose(Q.rotateVector(goal.rotation, normal), { ...zero, z: sign }, precision));
       assert.ok(vclose(Q.rotateVector(goal.rotation, forward), { ...zero, y: -1 }, precision));
@@ -162,7 +163,7 @@ test("a frozen hand destination is read once at arrival and retains its timed re
   const reads: number[] = [];
   const result = prepareGoals(snapshot(a), props, rigs, [actor("a"), actor("b")], (id, instant) => {
     if (id === "b") reads.push(instant.filmSecond);
-    return actor(id, { position: { ...zero, x: instant.filmSecond }, rotation });
+    return id === "b" ? actor(id, { position: { ...zero, x: instant.filmSecond }, rotation }) : actor(id);
   });
   assert.ok(result.success);
   const track = result.value.arms[0]!;
@@ -235,4 +236,43 @@ test("an unsettled hand cannot use its own palm as an independent carrier", () =
   const attempt = result.value.arms[0]!.at({ filmSecond: 1 }, actor("a"));
   assert.ok(!attempt.success);
   assert.equal(attempt.errors[0]?.kind, "service");
+});
+
+test("the same carrier can be used after the other limb writer releases it", () => {
+  const a = action("a", { type: "limb", props: {
+    limb: "rightArm", start: "start", end: "end", on: { type: "site", entity: "b", site: "palmRight" },
+    goal: { point: zero, bend: normal },
+  } });
+  const b = action("b", { type: "limb", props: {
+    limb: "rightArm", start: "meet", end: "release", on: { type: "root" },
+    goal: { point: forward, bend: normal },
+  } });
+  const result = prepare(a, b);
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  assert.ok(vclose(read(track, 2).point, palm, precision));
+  assert.ok(!track.at({ filmSecond: 2, side: "left" }, actor("a")).success);
+  assert.ok(vclose(read(track, 0.5).point, palm, precision));
+});
+
+test("a moving prop supplies its own oriented site at the requested side of a cut", () => {
+  const a = action("a", { type: "limb", props: {
+    limb: "leftLeg", start: "start", end: "end", on: { type: "site", entity: "pedal", site: "pad" },
+    goal: { point: forward, bend: normal },
+  } });
+  const moving: IRetainedProps = {
+    declarations: [{ id: "pedal", frame: origin, points: {} }], sites: new Map(),
+    carrier(id, name, instant) {
+      if (id !== "pedal" || name !== "pad") return undefined;
+      return { position: { ...zero, y: instant.filmSecond }, rotation: instant.side === "left"
+        ? rotation : { ...zero, y: 1, w: 0 } };
+    },
+  };
+  const result = prepareGoals(snapshot(a), moving, rigs, [actor("a")], (id) => actor(id));
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const incoming = track.at({ filmSecond: 2, side: "left" }, actor("a"));
+  assert.ok(incoming.success && incoming.value);
+  assert.ok(vclose(incoming.value.point, { x: 0, y: 2, z: 1 }, precision));
+  assert.ok(vclose(read(track, 2).point, { x: 0, y: 2, z: -1 }, precision));
 });

@@ -27,12 +27,15 @@ export function goalFrame(
       else {
         const rig = rigs.get(id);
         const bone = rig?.sites.get(name)?.bone ?? name;
-        if (driven.get(id)?.has(bone))
+        const t = instant.filmSecond;
+        const left = instant.side === "left" || (instant.side === undefined && t === context.terminal);
+        if (driven.get(id)?.get(bone)?.some(({ start, end }) => start === end ? t === start :
+          left ? start < t && t <= end : start <= t && t < end))
           return motionFailure("motion.goal", "service", bone, "an independent carrier",
             "A fitted limb cannot read its own result or another unsettled goal.", [id, name]);
         const local = rig && actor?.bones && rigSite(rig, actor.bones, name);
         if (local && actor) frame = Rigid.prepareCompose(actor.root)(local);
-        else {
+        else if (!rig?.human) {
           const projected = actor?.frames.find((item) =>
             (item.type === "site" || item.type === "joint") && item.path.length === 1 && item.path[0] === name);
           if (projected) frame = { position: projected.world.translation, rotation: projected.world.rotation };

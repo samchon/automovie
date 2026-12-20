@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanLimb,
   IAutoMovieCompilerFinding,
+  IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -32,19 +33,28 @@ export function prepareGoals(
   const meetings = prepareMeetings(actions);
   if (!meetings.success) return meetings;
   const choices = new Map<string, string[]>();
-  const driven = new Map<string, Set<string>>();
-  function mark(id: string, limb: AutoMovieHumanLimb): void {
-    const bones = driven.get(id) ?? new Set<string>();
+  const driven = new Map<string, Map<string, IAutoMovieMotionInterval[]>>();
+  function mark(row: Reader.IAction, limb: AutoMovieHumanLimb, from?: string, to?: string): void {
+    const id = row.performer;
+    const start = from === undefined ? row.entry : row.instants.find((item) => item.name === from)?.filmSecond;
+    const end = to === undefined ? row.interval.end : row.instants.find((item) => item.name === to)?.filmSecond;
+    if (start === undefined || end === undefined || start > row.interval.end) return;
+    const window = { start, end: Math.min(row.interval.end, end) };
+    const bones = driven.get(id) ?? new Map<string, IAutoMovieMotionInterval[]>();
     const side = limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
     const arm = limb.endsWith("Arm");
-    bones.add(side + (arm ? "UpperArm" : "UpperLeg"));
-    bones.add(side + (arm ? "LowerArm" : "LowerLeg"));
-    bones.add(side + (arm ? "Hand" : "Foot"));
+    for (const suffix of arm ? ["UpperArm", "LowerArm", "Hand"] : ["UpperLeg", "LowerLeg", "Foot"]) {
+      const bone = side + suffix;
+      const windows = bones.get(bone) ?? [];
+      windows.push(window);
+      bones.set(bone, windows);
+    }
     driven.set(id, bones);
   }
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type === "limb") {
-      mark(row.performer, part.props.limb);
+      if (part.props.on || part.props.alternatives)
+        mark(row, part.props.limb, part.props.start, part.props.end);
       const alternatives = part.props.alternatives;
       if (alternatives) {
         const { group, goals } = alternatives;
@@ -52,17 +62,17 @@ export function prepareGoals(
         choices.set(group, common ? common.filter((id) => Object.hasOwn(goals, id)) : Object.keys(goals));
       }
     }
-    if (part.type === "reachArm") mark(row.performer, `${part.props.side}Arm`);
+    if (part.type === "reachArm") mark(row, `${part.props.side}Arm`, part.props.start, part.props.back);
     if (part.type === "meetingLink")
       for (const { effector } of part.props.holds)
-        if (effector.type === "hand") mark(row.performer, `${effector.side}Arm`);
+        if (effector.type === "hand") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
   }
   for (const [group, ids] of choices)
     if (ids.length !== 1) return motionFailure("motion.goal", ids.length ? "service" : "conflict", group,
       "one common alternative across the complete hold", ids.length
         ? "Multiple alternatives require a coupled feasibility solve."
         : "The limbs have no shared alternative.", ["alternatives", group]);
-  const context: IGoalContext = { actors, props, rigs, base, driven };
+  const context: IGoalContext = { actors, props, rigs, base, driven, terminal: snapshot.timing.interval.end };
   const arms: IGoalTrack[] = [];
   const consumed = new Set<IHumanAction.Part>();
   for (const { row, parts } of actions) for (const part of parts) {

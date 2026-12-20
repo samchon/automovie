@@ -12,6 +12,7 @@ export interface IHandStage {
   readonly contact: IAutoMovieHumanLimbGoal["contact"];
   readonly limits: IAutoMovieHumanLimbGoal["limits"];
   readonly touch?: true;
+  readonly fixed?: IAutoMovieRigidTransform;
   wrist(
     instant: Reader.IInstant,
     owner: Reader.ISubject,

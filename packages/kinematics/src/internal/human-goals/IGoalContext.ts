@@ -1,4 +1,4 @@
-import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
@@ -7,6 +7,7 @@ export interface IGoalContext {
   readonly rigs: Rigs;
   readonly props: IRetainedProps;
   readonly actors: ReadonlySet<string>;
-  readonly driven: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly driven: ReadonlyMap<string, ReadonlyMap<string, readonly IAutoMovieMotionInterval[]>>;
+  readonly terminal: number;
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
 }
