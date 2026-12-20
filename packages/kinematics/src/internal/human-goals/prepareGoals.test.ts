@@ -66,6 +66,39 @@ function prepare(...actions: IHumanAction[]) {
   return prepareGoals(snapshot(...actions), props, rigs, [actor("a"), actor("b")], (id) => actor(id));
 }
 
+test("a point reach binds the posed distal contact once in wrist coordinates", () => {
+  const press = action("a", { type: "reachArm", props: {
+    side: "right", shape: "point", start: "start", back: "end",
+    stages: [{ type: "goal", start: "meet", end: "release", goal: {
+      effector: { ...right, surface: "indexTip" }, target: { type: "world", transform: origin },
+    } }],
+  } });
+  const owner = actor("a");
+  const bones = [...owner.bones!];
+  const turn = Q.prepareAxisAngle(normal)(90);
+  bones[Index.rightHand] = { ...bones[Index.rightHand]!, worldPosition: normal, worldRotation: turn };
+  bones[Index.rightIndexDistal] = { bone: "rightIndexDistal", worldPosition: { x: 0.1, y: 1, z: 0 },
+    worldRotation: turn, localRotation: rotation };
+  const subject = { ...owner, bones };
+  const rig: IRig = { ...body, sites: new Map([["indexTipRight", {
+    bone: "rightIndexDistal", frame: { position: { ...zero, z: 0.02 }, rotation },
+  }]]) };
+  let reads = 0;
+  const result = prepareGoals(snapshot(press), props, new Map([["a", rig]]), [subject], () => {
+    ++reads;
+    return subject;
+  });
+  assert.ok(result.success);
+  const prepared = reads;
+  for (let i = 0; i < 100; ++i) {
+    const goal = read(result.value.arms[0]!, 1 + i / 100, subject);
+    assert.ok(vclose(goal.point, { ...zero, z: -0.12 }, precision));
+    assert.ok(goal.contact && vclose(goal.contact, { ...zero, z: 0.12 }, precision));
+  }
+  assert.equal(reads, prepared);
+  assert.ok(!prepare(press).success);
+});
+
 test("a bearing palm follows the posed thigh skin half a hand above the knee", () => {
   const hold = action("a", { type: "bearingBear", props: {
     effector: right, start: "meet", end: "release",

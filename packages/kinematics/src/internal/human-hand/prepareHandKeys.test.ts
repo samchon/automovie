@@ -44,6 +44,21 @@ test("omitted fingers stay still across passing keys and return to their own ent
   assert.ok(track.jointRates(2, false).some((joint) => joint.bone === "leftThumbDistal" && joint.flexion! > 0));
 });
 
+test("pointing holds the extended index and folded digits until withdrawal", () => {
+  const result = prepareHandKeys(row, { type: "reachArm", props: {
+    side: "left", shape: "point", start: "start", back: "end",
+    stages: [{ type: "goal", start: "touch", end: "open", goal: {
+      effector: { type: "hand", side: "left", surface: "indexTip" }, target: { type: "world", transform: root },
+    } }],
+  } }, root, entry, bones);
+  assert.ok(result.success);
+  for (const t of [1, 1.75, 2, 3])
+    assert.deepEqual(result.value.read(t, false).joints.map((joint) => joint.flexion),
+      [0, 40, 50, 0, 0, 0, 85, 95, 90, 85, 95, 90, 85, 95, 90]);
+  for (const t of [0, 4])
+    assert.equal(result.value.read(t, false).joints.find((j) => j.bone === "leftIndexProximal")?.flexion, 12);
+});
+
 test("a release opens only the specified hand and holds it past the last knot", () => {
   const part = { type: "handShape", props: { side: "left", shape: "flat", start: "open" } } as const;
   const result = prepareHandKeys(row, part, root, entry, [...bones, "rightIndexProximal", "leftHand"]);

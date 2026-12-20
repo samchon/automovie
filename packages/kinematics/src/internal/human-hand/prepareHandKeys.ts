@@ -16,7 +16,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 
-type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" }>;
+type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" }>;
 type Track = NonNullable<ReturnType<typeof poseKeys>>;
 type Key = IAutoMovieMotionHumanPartPoseKeys.IKey<string>;
 type Digit = Pose["digit"];
@@ -48,6 +48,25 @@ export function prepareHandKeys(
       return motionFailure("motion.hand", "range", bone, "representable digit motion",
         "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
+  }
+  if (part.type === "reachArm") {
+    const { shape, stages, back } = part.props;
+    const stage = stages[0];
+    if (shape !== "point" || stages.length !== 1 || stage?.type !== "goal")
+      return motionFailure("motion.hand", "service", shape ?? null, "a single pointing goal",
+        "The hand shape needs a different digit track.", ["shape"]);
+    // Preserve the authored HumanHandShape point preset (c86e551ac2^).
+    const point: Joints = {};
+    for (const [name, bones] of Object.entries(chain)) {
+      const angles = name === "index" ? [0, 0, 0] : name === "thumb" ? [0, 40, 50] : [85, 95, 90];
+      bones.forEach((bone, i) => { point[bone] = [angles[i]!, 0, 0]; });
+    }
+    const release = stage.end ?? back ?? "end";
+    const keys = start === stage.start ? [] : [key(start, {}, true)];
+    keys.push(key(stage.start, point, true));
+    if (stage.start !== release) keys.push(key(release, point, true));
+    if (back && back !== release) keys.push(key(back, {}, true));
+    return bind(keys, Object.values(chain).flat());
   }
   if (part.type === "handShape") {
     const { shape, curl = 0, end } = part.props;

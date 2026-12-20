@@ -115,7 +115,7 @@ export function prepareHumanTracks(
             part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
-          if (part.type !== "reachArm" || part.props.shape !== "flat") continue;
+          if (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point")) continue;
         }
       }
       if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") {
@@ -272,7 +272,8 @@ export function prepareHumanTracks(
       const trunk = part.type === "trunkTurn" || part.type === "trunkLean" || part.type === "trunkCrouch" ||
         part.type === "add";
       const look = part.type === "lookAt" || part.type === "lookTilt";
-      if ((look || trunk || (pending && part.type === "reachArm" && part.props.shape === "flat") ||
+      if ((look || trunk || (pending && part.type === "reachArm" &&
+          (part.props.shape === "flat" || part.props.shape === "point")) ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
           part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {
@@ -294,7 +295,7 @@ export function prepareHumanTracks(
           : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,
           }, rig, fits.get(`${part.props.side}Arm`)!)
-          : prepareHandKeys(row, part.type === "reachArm" ? { type: "handShape", props: {
+          : prepareHandKeys(row, part.type === "reachArm" && part.props.shape === "flat" ? { type: "handShape", props: {
             side: part.props.side, start: part.props.start ?? "start", end: part.props.back, shape: "flat",
           } } : part, placement, entered, rig.parents.keys());
         if (hand && !hand.success) return hand;

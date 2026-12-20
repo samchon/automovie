@@ -34,6 +34,7 @@ export function prepareHandStage(
   end: number,
   departure: number,
   enteredWrist?: Frame,
+  pointing = false,
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
@@ -60,10 +61,19 @@ export function prepareHandStage(
         "This effector requires another chain.", [action, stage.start]);
     const name = handSite(side, effector.surface);
     const site = context.rigs.get(performer)?.sites.get(name);
-    if (!site || site.bone !== `${side}Hand`)
+    if (pointing && effector.surface === "indexTip" && site?.bone === `${side}IndexDistal`) {
+      // The pointing keys hold the index rigid from arrival through release.
+      // Bind once in the posed wrist frame, before the arm is fitted.
+      const bones = context.base(performer, { filmSecond: start })?.bones;
+      const wrist = bones?.[Index[`${side}Hand`]];
+      const tip = bones?.[Index[site.bone]];
+      if (!wrist || !tip) return motionFailure("motion.reach", "reference", name,
+        "the posed wrist and distal index", "The pointing chain is missing.", [action, stage.start]);
+      material = Rigid.prepareRelative(Rigid.bone(wrist))(Rigid.prepareCompose(Rigid.bone(tip))(site.frame));
+    } else if (!site || site.bone !== `${side}Hand`)
       return motionFailure("motion.reach", "reference", name, "a measured wrist-relative hand surface",
         "The material point and axes must be bound to this hand.", [action, stage.start]);
-    material = effector.surface === "wrist"
+    else material = effector.surface === "wrist"
       ? { position: { x: 0, y: 0, z: 0 }, rotation: site.frame.rotation } : site.frame;
   }
   const { approach, setback, retreat, freedom, margin } = stage.goal;

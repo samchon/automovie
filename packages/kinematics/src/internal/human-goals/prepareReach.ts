@@ -36,7 +36,7 @@ export function prepareReach(
   const { performer, action } = row;
   const { stages, side, elbow } = props;
   if (props.beneath !== undefined || props.recourse?.length || props.carrierRecourse?.length ||
-      (props.shape && props.shape !== "flat") || props.keep || props.rests?.length || props.brace ||
+      (props.shape && props.shape !== "flat" && props.shape !== "point") || props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole"))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
@@ -79,7 +79,8 @@ export function prepareReach(
       return motionFailure("motion.reach", "timing", stage.start, "ordered reach and hold instants",
         "A stage overlaps another stage or lies outside the reach.", [action, side, i]);
     const previous: Frame | undefined = i ? released[i - 1] : enteredWrist;
-    const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous);
+    const bound = prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
+      props.shape === "point");
     if (!bound.success) return bound;
     prepared.push(bound.value);
     if (stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
