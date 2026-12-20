@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanStageFight } from "../../../templates/activity/stri
 import { AutoMovieMotionHumanReaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import { captureBody } from "../captureBody";
 import { requireValue } from "../requireValue";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
@@ -40,11 +39,11 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
   return [
     blow("slap", {
       blow: row(() => AutoMovieMotionHumanStageFight.slap({
-        ...need(stage.slap, "slap needs contact and reaction staging.").timing,
+        ...(stage.slap ?? DEFAULT_SLAP).timing,
         hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.slapped({
-        ...need(stage.slap, "slap needs contact and reaction staging.").reaction,
+        ...(stage.slap ?? DEFAULT_SLAP).reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "palmRight",
@@ -52,11 +51,11 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     blow("backhand", {
       blow: row(() => AutoMovieMotionHumanStageFight.backhand({
-        ...need(stage.backhand, "backhand needs contact and reaction staging.").timing,
+        ...(stage.backhand ?? DEFAULT_BACKHAND).timing,
         hand: "right", target: { type: "site", entity: "b", site: "jawRight" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.slapped({
-        ...need(stage.backhand, "backhand needs contact and reaction staging.").reaction,
+        ...(stage.backhand ?? DEFAULT_BACKHAND).reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "handBackRight",
@@ -64,12 +63,12 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     blow("poke", {
       blow: row(() => AutoMovieMotionHumanStageFight.poke({
-        ...need(stage.poke, "poke needs contact and reaction staging.").timing,
-        count: 2, away: need(stage.poke, "poke needs contact and reaction staging.").away,
+        ...(stage.poke ?? DEFAULT_POKE).timing,
+        count: 2, away: (stage.poke ?? DEFAULT_POKE).away,
         hand: "right", target: { type: "site", entity: "b", site: "sternum" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.leanBack({
-        ...need(stage.poke, "poke needs contact and reaction staging.").reaction,
+        ...(stage.poke ?? DEFAULT_POKE).reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "indexPadRight",
@@ -77,11 +76,11 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     blow("shove", {
       blow: row(() => AutoMovieMotionHumanStageFight.shove({
-        ...need(stage.shove, "shove needs contact and reaction staging.").timing,
+        ...(stage.shove ?? DEFAULT_SHOVE).timing,
         hand: "right", target: { type: "site", entity: "b", site: "sternum" },
       })),
       react: row(() => AutoMovieMotionHumanReaction.leanBack({
-        ...need(stage.shove, "shove needs contact and reaction staging.").reaction,
+        ...(stage.shove ?? DEFAULT_SHOVE).reaction,
         target: { kind: "person", subject: "a", region: "palmRight" },
       })),
       hand: "palmRight",
@@ -93,7 +92,7 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     // states no distance, so they promise only that they never touch.
     clear("stage-slap", {
       blow: row(() => AutoMovieMotionHumanStageFight.stageSlap({
-        ...need(stage.stageSlap, "stageSlap needs contact timing."),
+        ...(stage.stageSlap ?? DEFAULT_CONTACT),
         hand: "right", target: { type: "site", entity: "b", site: "jawLeft" },
       })),
       hand: "palmRight",
@@ -105,7 +104,7 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     clear("stage-palm-strike", {
       blow: row(() => AutoMovieMotionHumanStageFight.stagePalmStrike({
-        ...need(stage.stagePalmStrike, "stagePalmStrike needs share, speed and timing."),
+        ...(stage.stagePalmStrike ?? DEFAULT_FEINT),
         hand: "right", at: { type: "site", entity: "b", site: "sternum" },
       })),
       hand: "palmRight",
@@ -116,7 +115,7 @@ export function stageFightFeatures(stage: IFightStage = {}): readonly IMotionFea
     }),
     clear("stage-headbutt", {
       blow: row(() => AutoMovieMotionHumanStageFight.stageHeadbutt({
-        ...need(stage.stageHeadbutt, "stageHeadbutt needs share, speed and timing."),
+        ...(stage.stageHeadbutt ?? DEFAULT_FEINT),
         at: { type: "site", entity: "b", site: "noseBridge" },
       })),
       hand: "forehead",
@@ -269,3 +268,38 @@ function row(
       ...template(),
     });
 }
+
+const DEFAULT_CONTACT: Contact = { approach: 0.35, hold: 0.2, withdraw: 0.4 };
+const DEFAULT_HEAD_REACTION: Head = { yaw: 28, roll: 10, rise: 0.18, hold: 0.15, recover: 0.4 };
+const DEFAULT_TRUNK_REACTION: Trunk = { lean: 14, shift: 0.06, rise: 0.2, hold: 0.15, recover: 0.4 };
+
+const DEFAULT_SLAP: NonNullable<IFightStage["slap"]> = {
+  timing: DEFAULT_CONTACT,
+  reaction: DEFAULT_HEAD_REACTION,
+};
+
+const DEFAULT_BACKHAND: NonNullable<IFightStage["backhand"]> = {
+  timing: DEFAULT_CONTACT,
+  reaction: DEFAULT_HEAD_REACTION,
+};
+
+const DEFAULT_POKE: NonNullable<IFightStage["poke"]> = {
+  timing: { approach: 0.35, hold: 0.5, withdraw: 0.4 },
+  away: {
+    type: "world",
+    transform: { position: { x: -0.05, y: 1.32, z: 0.28 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  },
+  reaction: DEFAULT_TRUNK_REACTION,
+};
+
+const DEFAULT_SHOVE: NonNullable<IFightStage["shove"]> = {
+  timing: DEFAULT_CONTACT,
+  reaction: DEFAULT_TRUNK_REACTION,
+};
+
+const DEFAULT_FEINT: Feint = {
+  share: 0.65,
+  delivery: 0.3,
+  recovery: 0.4,
+  speed: 4,
+};

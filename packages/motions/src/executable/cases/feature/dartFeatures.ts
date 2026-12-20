@@ -13,7 +13,6 @@ import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
-import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
 interface IDartStage {
@@ -32,7 +31,7 @@ export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCas
       performers: [{ subject: "a", body: "m-average" }],
       get props() {
         return [
-          dart(need(stage.dart, "Dart throw needs a measured dart body.")),
+          dart(stage.dart ?? DEFAULT_DART_BODY),
           board(),
         ];
       },
@@ -45,7 +44,7 @@ export function dartFeatures(stage: IDartStage = {}): readonly IMotionFeatureCas
         .play({
           id: "take",
           location: { file: "packages/motions/src/executable/cases/feature/dartFeatures.ts", line: 46, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "dart", handle: "grip", hand: "right", lift: 0 }),
+          ...AutoMovieMotionHumanHandling.pickUp({ prop: "dart", handle: "grip", hand: "right", lift: 0, reach: 0.35, gripClosed: 0 }),
         })
         .play({
           id: "throw",
@@ -192,3 +191,9 @@ function board(): IAutoMovieMotionPerformance.IProp {
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const QUARTER_X: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
+
+/** Synthetic authored tungsten/brass steel-tip dart body mass (24 g). */
+const DEFAULT_DART_BODY: IAutoMovieBody = {
+  mass: 0.024,
+  centerOfMass: { x: 0, y: 0, z: 0.01 },
+};

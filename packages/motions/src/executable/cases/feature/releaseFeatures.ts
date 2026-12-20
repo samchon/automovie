@@ -10,7 +10,6 @@ import { AutoMovieMotionHumanPropActs } from "../../../templates/interaction/han
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { need } from "./need";
 
 interface IReleaseStage {
   release?: Pick<AutoMovieMotionHumanPropActs.IRelease, "before" | "after">;
@@ -22,7 +21,7 @@ interface IReleaseStage {
  * it opens, has let it go afterwards, and the ball falls.
  */
 export function releaseFeatures(stage: IReleaseStage = {}): readonly IMotionFeatureCase[] {
-  const timing = need(stage.release, "release-held-ball needs authored before and after release durations.");
+  const timing = stage.release ?? DEFAULT_RELEASE;
   const open: IMotionFeatureCase.IEvent = {
     type: "event",
     subject: "a",
@@ -80,7 +79,7 @@ export function releaseFeatures(stage: IReleaseStage = {}): readonly IMotionFeat
 
 /** A held cup slips from the hand: gripped until the drop, then falling. */
 function dropped(cupSpec?: IReleaseStage["cup"]): IMotionFeatureCase {
-  const { seed, ...cupParams } = need(cupSpec, "release-dropped-cup needs cup dimensions and mass.");
+  const { seed, ...cupParams } = cupSpec ?? DEFAULT_CUP;
   const cup: IAutoMovieMotionPerformance.IProp = {
     ...AutoMovieMotionHumanObject.prop({
       id: "cup",
@@ -139,3 +138,17 @@ function dropped(cupSpec?: IReleaseStage["cup"]): IMotionFeatureCase {
     ],
   };
 }
+
+const DEFAULT_RELEASE: NonNullable<IReleaseStage["release"]> = {
+  before: 0.4,
+  after: 0.8,
+};
+
+const DEFAULT_CUP: NonNullable<IReleaseStage["cup"]> = {
+  wall: 0.004,
+  handleDiameter: 0.008,
+  handleLoop: 0.025,
+  handleOpening: 0.018,
+  mass: 0.18,
+  seed: 1,
+};

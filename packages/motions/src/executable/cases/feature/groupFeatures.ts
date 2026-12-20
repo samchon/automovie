@@ -5,7 +5,6 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanGroup } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-import { need } from "./need";
 
 type Reaction = (typeof REACTIONS)[number];
 
@@ -39,7 +38,7 @@ export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureC
               id: "react",
               location: { file: "packages/motions/src/executable/cases/feature/groupFeatures.ts", line: 33, column: 15 },
               ...AutoMovieMotionHumanGroup.reactToCue({
-                ...need(stage.reactions?.[reaction], `group-react-to-cue needs authored ${reaction} clock, operations and latency.`),
+                ...(stage.reactions?.[reaction] ?? DEFAULT_REACTIONS[reaction]),
                 reaction,
                 target: { kind: "prop", subject: "focus", point: "centre" },
               }),
@@ -65,6 +64,21 @@ export function groupFeatures(stage: IGroupStage = {}): readonly IMotionFeatureC
 
 /** The four reactions, one person each. */
 const REACTIONS = ["cheer", "deject", "startle", "brace"] as const;
+
+const REACTION_CLOCK: AutoMovieMotionHumanGroup.IReaction["clock"] = {
+  phases: [
+    { name: "prepare", length: 0.25, fixed: true },
+    { name: "strokeStart", length: 0.4, fixed: true },
+    { name: "strokeEnd", length: 0.35, fixed: true },
+  ],
+};
+
+const DEFAULT_REACTIONS: Readonly<Record<Reaction, Omit<AutoMovieMotionHumanGroup.IReaction, "reaction" | "target">>> = {
+  cheer: { clock: REACTION_CLOCK, operations: [], latency: 0.18 },
+  deject: { clock: REACTION_CLOCK, operations: [], latency: 0.22 },
+  startle: { clock: REACTION_CLOCK, operations: [], latency: 0.15 },
+  brace: { clock: REACTION_CLOCK, operations: [], latency: 0.2 },
+};
 
 /** The focus the four watch, ahead and above them, with a point to look at. */
 function focus(): IAutoMovieMotionPerformance.IProp {

@@ -7,25 +7,33 @@ import { archeryFeatures } from "./archeryFeatures";
 import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { crossbowFeatures } from "./crossbowFeatures";
+import { custodyFeatures } from "./custodyFeatures";
+import { dartFeatures } from "./dartFeatures";
 import { dressFeatures } from "./dressFeatures";
 import { exchangeFeatures } from "./exchangeFeatures";
 import { faceRestFeatures } from "./faceRestFeatures";
 import { fastenFeatures } from "./fastenFeatures";
 import { firearmFeatures } from "./firearmFeatures";
 import { floorFeatures } from "./floorFeatures";
+import { groupFeatures } from "./groupFeatures";
 import { handlingFeatures } from "./handlingFeatures";
 import { helmetFeatures } from "./helmetFeatures";
 import { householdFeatures } from "./householdFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
 import { musicFeatures } from "./musicFeatures";
+import { playFeatures } from "./playFeatures";
+import { pourFeatures } from "./pourFeatures";
 import { reachArmFeatures } from "./reachArmFeatures";
 import { reachFeatures } from "./reachFeatures";
+import { reactionFeatures } from "./reactionFeatures";
+import { releaseFeatures } from "./releaseFeatures";
 import { rideFeatures } from "./rideFeatures";
 import { rifleFeatures } from "./rifleFeatures";
 import { socialFeatures } from "./socialFeatures";
 import { sportFeatures } from "./sportFeatures";
 import { sportFieldFeatures } from "./sportFieldFeatures";
 import { sportStrikeFeatures } from "./sportStrikeFeatures";
+import { stageFightFeatures } from "./stageFightFeatures";
 import { strikeFeatures } from "./strikeFeatures";
 import { surfaceFeatures } from "./surfaceFeatures";
 import { throwFeatures } from "./throwFeatures";
@@ -205,6 +213,14 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     ...weaponFeatures(),
     ...exchangeFeatures(),
     ...martialArtFeatures(),
+    ...dartFeatures(),
+    ...playFeatures(),
+    ...releaseFeatures(),
+    ...groupFeatures(),
+    ...reactionFeatures(),
+    ...stageFightFeatures(),
+    ...pourFeatures(),
+    ...custodyFeatures(),
   ];
   assert.ok(rows.length > 100);
   const compiler = new AutoMovieCompiler();
@@ -212,15 +228,17 @@ test("stabilized interaction, weapon, reach, touch, music, face and martial feat
     const failures: string[] = [];
     const checkedModels = new Set<string>();
     for (const feature of rows) {
-      for (const prop of feature.props ?? []) {
-        if (prop.subject?.type === "model") {
-          const key = `${feature.name}:${prop.id}:${prop.subject.id}`;
-          if (!checkedModels.has(key)) {
-            checkedModels.add(key);
-            const model = compiler.model.prepare(prop.subject, { tables: [], sites: [] });
-            if (!model.success)
-              failures.push(`${feature.name}:${prop.id}: ${model.errors.map((e) => `${e.path}:${e.reason}`).join("; ")}`);
-          }
+      const models = [
+        ...(feature.props ?? []).flatMap((prop) => prop.subject?.type === "model" ? [{ id: prop.id, model: prop.subject }] : []),
+        ...(feature.placement ? [{ id: feature.placement.model.id, model: feature.placement.model }] : []),
+      ];
+      for (const { id, model: subject } of models) {
+        const key = `${feature.name}:${id}:${subject.id}`;
+        if (!checkedModels.has(key)) {
+          checkedModels.add(key);
+          const model = compiler.model.prepare(subject, { tables: [], sites: [] });
+          if (!model.success)
+            failures.push(`${feature.name}:${id}: ${model.errors.map((e) => `${e.path}:${e.reason}`).join("; ")}`);
         }
       }
       const composition = feature.composition;
