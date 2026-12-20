@@ -30,6 +30,7 @@ import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import { fitRiders } from "./fitRiders";
 import { isMount, prepareMount } from "../human-mount/prepareMount";
 import { prepareRide } from "../human-ride/prepareRide";
+import { preparePersonBearing } from "../human-bearing/preparePersonBearing";
 import type { IRide } from "../human-ride/IRide";
 import type { RideRoot } from "../human-ride/RideRoot";
 import { prepareTrace } from "../human-trace/prepareTrace";
@@ -345,6 +346,11 @@ export function bindKinematicReader(
         }
         fits = overlay;
       }
+    }
+    if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "bearPerson"))) {
+      const bearing = preparePersonBearing(timing.humans, context(fits), fits, contacts, consumed);
+      if (!bearing.success) return bearing;
+      fits = bearing.value;
     }
     for (const part of pending) if (!consumed.has(part))
       return motionFailure("motion.goal", "service", part.type, "a registered target law",

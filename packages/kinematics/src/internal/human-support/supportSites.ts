@@ -20,6 +20,24 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (ref) visit(ref);
   }
   for (const part of action.parts) {
+    if (part.type === "bearPerson") {
+      const { role, key, secondKey } = part.props;
+      for (const contact of [key, secondKey]) {
+        if (!contact) continue;
+        if (role === "borne") {
+          if (contact.rests) names.add(contact.rests);
+          for (const hold of contact.holds) if (hold?.grips.type === "borne") names.add(hold.grips.region);
+          for (const pair of contact.nearer ?? []) for (const region of pair) if (region) names.add(region);
+        } else {
+          if (contact.on) names.add(contact.on);
+          for (const region of contact.clings) if (region) names.add(region);
+        }
+        const hands = role === "borne" ? contact.clings : contact.holds;
+        if (hands[0]) names.add("palmLeft");
+        if (hands[1]) names.add("palmRight");
+      }
+      for (const side of ["Left", "Right"]) names.add("ball" + side).add("heel" + side).add("toe" + side);
+    }
     if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
       for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
     if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
