@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Motion template. Returns the prepared separating-zip action from src/internal/fastening/prepareSeparatingZipAction.ts#prepareSeparatingZipAction for the fixed retainer, pin and pull sliders, composing supplied approach, stroke and settle phases; the Motion compiler solves the hands and contacts.
+The hand separating zip operation binds the retainer and two sliders to the authored approach, first stroke, second stroke and settle phases.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-AutoMovieMotionHumanDressing.separatingZip calls prepareSeparatingZipAction, which only composes authored phase lengths, grip/reach/contact declarations and custody handoff through the Motion compiler; it computes no hand path or clearance.
+The direction selects the named transfer and finish events. The compiler resolves the pinch paths and slider constraints.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanDressing.separatingZip declares: Returns the prepared separating-zip action from src/internal/fastening/prepareSeparatingZipAction.ts#prepareSeparatingZipAction for the fixed retainer, pin and pull sliders, composing supplied approach, stroke and settle phases; the Motion compiler solves the The public SDK feature cases in packages/motions/src/executable/cases/feature/fastenFeatures.ts ("dress-separating-zip-close", "zip", "button") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+The separating zip case in fastenFeatures requires pin seating before pull travel and checks the two moving sites.
