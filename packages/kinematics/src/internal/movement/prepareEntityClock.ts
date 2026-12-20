@@ -3,6 +3,8 @@ import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovie
 
 import type { IEntityClock } from "./IEntityClock";
 import { prepareOrbit } from "../orbit/prepareOrbit";
+import { prepareOrbitAscent } from "../orbit/prepareOrbitAscent";
+import { prepareStates } from "../orbit/prepareStates";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
@@ -50,7 +52,14 @@ export function prepareEntityClock(
   let flight: IEntityClock["flight"];
   let jet: IEntityClock["jet"];
   let orbit: IEntityClock["orbit"];
-  if (course?.type === "orbit") {
+  let states: IEntityClock["states"];
+  if (course?.type === "states" || course?.type === "ascent") {
+    const plan = course.type === "states" ? prepareStates(course) : prepareOrbitAscent(course);
+    if (!plan) return null;
+    states = plan;
+    include(plan.start, plan.end);
+    for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
+  } else if (course?.type === "orbit") {
     const plan = prepareOrbit(course);
     if (!plan) return null;
     orbit = plan;
@@ -223,6 +232,6 @@ export function prepareEntityClock(
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, path, route, flight, jet, orbit,
+  return { start, end, source, channels: ordered, path, route, flight, jet, orbit, states,
     instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
 }
