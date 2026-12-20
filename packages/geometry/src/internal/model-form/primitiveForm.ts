@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { capsuleMass } from "../physical-mass-properties/capsuleMass";
 import { tessellate } from "../primitive-meshing/tessellate";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelForm } from "./IModelForm";
@@ -32,18 +33,18 @@ export function primitiveForm(
     const r: number = shape.radius;
     const h: number = shape.type === "sphere" ? 0 : shape.height;
     if (!(r > 0 && (shape.type === "sphere" || h > 0))) throw new RangeError("Invalid radius or height");
-    const rr: number = r * r;
-    const cylinder: number = Math.PI * rr * h;
-    const ball: number = Math.PI * rr * r * 4 / 3;
-    let radial: number;
-    let axial: number;
     if (shape.type === "sphere" || shape.type === "capsule") {
+      const halfLength: number = h / 2;
+      if (shape.type === "capsule" && halfLength === 0)
+        throw new RangeError("Unrepresentable capsule half-length");
       solid = shape.type === "sphere" ? { ...base, kind: "sphere", radius: r }
-        : { ...base, kind: "capsule", radius: r, halfLength: h / 2 };
-      volume = ball + cylinder;
-      radial = (cylinder * (rr / 4 + h * h / 12) + ball * (0.4 * rr + 0.375 * r * h + h * h / 4)) / volume;
-      axial = (cylinder / 2 + 0.4 * ball) * rr / volume;
+        : { ...base, kind: "capsule", radius: r, halfLength };
+      ({ volume, inertia: unit } = capsuleMass(r, halfLength));
     } else {
+      const rr: number = r * r;
+      const cylinder: number = Math.PI * rr * h;
+      let radial: number;
+      let axial: number;
       const positions: number[] = tessellate(shape).positions;
       const points: IAutoMovieVector3[] = [];
       for (let i: number = 0; i < positions.length; i += 3)
@@ -60,8 +61,8 @@ export function primitiveForm(
         radial = rr / 4 + h * h / 12;
         axial = rr / 2;
       }
+      unit = { x: radial, y: axial, z: radial };
     }
-    unit = { x: radial, y: axial, z: radial };
   }
   if (!(volume > 0 && Number.isFinite(volume) && Math.min(unit.x, unit.y, unit.z) > 0 &&
     Number.isFinite(Math.max(unit.x, unit.y, unit.z)))) throw new RangeError("Primitive moments out of range");

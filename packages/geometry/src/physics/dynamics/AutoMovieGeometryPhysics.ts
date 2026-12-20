@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { modelSolidCore as core } from "../../internal/model-runtime/modelSolidCore";
 import { preparePhysicalShapeBounds as bounds } from "../../internal/physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeBoundsLowest as lowest } from "../../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
+import { capsuleMass as capsule } from "../../internal/physical-mass-properties/capsuleMass";
 import { combineMassProperties as combine } from "../../internal/physical-mass-properties/combineMassProperties";
 import { hullFacesMass as mass } from "../../internal/physical-mass-properties/hullFacesMass";
 import { prepareShapePairContact as pairContact } from "../../internal/physical-pair-contact/prepareShapePairContact";
@@ -43,6 +44,22 @@ export namespace AutoMovieGeometryPhysics {
 
   /** Combine masses, centres and principal tensors in one frame. */
   export const combineMassProperties = combine;
+
+  export interface ICapsuleMass {
+    /** Volume in cubic metres. */
+    readonly volume: number;
+    /** Centroidal moments per kilogram in square metres, with Y along the capsule. */
+    readonly inertia: IAutoMovieVector3;
+  }
+
+  /**
+   * Integrate a uniform capsule about its centre.
+   *
+   * Supply the positive radius and nonnegative cylindrical half-length in metres.
+   * Zero half-length gives a sphere. Invalid dimensions or unrepresentable
+   * mass properties raise a RangeError.
+   */
+  export const capsuleMass = capsule;
 
   /** Integrate the mass properties of a hull with known faces. */
   export const hullFacesMass = mass;
