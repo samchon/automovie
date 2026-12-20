@@ -17,7 +17,6 @@ interface IWindows {
   bearings: IBearing[];
   flights: { start: number; end: number }[];
   boundaries: number[];
-  inherited: Reader.IContact[];
 }
 
 export function supportWindows(
@@ -31,7 +30,6 @@ export function supportWindows(
       index === undefined ? ["props", field] : ["props", field, index]);
   const flights: IWindows["flights"] = [];
   const bearings: IBearing[] = [];
-  const inherited: Reader.IContact[] = [];
   const boundaries = new Set([start, end]);
   if (props.selfContacts?.length)
     return fail("selfContacts", "A relative contact needs a second body-local fit.", undefined, "service");
@@ -88,6 +86,7 @@ export function supportWindows(
     bearings.push(item);
   }
   if (first > start) {
+    const inherited: Reader.IContact[] = [];
     for (const contact of input.entry)
       inherited.push({ ...contact, action: row.action, start, end: first });
     if (!inherited.length && row.entryBase === "standing")
@@ -95,6 +94,16 @@ export function supportWindows(
         inherited.push({ performer: row.performer, action: row.action, start, end: first,
           part, kind: "plant", counterpart: null, support: { kind: "ground", height: input.root.position.y } });
     if (!inherited.length) return fail("contacts", "The opening interval has no entered support.");
+    for (const contact of inherited) {
+      const { part } = contact;
+      if ((part !== "leftFoot" && part !== "rightFoot") || contact.kind !== "plant" ||
+          contact.support.kind === "person" || contact.counterpart !== null)
+        return fail("contacts", "An entered support needs a fixed foot plant.", undefined, "service");
+      const site = part === "leftFoot" ? "soleLeft" : "soleRight";
+      if (!input.rig.sites.has(site)) return fail("contacts", "Missing entered " + site + ".", undefined, "reference");
+      bearings.push({ site, start, end: first, part, inherited: contact,
+        limb: part === "leftFoot" ? "leftLeg" : "rightLeg" });
+    }
     boundaries.add(first);
   }
   const runs: IBearing[] = [];
@@ -118,7 +127,7 @@ export function supportWindows(
     last.set(item.part, item);
   }
   const changes = new Map<number, number>();
-  for (const item of [...runs, ...inherited, ...flights]) {
+  for (const item of [...runs, ...flights]) {
     boundaries.add(item.start).add(item.end);
     changes.set(item.start, (changes.get(item.start) ?? 0) + 1);
     changes.set(item.end, (changes.get(item.end) ?? 0) - 1);
@@ -132,5 +141,5 @@ export function supportWindows(
     if (flights[flight] && flights[flight]!.start <= t && count !== 1)
       return fail("flights", "A bearing remains open during flight.", flight);
   }
-  return { success: true, value: { bearings: runs, flights, boundaries: ordered, inherited } };
+  return { success: true, value: { bearings: runs, flights, boundaries: ordered } };
 }

@@ -21,6 +21,11 @@ export function supportSites(action: IHumanAction): readonly string[] {
       }
     } else if (part.type === "support") {
       const { contacts, stances } = part.props;
+      const { row } = action;
+      const begins = (name?: string) => name === undefined ||
+        row.instants.some((i) => i.name === name && i.filmSecond === row.interval.start);
+      if (stances ? !begins(stances[0]?.time) : !contacts.some((c) => begins(c.start)))
+        names.add("soleLeft").add("soleRight");
       for (const { effector, target } of stances ? stances.flatMap((s) => s.contacts) : contacts) {
         const name: string | undefined = supportSite(effector);
         if (name) names.add(name);

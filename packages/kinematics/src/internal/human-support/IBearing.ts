@@ -10,6 +10,7 @@ export interface IBearing {
   readonly part: Reader.IContact["part"];
   readonly limb?: AutoMovieHumanLimb;
   readonly region?: Reader.IContact["region"];
+  readonly inherited?: Reader.IContact;
   lift?: number;
   readonly start: number;
   end: number;

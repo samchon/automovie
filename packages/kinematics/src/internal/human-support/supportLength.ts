@@ -14,7 +14,7 @@ export function supportLength(
   const shares = value.shares;
   if (shares) for (const name of Object.keys(shares) as (keyof typeof shares)[]) {
     const share = shares[name];
-    if (!share) continue;
+    if (share === undefined || share === 0) continue;
     const measure = rig.measures?.get(name);
     if (measure === undefined) return undefined;
     sum += share * measure;

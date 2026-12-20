@@ -33,8 +33,9 @@ export function prepareSupport(
   const { row } = action;
   const { performer: id, interval } = row;
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
-  const end = times.get("end") ?? interval.end;
-  if (!(interval.start <= interval.end && interval.end <= end && end - interval.start <= Number.MAX_VALUE))
+  const end = times.get("end");
+  if (end === undefined || !(interval.start <= interval.end && interval.end <= end &&
+      end - interval.start <= Number.MAX_VALUE))
     return motionFailure("motion.support", "timing", row.action, "a played prefix", "Invalid action interval.");
   if (!rig.resolve || !rig.skeleton)
     return motionFailure("motion.support", "reference", id, "an articulated rig", "Missing entry skeleton.");
@@ -78,8 +79,8 @@ export function prepareSupport(
         if ((source.type === "root" || source.type === "site") && source.entity && source.entity !== id)
           support = { kind: "prop", subject: source.entity, point: source.type === "site" ? source.site : undefined };
       }
-      if (!(V.length(frame.position) <= Number.MAX_VALUE &&
-          Math.hypot(frame.rotation.w, frame.rotation.x, frame.rotation.y, frame.rotation.z) > 0)) return undefined;
+      const norm = Math.hypot(frame.rotation.w, frame.rotation.x, frame.rotation.y, frame.rotation.z);
+      if (!(V.length(frame.position) <= Number.MAX_VALUE && norm > 0 && norm <= Number.MAX_VALUE)) return undefined;
       return { frame, support: support ?? { kind: "ground", frame } };
     },
   };
@@ -87,7 +88,7 @@ export function prepareSupport(
   if (!result.success) return result;
   const track = result.value;
   return { success: true, value: {
-    contacts: track.contacts.filter((c) => c.start < interval.end || (c.start === c.end && c.start === interval.end))
+    contacts: track.contacts.filter((c) => c.start <= interval.end)
       .map((c) => c.end <= interval.end ? c : { ...c, end: interval.end }),
     footfalls: track.footfalls.filter((f) => f.filmSecond <= interval.end),
     footSpeed: track.footSpeed,

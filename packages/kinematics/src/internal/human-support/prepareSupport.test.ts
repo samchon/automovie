@@ -224,6 +224,10 @@ test("a raised landing uses the ballistic root and the arriving sole's world vel
   assert.equal(cut.value.footSpeed!("leftFoot", 0.125, 3.25, 3.75), null);
   assert.ok(cut.value.contacts.every((c) => c.end <= 3.25));
   assert.ok(vclose(cut.value.at(3.5, true).root.position, mid.root.position, rounding));
+  const onImpact = prepareSupport(action(part, 3.75), part, body, root, [], []);
+  assert.ok(onImpact.success);
+  assert.equal(onImpact.value.footfalls.length, 2);
+  assert.equal(onImpact.value.contacts.filter((c) => c.start === 3.75 && c.end === 3.75).length, 2);
 });
 
 test("both feet and toes have interval bounds across successive hops", () => {
@@ -260,6 +264,29 @@ test("both feet and toes have interval bounds across successive hops", () => {
     assert.equal(footSpeed(bone, 0.125, 3.25, 4.75), Math.max(first, second));
   }
   assert.equal(footSpeed("hips", 1, 3.25, 4.75), null);
+});
+
+test("the entered feet remain pinned through a delayed first stance", () => {
+  const part: Part = { type: "support", props: {
+    balance: "free", stances: [{ time: "push", contacts: [feet[1]!] }],
+    keys: [{ time: "load", posture: { both: { knee: 90, ankle: 90 } } }, { time: "push", posture: "entered" }],
+  } };
+  const input = action(part);
+  assert.deepEqual(supportSites(input), ["soleLeft", "soleRight"]);
+  const entered: Reader.IContact[] = (["leftFoot", "rightFoot"] as const).map((part) => ({
+    part, kind: "plant", start: 0, end: 2, performer: "a", action: "wait", counterpart: null,
+    support: { kind: "ground", height: 0 }, socket: { type: "point", point: { ...origin, y: -0.125 } },
+  }));
+  const result = prepareSupport(input, part, rig(), root, [], entered);
+  assert.ok(result.success);
+  const { at, contacts, footfalls } = result.value;
+  assert.equal(footfalls.length, 0);
+  assert.deepEqual(contacts.map((c) => [c.action, c.start, c.end]), [["exercise", 2, 3.25], ["exercise", 2, 6]]);
+  assert.deepEqual(contacts[0]!.socket, entered[0]!.socket);
+  assert.ok(vclose(at(2.5, false).limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
+  assert.ok(at(3.25, true).limbs.leftLeg?.planted);
+  assert.equal(at(3.25, false).limbs.leftLeg, undefined);
+  assert.ok(at(3.25, false).limbs.rightLeg?.planted);
 });
 
 test("a continuous stance keeps its original pin and a later explicit zero lift", () => {
