@@ -106,6 +106,30 @@ test("the first listed palm owns the tilted frame even when the second role bind
   }
 });
 
+test("repeated high fives read the first role's root and selected measure at each meeting", () => {
+  const at: Target = { type: "proportional", of: { type: "root" }, y: { shares: { eyeHeight: 1 } } };
+  const a = five("a", at);
+  const b = five("b", at);
+  function repeat({ parts, row }: IHumanAction): IHumanAction {
+    return { parts, row: { ...row, entry: 4, interval: { start: 4, end: 8 },
+      instants: row.instants.map(({ name, filmSecond }) => ({ name, filmSecond: 4 + filmSecond })) } };
+  }
+  const first: IRig = { ...body, measures: new Map([["eyeHeight", 1.6]]) };
+  const selected: Rigs = new Map([["a", first], ["b", body]]);
+  const repeated = snapshot(b, a, repeat(b), repeat(a));
+  const result = prepareGoals({ ...repeated, timing: { ...repeated.timing, interval: { start: 0, end: 8 } } },
+    props, selected, [actor("a"), actor("b")], (id, instant) => actor(id,
+      { position: { ...zero, x: id === "a" ? instant.filmSecond : -instant.filmSecond }, rotation }));
+  assert.ok(result.success);
+  assert.equal(result.value.arms.length, 4);
+  for (const track of result.value.arms) {
+    const meet = track.start + 1;
+    const height = track.performer === "a" ? 1.56 : 1.64;
+    assert.ok(vclose(read(track, meet).point, { x: meet, y: height, z: 0 }, precision));
+  }
+  assert.ok(!prepare(b, a).success);
+});
+
 test("a missing role, a mismatched release or an unavailable contact frame refuses the pair", () => {
   const at = { type: "world", transform: origin } as const;
   for (const result of [
@@ -201,6 +225,7 @@ test("a live reach leaves its partner at release and joins the next goal without
   assert.ok(result.success);
   const track = result.value.arms[0]!;
   assert.ok(nclose(read(track, 2.5).point.x, 1, precision));
+  assert.ok(nclose(read(track, 2).point.x, 2, precision));
   assert.ok(nclose(read(track, 1.75).point.x, 1.75, precision));
   assert.ok(nclose(read(track, 0.5).point.x, 0.125, precision));
   assert.ok(nclose(read(track, 1).point.x, 1, precision));

@@ -7,7 +7,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieMotionFrameTargetMeeting as Meeting,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
@@ -21,10 +20,11 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
 import { prepareHandStage } from "./prepareHandStage";
+import type { MeetingFrames } from "./prepareMeetings";
 
 export function prepareReach(
   context: IGoalContext,
-  meetings: ReadonlyMap<Meeting, Frame>,
+  meetings: MeetingFrames,
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "reachArm" }>["props"],
 ): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
@@ -80,7 +80,7 @@ export function prepareReach(
     }
     if (stop < end && bound.value.fixed) released[i] = bound.value.fixed;
     else if (stop < end) {
-      const instant: Reader.IInstant = { filmSecond: stop, side: "left" };
+      const instant: Reader.IInstant = arrival === stop ? { filmSecond: stop } : { filmSecond: stop, side: "left" };
       const actor = context.base(performer, instant);
       if (!actor) return motionFailure("motion.reach", "reference", performer, "the base at release",
         "The arm cannot leave its site without a release pose.", [action, side, i]);
@@ -140,7 +140,11 @@ export function prepareReach(
       const path = approaches.get(i);
       if (i === prepared.length) pose = withdraw ? withdraw(t) : released[last]!;
       else if (path && t < prepared[i]!.start) pose = path(t);
-      else {
+      else if (t === prepared[i]!.end && released[i]) {
+        // A cut on the carrier after release must not move the departing hand.
+        pose = released[i]!;
+        held = prepared[i];
+      } else {
         const stage = prepared[i]!;
         const target = stage.wrist(instant, owner);
         if (!target.success) return target;

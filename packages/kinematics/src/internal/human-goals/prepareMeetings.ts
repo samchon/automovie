@@ -12,12 +12,17 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
+import { goalFrame } from "./goalFrame";
+import type { IGoalContext } from "./IGoalContext";
+
+export type MeetingFrames = ReadonlyMap<number, ReadonlyMap<Meeting, Frame>>;
 
 export function prepareMeetings(
+  context: IGoalContext,
   actions: readonly IHumanAction[],
-): IAutoMovieResult<ReadonlyMap<Meeting, Frame>, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
   const pairs = new Map<string, Map<string, Frame>>();
-  const frames = new Map<Meeting, Frame>();
+  const frames = new Map<number, Map<Meeting, Frame>>();
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type !== "reachArm") continue;
     for (const [i, stage] of part.props.stages.entries()) {
@@ -26,8 +31,8 @@ export function prepareMeetings(
       const { effector, align, offset } = stage.goal;
       const { meeting, role } = target;
       if (meeting.kind !== "highFive" || target.contact === "elbow" || meeting.prop !== undefined ||
-          meeting.at?.type !== "world")
-        return motionFailure("motion.meeting", "service", meeting.kind, "an authored high-five world frame",
+          !meeting.at || (stage.goal.track === "live" && meeting.at.type !== "world"))
+        return motionFailure("motion.meeting", "service", meeting.kind, "an authored high-five frame at contact",
           "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
       if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject ||
@@ -49,7 +54,18 @@ export function prepareMeetings(
           "A high five requires both arrival and separation.", [row.action, role]);
       const key = JSON.stringify([meeting.roles.map(({ name, subject, side }) => [name, subject, side]), start, end]);
       const pair = pairs.get(key) ?? new Map<string, Frame>();
-      const frame = meeting.at.transform;
+      let frame: Frame;
+      if (meeting.at.type === "world") frame = meeting.at.transform;
+      else {
+        // Both roles read the first listed performer's measures and pose at arrival.
+        const instant = { filmSecond: start };
+        const owner = context.base(first.subject, instant);
+        if (!owner) return motionFailure("motion.meeting", "reference", first.subject,
+          "the first role at contact", "The meeting has no reference pose.", [row.action, role]);
+        const placed = goalFrame(context, meeting.at, instant, owner);
+        if (!placed.success) return placed;
+        frame = placed.value;
+      }
       const rotation = frame.rotation;
       const collector = new AutoMovieGeometryViolationCollector();
       collector.unitQuaternion("rotation", rotation, "high-five frame");
@@ -65,7 +81,10 @@ export function prepareMeetings(
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
-      frames.set(target, role === first.name ? frame : {
+      // A repeated declaration may reach a different place on each occurrence.
+      const at = frames.get(start) ?? new Map<Meeting, Frame>();
+      frames.set(start, at);
+      at.set(target, role === first.name ? frame : {
         position: frame.position,
         rotation: Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 }),
       });

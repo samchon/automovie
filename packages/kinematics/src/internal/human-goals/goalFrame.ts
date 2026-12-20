@@ -42,7 +42,7 @@ export function goalFrame(
         }
       }
     } else {
-      const prop = props.declarations.find((item) => item.id === id);
+      const prop = context.declarations.get(id);
       if (prop?.fixed) {
         const site = name === undefined ? undefined : props.sites.get(id)?.get(name);
         frame = name === undefined ? prop.frame : site && Rigid.prepareCompose(prop.frame)(site);

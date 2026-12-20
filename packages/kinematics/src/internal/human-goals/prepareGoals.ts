@@ -30,8 +30,6 @@ export function prepareGoals(
 ): IAutoMovieResult<IPreparedGoals, IAutoMovieCompilerFinding, null> {
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
-  const meetings = prepareMeetings(actions);
-  if (!meetings.success) return meetings;
   const choices = new Map<string, string[]>();
   const driven = new Map<string, Map<string, IAutoMovieMotionInterval[]>>();
   function mark(row: Reader.IAction, limb: AutoMovieHumanLimb, from?: string, to?: string): void {
@@ -72,7 +70,12 @@ export function prepareGoals(
       "one common alternative across the complete hold", ids.length
         ? "Multiple alternatives require a coupled feasibility solve."
         : "The limbs have no shared alternative.", ["alternatives", group]);
-  const context: IGoalContext = { actors, props, rigs, base, driven, terminal: snapshot.timing.interval.end };
+  const context: IGoalContext = {
+    actors, props, rigs, base, driven, terminal: snapshot.timing.interval.end,
+    declarations: new Map(props.declarations.map((prop) => [prop.id, prop])),
+  };
+  const meetings = prepareMeetings(context, actions);
+  if (!meetings.success) return meetings;
   const arms: IGoalTrack[] = [];
   const consumed = new Set<IHumanAction.Part>();
   for (const { row, parts } of actions) for (const part of parts) {

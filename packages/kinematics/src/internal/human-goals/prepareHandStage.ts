@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget as Target,
-  IAutoMovieMotionFrameTargetMeeting as Meeting,
   IAutoMovieMotionHumanReachGoalStage as Stage,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
@@ -18,10 +17,11 @@ import { goalFrame } from "./goalFrame";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
+import type { MeetingFrames } from "./prepareMeetings";
 
 export function prepareHandStage(
   context: IGoalContext,
-  meetings: ReadonlyMap<Meeting, Frame>,
+  meetings: MeetingFrames,
   row: Reader.IAction,
   side: AutoMovieHumanSide,
   stage: Stage<string>,
@@ -89,7 +89,7 @@ export function prepareHandStage(
       "No reaction draw was bound for this moving partner.", [action, stage.start]);
   let fixed: Frame | undefined;
   if (target.type === "meeting") {
-    const frame = meetings.get(target);
+    const frame = meetings.get(start)?.get(target);
     if (!frame) return motionFailure("motion.reach", "reference", target.role, "a shared contact frame",
       "The meeting has no paired placement.", [action, stage.start]);
     fixed = wrist(frame);
