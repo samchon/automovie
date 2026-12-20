@@ -62,7 +62,7 @@ function body(restitution?: number): IFlightBody {
 test("still-air drag preserves vertical terminal speed across seeks and refuses ballistic contacts", () => {
   const terminal: number = 5;
   const drag = { coefficient: 1, area: 2 * Gravity.STANDARD / (Air.AIR_DENSITY * terminal ** 2) };
-  const medium: IFlightBody = { body: { mass: 1, drag }, sphere: launch.sphere };
+  const medium: IFlightBody = { body: { mass: 1, centerOfMass: centre, drag }, sphere: launch.sphere };
   const falling = { ...launch, velocity: { ...zero, y: -terminal } };
   const result = prepareTrajectory(falling, medium, release, 6);
   assert.ok(result.success);
@@ -72,7 +72,7 @@ test("still-air drag preserves vertical terminal speed across seeks and refuses 
     assert.ok(nclose(sample.velocity.y, -terminal, 1e-10));
   }
   assert.ok(!prepareTrajectory(falling, medium, release, 6, court().floor).success);
-  assert.ok(!prepareTrajectory(falling, { body: { mass: 0, drag } }, release, 6).success);
+  assert.ok(!prepareTrajectory(falling, { body: { mass: 0, centerOfMass: centre, drag } }, release, 6).success);
 });
 
 test("the absorbing floor retains the origin above a measured surface after the incoming limit", () => {
