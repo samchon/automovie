@@ -15,6 +15,8 @@ import type {
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { cutAction } from "../human-interruption/cutAction";
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
@@ -39,6 +41,7 @@ export function placeAction(
   agree?: ReturnType<typeof prepareAgreement>,
   previous: readonly IHumanAction[] = humans,
   successor?: IPerformanceCall,
+  selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -135,6 +138,13 @@ export function placeAction(
         context, clock, command, human, occurrence,
         { start: cursor, parameters, cues: prior.cues, prior: prior.actions }, true, travelEntry,
         agree && { call, agree, get previousAerial() { return incomingAerial(); } },
+        selection && prepareHumanSelection({
+          performer, action: action.id, occurrence, start: cursor,
+          performers: selection.performers, draw: selection.draw,
+          get props() { return selection.props; },
+          against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
+          get previous() { return placed.size ? [...previous, ...placed.values()] : previous; },
+        }),
       );
       if (!prepared.success) {
         errors.push(...prepared.errors);

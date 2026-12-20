@@ -8,6 +8,8 @@ import type {
 
 import { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
 import { motionFinding } from "../motion/motionFinding";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
@@ -24,6 +26,7 @@ export function schedulePerformance(
   performers: readonly string[],
   calls: readonly IPerformanceCall[],
   cues: readonly Reader.ICue[],
+  selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const errors: Registry.IRelative<string>[] = [];
   const humans: IHumanAction[] = [];
@@ -103,6 +106,24 @@ export function schedulePerformance(
         ? cues.filter((cue) => beats.has(JSON.stringify([cue.track, cue.event]))) : [],
     } });
   };
+  const state = {
+    draw: prepareHumanDraw((key) => context.digest(key)),
+    performers: selection?.performers ?? performers.map((id) => ({ id })),
+    get props() { return selection?.props ?? []; },
+    siteBone: selection?.siteBone,
+    against(key: Performance.IActionKey) {
+      if (!lookup(key).length) return [];
+      return humans.filter(({ row }) => row.performer === key.performer && row.action === key.action);
+    },
+    beforeHands(actor: string, start: number): void {
+      // An earlier grip can belong to a performer declared later in the cast.
+      for (const other of index.get(actor)?.values() ?? []) {
+        if (done.has(other) || active.has(other)) continue;
+        const opening = startOf(other);
+        if (opening !== null && opening < start) place(other);
+      }
+    },
+  };
   const agree = prepareAgreement(context, measure, calls, startOf);
   function place(call: IPerformanceCall): readonly Reader.IAction[] {
     const cached: readonly Reader.IAction[] | undefined = done.get(call);
@@ -141,7 +162,7 @@ export function schedulePerformance(
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
     const pendingHumans: IHumanAction[] = [];
     const placed: ReturnType<typeof placeAction> = placeAction(context, measure, call, start,
-      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call));
+      { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({ ...e, segments: [...path, ...e.segments] })));
       active.delete(call);

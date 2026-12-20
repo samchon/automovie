@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerMotion as Motion, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
+import { powerGrip } from "../human-power-grip/powerGrip";
 import { motionFailure } from "../motion/motionFailure";
 import type { installPerformance } from "../performance/installPerformance";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
@@ -21,9 +22,10 @@ import { stabilityMargin } from "./stabilityMargin";
 
 export function installAudit(
   performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
-): Pick<Motion, "release" | "dispersion" | "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
+): Pick<Motion, "powerGrip" | "release" | "dispersion" | "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
   "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> {
   return {
+    powerGrip,
     release,
     dispersion,
     boneExtent,

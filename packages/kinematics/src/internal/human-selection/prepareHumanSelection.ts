@@ -9,7 +9,7 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands">): IH
     occurrence: input.occurrence,
     start: input.start,
     performers: input.performers,
-    props: input.props,
+    get props() { return input.props; },
     draw: input.draw,
     against: input.against,
     siteBone: input.siteBone,
@@ -17,6 +17,7 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands">): IH
     hands(performer: string): ReturnType<typeof enteredHands> {
       let value: ReturnType<typeof enteredHands> | undefined = hands.get(performer);
       if (!value) {
+        if (performer !== input.performer) input.beforeHands?.(performer, input.start);
         value = enteredHands(input, performer);
         hands.set(performer, value);
       }

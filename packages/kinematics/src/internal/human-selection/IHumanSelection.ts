@@ -18,6 +18,7 @@ export interface IHumanSelection {
   readonly props: readonly Context.IData<Pick<Performance.IProp, "id" | "held">>[];
   readonly previous: readonly IHumanAction[];
   readonly draw: ReturnType<typeof prepareHumanDraw>;
+  beforeHands?(performer: string, start: number): void;
   hands(performer: string): IEnteredHands;
   against(key: Performance.IActionKey): readonly IHumanAction[];
   siteBone?(performer: string, site: string): AutoMovieHumanoidBone | undefined;

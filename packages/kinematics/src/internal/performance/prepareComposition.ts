@@ -21,6 +21,9 @@ import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
+import type { IHumanSelection } from "../human-selection/IHumanSelection";
+import { selectHumanBinding } from "../human-selection/selectHumanBinding";
+import { selectHumanPart } from "../human-selection/selectHumanPart";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
@@ -39,11 +42,17 @@ export function prepareComposition(
   placed: boolean = false,
   entry?: () => IAutoMovieRigidTransform | undefined,
   shared?: { previousAerial?: IAerialClock; call: IPerformanceCall; agree: ReturnType<typeof prepareAgreement> },
+  selection?: IHumanSelection,
 ): IAutoMovieResult<{ readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
   readonly travel?: ITravelClock; readonly travelOffset?: number; readonly parts: readonly IHumanAction.Part[]; readonly clock: IPhasePlan; readonly output: IAutoMovieMotionHumanOutput },
   Registry.IRelative<string>, null> {
   const { timing, base, policy } = command.law;
+  if (selection && input.binding) {
+    const chosen = selectHumanBinding(input.binding, selection);
+    if (!chosen.success) return chosen;
+    if (chosen.value !== input.binding) input = { ...input, binding: chosen.value };
+  }
   const { binding } = input;
   const sequence: Context.IData<Phases.ISequence<string, string>> | undefined = timing.type === "sequence"
     ? timing.props : timing.type === "input" ? binding?.timing
@@ -54,7 +63,19 @@ export function prepareComposition(
     binding?.lengths;
   const bound = humanParts(command.law, binding);
   if (!bound.success) return bound;
-  const route = bound.value.find((item) => item.type === "travel");
+  const parts: IHumanAction.Part[] = [];
+  const branches = new Map<IHumanAction.Part, IHumanAction.Part | undefined>();
+  for (const [index, part] of bound.value.entries()) {
+    if (selection && (part.type === "sided" || part.type === "freeHand" || part.type === "holdsProp")) {
+      const chosen = selectHumanPart(part, selection);
+      if (!chosen.success) return { ...chosen, errors: chosen.errors.map((error) => ({
+        ...error, segments: ["parts", index, ...error.segments],
+      })) };
+      branches.set(part, chosen.value);
+      if (chosen.value) parts.push(chosen.value);
+    } else parts.push(part);
+  }
+  const route = parts.find((item) => item.type === "travel");
   let travel: ITravelClock | undefined;
   if (route) {
     const frame = entry?.();
@@ -69,12 +90,12 @@ export function prepareComposition(
     facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
   const station = (id: string, site?: string) =>
     facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
-  const stepOver = bound.value.find((item) => item.type === "stepOver");
-  const push = bound.value.find((item) => item.type === "flightTakeoff");
-  const flight = bound.value.find((item) => item.type === "flight" || item.type === "flightFall");
-  const airborne = push || flight || bound.value.some((item) => item.type === "flightLand");
+  const stepOver = parts.find((item) => item.type === "stepOver");
+  const push = parts.find((item) => item.type === "flightTakeoff");
+  const flight = parts.find((item) => item.type === "flight" || item.type === "flightFall");
+  const airborne = push || flight || parts.some((item) => item.type === "flightLand");
   if (Number(!!route) + Number(!!stepOver) + Number(!!airborne) > 1 ||
-      bound.value.filter((item) => item.type === "stepOver").length > 1)
+      parts.filter((item) => item.type === "stepOver").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
       "The composition requests more than one independent root motion.");
   let step: IStepClock | undefined;
@@ -118,12 +139,12 @@ export function prepareComposition(
         span += length;
       }
     }
-    const planned = prepareAerialClock({ parts: bound.value, entry: frame, performer: input.performer,
+    const planned = prepareAerialClock({ parts, entry: frame, performer: input.performer,
       station, measure, pushSeconds, velocity: shared?.previousAerial?.velocity });
     if (!planned.success) return planned;
     aerial = planned.value;
   }
-  let resolved: readonly IHumanAction.Part[] = bound.value;
+  let resolved: readonly IHumanAction.Part[] = parts;
   let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
@@ -131,7 +152,8 @@ export function prepareComposition(
       const { length } = phase;
       if (typeof length === "number" || length.type !== "operation") return phase;
       const op = length.operation;
-      const active = op.type === "input" ? binding?.operands?.[op.name] : op;
+      const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
+      const active = operand && branches.has(operand) ? branches.get(operand) : operand;
       const owner = route ?? stepOver ?? flight;
       if (!owner || !active || owner.type !== active.type || context.digest(owner) !== context.digest(active)) return phase;
       const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds;
