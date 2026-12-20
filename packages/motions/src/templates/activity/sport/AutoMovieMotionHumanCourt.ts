@@ -176,21 +176,25 @@ export namespace AutoMovieMotionHumanCourt {
     return stroke("chestPass", props, arms, props.moving);
   }
 
+  /** Shoulder-relative marks in arm lengths, with positive X outwards on either side. */
+  export interface IContest extends IStroke {
+    elbow: IAutoMovieVector3;
+    ready: IAutoMovieVector3;
+    raised: IAutoMovieVector3;
+  }
+
   /** Contest a shot with open palms above the shoulders and both feet planted. */
-  export function highHandContest(props: IStroke): IPlay {
+  export function highHandContest(props: IContest): IPlay {
     return stroke("highHandContest", props, SIDES.map((side) =>
       AutoMovieMotionHumanReach.arm({
         side, recourse: [], shape: "flat",
         elbow: {
           type: "pole",
-          target: {
-            type: "proportional", of: { type: "place", name: "shoulder", side },
-            x: armLengths(side === "left" ? 0.35 : -0.35), y: armLengths(-0.25), z: armLengths(0.15),
-          },
+          target: shoulderMark(side, props.elbow),
         },
         stages: [
-          { type: "goal", goal: raised(side, 0.34, 0.175), start: "ready" },
-          { type: "goal", goal: raised(side, 0.73, 0.21), start: "stroke", end: "relax" },
+          { type: "goal", goal: raised(side, props.ready), start: "ready" },
+          { type: "goal", goal: raised(side, props.raised), start: "stroke", end: "relax" },
         ],
         back: "end",
       })));

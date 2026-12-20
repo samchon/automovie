@@ -67,3 +67,24 @@ test("an airborne rebound can leave both hands free for the intercept", () => {
   assert.equal(arc.props.end, "touchdown");
   assert.equal(play.law.policy.interrupts?.walk?.[0]?.window.start, "touchdown");
 });
+
+test("the planted contest reflects outward marks and holds both raised palms through the shot", () => {
+  const play = AutoMovieMotionHumanCourt.highHandContest({
+    prepare: 1, attack: 1, follow: 1, hold: 1, relax: 1,
+    depth: 0, pitch: 0, at: { x: 0, y: 2, z: 3 },
+    elbow: { x: 1 / 2, y: 0, z: 0 },
+    ready: { x: 1 / 4, y: 0, z: 1 / 2 },
+    raised: { x: 1 / 8, y: 3 / 4, z: 1 / 4 },
+  });
+  const arms = play.binding?.groups?.stroke?.filter((part) => part.type === "reachArm");
+  assert.equal(arms?.length, 2);
+  for (const arm of arms ?? []) {
+    assert.ok(arm.type === "reachArm");
+    const stage = arm.props.stages[1];
+    assert.ok(stage?.type === "goal" && stage.goal.target.type === "proportional");
+    const outward = arm.props.side === "left" ? 1 / 8 : -1 / 8;
+    assert.deepEqual(stage.goal.target.x?.shares, { upperArm: outward, forearm: outward });
+    assert.deepEqual(stage.goal.target.y?.shares, { upperArm: 3 / 4, forearm: 3 / 4 });
+    assert.deepEqual([stage.start, stage.end, arm.props.back], ["stroke", "relax", "end"]);
+  }
+});

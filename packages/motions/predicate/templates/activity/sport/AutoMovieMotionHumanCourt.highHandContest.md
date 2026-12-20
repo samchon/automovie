@@ -1,12 +1,8 @@
 # src/templates/activity/sport/AutoMovieMotionHumanCourt.ts#AutoMovieMotionHumanCourt.highHandContest
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.mdBoth shoulders carry the authored elbow, ready and raised marks in arm lengths. The two palms face forward and reflect the outward component. Both stay raised from stroke until relax.
 
-Composes the crouch, optional look at target and both palms rising from ready to high contest with follow-through and return; the compiler solves the arms and balance.
-
-## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
-
-Delegates to playHighHandContest, which writes literal phase seconds, crouch depth and pitch, and arm elbow and palm share targets from fixed authored values, without computing the contest.
+## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanCourt.highHandContest binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
