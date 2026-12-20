@@ -53,6 +53,7 @@ export function prepareProjections(
   join?: number,
   terminal?: number,
 ): Services & { [sampledMaterial]: MaterialProjection } {
+  terminal = prepared?.terminal ?? terminal;
   const props = prepared?.declarations ?? [];
   function previous(instant: Reader.IInstant): Services | undefined {
     return join === undefined || instant.filmSecond < join || (instant.filmSecond === join && instant.side === "left")
@@ -71,11 +72,14 @@ export function prepareProjections(
     const limit = instant.side === undefined && terminal !== undefined && instant.filmSecond === terminal
       ? { filmSecond: terminal, side: "left" as const } : instant;
     const custody = data.custody.find((row) => row.prop === id && (active(row.interval.start, row.interval.end, limit) ||
-      (row.interval.start === limit.filmSecond && row.interval.start === row.interval.end)));
+      (instant.side === undefined && terminal === 0 && instant.filmSecond === 0 &&
+        row.interval.start === 0 && row.interval.end === 0)));
     if (custody) {
       const carrier = siteFrame(sample, instant, custody.carrier, custody.site, seen);
       return carrier ? Rigid.prepareCompose(carrier)(custody.frame) : null;
     }
+    const placed = prepared?.placed?.(id, limit);
+    if (placed) return placed;
     if (prop.worn) {
       const { subject, bone, offset } = prop.worn;
       const anchor = siteFrame(sample, instant, subject, bone, seen);

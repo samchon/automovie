@@ -28,6 +28,7 @@ export function prepareHumanTracks(
   subject: Reader.ISubject,
   rig: IRig | undefined,
   actions: readonly IHumanAction[],
+  pending?: Set<IHumanAction.Part>,
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: { keys: Keys; stop: number }[] = [];
   const contacts: Reader.IContact[] = [];
@@ -50,6 +51,16 @@ export function prepareHumanTracks(
     const entered = [...joints.values()];
     const placement = root;
     for (const part of parts) {
+      if (pending) {
+        if (part.type === "gripOn" || part.type === "custodyLaunch" || part.type === "custodyPlace" ||
+            part.type === "custodyMove" || part.type === "custodyCarry" || part.type === "custodyShare" ||
+            part.type === "moveHeld" || (part.type === "claim" && part.props.role === "grip")) continue;
+        if (part.type === "reachArm" || part.type === "meetingLink" ||
+            (part.type === "limb" && (part.props.on || part.props.alternatives))) {
+          pending.add(part);
+          continue;
+        }
+      }
       if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") {
         const required = part.props.require;
         if ((part.type !== "entered" && row.entryBase !== "standing") ||
@@ -96,7 +107,7 @@ export function prepareHumanTracks(
         plant("left", row.interval.end);
         plant("right", row.interval.end);
         walk.push({ row, track: track.value, start, stop, offset: travelOffset, knots });
-        root = stop === film(travel.seconds) ? travel.exit : track.value.at(stop - start).root;
+        root = stop === film(travel.seconds) ? travel.exit : track.value.at(knots.get(stop) ?? stop - start).root;
         continue;
       }
       if (part.type === "limb") {

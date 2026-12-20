@@ -37,6 +37,13 @@ export function prepareSnapshot(
   const props = (root.field("props")?.value ?? []).map((prop) => prop.subject
     ? { ...prop, subject: subjectAt(prop.subject, "prop", prop.id) } : prop);
   const dependencies = new Set(ids);
+  let launches = false;
+  for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
+    if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
+      launches = true;
+    if (part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
+      dependencies.add(row.performer);
+  }
   const domainActors = new Set<string>();
   const simulations = root.field("simulations")?.value ?? [];
   const forces = root.field("forces")?.value ?? [];
@@ -85,8 +92,9 @@ export function prepareSnapshot(
     if (!ids.includes(id)) return motionFailure("motion.prepare", "reference", id,
       "a selected performer", "The requested projection belongs to another performer.");
   return { success: true, value: {
-    selection, timing: timing.value, performers,
-    environment: performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
+    selection, timing: { ...timing.value,
+      humans: timing.value.humans?.filter(({ row }) => dependencies.has(row.performer)) }, performers,
+    environment: launches || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts,
     forces,

@@ -19,6 +19,12 @@ export function frameDemands(
   }
   function visit(value: unknown, actor: string): void {
     if (!value || typeof value !== "object") return;
+    if ("kind" in value && value.kind === "highFive" && "roles" in value &&
+        Array.isArray(value.roles) && typeof value.roles[0]?.subject === "string") {
+      visit(value.roles, actor);
+      if ("at" in value) visit(value.at, value.roles[0].subject);
+      return;
+    }
     if ("type" in value && value.type === "proportional") {
       for (const component of ["x", "y", "z"]) {
         const length: unknown = Reflect.get(value, component);

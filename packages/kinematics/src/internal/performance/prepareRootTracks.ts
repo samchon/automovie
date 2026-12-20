@@ -19,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import type { ApplyGoals } from "../human-action/prepareGoalFits";
 import { type IRig, rigSite } from "./retainedRigs";
 import { prepareProgramTrack } from "../program/prepareProgramTrack";
 import type { IPlacedTrack } from "./IPlacedTrack";
@@ -145,7 +146,7 @@ export function prepareRootTracks(
       limbs: keys?.limbs ?? subject.limbs,
       motion: keys?.motion ?? subject.motion, bones: keys?.bones ?? subject.bones };
   }
-  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
+  function sample({ filmSecond, side }: Reader.IInstant, offset?: Vector, apply?: ApplyGoals): { subject: Reader.ISubject; shapes: Shape[]; errors?: IAutoMovieCompilerFinding[] } {
     const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
@@ -153,7 +154,14 @@ export function prepareRootTracks(
         movements.some((r) => r.body.start === filmSecond || r.stop === filmSecond)) ? pose(filmSecond, true) : null;
     const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
       Q.angle(other.root.rotation, state.root.rotation) !== 0);
-    if (offset) state.root.position = V.add(state.root.position, offset);
+    if (offset) state.root = { ...state.root, position: V.add(state.root.position, offset) };
+    if (apply) {
+      const fitted = apply({ filmSecond, side }, { ...subject, ...state });
+      if (!fitted.success) errors.push(...fitted.errors);
+      state.motion = fitted.value.motion;
+      state.bones = fitted.value.bones;
+      state.limbs = fitted.value.limbs;
+    }
     const world = Rigid.prepareCompose(state.root);
     const value: Reader.ISubject = {
       ...subject, ...state,

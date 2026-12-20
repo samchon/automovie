@@ -5,6 +5,8 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 export const retainedProps: unique symbol = Symbol("retainedProps");
 
 export interface IRetainedProps {
+  readonly terminal?: number;
+  readonly placed?: (id: string, instant: Reader.IInstant) => IAutoMovieRigidTransform | null;
   readonly carrier?: (
     subject: string, site: string | undefined, instant: Reader.IInstant, selected?: Reader.ISubject,
   ) => IAutoMovieRigidTransform | undefined;

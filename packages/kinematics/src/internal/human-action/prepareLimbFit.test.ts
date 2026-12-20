@@ -54,6 +54,15 @@ test("forward endpoint error is independent of the clinical range verdict", () =
   const exact = solve(frame, rest, bones, { ...target, reach: "exact" }, "reach");
   assert.ok(!exact.success);
   assert.equal(exact.errors[0]?.kind, "reach");
+  const contact = { x: 0, y: -0.1, z: 0 };
+  const measured = solve(frame, rest, bones, { ...target, contact }, "reach");
+  assert.ok(measured.success);
+  assert.equal(measured.value.observation.contacts[0]!.boundMetres, null);
+  const limited = solve(frame, rest, bones, { ...target, contact,
+    limits: [{ contact, bound: 0.4 }, { contact: { ...contact }, bound: 0.15 }] }, "reach");
+  assert.ok(!limited.success && limited.value);
+  assert.equal(limited.value.observation.contacts.length, 1);
+  assert.equal(limited.value.observation.contacts[0]!.boundMetres, 0.15);
   const locked = rig(true);
   const failure = prepareLimbFit(locked, "rightLeg")!(frame, rest, locked.resolve!(rest),
     { ...target, point: { ...target.point, y: 0.3, z: 0.15 }, reach: "exact" }, "reach");

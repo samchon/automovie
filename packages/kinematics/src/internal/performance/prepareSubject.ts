@@ -31,6 +31,8 @@ import type {
 } from "@automovie/interface";
 
 import { clinicalBones } from "./clinicalBones";
+import { goalFrames } from "../human-goals/goalSites";
+import { gripSites } from "../human-action/gripSites";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -122,6 +124,10 @@ export function prepareSubject(
     part.parts.some((p) => p.type !== "entered" && p.type !== "claim" && p.type !== "contact"));
   const sites = new Map<string, { bone: AutoMovieHumanoidBone; frame: IAutoMovieRigidTransform }>();
   const names = new Set(requests.filter((r) => r.type === "site").map((r) => r.path[0]));
+  const actions = snapshot.timing.humans ?? [];
+  const goals = goalFrames(actions, id);
+  for (const name of goals.sites) names.add(name);
+  for (const name of gripSites(actions, id)) names.add(name);
   for (const force of snapshot.forces) {
     if (force.subject !== id) continue;
     if (typeof force.at === "string") names.add(force.at);
@@ -139,9 +145,17 @@ export function prepareSubject(
     if (held?.subject === id) names.add(held.side === "left" ? "gripLeft" : "gripRight");
   const human = typeof model !== "string" && "target" in model && model.target === "human"
     ? { target: "human" as const, id: model.id, scope: model.scope } : undefined;
+  if (!human) {
+    for (const type of ["joint", "site"] as const) {
+      for (const name of type === "joint" ? goals.links : goals.sites)
+        if (!requests.some((frame) => frame.type === type && frame.path.length === 1 && frame.path[0] === name))
+          requests.push({ performer: id, type, path: [name] });
+    }
+  }
   if (polygon && !human) return motionFailure("motion.frame", "parameter", id,
     "a canonical human", "Only Human supplies polygon bind slots.");
-  if (animated || (shaped && human) || recording || keypoints || polygon || carries || (human && (names.size || row.measures?.length)) || requests.some((frame) => frame.type === "joint")) {
+  if (animated || (shaped && human) || recording || keypoints || polygon || carries ||
+      (human && (names.size || goals.links.length || row.measures?.length)) || requests.some((frame) => frame.type === "joint")) {
     let display: IRig["display"];
     let skeleton: IAutoMovieSkeleton | null | undefined;
     if (human) {

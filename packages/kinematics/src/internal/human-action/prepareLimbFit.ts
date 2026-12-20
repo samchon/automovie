@@ -111,8 +111,20 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
       const got = Rigid.preparePoint(actual)(point);
       contacts.push({ requested: want, actual: got, errorMetres: V.distance(want, got), boundMetres });
     }
-    if (goal.contact) contact(goal.contact, null);
-    for (const limit of goal.limits ?? []) contact(limit.contact, limit.bound);
+    const points = new Map<string, { point: Frame["position"]; bound: number | null }>();
+    function include(point: Frame["position"], bound: number | null): void {
+      const key = JSON.stringify([point.x, point.y, point.z]);
+      const known = points.get(key);
+      if (!known) points.set(key, { point, bound });
+      else if (bound !== null) known.bound = Math.min(known.bound ?? Infinity, bound);
+    }
+    if (goal.contact) include(goal.contact, null);
+    for (const limit of goal.limits ?? []) {
+      if (!(limit.bound >= 0 && Number.isFinite(limit.bound))) return motionFailure("motion.fit",
+        "parameter", limb, "a finite nonnegative bound", "Invalid contact limit.", [limb, "limits"]);
+      include(limit.contact, limit.bound);
+    }
+    for (const { point, bound } of points.values()) contact(point, bound);
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
       limb, action, reach: goal.reach ?? "toward", branch: hinge?.branch ?? 0, swivel: 0,
