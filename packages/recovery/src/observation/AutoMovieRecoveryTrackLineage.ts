@@ -64,7 +64,7 @@ export namespace AutoMovieRecoveryTrackLineage {
     maxPairs: number,
   ): IAutoMovieResult<
     IAutoMovieRecoveryImageFeaturesMatching.IResult,
-    IAutoMovieRecoveryError.ICameraBudget,
+    IAutoMovieRecoveryError.IUndecided,
     null
   > {
     return matchRecoveryImageFeatures(first, second, ratio, maxPairs);

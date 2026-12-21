@@ -187,7 +187,7 @@ export function createRecoveryChartBoundary(
           value: null,
           errors: fitted.errors.map((
             finding,
-          ): IAutoMovieRecoveryError.IAdmission => {
+          ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => {
             const index: RegExpMatchArray | null = finding.path.match(/^\$input\.pointsMm\[(\d+)\]$/);
             return index !== null && reversed
               ? { ...finding, path: `$input.pointsMm[${last - Number(index[1])}]` }

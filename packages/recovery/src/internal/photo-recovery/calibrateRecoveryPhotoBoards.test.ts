@@ -214,6 +214,13 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     );
     assert.ok(!stopped.success);
     assert.equal(stopped.value, null);
+    assert.equal(stopped.errors[0]?.kind, "undecided");
+    if (stopped.errors[0]?.kind === "undecided") {
+      assert.equal(stopped.errors[0].value.termination, "exhausted");
+      assert.equal(stopped.errors[0].value.limit, 1);
+      assert.equal(stopped.errors[0].value.unit, "px");
+      assert.equal(typeof stopped.errors[0].value.residual, "number");
+    }
     assert.match(stopped.errors[0]!.reason, /refinement budget exhausted/u);
     const empty: ReturnType<typeof calibrate> = calibrate([...views.slice(0, 4), { ...views[4]!, heldOut: [] }]);
     assert.ok(!empty.success);
@@ -258,10 +265,10 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     assert.ok(!over.success);
     assert.equal(over.errors[0]!.kind, "camera-budget");
     views[0] = { ...views[0]!, anchors: [
-      { site: [NaN, 0], pixel: [100, 100] }, ...views[0]!.anchors.slice(1),
+      { site: [0, 0], pixel: [-1, 100] }, ...views[0]!.anchors.slice(1),
     ] };
     const invalid: ReturnType<typeof calibrate> = calibrate(views);
     assert.ok(!invalid.success);
-    assert.match(invalid.errors[0]!.reason, /finite/u);
+    assert.match(invalid.errors[0]!.reason, /inside the image/u);
   });
 });

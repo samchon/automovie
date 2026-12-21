@@ -163,7 +163,7 @@ export namespace AutoMovieRecoveryConicApproximation {
    *
    * Use deterministic observations with explicit smooth-chart boundaries.
    * Qualifies held-out samples and may use a line on a collinear chart.
-   * Qualified arcs survive unresolved intervals in a `partial` result. Callback
+   * Qualified arcs survive undecided intervals in a `partial` result. Callback
    * failure returns no arcs.
    */
   export function approximateGhosh(
@@ -177,7 +177,7 @@ export namespace AutoMovieRecoveryConicApproximation {
    * Balances sampled normal displacement extrema within the weight bracket.
    *
    * The exchange limit bounds peak refinement. Displacement uses millimetres.
-   * An invalid normal or unresolved exchange returns `undefined` .
+   * An invalid normal or undecided exchange returns `undefined` .
    */
   export function balanceGhoshApproximation(
     sample: IAutoMovieGhoshConicApproximationBalance.Sample,

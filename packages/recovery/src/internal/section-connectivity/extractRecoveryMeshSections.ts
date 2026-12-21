@@ -30,6 +30,7 @@ import {
 } from "../mesh-observations/createRecoveryObservationPolicy";
 import { prepareCutExact } from "../mesh-observations/prepareCutExact";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { observeRecoverySection } from "./observeRecoverySection";
 import { prepareRecoveryCriticalBrackets } from "./prepareRecoveryCriticalBrackets";
@@ -46,7 +47,13 @@ export function extractRecoveryMeshSections(
   onSourceLineage?: (
     observation: IAutoMovieRecoverySourceLineage,
   ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
-): IAutoMovieResult<IAutoMovieRecoveryMeshSections, IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryMeshSections | null> {
+): IAutoMovieResult<
+  IAutoMovieRecoveryMeshSections,
+  | IAutoMovieRecoveryError.IInterruption
+  | IAutoMovieRecoveryError.IAdmission
+  | IAutoMovieRecoveryError.IUndecided,
+  IAutoMovieRecoveryMeshSections | null
+> {
   if (sectionLimit !== undefined && sectionLimit < 2)
     return refuseRecoveryAdmission("$input.sectionLimit", sectionLimit,
       "At least two retained automatic stations.", "A checkpoint needs at least two automatic stations",
@@ -126,9 +133,13 @@ export function extractRecoveryMeshSections(
       "Choose a sweep axis with distinct source heights.");
   const nominal: number = Math.ceil((high - low) / input.stepMm);
   if (nominal > input.maxSections)
-    return refuseRecoveryAdmission("$input.maxSections", { required: nominal, limit: input.maxSections },
-      "Capacity for the nominal station count.", "Nominal station budget exhausted",
-      "Increase the section capacity or increase the station step.");
+    return undecidedRecoveryFinding(
+      "$input.maxSections",
+      { termination: "exhausted", required: nominal, limit: input.maxSections, unit: "sections" },
+      "Capacity for the nominal station count.",
+      "Nominal station budget exhausted",
+      "Increase the section capacity or increase the station step.",
+    );
   const levels: Set<number> = new Set();
   const offset: number = Math.min(input.stepMm / 4, (high - low) / 1000);
   levels.add(low - offset);
@@ -136,9 +147,13 @@ export function extractRecoveryMeshSections(
   for (let k: number = 0; low + (k + 0.5) * input.stepMm < high; k++) {
     levels.add(low + (k + 0.5) * input.stepMm);
     if (levels.size > input.maxSections)
-      return refuseRecoveryAdmission("$input.maxSections", { required: levels.size, limit: input.maxSections },
-        "Capacity for the end and regular stations.", "Automatic station budget exhausted",
-        "Allow space for both end stations and the regular station grid.");
+      return undecidedRecoveryFinding(
+        "$input.maxSections",
+        { termination: "exhausted", required: levels.size, limit: input.maxSections, unit: "sections" },
+        "Capacity for the end and regular stations.",
+        "Automatic station budget exhausted",
+        "Allow space for both end stations and the regular station grid.",
+      );
   }
   const diagnostics: string[] = [
     "Cut convention: unmodified binary64 signed distances; exact-zero vertices and coplanar patch boundaries are retained. Signs and intersections are not certified predicates.",
@@ -165,9 +180,13 @@ export function extractRecoveryMeshSections(
       topologyGaps,
     );
   if (levels.size > input.maxSections)
-    return refuseRecoveryAdmission("$input.maxSections", { required: levels.size, limit: input.maxSections },
-      "Capacity for the automatic stations and identified critical brackets.", "Critical section budget exhausted",
-      "Increase the section capacity without omitting the critical brackets.");
+    return undecidedRecoveryFinding(
+      "$input.maxSections",
+      { termination: "exhausted", required: levels.size, limit: input.maxSections, unit: "sections" },
+      "Capacity for the automatic stations and identified critical brackets.",
+      "Critical section budget exhausted",
+      "Increase the section capacity without omitting the critical brackets.",
+    );
   const orientation: (
     plane: IAutoMoviePlaneFrame,
     polyline: IAutoMovieMeshPlaneContour,

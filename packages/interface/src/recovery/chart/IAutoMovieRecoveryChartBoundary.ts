@@ -27,8 +27,8 @@ export namespace IAutoMovieRecoveryChartBoundary {
     toleranceMm: number;
 
     /**
-     * Positive integer ceiling on fitted cubic spans; exhausting it refuses the
-     * affected fit.
+     * Positive integer ceiling on fitted cubic spans; exhausting it leaves the
+     * affected fit undecided.
      *
      * @exclusiveMinimum 0
      */
@@ -53,7 +53,11 @@ export namespace IAutoMovieRecoveryChartBoundary {
     get: (
       word: readonly string[],
       pointsMm: readonly Readonly<AutoMovieVector3Tuple>[],
-    ) => IAutoMovieResult<IFittedBoundary, IAutoMovieRecoveryError.IAdmission, null>;
+    ) => IAutoMovieResult<
+      IFittedBoundary,
+      IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+      null
+    >;
 
     /**
      * Returns the current registry population without mutating the retained

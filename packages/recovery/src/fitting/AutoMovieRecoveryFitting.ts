@@ -39,7 +39,7 @@ export namespace AutoMovieRecoveryFitting {
    *
    * Each view contributes two oriented supports over the common measured height
    * interval. Engine controls qualify generated boundary changes. A fit returns
-   * `partial` in metres. Hidden concavity, caps and interior remain unresolved.
+   * `partial` in metres. Hidden concavity, caps and interior remain undecided.
    * Enclosure depends on calibration and segmentation.
    */
   export function fitSupportLoft(

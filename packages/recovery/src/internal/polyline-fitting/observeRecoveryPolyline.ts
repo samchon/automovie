@@ -14,6 +14,7 @@ import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
 import { completeRecovery } from "../operation-results/completeRecovery";
+import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
@@ -63,7 +64,7 @@ export function observeRecoveryPolyline<
       input,
     );
     if (!fitted.success && fitted.value === null)
-      return { ...fitted, value: null, operator, type: "refused" };
+      return interruptedRecovery(operator, { ...fitted, value: null });
     const fit: IAutoMoviePolylineFit = fitted.value!;
     const value: AutoMovieRecoveryCurveData<IAutoMoviePolylineFit, Format> =
       convertRecoveryCurveBundle(fit, options.curveFormat);

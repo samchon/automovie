@@ -8,7 +8,7 @@ import type {
 import {
   countRecoveryImageDescriptorComparisons,
 } from "../image-descriptors/countRecoveryImageDescriptorComparisons";
-import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
+import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 
 /**
  * Match two admitted descriptor populations by unique reciprocal nearest
@@ -24,9 +24,15 @@ export function matchRecoveryImageFeatures(
     first.length,
     second.length,
   ),
-): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesMatching.IResult, IAutoMovieRecoveryError.ICameraBudget, null> {
+): IAutoMovieResult<IAutoMovieRecoveryImageFeaturesMatching.IResult, IAutoMovieRecoveryError.IUndecided, null> {
   if (pairs > maxPairs)
-    return refuseRecoveryCameraBudget(path, pairs, maxPairs, "camera-matches: descriptor pair budget exhausted");
+    return undecidedRecoveryFinding(
+      path,
+      { termination: "exhausted", required: pairs, limit: maxPairs, unit: "pairs" },
+      "The requested descriptor comparisons fit the declared pair budget.",
+      "camera-matches: descriptor pair budget exhausted",
+      "Increase maxPairs or reduce the number of extracted descriptors.",
+    );
   if (pairs === 0) return { success: true, value: [] };
   const forward: Float64Array = new Float64Array(first.length).fill(Infinity);
   const forwardSecond: Float64Array = new Float64Array(first.length).fill(

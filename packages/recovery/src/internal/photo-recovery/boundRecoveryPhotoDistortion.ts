@@ -8,15 +8,14 @@ import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
  * and 3 k1 r² + 5 k2 r⁴. The symmetric tangential part has row sums
  * bounded by 8 r (|p1| + |p2|). An outward sum below one gives a
  * positive definite Jacobian throughout the convex disk and hence
- * strict monotonicity. A failed bound leaves injectivity unresolved.
+ * strict monotonicity. A failed bound leaves injectivity undecided.
  */
 export function boundRecoveryPhotoDistortion(
   lens: IRecoveryPhotoLens,
   radius: number,
 ): number {
-  if (!(Number.isFinite(radius) && radius >= 0)) return Infinity;
+  if (radius < 0) return Infinity;
   if (lens.distortion === null) return 0;
-  if (!lens.distortion.every(Number.isFinite)) return Infinity;
   const [k1, k2, p1, p2] = lens.distortion;
   function up(value: number): number {
     return value < Number.MAX_VALUE

@@ -16,7 +16,11 @@ import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 export function bindRecoveryChartBoundaryNetwork(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
   context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
-): IAutoMovieResult<IAutoMovieRecoveryChartBoundaryNetwork.IResult, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<
+  IAutoMovieRecoveryChartBoundaryNetwork.IResult,
+  IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided,
+  null
+> {
   function refuse(
     path: string,
     value: unknown,

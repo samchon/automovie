@@ -145,7 +145,7 @@ export function observeRecoverySection(
       );
       if (!fitted.success) {
         const findings: IAutoMovieRecoveryError[] = fitted.errors.map(
-          (finding): IAutoMovieRecoveryError.IAdmission => ({
+          (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
             ...finding,
             path: finding.path.replace(/^\$input/, `$input.contours[${ci}]`),
           }),
