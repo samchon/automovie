@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Estimate ground metres per baked cycle from the lowest part's trajectory.
@@ -17,33 +17,28 @@ import type * as THREE from "three";
  * cycle on its own declared period.
  */
 export function formationCycleStride(
-  tracks: ReadonlyArray<readonly THREE.Vector3[]>,
+  tracks: ReadonlyArray<readonly IAutoMovieVector3[]>,
 ): number {
-  let planted: readonly THREE.Vector3[] | null = null;
+  let planted: readonly IAutoMovieVector3[] | null = null;
   let lowest: number = Number.POSITIVE_INFINITY;
   for (const track of tracks) {
-    const bottom: number = Math.min(
-      ...track.map((point: THREE.Vector3): number => point.y),
-    );
+    let bottom = Infinity;
+    for (const point of track) bottom = Math.min(bottom, point.y);
     if (bottom >= lowest) continue;
     lowest = bottom;
     planted = track;
   }
   if (planted === null) return 0;
-  const path: number = planted.reduce(
-    (sum: number, point: THREE.Vector3, index: number): number => {
-      const next: THREE.Vector3 = planted![(index + 1) % planted!.length]!;
-      return sum + Math.hypot(next.x - point.x, next.z - point.z);
-    },
-    0,
-  );
+  let path = 0;
+  let highest = lowest;
+  for (const [index, point] of planted.entries()) {
+    const next = planted[(index + 1) % planted.length]!;
+    path += Math.hypot(next.x - point.x, next.z - point.z);
+    highest = Math.max(highest, point.y);
+  }
   if (path === 0) return 0;
-  const heights: number[] = planted.map(
-    (point: THREE.Vector3): number => point.y,
-  );
-  const middle: number = (Math.min(...heights) + Math.max(...heights)) / 2;
-  const grounded: number =
-    heights.filter((height: number): boolean => height <= middle).length /
-    heights.length;
-  return path / 2 / grounded;
+  const middle = (lowest + highest) / 2;
+  let count = 0;
+  for (const point of planted) if (point.y <= middle) ++count;
+  return path / 2 / (count / planted.length);
 }

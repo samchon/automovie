@@ -1,19 +1,15 @@
 import type { IAutoMovieFormationCadenceSegment } from "@automovie/interface";
 
-import type { IAutoMovieRenderFormationCadence } from "../../scene/formation/IAutoMovieRenderFormationCadence";
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
-
 /** Convert each cue using its take's stride or its own period when stationary. */
-export function prepareFormationCadenceSegment(
-  cycle: Pick<IAutoMovieRenderFormationCycle, "takes" | "fallback">,
+export function prepareFormationCadenceSegment<Take extends { strideMeters: number; periodSeconds: number }>(
+  cycle: { takes: ReadonlyMap<string, Take>; fallback: Take },
 ): (
-  previous: IAutoMovieRenderFormationCadence,
+  previous: { advance: number; turn: number; take: Take },
   segment: IAutoMovieFormationCadenceSegment,
-) => IAutoMovieRenderFormationCadence {
+) => { advance: number; turn: number; take: Take } {
   const { takes, fallback } = cycle;
   return ({ advance, turn }, segment) => {
-    const take: IAutoMovieRenderFormationCycleTake =
+    const take: Take =
       (segment.gait === null ? undefined : takes.get(segment.gait)) ?? fallback;
     if (take.strideMeters > 0) {
       advance += segment.distance / take.strideMeters;

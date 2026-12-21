@@ -27,6 +27,9 @@ import {
 import {
   compileFormationStageMarks as compileFormationStageMarksImplementation,
 } from "../internal/population-formation/compileFormationStageMarks";
+import { formationCycleStride as formationCycleStrideImplementation } from "../internal/population-formation/formationCycleStride";
+import { formationCyclePosition as formationCyclePositionImplementation } from "../internal/population-formation/formationCyclePosition";
+import { prepareFormationCadenceSegment as prepareFormationCadenceSegmentImplementation } from "../internal/population-formation/prepareFormationCadenceSegment";
 import {
   formationGroundRelief as formationGroundReliefImplementation,
 } from "../internal/population-formation/formationGroundRelief";
@@ -181,6 +184,15 @@ export namespace AutoMovieGeometryPopulationFormation {
   ): IFormationCadenceReader {
     return prepareFormationCadenceSegmentsImplementation(motions, formation);
   }
+
+  /** Estimate stride in metres from sampled world-space part trajectories. */
+  export const formationCycleStride = formationCycleStrideImplementation;
+
+  /** Resolve the cycle phase for one member at its radius from the pivot. */
+  export const formationCyclePosition = formationCyclePositionImplementation;
+
+  /** Prepare the stride and stationary-period fold for a repertoire. */
+  export const prepareFormationCadenceSegment = prepareFormationCadenceSegmentImplementation;
 
   /** Cadence segments or a consumer's fold with its completed prefix prepared. */
   export interface IFormationCadenceReader {

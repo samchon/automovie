@@ -1,8 +1,8 @@
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
-import { formationCyclePosition } from "../formation-instancing/formationCyclePosition";
 import { sampleFormationCycleMatrix } from "../formation-instancing/sampleFormationCycleMatrix";
 import type { ICollisionTopology } from "./ICollisionTopology";
 
@@ -30,7 +30,7 @@ export function cyclePose(
     | undefined = mesh.geometry.getAttribute("automoviePart");
   if (phases === undefined || parts === undefined) return null;
   const e: number[] = instance.elements;
-  const position: number = formationCyclePosition(
+  const position: number = AutoMovieGeometryPopulationFormation.formationCyclePosition(
     {
       advance: cycle.uniforms.automovieCycleAdvance.value,
       turn: cycle.uniforms.automovieCycleTurn.value,

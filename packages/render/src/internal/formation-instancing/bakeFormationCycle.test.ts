@@ -7,6 +7,47 @@ import {
 
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { bakeFormationCycle } from "./bakeFormationCycle";
+
+test("refuses invalid cadence inputs before baking any texture", () => {
+  const model = createSkinnedTubeModel();
+  const built = AutoMovieRenderSceneLayout.buildModel(model);
+  const poses = [{ skeleton: "tube-rig", root: null, joints: [] }];
+  const result = bakeFormationCycle({
+    model, built, parts: collectSceneMeshes(built.object),
+    takes: [
+      { gait: "a", poses, periodSeconds: Infinity, strideMeters: -1 },
+      { gait: "b", poses, periodSeconds: NaN, strideMeters: Infinity },
+      { gait: "c", poses, periodSeconds: 1, strideMeters: NaN },
+    ],
+  });
+  assert.ok(!result.success);
+  assert.equal(result.value, null);
+  assert.deepEqual(result.errors.map((error) => error.path), [
+    "$input.takes[0].periodSeconds", "$input.takes[0].strideMeters",
+    "$input.takes[1].periodSeconds", "$input.takes[1].strideMeters",
+    "$input.takes[2].strideMeters",
+  ]);
+});
+
+test("a declared stride skips part bounds and an omitted stride requests them", () => {
+  const model = createSkinnedTubeModel();
+  const built = AutoMovieRenderSceneLayout.buildModel(model);
+  built.object.updateMatrixWorld(true);
+  const parts = collectSceneMeshes(built.object);
+  const poses = [{ skeleton: "tube-rig", root: null, joints: [] }];
+  assert.ok(parts.length);
+  for (const strideMeters of [0, 2, undefined]) {
+    for (const part of parts) part.geometry.boundingBox = null;
+    const cycle = AutoMovieRenderFormationCycle.bakeFormationCycle({
+      model, built, parts, takes: [{ gait: "cycle", poses, periodSeconds: 1, strideMeters }],
+    });
+    assert.ok(cycle);
+    cycle.fallback.texture.dispose();
+    assert.equal(cycle.fallback.strideMeters, strideMeters ?? 0);
+    assert.ok(parts.every((part) => (part.geometry.boundingBox === null) === (strideMeters !== undefined)));
+  }
+});
 
 /**
  * `bakeFormationCycle` bakes a model's pose takes into part-matrix tables.

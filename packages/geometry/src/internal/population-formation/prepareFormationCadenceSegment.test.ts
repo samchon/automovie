@@ -1,20 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCadence } from "../../scene/formation/IAutoMovieRenderFormationCadence";
-import type { IAutoMovieRenderFormationCycleTake } from "../../scene/formation/IAutoMovieRenderFormationCycleTake";
 import { prepareFormationCadenceSegment } from "./prepareFormationCadenceSegment";
 
-function take(gait: string, strideMeters: number, periodSeconds: number): IAutoMovieRenderFormationCycleTake {
-  return { gait, strideMeters, periodSeconds, matrices: new Float32Array(0), texture: new THREE.DataTexture() };
+interface ITake { gait: string; strideMeters: number; periodSeconds: number }
+
+function take(gait: string, strideMeters: number, periodSeconds: number): ITake {
+  return { gait, strideMeters, periodSeconds };
 }
 
 describe("prepareFormationCadenceSegment", (): void => {
-  const walk: IAutoMovieRenderFormationCycleTake = take("walk", 2, 1);
-  const idle: IAutoMovieRenderFormationCycleTake = take("idle", 0, 4);
+  const walk: ITake = take("walk", 2, 1);
+  const idle: ITake = take("idle", 0, 4);
   const step = prepareFormationCadenceSegment({ takes: new Map([["walk", walk], ["idle", idle]]), fallback: walk });
-  const start: IAutoMovieRenderFormationCadence = { take: walk, advance: 1, turn: 0.5 };
+  const start = { take: walk, advance: 1, turn: 0.5 };
 
   test("advances a striding take by distance and turn over its stride", (): void => {
     assert.deepEqual(step(start, { gait: "walk", seconds: 9, distance: 3, turn: 1 }), { take: walk, advance: 2.5, turn: 1 });

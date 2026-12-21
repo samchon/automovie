@@ -1,8 +1,8 @@
+import { AutoMovieGeometryPopulationFormation } from "@automovie/geometry";
 import type { IAutoMovieFormationCadenceSegment } from "@automovie/interface";
 
 import type { IAutoMovieRenderFormationCadence } from "../../scene/formation/IAutoMovieRenderFormationCadence";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
-import { prepareFormationCadenceSegment } from "./prepareFormationCadenceSegment";
 
 /**
  * Fold one unit's cue segments into the cycles its members have turned over.
@@ -28,7 +28,7 @@ export function formationCycleCadence(
   cycle: Pick<IAutoMovieRenderFormationCycle, "takes" | "fallback">,
   segments: readonly IAutoMovieFormationCadenceSegment[],
 ): IAutoMovieRenderFormationCadence {
-  return segments.reduce(prepareFormationCadenceSegment(cycle), {
+  return segments.reduce(AutoMovieGeometryPopulationFormation.prepareFormationCadenceSegment(cycle), {
     take: cycle.fallback,
     advance: 0,
     turn: 0,

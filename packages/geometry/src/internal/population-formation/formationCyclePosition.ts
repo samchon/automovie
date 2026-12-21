@@ -1,5 +1,3 @@
-import type { IAutoMovieRenderFormationCadence } from "../../scene/formation/IAutoMovieRenderFormationCadence";
-
 /**
  * Where one member stands in its cycle, in `[0, 1)`.
  *
@@ -17,7 +15,7 @@ import type { IAutoMovieRenderFormationCadence } from "../../scene/formation/IAu
  * @returns The member's position in its cycle, in `[0, 1)`.
  */
 export function formationCyclePosition(
-  cadence: Pick<IAutoMovieRenderFormationCadence, "advance" | "turn">,
+  cadence: { advance: number; turn: number },
   phase: number,
   radius: number = 0,
 ): number {

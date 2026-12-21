@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import * as THREE from "three";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { formationCycleStride } from "./formationCycleStride";
 
@@ -14,10 +14,10 @@ describe("formationCycleStride", (): void => {
     [0, 2],
   ];
 
-  function track(heights: readonly number[]): THREE.Vector3[] {
+  function track(heights: readonly number[]): IAutoMovieVector3[] {
     return square.map(
-      ([x, z], index: number): THREE.Vector3 =>
-        new THREE.Vector3(x, heights[index]!, z),
+      ([x, z], index: number): IAutoMovieVector3 =>
+        ({ x, y: heights[index]!, z }),
     );
   }
 
@@ -33,15 +33,15 @@ describe("formationCycleStride", (): void => {
   });
 
   test("follows the lowest track and keeps the first of equally low tracks", (): void => {
-    const raised: THREE.Vector3[] = [
-      new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(9, 3, 9),
+    const raised: IAutoMovieVector3[] = [
+      { x: 0, y: 1, z: 0 },
+      { x: 9, y: 3, z: 9 },
     ];
-    const first: THREE.Vector3[] = track([0, 1, 0, 1]);
+    const first: IAutoMovieVector3[] = track([0, 1, 0, 1]);
     // Same lowest height, but a 2 m line walked out and back.
-    const second: THREE.Vector3[] = [
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(1, 1, 0),
+    const second: IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 1, z: 0 },
     ];
     assert.equal(formationCycleStride([raised, first, second]), 8);
     assert.equal(formationCycleStride([second, first]), 1 / 0.5);
@@ -51,7 +51,7 @@ describe("formationCycleStride", (): void => {
     assert.equal(formationCycleStride([]), 0, "no tracks");
     assert.equal(
       formationCycleStride([
-        [new THREE.Vector3(1, 0, 1), new THREE.Vector3(1, 2, 1)],
+        [{ x: 1, y: 0, z: 1 }, { x: 1, y: 2, z: 1 }],
       ]),
       0,
       "vertical bob only",
