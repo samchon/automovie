@@ -7,7 +7,12 @@ import { blendHumanCageVertex } from "./blendHumanCageVertex";
 // Join neighbouring medial arcs with a rectangular web. Two 16-edge
 // thighs give an outer 28-cycle around a 2x4 saddle. Four or five 8-edge
 // roots give 26 or 32 outer edges with a 1x2 web between each pair.
-export function branchHumanCage(cage: IHumanCage, roots: number[][], saddle: boolean): number[] {
+export function branchHumanCage(
+  cage: IHumanCage,
+  roots: number[][],
+  saddle: boolean,
+  perineum?: { readonly x: number; readonly y: number },
+): number[] {
   const span: number = saddle ? 4 : 2;
   const links: Map<number, Set<number>> = new Map();
   function link(a: number, b: number): void {
@@ -53,9 +58,20 @@ export function branchHumanCage(cage: IHumanCage, roots: number[][], saddle: boo
         distance(a[0]!, b[span]!) + distance(a[span]!, b[0]!)) b.reverse();
     const rows: number[][] = [a];
     if (saddle)
-      rows.push(a.map((id, k) => cage.vertices.push(blendHumanCageVertex(
-        cage.vertices[id]!, cage.vertices[b[k]!]!, 1 / 2,
-      )) - 1));
+      rows.push(a.map((id, k) => {
+        const mid = blendHumanCageVertex(cage.vertices[id]!, cage.vertices[b[k]!]!, 1 / 2);
+        if (perineum && perineum.y > mid.point[1]) {
+          // Lift the medial crotch saddle to the actual perineum height and
+          // tuck the anterior pubic and posterior gluteal-cleft edges inward
+          // so the pelvis bridge does not span a flat low-crotch shelf.
+          const edge: boolean = k === 0 || k === span;
+          const lift: number = (edge ? 0.85 : 1) * (perineum.y - mid.point[1]);
+          const tuck: number = edge ? 0.45 * (perineum.x - mid.point[0]) : 0;
+          mid.point[0] += tuck;
+          mid.point[1] += lift;
+        }
+        return cage.vertices.push(mid) - 1;
+      }));
     rows.push(b);
     for (let r = 1; r < rows.length; ++r)
       for (let j = 0; j < span; ++j) {

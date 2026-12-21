@@ -47,9 +47,28 @@ export function loftHumanCageHead(
     ...humanCageInterval(plan.eye, brow, 4).slice(1),
     ...humanCageInterval(brow, plan.vertex, 16).slice(1, -1),
   ];
+  const alarRow: number = levels.indexOf(plan.subnasale);
+  let alarEnd: number = levels.indexOf(plan.tip);
+  const nasalRow: number = levels.indexOf(nasal);
+  const alas = {
+    left: humanCageSurface(body, "nose.ala.left"),
+    right: humanCageSurface(body, "nose.ala.right"),
+  };
+  let alaMaxY: number = -Infinity;
+  for (const side of ["left", "right"] as const) {
+    const ala = alas[side];
+    for (const s of [ala.start, (ala.start + ala.end) / 2, ala.end])
+      for (const ph of [-Math.PI / 2, 0, Math.PI / 2]) {
+        const y: number = ala.at(s, ph).point[1];
+        if (y > alaMaxY) alaMaxY = y;
+      }
+  }
+  // Keep the alar port tall enough to enclose tall male alae (e.g. m1) so
+  // nose.base never pokes above the port rim into head.mass.
+  while (alarEnd + 1 < nasalRow && levels[alarEnd]! < alaMaxY) ++alarEnd;
   const ports: IHumanCagePort[] = [
     { name: "mouth", row: levels.indexOf(plan.stomion) - 3, height: 6, column: -5, width: 10 },
-    { name: "alar", row: levels.indexOf(plan.subnasale), height: 4, column: -3, width: 6 },
+    { name: "alar", row: alarRow, height: alarEnd - alarRow, column: -3, width: 6 },
   ];
   const ears: Record<"left" | "right", { surface: ReturnType<typeof humanCageSurface>; start: number }> = {
     left: resolveEar("left"),
@@ -104,16 +123,29 @@ export function loftHumanCageHead(
   }
   const nose = humanCageSurface(body, "nose");
   const lobule = humanCageSurface(body, "nose.lobule");
+  const tipLevel: number = levels[alarEnd]!;
   const rows: number[][] = loftHumanCage(cage, levels, 64, (y, phase) => {
     const base: IHumanCageVertex = head.at(y, phase);
-    // The nasal bridge occupies the medial strip between the eyes.
-    // Keep its sagittal guide and use the original dorsal quadrants.
-    if (y < plan.tip || y >= nose.end || Math.cos(phase) <= 0) return base;
+    // The nasal bridge occupies the medial strip between the eyes. Keep its
+    // sagittal guide, extend smoothly onto the lateral nasal walls (|offset|<=2),
+    // and compensate Catmull-Clark limit shrinkage along the dorsal ridge.
+    if (y < tipLevel || y >= nose.end || Math.cos(phase) <= 0) return base;
     const offset: number = Math.round(Math.atan2(Math.sin(phase), Math.cos(phase)) * 64 / (2 * Math.PI));
-    if (Math.abs(offset) > 1) return base;
-    if (y === plan.tip && offset === 0) return lobule.at(lobule.end, 0);
-    const guide: IHumanCageVertex = nose.at(y, offset * Math.PI / 4);
-    return guide.point[0] > base.point[0] ? guide : base;
+    if (Math.abs(offset) > 2) return base;
+    if (y === tipLevel && offset === 0) {
+      const tip: IHumanCageVertex = lobule.at(lobule.end, 0);
+      const lift: number = 0.35 * Math.max(0, tip.point[0] - base.point[0]);
+      return { ...tip, point: [tip.point[0] + lift, tip.point[1], tip.point[2]] };
+    }
+    const nosePhase: number = offset === 0 ? 0
+      : Math.sign(offset) * (Math.abs(offset) === 1 ? Math.PI / 4 : 3 * Math.PI / 8);
+    const guide: IHumanCageVertex = nose.at(y, nosePhase);
+    if (guide.point[0] <= base.point[0]) return base;
+    if (offset === 0) {
+      const lift: number = 0.2 * (guide.point[0] - base.point[0]);
+      return { ...guide, point: [guide.point[0] + lift, guide.point[1], guide.point[2]] };
+    }
+    return guide;
   }, ports);
   bridgeHumanCage(cage, middle, rows[0]!, true);
   cage.loops.set("scalp", rows[levels.indexOf(brow)]!);
@@ -146,7 +178,7 @@ export function loftHumanCageHead(
     // through alare. Left runs posterior->lateral->anterior and mirrored
     // right runs anterior->lateral->posterior so both halves join into one
     // simple closed loop around the nostril pair without twisting.
-    const ala = humanCageSurface(body, `nose.ala.${side}`);
+    const ala = alas[side];
     const quarter: number = lining[0]!.length / 2;
     const stations: number[] = humanCageInterval(ala.start, ala.end, quarter);
     for (let j = 1; j < 2 * quarter; ++j) {

@@ -109,7 +109,7 @@ export function buildHumanCage(
       ...humanCageTapeSupport(rows, levels, landmarks, y),
     });
   }
-  const pelvis: number[] = branchHumanCage(cage, thighs, true);
+  const pelvis: number[] = branchHumanCage(cage, thighs, true, body.prepared.body!.trunk.views.perineum);
   cage.loops.set("pelvis", pelvis);
   bridgeHumanCagePelvis(cage, ribs.slice(0, seat + 1), pelvis);
   const lidMargins = loftHumanCageHead(cage, body, ribs.at(-1)!, lids, mouth);
