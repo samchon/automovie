@@ -1,0 +1,801 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide as Side,
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieCompilerFinding,
+  IAutoMovieHumanLimbGoal as Goal,
+  IAutoMovieJointPose,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import type { IHumanAction } from "../human-action/IHumanAction";
+import { digitChains } from "../human-hand/digitChains";
+import type { ISupportTrack } from "../human-support/ISupportTrack";
+import type { ITravelPose } from "../human-travel/ITravelPose";
+import { motionFailure } from "../motion/motionFailure";
+import type { IRig } from "../performance/retainedRigs";
+import type { ILadderClimbClock } from "./ILadderClimbClock";
+
+interface IHoldState {
+  readonly position: Vector;
+  readonly rotation: Frame["rotation"];
+  readonly support: Reader.IContact["support"];
+  readonly site: string;
+  readonly onLadder: boolean;
+  readonly onRail: boolean;
+}
+
+interface ILimbSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly moving: boolean;
+  readonly from: IHoldState;
+  readonly to: IHoldState;
+}
+
+const zero: Vector = { x: 0, y: 0, z: 0 };
+
+/**
+ * Bind a planned four-beat fixed-ladder climb to the climber's measured rig,
+ * keeping >= 3 limbs on the ladder, collision-free swing trajectories, and
+ * reach-sphere-compliant pelvis elevation across arbitrary seeks.
+ */
+export function prepareLadderClimbTrack(
+  clock: ILadderClimbClock,
+  rig: IRig,
+  action: IHumanAction,
+  entered: readonly IAutoMovieJointPose[],
+): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
+  const owner = "motion.climb";
+  const { row } = action;
+  const { performer, action: actionId, interval } = row;
+  if (!rig.human || !rig.skeleton || !rig.resolve)
+    return motionFailure(owner, "reference", performer, "a measured Human rig",
+      "Ladder climbing needs the measured skeleton and limb sockets.");
+
+  const restBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+  const enteredBones = entered.length
+    ? rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] })
+    : restBones;
+
+  const legRest = (side: Side) => {
+    const hip = restBones[Index[`${side}UpperLeg`]]?.worldPosition;
+    const knee = restBones[Index[`${side}LowerLeg`]]?.worldPosition;
+    const foot = restBones[Index[`${side}Foot`]]?.worldPosition;
+    const ball = rig.sites.get(side === "left" ? "ballLeft" : "ballRight");
+    const sole = rig.sites.get(side === "left" ? "soleLeft" : "soleRight");
+    if (!hip || !knee || !foot || !ball || !sole || !(hip.y > knee.y && knee.y > foot.y && foot.y > 0)) return null;
+    const thigh = V.distance(hip, knee);
+    const shin = V.distance(knee, foot);
+    const ballLocal = ball.frame.position;
+    const soleLocal = sole.frame.position;
+    return { hip, knee, foot, thigh, shin, reach: thigh + shin, minReach: Math.abs(thigh - shin), ballLocal, soleLocal };
+  };
+  const armRest = (side: Side) => {
+    const shoulder = restBones[Index[`${side}UpperArm`]]?.worldPosition;
+    const elbow = restBones[Index[`${side}LowerArm`]]?.worldPosition;
+    const hand = restBones[Index[`${side}Hand`]]?.worldPosition;
+    const grip = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
+    if (!shoulder || !elbow || !hand || !grip) return null;
+    const upper = V.distance(shoulder, elbow);
+    const fore = V.distance(elbow, hand);
+    return { shoulder, elbow, hand, upper, fore, reach: upper + fore, minReach: Math.abs(upper - fore), grip: grip.frame };
+  };
+
+  const leftLeg = legRest("left");
+  const rightLeg = legRest("right");
+  const leftArm = armRest("left");
+  const rightArm = armRest("right");
+  if (!leftLeg || !rightLeg || !leftArm || !rightArm)
+    return motionFailure(owner, "reference", performer, "two complete legs, arms and hand grip sockets",
+      "The climber rig lacks measured legs, arms or grip sockets.");
+
+  const legs = { left: leftLeg, right: rightLeg };
+  const arms = { left: leftArm, right: rightArm };
+
+  const startOffset = row.instants.find((i) => i.name === clock.startName)?.filmSecond ?? row.entry;
+  const film = (t: number) => startOffset + t;
+  const mj = Sampling.prepareMinimumJerk();
+  const { ladder, ladderCenter, front, climberLeft, climbRotation, rungRadius, clearWidth, rails, rungSites, landing } = clock;
+
+  const footX = Math.min(Math.abs(leftLeg.foot.x), (clearWidth - clock.footBreadth) / 2);
+  const handX = Math.min(Math.abs(leftArm.shoulder.x), (clearWidth - clock.handBreadth) / 2);
+  const backDist = clock.standoff;
+
+  // Anatomical wrist-bone rotations in climbRotation frame (+X left, +Y up, +Z forward):
+  // Neutral leftHand has fingers +X, palm -Y, thumb +Z; rightHand has fingers -X, palm -Y, thumb +Z.
+  // Align the palm normal down on a horizontal bar and inward on a vertical rail.
+  function handBoneRotation(side: Side, onRail: boolean): Frame["rotation"] {
+    const yawToFwd = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(side === "left" ? -90 : 90);
+    const rollDeg = onRail ? (side === "left" ? -90 : 90) : 0;
+    const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(rollDeg);
+    return Q.multiply(climbRotation, Q.multiply(roll, yawToFwd));
+  }
+
+  const enteredWorld = Rigid.prepareCompose(clock.entry);
+  function enteredHandHold(side: Side): IHoldState {
+    const bone = enteredBones[Index[`${side}Hand`]]!;
+    const worldBone = enteredWorld(Rigid.bone(bone));
+    const gripWorld = Rigid.prepareCompose(worldBone)(arms[side].grip);
+    return {
+      position: gripWorld.position,
+      rotation: worldBone.rotation,
+      support: { kind: "ground", height: clock.entry.position.y },
+      site: "",
+      onLadder: false,
+      onRail: false,
+    };
+  }
+  function rungFootHold(side: Side, rungIndex: number): IHoldState {
+    const rung = rungSites[rungIndex - 1]!;
+    const sign = side === "left" ? 1 : -1;
+    // Store the exact fixed bearing point (ballWorld) 4 mm clear above the rung cylinder top
+    // so pitching the ankle about the ball keeps the rung contact completely stationary (zero slip).
+    const ballWorld: Vector = {
+      x: rung.position.x + climberLeft.x * (sign * footX) + front.x * 0.015,
+      y: rung.position.y + rungRadius + 0.004,
+      z: rung.position.z + climberLeft.z * (sign * footX) + front.z * 0.015,
+    };
+    return {
+      position: ballWorld,
+      rotation: climbRotation,
+      support: { kind: "prop", subject: ladder, point: rung.site, carries: false },
+      site: rung.site,
+      onLadder: true,
+      onRail: false,
+    };
+  }
+
+  function enteredFootHold(side: Side): IHoldState {
+    const bone = enteredBones[Index[`${side}Foot`]]!;
+    const worldBone = enteredWorld(Rigid.bone(bone));
+    const ballWorld = Rigid.preparePoint(worldBone)(legs[side].ballLocal);
+    return {
+      position: ballWorld,
+      rotation: worldBone.rotation,
+      support: { kind: "ground", height: clock.entry.position.y },
+      site: "",
+      onLadder: false,
+      onRail: false,
+    };
+  }
+
+  const spinePos = restBones[Index.spine]?.worldPosition;
+  const chestPos = restBones[Index.chest]?.worldPosition;
+  const landingStand = landing?.stand;
+
+  function flexedShoulder(side: Side, spineDeg: number, chestDeg: number): Vector {
+    let p = arms[side].shoulder;
+    if (chestDeg !== 0 && chestPos) {
+      const qC = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(chestDeg);
+      p = V.add(chestPos, Q.rotateVector(qC, V.subtract(p, chestPos)));
+    }
+    if (spineDeg !== 0 && spinePos) {
+      const qS = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(spineDeg);
+      p = V.add(spinePos, Q.rotateVector(qS, V.subtract(p, spinePos)));
+    }
+    return p;
+  }
+
+  function landingFootHold(side: Side): IHoldState {
+    const surf = landing!;
+    const anklePos = V.add(surf.stand, Q.rotateVector(climbRotation, legs[side].foot));
+    const ballWorld = V.add(anklePos, Q.rotateVector(climbRotation, legs[side].ballLocal));
+    return {
+      position: ballWorld,
+      rotation: climbRotation,
+      support: { kind: "prop", subject: surf.prop, point: surf.point, carries: false },
+      site: surf.point,
+      onLadder: false,
+      onRail: false,
+    };
+  }
+
+  function rungHandHold(side: Side, rungIndex: number): IHoldState {
+    const rung = rungSites[rungIndex - 1]!;
+    const sign = side === "left" ? 1 : -1;
+    const gripPos: Vector = {
+      x: rung.position.x + climberLeft.x * (sign * handX),
+      y: rung.position.y,
+      z: rung.position.z + climberLeft.z * (sign * handX),
+    };
+    return {
+      position: gripPos,
+      rotation: handBoneRotation(side, false),
+      support: { kind: "prop", subject: ladder, point: rung.site, carries: false },
+      site: rung.site,
+      onLadder: true,
+      onRail: false,
+    };
+  }
+
+  function railHandHold(side: Side, height: number): IHoldState {
+    const rail = rails[side];
+    const sign = side === "left" ? 1 : -1;
+    // Offset slightly toward the climber (+front) and outward along the rail surface
+    // so palm and wrapped fingers hug the rail exterior without intersecting the strut or thighs.
+    const standoff = rail.radius + 0.016;
+    const outward = 0.04;
+    const gripPos: Vector = {
+      x: rail.position.x + front.x * standoff + climberLeft.x * (sign * outward),
+      y: height,
+      z: rail.position.z + front.z * standoff + climberLeft.z * (sign * outward),
+    };
+    return {
+      position: gripPos,
+      rotation: handBoneRotation(side, true),
+      support: { kind: "prop", subject: ladder, point: rail.site, carries: false },
+      site: rail.site,
+      onLadder: true,
+      onRail: true,
+    };
+  }
+
+  function standingHandHold(side: Side, rootPos: Vector): IHoldState {
+    const restHand = enteredBones[Index[`${side}Hand`]]!;
+    const worldBone = Rigid.prepareCompose({ position: rootPos, rotation: climbRotation })(Rigid.bone(restHand));
+    const gripWorld = Rigid.prepareCompose(worldBone)(arms[side].grip);
+    return {
+      position: gripWorld.position,
+      rotation: worldBone.rotation,
+      support: { kind: "ground", height: rootPos.y },
+      site: "",
+      onLadder: false,
+      onRail: false,
+    };
+  }
+
+  // Build per-limb timelines and contact intervals from clock.beats.
+  const current: Record<ILadderClimbClock.Limb, IHoldState> = {
+    leftHand: enteredHandHold("left"),
+    rightHand: enteredHandHold("right"),
+    leftFoot: enteredFootHold("left"),
+    rightFoot: enteredFootHold("right"),
+  };
+  const spans: Record<ILadderClimbClock.Limb, ILimbSpan[]> = {
+    leftHand: [], rightHand: [], leftFoot: [], rightFoot: [],
+  };
+  const contacts: Reader.IContact[] = [];
+  const footfalls: Reader.IFootfall[] = [];
+  const knots = new Set<number>([interval.start, interval.end]);
+
+  // Track open contact start time per limb.
+  const contactStart: Record<ILadderClimbClock.Limb, number | null> = {
+    leftHand: null,
+    rightHand: null,
+    leftFoot: interval.start,
+    rightFoot: interval.start,
+  };
+
+  function closeContact(limb: ILadderClimbClock.Limb, atFilm: number): void {
+    const opened = contactStart[limb];
+    if (opened === null) return;
+    const endFilm = Math.min(interval.end, atFilm);
+    if (endFilm > opened) {
+      const state = current[limb];
+      const isHand = limb === "leftHand" || limb === "rightHand";
+      const side: Side = limb.startsWith("left") ? "left" : "right";
+      contacts.push({
+        performer,
+        action: actionId,
+        part: limb,
+        kind: isHand ? "grip" : "plant",
+        support: state.support,
+        counterpart: isHand && state.onLadder ? ladder : null,
+        ...(isHand && state.onLadder ? { load: 0.25 } : {}),
+        start: opened,
+        end: endFilm,
+        ...(isHand
+          ? {}
+          : { socket: { type: "point", point: state.onLadder ? legs[side].ballLocal : legs[side].soleLocal } }),
+      });
+    }
+    contactStart[limb] = null;
+  }
+
+  // Pelvis waypoints aligned with beat boundaries.
+  const pelvisKeys: { time: number; position: Vector; rotation: Frame["rotation"]; lean: number }[] = [
+    { time: 0, position: V.copy(clock.entry.position), rotation: Q.copy(clock.entry.rotation), lean: 0 },
+  ];
+  let footBaseLeftY = clock.entry.position.y;
+  let footBaseRightY = clock.entry.position.y;
+
+  // Determine whether the top rails end low enough relative to the landing height
+  // to require a natural forward trunk bend while stepping onto the landing.
+  const railTopY = Math.min(rails.left.topY, rails.right.topY);
+  const maxLeanNeed = landing && spinePos && chestPos
+    ? Math.max(0, Math.min(1, ((landing.stand.y + leftArm.shoulder.y - (leftArm.reach - 0.08)) - (railTopY - 0.08)) / 0.25))
+    : 0;
+
+  const nominalPelvisAt = (leftY: number, rightY: number, onLandingCount: number): Vector => {
+    if (landingStand && onLandingCount >= 1) {
+      // Keep the shoulders directly over the top rails while stepping feet onto the deck;
+      // handsFree then shifts CoM over the feet and stands upright on landingStand.
+      return {
+        x: ladderCenter.x + front.x * (backDist * 0.78),
+        y: Math.max(leftY, rightY),
+        z: ladderCenter.z + front.z * (backDist * 0.78),
+      };
+    }
+    const baseY = Math.max(leftY, rightY);
+    return {
+      x: ladderCenter.x + front.x * backDist,
+      y: baseY,
+      z: ladderCenter.z + front.z * backDist,
+    };
+  };
+
+  let onLandingFeet = 0;
+
+  for (const beat of clock.beats) {
+    const beatStartFilm = film(beat.start);
+    const beatEndFilm = film(beat.end);
+    if (interval.start <= beatStartFilm && beatStartFilm <= interval.end) knots.add(beatStartFilm);
+    if (interval.start <= beatEndFilm && beatEndFilm <= interval.end) knots.add(beatEndFilm);
+
+    if (beat.kind === "handsOn") {
+      const nextL = clock.grips === "rails"
+        ? railHandHold("left", clock.startHandHeight)
+        : rungHandHold("left", clock.startHandRung);
+      const nextR = clock.grips === "rails"
+        ? railHandHold("right", clock.startHandHeight)
+        : rungHandHold("right", clock.startHandRung);
+      spans.leftHand.push({ start: beat.start, end: beat.end, moving: true, from: current.leftHand, to: nextL });
+      spans.rightHand.push({ start: beat.start, end: beat.end, moving: true, from: current.rightHand, to: nextR });
+      spans.leftFoot.push({ start: beat.start, end: beat.end, moving: false, from: current.leftFoot, to: current.leftFoot });
+      spans.rightFoot.push({ start: beat.start, end: beat.end, moving: false, from: current.rightFoot, to: current.rightFoot });
+      current.leftHand = nextL;
+      current.rightHand = nextR;
+      if (beatEndFilm <= interval.end) {
+        contactStart.leftHand = Math.max(interval.start, beatEndFilm);
+        contactStart.rightHand = Math.max(interval.start, beatEndFilm);
+      }
+      pelvisKeys.push({
+        time: beat.end,
+        position: { x: clock.entry.position.x, y: clock.entry.position.y, z: clock.entry.position.z },
+        rotation: climbRotation,
+        lean: 0,
+      });
+    } else if (beat.kind === "handsFree") {
+      // Shift CoM over the landing feet while hands still steady the rails,
+      // then release the rails and straighten upright onto landingStand.
+      // Allocate the two transfer spans in proportion to horizontal travel,
+      // so release at the support plane does not accelerate the final shift.
+      const endPos = landingStand ?? pelvisKeys[pelvisKeys.length - 1]!.position;
+      const approach = V.horizontalDistance(pelvisKeys[pelvisKeys.length - 1]!.position, ladderCenter);
+      const departure = V.horizontalDistance(endPos, ladderCenter);
+      const shiftEnd = beat.start + (beat.end - beat.start) * approach / (approach + departure);
+      const shiftEndFilm = film(shiftEnd);
+      if (interval.start <= shiftEndFilm && shiftEndFilm <= interval.end) knots.add(shiftEndFilm);
+      closeContact("leftHand", shiftEndFilm);
+      closeContact("rightHand", shiftEndFilm);
+      const nextL = standingHandHold("left", endPos);
+      const nextR = standingHandHold("right", endPos);
+      spans.leftHand.push(
+        { start: beat.start, end: shiftEnd, moving: false, from: current.leftHand, to: current.leftHand },
+        { start: shiftEnd, end: beat.end, moving: true, from: current.leftHand, to: nextL },
+      );
+      spans.rightHand.push(
+        { start: beat.start, end: shiftEnd, moving: false, from: current.rightHand, to: current.rightHand },
+        { start: shiftEnd, end: beat.end, moving: true, from: current.rightHand, to: nextR },
+      );
+      spans.leftFoot.push({ start: beat.start, end: beat.end, moving: false, from: current.leftFoot, to: current.leftFoot });
+      spans.rightFoot.push({ start: beat.start, end: beat.end, moving: false, from: current.rightFoot, to: current.rightFoot });
+      current.leftHand = nextL;
+      current.rightHand = nextR;
+      pelvisKeys.push(
+        {
+          time: shiftEnd,
+          position: {
+            x: ladderCenter.x,
+            y: endPos.y,
+            z: ladderCenter.z,
+          },
+          rotation: climbRotation,
+          lean: maxLeanNeed,
+        },
+        { time: beat.end, position: V.copy(endPos), rotation: climbRotation, lean: 0 },
+      );
+    } else if (beat.kind === "move" && beat.limb) {
+      const limb = beat.limb;
+      const side: Side = limb.startsWith("left") ? "left" : "right";
+      const isHand = limb === "leftHand" || limb === "rightHand";
+      closeContact(limb, beatStartFilm);
+      let next: IHoldState;
+      if (isHand) {
+        next = beat.onRail
+          ? railHandHold(side, beat.height!)
+          : rungHandHold(side, beat.rung!);
+      } else if (beat.onLanding) {
+        next = landingFootHold(side);
+        ++onLandingFeet;
+        if (side === "left") footBaseLeftY = landing!.stand.y;
+        else footBaseRightY = landing!.stand.y;
+      } else {
+        next = rungFootHold(side, beat.rung!);
+        const rungTop = rungSites[beat.rung! - 1]!.position.y + rungRadius;
+        if (side === "left") footBaseLeftY = rungTop;
+        else footBaseRightY = rungTop;
+      }
+      for (const other of ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const) {
+        if (other === limb) {
+          spans[other].push({ start: beat.start, end: beat.end, moving: true, from: current[other], to: next });
+        } else {
+          spans[other].push({ start: beat.start, end: beat.end, moving: false, from: current[other], to: current[other] });
+        }
+      }
+      current[limb] = next;
+      if (beatEndFilm <= interval.end) {
+        contactStart[limb] = Math.max(interval.start, beatEndFilm);
+        if (!isHand) {
+          footfalls.push({
+            id: JSON.stringify([performer, actionId, row.occurrence.path, row.occurrence.iterations, "climb", limb, beat.end]),
+            performer,
+            foot: limb,
+            filmSecond: beatEndFilm,
+            point: V.copy(next.position),
+            velocity: zero,
+          });
+        }
+      }
+      const nearTop = landing !== undefined &&
+        Math.max(footBaseLeftY, footBaseRightY) >= landing.stand.y - clock.spacing * 1.5;
+      const lean = landing && (onLandingFeet > 0 || (nearTop && isHand && beat.onRail && current.leftHand.onRail && current.rightHand.onRail))
+        ? maxLeanNeed : 0;
+      pelvisKeys.push({
+        time: beat.end,
+        position: nominalPelvisAt(footBaseLeftY, footBaseRightY, onLandingFeet),
+        rotation: climbRotation,
+        lean,
+      });
+    }
+  }
+  for (const limb of ["leftHand", "rightHand", "leftFoot", "rightFoot"] as const)
+    closeContact(limb, interval.end);
+
+  const footPullback = Math.max(0.14, (clock.rungRadius + 0.04) + Math.abs(leftLeg.ballLocal.z) * 0.9);
+  const footLift = 0.045;
+  const handPullback = 0.02;
+
+  function fingerJoints(side: Side, gripShare: number, railShare: number): IAutoMovieJointPose[] {
+    const chain = digitChains(side);
+    // Smoothly blend between tighter rung curl (30 mm bar) and gentler vertical rail wrap
+    // so transitioning from rung to rail never introduces a step jump in finger flexion.
+    const rungFinger = [75, 85, 70];
+    const railFinger = [55, 65, 50];
+    const rungThumb = [20, 45, 35];
+    const railThumb = [15, 35, 25];
+    const relaxedFinger = [35, 30, 20];
+    const relaxedThumb = [0, 25, 25];
+    const out: IAutoMovieJointPose[] = [];
+    for (const [name, segments] of Object.entries(chain)) {
+      const target = name === "thumb"
+        ? rungThumb.map((v, i) => v + (railThumb[i]! - v) * railShare)
+        : rungFinger.map((v, i) => v + (railFinger[i]! - v) * railShare);
+      const base = name === "thumb" ? relaxedThumb : relaxedFinger;
+      segments.forEach((bone, idx) => {
+        const flexion = base[idx]! + (target[idx]! - base[idx]!) * gripShare;
+        out.push({ bone: bone as Bone, flexion, abduction: 0, twist: 0 });
+      });
+    }
+    return out;
+  }
+
+  function findSpan(list: readonly ILimbSpan[], localT: number): ILimbSpan {
+    let lo = 0, hi = list.length - 1;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (list[mid]!.end < localT) lo = mid + 1;
+      else hi = mid;
+    }
+    return list[lo]!;
+  }
+
+  function samplePelvis(localT: number): { frame: Frame; lean: number } {
+    if (localT <= 0) return { frame: { position: V.copy(pelvisKeys[0]!.position), rotation: Q.copy(pelvisKeys[0]!.rotation) }, lean: pelvisKeys[0]!.lean };
+    const lastKey = pelvisKeys[pelvisKeys.length - 1]!;
+    if (localT >= lastKey.time) return { frame: { position: V.copy(lastKey.position), rotation: Q.copy(lastKey.rotation) }, lean: lastKey.lean };
+    let idx = 0;
+    while (idx + 1 < pelvisKeys.length && pelvisKeys[idx + 1]!.time < localT) ++idx;
+    const a = pelvisKeys[idx]!;
+    const b = pelvisKeys[idx + 1]!;
+    const u = b.time > a.time ? Math.max(0, Math.min(1, (localT - a.time) / (b.time - a.time))) : 1;
+    const w = mj.share(u);
+    return {
+      frame: {
+        position: V.addScaled(a.position, V.subtract(b.position, a.position), w),
+        rotation: Q.prepareSlerp(a.rotation, b.rotation)(w),
+      },
+      lean: a.lean + (b.lean - a.lean) * w,
+    };
+  }
+
+  function at(second: number, _left: boolean): ITravelPose {
+    const clamped = Math.max(interval.start, Math.min(interval.end, second));
+    const localT = Math.max(0, Math.min(clock.seconds, clamped - startOffset));
+    const sampled = samplePelvis(localT);
+    const pelvis = sampled.frame;
+    const spineDeg = sampled.lean * 22;
+    const chestDeg = sampled.lean * 38;
+
+    // Sample all four limb end-effector targets first so we can clamp pelvis height
+    // inside both leg reach spheres and both arm reach spheres.
+    const footTargets: Record<Side, { pos: Vector; rot: Frame["rotation"]; planted: boolean; onLadder: boolean }> = {
+      left: { pos: zero, rot: climbRotation, planted: true, onLadder: false },
+      right: { pos: zero, rot: climbRotation, planted: true, onLadder: false },
+    };
+    const handTargets: Record<Side, { gripPos: Vector; gripRot: Frame["rotation"]; planted: boolean; onLadder: boolean; railShare: number; gripShare: number }> = {
+      left: { gripPos: zero, gripRot: climbRotation, planted: false, onLadder: false, railShare: 0, gripShare: 0 },
+      right: { gripPos: zero, gripRot: climbRotation, planted: false, onLadder: false, railShare: 0, gripShare: 0 },
+    };
+
+    for (const side of ["left", "right"] as const) {
+      const fSpan = findSpan(spans[`${side}Foot`], localT);
+      if (!fSpan.moving || localT <= fSpan.start || localT >= fSpan.end) {
+        const state = localT >= fSpan.end ? fSpan.to : fSpan.from;
+        footTargets[side] = { pos: V.copy(state.position), rot: Q.copy(state.rotation), planted: true, onLadder: state.onLadder };
+      } else {
+        const u = (localT - fSpan.start) / (fSpan.end - fSpan.start);
+        // Rise vertically clear of both origin and target bearing heights before any
+        // horizontal pullback/travel, then descend vertically at touchdown (matching stairs).
+        const liftEnd = fSpan.to.onLadder ? 0.48 : 0.66;
+        const dropStart = fSpan.to.onLadder ? 0.80 : 0.84;
+        const swingLift = fSpan.to.onLadder ? footLift : 0.025;
+        const peakY = Math.max(fSpan.from.position.y, fSpan.to.position.y) + swingLift;
+        const tHoriz = Math.max(0, Math.min(1, (u - liftEnd) / (dropStart - liftEnd)));
+        const wH = mj.share(tHoriz);
+        const pullArc = Math.sin(Math.PI * tHoriz);
+        const baseX = fSpan.from.position.x + (fSpan.to.position.x - fSpan.from.position.x) * wH;
+        const baseZ = fSpan.from.position.z + (fSpan.to.position.z - fSpan.from.position.z) * wH;
+        const baseY = u <= liftEnd
+          ? fSpan.from.position.y + (peakY - fSpan.from.position.y) * mj.share(u / liftEnd)
+          : u >= dropStart
+            ? peakY + (fSpan.to.position.y - peakY) * mj.share((u - dropStart) / (1 - dropStart))
+            : peakY + 0.01 * Math.sin(Math.PI * tHoriz);
+        const pullback = fSpan.to.onLadder ? footPullback : 0;
+        const basePos: Vector = {
+          x: baseX + front.x * (pullback * pullArc),
+          y: baseY,
+          z: baseZ + front.z * (pullback * pullArc),
+        };
+        footTargets[side] = {
+          pos: basePos,
+          rot: Q.prepareSlerp(fSpan.from.rotation, fSpan.to.rotation)(wH),
+          planted: false,
+          onLadder: false,
+        };
+      }
+
+      const hSpan = findSpan(spans[`${side}Hand`], localT);
+      if (!hSpan.moving || localT <= hSpan.start || localT >= hSpan.end) {
+        const state = localT >= hSpan.end ? hSpan.to : hSpan.from;
+        handTargets[side] = {
+          gripPos: V.copy(state.position),
+          gripRot: Q.copy(state.rotation),
+          planted: state.onLadder,
+          onLadder: state.onLadder,
+          railShare: state.onRail ? 1 : 0,
+          gripShare: state.onLadder ? 1 : 0,
+        };
+      } else {
+        const u = (localT - hSpan.start) / (hSpan.end - hSpan.start);
+        const w = mj.share(u);
+        const arc = hSpan.from.onLadder && hSpan.to.onLadder ? Math.sin(Math.PI * u) : 0;
+        const releaseOut = hSpan.from.onLadder && !hSpan.to.onLadder ? 0.07 * Math.sin(Math.PI * u) : 0;
+        const sign = side === "left" ? 1 : -1;
+        const basePos = V.addScaled(hSpan.from.position, V.subtract(hSpan.to.position, hSpan.from.position), w);
+        basePos.x += front.x * (handPullback * arc) + climberLeft.x * (sign * releaseOut);
+        basePos.z += front.z * (handPullback * arc) + climberLeft.z * (sign * releaseOut);
+        const fromShare = hSpan.from.onLadder ? 1 : 0;
+        const toShare = hSpan.to.onLadder ? 1 : 0;
+        const gripShare = fromShare + (toShare - fromShare) * w;
+        const fromRail = hSpan.from.onRail ? 1 : 0;
+        const toRail = hSpan.to.onRail ? 1 : 0;
+        const railShare = fromRail + (toRail - fromRail) * w;
+        handTargets[side] = {
+          gripPos: basePos,
+          gripRot: Q.prepareSlerp(hSpan.from.rotation, hSpan.to.rotation)(w),
+          planted: false,
+          onLadder: false,
+          railShare,
+          gripShare,
+        };
+      }
+    }
+
+    // Clamp pelvis Y continuously inside both leg reach spheres and arm reach spheres
+    // (using exact leg.reach so standing flat on the floor has zero jump at toe-off).
+    let minPelvisY = -Infinity;
+    let maxPelvisY = Infinity;
+    for (const side of ["left", "right"] as const) {
+      const leg = legs[side];
+      const hipOff = Q.rotateVector(pelvis.rotation, leg.hip);
+      const ankle = V.subtract(footTargets[side].pos, Q.rotateVector(footTargets[side].rot, leg.ballLocal));
+      const horiz = Math.hypot(pelvis.position.x + hipOff.x - ankle.x, pelvis.position.z + hipOff.z - ankle.z);
+      if (horiz < leg.reach) {
+        const dyMax = Math.sqrt((leg.reach - horiz) * (leg.reach + horiz));
+        maxPelvisY = Math.min(maxPelvisY, ankle.y + dyMax - hipOff.y);
+      }
+      const g = handTargets[side].gripShare;
+      if (g > 0) {
+        const arm = arms[side];
+        const shLocal = flexedShoulder(side, spineDeg, chestDeg);
+        const shOff = Q.rotateVector(pelvis.rotation, shLocal);
+        const wristPos = V.subtract(handTargets[side].gripPos, Q.rotateVector(handTargets[side].gripRot, arm.grip.position));
+        const armHoriz = Math.hypot(pelvis.position.x + shOff.x - wristPos.x, pelvis.position.z + shOff.z - wristPos.z);
+        const safeArm = Math.max(0.05, arm.reach - 0.01);
+        if (armHoriz < safeArm) {
+          const dyArm = Math.sqrt(safeArm * safeArm - armHoriz * armHoriz);
+          const armMinY = wristPos.y - dyArm - shOff.y;
+          const armMaxY = wristPos.y + dyArm - shOff.y;
+          if (pelvis.position.y < armMinY)
+            minPelvisY = Math.max(minPelvisY, pelvis.position.y + g * (armMinY - pelvis.position.y));
+          if (pelvis.position.y > armMaxY)
+            maxPelvisY = Math.min(maxPelvisY, pelvis.position.y + g * (armMaxY - pelvis.position.y));
+        }
+      }
+    }
+    if (pelvis.position.y > maxPelvisY) pelvis.position.y = maxPelvisY;
+    if (pelvis.position.y < minPelvisY && minPelvisY <= maxPelvisY) pelvis.position.y = minPelvisY;
+
+    const pitchAxis = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    function legGoal(side: Side): Goal {
+      const leg = legs[side];
+      const target = footTargets[side];
+      let footRot = target.rot;
+      let anklePos = V.subtract(target.pos, Q.rotateVector(footRot, leg.ballLocal));
+      // Pivot the foot about its fixed ball bearing point whenever knee bend would push
+      // dorsiflexion past the 14 deg limit (continuous across swing and rung-planted states).
+      const hipWorld = V.add(pelvis.position, Q.rotateVector(pelvis.rotation, leg.hip));
+      const local = Q.rotateVector(Q.inverse(footRot), V.subtract(anklePos, hipWorld));
+      const height = -local.y;
+      const span = Math.hypot(local.x, local.z, height);
+      if (span > 0 && (!target.planted || target.onLadder)) {
+        const diff = (leg.shin - leg.thigh) * (leg.shin + leg.thigh);
+        const cosine = (span * span + diff) / (2 * span * leg.shin);
+        const shinDeg = (Math.acos(Math.max(-1, Math.min(1, cosine))) - Math.atan2(local.z, height)) / Q.DEG2RAD;
+        const toe = Math.max(0, shinDeg - 14);
+        if (toe > 0) {
+          footRot = Q.multiply(footRot, pitchAxis(toe));
+          // Recompute anklePos around the fixed ballWorld so the rung contact does not slip!
+          anklePos = V.subtract(target.pos, Q.rotateVector(footRot, leg.ballLocal));
+        }
+      }
+      // Keep the knee pole directly over the ankle's lateral offset so lateral foot
+      // shifts (e.g., stepping onto a landing deck) induce zero ankle abduction/twist.
+      const anklePelvis = Q.rotateVector(Q.inverse(pelvis.rotation), V.subtract(anklePos, pelvis.position));
+      const poleLocal: Vector = {
+        x: anklePelvis.x,
+        y: leg.hip.y - leg.thigh * 0.25,
+        z: Math.max(leg.hip.z, anklePelvis.z) + leg.thigh,
+      };
+      const contact = target.planted ? (target.onLadder ? leg.ballLocal : leg.soleLocal) : undefined;
+      return {
+        point: anklePos,
+        rotation: footRot,
+        bend: V.add(pelvis.position, Q.rotateVector(pelvis.rotation, poleLocal)),
+        reach: "exact",
+        planted: target.planted,
+        ...(contact ? { contact } : {}),
+      };
+    }
+
+    function alignedHandRotation(side: Side, shWorld: Vector, wristPos: Vector, poleWorld: Vector, targetRot: Frame["rotation"]): Frame["rotation"] {
+      // Compute the exact analytical 2-bone elbow position so the hand's distal axis
+      // aligns with the forearm direction during free reach (zero wrist abduction/flexion spike).
+      const arm = arms[side];
+      const sw = V.subtract(wristPos, shWorld);
+      const d = V.length(sw);
+      if (!(d > 1e-5)) return targetRot;
+      const clampedD = Math.min(d, arm.reach - 1e-4);
+      const dir = V.scale(sw, 1 / d);
+      const sp = V.subtract(poleWorld, shWorld);
+      const proj = V.subtract(sp, V.scale(dir, V.dot(sp, dir)));
+      const pLen = V.length(proj);
+      const bendDir = pLen > 1e-5 ? V.scale(proj, 1 / pLen) : { x: -front.x, y: 0, z: -front.z };
+      const a = (arm.upper * arm.upper + clampedD * clampedD - arm.fore * arm.fore) / (2 * clampedD);
+      const h = Math.sqrt(Math.max(0, arm.upper * arm.upper - a * a));
+      const elbow = V.add(V.addScaled(shWorld, dir, a), V.scale(bendDir, h));
+      const fore = V.subtract(wristPos, elbow);
+      const fLen = V.length(fore);
+      if (!(fLen > 1e-5)) return targetRot;
+      const foreUnit = V.scale(fore, 1 / fLen);
+      const localDistal = side === "left" ? { x: 1, y: 0, z: 0 } : { x: -1, y: 0, z: 0 };
+      const curDistal = Q.rotateVector(targetRot, localDistal);
+      const dot = Math.max(-1, Math.min(1, V.dot(curDistal, foreUnit)));
+      if (dot > 1 - 1e-12) return targetRot;
+      const cross = V.cross(curDistal, foreUnit);
+      const cLen = V.length(cross);
+      if (cLen < 1e-9) return targetRot;
+      const axis = V.scale(cross, 1 / cLen);
+      const deg = Math.acos(dot) / Q.DEG2RAD;
+      return Q.multiply(Q.prepareAxisAngle(axis)(deg), targetRot);
+    }
+
+    function armGoal(side: Side): Goal {
+      const arm = arms[side];
+      const target = handTargets[side];
+      const sign = side === "left" ? 1 : -1;
+      const shLocal = flexedShoulder(side, spineDeg, chestDeg);
+      const shWorld = V.add(pelvis.position, Q.rotateVector(pelvis.rotation, shLocal));
+      // Outward-down-back elbow pole stays well separated (~55-125 deg) from both
+      // hanging arms (-Y) and forward-up climbing arms (+Z/+Y), eliminating swivel flips.
+      const poleLocal: Vector = {
+        x: shLocal.x + sign * arm.upper * 0.65,
+        y: shLocal.y - arm.upper * 0.45,
+        z: shLocal.z - arm.upper * 0.45,
+      };
+      const poleWorld = V.add(pelvis.position, Q.rotateVector(pelvis.rotation, poleLocal));
+      let handRot = target.gripRot;
+      let wristPos = V.subtract(target.gripPos, Q.rotateVector(handRot, arm.grip.position));
+      // Keep free-air reach smoothly inside both outer reach and anatomical elbow flexion (<= 135 deg).
+      const minArmDist = Math.sqrt(Math.max(1e-4, arm.upper * arm.upper + arm.fore * arm.fore +
+        2 * arm.upper * arm.fore * Math.cos(135 * Q.DEG2RAD)));
+      const maxArmDist = arm.reach - 0.005;
+      const clampFreeWrist = (pos: Vector): Vector => {
+        if (target.planted) return pos;
+        const delta = V.subtract(pos, shWorld);
+        const dist = V.length(delta);
+        if (dist > maxArmDist && dist > 1e-6) return V.addScaled(shWorld, delta, maxArmDist / dist);
+        if (dist < minArmDist && dist > 1e-6) return V.addScaled(shWorld, delta, minArmDist / dist);
+        return pos;
+      };
+      wristPos = clampFreeWrist(wristPos);
+      // Two fixed-point passes align the hand's distal axis with the exact forearm
+      // vector after accounting for the grip-to-wrist lever arm (< 0.01 deg wrist error).
+      for (let pass = 0; pass < 2; ++pass) {
+        handRot = alignedHandRotation(side, shWorld, wristPos, poleWorld, handRot);
+        wristPos = clampFreeWrist(V.subtract(target.gripPos, Q.rotateVector(handRot, arm.grip.position)));
+      }
+      handRot = alignedHandRotation(side, shWorld, wristPos, poleWorld, handRot);
+      return {
+        point: wristPos,
+        rotation: handRot,
+        bend: poleWorld,
+        reach: "exact",
+        planted: target.planted,
+        ...(target.planted ? { contact: arm.grip.position, limits: [{ contact: arm.grip.position, bound: Tolerance.FILM_SITE }] } : {}),
+      };
+    }
+
+    const joints: IAutoMovieJointPose[] = [
+      ...(spineDeg !== 0 ? [{ bone: "spine" as Bone, flexion: spineDeg, abduction: 0, twist: 0 }] : []),
+      ...(chestDeg !== 0 ? [{ bone: "chest" as Bone, flexion: chestDeg, abduction: 0, twist: 0 }] : []),
+      ...fingerJoints("left", handTargets.left.gripShare, handTargets.left.railShare),
+      ...fingerJoints("right", handTargets.right.gripShare, handTargets.right.railShare),
+    ];
+
+    return {
+      root: pelvis,
+      velocity: null,
+      angularVelocity: zero,
+      joints,
+      limbs: {
+        leftLeg: legGoal("left"),
+        rightLeg: legGoal("right"),
+        leftArm: armGoal("left"),
+        rightArm: armGoal("right"),
+      },
+    };
+  }
+
+  return {
+    success: true,
+    value: {
+      at,
+      contacts,
+      footfalls,
+      knots: [...knots].sort((a, b) => a - b),
+    },
+  };
+}

@@ -75,6 +75,8 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
 
   /** A fixed ladder route between the floor and an upper landing. */
   export interface ILadderAccess {
+    /** Select custom support sites on the ladder model. */
+    holds?: IAutoMovieMotionHumanBaseClimbLadder["holds"];
     /** The fixed ladder with numbered rungs and a bar on each side. */
     ladder: string;
 
@@ -128,8 +130,8 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @param props The fixed ladder, the landing, the rungs and the seconds.
    * @returns The climb declaration with its `move<n>` arrivals.
    */
-  export function climbLadderAccess({ ladder, rungs, landing, seconds }: ILadderAccess): IPlay {
-    return course("climbLadderAccess", { type: "ladder", ladder, rungs, landing }, seconds);
+  export function climbLadderAccess({ ladder, rungs, landing, seconds, holds }: ILadderAccess): IPlay {
+    return course("climbLadderAccess", { type: "ladder", ladder, rungs, landing, holds }, seconds);
   }
 
   /**
@@ -138,10 +140,10 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @param props The ladder, the rungs, the grips and the seconds.
    * @returns The climb declaration, which ends on the ladder or the floor.
    */
-  export function climbLadder({ ladder, rungs, grips, seconds }: ILadderClimb): IPlay {
+  export function climbLadder({ ladder, rungs, grips, seconds, holds }: ILadderClimb): IPlay {
     return course(
       "climbLadder",
-      { type: "ladder", ladder, rungs, ...(grips === undefined ? {} : { grips }) },
+      { type: "ladder", ladder, rungs, holds, ...(grips === undefined ? {} : { grips }) },
       seconds,
     );
   }

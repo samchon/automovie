@@ -1067,7 +1067,12 @@ export namespace AutoMovieMotionHumanBase {
   export function climb<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IClimb<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartClimb<Instant> {
-    return { type: "climb", props };
+    const { route } = props;
+    if (route.type !== "ladder") return { type: "climb", props };
+    return { type: "climb", props: { ...props, route: {
+      ...route,
+      holds: route.holds ?? { prefix: "rung", rails: ["leftRail", "rightRail"] },
+    } } };
   }
 
   /**
