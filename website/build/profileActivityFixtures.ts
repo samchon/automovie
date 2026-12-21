@@ -83,7 +83,7 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
     })],
   ] as const)
     stage(action.name, [person("a", "m1", 0, 0, 0, [
-      act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+      act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       action,
     ])], [object("ball", "createSphericalBall", kind, -0.2, 0.32, 0, 0.84)]);
 

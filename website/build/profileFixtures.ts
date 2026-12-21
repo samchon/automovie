@@ -355,7 +355,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       version: 3,
       seed: action.name,
       performers: [person("a", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         action,
       ])],
       objects: [object("ball", "createSphericalBall", "basketball", 0, 0.35, 0, 0.9)],
@@ -399,7 +399,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "loadBolt",
     performers: [person("a", "m1", 0, 0, 0, [
-      act("pickUp", { prop: "bolt", handle: "nockGrip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "bolt", handle: "nockGrip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right" }),
     ])],
     objects: [
@@ -422,7 +422,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       version: 3,
       seed: action.name,
       performers: [person("a", "m1", 0, 0, 0, [
-        act("pickUp", { prop: "crossbow", handle: "grip", hand: "right", lift: 0 }),
+        act("pickUp", { prop: "crossbow", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         action,
       ])],
       objects: [
@@ -443,7 +443,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   const bowObj = object("bow", "createBow", "horseBow", 0.22, 0.32, 0, 0.96, { model: "warrior" });
   const quiverObj = object("quiver", "createStageQuiver", undefined, -0.22, 0.14, 0, 0.55);
   const arrowObj = object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 0.82, { model: "westminster", length: 0.78 });
-  const pickBow = act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0 });
+  const pickBow = act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") });
   fixtures.set("quiverDraw", {
     version: 3,
     seed: "quiverDraw",
@@ -504,7 +504,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       version: 3,
       seed: name,
       performers: [person("n1", "m1", 0.45, gunMuzzle.z + rammerShaftY + 0.12, -90, [
-        act("pickUp", { prop: "rammer", handle: "shaft", hand: "right", lift: 0 }),
+        act("pickUp", { prop: "rammer", handle: "shaft", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act(name, { gun: "gun", rammer: "rammer", hand: "right", depth: 0.25 }),
       ])],
       objects: [gunObj, name === "ram" ? rammerInvertedObj : rammerObj],
@@ -514,7 +514,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "load",
     performers: [person("n2", "m1", -0.45, gunMuzzle.z - 0.16, 90, [
-      act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       act("load", { gun: "gun", charge: "charge", hand: "right" }),
     ])],
     objects: [gunObj, chargeObj],
@@ -524,7 +524,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "prime",
     performers: [person("n3", "m1", 0.45, gunVent.z + 0.16, -90, [
-      act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0 }),
+      act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       act("prime", { kind: "prick", gun: "gun", wire: "wire", hand: "right" }),
     ])],
     objects: [gunObj, wireObj],
@@ -557,6 +557,11 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     handle: "grip",
     hand: "right",
     lift: 0,
+    reach: 0.45,
+    gripClosed: 0.12,
+    liftOff: 0.2,
+    lifted: 0.35,
+    carry: SceneBuild.carryTarget("right"),
     use: { tip: "muzzle", line: "forearm" },
   });
   for (const action of [

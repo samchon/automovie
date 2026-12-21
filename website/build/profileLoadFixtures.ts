@@ -31,8 +31,8 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   ] as const) {
     const hands = { prop: load.subject, leftSite, rightSite };
     const entry = [
-      act("pickUp", { prop: load.subject, handle: leftSite, hand: "left", lift: 0 }),
-      act("pickUp", { prop: load.subject, handle: rightSite, hand: "right", lift: 0 }),
+      act("pickUp", { prop: load.subject, handle: leftSite, hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
+      act("pickUp", { prop: load.subject, handle: rightSite, hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
     ];
     const carry = {
       performer: "a",
@@ -55,10 +55,10 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   }
   const opening = act("stand", { hold: 0.3 });
   const cup = object("item", "createDrinkware", "cup", -0.25, 0.3, 0, shelf);
-  stage(cup, [opening, act("pickUp", { prop: "item", handle: "body", hand: "right", lift: 0 })],
+  stage(cup, [opening, act("pickUp", { prop: "item", handle: "body", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") })],
     act("dropObject", { prop: "item", side: "right", holdSeconds: 0.4, openSeconds: 0.45 }));
   const sponge = object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf);
-  stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0 })],
+  stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") })],
     act("washDish", {
       sponge: "item", side: "right",
       dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },

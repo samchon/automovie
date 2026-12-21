@@ -8,7 +8,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
@@ -54,7 +54,12 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
           },
         },
         profile: { proficiency: { type: "level", level: "trained" } },
-        actions: [],
+        actions: admitted(PlaygroundChain.build({
+          version: 1,
+          seed: "crown",
+          performers: [SceneBuild.person("p", bodyId, 0, z, yaw, [SceneBuild.act("stand", { hold: 0.2 })])],
+          mutuals: [],
+        })).get("p")!.actions,
       }],
     }, { keypoints: ["p"] }));
     const placed = admitted(film.aim("p", { kind: "self", region: "crown" }, { filmSecond: 0 }));
@@ -231,8 +236,8 @@ export function wardrobe(cases: HumanCases): void {
     () => [inHand("glasses", "createSpectacles", "hold")]);
   stage(cases, act("dressHelmet", { prop: "helmet", lift: 1, lower: 1, seat: 0.25, recover: 0.75 }),
     () => [stagedHelmet()], [
-      act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0 }),
-      act("pickUp", { prop: "helmet", handle: "brace", hand: "left", lift: 0 }),
+      act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+      act("pickUp", { prop: "helmet", handle: "brace", hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
     ]);
   function recipient(distance: number, yaw: number = 180): SceneBuild.Performer[] {
     return [person("b", "f1", 0, distance, yaw, [act("stand", { hold: 6 })])];
@@ -283,8 +288,16 @@ export function wardrobe(cases: HumanCases): void {
     approach: 0.6,
     recover: 0.5,
   }),
-    () => [stock("coat", "createStageJacket", pose(-0.24, 1.15, 0.34))], [
-      act("pickUp", { prop: "coat", handle: "backCollar", hand: "right", lift: 0.2 }),
+    () => [stock("coat", "createStageJacket", pose(-0.24, 1.15, 0.34), {
+      width: 0.39,
+      depth: 0.3,
+      sleeveWidth: 0.19,
+      sleeveLength: 0.04,
+      length: 0.48,
+      zipTravel: 0.15,
+      mass: 0.46,
+    })], [
+      act("pickUp", { prop: "coat", handle: "backCollar", hand: "right", lift: 0.2, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
     ], recipient(0.54, 0));
   stage(cases, act("bindPartner", {
     prop: "ribbon",
@@ -301,7 +314,7 @@ export function wardrobe(cases: HumanCases): void {
   stage(cases, act("placeOverHead", {
     prop: "loop", partner: "b", lift: 1, lower: 1, seat: 0.25, recover: 0.5,
   }), () => [stagedNeckLoop()], [
-    act("pickUp", { prop: "loop", handle: "holdRight", hand: "right", lift: 0 }),
-    act("pickUp", { prop: "loop", handle: "holdLeft", hand: "left", lift: 0 }),
+    act("pickUp", { prop: "loop", handle: "holdRight", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+    act("pickUp", { prop: "loop", handle: "holdLeft", hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
   ], [{ ...person("b", "f1", 0, 0.44, 0, [act("stand", { hold: 6 })]), y: -0.1 }]);
 }

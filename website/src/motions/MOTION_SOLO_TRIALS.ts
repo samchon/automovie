@@ -182,7 +182,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
       velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.95,
     }),
   ]],
-  ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 } })]],
+  ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 }, count: 1, lift: 0.04, lower: 1, cycle: 1.2 })]],
   ["getUp", [
     act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }),
     act("getUp", {

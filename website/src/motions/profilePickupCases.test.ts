@@ -67,7 +67,7 @@ describe("profile pickups before the measured action", () => {
         "a",
       );
       const shot = performance.actions.find(
-        ({ performer, action }) => performer === "a" && action === name,
+        ({ performer, program }) => performer === "a" && program === name,
       );
       assert.ok(shot, `${name} is performed`);
       const target = (composition.performers[0]!.actions.find((action) => action.name === name)!.params as {
@@ -101,14 +101,15 @@ function clear(
   try {
     const submitted = compiler.replace(roots);
     assert.ok(submitted.success, submitted.success ? undefined : JSON.stringify(submitted.errors));
+    const people: string[] = source.performers.map(({ id }) => id);
     const prepared = compiler.motion.prepare(source, {
-      keypoints: [subject],
-      shapes: [subject],
+      keypoints: people,
+      shapes: people,
     });
     assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
     const performance: IAutoMoviePerformanceReader = prepared.value;
     const entries: IAutoMoviePerformanceReader.IAction[] = performance.actions.filter(
-      ({ performer, action }) => performer === subject && action === "pickUp",
+      ({ performer, program }) => performer === subject && program === "pickUp",
     );
     assert.ok(entries.length > 0, `${subject} takes something up`);
     const rate = { numerator: RATE, denominator: 1 } as const;
