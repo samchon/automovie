@@ -16,8 +16,8 @@ export function loftHumanCageMouth(
   body: IAutoMovieHumanBodyLaw.IDefinition,
   mouth: IAutoMovieHumanOralAnatomy,
 ): void {
-  const upper = humanCageSurface(body, "lip.upper");
-  const lower = humanCageSurface(body, "lip.lower");
+  const upper = humanCageSurface(body, "lip.upper", cage.surfaces);
+  const lower = humanCageSurface(body, "lip.lower", cage.surfaces);
   const host: number[] = cage.loops.get("mouth")!;
   // Clockwise in the registered face, starting at the upper midpoint.
   // Reflection happens only at mesh publication. A single sample at

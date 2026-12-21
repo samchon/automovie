@@ -24,7 +24,7 @@ export function loftHumanCageHead(
   lids: readonly IAutoMovieHumanEyelid.IColumns[],
   mouth: IAutoMovieHumanOralAnatomy,
 ): NonNullable<IPrepareHumanSkinOptions["lidMargins"]> {
-  const head = humanCageSurface(body, body.head.face);
+  const head = humanCageSurface(body, body.head.face, cage.surfaces);
   const plan = body.head.source.plan;
   const join: number = body.prepared.neckConnection.boundary.y;
   const neck: number[] = humanCageInterval(join, plan.menton, 8);
@@ -51,8 +51,8 @@ export function loftHumanCageHead(
   let alarEnd: number = levels.indexOf(plan.tip);
   const nasalRow: number = levels.indexOf(nasal);
   const alas = {
-    left: humanCageSurface(body, "nose.ala.left"),
-    right: humanCageSurface(body, "nose.ala.right"),
+    left: humanCageSurface(body, "nose.ala.left", cage.surfaces),
+    right: humanCageSurface(body, "nose.ala.right", cage.surfaces),
   };
   let alaMaxY: number = -Infinity;
   for (const side of ["left", "right"] as const) {
@@ -75,7 +75,7 @@ export function loftHumanCageHead(
     right: resolveEar("right"),
   };
   function resolveEar(side: "left" | "right"): { surface: ReturnType<typeof humanCageSurface>; start: number } {
-    const surface = humanCageSurface(body, `auricle.${side}`);
+    const surface = humanCageSurface(body, `auricle.${side}`, cage.surfaces);
     const feature = body.head.source.parts.find((entry) => entry.feature.part === surface.part)?.feature;
     return { surface, start: feature?.contact ?? surface.start };
   }
@@ -121,8 +121,8 @@ export function loftHumanCageHead(
       width: Math.max(2, colEnd - colStart),
     });
   }
-  const nose = humanCageSurface(body, "nose");
-  const lobule = humanCageSurface(body, "nose.lobule");
+  const nose = humanCageSurface(body, "nose", cage.surfaces);
+  const lobule = humanCageSurface(body, "nose.lobule", cage.surfaces);
   const tipLevel: number = levels[alarEnd]!;
   const rows: number[][] = loftHumanCage(cage, levels, 64, (y, phase) => {
     const base: IHumanCageVertex = head.at(y, phase);
@@ -165,7 +165,7 @@ export function loftHumanCageHead(
     capHumanCage(cage, shell.at(-1)!, ear.at(ear.end, 0), ear.at);
 
     const name: string = `nose.nostril.${side}`;
-    const passage = humanCageSurface(body, name);
+    const passage = humanCageSurface(body, name, cage.surfaces);
     const feature = body.head.source.parts.find((entry) => entry.feature.part === passage.part)?.feature;
     if (!feature) throw new RangeError(`Missing nostril attachment for ${name}`);
     const lining: number[][] = loftHumanCage(cage,

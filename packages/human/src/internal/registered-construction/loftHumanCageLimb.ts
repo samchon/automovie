@@ -21,7 +21,7 @@ export function loftHumanCageLimb(
 ): number[] {
   const arm: boolean = trunk !== undefined;
   const name: string = `${arm ? "arm" : "leg"}.${side}`;
-  const source: ReturnType<typeof humanCageSurface> = humanCageSurface(body, name);
+  const source: ReturnType<typeof humanCageSurface> = humanCageSurface(body, name, cage.surfaces);
   const measures = body.prepared.params.body.anatomy;
   const sites: string[] = arm ? ["deltoid", "biceps", "elbow", "forearm", "wrist"]
     : ["thigh", "lowerThigh", "knee", "calf", "ankle"];
@@ -56,7 +56,7 @@ export function loftHumanCageLimb(
     });
   }
   if (trunk) {
-    bridgeHumanCageShoulder(cage, trunk.surface, source.surface, cage.loops.get(`shoulder.${side}`)!, rings[0]!);
+    bridgeHumanCageShoulder(cage, trunk.surface, source.surface, cage.loops.get(`shoulder.${side}`)!, rings[0]!, trunk.part);
     const wrist: number = stations.at(-1)!;
     const palm: number[] = humanCageInterval(wrist, source.site("knuckles"), 8).slice(1);
     // Centre the web over the metacarpal shaft. The buried base would
@@ -82,9 +82,9 @@ export function loftHumanCageLimb(
       { name: `thumb.port.${side}`, row: row - 1, column: column - 1, width: 2, height: 2 },
     ]);
     bridgeHumanCage(cage, rings.at(-1)!, hand[0]!, true);
-    loftHumanCageDigits(cage, body, side, hand.at(-1)!, source.surface);
+    loftHumanCageDigits(cage, body, side, hand.at(-1)!, source);
   } else {
-    const foot: ReturnType<typeof humanCageSurface> = humanCageSurface(body, `foot.${side}`);
+    const foot: ReturnType<typeof humanCageSurface> = humanCageSurface(body, `foot.${side}`, cage.surfaces);
     const back: number = foot.site("ankle posterior contact");
     const front: number = foot.site("ankle anterior contact");
     const ball: number = foot.site("ball");
@@ -93,7 +93,7 @@ export function loftHumanCageLimb(
     // advances monotonically forward without folding back through the foot.
     let minToeRootX: number | undefined;
     for (const number of [1, 2, 3, 4, 5]) {
-      const toe = humanCageSurface(body, `toe.${side}.${number}`);
+      const toe = humanCageSurface(body, `toe.${side}.${number}`, cage.surfaces);
       const firstSite = toe.part.side.positive.knots.find(
         (k) => k.site.startsWith("shaft ") || k.site.startsWith("joint ") || k.site === "end",
       );
