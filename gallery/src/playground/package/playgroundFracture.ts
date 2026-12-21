@@ -1,10 +1,7 @@
-import { AutoMovieGeometryRandom, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   IAutoMovieError,
-  IAutoMovieModelPart,
-  IAutoMovieMotionMoved,
   IAutoMovieMotionMovement,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionProp } from "@automovie/motions";
 
@@ -63,63 +60,36 @@ export function playgroundFracture(
   }
   const errors: IAutoMovieError[] = moved.success ? [] : moved.errors.map(context);
   const warnings: IAutoMovieError[] = (moved.warnings ?? []).map(context);
-  const bodies: readonly IAutoMovieMotionMoved.IBody[] = moved.value?.bodies ?? [];
-  const carton: IAutoMovieMotionMoved.IBody | undefined = bodies.find(({ piece }) => piece === undefined);
-  const pieces = bodies.flatMap(({ piece, ...body }) => piece === undefined ? [] : [{
-    body,
-    part: {
-      id: `fracture-${piece.site}`,
-      name: null,
-      geometry: { type: "mesh", mesh: piece.mesh },
-      material: model.parts[0]?.material ?? null,
-      attachedBone: null,
-      transform: null,
-    } satisfies IAutoMovieModelPart,
-  }]);
-  const whole = (time: number): IAutoMovieRigidTransform => carton?.pose(time).root ?? initial;
-  if (pieces.length === 0)
+  const layout = moved.value?.fracture?.layout(model.parts[0]?.material ?? null);
+  if (!layout) {
+    const carton = moved.value?.bodies.find(({ piece }) => piece === undefined);
     return {
       plan: {
         start: 0, end, instants: [], unrealized: true, errors, warnings,
-        at: (time) => ({ root: whole(time), parts: [] }),
+        at: (time) => ({ root: carton?.pose(time).root ?? initial, parts: [] }),
       },
     };
-
-  const broken: number = pieces[0]!.body.start;
-  const root: IAutoMovieRigidTransform = whole(broken);
-  const relative = AutoMovieGeometryRigidTransform.prepareRelative(root);
-  const parts: IAutoMovieModelPart[] = pieces.map(({ part }): IAutoMovieModelPart => part);
-  const rests: number[] = pieces.map(({ body }): number =>
-    body.instants.find(({ name }) => name === "rest")?.time ?? body.end);
-  const settling: number = Math.max(...rests);
-  function movingParts(time: number): IAutoMovieModelPart[] {
-    return pieces.map(({ part, body }): IAutoMovieModelPart => {
-      const { position: translation, rotation } = relative(body.pose(time).root);
-      return { ...part, transform: { translation, rotation, scale: { x: 1, y: 1, z: 1 } } };
-    });
   }
-  // Every frame after the last piece stops has the same model-local transforms.
-  const settled: IAutoMovieModelPart[] | undefined = settling < end ? movingParts(settling) : undefined;
+
+  const { impact, rests } = layout;
+  const parts = [...layout.parts];
   return {
     fracture: moved.success
-      ? { subject: object.subject, impact: broken, parts }
-      : { subject: object.subject, from: broken, parts },
+      ? { subject: object.subject, impact, parts }
+      : { subject: object.subject, from: impact, parts },
     plan: {
       start: 0,
       end,
       instants: moved.success
         ? [
           { name: "release", time: release },
-          { name: "fracture", time: broken },
-          ...rests.map((time, index) => ({ name: `shardRest${index + 1}`, time })),
+          { name: "fracture", time: impact },
+          ...rests.flatMap((time, index) => time === null ? [] : [{ name: `shardRest${index + 1}`, time }]),
         ].sort((a, b) => a.time - b.time)
         : [],
       errors,
       warnings,
-      at: (time: number): playgroundEntityLaw.ISample => {
-        if (time < broken) return { root: whole(time), parts };
-        return { root, parts: settled !== undefined && time >= settling ? settled : movingParts(time) };
-      },
+      at: (time) => layout.at(time),
     },
   };
 }
