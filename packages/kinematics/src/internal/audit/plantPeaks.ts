@@ -15,7 +15,7 @@ export const plantPeaks: Motion["plantPeaks"] = (reader, { subject, rate }) => {
   const missing = (reason: string) => motionFailure("motion.plantPeaks", "reference", subject,
     "the retained performer and required sole sites", reason);
   const { numerator, denominator } = rate;
-  if (![numerator, denominator].every((n) => n > 0 && Number.isSafeInteger(n)))
+  if (!(numerator > 0 && Number.isSafeInteger(numerator) && denominator > 0 && Number.isSafeInteger(denominator)))
     return invalid("Invalid plant sampling rate.");
   const rig = rigsOf(reader)?.get(subject);
   const plants: {
@@ -54,24 +54,36 @@ export const plantPeaks: Motion["plantPeaks"] = (reader, { subject, rate }) => {
   // Merge the current heads only. Simultaneous feet share the same pose.
   for (;;) {
     let filmSecond = Infinity;
-    for (const p of plants) if (p.time <= p.end) filmSecond = Math.min(filmSecond, p.time);
+    for (let i = 0; i < plants.length; ++i) {
+      const p = plants[i]!;
+      if (p.time <= p.end && p.time < filmSecond) filmSecond = p.time;
+    }
     if (filmSecond === Infinity) break;
     const sample = reader.read({ filmSecond });
     if (!sample.success) return sample;
-    const row = sample.value.performers.find((p) => p.id === subject);
+    const performers = sample.value.performers;
+    let row: (typeof performers)[number] | undefined;
+    for (let i = 0; i < performers.length; ++i) {
+      if (performers[i]!.id === subject) {
+        row = performers[i]!;
+        break;
+      }
+    }
     if (!row) return missing("The performer is absent during a plant.");
     const pose = humanSignature(row, rig);
     // A finished plant can have its next grid instant on another foot's
     // grid. Never measure that released foot during its following swing.
-    for (const plant of plants) if (plant.time === filmSecond && filmSecond <= plant.end) {
+    for (let i = 0; i < plants.length; ++i) {
+      const plant = plants[i]!;
+      if (plant.time !== filmSecond || filmSecond > plant.end) continue;
       const { action, part, ground, anchors, held } = plant;
       plant.time = filmSecond === plant.end ? Infinity : plant.start + ++plant.index * denominator / numerator;
       if (!(plant.time > filmSecond)) return invalid("Two plant samples round to the same second.");
       const chosen = soleContact(pose, part === "leftFoot" ? "Left" : "Right", held);
       if (!chosen) return missing("Missing sole evidence at " + filmSecond + ".");
       const { point, socket } = chosen;
-      const anchor = anchors.get(socket) ?? point;
-      anchors.set(socket, anchor);
+      let anchor = anchors.get(socket);
+      if (!anchor) anchors.set(socket, anchor = point);
       const value = V.horizontalDistance(point, anchor);
       if (!Number.isFinite(value) || !Number.isFinite(point.y)) return invalid("Unrepresentable sole observation.");
       if (!slip || value > slip.value) slip = { value, filmSecond, action, part };

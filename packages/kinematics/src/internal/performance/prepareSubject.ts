@@ -301,18 +301,24 @@ export function prepareSubject(
       if (clinical && animated) {
         // IK applies increments to the entered angles. Recover those from
         // the same clamped placements that supply its world-space pivots.
-        const joints = skeleton.bones.flatMap(({ bone, axes, rest, constraint }) => {
+        const joints: { bone: AutoMovieHumanoidBone; flexion: number | null; abduction: number | null; twist: number | null }[] = [];
+        for (let i = 0; i < skeleton.bones.length; ++i) {
+          const { bone, axes, rest, constraint } = skeleton.bones[i]!;
           const placed = bones?.[Index[bone]];
-          if (!placed) return [];
+          if (!placed) continue;
           const limits = Rom.readJointRomConstraint(bone, constraint);
-          if (!limits) return [];
+          if (!limits) continue;
           const decode = K.prepareDecomposeJointRotation(axes ?? AutoMovieGeometryHumanoidJointAxes[bone],
             AutoMovieHumanoidRestFrame[bone], { bone, constraint: limits });
-          return [{ bone, ...decode(Q.multiply(Q.inverse(rest.rotation), placed.localRotation)) }];
-        });
+          joints.push({ bone, ...decode(Q.multiply(Q.inverse(rest.rotation), placed.localRotation)) });
+        }
         motion = { expression: null, pose: { ...base, joints } };
       }
-      const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
+      const parents = new Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null>();
+      for (let i = 0; i < posed.length; ++i) {
+        const b = posed[i]!.bone;
+        parents.set(b, declared.get(b) ?? null);
+      }
       retained = { parents, sites, steps, display, skeleton, human: !!human,
         resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
       for (const bone of posed)
@@ -453,17 +459,21 @@ export function prepareSubject(
       id: "marker", kind: "sphere" as const, radius: marker.radius, material: "",
       transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     }] }] : (retained.geometry ?? retained.segments)!.segments;
-    for (const segment of segments) {
+    const toRoot = Rigid.prepareCompose(root);
+    for (let i = 0; i < segments.length; ++i) {
+      const segment = segments[i]!;
       const local = rigSite(retained, bones, segment.bone);
       if (!local && segment.shapes.length) return motionFailure("motion.frame", "reference", segment.bone,
         "a reachable collider carrier", "The physical segment is absent from this pose.");
       if (!local) continue;
-      const frame = Rigid.prepareCompose(root)(local);
-      for (const shape of segment.shapes) {
+      const frame = toRoot(local);
+      const toShape = Rigid.prepareCompose(frame);
+      for (let j = 0; j < segment.shapes.length; ++j) {
+        const shape = segment.shapes[j]!;
         const { id: key, transform, material, ...geometry } = shape;
         shapes.push({ id: shapeId(id, segment.bone, key), entryId: id, partId: segment.bone,
           bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(frame),
-          frame: Rigid.prepareCompose(frame)(transform), anchored: false, geometry, material: null });
+          frame: toShape(transform), anchored: false, geometry, material: null });
       }
     }
   } else if (shaped) {
@@ -488,14 +498,20 @@ export function prepareSubject(
     const publication: ReturnType<Model["compile"]> = "model" in model
       ? { success: true, value: model } : request.model.compile(model);
     if (!publication.success) return publication;
-    for (const part of publication.value.model.parts) {
+    for (let p = 0; p < publication.value.model.parts.length; ++p) {
+      const part = publication.value.model.parts[p]!;
       if (part.geometry.type !== "mesh") continue;
       const mesh: IAutoMovieMesh = part.geometry.mesh;
       const count: number = mesh.positions.length / 3;
-      const rows: number[] = Array.from({ length: count }, (_, i) => i);
+      const rows = new Array<number>(count);
+      const physVerts = mesh.physicalVertices?.vertices;
+      const physicalVertices = new Array<number>(count);
+      for (let i = 0; i < count; ++i) {
+        rows[i] = i;
+        physicalVertices[i] = physVerts ? (physVerts[i] ?? i) : i;
+      }
       surfaces.push(mesh);
-      bindings.push({ mesh: part.id, part: [part.id], bind: publication.value.key, rows,
-        physicalVertices: rows.map((i) => mesh.physicalVertices?.vertices[i] ?? i) });
+      bindings.push({ mesh: part.id, part: [part.id], bind: publication.value.key, rows, physicalVertices });
     }
   }
   return { success: true, value: {
