@@ -157,7 +157,10 @@ describe("AutoMovieMotionHumanAquatic.doubleScull", () => {
 });
 
 /** The next action admits only an immersed entry with both hands free. */
-function swim(play: AutoMovieMotionHumanAquatic.IPlay): IAutoMoviePerformanceReader.IAction {
+function swim(
+  play: AutoMovieMotionHumanAquatic.IPlay,
+  verify?: (reader: IAutoMoviePerformanceReader, bout: IAutoMoviePerformanceReader.IAction) => void,
+): IAutoMoviePerformanceReader.IAction {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   const location: IAutoMovieCompilerLocation = {
@@ -201,8 +204,43 @@ function swim(play: AutoMovieMotionHumanAquatic.IPlay): IAutoMoviePerformanceRea
   assert.ok(bout && hold);
   assert.ok(bout.interval.end > bout.interval.start);
   assert.equal(hold.entry, bout.interval.end);
+  verify?.(result.value, bout);
   return bout;
 }
+
+test("treading follows the waterline on a paced clock and supports arbitrary seeks", () => {
+  function run(water: number, pace: number) {
+    let height = NaN;
+    const bout = swim(AutoMovieMotionHumanAquatic.swim({ kind: "treadWater", water, count: 2, manner: { pace } }),
+      (reader, action) => {
+        const events = new Map(action.events.map(({ name, filmSecond }) => [name, filmSecond]));
+        assert.equal(action.entryBase, "immersed");
+        assert.equal(action.exitBase, "immersed");
+        assert.equal(events.get("stroke1"), action.entry);
+        assert.equal(events.get("stroke2"), events.get("cycle2"));
+        assert.equal(events.get("relax"), action.interval.end);
+        assert.ok(!reader.contacts.some((contact) => contact.start < action.interval.end));
+        function at(filmSecond: number) {
+          const read = reader.read({ filmSecond });
+          if (!read.success) assert.fail(JSON.stringify(read.errors));
+          const swimmer = read.value.performers[0]!;
+          assert.ok(swimmer.motion);
+          return { y: swimmer.root.position.y, joints: swimmer.motion.pose.joints };
+        }
+        const second = events.get("stroke2")!;
+        const sample = at(second);
+        height = sample.y;
+        const mid = at((action.entry + second) / 2);
+        assert.equal(mid.y, height);
+        assert.notDeepEqual(mid.joints, sample.joints);
+        assert.deepEqual(at(second), sample);
+      });
+    return { height, duration: bout.interval.end - bout.entry };
+  }
+  const usual = run(1.2, 1), fast = run(1.7, 2);
+  assert.equal(usual.duration, 2 * fast.duration);
+  assert.ok(Math.abs(fast.height - usual.height - 0.5) <= Number.EPSILON);
+});
 
 test("cycle names and stroke events refer to the same measured instants", () => {
   for (const kind of ["frontCrawl", "treadWater"] as const) {
