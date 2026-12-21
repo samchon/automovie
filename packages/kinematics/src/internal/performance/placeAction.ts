@@ -371,7 +371,7 @@ export function placeAction(
         const caught = row.instants.find((item) => item.name === receive.props.time)?.filmSecond;
         const secured = row.interval.end;
         if (!(receive.props.after > 0 && receive.props.after < Infinity) || caught === undefined ||
-            !(row.entry < caught && caught < secured) || row.interval.end !== human.row.interval.end ||
+            row.entry >= caught || caught >= secured || row.interval.end !== human.row.interval.end ||
             (receive.props.start !== undefined && receive.props.start !== "start") ||
             (receive.props.end !== undefined && receive.props.end !== "end"))
           return motionFailure("motion.intercept", "timing", row.action, "a placed approach and complete give",
@@ -416,7 +416,7 @@ export function placeAction(
       const off = internal.instants.find((item) => item.name === primary.props.times.seatOff);
       const down = internal.instants.find((item) => item.name === primary.props.times.seatContact);
       if (base !== "seated" || row.overlay !== null || !off || !down ||
-          !(off.filmSecond < down.filmSecond && down.filmSecond <= row.interval.end))
+          off.filmSecond >= down.filmSecond || down.filmSecond > row.interval.end)
         return motionFailure("motion.scoot", "base", row.action, "a seated transfer through seat contact",
           "Shift from a seated base and complete the transfer before leaving the seat.");
       exit = "seated";

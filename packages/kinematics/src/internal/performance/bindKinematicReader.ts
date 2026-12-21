@@ -150,35 +150,69 @@ export function bindKinematicReader(
     }, complete ? timing.interval : interval, (instant) => {
       const { filmSecond, side } = instant;
       const left = side === "left" || (side === undefined && filmSecond === terminal);
-      const sampled = visible.map((index) => {
-        const plan = plans[index]!;
-        return plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id),
+      const visibleCount = visible.length;
+      const sampled: ReturnType<(typeof plans)[number]["sample"]>[] = new Array(visibleCount);
+      let hasErrors = false;
+      for (let i = 0; i < visibleCount; ++i) {
+        const plan = plans[visible[i]!]!;
+        const row = plan.sample(instant, offsets?.get(plan.id), fits.get(plan.id),
           groups || shaped.has(plan.id) ? "full" : "subject");
-      });
-      if (sampled.some((row) => row.errors?.length))
-        return { success: false, value: null, errors: sampled.flatMap((row) => row.errors ?? []) };
-      function project(index: number) {
+        sampled[i] = row;
+        if (row.errors?.length) hasErrors = true;
+      }
+      if (hasErrors) {
+        const errors: IAutoMovieCompilerFinding[] = [];
+        for (let i = 0; i < visibleCount; ++i) {
+          const rowErrors = sampled[i]!.errors;
+          if (rowErrors?.length) errors.push(...rowErrors);
+        }
+        return { success: false, value: null, errors };
+      }
+      const keepAllFrames = full || recording || !pending.size;
+      function project(index: number): Reader.ISubject {
         const subject = sampled[index]!.subject;
         const { id, bones, root } = subject;
         const rig = rigs.get(id);
-        return { ...subject, polygon: !full && rig && bones ? projectPolygon(rig, root, bones) : null,
-          frames: full || recording || !pending.size ? subject.frames : subject.frames.filter((frame) =>
-            (frame.type === "joint" && keypoints.has(id)) || requested.has(frameKey(id, frame.type, frame.path))),
-          bones: full || recording || domainActors.has(id) || keypoints.has(id) ? bones : null };
+        const polygon = !full && rig && bones ? projectPolygon(rig, root, bones) : null;
+        const frames = keepAllFrames ? subject.frames : subject.frames.filter((frame) =>
+          (frame.type === "joint" && keypoints.has(id)) || requested.has(frameKey(id, frame.type, frame.path)));
+        const keepBones = full || recording || domainActors.has(id) || keypoints.has(id);
+        return cloneSubjectSample(subject, {
+          polygon,
+          frames,
+          bones: keepBones ? bones : null,
+        });
       }
       // The rigid custody law binds a constant prop-to-grip frame. Only
       // contacts active on this side have a displacement in the sample.
       const inHand: Reader.IGrip[] = [];
-      for (const { contact: { start, end }, index } of gripContacts) {
+      for (let i = 0; i < gripContacts.length; ++i) {
+        const { contact: { start, end }, index } = gripContacts[i]!;
         if (left ? start < filmSecond && filmSecond <= end : start <= filmSecond && filmSecond < end)
           inHand.push({ contact: index, displacement: {
             position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
           } });
       }
+      const performersOut: Reader.ISubject[] = output
+        ? new Array(output.length)
+        : new Array(visibleCount);
+      if (output) {
+        for (let i = 0; i < output.length; ++i) performersOut[i] = project(output[i]!);
+      } else {
+        for (let i = 0; i < visibleCount; ++i) performersOut[i] = project(i);
+      }
+      const shapesOut: ReturnType<typeof publishShape>[] = [];
+      if (shaped.size) {
+        for (let i = 0; i < visibleCount; ++i) {
+          const row = sampled[i]!;
+          if (shaped.has(row.subject.id)) {
+            for (let j = 0; j < row.shapes.length; ++j) shapesOut.push(publishShape(row.shapes[j]!));
+          }
+        }
+      }
       return { success: true, value: {
-        filmSecond, performers: output ? output.map((i) => cloneSubjectSample(project(i)))
-          : sampled.map((_, i) => cloneSubjectSample(project(i))),
-        shapes: sampled.flatMap((row) => shaped.has(row.subject.id) ? row.shapes.map(publishShape) : []),
+        filmSecond, performers: performersOut,
+        shapes: shapesOut,
         flights: flights?.read(instant) ?? [], inHand, effects: [],
         groupContacts: groups?.read(instant, sampled) ?? [],
       } };

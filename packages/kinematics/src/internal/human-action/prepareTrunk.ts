@@ -86,7 +86,7 @@ export function prepareTrunk(
   const full: number = ramp(rise, true), release: number = ramp(fall, false);
   if (!(Number.isFinite(b - a) && a < b && a <= full && full <= release && release <= b))
     return fail("timing", "The turn or inclination has no ordered ramp and hold times.");
-  if (typeof peak !== "number" || !(peak >= 0 && peak <= 1))
+  if (typeof peak !== "number" || peak < 0 || peak > 1)
     return fail("parameter", "The peak needs a resolved weight in [0,1].");
   const entry = new Map(entered.map((joint) => [joint.bone, joint]));
   const angles: Angles = {};
@@ -107,7 +107,7 @@ export function prepareTrunk(
     if (!one || !two) return false;
     const x = entry.get("spine")?.[axis] ?? 0, y = entry.get("chest")?.[axis] ?? 0;
     const total: number = x + y + delta;
-    if (!(total >= one.min + two.min && total <= one.max + two.max)) return false;
+    if (total < one.min + two.min || total > one.max + two.max) return false;
     const first: number = Math.max(one.min, total - two.max, Math.min(one.max, total - two.min, x + fraction * delta));
     set("spine", axis, first);
     set("chest", axis, total - first);
@@ -394,11 +394,11 @@ export function prepareTrunk(
       const { depth, back, pitch: requested, prepares, legs } = part.props;
       if (back !== undefined || prepares || legs)
         return fail("service", "The crouch needs a measured depth or a different plant.");
-      if (!(requested >= 0)) return fail("range", "Invalid pitch angle.");
+      if (requested < 0) return fail("range", "Invalid pitch angle.");
       if (typeof depth === "object" && "type" in depth) {
         if (typeof depth.degrees !== "number")
           return fail("service", "The crouch needs a measured depth or a different plant.");
-        if (!(depth.degrees > 0)) return fail("range", "Invalid knee angle.");
+        if (depth.degrees <= 0) return fail("range", "Invalid knee angle.");
         knee = depth.degrees * peak;
         // Hyodo et al. 2017, Braz J Phys Ther 21:159. Flat-heel shank tilt
         // follows 2765abcd37 trunk-pose/prepareHumanTrunkPoseKneeAngles.ts.

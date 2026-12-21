@@ -68,7 +68,7 @@ export function saveMemo(
   const header: IEncoding = encode({
     id, entry, name, digest: hash, key: argument ? { ...key, input: argument.digest } : key,
     ...frame, inserted, access, count, references, changed, verified, bytes: 0,
-    extras: [...extras.values()],
+    extras: extras.size ? [...extras.values()] : [],
   }, undefined, argument ? undefined : store.values);
   const nested: readonly IIntern[] | undefined = !argument && header.interns
     ? header.interns.map((item) => store.values.get(item)!) : undefined;
@@ -78,14 +78,14 @@ export function saveMemo(
     } else {
       const bytes: number = encoded!.overhead + encode({
         digest: hash, inputDigest: hash, references: 0, durability: frame.durability, bytes: 0,
-        owners: [...encoded!.owners.values()],
+        owners: encoded!.owners.size ? [...encoded!.owners.values()] : [],
       }).bytes.length;
       value = { digest: hash, result, bytes, owners: encoded!.owners, references: 0, durability: frame.durability };
       store.interned.set(hash, value);
       if (result.success && result.value !== null && typeof result.value === "object")
         store.values.set(result.value, value);
       store.bytes += bytes;
-      charge(store, value.owners, 1);
+      if (value.owners.size) charge(store, value.owners, 1);
     }
   }
   ++value.references;
@@ -99,8 +99,8 @@ export function saveMemo(
   };
   store.memos.set(id, memo);
   store.bytes += header.overhead;
-  charge(store, header.owners, 1);
-  charge(store, extras, 1);
+  if (header.owners.size) charge(store, header.owners, 1);
+  if (extras.size) charge(store, extras, 1);
   for (const read of frame.reads)
     if (read.type === "query") ++store.memos.get(read.id)!.references;
   if (old) {

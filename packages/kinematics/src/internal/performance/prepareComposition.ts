@@ -601,7 +601,7 @@ export function prepareComposition(
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
   if (water) {
-    if (operation || phases.value.spans.length !== water.value.cycles || phases.value.spans.some((span) => !(span > 0)))
+    if (operation || phases.value.spans.length !== water.value.cycles || phases.value.spans.some((span) => span <= 0))
       return motionFailure("motion.swim", "timing", input.performer, "one positive phase per cycle",
         "The water rhythm requires an independent cycle clock.");
     operation = water.value.place(phases.value);
@@ -740,7 +740,7 @@ export function prepareComposition(
   if (climbPart?.type === "climb") {
     const startAt = phases.value.instants.find((a) => a.name === climbPart.props.start)?.filmSecond;
     const endAt = phases.value.instants.find((a) => a.name === climbPart.props.end)?.filmSecond;
-    if (startAt === undefined || endAt === undefined || !(endAt > startAt))
+    if (startAt === undefined || endAt === undefined || endAt <= startAt)
       return motionFailure("motion.climb", "timing", climbPart.props.start, "ordered climb boundaries",
         "Both climb boundaries must be placed with a positive duration.");
     const planned = prepareLadderClimbClock({
@@ -781,8 +781,11 @@ export function prepareComposition(
       const skill = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
       // Vickers 1996, J Exp Psychol Hum Percept Perform 22:342, free throws.
       // HUMAN_VARIATION_MECHANISMS.quietEye at c86e551ac2^.
-      const lead = skill ? 0.357 + (0.972 - 0.357) * proficiencyShare(skill, "anticipation") : NaN;
-      if (open === undefined || contact === undefined || !(open >= lead && contact >= open))
+      if (!skill || open === undefined || contact === undefined)
+        return motionFailure("motion.look", "timing", opens, "a quiet-eye interval within the act",
+          "The movement needs an anticipation lead and an ordered decisive instant.", ["timing"]);
+      const lead = 0.357 + (0.972 - 0.357) * proficiencyShare(skill, "anticipation");
+      if (open < lead || contact < open)
         return motionFailure("motion.look", "timing", opens, "a quiet-eye interval within the act",
           "The movement needs an anticipation lead and an ordered decisive instant.", ["timing"]);
       anchors[part.props.arrival!] = open - lead;
@@ -790,7 +793,7 @@ export function prepareComposition(
       const { start, end, count, firstEvent, stroke } = part.props;
       const from = phases.value.instants.find((item) => item.name === start)?.filmSecond;
       const to = phases.value.instants.find((item) => item.name === end)?.filmSecond;
-      if (from === undefined || to === undefined || !(from < to && Number.isSafeInteger(count) && count > 0))
+      if (from === undefined || to === undefined || from >= to || !Number.isSafeInteger(count) || count <= 0)
         return motionFailure("motion.phase", "timing", count, "an ordered repeat window and positive count",
           "The first stroke has no measured cycle.", ["timing"]);
       anchors[firstEvent!] = from + (to - from) / count * repeatSeconds.point(stroke.type, 1);

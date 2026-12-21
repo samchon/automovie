@@ -184,14 +184,24 @@ function cloneLimbs(limbs: readonly Reader.ILimb[]): Reader.ILimb[] {
 }
 
 /** Deep-clone a sampled performer record with caller-owned writable buffers. */
-export function cloneSubjectSample(subject: Reader.ISubject): Reader.ISubject {
+export function cloneSubjectSample(
+  subject: Reader.ISubject,
+  overrides?: {
+    readonly frames?: readonly Reader.IFrame[];
+    readonly bones?: Reader.ISubject["bones"];
+    readonly polygon?: Reader.ISubject["polygon"];
+  },
+): Reader.ISubject {
+  const frames = overrides?.frames ?? subject.frames;
+  const bones = overrides && "bones" in overrides ? overrides.bones : subject.bones;
+  const polygon = overrides && "polygon" in overrides ? overrides.polygon : subject.polygon;
   return {
     ...subject,
     root: cloneRigid(subject.root),
-    frames: subject.frames.length ? cloneFrames(subject.frames) : [],
+    frames: frames.length ? cloneFrames(frames) : [],
     motion: subject.motion ? cloneMotion(subject.motion) : null,
-    bones: subject.bones ? cloneBones(subject.bones) : null,
-    polygon: subject.polygon ? clonePolygon(subject.polygon) : null,
+    bones: bones ? cloneBones(bones) : null,
+    polygon: polygon ? clonePolygon(polygon) : null,
     velocity: subject.velocity ? cloneVector(subject.velocity) : null,
     angularVelocity: subject.angularVelocity ? cloneVector(subject.angularVelocity) : null,
     travel: subject.travel.length ? cloneTravel(subject.travel) : [],

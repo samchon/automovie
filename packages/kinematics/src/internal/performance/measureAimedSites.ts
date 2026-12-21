@@ -69,7 +69,7 @@ export function measureAimedSites(
     let measured = length;
     if (length.type === "aimed" && typeof length.target !== "number") {
       const width = target.aperture;
-      if (width === undefined || !(width > 0)) continue;
+      if (width === undefined || width <= 0) continue;
       measured = { ...length, target: width };
     }
     if (previous?.target !== target || previous.socket !== aim.socket) {

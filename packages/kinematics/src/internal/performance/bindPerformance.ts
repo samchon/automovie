@@ -207,7 +207,7 @@ export namespace bindPerformance {
   const sources = new Map(performers.map((actor) => [actor.id, actor]));
   function entityMovesBefore(item: NonNullable<typeof timing.entities>[number], until: number,
     origin: IAutoMovieRigidTransform, site?: string): boolean {
-    if (!(item.clock.start < until)) return false;
+    if (item.clock.start >= until) return false;
     const { source, channels, wings } = item.clock;
     const material = site && actorAffordances.get(item.performer)?.find((entry) => entry.id === site);
     // Pinocchio b4a2283 include/pinocchio/src/algorithm/frames.hxx:34,50
@@ -215,7 +215,7 @@ export namespace bindPerformance {
     // frame. Without IAutoMovieAffordance.rides that parent is the model.
     const fixedInModel = site === undefined || (material && !material.rides);
     if (source.type === "entity" && source.course?.type === "placement" && !source.course.carrier &&
-        !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => !(m.start < until))))) {
+        !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => m.start >= until)))) {
       const p = source.course.placement;
       const sign: number = Q.dot(p.rotation, origin.rotation) < 0 ? -1 : 1;
       return !V.equals(p.position, origin.position) ||
