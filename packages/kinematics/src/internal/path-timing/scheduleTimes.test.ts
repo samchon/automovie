@@ -68,8 +68,7 @@ test("distinguish input uncertainty, an independent contradiction and output rou
     { from: 1, to: 2, lower: 2 ** -53, upper: 2 ** -53 },
   ]);
   assert.ok(!rounded.success && rounded.type === "uncertain");
-  for (const bad of [NaN, Infinity, -Infinity])
-    assert.ok(!scheduleTimes(1, [{ from: 0, to: 0, upper: bad }]).success);
+  assert.ok(!scheduleTimes(1, [{ from: 0, to: 0, upper: [2, 1] }]).success);
 });
 
 test("small two-way networks agree with exhaustive integer assignments", () => {

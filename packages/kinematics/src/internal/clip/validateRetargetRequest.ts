@@ -29,7 +29,7 @@ export function validateRetargetRequest(
   }
   if (motion.skeleton !== source.id)
     check.push("type", "$input.motion.skeleton", source.id, motion.skeleton);
-  if (!Number.isFinite(duration) || duration <= 0)
+  if (duration <= 0)
     check.push("range", "$input.motion.duration", "a finite positive duration", duration);
   if (keyframes.length < 2)
     check.push("temporal", "$input.motion.keyframes", "at least two keys", keyframes.length);
@@ -38,23 +38,19 @@ export function validateRetargetRequest(
     const path = "$input.motion.keyframes[" + i + "]";
     for (const { bone } of pose.joints) needed.add(bone);
     times.add(time);
-    if (!(time >= 0 && time <= duration && (!i || time > keyframes[i - 1]!.time)))
+    if (time < 0 || time > duration || (i > 0 && time <= keyframes[i - 1]!.time))
       check.push("temporal", path + ".time", "increasing times inside the clip", time);
     if (easing === "cubicBezier" ? !bezier || bezier.length !== 4 ||
-        !bezier.every((n, j) => Number.isFinite(n) && (j % 2 || (n >= 0 && n <= 1))) : bezier !== null)
+        bezier.some((n, j) => j % 2 === 0 && (n < 0 || n > 1)) : bezier !== null)
       check.push("range", path + ".bezier", "finite cubic controls with time in [0, 1] for cubicBezier only", bezier);
   }
   if (contacts && contacts.enabled !== false) {
     function range(path: string, value: number | undefined, max = Infinity): void {
-      if (value !== undefined && !(Number.isFinite(value) && value >= 0 && value <= max))
+      if (value !== undefined && (value < 0 || value > max))
         check.push("range", "$input.contacts." + path, "a finite value in [0, " + max + "]", value);
     }
     range("tolerance", contacts.tolerance);
-    if (contacts.plants === undefined) {
-      range("plantSpeed", contacts.plantSpeed);
-      if (typeof contacts.groundY === "number" && !Number.isFinite(contacts.groundY))
-        check.push("range", "$input.contacts.groundY", "a finite ground height", contacts.groundY);
-    }
+    if (contacts.plants === undefined) range("plantSpeed", contacts.plantSpeed);
     const released = new Map<Bone, number>();
     for (const [i, {foot, start, release}] of (contacts.plants ?? []).entries()) {
       const path = "plants[" + i + "]";
@@ -102,9 +98,6 @@ export function validateRetargetRequest(
       if (seen.has(bone)) check.push("type", base + ".bone", "a unique bone", bone);
       seen.add(bone);
       if (parent !== null && !names.has(parent)) check.push("type", base + ".parent", "a declared parent", parent);
-      for (const key of ["translation", "scale", "rotation"] as const)
-        for (const [axis, value] of Object.entries(rest[key]))
-          if (!Number.isFinite(value)) check.push("type", base + ".rest." + key + "." + axis, "a finite scalar", value);
       Model.validateTransformScalars({transform: rest, path: base + ".rest", label, collector: check});
       if (axes)
         for (const issue of K.validateClinicalJointAxesBasis(axes, base + ".axes"))

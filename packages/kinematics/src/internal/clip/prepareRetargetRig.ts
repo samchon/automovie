@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRomTolerance,
@@ -60,8 +61,7 @@ export function prepareRetargetRig(
       if (K.validateClinicalJointAxesBasis(axis, bone).length) return null;
       const basis: IAutoMovieJointAxes = K.normalizeClinicalJointAxes(axis, bone);
       const frame: IAutoMovieRestFrame | undefined = (rest ?? AutoMovieHumanoidRestFrame)[bone];
-      if (frame && Object.values(frame).some(axis => axis &&
-          (Math.abs(axis.sign) !== 1 || !Number.isFinite(axis.neutral)))) return null;
+      if (frame && Object.values(frame).some(axis => axis && Math.abs(axis.sign) !== 1)) return null;
       const constraint: IAutoMovieJointConstraint | null = item.constraint ?? AutoMovieHumanDefaultHumanoidRom[bone] ?? null;
       description.boneMap[bone] = name;
       description.jointAxes[bone] = basis;
@@ -87,7 +87,8 @@ export function prepareRetargetRig(
     top = Math.max(top, transform.position.y);
   }
   const hips: number | undefined = bind.get("hips")?.position.y;
-  if (hips === undefined || !Number.isFinite(top - floor) || !(top - floor > 1e-6)) return null;
+  // Reject degenerate or binary64-overflowing skeleton height span.
+  if (hips === undefined || Math3.overflowsBinary64(top - floor) || top - floor <= 1e-6) return null;
   description.height = top - floor;
   // VRMC_vrm_animation-1.0, how_to_transform_human_pose.md, "When the target
   // model has few bones" (94e82dd346). Multiply turns in rest-world space

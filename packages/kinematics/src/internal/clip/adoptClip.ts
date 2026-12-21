@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRomTolerance,
   AutoMovieGeometryText,
@@ -43,8 +44,8 @@ export function adoptClip(
   function invalid(reason: string, value: string | number = motionId): ReturnType<typeof motionFailure> {
     return motionFailure("motion.adopt", "parameter", value, "an unambiguous, finite source rig and take", reason);
   }
-  if (!mode || !(clip.duration > 0 && Number.isFinite(clip.duration)) ||
-      (mode !== "step" && !(sampleRate > 0 && Number.isFinite(sampleRate) && translation >= 0 && rotation >= 0)))
+  if (!mode || clip.duration <= 0 ||
+      (mode !== "step" && (sampleRate <= 0 || translation < 0 || rotation < 0)))
     return invalid("The clip lacks a usable duration, sample rate or tolerance.");
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map();
   for (const bone of sourceSkeleton.bones) {
@@ -67,14 +68,14 @@ export function adoptClip(
     if (channel.kind !== "node" || !nodes.has(channel.node) || mode !== interpolation || !times.length)
       return invalid("All channels must use one interpolation and a mapped node.");
     const width: number = channel.path === "rotation" ? 4 : 3;
-    if (values.length !== times.length * width * (mode === "cubicspline" ? 3 : 1) ||
-        !values.every(Number.isFinite)) return invalid("A channel has invalid component data.", channel.node);
+    if (values.length !== times.length * width * (mode === "cubicspline" ? 3 : 1))
+      return invalid("A channel has invalid component data.", channel.node);
     if (channel.path === "rotation" && !channels.has(channel.node)) channels.set(channel.node, track);
     else if (channel.path === "translation" && !root && nodes.get(channel.node)!.bone === "hips") root = track;
     else return invalid("Only unique rotations and one hip translation are representable.", channel.node);
     let previous: number = -Infinity;
     for (const time of times) {
-      if (!(time >= 0 && time <= clip.duration && time > previous))
+      if (time < 0 || time > clip.duration || time <= previous)
         return invalid("Source times must increase inside the take.", channel.node);
       previous = time;
       knots.add(time);
@@ -106,11 +107,15 @@ export function adoptClip(
     for (const reader of readers) {
       const v: number[] = readNodeTrack(reader.track, time, 4);
       const norm: number = Math.hypot(...v);
-      if (!(norm > 0 && Number.isFinite(norm))) return false;
+      // Reject degenerate or binary64-overflowing sampled quaternion norm.
+      if (norm <= 0 || Math3.overflowsBinary64(norm)) return false;
       const q: IAutoMovieQuaternion = Q.multiply(reader.inverse,
         { x: v[0]! / norm, y: v[1]! / norm, z: v[2]! / norm, w: v[3]! / norm });
       const joint: IAutoMovieJointPose = { bone: reader.bone, ...reader.angles(q) };
-      if (![joint.flexion, joint.abduction, joint.twist].every(Number.isFinite)) return false;
+      // Reject binary64 overflow in decomposed clinical joint angles.
+      if ((joint.flexion !== null && Math3.overflowsBinary64(joint.flexion)) ||
+          (joint.abduction !== null && Math3.overflowsBinary64(joint.abduction)) ||
+          (joint.twist !== null && Math3.overflowsBinary64(joint.twist))) return false;
       joints.push(joint);
       samples.push(q);
     }
@@ -119,7 +124,8 @@ export function adoptClip(
       const v: number[] = readNodeTrack(root, time, 3);
       transform = AutoMovieGeometryTransform.identity();
       transform.translation = V.subtract({ x: v[0]!, y: v[1]!, z: v[2]! }, bones.get("hips")!.rest.translation);
-      if (!Number.isFinite(V.length(transform.translation))) return false;
+      // Reject binary64 overflow in sampled root displacement magnitude.
+      if (Math3.overflowsBinary64(V.length(transform.translation))) return false;
     }
     rotations.push(samples);
     keys.push({ time, pose: { skeleton: sourceSkeleton.id, root: transform, joints }, expression: null,
@@ -138,7 +144,7 @@ export function adoptClip(
     const low: number = keys.length - 1;
     for (let j: number = 1; j <= count; j++) {
       const time: number = j === count ? end : start + (end - start) * (j / count);
-      if (!(time > keys[keys.length - 1]!.time) || !sample(time)) return invalid("Invalid reference pose.", time);
+      if (time <= keys[keys.length - 1]!.time || !sample(time)) return invalid("Invalid reference pose.", time);
     }
     keep.add(low + count);
     if (count > 1) stack.push([low, low + count]);

@@ -24,7 +24,7 @@ test("synchronize across overlapping holes and preserve their endpoints", () => 
   assert.ok(left.success && nclose(left.value, 2, 0));
   const phase: ReturnType<typeof commonDuration> = commonDuration(domains, "phase");
   assert.ok(!phase.success && phase.type === "service");
-  assert.ok(!commonDuration([{ minimum: 0, blocked: [[1, NaN]] }]).success);
+  assert.ok(!commonDuration([{ minimum: 0, blocked: [[2, 1]] }]).success);
 });
 
 test("removing a member removes its blocked times from the next agreement", () => {

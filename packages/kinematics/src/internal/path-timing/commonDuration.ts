@@ -23,17 +23,15 @@ export function commonDuration(
   const holes: (readonly [number, number])[] = [];
   for (let index: number = 0; index < domains.length; index++) {
     const { minimum, maximum, blocked } = domains[index];
-    if (
-      !Number.isFinite(minimum) || minimum < 0 ||
-      (maximum !== undefined && (!Number.isFinite(maximum) || maximum < minimum))
-    ) return { success: false, type: "input", index };
+    if (minimum < 0 || (maximum !== undefined && maximum < minimum))
+      return { success: false, type: "input", index };
     start = Math.max(start, minimum);
     if (maximum !== undefined && maximum < last) {
       last = maximum;
       limiting = index;
     }
     for (const [a, b] of blocked ?? []) {
-      if (!(a >= 0 && a < b && Number.isFinite(b)))
+      if (a < 0 || a >= b)
         return { success: false, type: "input", index };
       holes.push([a, b]);
     }

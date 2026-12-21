@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -59,7 +60,8 @@ export function pinRetargetLimb(
     for (const [i, key] of motion.keyframes.entries()) {
       const point = read(i, foot);
       const y = typeof ground === "function" ? ground(point.x, point.z) : ground;
-      if (!Number.isFinite(y)) {
+      // Reject binary64 overflow in sampled terrain height.
+      if (Math3.overflowsBinary64(y)) {
         errors.push({
           domain: "constraint", kind: "range", severity: "error",
           path: "$input.contacts.groundY", location: { filmTime: key.time }, value: y,

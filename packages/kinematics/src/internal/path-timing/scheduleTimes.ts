@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 
 import type { ITimeConflict } from "./ITimeConflict";
 import type { ITimeConstraint } from "./ITimeConstraint";
@@ -42,7 +45,7 @@ export function scheduleTimes(
       if (limit === undefined) continue;
       const lo: number = typeof limit === "number" ? limit : limit[0];
       const hi: number = typeof limit === "number" ? limit : limit[1];
-      if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo > hi)
+      if (lo > hi)
         return { success: false, type: "input", index };
       const [a, b] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
         lo, hi, Number.MIN_VALUE,
@@ -95,7 +98,8 @@ export function scheduleTimes(
       { significand: value < 0n ? -value : value, exponent: -1074 },
       { significand: 1n, exponent: 0 },
     );
-    if (!Number.isFinite(magnitude))
+    // Reject binary64 overflow in rounded dyadic schedule magnitude.
+    if (Math3.overflowsBinary64(magnitude))
       return { success: false, type: "uncertain", index: id };
     times[id] = value < 0n ? -magnitude : magnitude;
   }

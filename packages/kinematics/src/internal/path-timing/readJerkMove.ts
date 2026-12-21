@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IJerkProfile } from "./IJerkProfile";
 import type { IPathSample } from "./IPathSample";
 
@@ -10,7 +11,6 @@ export function readJerkMove(
   profile: IJerkProfile,
   time: number,
 ): IPathSample | null {
-  if (!Number.isFinite(time)) return null;
   const { from, to, duration, ramp, plateau, speed, acceleration, jerk } = profile;
   if (time <= 0 || time >= duration || from === to)
     return { position: time <= 0 ? from : to, velocity: 0, acceleration: 0 };
@@ -37,7 +37,8 @@ export function readJerkMove(
     displacement = speed * (t - run / 2) + lost * left / 3;
   }
   const position: number = reverse ? to - displacement : from + displacement;
-  return Number.isFinite(position) && Number.isFinite(velocity) && Number.isFinite(a)
+  // Reject binary64 overflow in integrated position, velocity or acceleration.
+  return !Math3.overflowsBinary64(position) && !Math3.overflowsBinary64(velocity) && !Math3.overflowsBinary64(a)
     ? { position, velocity, acceleration: reverse ? -a : a }
     : null;
 }

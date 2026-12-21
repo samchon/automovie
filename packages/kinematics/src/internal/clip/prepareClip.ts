@@ -15,8 +15,6 @@ export function prepareClip(clip: IAutoMovieClip): ReturnType<Motion["prepareCli
       track ? ["tracks", Number(track[1])] : ["duration"]);
   }
   function read(second: number): ReturnType<Motion.IClipReader["read"]> {
-    if (!Number.isFinite(second)) return motionFailure("motion.prepareClip", "range", null,
-      "a finite clip time", "A nonfinite time cannot be sampled.", ["second"]);
     return { success: true, value: structuredClone(prepared.sample(second)) };
   }
   return { success: true, value: { keys: Object.freeze([...prepared.keys]), read, batch: (times) => times.map(read) } };

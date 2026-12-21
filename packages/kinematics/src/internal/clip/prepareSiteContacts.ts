@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMath as Math3,
 } from "@automovie/geometry";
 import { AutoMovieHumanSurfaceOperations as Surface } from "@automovie/human";
 import type {
@@ -194,14 +195,17 @@ export function prepareSiteContacts(
           const aimed: IContactAim = aim(clip);
           if (errors.length) return { motion, contacts: [] };
           tally.add(clip, aimed, clip.bones);
+          // Reject binary64 overflow in computed contact residuals or effector position.
           if (
-            ![
+            [
               tally.slip,
               tally.gap,
               tally.turned,
               tally.penetration,
-              ...Object.values(aimed.effector.position),
-            ].every(Number.isFinite)
+              aimed.effector.position.x,
+              aimed.effector.position.y,
+              aimed.effector.position.z,
+            ].some(Math3.overflowsBinary64)
           ) {
             errors.push({
               domain: "constraint",
@@ -418,14 +422,14 @@ function checkedSupport(
       const prior = observed.get(time);
       if (prior) return prior;
       const { position, rotation } = support(time);
-      // Geometry's UNIT_QUATERNION_EPSILON is a length tolerance.
+      // Geometry's UNIT_QUATERNION_EPSILON is a length tolerance; reject overflow in moving support position.
       if (
-        ![position.x, position.y, position.z].every(Number.isFinite) ||
-        !(
-          Math.abs(
-            Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1,
-          ) <= 1e-6
-        )
+        Math3.overflowsBinary64(position.x) ||
+        Math3.overflowsBinary64(position.y) ||
+        Math3.overflowsBinary64(position.z) ||
+        Math.abs(
+          Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1,
+        ) > 1e-6
       ) {
         errors.push({
           domain: "constraint",

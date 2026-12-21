@@ -678,8 +678,10 @@ describe("prepareSiteContacts", (): void => {
       {
         ...site,
         support: (time: number) => ({
-          position: { x: time === 0.5 ? NaN : 0, y: 0, z: 0 },
-          rotation: AutoMovieGeometryQuaternion.identity(),
+          position: { x: 0, y: 0, z: 0 },
+          rotation: time === 0.5
+            ? { x: 0, y: 0, z: 0, w: 2 }
+            : AutoMovieGeometryQuaternion.identity(),
         }),
       },
     ]);
