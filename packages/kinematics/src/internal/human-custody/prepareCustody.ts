@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
+import { surfaceSpin } from "../human-held-reach/surfaceSpin";
 import { propMaterial } from "../human-held-reach/propMaterial";
 import { admitStationary } from "../human-action/admitStationary";
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -663,7 +664,7 @@ export function prepareCustody(
                     const face: Frame = align === "frame" ? placed
                       : { position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
                     const parent = Rigid.prepareParent(tipSite);
-                    const freedom = first.goal.freedom;
+                    const freedom = first.goal.freedom ?? (align === "contact" ? surfaceSpin(props, first.goal.effector) : undefined);
                     if (freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0 &&
                         second?.type === "stroke" && second.stroke.type === "twist" && Number.isFinite(second.stroke.angle)) {
                       const from = freedom.turn?.from ?? -180, to = freedom.turn?.to ?? 180;

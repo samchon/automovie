@@ -18,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareAgainst } from "../human-against/resolveAgainst";
+import { surfaceSpin } from "../human-held-reach/surfaceSpin";
 import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { selectAxisWrist } from "../human-held-reach/selectAxisWrist";
@@ -90,7 +91,9 @@ export function prepareHandStage(
     else material = effector.surface === "wrist"
       ? { position: { x: 0, y: 0, z: 0 }, rotation: site.frame.rotation } : site.frame;
   }
-  const { approach, setback, retreat, freedom, margin } = stage.goal;
+  const { approach, setback, retreat, margin } = stage.goal;
+  const freedom = stage.goal.freedom ?? (effector.type === "held" && alignment === "contact"
+    ? surfaceSpin(context.props, effector) : undefined);
   const freeSpin = freedom && ((freedom.type === "sphere" && !freedom.round) ||
     (freedom.type === "slab" && !freedom.of)) ? freedom : undefined;
   const position = tolerance?.position;
