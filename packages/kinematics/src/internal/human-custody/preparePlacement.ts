@@ -244,9 +244,11 @@ export function preparePlacement(
     const affordance = props.participants?.get(prop)?.affordances?.find((s) => s.id === support.site);
     const opposed = affordance?.kind === "handle" && affordance.symmetry === "none";
     const choice = opposed
-      ? selectLiftGrip(context, rig, support.side, owner, supportSocket.frame, raw, stages.value, false, undefined, true,
-        affordance.grip === "hook")
+      ? selectLiftGrip(context, rig, support.side, owner, supportSocket.frame, raw, stages.value, false, undefined, true)
       : undefined;
+    if (opposed && !choice && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reach", support.site, "a supporting grip throughout placement",
+        "No opposed grip reaches the supporting handle.", ["support", "site"]);
     const supportHandle = choice?.handle ?? raw;
     const approached = prepareApproach(context, support.side, row.entry, start,
       Rigid.prepareCompose(entry)(supportHandle), owner, choice?.poses[0]);

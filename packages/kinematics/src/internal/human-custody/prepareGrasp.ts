@@ -148,7 +148,10 @@ export function prepareGrasp(
         opening: use.value.poses.at(-2)!, closure: use.value.poses.at(-1)! };
   } else if (prepared) {
     const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter, !!opposed,
-      site?.grip === "hook", precision && site?.symmetry === "round", extraFrames);
+      precision && site?.symmetry === "round", extraFrames);
+    if (!choice && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reach", target.site, "a rigid grip throughout the lift and carry",
+        "The arm cannot retain any admitted attachment through the requested poses.", ["target", "site"]);
     if (choice) {
       handle = choice.handle;
       fitted = choice.poses[0];

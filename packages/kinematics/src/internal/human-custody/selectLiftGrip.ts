@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
@@ -17,13 +18,14 @@ import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
+import { prepareRigidPath } from "./prepareRigidPath";
 import { transverseGrip } from "./transverseGrip";
 
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
   context: ICustodyAction, rig: IRig, side: AutoMovieHumanSide,
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
-  ball: boolean, diameter?: number, opposed = false, _hook = false,
+  ball: boolean, diameter?: number, opposed = false,
   precisionRound = false, extraFrames?: readonly IFrameKey[],
 ): { handle: Frame; poses: IAutoMoviePose[] } | undefined {
   if (!rig.skeleton || !rig.human) return;
@@ -40,7 +42,7 @@ export function selectLiftGrip(
   const extras = (extraFrames ?? []).map(({ time, pose, carrySocket }) => ({
     carrySocket, place: Rigid.prepareCompose(pose),
     actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
-  })).filter(({ actor }) => !!actor?.bones?.[elbow]);
+  }));
   const options: Frame[] = opposed
     ? handleWraps(side, handle, {
       includeRaw: true,
@@ -150,19 +152,24 @@ export function selectLiftGrip(
         options.push({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) });
     }
   }
-  const liftSamples = precisionRound && keys.length >= 2 && keys[1]!.time > keys[0]!.time
-    ? [0.25, 0.5, 0.75, 0.9].map((u) => ({
-      place: Rigid.prepareCompose({
-        position: V.prepareLerp(keys[0]!.pose.position, keys[1]!.pose.position)(u),
-        rotation: Q.prepareSlerp(keys[0]!.pose.rotation, keys[1]!.pose.rotation)(u),
-      }),
-      actor: context.base(owner.id, { filmSecond: keys[0]!.time + (keys[1]!.time - keys[0]!.time) * u }),
-    }))
-    : undefined;
   const shoulderPos = owner.bones?.[Index[`${side}UpperArm`]]?.worldPosition;
   const elbowPos = owner.bones?.[elbow]?.worldPosition;
-  const elbowStepLimit = shoulderPos && elbowPos ? 0.15 * V.distance(shoulderPos, elbowPos) : Infinity;
-  let fallback: { handle: Frame; poses: IAutoMoviePose[] } | undefined;
+  const upper = shoulderPos && elbowPos ? V.distance(shoulderPos, elbowPos) : 0;
+  const elbowStepLimit = 2 * upper * Math.sin(Film.FILM_SITE_ATTITUDE * Q.DEG2RAD / 2);
+  const first = keys[0], next = keys[1];
+  // Read the same minimum-jerk trajectory as the hold, including the
+  // acceleration extrema and peak velocity. Reuse these poses across wraps.
+  const lift = precisionRound && first && next && !next.carrySocket && frames.length >= 2
+    ? prepareRigidPath([first, next]) : undefined;
+  const liftSamples = new Map<number, { actor: Reader.ISubject | undefined; pose: Frame }>();
+  const sample = (time: number) => {
+    let value = liftSamples.get(time);
+    if (!value) {
+      value = { actor: context.base(owner.id, { filmSecond: time }), pose: lift!(time) };
+      liftSamples.set(time, value);
+    }
+    return value;
+  };
   for (const local of options) {
     const poses: IAutoMoviePose[] = [];
     const elbows: Frame["position"][] = [];
@@ -179,36 +186,52 @@ export function selectLiftGrip(
       if (solvedElbow) elbows.push(Rigid.preparePoint(actor.root)(solvedElbow));
     }
     if (!poses.length || poses.length !== frames.length) continue;
-    let smooth = true;
-    if (liftSamples && elbows.length >= 2) {
-      let prev = elbows[0]!;
-      for (const sample of liftSamples) {
-        const mActor = sample.actor;
-        const mBones = mActor?.bones;
-        const mMiddle = mBones?.[elbow];
-        if (!mActor || !mBones || !mMiddle) { smooth = false; break; }
-        const mWrist = parent(sample.place(local));
-        const mRes = fit(mActor.root, mActor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-          mBones, { point: mWrist.position, rotation: mWrist.rotation, reach: "exact",
-            bend: Rigid.preparePoint(mActor.root)(mMiddle.worldPosition), contact: grip.position },
-          context.row.action);
-        const mElbow = mRes.success && mRes.value.bones[elbow]?.worldPosition
-          ? Rigid.preparePoint(mActor.root)(mRes.value.bones[elbow]!.worldPosition) : undefined;
-        if (!mElbow || V.distance(prev, mElbow) > elbowStepLimit) { smooth = false; break; }
-        prev = mElbow;
+    if (lift && first && next && elbows.length >= 2) {
+      const point = (time: number): Frame["position"] | undefined => {
+        const { actor, pose } = sample(time);
+        const middle = actor?.bones?.[elbow];
+        if (!actor?.bones || !middle) return;
+        const wrist = parent(Rigid.prepareCompose(pose)(local));
+        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] },
+          actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, context.row.action);
+        const joint = result.success && result.value.bones[elbow];
+        return joint ? Rigid.preparePoint(actor.root)(joint.worldPosition) : undefined;
+      };
+      const continuous = (a: number, b: number, from: Frame["position"], to: Frame["position"]): boolean => {
+        if (V.distance(from, to) <= elbowStepLimit) return true;
+        const mid = a + (b - a) / 2;
+        if (!(a < mid && mid < b)) return false;
+        const start = sample(a).pose;
+        const end = sample(b).pose;
+        const travel = V.distance(start.position, end.position) +
+          V.length(local.position) * Q.angle(start.rotation, end.rotation);
+        if (travel <= Film.FILM_REFINEMENT) return false;
+        const between = point(mid);
+        return !!between && continuous(a, mid, from, between) && continuous(mid, b, between, to);
+      };
+      let previous = first.time;
+      let prior = elbows[0]!;
+      let smooth = true;
+      const peak = Math.sqrt(3) / 6;
+      for (const u of [0.5 - peak, 0.5, 0.5 + peak, 1]) {
+        const time = u === 1 ? next.time : first.time + (next.time - first.time) * u;
+        const joint = u === 1 ? elbows[1]! : point(time);
+        if (!joint || !continuous(previous, time, prior, joint)) { smooth = false; break; }
+        prior = joint;
+        previous = time;
       }
-      if (smooth && V.distance(prev, elbows[1]!) > elbowStepLimit) smooth = false;
+      if (!smooth) continue;
     }
-    if (!fallback) fallback = { handle: local, poses };
-    if (!smooth) continue;
     if (!extras.length) return { handle: local, poses };
     let fitsExtra = true;
     for (const { place, actor, carrySocket } of extras) {
-      const middle = actor!.bones![elbow]!;
+      const middle = actor?.bones?.[elbow];
+      if (!actor?.bones || !middle) { fitsExtra = false; break; }
       const wrist = parent(carrySocket ?? place(local));
-      if (!fit(actor!.root, actor!.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-        actor!.bones!, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
-          bend: Rigid.preparePoint(actor!.root)(middle.worldPosition), contact: grip.position },
+      if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+        actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
+          bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position },
         context.row.action).success) {
         fitsExtra = false;
         break;
@@ -216,5 +239,5 @@ export function selectLiftGrip(
     }
     if (fitsExtra) return { handle: local, poses };
   }
-  return fallback;
+  return undefined;
 }
