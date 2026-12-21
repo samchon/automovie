@@ -9,6 +9,11 @@ import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 
+function fastHypot3(x: number, y: number, z: number): number {
+  const s: number = x * x + y * y + z * z;
+  return s > 1e-200 && s < 1e200 ? Math.sqrt(s) : Math.hypot(x, y, z);
+}
+
 function nextPow2(value: number): number {
   let size: number = 8;
   while (size < value) size <<= 1;
@@ -211,15 +216,17 @@ export function createSignedMeshQuery(
     const cnx: number = aby * acz - abz * acy;
     const cny: number = abz * acx - abx * acz;
     const cnz: number = abx * acy - aby * acx;
-    const nLen: number = Math.hypot(cnx, cny, cnz);
+    const nLen: number = fastHypot3(cnx, cny, cnz);
     // Own norm can overflow binary64 on large edge cross products.
     if (nLen <= 0 || nLen === Infinity) throw unitError();
-    const rnx: number = cnx / nLen;
-    const rny: number = cny / nLen;
-    const rnz: number = cnz / nLen;
+    const invNLen: number = 1 / nLen;
+    const rnx: number = cnx * invNLen;
+    const rny: number = cny * invNLen;
+    const rnz: number = cnz * invNLen;
 
     const aa: number = abx * abx + aby * aby + abz * abz;
     const bb: number = acx * acx + acy * acy + acz * acz;
+    const cc: number = bcx * bcx + bcy * bcy + bcz * bcz;
     const abac: number = abx * acx + aby * acy + abz * acz;
     const spans: number = aa * bb;
     const shared: number = abac * abac;
@@ -230,8 +237,9 @@ export function createSignedMeshQuery(
         `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${t}, vertices ${indices.slice(at, at + 3).join(",")}, determinant ${determinant}, points ${JSON.stringify([[ax, ay, az], [bx, by, bz], [cx, cy, cz]])}.`,
       );
 
-    const uLen: number = Math.hypot(rnx, rny, rnz);
+    const uLen: number = fastHypot3(rnx, rny, rnz);
     if (uLen <= 0 || uLen === Infinity) throw unitError();
+    const invULen: number = 1 / uLen;
     triAB[at] = abx;
     triAB[at + 1] = aby;
     triAB[at + 2] = abz;
@@ -241,9 +249,9 @@ export function createSignedMeshQuery(
     triRawN[at] = rnx;
     triRawN[at + 1] = rny;
     triRawN[at + 2] = rnz;
-    triUnitN[at] = rnx / uLen;
-    triUnitN[at + 1] = rny / uLen;
-    triUnitN[at + 2] = rnz / uLen;
+    triUnitN[at] = rnx * invULen;
+    triUnitN[at + 1] = rny * invULen;
+    triUnitN[at + 2] = rnz * invULen;
     const gAt: number = 4 * t;
     triGram[gAt] = aa;
     triGram[gAt + 1] = bb;
@@ -251,17 +259,20 @@ export function createSignedMeshQuery(
     triGram[gAt + 3] = determinant;
 
     const bAt: number = 6 * t;
-    triBox[bAt] = Math.min(ax, bx, cx);
-    triBox[bAt + 1] = Math.min(ay, by, cy);
-    triBox[bAt + 2] = Math.min(az, bz, cz);
-    triBox[bAt + 3] = Math.max(ax, bx, cx);
-    triBox[bAt + 4] = Math.max(ay, by, cy);
-    triBox[bAt + 5] = Math.max(az, bz, cz);
+    triBox[bAt] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
+    triBox[bAt + 1] = ay < by ? (ay < cy ? ay : cy) : by < cy ? by : cy;
+    triBox[bAt + 2] = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz;
+    triBox[bAt + 3] = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx;
+    triBox[bAt + 4] = ay > by ? (ay > cy ? ay : cy) : by > cy ? by : cy;
+    triBox[bAt + 5] = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
 
     // Corner 0 (i0): edges i0->i1 (ab) and i0->i2 (ac)
-    const abLen: number = Math.hypot(abx, aby, abz);
-    const acLen: number = Math.hypot(acx, acy, acz);
-    const bcLen: number = Math.hypot(bcx, bcy, bcz);
+    const abLen: number =
+      aa > 1e-200 && aa < 1e200 ? Math.sqrt(aa) : Math.hypot(abx, aby, abz);
+    const acLen: number =
+      bb > 1e-200 && bb < 1e200 ? Math.sqrt(bb) : Math.hypot(acx, acy, acz);
+    const bcLen: number =
+      cc > 1e-200 && cc < 1e200 ? Math.sqrt(cc) : Math.hypot(bcx, bcy, bcz);
     if (
       abLen <= 0 || abLen === Infinity ||
       acLen <= 0 || acLen === Infinity ||
@@ -269,26 +280,29 @@ export function createSignedMeshQuery(
     )
       throw unitError();
 
-    const u0x: number = abx / abLen;
-    const u0y: number = aby / abLen;
-    const u0z: number = abz / abLen;
-    const v0x: number = acx / acLen;
-    const v0y: number = acy / acLen;
-    const v0z: number = acz / acLen;
-    const u1x: number = bcx / bcLen;
-    const u1y: number = bcy / bcLen;
-    const u1z: number = bcz / bcLen;
+    const invAb: number = 1 / abLen;
+    const invAc: number = 1 / acLen;
+    const invBc: number = 1 / bcLen;
+    const u0x: number = abx * invAb;
+    const u0y: number = aby * invAb;
+    const u0z: number = abz * invAb;
+    const v0x: number = acx * invAc;
+    const v0y: number = acy * invAc;
+    const v0z: number = acz * invAc;
+    const u1x: number = bcx * invBc;
+    const u1y: number = bcy * invBc;
+    const u1z: number = bcz * invBc;
 
     const ang0: number = Math.atan2(
-      Math.hypot(u0y * v0z - u0z * v0y, u0z * v0x - u0x * v0z, u0x * v0y - u0y * v0x),
+      fastHypot3(u0y * v0z - u0z * v0y, u0z * v0x - u0x * v0z, u0x * v0y - u0y * v0x),
       u0x * v0x + u0y * v0y + u0z * v0z,
     );
     const ang1: number = Math.atan2(
-      Math.hypot(u1y * -u0z - u1z * -u0y, u1z * -u0x - u1x * -u0z, u1x * -u0y - u1y * -u0x),
+      fastHypot3(u1y * -u0z - u1z * -u0y, u1z * -u0x - u1x * -u0z, u1x * -u0y - u1y * -u0x),
       u1x * -u0x + u1y * -u0y + u1z * -u0z,
     );
     const ang2: number = Math.atan2(
-      Math.hypot(-v0y * -u1z - -v0z * -u1y, -v0z * -u1x - -v0x * -u1z, -v0x * -u1y - -v0y * -u1x),
+      fastHypot3(-v0y * -u1z - -v0z * -u1y, -v0z * -u1x - -v0x * -u1z, -v0x * -u1y - -v0y * -u1x),
       -v0x * -u1x + -v0y * -u1y + -v0z * -u1z,
     );
 
@@ -310,7 +324,7 @@ export function createSignedMeshQuery(
     vertTriCount[i2] = vertTriCount[i2]! + 1;
 
     triSegLen2[at] = aa;
-    triSegLen2[at + 1] = bcx * bcx + bcy * bcy + bcz * bcz;
+    triSegLen2[at + 1] = cc;
     triSegLen2[at + 2] = bb;
 
     const e0: number = findOrInsertEdge(i0 < i1 ? i0 : i1, i0 < i1 ? i1 : i0);
@@ -369,11 +383,12 @@ export function createSignedMeshQuery(
     const rx: number = edgeRawN[off]!;
     const ry: number = edgeRawN[off + 1]!;
     const rz: number = edgeRawN[off + 2]!;
-    const len: number = Math.hypot(rx, ry, rz);
+    const len: number = fastHypot3(rx, ry, rz);
     if (len <= 0 || len === Infinity) throw unitError();
-    edgeUnitN[off] = rx / len;
-    edgeUnitN[off + 1] = ry / len;
-    edgeUnitN[off + 2] = rz / len;
+    const invLen: number = 1 / len;
+    edgeUnitN[off] = rx * invLen;
+    edgeUnitN[off + 1] = ry * invLen;
+    edgeUnitN[off + 2] = rz * invLen;
     if (deg === 1) {
       rim[edgeLow[e]!] = 1;
       rim[edgeHigh[e]!] = 1;
@@ -424,11 +439,12 @@ export function createSignedMeshQuery(
     const rx: number = vertRawN[off]!;
     const ry: number = vertRawN[off + 1]!;
     const rz: number = vertRawN[off + 2]!;
-    const len: number = Math.hypot(rx, ry, rz);
+    const len: number = fastHypot3(rx, ry, rz);
     if (len <= 0 || len === Infinity) throw unitError();
-    vertUnitN[off] = rx / len;
-    vertUnitN[off + 1] = ry / len;
-    vertUnitN[off + 2] = rz / len;
+    const invLen: number = 1 / len;
+    vertUnitN[off] = rx * invLen;
+    vertUnitN[off + 1] = ry * invLen;
+    vertUnitN[off + 2] = rz * invLen;
   }
 
   const bvh: IRayHierarchy = buildRayHierarchy(
@@ -462,13 +478,19 @@ export function createSignedMeshQuery(
     pz: number,
     cutoff: number,
   ): number {
-    const dx: number = Math.max(0, boxes[offset]! - px, px - boxes[offset + 3]!);
+    const x0: number = boxes[offset]!;
+    const x1: number = boxes[offset + 3]!;
+    const dx: number = px < x0 ? x0 - px : px > x1 ? px - x1 : 0;
     const xx: number = dx * dx;
     if (xx > cutoff) return xx;
-    const dy: number = Math.max(0, boxes[offset + 1]! - py, py - boxes[offset + 4]!);
+    const y0: number = boxes[offset + 1]!;
+    const y1: number = boxes[offset + 4]!;
+    const dy: number = py < y0 ? y0 - py : py > y1 ? py - y1 : 0;
     const xy: number = xx + dy * dy;
     if (xy > cutoff) return xy;
-    const dz: number = Math.max(0, boxes[offset + 2]! - pz, pz - boxes[offset + 5]!);
+    const z0: number = boxes[offset + 2]!;
+    const z1: number = boxes[offset + 5]!;
+    const dz: number = pz < z0 ? z0 - pz : pz > z1 ? pz - z1 : 0;
     return xy + dz * dz;
   }
 
@@ -508,6 +530,10 @@ export function createSignedMeshQuery(
       const ay: number = corners[p0 + 1]!;
       const az: number = corners[p0 + 2]!;
       const offset: number = (px - ax) * nx + (py - ay) * ny + (pz - az) * nz;
+      const offset2: number = offset * offset;
+      // Plane distance is a strict lower bound on distance to any point on the
+      // triangle (face, edge, or vertex); slack guards binary64 ties.
+      if (offset2 > bestDist2 * (1 + 1e-12)) return;
       const qx: number = px - offset * nx;
       const qy: number = py - offset * ny;
       const qz: number = pz - offset * nz;
@@ -530,9 +556,8 @@ export function createSignedMeshQuery(
       const u: number = (dab * bb - dac * abac) / det;
       const w: number = (dac * aa - dab * abac) / det;
       if (u > 0 && w > 0 && u + w < 1) {
-        const d2: number = offset * offset;
-        if (d2 < bestDist2 || (d2 === bestDist2 && t < bestTri)) {
-          bestDist2 = d2;
+        if (offset2 < bestDist2 || (offset2 === bestDist2 && t < bestTri)) {
+          bestDist2 = offset2;
           bestTri = t;
           bestFeature = "face";
           bestBoundary = false;
@@ -556,58 +581,117 @@ export function createSignedMeshQuery(
       const cy: number = corners[p2 + 1]!;
       const cz: number = corners[p2 + 2]!;
 
-      let nearest: number = Infinity;
-      let hitX: number = 0;
-      let hitY: number = 0;
-      let hitZ: number = 0;
-      let hitKind: number = 0;
-      let hitIdx: number = t;
-      let hitFeature: IAutoMovieSignedMeshQueryHit["feature"] = "edge";
-      let hitBoundary: boolean = false;
+      // Unrolled 3-segment projection (i0->i1, i1->i2, i2->i0) preserving
+      // exact tie-breaking order.
+      // Segment 0: i0 -> i1 (direction ab, len2 = triSegLen2[at])
+      const r0: number = segmentShare(
+        (px - ax) * abx + (py - ay) * aby + (pz - az) * abz,
+        triSegLen2[at]!,
+      );
+      let hitX: number = ax + r0 * abx;
+      let hitY: number = ay + r0 * aby;
+      let hitZ: number = az + r0 * abz;
+      let dx: number = px - hitX;
+      let dy: number = py - hitY;
+      let dz: number = pz - hitZ;
+      let nearest: number = dx * dx + dy * dy + dz * dz;
+      let hitKind: number;
+      let hitIdx: number;
+      let hitFeature: IAutoMovieSignedMeshQueryHit["feature"];
+      let hitBoundary: boolean;
+      if (r0 === 0) {
+        hitKind = 2;
+        hitIdx = i0;
+        hitFeature = "vertex";
+        hitBoundary = rim[i0] === 1;
+      } else if (r0 === 1) {
+        hitKind = 2;
+        hitIdx = i1;
+        hitFeature = "vertex";
+        hitBoundary = rim[i1] === 1;
+      } else {
+        const eId: number = triE[at]!;
+        hitKind = 1;
+        hitIdx = eId;
+        hitFeature = "edge";
+        hitBoundary = edgeDeg[eId] === 1;
+      }
 
-      for (let seg: number = 0; seg < 3; ++seg) {
-        const fromV: number = seg === 0 ? i0 : seg === 1 ? i1 : i2;
-        const toV: number = seg === 0 ? i1 : seg === 1 ? i2 : i0;
-        const sx: number = seg === 0 ? ax : seg === 1 ? bx : cx;
-        const sy: number = seg === 0 ? ay : seg === 1 ? by : cy;
-        const sz: number = seg === 0 ? az : seg === 1 ? bz : cz;
-        const ex: number = seg === 0 ? abx : seg === 1 ? cx - bx : -acx;
-        const ey: number = seg === 0 ? aby : seg === 1 ? cy - by : -acy;
-        const ez: number = seg === 0 ? abz : seg === 1 ? cz - bz : -acz;
-        const ratio: number = segmentShare(
-          (px - sx) * ex + (py - sy) * ey + (pz - sz) * ez,
-          triSegLen2[at + seg]!,
-        );
-        const rx: number = sx + ratio * ex;
-        const ry: number = sy + ratio * ey;
-        const rz: number = sz + ratio * ez;
-        const dx: number = px - rx;
-        const dy: number = py - ry;
-        const dz: number = pz - rz;
-        const d2: number = dx * dx + dy * dy + dz * dz;
-        if (d2 >= nearest) continue;
-        nearest = d2;
-        hitX = rx;
-        hitY = ry;
-        hitZ = rz;
-        if (ratio === 0) {
+      // Segment 1: i1 -> i2
+      const bcx: number = cx - bx;
+      const bcy: number = cy - by;
+      const bcz: number = cz - bz;
+      const r1: number = segmentShare(
+        (px - bx) * bcx + (py - by) * bcy + (pz - bz) * bcz,
+        triSegLen2[at + 1]!,
+      );
+      const rx1: number = bx + r1 * bcx;
+      const ry1: number = by + r1 * bcy;
+      const rz1: number = bz + r1 * bcz;
+      dx = px - rx1;
+      dy = py - ry1;
+      dz = pz - rz1;
+      const d21: number = dx * dx + dy * dy + dz * dz;
+      if (d21 < nearest) {
+        nearest = d21;
+        hitX = rx1;
+        hitY = ry1;
+        hitZ = rz1;
+        if (r1 === 0) {
           hitKind = 2;
-          hitIdx = fromV;
+          hitIdx = i1;
           hitFeature = "vertex";
-          hitBoundary = rim[fromV] === 1;
-        } else if (ratio === 1) {
+          hitBoundary = rim[i1] === 1;
+        } else if (r1 === 1) {
           hitKind = 2;
-          hitIdx = toV;
+          hitIdx = i2;
           hitFeature = "vertex";
-          hitBoundary = rim[toV] === 1;
+          hitBoundary = rim[i2] === 1;
         } else {
-          const eId: number = triE[at + seg]!;
+          const eId: number = triE[at + 1]!;
           hitKind = 1;
           hitIdx = eId;
           hitFeature = "edge";
           hitBoundary = edgeDeg[eId] === 1;
         }
       }
+
+      // Segment 2: i2 -> i0 (direction -ac)
+      const r2: number = segmentShare(
+        (px - cx) * -acx + (py - cy) * -acy + (pz - cz) * -acz,
+        triSegLen2[at + 2]!,
+      );
+      const rx2: number = cx - r2 * acx;
+      const ry2: number = cy - r2 * acy;
+      const rz2: number = cz - r2 * acz;
+      dx = px - rx2;
+      dy = py - ry2;
+      dz = pz - rz2;
+      const d22: number = dx * dx + dy * dy + dz * dz;
+      if (d22 < nearest) {
+        nearest = d22;
+        hitX = rx2;
+        hitY = ry2;
+        hitZ = rz2;
+        if (r2 === 0) {
+          hitKind = 2;
+          hitIdx = i2;
+          hitFeature = "vertex";
+          hitBoundary = rim[i2] === 1;
+        } else if (r2 === 1) {
+          hitKind = 2;
+          hitIdx = i0;
+          hitFeature = "vertex";
+          hitBoundary = rim[i0] === 1;
+        } else {
+          const eId: number = triE[at + 2]!;
+          hitKind = 1;
+          hitIdx = eId;
+          hitFeature = "edge";
+          hitBoundary = edgeDeg[eId] === 1;
+        }
+      }
+
       if (nearest < bestDist2 || (nearest === bestDist2 && t < bestTri)) {
         bestDist2 = nearest;
         bestTri = t;
