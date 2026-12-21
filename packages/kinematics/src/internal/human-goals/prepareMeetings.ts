@@ -39,6 +39,9 @@ export function prepareMeetings(
       const { effector, align, offset } = stage.goal;
       const { meeting, role } = target;
       const [first, second] = meeting.roles;
+      // A braced pair shares an elbow axis throughout the entire reach.
+      // Its contact and turn stages are prepared together by prepareBracedMeeting.
+      if ("elbows" in meeting && part.props.brace) continue;
       // An unaccepted offer has only the first role's hand, without opposed touch.
       const offer = !stage.touch && role === first?.name;
       const rim = effector.type === "held" && effector.site !== undefined;

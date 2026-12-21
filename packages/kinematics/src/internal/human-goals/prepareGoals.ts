@@ -27,6 +27,7 @@ import { prepareDrawAcross } from "./prepareDrawAcross";
 import { prepareLinkedWalk } from "./prepareLinkedWalk";
 import { prepareCollarReach } from "./prepareCollarReach";
 import { prepareMeetings } from "./prepareMeetings";
+import { prepareBracedMeeting } from "./prepareBracedMeeting";
 import { preparePartnerGrip } from "./preparePartnerGrip";
 import { prepareReach } from "./prepareReach";
 import { prepareReachFace } from "./prepareReachFace";
@@ -75,6 +76,7 @@ export function prepareGoals(
   const contacts: Reader.IContact[] = [...(links.value.contacts ?? [])];
   const digits = new Map<string, ReturnType<typeof contactHands>>();
   const consumed = new Set<IHumanAction.Part>(links.value.consumed);
+  const braced = new Map<string, Map<string, IGoalTrack>>();
   const carried = new Map<string, IGoalTrack>();
   let openings: Map<string, number> | undefined;
   const deferred: { row: Reader.IAction; parts: readonly IHumanAction.Part[]; part: Extract<IHumanAction.Part, { type: "reachArm" }> }[] = [];
@@ -214,7 +216,7 @@ export function prepareGoals(
       if (track.value.start <= track.value.end) arms.push(track.value);
     } else if (part.type === "gripOn" && part.props.target.entity &&
         rigs.get(part.props.target.entity)?.human) {
-      const result = preparePartnerGrip(context, meetings.value, row, part.props);
+      const result = preparePartnerGrip(context, meetings.value, row, part.props, actions);
       if (!result.success) return result;
       arms.push(result.value.arm);
       contacts.push(result.value.contact);
@@ -260,6 +262,13 @@ export function prepareGoals(
       arms.push(result.value.arm);
       if (result.value.contact) contacts.push(result.value.contact);
     } else if (part.type === "reachArm") {
+      if (part.props.brace?.goal.target.type === "meeting") {
+        const track = prepareBracedMeeting(context, row, part.props, braced);
+        if (!track.success) return track;
+        arms.push(track.value);
+        consumed.add(part);
+        continue;
+      }
       if (dependsOnOtherLimb(row, parts, part)) {
         deferred.push({ row, parts, part });
         continue;
@@ -299,6 +308,8 @@ export function prepareGoals(
     } else continue;
     consumed.add(part);
   }
+  if (braced.size) return motionFailure("motion.meeting", "timing", null,
+    "two matching elbow braces and turns", "The other arm has no matching brace window or turn sequence.");
   if (deferred.length) {
     const passOne = [...arms];
     const fits = new Map<string, ReturnType<typeof prepareLimbFit>>();

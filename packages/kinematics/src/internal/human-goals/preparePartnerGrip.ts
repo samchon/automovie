@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -36,6 +37,7 @@ const forward = { x: 0, y: 0, z: 1 };
 export function preparePartnerGrip(
   context: IGoalContext, meetings: MeetingFrames, row: Reader.IAction,
   grip: Extract<IHumanAction.Part, { type: "gripOn" }>["props"],
+  actions: readonly IHumanAction[],
 ): IAutoMovieResult<{ arm: IGoalTrack; contact: Reader.IContact }, IAutoMovieCompilerFinding, null> {
   const { side, target, start, time, release, back } = grip;
   const partner = target.entity;
@@ -140,13 +142,20 @@ export function preparePartnerGrip(
     // Both roles use the same fraction of the moving reach envelope.
     const clearedThumb = openPalmThumb(rig, side);
     const thumbJoints = clearedThumb ?? [spread];
-    const checkInstants: readonly Reader.IInstant[] = [
-      { filmSecond: arrival },
-      { filmSecond: arrival + (departure - arrival) * 0.25 },
-      { filmSecond: arrival + (departure - arrival) * 0.5 },
-      { filmSecond: arrival + (departure - arrival) * 0.75 },
-      { filmSecond: departure, side: "left" as const },
-    ];
+    // Both roles must see the same changes of posture, including events
+    // declared only by the partner. Include peak-speed midpoints as well.
+    const events = new Set<number>([arrival, departure, arrival + (departure - arrival) / 2]);
+    for (const { row: other } of actions) {
+      if (other.performer !== first && other.performer !== second) continue;
+      for (const { filmSecond } of other.instants)
+        if (filmSecond > arrival && filmSecond < departure) events.add(filmSecond);
+    }
+    const checkInstants: Reader.IInstant[] = [];
+    for (const filmSecond of [...events].sort((a, b) => a - b)) {
+      const previous = checkInstants.at(-1);
+      if (previous) checkInstants.push({ filmSecond: previous.filmSecond + (filmSecond - previous.filmSecond) / 2 });
+      checkInstants.push(filmSecond === departure ? { filmSecond, side: "left" } : { filmSecond });
+    }
     interface ITrunkKey {
       readonly time: number;
       readonly spine: number;
@@ -168,7 +177,13 @@ export function preparePartnerGrip(
       const chestRec = r.skeleton.bones.find((b) => b.bone === "chest");
       const spineTwist = (spineRec?.constraint ?? Range.spine)?.twist;
       const chestTwist = (chestRec?.constraint ?? Range.chest)?.twist;
-      const tJoints = openPalmThumb(r, side) ?? [spread];
+      const clavicle = r.skeleton.bones.find((item) => item.bone === collar);
+      const baseThumb = r.skeleton.bones.find((item) => item.bone === thumb);
+      const protraction = (clavicle?.constraint ?? Range[collar])?.flexion?.max;
+      const opening = (baseThumb?.constraint ?? Range[thumb])?.flexion?.min;
+      if (!clavicle || !baseThumb || protraction === undefined || opening === undefined) return;
+      const raised = { ...shoulder, flexion: protraction / 2 };
+      const tJoints = openPalmThumb(r, side) ?? [{ ...spread, flexion: opening }];
       const baseSet = new Set<Bone>([collar, ...tJoints.map((j) => j.bone), "spine", "chest"]);
       const signs = side === "right" ? [-1, 1] as const : [1, -1] as const;
       const keys: ITrunkKey[] = [];
@@ -183,7 +198,7 @@ export function preparePartnerGrip(
         const fitsTwist = (spineVal: number, chestVal: number): boolean => {
           const nextJoints: IAutoMovieJointPose[] = [
             ...otherJoints,
-            shoulder,
+            raised,
             ...tJoints,
             ...(spineVal !== 0 || prevSpine ? [{
               bone: "spine" as const,
@@ -215,7 +230,7 @@ export function preparePartnerGrip(
         if (!spineTwist || !chestTwist) return undefined;
         // Recruit spine and chest in proportion to their remaining
         // twist ranges. Bisect a successful excursion until the residual
-        // arc at the hand is below the limb fit's 1 mm endpoint tolerance.
+        // arc at the hand is within the film site tolerance.
         const spineBase: number = prevSpine?.twist ?? 0;
         const chestBase: number = prevChest?.twist ?? 0;
         const pivot = actor.bones[Index.spine];
@@ -234,7 +249,7 @@ export function preparePartnerGrip(
           const fits = (share: number): boolean =>
             fitsTwist(spineBase + ds * share, chestBase + dc * share);
           if (!fits(hi)) continue;
-          while ((hi - lo) * excursion * Q.DEG2RAD * radius > 0.001) {
+          while ((hi - lo) * excursion * Q.DEG2RAD * radius > Film.FILM_SITE) {
             const middle: number = (lo + hi) / 2;
             if (middle === lo || middle === hi) break;
             if (fits(middle)) hi = middle;
@@ -286,7 +301,7 @@ export function preparePartnerGrip(
       "a common clasp within both joint ranges", "No tested clasp path fits both participants.");
     const selectedDrop: number = claspDropShare;
     const tBegin = begin, tArrival = arrival, tDeparture = departure, tEnd = end;
-    const usesTrunk = trunkCurve.some((k) => Math.abs(k.spine) > 1e-6 || Math.abs(k.chest) > 1e-6);
+    const usesTrunk = trunkCurve.some((k) => k.spine !== 0 || k.chest !== 0);
     function sampleTrunk(t: number): { spine: number; chest: number } {
       if (!usesTrunk || !trunkCurve.length) return { spine: 0, chest: 0 };
       const firstKey = trunkCurve[0]!;
