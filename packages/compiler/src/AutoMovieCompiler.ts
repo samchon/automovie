@@ -4,6 +4,7 @@ import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
+import { decode, digest, encode } from "./internal/content";
 import { AutoMovieCompilerModule } from "./internal/session";
 import { skinAddress } from "./internal/skin/skinAddress";
 import { refresh } from "./internal/bundle/refresh";
@@ -42,6 +43,21 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   /** Address a prepared archive by its input identity and the SDK that produces it. */
   public static skinAddress(identity: string, sdkIdentity: string): string {
     return skinAddress(identity, sdkIdentity);
+  }
+
+  /** Compute the canonical SHA-256 digest of plain compiler data, preserving -0 and typed arrays. */
+  public static digest(value: unknown): string {
+    return digest(value);
+  }
+
+  /** Encode plain compiler data into canonical framed binary bytes, preserving -0 and typed arrays. */
+  public static encode(value: unknown): Uint8Array {
+    return encode(value).bytes.slice();
+  }
+
+  /** Decode bytes produced by `AutoMovieCompiler.encode`. */
+  public static decode(bytes: Uint8Array): unknown {
+    return decode(bytes);
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */

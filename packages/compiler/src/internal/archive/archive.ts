@@ -9,10 +9,66 @@ import type { IAutoMovieCompilerAdoption, IAutoMovieCompilerStorage } from "../.
 import { digest } from "../content";
 import type { IDatabase } from "../database";
 import { finding } from "../diagnostics";
-import type { IForest } from "../inputs";
-import type { IQuery } from "../memo";
+import { type ICollection, type IForest, type IMember, type ISelection, selectChild } from "../inputs";
+import type { IMemo, IQuery, IStore } from "../memo";
 import { pack } from "./pack";
 import { unpack } from "./unpack";
+
+/** Verify a saved input observation against a fresh session forest purely by content. */
+function inputDiffers(forest: IForest, read: pack.IInput, selector: ISelection): boolean {
+  const group: ICollection | undefined = forest.collections.get(read.collection);
+  if (read.mode === "index")
+    return digest([...(group?.members.keys() ?? [])]) !== read.digest;
+  const node: IMember | undefined = group?.members.get(read.id!);
+  if (!read.path.length) return !!node !== (read.digest !== undefined);
+  if (!node) return true;
+  if (read.path.length === 1 && read.mode === "value")
+    return node.fields.get(read.path[0] as string)?.digest !== read.digest;
+  let item: unknown = node.data;
+  for (const name of read.path) {
+    const key: PropertyKey | undefined = selectChild(item, name, selector);
+    if (key === -1) return true;
+    if (key === undefined) return read.digest !== undefined;
+    item = (item as Record<PropertyKey, unknown>)[key];
+  }
+  return read.mode === "presence" ? read.digest === undefined : digest(item) !== read.digest;
+}
+
+function collectInputs(
+  store: IStore,
+  memos: ReadonlySet<IMemo>,
+  inherited?: readonly pack.IInput[],
+): pack.IInput[] {
+  const seen: Set<string> = new Set();
+  const visited: Set<string> = new Set();
+  const collected: pack.IInput[] = [];
+  function push(entry: pack.IInput): void {
+    const key: string = digest(entry);
+    if (seen.has(key)) return;
+    seen.add(key);
+    collected.push(entry);
+  }
+  function walk(memo: IMemo): void {
+    if (visited.has(memo.id)) return;
+    visited.add(memo.id);
+    if (memo.restored && inherited) {
+      for (const entry of inherited) push(entry);
+      return;
+    }
+    for (const read of memo.reads) {
+      if (read.type === "input") {
+        push({
+          collection: read.collection, id: read.id, path: read.path, mode: read.mode, digest: read.digest,
+        });
+      } else {
+        const child: IMemo | undefined = store.memos.get(read.id);
+        if (child) walk(child);
+      }
+    }
+  }
+  for (const memo of memos) walk(memo);
+  return collected;
+}
 
 export async function archive(
   db: IDatabase,
@@ -39,10 +95,9 @@ export async function archive(
   }
   if (!identity) return failed("storage", "Archive reuse requires a compiler identity.");
   if (!source || stale()) return failed("stale", "The compiler session changed.");
-  const address: string = digest([
-    "automovie-query-archive/1", entry, selection, initial,
-    [...source.roots.values()].map((root) => [...root.node.fields].map(([name, field]) => [name, field.digest])),
-  ]);
+  // Key by target slot and compiler identity; verify exact recorded reads on load
+  // so edits to unrelated declarations in the entry do not invalidate the archive.
+  const address: string = digest(["automovie-query-archive/2", entry, selection, initial]);
   let stored: IAutoMovieCompilerStorage.IStored | null;
   try {
     stored = await storage.read(address);
@@ -50,9 +105,14 @@ export async function archive(
     return failed(stale() ? "stale" : "storage", String(error));
   }
   if (stale()) return failed("stale", "The source changed during the archive read.");
-  const saved: ReturnType<typeof unpack> = unpack(address, stored);
+  const unpacked: ReturnType<typeof unpack> = unpack(address, stored);
+  const selector: ISelection = {};
+  const saved: ReadonlyMap<string, ReturnType<IQuery["execute"]>> | undefined =
+    unpacked && unpacked.inputs.every((read) => !inputDiffers(source, read, selector))
+      ? unpacked.rows : undefined;
   const rows: Map<string, ReturnType<IQuery["execute"]>> = new Map();
-  db.store.capture = rows;
+  const memos: Set<IMemo> = new Set();
+  db.store.capture = { rows, memos };
   db.store.restore = saved;
   try {
     const result: ReturnType<typeof prepare> = prepare(selection);
@@ -66,7 +126,8 @@ export async function archive(
   if (!rows.size) return failed("storage", "The product has no reusable query data.");
   if (saved && stored && rows.size === saved.size && [...rows.keys()].every((id: string): boolean => saved.has(id)))
     return { success: true, value: { type: "restored", address, size: stored.size }, ...(warnings && { warnings }) };
-  const bytes: Uint8Array = pack(address, rows);
+  const inputs: readonly pack.IInput[] = collectInputs(db.store, memos, unpacked?.inputs);
+  const bytes: Uint8Array = pack(address, rows, inputs);
   const size: number = bytes.length;
   let accepted: boolean;
   try {

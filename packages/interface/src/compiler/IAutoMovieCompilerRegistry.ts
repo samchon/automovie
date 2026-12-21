@@ -80,6 +80,12 @@ export namespace IAutoMovieCompilerRegistry {
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: Mode;
     /**
+     * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
+     * inside the session database without structural encoding, cloning, or disk archiving.
+     * Dependency tracking, incremental verification, LRU eviction and session close remain active.
+     */
+    readonly opaque?: boolean;
+    /**
      * Report additional storage retained outside the returned data.
      *
      * The database counts ordinary data and the entire backing allocation of

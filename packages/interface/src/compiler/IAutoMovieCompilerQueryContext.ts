@@ -1,5 +1,6 @@
 import type { IChild, IChildren, IKey, IName } from "../internal/projection";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
+import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /**
@@ -39,6 +40,9 @@ export interface IAutoMovieCompilerQueryContext {
 
   /** Intern an immutable object under its stable digest so composite query keys hash it in O(1). */
   intern?<T extends object>(key: string, value: T): T;
+
+  /** Re-entrant read-only access to sibling compiler families on the same request snapshot. */
+  readonly request?: IAutoMovieCompilerRequest;
 }
 
 export namespace IAutoMovieCompilerQueryContext {
@@ -64,6 +68,8 @@ export namespace IAutoMovieCompilerQueryContext {
     readonly id: string;
     /** Absent fields return undefined. A present undefined retains its wrapper. */
     field<Name extends IKey<Node>>(name: Name): IAutoMovieCompilerQueryContext.IField<IChild<Node, Name>> | undefined;
+    /** Canonical SHA-256 digest over all declared fields of this member. */
+    digest?(): string;
   }
 
   /** Only reading value observes the full subtree. A numeric key observes one slot. */

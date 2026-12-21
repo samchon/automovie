@@ -19,6 +19,9 @@ export interface IStore {
   accessClock: number;
   insertions: number;
   enabled: boolean;
-  capture?: Map<string, ReturnType<IQuery["execute"]>>;
+  capture?: {
+    readonly rows: Map<string, ReturnType<IQuery["execute"]>>;
+    readonly memos: Set<IMemo>;
+  };
   restore?: ReadonlyMap<string, ReturnType<IQuery["execute"]>>;
 }

@@ -96,6 +96,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
       });
       return value;
     },
+    ...(request.owner ? { request: request.owner } : {}),
   };
   request.store.handles.add(context);
   return context;

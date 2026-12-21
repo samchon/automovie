@@ -13,7 +13,9 @@ function cloneKey<T>(value: T, values: WeakMap<object, IIntern>): T {
   if (value === null || typeof value !== "object") return value;
   if (values.has(value)) return value;
   if (Array.isArray(value)) return value.map((item) => cloneKey(item, values)) as T;
-  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || value instanceof Map)
+  if (value instanceof Map)
+    return new Map(Array.from(value.entries(), ([k, v]) => [cloneKey(k, values), cloneKey(v, values)])) as T;
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
     return structuredClone(value);
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) copy[k] = cloneKey(v, values);

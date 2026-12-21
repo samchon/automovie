@@ -63,6 +63,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
       observe: run.observe,
       run,
     };
+    run.setOwner(view);
     database.store.handles.add(view);
     return view;
   }

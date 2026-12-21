@@ -79,9 +79,12 @@ export function decode(bytes: Uint8Array): unknown {
         return map;
       }
       case 10: {
-        const record: Record<string, unknown> = Object.create(null);
+        const record: Record<string, unknown> = {};
         const size: number = count();
-        for (let i: number = 0; i < size; ++i) record[text()] = read();
+        for (let i: number = 0; i < size; ++i)
+          Object.defineProperty(record, text(), {
+            value: read(), writable: true, enumerable: true, configurable: true,
+          });
         return record;
       }
       case 11: return BigInt(text());

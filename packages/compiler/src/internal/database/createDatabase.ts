@@ -110,12 +110,13 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     // Sibling demands share one immutable overlay. A live edit replaces the
     // forest, and a retained binding must not keep an expired source alive.
     const overlays = bound.length ? new WeakMap<IForest, { forest: IForest; suffix: string }>() : undefined;
+    let owner: IAutoMovieCompilerRequest | undefined;
     function run<Value, Kind extends string, Fallback = null>(
       site: IAutoMovieCompilerRequest.ISite,
       operation: (context: IAutoMovieCompilerQueryContext) =>
         IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>,
     ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind | "stale">, Fallback | null> {
-      idle();
+      if (writing) idle();
       const current: IForest | undefined = snapshot(entry);
       const base: IForest | undefined = typeof source === "string" ? current : pins.get(source);
       if (!base || !current) return {
@@ -141,9 +142,42 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         if (!local) overlays?.set(base, { forest, suffix });
         namespace += suffix;
       }
+      if (active) {
+        if (forest === active.forest && namespace === active.namespace) {
+          const result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> =
+            operation(active.context!);
+          return report(forest, site, result);
+        }
+        const saved: IRequest = active;
+        const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
+        const nested: IRequest = {
+          store, entry, forest, namespace, stack: new Map(saved.stack), transient: saved.transient, frame,
+          owner: owner ?? saved.owner,
+        };
+        active = nested;
+        try {
+          nested.context = createContext(nested, frame);
+          const result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> =
+            operation(nested.context);
+          if (saved.frame) {
+            saved.frame.durability = Math.min(saved.frame.durability, frame.durability);
+            saved.frame.changed = Math.max(saved.frame.changed, frame.changed);
+            if (frame.durability < 2 || frame.untracked) saved.frame.untracked = true;
+          }
+          return report(forest, site, result);
+        } catch (error) {
+          if (nested.refusal && error === nested.refusal)
+            return { success: false, value: null, errors: [structuredClone(nested.refusal)] };
+          throw error;
+        } finally {
+          nested.context = undefined;
+          nested.names = undefined;
+          active = saved;
+        }
+      }
       const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
       const request: IRequest = {
-        store, entry, forest, namespace, stack: new Map(), transient: new Set(), frame,
+        store, entry, forest, namespace, stack: new Map(), transient: new Set(), frame, owner,
       };
       active = request;
       store.peak = store.bytes;
@@ -169,6 +203,9 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     return Object.assign(run, {
       extend(local: IAutoMovieDeclaration): IBinding {
         return bind(source, [local], bound, [...admission]);
+      },
+      setOwner(next: IAutoMovieCompilerRequest): void {
+        owner = next;
       },
       observe<T>(name: string, operation: () => T): T {
         if (!store.observe) return operation();

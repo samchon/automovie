@@ -102,3 +102,44 @@ test("reject stale, closed, conflicting and failed asynchronous publication", as
     assert.equal(result.errors[0].kind, condition === "io" ? "storage" : "stale");
   }
 });
+
+test("restore archived queries across unrelated declaration edits and rebuild when a read input changes", async (): Promise<void> => {
+  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
+  let calls: number = 0;
+  const storage: IAutoMovieCompilerStorage = {
+    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> { return files.get(address) ?? null; },
+    async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
+      assert.equal(request.expected, files.get(request.address)?.generation ?? null);
+      files.set(request.address, { bytes: request.bytes, size: request.bytes.length, generation: String(calls) });
+      return true;
+    },
+  };
+  async function run(nameA: string, nameB: string): Promise<string> {
+    const db: IDatabase = createDatabase({ identity: () => identity });
+    try {
+      db.submit("", [program("a", nameA), program("unrelated", nameB)]);
+      const leaf: ReturnType<typeof query<string | undefined>> = query(db, "leaf", (ctx, id) => {
+        ++calls;
+        return ctx.member("program", id)?.field("name")?.value;
+      });
+      const outer: ReturnType<typeof query<string>> = query(db, "outer", (ctx, id) =>
+        `val:${leaf(ctx, id) ?? ""}`);
+      const result = await archive(db, "", () => identity, target, storage, () =>
+        db.bind("", [])({}, (ctx) => ({ success: true, value: outer(ctx, "a") })));
+      assert.ok(result.success);
+      const value = db.bind("", [])({}, (ctx) => ({ success: true, value: outer(ctx, "a") }));
+      assert.equal(value.value, `val:${nameA}`);
+      return result.value.type;
+    } finally {
+      db.close();
+    }
+  }
+  assert.equal(await run("left", "v1"), "rebuilt");
+  assert.equal(calls, 1);
+  // Editing an unrelated declaration in the same entry must not miss the archive.
+  assert.equal(await run("left", "v2"), "restored");
+  assert.equal(calls, 1);
+  // Editing the observed input triggers a verified rebuild.
+  assert.equal(await run("right", "v2"), "rebuilt");
+  assert.equal(calls, 2);
+});

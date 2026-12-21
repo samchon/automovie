@@ -817,6 +817,13 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The prop's site it grips. */
     site: string;
 
+    /**
+     * Signed offset in metres along the site's declared longitudinal axis,
+     * matching `IAutoMovieMotionFrameTargetSite.along`, allowing two holders
+     * to grip the same bar site at distinct positions.
+     */
+    readonly along?: number;
+
     /** What the hand may move on the site; the site's own when absent. */
     freedom?: IAutoMovieMotionContactFreedom;
 

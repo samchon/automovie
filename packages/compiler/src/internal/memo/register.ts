@@ -28,6 +28,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     throw new Error("Duplicate compiler query: " + definition.name);
   const query: IQuery = previous ?? {
     name: definition.name, definition,
+    ...(definition.opaque ? { opaque: true } : {}),
     execute: definition.execute as IQuery["execute"],
     allocations: definition.allocations as IQuery["allocations"],
   };
@@ -55,15 +56,19 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
     }
     const content: string = digest([query.name, key.type, input, key.occurrence]);
-    const capture = !request.stack.size ? store.capture : undefined;
+    const outermostArchive = !query.opaque
+      && (request.stack.size === 0 || [...request.stack.values()].every((name) => store.queries.get(name)?.opaque));
+    const capture = outermostArchive ? store.capture : undefined;
     const shared = store.memos.has(content);
     // An immutable hit needs a local address only when archiving the request.
     const local = !shared || capture ? digest([request.namespace, content]) : content;
     const id: string = shared ? content : local;
     const memo: IMemo = evaluate(request, id, query, key, true, content, normalize);
-    if (!request.stack.size) {
-      if (!memo.untracked) capture?.set(local, memo.value!.result);
-    } else if (memo.durability !== 2 || memo.untracked) {
+    if (capture && !memo.untracked) {
+      capture.rows.set(local, memo.value!.result);
+      capture.memos.add(memo);
+    }
+    if (request.stack.size > 0 && (memo.durability !== 2 || memo.untracked)) {
       // An immutable answer cannot invalidate its caller. Retaining a
       // reference would keep a header alive even after value eviction.
       if (!request.seen?.has(memo.id)) {
@@ -75,7 +80,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       }
     }
     const result: ReturnType<IQuery["execute"]> = memo.value!.result;
-    return (request.stack.size === 0 ? structuredClone(result) : result) as
+    return (request.stack.size === 0 && !query.opaque ? structuredClone(result) : result) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
   };
 }

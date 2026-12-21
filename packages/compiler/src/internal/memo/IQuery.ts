@@ -7,6 +7,7 @@ import type {
 export interface IQuery {
   readonly name: string;
   readonly definition: object;
+  readonly opaque?: boolean;
   execute(
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerRegistry.IKey<unknown>,

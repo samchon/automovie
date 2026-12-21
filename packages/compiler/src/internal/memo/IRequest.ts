@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerQueryContext } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
+} from "@automovie/interface";
 
 import type { IForest, ISelection } from "../inputs";
 import type { IFrame } from "./IFrame";
@@ -11,6 +15,7 @@ export interface IRequest extends ISelection {
   readonly namespace: string;
   readonly stack: Map<string, string>;
   readonly transient: Set<string>;
+  readonly owner?: IAutoMovieCompilerRequest;
   refusal?: IAutoMovieCompilerFinding<"duplicate">;
   context?: IAutoMovieCompilerQueryContext;
   frame?: IFrame;

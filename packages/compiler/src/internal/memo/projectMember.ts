@@ -73,6 +73,18 @@ export function projectMember(
       return node.id;
     },
     field: child, child,
+    digest(): string {
+      check();
+      if (request.stack.size) {
+        for (const [name, entry] of node.fields)
+          record(frame, {
+            type: "input", collection, id: node.id, path: [name], mode: "value",
+            digest: entry.digest, created: node.created,
+            durability: durability(node.type), revision: entry.revision,
+          });
+      }
+      return digest([...node.fields].map(([name, entry]) => [name, entry.digest]));
+    },
   };
   request.store.handles.add(member);
   return member;

@@ -504,3 +504,47 @@ test("foreign contexts, expired projections, escaped handles, writes, cycles and
   read(db, access);
   assert.equal(count, 1);
 });
+
+test("re-entrant read-only run records cross-query dependencies and opaque queries track invalidation and eviction", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 1_000_000 });
+  try {
+    assert.ok(db.submit("", [program("a", "first"), program("b", "other")]).success);
+    const binding = db.bind("", []);
+    let innerCalls = 0;
+    let opaqueCalls = 0;
+    const inner = query(db, "inner", (ctx, id) => {
+      ++innerCalls;
+      return ctx.member("program", id)?.field("name")?.value ?? "";
+    });
+    const compiled = db.register<string, { readonly read: () => string }, never, "content">({
+      name: "compiledHandle",
+      keying: "content",
+      opaque: true,
+      execute(_ctx, { input }) {
+        ++opaqueCalls;
+        const nested = binding({}, (nestedCtx) => ({ success: true as const, value: inner(nestedCtx, input) }));
+        assert.ok(nested.success);
+        const label = nested.value;
+        return { success: true, value: { read: () => `handle:${label}` } };
+      },
+    });
+    const fetch = (id: string): string => {
+      const result = binding({}, (ctx) => compiled(ctx, { type: "content", input: id }));
+      assert.ok(result.success);
+      return result.value.read();
+    };
+    assert.equal(fetch("a"), "handle:first");
+    assert.equal(fetch("a"), "handle:first");
+    assert.deepEqual({ innerCalls, opaqueCalls }, { innerCalls: 1, opaqueCalls: 1 });
+    // Editing unrelated declaration must not re-run inner or opaque query.
+    assert.ok(db.submit("", { update: [program("b", "changed")] }).success);
+    assert.equal(fetch("a"), "handle:first");
+    assert.deepEqual({ innerCalls, opaqueCalls }, { innerCalls: 1, opaqueCalls: 1 });
+    // Editing the read declaration re-runs both inner and opaque query via recorded dependency edge.
+    assert.ok(db.submit("", { update: [program("a", "second")] }).success);
+    assert.equal(fetch("a"), "handle:second");
+    assert.deepEqual({ innerCalls, opaqueCalls }, { innerCalls: 2, opaqueCalls: 2 });
+  } finally {
+    db.close();
+  }
+});

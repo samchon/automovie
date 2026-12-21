@@ -4,4 +4,5 @@ import type { IAutoMovieCompilerRequest, IAutoMovieDeclaration } from "@automovi
 export type IBinding = IAutoMovieCompilerRequest["run"] & {
   extend(local: IAutoMovieDeclaration): IBinding;
   observe: IAutoMovieCompilerRequest["observe"];
+  setOwner(owner: IAutoMovieCompilerRequest): void;
 };
