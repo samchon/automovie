@@ -42,8 +42,8 @@ function scaledHalfSurfaceArea(
  * @returns The hierarchy in traversal order.
  */
 export function buildRayHierarchy(
-  positions: readonly number[],
-  indices: readonly number[],
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
   linear: boolean = false,
 ): IRayHierarchy {
   const count: number = indices.length / 3;

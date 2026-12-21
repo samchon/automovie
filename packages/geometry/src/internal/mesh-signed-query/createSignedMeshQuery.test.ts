@@ -281,6 +281,51 @@ describe("createSignedMeshQuery admission", () => {
     for (const point of [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0]])
       assert.throws(() => read(point), /Signed mesh/);
   });
+
+  test("prepares and queries a dense 40k-triangle closed torus accurately", () => {
+    const nu: number = 140;
+    const nv: number = 140;
+    const major: number = 1;
+    const minor: number = 0.35;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i: number = 0; i < nu; ++i) {
+      const u: number = (2 * Math.PI * i) / nu;
+      const cu: number = Math.cos(u);
+      const su: number = Math.sin(u);
+      for (let j: number = 0; j < nv; ++j) {
+        const v: number = (2 * Math.PI * j) / nv;
+        const rad: number = major + minor * Math.cos(v);
+        positions.push(rad * cu, minor * Math.sin(v), rad * su);
+      }
+    }
+    for (let i: number = 0; i < nu; ++i) {
+      const ni: number = (i + 1) % nu;
+      for (let j: number = 0; j < nv; ++j) {
+        const nj: number = (j + 1) % nv;
+        const a: number = i * nv + j;
+        const b: number = ni * nv + j;
+        const c: number = ni * nv + nj;
+        const d: number = i * nv + nj;
+        indices.push(a, c, b, a, d, c);
+      }
+    }
+    const read = createSignedMeshQuery(mesh(positions, indices));
+    let sum: number = 0;
+    let triXor: number = 0;
+    for (let k: number = 0; k < 500; ++k) {
+      const a: number = k * 0.61803398875 * 2 * Math.PI;
+      const x: number = Math.cos(a) * (k % 2 === 0 ? 1.45 : 1.05);
+      const y: number = Math.sin(a * 3) * 0.3;
+      const z: number = Math.sin(a) * (k % 2 === 0 ? 1.45 : 1.05);
+      const hit = read([x, y, z]);
+      const analytic: number = Math.hypot(Math.hypot(x, z) - major, y) - minor;
+      assert.ok(Math.abs(hit.signedDistance - analytic) < 2e-3);
+      sum += hit.signedDistance;
+      triXor ^= hit.triangle;
+    }
+    assert.ok(sum !== 0 && triXor >= 0);
+  });
 });
 
 function octahedron(x: number = 0): IAutoMovieMesh {
