@@ -11,7 +11,8 @@ export const BRUCE_BLOCK = {
 
   /**
    * The unique common stretch in the hip (5 to 25%) and thigh (25 to
-   * 45%) ranges of `back.mjs` 217-218.
+   * 45%) ranges of `back.mjs` 217-218. Vertical scale stays at one
+   * for both cuts (`init.mjs` 7-12, 41-44).
    */
   close: { hips: 1 / 1.25, leg: 1 / 1.25 },
 

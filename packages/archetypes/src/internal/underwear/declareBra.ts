@@ -223,7 +223,8 @@ function figures(
         ],
       },
     },
-    // `brian/src/base.mjs` 82-93.
+    // `brian/src/base.mjs` 82-93, `bibi/src/cuff.mjs` 24. Shoulder
+    // ease is independent of chest ease and defaults to zero.
     {
       id: "shoulder",
       value: { type: "product", values: [measures.shoulderToShoulder, 0.5] },

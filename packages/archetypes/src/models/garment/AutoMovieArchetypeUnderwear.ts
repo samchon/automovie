@@ -84,7 +84,8 @@ export namespace AutoMovieArchetypeUnderwear {
     /**
      * The knitted cloth on this wearer. `at` is the centre of the waist. The
      * pieces are cut narrower than the body, the legs of the boxer briefs for a
-     * stretch of 40 %, so `stretch` must admit what that asks of the cloth.
+     * stretch of 40% (25% for the close cut). The actual fit must still
+     * respect `stretch` in every direction.
      */
     readonly support: Omit<IAutoMovieGarmentSupport, "wearer">;
 

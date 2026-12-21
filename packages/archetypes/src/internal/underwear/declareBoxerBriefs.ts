@@ -143,6 +143,7 @@ function figures(
     },
     {
       id: "height",
+      // Bruce init.mjs 7-12 measures a vertical interval, even for knit.
       value: {
         type: "sum", values: [
           measures.waistToUpperLeg,

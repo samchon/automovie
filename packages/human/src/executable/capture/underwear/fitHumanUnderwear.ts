@@ -21,7 +21,7 @@ export function fitHumanUnderwear(
   skin: IAutoMovieHumanPreparedSkin,
   underwear: IAutoMovieHumanUnderwear,
 ): IAutoMovieGarmentStretchFit {
-  const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, underwear);
+  const dressing: IAutoMovieDressing = declareHumanUnderwear(skin, underwear, undefined, "close");
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const fit = compiler.model.product({ ...dressing, coverage: AutoMovieArchetypeUnderwear.COVERAGE }, { type: "fit" });
