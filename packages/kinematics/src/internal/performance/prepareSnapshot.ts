@@ -72,13 +72,14 @@ export function prepareSnapshot(
   });
   const propIds = new Set(props.map((row) => row.id));
   let launches = false;
-  for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
+  for (const { row, parts } of timing.value.humans ?? []) for (const [index, part] of parts.entries()) {
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "intercept" || part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
         part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" ||
         part.type === "custodyLoose" || part.type === "custodyLaunch" ? part.props.prop : undefined;
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
-      "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
+      "a declared prop", "The action refers to a missing prop.",
+      ["performers", row.performer, "actions", row.action, "parts", index, part.type === "moveHeld" ? "held" : "props", "prop"]);
     if (part.type === "intercept") {
       dependencies.add(part.props.against.performer);
       dependencies.add(row.performer);
