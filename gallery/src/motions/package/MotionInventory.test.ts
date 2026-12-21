@@ -50,6 +50,22 @@ describe("MotionInventory.templates", () => {
     }
   });
 
+  test("keeps declared input checks and presentation families on each binding", () => {
+    for (const [name, paths] of [
+      ["crabWalk", ["params.to"]],
+      ["photograph", ["params.prop", "params.target"]],
+      ["assistedTransferBody", ["params.from", "params.to", "params.clasp", "params.role", "params.partner"]],
+    ] as const) {
+      const binding = MotionInventory.templates.get(name);
+      assert.ok(binding);
+      const bound = binding.bind({});
+      assert.ok(!bound.success);
+      assert.deepEqual(bound.errors.map((error) => error.domain === "constraint" ? error.path : error.domain), paths);
+    }
+    assert.equal(MotionInventory.templates.get("handOnHeart")?.family, "emblem");
+    assert.equal(MotionInventory.templates.get("highFive")?.family, "touch");
+  });
+
   test("putDown binds the playing that carries the grasp demand", () => {
     const placement: IAutoMovieMotionHumanPutDown.IParams & { hand: "left" | "right" } = {
       type: "world",
