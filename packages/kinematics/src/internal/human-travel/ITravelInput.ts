@@ -21,4 +21,6 @@ export interface ITravelInput {
     /** False when a tracked target moves after the route opens. */
     readonly stationary?: boolean;
   };
+  /** True when the route drives one phase of a multi-phase action that remains positive-duration at zero steps. */
+  readonly allowStationary?: boolean;
 }

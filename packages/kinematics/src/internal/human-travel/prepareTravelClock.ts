@@ -56,21 +56,11 @@ function flatStep(thigh: number, shank: number) {
   return { length: 2 * half, lift: FOOT_BEARING + (16 / 27) * half * slope };
 }
 
-// Hall (1966) and Maloney, Renshaw & Farrow (2021) chest-to-target gaps, metres.
-const PROXEMICS = {
-  intimate: 0.3,
-  faceToFace: 0.6,
-  personal: 1.0,
-  fighting: 1.5,
-  social: 1.6,
-} as const;
-const HANDING_ELBOW_RAD = 35 * Math.PI / 180;
-
 // IHMC 4d2cfccb, simplePlanners/TurnWalkTurnPlanner.java:144-153,
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
 // Explicit steps bypass body scaling and describe one straight walk.
 export function prepareTravelClock(
-  { part, entry, measure, seconds: agreed, resolved }: ITravelInput,
+  { part, entry, measure, seconds: agreed, resolved, allowStationary }: ITravelInput,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const route: ITravelInput["part"]["props"] = part.props;
   const { steps: authored, target, facing, arrivalFacing, pace = "normal", stride = 1 } = route;
@@ -124,17 +114,23 @@ export function prepareTravelClock(
     if (typeof raw === "number") {
       if (Number.isFinite(raw) && raw >= 0) gapDistance = raw;
       else unsupported("gap", raw, "The approach gap must be a non-negative finite distance.");
-    } else if (raw === "handing") {
-      const upper = measure?.upperArm, fore = measure?.forearm;
-      if (upper && fore && upper > 0 && fore > 0 && Number.isFinite(upper + fore)) {
-        const reach = Math.sqrt(upper * upper + fore * fore + 2 * upper * fore * Math.cos(HANDING_ELBOW_RAD));
-        const drop = 0.25 * (upper + fore);
-        gapDistance = 2 * Math.sqrt(Math.max(0, reach * reach - drop * drop));
-      } else unsupported("gap", raw, "A handing gap requires measured arm segments.");
-    } else if (Object.hasOwn(PROXEMICS, raw)) {
-      gapDistance = PROXEMICS[raw];
     } else {
-      unsupported("gap", raw, "The named approach gap is unknown.");
+      const upper = measure?.upperArm, fore = measure?.forearm;
+      if (!(upper && fore && upper > 0 && fore > 0 && Number.isFinite(upper + fore)))
+        unsupported("gap", raw, "Arm reach requires measured upper arm and forearm lengths.");
+      else if (!(raw.elbow >= 0 && raw.elbow <= 180 && raw.dropShare >= 0 && raw.dropShare <= 1))
+        unsupported("gap", raw, "Use elbow flexion in [0, 180] degrees and a drop share in [0, 1].");
+      else {
+        // Resolve both segments along and across their angle bisector. The
+        // perpendicular components cancel for equal lengths, even at full flexion.
+        const half: number = raw.elbow * Math.PI / 360;
+        const reach: number = raw.elbow === 180 ? Math.abs(upper - fore)
+          : Math.hypot((upper + fore) * Math.cos(half), (upper - fore) * Math.sin(half));
+        const drop: number = raw.dropShare * (upper + fore);
+        const gap: number = 2 * Math.sqrt(reach - drop) * Math.sqrt(reach + drop);
+        if (Number.isFinite(gap)) gapDistance = gap;
+        else unsupported("gap", raw.dropShare, "The requested drop must fit the bent arm's reach.");
+      }
     }
     const side = route.gap.from;
     if (side !== undefined && side !== "front" && side !== "behind" && side !== "left" && side !== "right")
@@ -157,7 +153,8 @@ export function prepareTravelClock(
   } else if ("type" in target && target.type === "root" && target.entity === undefined) {
     goal = entry.position;
     goalRotation = entry.rotation;
-  } else if (("type" in target && (target.type === "site" || target.type === "root") && target.entity !== undefined) ||
+  } else if (("type" in target && (((target.type === "site" || target.type === "root") && target.entity !== undefined) ||
+      target.type === "kept")) ||
       ("kind" in target && (target.kind === "person" || target.kind === "prop"))) {
     if (resolved?.target) {
       goal = resolved.target.position;
@@ -235,6 +232,12 @@ export function prepareTravelClock(
   if (errors.length || !goal || !delta) return { success: false, value: null, errors };
 
   const aligned = (a: number) => (a - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(a)) === 0;
+  if (allowStationary && !route.via?.length && distance === 0 && agreed === undefined &&
+      (arrival === undefined || aligned(arrival)) && (fixed === undefined || aligned(fixed)))
+    return { success: true, value: {
+      entry: structuredClone(entry), exit: structuredClone(entry),
+      seconds: 0, advance: 0, lift: 0, period: authored?.period ?? 1, footfalls: [],
+    } };
   if (route.via?.length || distance === 0 || !aligned(V.heading(delta)) || (arrival !== undefined && !aligned(arrival)) ||
       (fixed !== undefined && !aligned(fixed))) {
     if (authored)
@@ -293,7 +296,8 @@ export function prepareTravelClock(
         const time = seconds + step.time, leave = seconds + step.leave;
         if (!(leave < time && time <= Number.MAX_VALUE))
           return motionFailure(owner, "timing", time, "distinct step times", "The path clock collapses.");
-        footfalls.push({ ...step, leave, time });
+        const { leaveFraction: _lf, timeFraction: _tf, ...baseStep } = step;
+        footfalls.push({ ...baseStep, leave, time });
       }
       seconds += span.seconds;
     }
@@ -407,9 +411,13 @@ function straight(
   let side: AutoMovieHumanSide = steps.lead;
   for (let i = 0; i < contacts; ++i) {
     const start: number = i * steps.period;
-    const time: number = i + 1 === contacts ? seconds : (i + 1) * steps.period;
+    const rational = agreed !== undefined && !duty && !together && steps.swing === 0.8;
+    const timeFraction: readonly [number, number] | undefined = rational ? [i + 1, contacts] : undefined;
+    const leaveFraction: readonly [number, number] | undefined = rational ? [5 * i + 1, 5 * contacts] : undefined;
+    const time: number = i + 1 === contacts ? seconds
+      : rational ? (seconds * (i + 1)) / contacts : (i + 1) * steps.period;
     const leave: number = duty ? i === 0 ? 0 : (i - 1 + 2 * duty) * steps.period
-      : start + (1 - steps.swing) * steps.period;
+      : rational ? (seconds * (5 * i + 1)) / (5 * contacts) : start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
     if (!(leave < apex && apex < time && (duty || steps.swing === 1 || leave > start) &&
         3 / (time - leave) <= Number.MAX_VALUE))
@@ -419,7 +427,11 @@ function straight(
     const flat: IAutoMovieVector3 = station >= count ? V.copy(goal)
       : V.addScaled(entry.position, { x: delta.x, y: 0, z: delta.z }, station / count);
     const point: IAutoMovieVector3 = { x: flat.x, y: goal.y, z: flat.z };
-    footfalls.push({ leave, time, side, point });
+    footfalls.push({
+      leave, time, side, point,
+      ...(leaveFraction ? { leaveFraction } : {}),
+      ...(timeFraction ? { timeFraction } : {}),
+    });
     side = side === "left" ? "right" : "left";
   }
   return { success: true, value: {

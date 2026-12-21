@@ -22,6 +22,7 @@ import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
+import { crawlGait } from "./crawlGait";
 import { prepareFloorTransfer } from "./prepareFloorTransfer";
 
 const zero = { x: 0, y: 0, z: 0 };
@@ -36,9 +37,11 @@ export function prepareCrawl(
   const fail = (reason: string) => motionFailure("motion.crawl", "contact", row.action,
     "timed, reachable ground contacts", reason);
   const gait = part.type === "crawl" ? part.props : undefined;
+  const resolved = gait ? crawlGait(gait) : undefined;
   const up = gait?.chest === "up";
-  const knees = !up && (gait?.kind ?? "knees") === "knees";
-  const paired = !up && gait?.kind === "inchworm";
+  const knees = resolved ? resolved.knees : true;
+  const paired = resolved?.paired ?? false;
+  const riseToStand = resolved?.riseToStand ?? false;
   const count = gait?.count ?? 0;
   const start = times.get(part.props.start);
   const down = times.get(part.type === "crawlDown" ? part.props.end : part.props.settled ?? "");
@@ -48,15 +51,15 @@ export function prepareCrawl(
   if (!rig.skeleton || !rig.resolve || start !== interval.start || down === undefined || end === undefined ||
       stop === undefined || palms === undefined || !(start < palms && palms <= down) ||
       (gait && (!(down < end) || count < 1 || !Number.isSafeInteger(count) ||
-        !(gait.lift > 0 && Number.isFinite(gait.lift)))) || (paired && !(stop > end)))
+        !(gait.lift > 0 && Number.isFinite(gait.lift)))) || (riseToStand && !(stop > end)))
     return fail("Supply a measured skeleton, ordered phases, positive cycle count and swing clearance.");
   if (part.type === "crawlDown" && part.props.posture === "prone" ||
-      up && (gait.backbend || gait.height !== undefined))
+      gait?.chest === "up" && (gait.backbend || gait.height !== undefined))
     return fail("A prone or prescribed arched pose needs its own support constraints.");
   const root = action.standingEntry ?? placement;
   if (root.rotation.x || root.rotation.z)
     return fail("Supply an upright ground reference for the entered heading.");
-  const step = !gait ? zero : up ? V.scale(gait.to, 1 / count) : { x: 0, y: 0, z: gait.stride };
+  const step = !gait ? zero : gait.chest === "up" ? V.scale(gait.to, 1 / count) : { x: 0, y: 0, z: gait.stride };
   if (gait && (step.y !== 0 || !(V.length(step) > 0 && Number.isFinite(V.length(step))) || (!up && step.z <= 0)))
     return fail("Each stride must advance on the ground plane.");
   const stride = Q.rotateVector(root.rotation, step);
@@ -151,7 +154,7 @@ export function prepareCrawl(
     return n ? { ...pose, root: { ...pose.root, position: V.addScaled(pose.root.position, stride, n) } } : pose;
   }
   const finish = translate(settled, count);
-  const rise = paired ? prepareFloorTransfer(end, stop, finish, translate({ ...entry, root,
+  const rise = riseToStand ? prepareFloorTransfer(end, stop, finish, translate({ ...entry, root,
     joints: model.unpack(model.angles(0, 0, {}, true)) }, count), hip) : undefined;
   const contacts: Reader.IContact[] = [];
   const knots = palms === down ? [start, down] : [start, palms, down];

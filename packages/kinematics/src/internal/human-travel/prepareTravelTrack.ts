@@ -62,6 +62,39 @@ function bind(
   bones: IAutoMovieResolvedBones,
   entryPose?: ITravelEntry,
 ): ReturnType<typeof prepareTravelTrack> {
+  if (!clock.footfalls.length) {
+    const left = prepareTravelLeg(clock, bones, "left");
+    const right = prepareTravelLeg(clock, bones, "right");
+    if (!left || !right)
+      return motionFailure("motion.travel", "reach", clock.advance, "standing legs spanning the step",
+        "Cannot establish two measured leg chains with vertical reach throughout the step.",
+        ["props", "steps", "length"]);
+    const zero: Vector = { x: 0, y: 0, z: 0 };
+    const root = entryPose?.root ?? clock.entry;
+    const pose: ITravelPose = {
+      root: { position: V.copy(root.position), rotation: Q.copy(root.rotation) },
+      velocity: zero,
+      angularVelocity: zero,
+      joints: [],
+      limbs: {
+        leftLeg: {
+          point: entryPose ? V.copy(entryPose.ankles.left.position) : V.add(root.position, Q.rotateVector(root.rotation, left.ankle)),
+          rotation: entryPose ? Q.copy(entryPose.ankles.left.rotation) : Q.copy(root.rotation),
+          bend: V.add(root.position, Q.rotateVector(root.rotation, left.pole)),
+          reach: "exact",
+          planted: true,
+        },
+        rightLeg: {
+          point: entryPose ? V.copy(entryPose.ankles.right.position) : V.add(root.position, Q.rotateVector(root.rotation, right.ankle)),
+          rotation: entryPose ? Q.copy(entryPose.ankles.right.rotation) : Q.copy(root.rotation),
+          bend: V.add(root.position, Q.rotateVector(root.rotation, right.pole)),
+          reach: "exact",
+          planted: true,
+        },
+      },
+    };
+    return { success: true, value: { footfalls: [], at: () => pose } };
+  }
   if (clock.turn) return prepareTravelTurn(clock, bones, clock.turn, entryPose);
   const left: ITravelLeg | null = prepareTravelLeg(clock, bones, "left");
   const right: ITravelLeg | null = prepareTravelLeg(clock, bones, "right");

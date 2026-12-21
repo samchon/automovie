@@ -28,7 +28,64 @@ export function prepareWindowTravel(
   if (!entry || first === undefined || last === undefined || !(last > first))
     return motionFailure("motion.travel", "timing", part.props.start, "an entered route with an ordered window",
       "Both movement boundaries must be placed before fitting steps.");
-  if (part.type === "travel") return fit(part, entry, measure, last - first, resolved);
+  if (part.type === "travel") {
+    if (part.props.pass) {
+      const { pass, ...rest } = part.props;
+      const passAt = phases.instants.find((i) => i.name === pass.time)?.filmSecond;
+      if (passAt === undefined || !(first < passAt && passAt < last))
+        return motionFailure("motion.travel", "timing", pass.time, "an intermediate stop inside the travel window",
+          "The intermediate stop instant must lie strictly between start and end.", ["props", "pass", "time"]);
+      const leg1Route: ITravelInput["part"] = {
+        type: "travel",
+        props: { ...rest, target: pass.target, arrivalFacing: undefined, via: undefined },
+      };
+      const leg1Window = passAt - first;
+      const leg1 = fit(leg1Route, entry, measure, leg1Window, undefined, true);
+      if (!leg1.success) return leg1;
+      const leg2Route: ITravelInput["part"] = { type: "travel", props: { ...rest } };
+      const leg2Window = last - passAt;
+      const leg2 = fit(leg2Route, leg1.value.clock.exit, measure, leg2Window, resolved, true);
+      if (!leg2.success) return leg2;
+      const spans: ITravelClock[] = [
+        ...(leg1.value.clock.spans ?? [leg1.value.clock]),
+        ...(leg1.value.clock.seconds < leg1Window ? [{
+          entry: leg1.value.clock.exit, exit: leg1.value.clock.exit,
+          seconds: leg1Window - leg1.value.clock.seconds, advance: 0, lift: 0,
+          period: leg1.value.clock.period, footfalls: [],
+        }] : []),
+        ...(leg2.value.clock.spans ?? [leg2.value.clock]),
+        ...(leg2.value.clock.seconds < leg2Window ? [{
+          entry: leg2.value.clock.exit, exit: leg2.value.clock.exit,
+          seconds: leg2Window - leg2.value.clock.seconds, advance: 0, lift: 0,
+          period: leg2.value.clock.period, footfalls: [],
+        }] : []),
+      ];
+      const footfalls: ITravelClock["footfalls"][number][] = [];
+      let cursor = 0;
+      for (const span of spans) {
+        for (const step of span.footfalls) {
+          const { leaveFraction: _lf, timeFraction: _tf, ...baseStep } = step;
+          footfalls.push({ ...baseStep, leave: cursor + step.leave, time: cursor + step.time });
+        }
+        cursor += span.seconds;
+      }
+      return {
+        success: true,
+        value: {
+          route: { type: "travel", props: rest },
+          clock: {
+            ...spans[0]!,
+            entry: structuredClone(entry),
+            exit: leg2.value.clock.exit,
+            seconds: last - first,
+            spans,
+            footfalls,
+          },
+        },
+      };
+    }
+    return fit(part, entry, measure, last - first, resolved);
+  }
   const p = part.props;
   const fixed = p.facing && p.facing !== "path" ? p.facing : undefined;
   const goal = p.path?.at(-1);
@@ -116,13 +173,15 @@ export function prepareWindowTravel(
 }
 
 function fit(route: ITravelInput["part"], entry: ITravelInput["entry"], measure: ITravelInput["measure"],
-  seconds: number, resolved?: ITravelInput["resolved"]): ReturnType<typeof prepareWindowTravel> {
+  seconds: number, resolved?: ITravelInput["resolved"], allowHold?: boolean): ReturnType<typeof prepareWindowTravel> {
   if (!route.props.steps && route.props.pace === undefined) {
     const timed = prepareTravelClock({ part: route, entry, measure, seconds, ...(resolved ? { resolved } : {}) });
-    return timed.success ? { success: true, value: { route, clock: timed.value } } : timed;
+    if (timed.success) return { success: true, value: { route, clock: timed.value } };
+    if (!allowHold) return timed;
   }
   const planned = prepareTravelClock({ part: route, entry, measure, ...(resolved ? { resolved } : {}) });
   if (!planned.success) return planned;
-  const scaled = scaleTravelClock(planned.value, seconds, false);
+  if (allowHold && planned.value.seconds <= seconds) return { success: true, value: { route, clock: planned.value } };
+  const scaled = scaleTravelClock(planned.value, seconds, route.props.pace === undefined);
   return scaled.success ? { success: true, value: { route, clock: scaled.value } } : scaled;
 }

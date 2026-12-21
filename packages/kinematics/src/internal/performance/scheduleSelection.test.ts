@@ -566,7 +566,7 @@ test("approaching a partner after they move or a prop site resolves sternum gap 
     props: {
       start: "start", end: "end",
       target: { kind: "person", subject: "b", region: "sternum" },
-      gap: { distance: "personal" },
+      gap: { distance: 1 },
     },
   });
   const aProp = travelCall("a", "aProp", 0, 1, undefined, {

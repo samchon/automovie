@@ -657,7 +657,22 @@ export namespace AutoMovieMotionHumanBase {
   export function travel<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartTravel<Instant> {
-    return { type: "travel", props };
+    const { gap, ...route } = props;
+    if (!gap) return { type: "travel", props: route };
+    // The named staging distances follow the bands documented by HumanProxemics.
+    // Handing directs a symmetric pose with a quarter-arm drop.
+    function distance(value: IAutoMovieMotionHumanBase.IGap["distance"]): number | IAutoMovieMotionHumanBase.IArmReach {
+      switch (value) {
+        case "intimate": return 0.3;
+        case "faceToFace": return 0.6;
+        case "personal": return 1;
+        case "fighting": return 1.5;
+        case "social": return 1.6;
+        case "handing": return { type: "armReach", elbow: 35, dropShare: 0.25 };
+        default: return value;
+      }
+    }
+    return { type: "travel", props: { ...route, gap: { ...gap, distance: distance(gap.distance) } } };
   }
 
   /**
@@ -765,7 +780,22 @@ export namespace AutoMovieMotionHumanBase {
   export function crawl<Instant extends string>(
     props: IAutoMovieMotionHumanPartCrawl<Instant>["props"],
   ): IAutoMovieMotionHumanPartCrawl<Instant> {
-    return { type: "crawl", props };
+    if (props.chest === "up") {
+      return {
+        type: "crawl",
+        props: {
+          rear: "foot",
+          pairing: "diagonal",
+          exit: "crouched",
+          ...props,
+        },
+      };
+    }
+    const kind = props.kind ?? "knees";
+    const rear = props.rear ?? (kind === "knees" ? "knee" : "foot");
+    const pairing = props.pairing ?? (kind === "inchworm" ? "paired" : "diagonal");
+    const exit = props.exit ?? (kind === "inchworm" ? "standing" : rear === "knee" ? "kneeling" : "crouched");
+    return { type: "crawl", props: { ...props, rear, pairing, exit } };
   }
 
   /**
@@ -788,6 +818,9 @@ export namespace AutoMovieMotionHumanBase {
       crawl({
         ...gait,
         chest: "up",
+        rear: "foot",
+        pairing: "diagonal",
+        exit: "crouched",
         start: "start",
         settled: "settled",
         end: "end",

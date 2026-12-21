@@ -34,6 +34,9 @@ export interface ITravelClock {
   readonly footfalls: readonly {
     readonly leave: number;
     readonly time: number;
+    /** Exact rational fractions `[num, den]` of `seconds` for single-rounded film timestamps. */
+    readonly leaveFraction?: readonly [number, number];
+    readonly timeFraction?: readonly [number, number];
     readonly side: AutoMovieHumanSide;
     readonly point: IAutoMovieVector3;
   }[];

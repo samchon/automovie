@@ -8,5 +8,7 @@ export interface IAutoMovieMotionHumanPartTravel<
   readonly type: "travel";
 
   /** Route, gait and instants on the shared clock. */
-  readonly props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">;
+  readonly props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases" | "gap"> & {
+    readonly gap?: IAutoMovieMotionHumanBase.ITravelGap;
+  };
 }

@@ -154,7 +154,7 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
     entry, measure,
     part: { type: "travel", props: {
       ...route, arrivalFacing: undefined, target: personTarget,
-      gap: { distance: "personal" },
+      gap: { distance: 1 },
     } },
     resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.12 },
   });
@@ -190,7 +190,7 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
     entry, measure,
     part: { type: "travel", props: {
       ...route, arrivalFacing: undefined, target: personTarget,
-      gap: { distance: "social", from: "behind" }, track: "pace",
+      gap: { distance: 1.6, from: "behind" }, track: "pace",
     } },
     resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1, stationary: false },
   });
@@ -205,12 +205,12 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
   }).success);
   assert.ok(!prepareTravelClock({
     entry, measure,
-    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: "handing" } } },
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: { type: "armReach", elbow: 35, dropShare: 0.25 } } } },
     resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1 },
   }).success);
   const handing = prepareTravelClock({
     entry, measure: { ...measure, upperArm: 0.3, forearm: 0.27 },
-    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: "handing" } } },
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: { type: "armReach", elbow: 35, dropShare: 0.25 } } } },
     resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1 },
   });
   assert.ok(handing.success && handing.value.exit.position.z > 1.5 && handing.value.exit.position.z < 2.2);
@@ -221,7 +221,7 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
   }).success);
   assert.ok(!prepareTravelClock({
     entry, measure,
-    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: "personal" } } },
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: 1 } } },
   }).success);
   const pointWithGap = prepareTravelClock({
     entry, measure,
@@ -234,6 +234,27 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
   });
   assert.ok(pointWithGap.success);
   assert.ok(vclose(pointWithGap.value.exit.position, { x: 0, y: 0, z: 2.4 }, 1e-12));
+});
+
+test("arm reach projects the authored bend and drop and refuses unreachable heights", () => {
+  function approach(elbow: number, dropShare: number): ReturnType<typeof prepareTravelClock> {
+    return prepareTravelClock({
+      entry, measure: { upperArm: 0.3, forearm: 0.4 },
+      part: { type: "travel", props: {
+        ...part.props,
+        target: { kind: "point", frame: "world", at: { x: 0, y: 1, z: 3 } },
+        gap: { distance: { type: "armReach", elbow, dropShare } },
+      } },
+    });
+  }
+  // A right angle gives a 50 cm reach. Dropping 30 cm leaves 40 cm horizontally.
+  for (const [bend, drop, z] of [[90, 3 / 7, 2.2], [90, 0, 2], [0, 0, 1.6]] as const) {
+    const result = approach(bend, drop);
+    assert.ok(result.success, JSON.stringify(result));
+    assert.ok(nclose(result.value.exit.position.z, z, rounding));
+  }
+  for (const [bend, drop] of [[90, 1], [-1, 0], [181, 0], [0, -1], [0, NaN]] as const)
+    assert.ok(!approach(bend, drop).success);
 });
 
 test("turning and via routes scale to agreed timing within fast walking speed and refuse unphysical speed", () => {

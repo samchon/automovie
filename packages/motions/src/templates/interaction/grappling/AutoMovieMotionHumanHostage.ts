@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type Operand = contactPlay.Operand;
 type Play = contactPlay.Play;
@@ -95,7 +96,7 @@ export namespace AutoMovieMotionHumanHostage {
     const participants = [{ ...holder, role: "holder" }, { ...hostage, role: "hostage" }];
     const parts: Operand[] = [];
     if (role === "holder") {
-      parts.push({ type: "travel", props: { ...props.route, start: "held", end: "loosed" } });
+      parts.push(Base.travel({ ...props.route, start: "held", end: "loosed" }));
       if (weapon)
         parts.push({ type: "reachArm", props: {
           side: weapon.side, back: "end", stages: [{

@@ -185,7 +185,8 @@ export function prepareAerialTrack(
   if (bones) {
     if (posture && !slide) {
       const arrival = posture.read(touch, true);
-      if (!arrival.frame || !(Q.angle(arrival.frame.rotation, exit.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
+      const arrivingRotation = rotation ? rotation.at(touch).rotation : arrival.frame?.rotation;
+      if (!arrivingRotation || !(Q.angle(arrivingRotation, exit.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
         return fail("keys", "The arriving posture changes the measured support frame.", "support");
       if (arrival.joints.some((j) => /Leg|Foot|Toes/.test(j.bone) || j.bone === "hips") && !props?.shape)
         return fail("keys", "An articulated landing needs its posed sole datum at clock preparation.", "service");

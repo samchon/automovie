@@ -701,16 +701,38 @@ export namespace IAutoMovieMotionHumanBase {
   /** The floor distance a route leaves between the chest and its target. */
   export interface IGap {
     /**
-     * Horizontal metres from the front of the chest, or a named gap
-     * (`IAutoMovieMotionHumanProxemics.Band`).
+     * Horizontal metres from the front of the chest, a named proxemics band
+     * resolved by `@automovie/motions`, or an explicit measured arm-reach law.
      */
-    distance: IAutoMovieMotionHumanProxemics.Band | number;
+    distance: IAutoMovieMotionHumanProxemics.Band | number | IArmReach;
 
     /**
      * Where around a person to stop, in that person's own frame; along the line
      * from the start when absent.
      */
     from?: IAutoMovieMotionHumanGait.ApproachSide;
+  }
+
+  /** Twice the horizontal reach of the performer's arm, for a symmetric meeting. */
+  export interface IArmReach {
+    readonly type: "armReach";
+    /**
+     * Elbow flexion in degrees from full extension.
+     * @minimum 0
+     * @maximum 180
+     */
+    readonly elbow: number;
+    /**
+     * Vertical shoulder-to-wrist drop divided by the straight arm length.
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly dropShare: number;
+  }
+
+  /** Approach after the declaration has resolved any named distance. */
+  export interface ITravelGap extends IGap {
+    distance: number | IArmReach;
   }
 
   /**
