@@ -335,7 +335,7 @@ export function prepareCustody(
         "a measured placement at closure", "The attached prop has no available frame at closure.");
       // A continuing grip switches from the stationary carrier to the driven
       // one at the next handle window. Never leave two owners on the hand.
-      const continuation = take === false && release === undefined && closeTime !== undefined
+      const continuation = target.type === "site" && take === false && release === undefined && closeTime !== undefined
         ? actions.find(({ row: next, parts }) => next.performer === performer && next.entry >= closeTime &&
           parts.some((p) => p.type === "custodyPush" && p.props.carrier === prop &&
             p.props.handles.some((h) => h.side === side && h.site === target.site))) : undefined;
