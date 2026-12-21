@@ -990,6 +990,25 @@ test("unplaced highFive, fistBump and handshake meetings resolve from measured a
   // a's shoulder is at y=1.9 with armSpan=0.55, so contact cannot drop below a's lower reach bound.
   const goalA = read(clamped.value.arms[0]!, 1, elevated("a"));
   assert.ok(Math.hypot(goalA.point.x - (-0.18), goalA.point.y - 1.9, goalA.point.z) <= 0.55 + 1e-6);
+
+  // The second arm folds to 0.25 m exactly where the first extends to
+  // 0.5 m. The lower feasible component is a singleton at y = 0.75 m.
+  const tangentRig: IRig = { ...meetRig, sites: new Map([
+    ["palmRight", { bone: "rightHand", frame: { position: { ...zero, z: 0.125 }, rotation } }],
+  ]) };
+  const tangentRigs: Rigs = new Map([["a", tangentRig], ["b", tangentRig]]);
+  const tangent = (id: string): Reader.ISubject => {
+    const posed: IAutoMovieResolvedBone[] = bones.slice();
+    for (const [bone, y] of [["rightUpperArm", 1], ["rightLowerArm", 0.625], ["rightHand", 0.5]] as const)
+      posed[Index[bone]] = { ...bones[Index[bone]]!, worldPosition: { ...zero, y } };
+    return { ...actor(id, id === "a" ? { ...origin, position: { ...zero, y: 0.25 } } :
+      { position: { ...zero, z: 0.25 }, rotation: yaw180 }), bones: posed };
+  };
+  const folded = prepareGoals(snapshot(lowReach("a", "initiator"), lowReach("b", "responder")),
+    props, tangentRigs, [tangent("a"), tangent("b")], tangent);
+  assert.ok(folded.success);
+  for (const arm of folded.value.arms)
+    assert.ok(nclose(read(arm, 1, tangent(arm.performer)).point.y, 0.75, precision));
 });
 
 test("sphere and slab contact freedoms admit valid normals and reject invalid normals or bounds", () => {
