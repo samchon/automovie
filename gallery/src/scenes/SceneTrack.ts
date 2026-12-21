@@ -2,6 +2,9 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -51,9 +54,15 @@ export namespace SceneTrack {
   /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
   export type IPlacement = IAutoMovieHumanBonePlacement;
 
-  /** A figure supplies parent links by name, independently of packed order. */
+  /** A figure supplies parent links and optional joint specs by name, independently of packed order. */
   export interface IFigure {
-    bones: readonly Pick<IAutoMovieHumanBindBone, "bone" | "parent">[];
+    bones: readonly (Pick<IAutoMovieHumanBindBone, "bone" | "parent"> & {
+      readonly axes?: IAutoMovieJointAxes;
+      readonly constraint?: IAutoMovieJointConstraint | null;
+      readonly restRotation?: IAutoMovieQuaternion;
+    })[];
+    /** True (default) when figure bone rotations are stored in Human's X/Z-reflected display frame. */
+    readonly reflected?: boolean;
   }
 
   /** One prop root in a figure's bone frame, between exact custody changes. */
@@ -320,13 +329,8 @@ export namespace SceneTrack {
     const fixed: number | undefined = at === undefined
       ? undefined : frameAt(fps, frames, duration, at);
     const fixedWhole: boolean = fixed !== undefined && Number.isInteger(fixed);
-    const hasConstrainedJoint: boolean = figures !== undefined && figures.length > 0 &&
-      orders.slice(0, figures.length).some((order) =>
-        order.includes("leftLowerArm") || order.includes("rightLowerArm") ||
-        order.includes("leftHand") || order.includes("rightHand") ||
-        order.includes("jaw") || order.includes("leftEye") || order.includes("rightEye"));
     const skeleton: ReturnType<typeof prepareFigureTracks> | undefined =
-      figures === undefined || figures.length === 0 || (fixedWhole && !hasConstrainedJoint)
+      figures === undefined || figures.length === 0
         ? undefined
         : prepareFigureTracks(figures, orders, values, width,
             fixed === undefined ? 0 : Math.floor(fixed),
@@ -348,31 +352,32 @@ export namespace SceneTrack {
       a = lower * width;
       b = upper * width;
       if (t !== 0) skeleton?.pose(lower, t);
-      else if (skeleton?.hasHinges) skeleton.snap(lower);
+      else if (skeleton?.hasConstrained) skeleton.snap(lower);
     }
     function read(offset: number, into: ITransform): void {
-      if (skeleton !== undefined && offset < skeleton.joints.length * STRIDE) {
+      if (skeleton !== undefined && offset < skeleton.size * STRIDE) {
         const index: number = offset / STRIDE;
         if (t !== 0) {
-          const joint: typeof skeleton.joints[number] = skeleton.joints[index]!;
-          into.position.x = joint.position.x;
-          into.position.y = joint.position.y;
-          into.position.z = joint.position.z;
-          into.rotation.x = joint.rotation.x;
-          into.rotation.y = joint.rotation.y;
-          into.rotation.z = joint.rotation.z;
-          into.rotation.w = joint.rotation.w;
+          const p: number = index * 3;
+          const r: number = index * 4;
+          into.position.x = skeleton.positions[p]!;
+          into.position.y = skeleton.positions[p + 1]!;
+          into.position.z = skeleton.positions[p + 2]!;
+          into.rotation.x = skeleton.rotations[r]!;
+          into.rotation.y = skeleton.rotations[r + 1]!;
+          into.rotation.z = skeleton.rotations[r + 2]!;
+          into.rotation.w = skeleton.rotations[r + 3]!;
           return;
         }
-        if (skeleton.hingeActive[index] === 1) {
+        if (skeleton.snapped[index] === 1) {
           into.position.x = translation(offset);
           into.position.y = translation(offset + 1);
           into.position.z = translation(offset + 2);
-          const rotation = skeleton.joints[index]!.rotation;
-          into.rotation.x = rotation.x;
-          into.rotation.y = rotation.y;
-          into.rotation.z = rotation.z;
-          into.rotation.w = rotation.w;
+          const r: number = index * 4;
+          into.rotation.x = skeleton.rotations[r]!;
+          into.rotation.y = skeleton.rotations[r + 1]!;
+          into.rotation.z = skeleton.rotations[r + 2]!;
+          into.rotation.w = skeleton.rotations[r + 3]!;
           return;
         }
       }
