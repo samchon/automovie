@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
+import { goalFrames } from "../human-goals/goalFrames";
 import type { IHumanAction } from "./IHumanAction";
 import { frameDemands } from "./frameDemands";
 
@@ -19,4 +20,35 @@ test("entry hoists select both prop ids only for demanded performers", () => {
   const props: Set<string> = new Set();
   frameDemands(actions, new Set(["b"]), ["a", "b"], undefined, props);
   assert.deepEqual(props, new Set(["b/flag", "b/pole"]));
+});
+
+test("a shared target reads the first role's frame and dimensions even when the second acts first", () => {
+  for (const kind of ["handshake", "highFive", "lowFive", "fistBump"] as const) {
+    const action: IHumanAction = {
+      row: {
+        performer: "b", action: "observe", program: "observe",
+        occurrence: { root: "observe", path: [], iterations: [] },
+        role: null, overlay: null, entry: 0, interval: { start: 0, end: 1 }, decisive: null,
+        requested: undefined, entryBase: null, exitBase: null, defaults: [], variations: [], events: [], instants: [],
+      },
+      parts: [{ type: "lookAt", props: {
+        start: "start", end: "end", rise: 1, fall: 1,
+        target: { type: "meeting", role: "second", meeting: {
+          kind,
+          roles: [
+            { name: "first", subject: "a", side: "right" },
+            { name: "second", subject: "b", side: "right" },
+          ],
+          at: { type: "proportional", of: { type: "site", site: "sternum" },
+            y: { shares: { stature: 0.1 } } },
+        } },
+      } }],
+    };
+    const selected = new Set(["b"]);
+    const measures = frameDemands([action], selected, ["a", "b"]);
+    assert.deepEqual(selected, new Set(["a", "b"]), kind);
+    assert.deepEqual(measures, new Map([["a", new Set(["stature"])]]), kind);
+    assert.deepEqual(goalFrames([action], "a").sites, ["sternum"], kind);
+    assert.deepEqual(goalFrames([action], "b").sites, [], kind);
+  }
 });

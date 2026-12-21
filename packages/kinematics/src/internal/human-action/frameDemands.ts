@@ -39,12 +39,6 @@ export function frameDemands(
       round.add(value.entity);
     if (round && "radii" in value && value.radii && typeof value.radii === "object")
       for (const [id, scale] of Object.entries(value.radii)) if (scale) round.add(id);
-    if ("kind" in value && value.kind === "highFive" && "roles" in value &&
-        Array.isArray(value.roles) && typeof value.roles[0]?.subject === "string") {
-      visit(value.roles, actor);
-      if ("at" in value) visit(value.at, value.roles[0].subject);
-      return;
-    }
     if ("type" in value && value.type === "footwork" && "props" in value) {
       const props = value.props;
       if (props && typeof props === "object" && "steps" in props && Array.isArray(props.steps) &&
@@ -73,7 +67,12 @@ export function frameDemands(
           key === "keyboard" || key === "held" || key === "bow")) props.add(child);
       if (typeof child === "string" && (key === "entity" || key === "performer" ||
           key === "partner" || key === "subject") && names.has(child)) selected.add(child);
-      else if (typeof child === "object") visit(child, actor);
+      else if (typeof child === "object") {
+        // Shared placement is evaluated in the first role's frame, even for a later role.
+        const owner = key === "at" && "roles" in value && Array.isArray(value.roles)
+          ? value.roles[0]?.subject : undefined;
+        visit(child, typeof owner === "string" ? owner : actor);
+      }
     }
   }
   // Set iteration includes performers discovered through another actor's targets.

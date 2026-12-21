@@ -38,7 +38,7 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
       for (const other of [target.toward, target.x?.from, target.y?.from, target.z?.from])
         if (other) visit(other, owner);
     } else if (target.type === "meeting") {
-      if (target.meeting.kind === "highFive" && target.meeting.at && target.meeting.roles[0])
+      if ("at" in target.meeting && target.meeting.at && target.meeting.roles[0])
         visit(target.meeting.at, target.meeting.roles[0].subject);
     } else if (target.type === "surfacePatch") {
       if ("kind" in target.of && target.of.kind === "person") {
