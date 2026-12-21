@@ -28,6 +28,7 @@ import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
+import { solveContactSpin } from "./solveContactSpin";
 import { prepareHandStage } from "./prepareHandStage";
 import { prepareTraceStage } from "./prepareTraceStage";
 import type { MeetingFrames } from "./MeetingFrames";
@@ -118,45 +119,29 @@ export function prepareReach(
     ((s.goal.freedom.type === "sphere" && !s.goal.freedom.round) ||
       (s.goal.freedom.type === "slab" && !s.goal.freedom.of)));
   if (freedomTouchStages.length > 1 && !repeat) {
-    const rig = context.rigs.get(performer);
-    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
-    if (rig?.skeleton && fit) {
-      const probe = (deg: number): boolean => {
-        for (const s of freedomTouchStages) {
-          const t = times.get(s.start);
-          if (t === undefined || t > row.interval.end) continue;
-          const endTime = s.end === undefined ? t : times.get(s.end);
-          if (endTime === undefined || endTime < t) return false;
-          const stop = Math.min(endTime, row.interval.end);
-          const stageBound = prepareHandStage(context, meetings, row, side, s, t, stop, t, undefined,
-            props.shape === "point", undefined, undefined, elbowAt, deg);
-          if (!stageBound.success) return false;
-          const instants: Reader.IInstant[] = [{ filmSecond: t }];
-          if (stop > t) instants.push({ filmSecond: stop, side: "left" });
-          for (const instant of instants) {
-            const actor = context.base(performer, instant);
-            if (!actor?.bones) return false;
-            const w = stageBound.value.wrist(instant, actor);
-            if (!w.success) return false;
-            const bend = elbowAt(actor, instant);
-            if (!bend) return false;
-            const pose = actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
-            const fitted = fit(actor.root, pose, actor.bones, {
-              point: w.value.position, rotation: w.value.rotation, bend, reach: "exact",
-              contact: stageBound.value.contact, limits: stageBound.value.limits,
-            }, action);
-            if (!fitted.success) return false;
-          }
-        }
-        return true;
-      };
-      if (probe(0)) sharedSpin = 0;
-      else {
-        for (let step = 5; step <= 180; step += 5) {
-          if (probe(step)) { sharedSpin = step; break; }
-          if (probe(-step)) { sharedSpin = -step; break; }
-        }
-      }
+    const checks: ((degrees: number) => number)[] = [];
+    let from = -Infinity, to = Infinity, preferred = 0;
+    for (const stage of freedomTouchStages) {
+      const t = times.get(stage.start);
+      if (t === undefined || t > row.interval.end) continue;
+      const stop = stage.end === undefined ? t : times.get(stage.end);
+      if (stop === undefined || stop < t) continue;
+      const bound = prepareHandStage(context, meetings, row, side, stage, t, Math.min(stop, row.interval.end), t,
+        undefined, props.shape === "point", undefined, undefined, elbowAt, undefined, (lo, hi, bias, evaluate) => {
+          from = Math.max(from, lo);
+          to = Math.min(to, hi);
+          if (!checks.length) preferred = bias;
+          checks.push(evaluate);
+        });
+      if (!bound.success) return bound;
+    }
+    if (checks.length) {
+      const bias = Math.min(to, Math.max(from, preferred));
+      sharedSpin = solveContactSpin(from, to, bias, (angle) =>
+        checks.reduce((worst, check) => Math.max(worst, check(angle)), 0));
+      if (sharedSpin === undefined) return motionFailure("motion.reach", "range", side,
+        "a common admitted rotation for the contact stages",
+        "The hand cannot maintain the declared contact spin through the reach.", [action, side, "freedom"]);
     }
   }
   const approaches = new Map<number, (second: number) => Frame>();

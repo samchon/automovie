@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -23,6 +24,7 @@ import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
 import { selectAxisWrist } from "../human-held-reach/selectAxisWrist";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
+import { solveContactSpin } from "./solveContactSpin";
 import { goalFrame } from "./goalFrame";
 import { palmSection } from "./palmSection";
 import { handSite } from "./handSite";
@@ -45,6 +47,7 @@ export function prepareHandStage(
   shaftNormal?: Frame["position"],
   elbowAt?: (owner: Reader.ISubject, instant: Reader.IInstant) => Frame["position"] | undefined,
   sharedSpin?: number,
+  collect?: (from: number, to: number, bias: number, violation: (angle: number) => number) => void,
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { effector, target, offset, tolerance, track, delay } = stage.goal;
@@ -225,7 +228,7 @@ export function prepareHandStage(
       const instants: Reader.IInstant[] = [{ filmSecond: start }];
       const stop = Math.min(end, row.interval.end);
       if (stop > start) instants.push({ filmSecond: stop, side: "left" });
-      const checks: ((degrees: number) => boolean)[] = [];
+      const checks: ((degrees: number) => number)[] = [];
       const turnOf = Q.prepareAxisAngle(spinAxis);
       let initial: Frame | undefined;
       for (const instant of instants) {
@@ -244,25 +247,25 @@ export function prepareHandStage(
         checks.push((degrees) => {
           spinTurn = turnOf(-degrees);
           const w = wrist(frame);
-          return fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
-            reach: "exact", contact, limits }, action).success;
+          const result = fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
+            reach: "exact", contact, limits }, action);
+          if (result.success) return 0;
+          if (!result.value) return Infinity;
+          const observation = result.value.observation;
+          // Scale each miss by its physical bound. This score guides the
+          // search only. The limb fit remains the admission test.
+          let worst = observation.positionErrorMetres / 0.001;
+          for (const point of observation.contacts)
+            if (point.boundMetres !== null && point.errorMetres > point.boundMetres)
+              worst = Math.max(worst, point.errorMetres / Math.max(Number.EPSILON, point.boundMetres));
+          for (const limit of observation.limits)
+            worst = Math.max(worst, limit.excessDegrees / Rom.ROM_TOLERANCE);
+          return Math.max(Number.EPSILON, worst);
         });
       }
-      const fits = (degrees: number): boolean => checks.every((check) => check(degrees));
-      let chosen = spinBias;
-      if (!fits(spinBias)) {
-        // Rotations repeat after a full turn. Include narrow intervals and
-        // their endpoints even when they fall between coarse search angles.
-        const positive = Math.min(360, spinTo - spinBias);
-        const negative = Math.min(360, spinBias - spinFrom);
-        const extent = Math.max(positive, negative);
-        for (let step = 0; step < extent; step += 5) {
-          const plus = Math.min(step + 5, positive);
-          const minus = Math.min(step + 5, negative);
-          if (plus > step && fits(spinBias + plus)) { chosen = spinBias + plus; break; }
-          if (minus > step && fits(spinBias - minus)) { chosen = spinBias - minus; break; }
-        }
-      }
+      const violation = (angle: number) => checks.reduce((worst, check) => Math.max(worst, check(angle)), 0);
+      if (collect) collect(spinFrom, spinTo, spinBias, violation);
+      const chosen = collect ? spinBias : solveContactSpin(spinFrom, spinTo, spinBias, violation) ?? spinBias;
       spinTurn = turnOf(-chosen);
     }
   }
