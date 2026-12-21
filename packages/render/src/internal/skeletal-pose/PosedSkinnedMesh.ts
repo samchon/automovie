@@ -101,6 +101,8 @@ export class PosedSkinnedMesh<
       stretch4: new Float64Array(4 * SKIN_STRETCH_STRIDE),
       joints8: new Float64Array(8 * SKIN_JOINT_STRIDE),
       stretch8: new Float64Array(8 * SKIN_STRETCH_STRIDE),
+      ids8: new Int32Array(8),
+      weights8: new Float64Array(8),
       result: new Float64Array(3),
       sphere: new THREE.Sphere(),
     });
@@ -239,34 +241,30 @@ export class PosedSkinnedMesh<
       "skinWeight1",
     );
     for (let i: number = 0; i < w0.count; ++i) {
+      const a0: number = w0.getX(i);
+      const a1: number = w0.getY(i);
+      const a2: number = w0.getZ(i);
+      const a3: number = w0.getW(i);
+      const b0: number = w1.getX(i);
+      const b1: number = w1.getY(i);
+      const b2: number = w1.getZ(i);
+      const b3: number = w1.getW(i);
       const sum: number =
-        Math.abs(w0.getX(i)) +
-        Math.abs(w0.getY(i)) +
-        Math.abs(w0.getZ(i)) +
-        Math.abs(w0.getW(i)) +
-        Math.abs(w1.getX(i)) +
-        Math.abs(w1.getY(i)) +
-        Math.abs(w1.getZ(i)) +
-        Math.abs(w1.getW(i));
+        Math.abs(a0) +
+        Math.abs(a1) +
+        Math.abs(a2) +
+        Math.abs(a3) +
+        Math.abs(b0) +
+        Math.abs(b1) +
+        Math.abs(b2) +
+        Math.abs(b3);
       if (sum === 0) {
         w0.setXYZW(i, 1, 0, 0, 0);
         w1.setXYZW(i, 0, 0, 0, 0);
       } else if (sum !== 1) {
         const inv: number = 1 / sum;
-        w0.setXYZW(
-          i,
-          w0.getX(i) * inv,
-          w0.getY(i) * inv,
-          w0.getZ(i) * inv,
-          w0.getW(i) * inv,
-        );
-        w1.setXYZW(
-          i,
-          w1.getX(i) * inv,
-          w1.getY(i) * inv,
-          w1.getZ(i) * inv,
-          w1.getW(i) * inv,
-        );
+        w0.setXYZW(i, a0 * inv, a1 * inv, a2 * inv, a3 * inv);
+        w1.setXYZW(i, b0 * inv, b1 * inv, b2 * inv, b3 * inv);
       }
     }
     w0.needsUpdate = true;
@@ -319,26 +317,24 @@ export class PosedSkinnedMesh<
         this.method === "dual-quaternion" &&
         isHelperStretchSkeleton(this.skeleton);
       if (stretched) query.inverseBind.copy(this.bindMatrix).invert();
-      const ids: number[] = [
-        query.index.x,
-        query.index.y,
-        query.index.z,
-        query.index.w,
-        idx1.getX(index),
-        idx1.getY(index),
-        idx1.getZ(index),
-        idx1.getW(index),
-      ];
-      const wgts: number[] = [
-        query.weight.x,
-        query.weight.y,
-        query.weight.z,
-        query.weight.w,
-        wgt1.getX(index),
-        wgt1.getY(index),
-        wgt1.getZ(index),
-        wgt1.getW(index),
-      ];
+      const ids: Int32Array = query.ids8;
+      ids[0] = query.index.x;
+      ids[1] = query.index.y;
+      ids[2] = query.index.z;
+      ids[3] = query.index.w;
+      ids[4] = idx1.getX(index);
+      ids[5] = idx1.getY(index);
+      ids[6] = idx1.getZ(index);
+      ids[7] = idx1.getW(index);
+      const wgts: Float64Array = query.weights8;
+      wgts[0] = query.weight.x;
+      wgts[1] = query.weight.y;
+      wgts[2] = query.weight.z;
+      wgts[3] = query.weight.w;
+      wgts[4] = wgt1.getX(index);
+      wgts[5] = wgt1.getY(index);
+      wgts[6] = wgt1.getZ(index);
+      wgts[7] = wgt1.getW(index);
       for (let k: number = 0; k < 8; ++k) {
         writeSkinJoint(
           this,

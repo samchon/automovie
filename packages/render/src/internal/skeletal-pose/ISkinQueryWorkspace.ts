@@ -12,6 +12,8 @@ export interface ISkinQueryWorkspace {
   readonly stretch4: Float64Array;
   readonly joints8: Float64Array;
   readonly stretch8: Float64Array;
+  readonly ids8: Int32Array;
+  readonly weights8: Float64Array;
   readonly result: Float64Array;
   readonly sphere: THREE.Sphere;
 }

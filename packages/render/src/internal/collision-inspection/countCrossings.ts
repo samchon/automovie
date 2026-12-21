@@ -27,8 +27,10 @@ export function countCrossings(
     return right === undefined ? undefined : left + right;
   }
   const { triangles, values } = surface;
+  const list = node.triangles;
   let winding: number = 0;
-  for (const entry of node.triangles) {
+  for (let k: number = 0; k < list.length; ++k) {
+    const entry = list[k]!;
     if (!canCross(entry, point)) continue;
     const i: number = 3 * entry.ordinal;
     const sign: ISign | undefined = collisionCrossing(
