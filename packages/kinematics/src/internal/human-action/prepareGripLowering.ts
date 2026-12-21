@@ -43,17 +43,34 @@ export function prepareGripLowering(
   const bend = Math.min(90, maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
   if (!(thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0)) return;
 
-  if (arm) {
-    const { side, recourse, stages, start = "start", back, upright } = arm.props;
-    if (!recourse?.includes("lower") || !back || !stages.length) return;
-    const allowLean = recourse.includes("lean");
+  // A temporary grip lowers through contact and recovers after release.
+  // Its exact wrap is chosen by custody on the balanced shoulder pose.
+  const hold = grip && !grip.props.take && !grip.props.stages?.length &&
+    grip.props.release && grip.props.back && grip.props.target.type === "site" ? grip.props : undefined;
+  if (arm || hold) {
+    const { side, recourse, start = "start", back } = arm ? arm.props : hold!;
+    const upright = arm?.props.upright;
+    const stages = arm?.props.stages ?? [];
+    if (!recourse?.includes("lower") || !back || (!stages.length && !hold)) return;
+    const allowLean = !!hold || recourse.includes("lean");
     const shoulder = at(`${side}UpperArm`), elbow = at(`${side}LowerArm`), wristBone = at(`${side}Hand`);
     if (!shoulder || !elbow || !wristBone) return;
     const a = V.distance(shoulder, elbow), b = V.distance(elbow, wristBone);
     const radius = armReachRadius(a, b, { type: "bend", least: 30 });
     const maxArm = a + b - Film.FILM_SITE;
-    const resolvedStages: { start: string; end: string; wrist: Frame["position"]; rotation: Frame["rotation"];
+    const resolvedStages: { start: string; end: string; wrist: Frame["position"]; rotation?: Frame["rotation"];
       limit: number; needsLower: boolean }[] = [];
+    if (hold && hold.target.type === "site" && hold.target.entity) {
+      const site = frozen(hold.target.entity, hold.target.site, action.row.entry);
+      const socket = rig.sites.get(handSite(side, "grip"));
+      if (!site || !socket) return;
+      const point = Rigid.prepareRelative(root)(site).position;
+      const offset = V.length(socket.frame.position);
+      // A round handle admits a full wrist circle. Keep the entire circle
+      // inside the working arm radius while ranking support and balance.
+      resolvedStages.push({ start: hold.time, end: hold.release!, wrist: point,
+        limit: radius - offset, needsLower: V.distance(shoulder, point) > maxArm + offset && point.y < hip.y });
+    }
     for (const stage of stages) {
       if (stage.type !== "goal" || stage.goal.effector.type !== "hand" ||
           stage.goal.effector.side !== side || stage.goal.offset) continue;
@@ -183,11 +200,7 @@ export function prepareGripLowering(
   }
 
   const { side, take, stages, target, recourse, time, start = "start" } = grip!.props;
-  const { release, back } = grip!.props;
-  const temporary = !take && !stages?.length && recourse?.[0] === "lower";
-  const fall = temporary && release && back ? { start: release, end: back }
-    : take && stages?.length === 2 ? { start: stages[0]!.start, end: stages[1]!.start } : undefined;
-  if (!fall || target.type !== "site" || !target.entity ||
+  if (!take || stages?.length !== 2 || target.type !== "site" || !target.entity ||
       (recourse && recourse[0] !== "lower")) return;
   const site = frozen(target.entity, target.site, action.row.entry);
   const socket = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
@@ -252,8 +265,8 @@ export function prepareGripLowering(
     if (trial.distance > radius) low = mid;
     else { best = trial; high = mid; }
   }
-  const end = fall.end;
+  const end = stages[1]!.start;
   return { type: "trunkCrouch", props: {
-    start, end, depth: best.depth, pitch: best.pitch, rise: { start, end: time }, fall,
+    start, end, depth: best.depth, pitch: best.pitch, rise: { start, end: time }, fall: { start: stages[0]!.start, end },
   } };
 }

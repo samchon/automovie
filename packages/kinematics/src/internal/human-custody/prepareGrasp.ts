@@ -54,9 +54,11 @@ export function prepareGrasp(
   if (request.take && release !== undefined) return motionFailure("motion.custody", "parameter", prop,
     "a take without a release", "Only a custody command can end a taken grip.", ["take"]);
   const site = props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site);
+  const lowering = request.recourse?.length === 1 && request.recourse[0] === "lower" &&
+    !live && !held && !request.take && !stages?.length && release !== undefined && back !== undefined;
   if (target.along || (request.along !== undefined && request.along !== 0.5) || request.offset ||
       (request.use && (!request.take || held || context.bearing === prop)) ||
-      request.elbow || request.digits || request.beneath || request.recourse?.length ||
+      request.elbow || request.digits || request.beneath || (request.recourse?.length && !lowering) ||
       (request.carrierRecourse?.length && context.bearing) || request.arrive === "moving" || request.place ||
       (request.freedom && request.freedom.type !== "fixed") || (request.grip && request.grip !== site?.grip))
     return motionFailure("motion.custody", "service", prop,
@@ -148,11 +150,19 @@ export function prepareGrasp(
       carry = { start: prepared.value.at(-2)!.time, end: prepared.value.at(-1)!.time,
         opening: use.value.poses.at(-2)!, closure: use.value.poses.at(-1)! };
   } else if (prepared) {
-    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter, !!opposed,
+    // The socket is measured at a grip's centre. A temporary grip on
+    // the axis can roll without translating that material point.
+    const wrap = stationary && diameter !== undefined ? 0 : diameter;
+    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, wrap, !!opposed,
       precision && site?.symmetry === "round", extraFrames);
-    if (!choice && rig.human && rig.skeleton && rig.resolve)
+    if (!choice && rig.human && rig.skeleton && rig.resolve) {
+      const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
+      const point = Rigid.prepareCompose(entry)(raw).position;
+      const distance = shoulder && V.distance(Rigid.preparePoint(owner.root)(shoulder.worldPosition), point);
+      const reach = distance === undefined ? "" : ` at ${distance.toFixed(3)} m from the shoulder`;
       return motionFailure("motion.custody", "reach", target.site, "a rigid grip throughout the lift and carry",
-        `The arm cannot retain one attachment through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets.`, ["target", "site"]);
+        `The arm cannot retain one attachment${reach} through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets.`, ["target", "site"]);
+    }
     if (choice) {
       handle = choice.handle;
       fitted = choice.poses[0];
