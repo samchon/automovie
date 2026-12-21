@@ -125,6 +125,7 @@ function mountedDisplay(stage: IPropCueStage): IMotionFeatureCase {
               location,
               subject: model,
               frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
+              fixed: true,
             }),
             heldCup(cup),
           ],

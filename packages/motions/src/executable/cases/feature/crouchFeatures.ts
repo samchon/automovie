@@ -103,7 +103,7 @@ function kneel(
               type: "bend",
               bone: "rightLowerLeg",
               axis: "flexion",
-              during: { type: "at", instants: ["seatOnHeels"] },
+              during: { type: "at", instants: ["settled"] },
               ...HIGH_FLEXION,
             } satisfies IMotionFeaturePromise,
           ]
