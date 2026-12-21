@@ -82,6 +82,23 @@ export function prepareHandKeys(
       return motionFailure("motion.hand", "service", shape, "a named hand shape",
         "This named shape has no bound clinical joint angles.", ["shape"]);
     const pose = handPreset(chain, shape, curl);
+    // With no lead-in, start at the entered angles. The first and last
+    // interior instants delimit the plateau between formation and release.
+    const opening = row.instants.find((at) => at.name === start)?.filmSecond;
+    const closing = row.instants.find((at) => at.name === (end ?? "end"))?.filmSecond;
+    if (opening !== undefined && closing !== undefined &&
+        opening === row.instants.find((at) => at.name === "start")?.filmSecond) {
+      const interior = row.instants.filter((at) => opening < at.filmSecond && at.filmSecond < closing)
+        .sort((a, b) => a.filmSecond - b.filmSecond);
+      const first = interior[0];
+      const last = interior.at(-1);
+      if (first && last) {
+        const keys = [key(start, {}, true), key(first.name, pose, true)];
+        if (end !== undefined && first.filmSecond < last.filmSecond) keys.push(key(last.name, pose, true));
+        keys.push(key(end ?? "end", end === undefined ? pose : {}, true));
+        return bind(keys, Object.values(chain).flat());
+      }
+    }
     return bind([key(start, pose, true), key(end ?? "end", end === undefined ? pose : {}, true)],
       Object.values(chain).flat());
   }
