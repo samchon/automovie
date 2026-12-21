@@ -83,6 +83,12 @@ import type { SwivelReadingAxis as internalSwivelReadingAxis } from "../internal
 import { swivelReadingInterval as internalSwivelReadingInterval } from "../internal/kinematics/swivel-readings/swivelReadingInterval";
 import { swivelReadingRig as internalSwivelReadingRig } from "../internal/kinematics/swivel-readings/swivelReadingRig";
 import type { SwivelReadInput as internalSwivelReadInput } from "../internal/kinematics/swivel-readings/SwivelReadInput";
+import type { IPlaybackJointManifold as internalIPlaybackJointManifold } from "../internal/kinematics/playback/IPlaybackJointManifold";
+import type { IPlaybackJointSpec as internalIPlaybackJointSpec } from "../internal/kinematics/playback/IPlaybackJointSpec";
+import type { ISkeletonTrackPlayback as internalISkeletonTrackPlayback } from "../internal/kinematics/playback/ISkeletonTrackPlayback";
+import { canonicalHumanoidPlaybackJoint as internalCanonicalHumanoidPlaybackJoint } from "../internal/kinematics/playback/canonicalHumanoidPlaybackJoint";
+import { prepareSkeletonTrackPlayback as internalPrepareSkeletonTrackPlayback } from "../internal/kinematics/playback/prepareSkeletonTrackPlayback";
+import { resolvePlaybackJointManifold as internalResolvePlaybackJointManifold } from "../internal/kinematics/playback/resolvePlaybackJointManifold";
 import { validateClinicalJointAxesBasis as internalValidateClinicalJointAxesBasis } from "../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
 
 /** Shared kinematics operations. */
@@ -181,4 +187,10 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export type IPlacedEntity<Link extends string, Site extends string> = internalIPlacedEntity<Link, Site>;
   export const slotOf = internalSlotOf;
   export const couplingOf = internalCouplingOf;
+  export type IPlaybackJointSpec = internalIPlaybackJointSpec;
+  export type IPlaybackJointManifold = internalIPlaybackJointManifold;
+  export type ISkeletonTrackPlayback = internalISkeletonTrackPlayback;
+  export const resolvePlaybackJointManifold = internalResolvePlaybackJointManifold;
+  export const canonicalHumanoidPlaybackJoint = internalCanonicalHumanoidPlaybackJoint;
+  export const prepareSkeletonTrackPlayback = internalPrepareSkeletonTrackPlayback;
 }

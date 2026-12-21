@@ -1,0 +1,274 @@
+import {
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "../../../index";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+const POS_SCALE = 1000;
+const ROT_SCALE = 32767;
+
+function worldToDisplay(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+  return { x: -q.z, y: -q.y, z: -q.x, w: q.w };
+}
+
+function displayToWorld(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+  return { x: -q.z, y: -q.y, z: -q.x, w: q.w };
+}
+
+function packFrames(
+  frames: readonly (readonly { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion }[])[],
+): Int16Array {
+  const joints = frames[0]!.length;
+  const out = new Int16Array(frames.length * joints * 7);
+  let k = 0;
+  for (const frame of frames) {
+    for (const entry of frame) {
+      out[k++] = Math.round(entry.position.x * POS_SCALE);
+      out[k++] = Math.round(entry.position.y * POS_SCALE);
+      out[k++] = Math.round(entry.position.z * POS_SCALE);
+      const sign = entry.rotation.w < 0 ? -1 : 1;
+      out[k++] = Math.round(sign * entry.rotation.x * ROT_SCALE);
+      out[k++] = Math.round(sign * entry.rotation.y * ROT_SCALE);
+      out[k++] = Math.round(sign * entry.rotation.z * ROT_SCALE);
+      out[k++] = Math.round(sign * entry.rotation.w * ROT_SCALE);
+    }
+  }
+  return out;
+}
+
+function readRot(playback: K.ISkeletonTrackPlayback, index: number): IAutoMovieQuaternion {
+  const r = index * 4;
+  return {
+    x: playback.rotations[r]!,
+    y: playback.rotations[r + 1]!,
+    z: playback.rotations[r + 2]!,
+    w: playback.rotations[r + 3]!,
+  };
+}
+
+function readPos(playback: K.ISkeletonTrackPlayback, index: number): IAutoMovieVector3 {
+  const p = index * 3;
+  return {
+    x: playback.positions[p]!,
+    y: playback.positions[p + 1]!,
+    z: playback.positions[p + 2]!,
+  };
+}
+
+describe("prepareSkeletonTrackPlayback", () => {
+  test("interpolates custom non-humanoid 0/1/2-DOF joints with rotated axes and non-identity restRotation", () => {
+    // Arbitrary orthonormal rotated basis (u, v, w) for a robotic arm.
+    const u = V.normalize({ x: 1, y: 2, z: -1 });
+    const v = V.normalize(V.cross(u, { x: 0, y: 0, z: 1 }));
+    const w = V.normalize(V.cross(u, v));
+    const customAxes: IAutoMovieJointAxes = {
+      flexion: u,
+      abduction: w,
+      twist: v,
+      twistPlacement: "distal",
+    };
+    const rest2Dof = Q.prepareAxisAngle(V.normalize({ x: 0.3, y: -0.7, z: 0.6 }))(37);
+    const rest1Dof = Q.prepareAxisAngle(V.normalize({ x: -0.4, y: 0.5, z: 0.7 }))(-22);
+    const rest0Dof = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
+
+    const c2: IAutoMovieJointConstraint = {
+      flexion: { min: -150, max: 150 },
+      abduction: null,
+      twist: { min: -120, max: 120 },
+    };
+    const c1: IAutoMovieJointConstraint = {
+      flexion: { min: 0, max: 160 },
+      abduction: null,
+      twist: null,
+    };
+    const c0: IAutoMovieJointConstraint = {
+      flexion: null,
+      abduction: null,
+      twist: null,
+    };
+
+    const specs: K.IPlaybackJointSpec[] = [
+      { parent: -1, reflected: false }, // 0: root
+      { parent: 0, axes: customAxes, constraint: c2, restRotation: rest2Dof, reflected: false }, // 1: 2-DOF
+      { parent: 1, axes: customAxes, constraint: c1, restRotation: rest1Dof, reflected: false }, // 2: 1-DOF hinge
+      { parent: 2, axes: customAxes, constraint: c0, restRotation: rest0Dof, reflected: false }, // 3: 0-DOF fixed
+    ];
+
+    const rotU = Q.prepareAxisAngle(u);
+    const rotV = Q.prepareAxisAngle(v);
+    const rotRoot = Q.prepareAxisAngle(V.normalize({ x: 1, y: 1, z: 0 }));
+
+    const keyAngles = [
+      { rootDeg: 10, phi2: 95, tau2: 70, phi1: 15 },
+      { rootDeg: 40, phi2: 85, tau2: 50, phi1: 95 },
+    ];
+    const offsets = [
+      { x: 0, y: 0, z: 0 },
+      { x: 0.4, y: 0.1, z: -0.2 },
+      { x: 0.3, y: -0.1, z: 0.15 },
+      { x: 0.1, y: 0.05, z: 0.05 },
+    ];
+
+    const frames = keyAngles.map(({ rootDeg, phi2, tau2, phi1 }) => {
+      const q0 = rotRoot(rootDeg);
+      const p0 = { x: 0, y: 1, z: 0 };
+      const q1 = Q.multiply(q0, Q.multiply(rest2Dof, Q.multiply(rotU(phi2), rotV(tau2))));
+      const p1 = V.add(p0, Q.rotateVector(q0, offsets[1]!));
+      const q2 = Q.multiply(q1, Q.multiply(rest1Dof, rotU(phi1)));
+      const p2 = V.add(p1, Q.rotateVector(q1, offsets[2]!));
+      const q3 = Q.multiply(q2, rest0Dof);
+      const p3 = V.add(p2, Q.rotateVector(q2, offsets[3]!));
+      return [
+        { position: p0, rotation: q0 },
+        { position: p1, rotation: q1 },
+        { position: p2, rotation: q2 },
+        { position: p3, rotation: q3 },
+      ];
+    });
+
+    const values = packFrames(frames);
+    const playback = K.prepareSkeletonTrackPlayback(specs, values, 4 * 7, 0, frames.length, 7, POS_SCALE);
+    assert.equal(playback.hasConstrained, true);
+
+    for (const t of [0.25, 0.5, 0.75]) {
+      playback.pose(0, t);
+      const q0 = readRot(playback, 0);
+      const q1 = readRot(playback, 1);
+      const q2 = readRot(playback, 2);
+      const q3 = readRot(playback, 3);
+
+      // 2-DOF joint: undo rest2Dof, verify zero off-manifold residual and exact linear (phi, tau).
+      const rel1 = Q.multiply(Q.inverse(rest2Dof), Q.multiply(Q.inverse(q0), q1));
+      const a1 = rel1.x * u.x + rel1.y * u.y + rel1.z * u.z;
+      const b1 = rel1.x * v.x + rel1.y * v.y + rel1.z * v.z;
+      const c1Val = rel1.x * w.x + rel1.y * w.y + rel1.z * w.z;
+      const d1 = rel1.w;
+      assert.ok(Math.abs(2 * (c1Val * d1 - a1 * b1)) < 1e-12, "2-DOF locked axis stays exact zero");
+      const phi1Actual = Math.atan2(2 * (a1 * d1 + b1 * c1Val), d1 * d1 + b1 * b1 - a1 * a1 - c1Val * c1Val) / Q.DEG2RAD;
+      const tau1Actual = Math.atan2(2 * (b1 * d1 + a1 * c1Val), d1 * d1 + a1 * a1 - b1 * b1 - c1Val * c1Val) / Q.DEG2RAD;
+      assert.ok(Math.abs(phi1Actual - (95 - 10 * t)) < 0.05, `2-DOF phi=${phi1Actual}`);
+      assert.ok(Math.abs(tau1Actual - (70 - 20 * t)) < 0.05, `2-DOF tau=${tau1Actual}`);
+
+      // 1-DOF hinge: undo rest1Dof, verify zero b & c residuals and exact linear phi.
+      const rel2 = Q.multiply(Q.inverse(rest1Dof), Q.multiply(Q.inverse(q1), q2));
+      const a2 = rel2.x * u.x + rel2.y * u.y + rel2.z * u.z;
+      const b2 = rel2.x * v.x + rel2.y * v.y + rel2.z * v.z;
+      const c2Val = rel2.x * w.x + rel2.y * w.y + rel2.z * w.z;
+      const d2 = rel2.w;
+      assert.ok(Math.hypot(b2, c2Val) < 1e-12, "1-DOF hinge has zero off-axis drift");
+      const hingeDeg = Math.atan2(2 * a2 * d2, d2 * d2 - a2 * a2) / Q.DEG2RAD;
+      assert.ok(Math.abs(hingeDeg - (15 + 80 * t)) < 0.05, `1-DOF phi=${hingeDeg}`);
+
+      // 0-DOF fixed joint: remains exact rest0Dof relative to parent.
+      const rel3 = Q.multiply(Q.inverse(rest0Dof), Q.multiply(Q.inverse(q2), q3));
+      assert.ok(Math.hypot(rel3.x, rel3.y, rel3.z) < 1e-12, "0-DOF fixed joint has zero drift");
+
+      // Rigid bone length preserved down the whole chain.
+      assert.ok(Math.abs(V.distance(readPos(playback, 0), readPos(playback, 1)) - V.length(offsets[1]!)) < 1e-3);
+      assert.ok(Math.abs(V.distance(readPos(playback, 1), readPos(playback, 2)) - V.length(offsets[2]!)) < 1e-3);
+      assert.ok(Math.abs(V.distance(readPos(playback, 2), readPos(playback, 3)) - V.length(offsets[3]!)) < 1e-3);
+    }
+
+    // Verify intervalBounds produces finite conservative bounds.
+    const padding = new Float64Array(4);
+    const turns = new Float64Array(4);
+    const maxErr = playback.intervalBounds(0, padding, turns);
+    assert.ok(Number.isFinite(maxErr) && maxErr > 0);
+    for (let i = 0; i < 4; ++i) assert.ok(Number.isFinite(turns[i]!) && turns[i]! >= 0);
+  });
+
+  test("maintains live/decoded parity across 12, 24, and 30 Hz through 90-degree Human elbow crossing and preserves genuine source excursions", () => {
+    const forearm = K.canonicalHumanoidPlaybackJoint("rightLowerArm")!;
+    const hand = K.canonicalHumanoidPlaybackJoint("rightHand")!;
+    const knee = K.canonicalHumanoidPlaybackJoint("leftLowerLeg")!;
+    assert.ok(forearm && hand && knee);
+    const decomposeForearm = K.prepareDecomposeJointRotation(
+      forearm.axes,
+      { abduction: { sign: -1, neutral: 0 } },
+      { bone: "rightLowerArm", constraint: forearm.constraint },
+    );
+    const decomposeHand = K.prepareDecomposeJointRotation(
+      hand.axes,
+      undefined,
+      { bone: "rightHand", constraint: hand.constraint },
+    );
+
+    const rotY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const rotX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    const rotZ = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+
+    // Continuous live curve crossing 90° elbow flexion and 70° pronation over 0.5 s.
+    const liveAt = (sec: number, badAbduction = 0) => {
+      const s = sec / 0.5;
+      const qUpper = Q.multiply(rotY(20 + 15 * s), rotX(-35 - 10 * s));
+      const qElbowLocal = Q.multiply(
+        Q.multiply(rotZ(-badAbduction), rotY(100 - 20 * s)),
+        rotX(75 - 15 * s),
+      );
+      const qLower = Q.multiply(qUpper, qElbowLocal);
+      const qHandLocal = Q.multiply(rotY(-25 + 10 * s), rotZ(45 - 10 * s));
+      const qHand = Q.multiply(qLower, qHandLocal);
+      return [
+        { position: { x: 0, y: 1.3, z: 0 }, rotation: worldToDisplay(qUpper) },
+        { position: { x: 0, y: 1.0, z: 0 }, rotation: worldToDisplay(qLower) },
+        { position: { x: 0, y: 0.75, z: 0 }, rotation: worldToDisplay(qHand) },
+      ];
+    };
+
+    const specs: K.IPlaybackJointSpec[] = [
+      { parent: -1, reflected: true },
+      { parent: 0, ...forearm, reflected: true },
+      { parent: 1, ...hand, reflected: true },
+    ];
+
+    for (const fps of [12, 24, 30]) {
+      const count = Math.round(0.5 * fps) + 1;
+      const frames = Array.from({ length: count }, (_, f) => liveAt(f / fps));
+      const packed = packFrames(frames);
+      const playback = K.prepareSkeletonTrackPlayback(specs, packed, 3 * 7, 0, count, 7, POS_SCALE);
+      // Sample dense query times including the exact 90° crossing at sec = 0.25.
+      for (const sec of [0, 0.125, 0.25, 0.251, 0.375, 0.5]) {
+        const frame = Math.min(count - 1, sec * fps);
+        const lower = Math.floor(frame);
+        const t = frame - lower;
+        if (t === 0) playback.snap(lower);
+        else playback.pose(lower, t);
+        const qUpper = t === 0
+          ? displayToWorld(Q.normalize({
+              x: packed[lower * 21 + 3]! / ROT_SCALE,
+              y: packed[lower * 21 + 4]! / ROT_SCALE,
+              z: packed[lower * 21 + 5]! / ROT_SCALE,
+              w: packed[lower * 21 + 6]! / ROT_SCALE,
+            }))
+          : displayToWorld(readRot(playback, 0));
+        const qLower = displayToWorld(readRot(playback, 1));
+        const qHand = displayToWorld(readRot(playback, 2));
+        const elbow = decomposeForearm(Q.multiply(Q.inverse(qUpper), qLower));
+        const wrist = decomposeHand(Q.multiply(Q.inverse(qLower), qHand));
+        assert.ok(Math.abs(elbow.abduction) < 1e-6, `${fps} Hz elbow abduction=${elbow.abduction} at ${sec}s`);
+        assert.ok(Math.abs(wrist.twist) < 1e-6, `${fps} Hz wrist twist=${wrist.twist} at ${sec}s`);
+        const expectedFlex = 100 - 20 * (sec / 0.5);
+        assert.ok(Math.abs(elbow.flexion - expectedFlex) < 0.08, `${fps} Hz flexion drift at ${sec}s`);
+      }
+    }
+
+    // Genuine 5° off-manifold abduction is never masked (both near 90° and away from gimbal).
+    const badFrames = [liveAt(0, 5), liveAt(0.5, 5)];
+    const badPlayback = K.prepareSkeletonTrackPlayback(specs, packFrames(badFrames), 3 * 7, 0, 2, 7, POS_SCALE);
+    badPlayback.pose(0, 0.5);
+    const badElbow = decomposeForearm(
+      Q.multiply(Q.inverse(displayToWorld(readRot(badPlayback, 0))), displayToWorld(readRot(badPlayback, 1))),
+    );
+    assert.ok(badElbow.abduction > 4.5, `expected preserved off-manifold abduction, got ${badElbow.abduction}`);
+    badPlayback.snap(0);
+    assert.equal(badPlayback.snapped[1], 0, "off-manifold keyframe must not be snapped onto the manifold");
+  });
+});
