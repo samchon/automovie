@@ -10,4 +10,4 @@ The compiler fits all four stations to the staged entry.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/floorStationFeatures.ts`. Check all four contacts through the hold and the leaning exit. AutoMovieMotionHumanMat.test.ts covers the plank. This SDK case is unverified.
+The public SDK tests in `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanMat.test.ts` ("plank keeps all four stations through the entire hold" and "a staged hold refuses palm stations beyond the span of both arms") verify four-point floor-hold contact retention and unreachable-span refusal for plank, and pass on HEAD. Additional floor-hold feature cases live in `src/executable/cases/feature/floorStationFeatures.ts`.

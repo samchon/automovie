@@ -10,4 +10,4 @@ The compiler places the grips at opposite half-width offsets, holds straight ove
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts` and `src/executable/cases/feature/barFeatures.ts`. Check grip spacing, overhead straight-arm angles, explicit shoulder elevation keys, repeated top and bottom cues, hand release at `landed`, retained grips and the landing. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts` ("pullUp places overhead grips at ±half-width, uses abduction 180 for straight overhead arms, releases hands at landed and forwards explicit shoulder elevation only when authored") verifies declaration structure and `compiler.motion.program(...)` admission on HEAD and passes. Full playback verification via `src/executable/cases/feature/apparatusFeatures.ts` remains pending.

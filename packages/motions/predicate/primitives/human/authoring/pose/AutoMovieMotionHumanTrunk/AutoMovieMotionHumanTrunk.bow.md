@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the trunkLean declaration of a forward hinge from the hips with an optional back shift; the Motion compiler's trunkLean operation fits the trunk and keeps the feet when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the trunkLean declaration of a forward hinge from the hips with an optional back shift; the Motion compiler's trunkLean operation fits the trunk and keeps the feet when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

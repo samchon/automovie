@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the IAutoMovieMotionHumanPartOf declaration { type: "of", props } of a repeated stroke; the Motion compiler's repeat operation places the cycles, their events and the return to the start when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the IAutoMovieMotionHumanPartOf declaration { type: "of", props } of a repeated stroke; the Motion compiler's repeat operation places the cycles, their events and the return to the start when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

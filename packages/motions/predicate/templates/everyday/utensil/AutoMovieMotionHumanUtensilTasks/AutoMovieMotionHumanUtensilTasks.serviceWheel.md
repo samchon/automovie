@@ -10,4 +10,4 @@ The chain composes kneeling, pickup, tool drives, wheel placement and storage. S
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Test suite `AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `serviceWheel`. The service case checks the ordered actions on a fresh chain, both wrench returns and the rejection of an unstaged assembly. A staged service remains unverified.
+The public SDK test suite `packages/motions/src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.remaining.test.ts` passes on HEAD (4/4), checking ordered actions on a fresh chain, both wrench returns and rejection of an unstaged assembly for `serviceWheel`. Staged full-wheel playback verification remains pending.

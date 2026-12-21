@@ -10,4 +10,4 @@ The compiler places the bearings and fits the stated transfer clearance.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/matFeatures.ts`. Check the order of palms, stepBack, plank and held and the hold duration. This SDK case is unverified.
+The public SDK tests in `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanMat.test.ts` ("plank keeps all four stations through the entire hold" and "a staged hold refuses palm stations beyond the span of both arms") verify four-point plank contact retention across the hold and refusal of unreachable palm spans, and pass on HEAD.

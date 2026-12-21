@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the warpEffector declaration { type: "warpEffector", props }; the Motion compiler's warpEffector operation brings a hand or foot onto its target over the window when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the warpEffector declaration { type: "warpEffector", props }; the Motion compiler's warpEffector operation brings a hand or foot onto its target over the window when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

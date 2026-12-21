@@ -10,4 +10,4 @@ The compiler fits the authored trunk pitch and arm bend to the palm stations.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/barFeatures.ts`. Check both bottom and top cues and palm contact through landing. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts` verifies `dip` declaration structure and `compiler.motion.program(...)` admission on HEAD and passes. Full playback verification via `src/executable/cases/feature/apparatusFeatures.ts` remains pending.

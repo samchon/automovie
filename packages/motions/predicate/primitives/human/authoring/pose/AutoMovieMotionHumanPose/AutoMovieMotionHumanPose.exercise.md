@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns a support declaration when the exercise names bearing contacts and a poseKeys declaration otherwise; the Motion compiler's support or poseKeys operation fits the shapes when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns a support declaration when the exercise names bearing contacts and a poseKeys declaration otherwise; the Motion compiler's support or poseKeys operation fits the shapes when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

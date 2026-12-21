@@ -10,4 +10,4 @@ The compiler fits the contacts and derives flight between takeoff and landing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/floorStationFeatures.ts`. Check both feet leave the floor and return. AutoMovieMotionHumanMat.test.ts also checks the chest and hand windows across two passes. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanMat.test.ts` ("each burpee transfers weight to the hands and chest before an unsupported jump") compiles and inspects a burpee through the public SDK. On HEAD, it fails with a `motion.fit` joint-range refusal on `leftLeg.leftFoot.flexion` (92.97 degrees).

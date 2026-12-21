@@ -10,4 +10,4 @@ The compiler binds the two hip angles to the supported back. The partner's own g
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/floorStretchFeatures.ts`. Check both hip angles and the straight knee. AutoMovieMotionHumanStretching.test.ts also checks foot height and back support. This SDK case is unverified.
+The public SDK tests in `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanStretching.test.ts` ("contract-relax raises the left leg farther after the isometric hold" and "contract-relax raises the right leg farther after the isometric hold") compile and inspect `pnfHamstring` through the public SDK. On HEAD, both fail with a `motion.support` balance refusal (0.169 m outside the support hull).

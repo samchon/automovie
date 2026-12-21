@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the trunkCrouch declaration { type: "trunkCrouch", props }; the Motion compiler's trunkCrouch operation lowers the hips into bent knees over planted feet when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the trunkCrouch declaration { type: "trunkCrouch", props }; the Motion compiler's trunkCrouch operation lowers the hips into bent knees over planted feet when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

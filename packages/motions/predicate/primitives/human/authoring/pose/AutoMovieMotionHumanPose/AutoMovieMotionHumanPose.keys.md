@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the IAutoMovieMotionHumanPartPoseKeys declaration { type: "poseKeys", props }; the Motion compiler's poseKeys operation fits the keyed whole-body postures when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the IAutoMovieMotionHumanPartPoseKeys declaration { type: "poseKeys", props }; the Motion compiler's poseKeys operation fits the keyed whole-body postures when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

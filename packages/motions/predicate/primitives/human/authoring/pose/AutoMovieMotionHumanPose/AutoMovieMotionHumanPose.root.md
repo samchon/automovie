@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns an IAutoMovieMotionHumanPartPoseKeys declaration whose channels are only the root; the Motion compiler's poseKeys operation fits the keyed root path when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns an IAutoMovieMotionHumanPartPoseKeys declaration whose channels are only the root; the Motion compiler's poseKeys operation fits the keyed root path when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

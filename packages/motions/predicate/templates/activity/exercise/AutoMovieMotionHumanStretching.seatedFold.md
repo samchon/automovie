@@ -10,4 +10,4 @@ The compiler fits the specified bends and straight knees to the entered supports
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/floorStretchFeatures.ts`. Check the hold duration and seated exit. AutoMovieMotionHumanStretching.test.ts checks head height and all three contacts. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanStretching.test.ts` ("the seated fold lowers the head and keeps the seat and both heels supported") compiles and inspects `seatedFold` through the public SDK. On HEAD, it fails with `motion.fit` joint-range refusals on `leftLeg.leftUpperLeg.twist` (135 degrees) and `leftLeg.leftFoot.twist` (180 degrees).

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the trunkTurn declaration { type: "trunkTurn", props }; the Motion compiler's trunkTurn operation shares the twist over the spine, neck and head when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the trunkTurn declaration { type: "trunkTurn", props }; the Motion compiler's trunkTurn operation shares the twist over the spine, neck and head when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

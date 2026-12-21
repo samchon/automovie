@@ -10,4 +10,4 @@ The compiler fits the knee bend and the hanging support together.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/barFeatures.ts`. Check thigh flexion at both raises and the final standing base. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts` verifies `hangingKneeRaise` declaration structure and `compiler.motion.program(...)` admission on HEAD and passes. Full playback verification via `src/executable/cases/feature/apparatusFeatures.ts` remains pending.

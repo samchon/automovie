@@ -10,4 +10,4 @@ Return pure offset targets using half-width lateral separation (`±0.3 m` overha
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts`. Check paired lateral offsets and distinct overhand and underhand socket orientations. This unit test is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts` ("pullUp places overhead grips at ±half-width, uses abduction 180 for straight overhead arms, releases hands at landed and forwards explicit shoulder elevation only when authored") asserts `AutoMovieMotionHumanBar.grips` hand placements alongside `pullUp` program admission on HEAD and passes. Full playback verification via `src/executable/cases/feature/apparatusFeatures.ts` remains pending.

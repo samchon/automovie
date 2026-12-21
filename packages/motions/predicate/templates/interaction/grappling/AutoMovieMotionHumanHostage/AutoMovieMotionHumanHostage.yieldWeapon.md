@@ -10,4 +10,4 @@ Calls exchange(props, "armed") to emit a single custodyCarry operand on props.ar
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanHostage.yieldWeapon requests this outcome. AutoMovieMotionHumanGrappling.test.ts requests program admission for both disarm roles and counts transfers. Escort playback remains unverified.
+The public SDK test `packages/motions/src/templates/interaction/grappling/AutoMovieMotionHumanGrappling.test.ts` ("only the accepted disarm publishes one transfer at the end of the wrist hold") verifies `compiler.motion.program(...)` admission and released-clock naming for `yieldWeapon`, and passes on HEAD. Full multi-performer playback remains pending.

@@ -10,4 +10,4 @@ Calls escort(props, "hostage") to emit a "follow" meetingLink anchored to props.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanHostage.held requests this outcome. AutoMovieMotionHumanGrappling.test.ts requests program admission for both disarm roles and counts transfers. Escort playback remains unverified.
+No live public SDK playback test yet covers `AutoMovieMotionHumanHostage.held` (escort held role); only `disarm` and `yieldWeapon` program admission are exercised in `packages/motions/src/templates/interaction/grappling/AutoMovieMotionHumanGrappling.test.ts`. Escort playback verification remains pending.

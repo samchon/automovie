@@ -10,4 +10,4 @@ The compiler binds the hand stations and repeats the authored leg movement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/barFeatures.ts`. Check alternating raise and lower cues and both palm bearings. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanBar.test.ts` verifies `supportedKneeRaise` declaration structure and `compiler.motion.program(...)` admission on HEAD and passes. Full playback verification via `src/executable/cases/feature/apparatusFeatures.ts` remains pending.

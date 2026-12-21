@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the warpRoot declaration { type: "warpRoot", props }; the Motion compiler's warpRoot operation brings the root onto its target over the window when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the warpRoot declaration { type: "warpRoot", props }; the Motion compiler's warpRoot operation brings the root onto its target over the window when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

@@ -10,4 +10,4 @@ Calls escort(props, "holder") to combine a travel operand along props.route, an 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanHostage.hold requests this outcome. AutoMovieMotionHumanGrappling.test.ts requests program admission for both disarm roles and counts transfers. Escort playback remains unverified.
+No live public SDK playback test yet covers `AutoMovieMotionHumanHostage.hold` (escort hold); only `disarm` and `yieldWeapon` program admission are exercised in `packages/motions/src/templates/interaction/grappling/AutoMovieMotionHumanGrappling.test.ts`. Escort playback verification remains pending.

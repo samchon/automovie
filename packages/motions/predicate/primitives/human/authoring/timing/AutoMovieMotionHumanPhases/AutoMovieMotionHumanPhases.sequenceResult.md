@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the sequence timing { type: "sequence", props }; the Motion compiler checks the names and lengths and times the phases with the manner and the occurrence tempo when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the sequence timing { type: "sequence", props }; the Motion compiler checks the names and lengths and times the phases with the manner and the occurrence tempo when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

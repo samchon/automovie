@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the IAutoMovieMotionHumanPartJointLimits declaration { type: "jointLimits", props }; the Motion compiler's jointLimits operation checks the ranges against the body's own and holds them over the window when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the IAutoMovieMotionHumanPartJointLimits declaration { type: "jointLimits", props }; the Motion compiler's jointLimits operation checks the ranges against the body's own and holds them over the window when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

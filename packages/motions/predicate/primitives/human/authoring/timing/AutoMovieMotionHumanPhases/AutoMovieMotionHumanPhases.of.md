@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the sequence timing that src/internal/phase-clock/declareHumanReachPhases.ts#declareHumanReachPhases declares for one reach: delay, approach, hold and release; the Motion compiler times it when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the sequence timing that src/internal/phase-clock/declareHumanReachPhases.ts#declareHumanReachPhases declares for one reach: delay, approach, hold and release; the Motion compiler times it when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

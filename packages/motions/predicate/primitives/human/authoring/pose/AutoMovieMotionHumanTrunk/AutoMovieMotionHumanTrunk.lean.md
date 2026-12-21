@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the trunkLean declaration { type: "trunkLean", props }; the Motion compiler's trunkLean operation hinges or shifts the trunk, or leans just enough for its within goals, when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the trunkLean declaration { type: "trunkLean", props }; the Motion compiler's trunkLean operation hinges or shifts the trunk, or leans just enough for its within goals, when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

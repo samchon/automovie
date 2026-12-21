@@ -10,4 +10,4 @@ The compiler advances the crank, resolves the hop and must check both soles agai
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/conditioningMachineFeatures.ts`. Check both feet rise at each passage and the grips remain closed. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanWorkout.rope.test.ts` ("each rope turn shares the stopped dip with the preceding landing and reserves one final absorption") checks declaration structure for `jumpRope` and passes on HEAD. Full playback and dynamic rope clearance verification via `src/executable/cases/feature/conditioningMachineFeatures.ts` remains pending.

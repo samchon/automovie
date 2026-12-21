@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the numbered legs and keys that src/internal/phase-clock/declareRepeatedHumanPhases.ts#declareRepeatedHumanPhases declares as a sequence timing; the Motion compiler times every leg and hold when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the numbered legs and keys that src/internal/phase-clock/declareRepeatedHumanPhases.ts#declareRepeatedHumanPhases declares as a sequence timing; the Motion compiler times every leg and hold when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 

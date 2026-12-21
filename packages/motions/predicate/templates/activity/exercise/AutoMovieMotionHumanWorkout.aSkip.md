@@ -10,4 +10,4 @@ The compiler repeats a complete pair, resolves flight and publishes each side's 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-See `src/executable/cases/feature/conditioningFeatures.ts`. Check takeoff angles and side order. AutoMovieMotionHumanMat.test.ts checks which foot lands. This SDK case is unverified.
+The public SDK test `packages/motions/src/templates/activity/exercise/AutoMovieMotionHumanMat.test.ts` ("each A-skip landing returns to the opposite foot from the driven knee") compiles and inspects an A-skip through the public SDK. On HEAD, it fails with a `motion.fit` reach refusal on `leftLeg.point` (12.00 mm).

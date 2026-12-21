@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Motion primitive. Returns the IAutoMovieMotionHumanPartAdd declaration { type: "add", props }; the Motion compiler's add operation applies the added clinical angles over the window when AutoMovieMotionCompiler.human compiles the action.
+Motion primitive. Returns the IAutoMovieMotionHumanPartAdd declaration { type: "add", props }; the Motion compiler's add operation applies the added clinical angles over the window when `compiler.motion.prepare` compiles the performance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
