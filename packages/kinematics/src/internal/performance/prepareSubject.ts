@@ -158,7 +158,8 @@ export function prepareSubject(
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
-  if (ownActions.some((item) => item.ladder))
+  const ladder = ownActions.some((item) => item.ladder);
+  if (ladder)
     for (const site of ["gripLeft", "gripRight", "palmLeft", "palmRight", "soleLeft", "soleRight",
       "heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
       names.add(site);
@@ -430,7 +431,9 @@ export function prepareSubject(
   const floor = ownActions.some((action) => !!action.score || action.parts.some((part) =>
     part.type === "crawlDown" || (part.type === "crawl" && crawlGait(part.props).knees) ||
     part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn"));
-  if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {
+  // Closing each digit against the rung or rail requires its phalanx
+  // capsules even when the consumer requests no collision output.
+  if ((shaped || mass || physical || hip || floor || ladder || goals.skin) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
@@ -441,7 +444,7 @@ export function prepareSubject(
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
-    } else if (!marker || hip || floor || goals.skin) {
+    } else if (!marker || hip || floor || ladder || goals.skin) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;
       const geometry = carrierGeometry(retained.parents, solids.value);
