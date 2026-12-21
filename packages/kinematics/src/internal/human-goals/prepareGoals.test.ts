@@ -386,6 +386,16 @@ test("clasped palms pump together in world up and stay opposed through release",
     assert.equal(track.freeArm?.clasp, true);
     assert.equal(track.freeArm?.fixed, false);
   }
+  // Keep the opposing axes aligned through separation, even when seeking
+  // backwards from withdrawal. At contact both material positions coincide.
+  for (const t of [3.25, 0.75, 3.5, 0.5, 0.75]) {
+    const a = read(result.value.arms[0]!, t);
+    const b = read(result.value.arms[1]!, t);
+    assert.ok(a.point.y + palm.y < b.point.y - palm.y);
+    assert.ok(nclose(a.point.y, -b.point.y, precision));
+    assert.ok(vclose(Q.rotateVector(a.rotation!, normal), normal, precision));
+    assert.ok(vclose(Q.rotateVector(b.rotation!, normal), { ...zero, y: -1 }, precision));
+  }
   for (const t of [3, 1.75, 1.5, 1.25, 2.5, 1]) {
     const y = t === 1.25 || t === 1.75 ? 0.08 : 0;
     const a = read(result.value.arms[0]!, t);

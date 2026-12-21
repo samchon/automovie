@@ -24,6 +24,7 @@ import { openPalmThumb } from "../human-hand/openPalmThumb";
 import { prepareHeldAim } from "../human-held-reach/prepareHeldAim";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
+import { handSite } from "./handSite";
 import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
@@ -408,13 +409,12 @@ export function prepareReach(
   const clearedThumb = palmBodyContact && rig ? openPalmThumb(rig, side) : undefined;
   const thumbBones = clearedThumb ? new Set(clearedThumb.map((j) => j.bone)) : undefined;
   const ready = prepared[0]!.start;
-  // When a palm rests on the performer's own body with no explicit elbow pole,
-  // measure whether the entered posterior bend grazes the torso/hips and
-  // bisect the minimal lateral outward elbow offset that clears self-contact.
+  // With no explicit pole, measure the entered bend against the torso
+  // and hips at the contact extrema before choosing a lateral displacement.
   let lateralElbowClear = 0;
   let poleWeight = 0;
   const meetingClear = stages.length === 1 && opening.type === "goal" &&
-    target?.type === "meeting" && opening.goal.effector.type === "hand" && !repeat;
+    target?.type === "meeting" && opening.goal.effector.type === "hand";
   if ((palmBodyContact || meetingClear) && !elbow && rig?.skeleton && rig.resolve) {
     const geometry = rig.geometry ?? rig.segments ?? rig.profile;
     const fit = geometry ? prepareLimbFit(rig, `${side}Arm`) : null;
@@ -443,9 +443,18 @@ export function prepareReach(
           const latPole = V.addScaled(shWorld, outDir, upperLen);
           return V.prepareLerp(basePole, latPole)(w);
         };
-        const selfDepthAt = (w: number): number => {
+        // The repeated translation has two distinct extrema. One pole must
+        // admit both so that changing stroke direction cannot flip an elbow.
+        const wrists = [wristRes.value];
+        if (repeat?.stroke.type === "meeting") {
+          const stop = times.get(repeat.end)!;
+          const peak = stage0.wrist({ filmSecond: ready + (stop - ready) / (2 * repeat.count) }, actor);
+          if (!peak.success) return peak;
+          wrists.push(peak.value);
+        }
+        const depth = (w: number, wrist: Frame): number => {
           const fitted = fit(actor.root, prePose, preBones, {
-            point: wristRes.value.position, rotation: wristRes.value.rotation,
+            point: wrist.position, rotation: wrist.rotation,
             bend: poleAt(w), reach: "exact", contact: stage0.contact, limits: stage0.limits,
           }, action);
           if (!fitted.success) return Infinity;
@@ -456,28 +465,30 @@ export function prepareReach(
           }
           return selfPairs(frames, frames)?.depth ?? 0;
         };
-        const d0 = selfDepthAt(0);
-        if (d0 > limit && upperLen > 0) {
-          let lo = 0, hi = 1;
-          let bestW = 0, bestDepth = d0;
-          for (let step = 1; step <= 10; ++step) {
-            const w = step / 10;
-            const d = selfDepthAt(w);
-            if (d < bestDepth) { bestDepth = d; bestW = w; }
-            if (d <= limit) { hi = w; break; }
-            lo = w;
+        // scipy e29dcb6 scipy/optimize/_bracket.py:35 and Zeros/bisect.c:29-42,
+        // tests/test_bracket.py:67-83 and tests/test_zeros.py:168-192.
+        // Bracket in metres of pole travel and refine to film resolution.
+        const travel = V.distance(basePole, poleAt(1));
+        const clear = (w: number) => wrists.every((wrist) => depth(w, wrist) <= limit);
+        if (travel > 0 && Number.isFinite(travel) && !clear(0)) {
+          let lo = 0;
+          let hi = Math.min(1, Film.FILM_REFINEMENT / travel);
+          let admitted = clear(hi);
+          while (!admitted && hi < 1) {
+            lo = hi;
+            hi = Math.min(1, 2 * hi);
+            admitted = clear(hi);
           }
-          if (bestDepth <= limit) {
-            for (let it = 0; it < 8; ++it) {
-              const mid = (lo + hi) / 2;
-              if (selfDepthAt(mid) <= limit) hi = mid;
+          if (admitted) {
+            while ((hi - lo) * travel > Film.FILM_REFINEMENT) {
+              const mid = lo + (hi - lo) / 2;
+              if (mid === lo || mid === hi) break;
+              if (clear(mid)) hi = mid;
               else lo = mid;
             }
+            lateralElbowClear = upperLen;
             poleWeight = hi;
-          } else {
-            poleWeight = bestW;
           }
-          lateralElbowClear = upperLen;
         }
       }
     }
@@ -493,11 +504,16 @@ export function prepareReach(
   const meetingHold = opening.type === "goal" && opening.touch && target?.type === "meeting" && !repeat &&
     prepared[0]!.fixed !== undefined;
   const clasp = repeat?.stroke.type === "meeting" || meetingHold;
+  const surface = clasp && effector?.type === "hand" && rig?.sites.get(handSite(side, effector.surface))?.frame;
+  // Bisect the directions away from the material normal and back to the
+  // wrist so the thumbs separate while the fingertips leave the palm.
+  const retreat = surface && V.addScaled(surface.position,
+    Q.rotateVector(surface.rotation, { x: 0, y: 1, z: 0 }), V.length(surface.position));
   const roundTrip = opening.type === "stroke" && opening.stroke.type === "between" &&
     opening.stroke.from.effector.type === "hand" && prepared[0]!.independent !== undefined;
   const free = stages.length === 1 && !enteredWrist && !held && start < away &&
     (selfHold ||
-      (!elbow && (answering || clasp || meetingHold || (!repeat && (local || offer || world || driven || roundTrip))) && back === end && release < end));
+      (!elbow && (answering || clasp || (!repeat && (local || offer || world || driven || roundTrip))) && back === end && release < end));
   const aimedHeld = !!aim && stages.length === 1 && !elbow && !enteredWrist && held !== undefined &&
     start < away && back === end && release < end;
   // Outside a single trace stroke the tool leaves and returns to the
@@ -548,7 +564,16 @@ export function prepareReach(
       }
       const i = low;
       const path = approaches.get(i);
-      if (i === prepared.length) pose = withdraw ? withdraw(t) : released[last]!;
+      // Keep the material axes aligned for the spatial half of the trip.
+      if (free && retreat && ((t < ready && t >= start + (ready - start) / 2) ||
+          (t > release && t <= end + (release - end) / 2))) {
+        const joined = prepared[0]!.wrist(t < ready ? { filmSecond: ready }
+          : { filmSecond: release, side: "left" }, owner);
+        if (!joined.success) return joined;
+        const { position, rotation } = joined.value;
+        const fraction = t < ready ? (ready - t) / (ready - start) : (t - release) / (end - release);
+        pose = { rotation, position: V.addScaled(position, Q.rotateVector(rotation, retreat), -share(2 * fraction)) };
+      } else if (i === prepared.length) pose = withdraw ? withdraw(t) : released[last]!;
       else if (path && t < prepared[i]!.start) pose = path(t);
       else if (t === prepared[i]!.end && released[i]) {
         // A cut on the carrier after release must not move the departing hand.
