@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { AutoMoviePhysicsTrajectory } from "../../physics/dynamics/AutoMoviePhysicsTrajectory";
@@ -79,11 +80,11 @@ export function prepareProjectileDragFlight(
     ["area", drag.area],
     ["density", density],
   ] as const)
-    if (!Number.isFinite(value) || value < 0)
+    if (value < 0)
       throw new RangeError(
         `projectile drag ${name} must be non-negative, but was ${value}`,
       );
-  if (!Number.isFinite(drag.mass) || drag.mass <= 0)
+  if (drag.mass <= 0)
     throw new RangeError(
       `projectile drag mass must be positive, but was ${drag.mass}`,
     );
@@ -152,9 +153,6 @@ export function prepareProjectileDragFlight(
     projectile.velocity.z,
   ];
 
-  if (!x0.every(Number.isFinite))
-    throw new RangeError("projectile launch state must be finite");
-
   const initial: IAutoMovieVector3 =
     wind === undefined
       ? projectile.velocity
@@ -168,8 +166,12 @@ export function prepareProjectileDragFlight(
   const fastest: number =
     wind === undefined ? Math.max(v0, terminal) : Infinity;
   const probeSpeed: number = k === 0 ? v0 : Math.max(v0, terminal);
-  if (!Number.isFinite(gravity) || !Number.isFinite(probeSpeed))
-    throw new RangeError("projectile speed and gravity norms must be finite");
+  // Detect overflow in own gravity or probe-speed norms.
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(gravity) ||
+    AutoMovieGeometryMath.overflowsBinary64(probeSpeed)
+  )
+    throw new RangeError("projectile speed and gravity norms overflow binary64");
   const along: IAutoMovieVector3 =
     v0 > 0
       ? scale(initial, probeSpeed / v0)
