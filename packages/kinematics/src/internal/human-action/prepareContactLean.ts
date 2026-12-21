@@ -20,6 +20,7 @@ import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { fixedResponsePoint } from "./fixedResponsePoint";
 import { poseCurve } from "./poseCurve";
 
 /** Freeze the direction of a partner's hand at the instant it lands.
@@ -39,23 +40,26 @@ export function prepareContactLean(
   const { toward, share, angle, shift = 0, rise, fall, peak = 1, within, prepares } = part.props;
   const fail = (reason: string) => motionFailure("motion.trunk", "service", row.action,
     "a frozen standing response at a measured hand contact", reason);
-  if (part.props.recoil !== undefined || toward?.type !== "target" || toward.target.type !== "site" || !toward.target.entity ||
-      toward.target.along || toward.track === "live" || toward.most !== undefined ||
+  if (part.props.recoil !== undefined || toward?.type !== "target" ||
+      toward.track === "live" || toward.most !== undefined ||
       share !== "hips" || within?.length || prepares || row.entryBase !== "standing" ||
-      typeof angle !== "number" || !(angle > 0 && angle < 90) || typeof shift !== "number" ||
-      !Number.isFinite(shift) || typeof peak !== "number" || !(peak >= 0 && peak <= 1) ||
+      typeof angle !== "number" || angle <= 0 || angle >= 90 || typeof shift !== "number" ||
+      typeof peak !== "number" || peak < 0 || peak > 1 ||
       typeof rise !== "object" || typeof fall !== "object" || !rig.skeleton || !rig.resolve)
     return fail("The direction or stance requires a different lean law.");
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const start = times.get(part.props.start), end = times.get(part.props.end);
   const full = times.get(rise.end), release = times.get(fall.start);
   if (start !== row.entry || times.get(rise.start) !== start || end === undefined || times.get(fall.end) !== end ||
-      full === undefined || release === undefined || !(start < full && full <= release && release < end))
+      full === undefined || release === undefined || start >= full || full > release || release >= end)
     return fail("The response needs an ordered arrival, hold and recovery.");
   const target = toward.target;
+  const fixed = fixedResponsePoint(target);
+  if (!fixed && (target.type !== "site" || !target.entity || target.along))
+    return fail("The response needs a world point or a placed partner contact.");
   let name: string | undefined;
   let pull: Frame | undefined;
-  for (const partner of actions) {
+  if (target.type === "site") for (const partner of actions) {
     if (partner.row.performer !== target.entity || partner.row.entry > start || partner.row.interval.end < start) continue;
     for (const reach of partner.parts) {
       if (reach.type === "gripOn") {
@@ -85,13 +89,14 @@ export function prepareContactLean(
     }
   }
   const site = name && rig.sites.get(name);
-  if (!site) return fail("The partner has no matching hand contact on the entered body.");
+  if (!fixed && !site) return fail("The partner has no matching hand contact on the entered body.");
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
-  const bone = bones[Index[site.bone]], hips = bones[Index.hips];
-  if (!bone || !hips) return fail("The material or pelvis has no entered frame.");
-  const local = Rigid.preparePoint(Rigid.bone(bone))(site.frame.position);
+  const bone = site && bones[Index[site.bone]], hips = bones[Index.hips];
+  const local = fixed ? Rigid.prepareLocalPoint(root)(fixed)
+    : site && bone && Rigid.preparePoint(Rigid.bone(bone))(site.frame.position);
+  if (!local || !hips) return fail("The material or pelvis has no entered frame.");
   const d = pull ? Rigid.prepareRelative(root)(pull).position : V.subtract(local, hips.worldPosition);
-  if (!(Math.hypot(d.x, d.z) > 0)) return fail("The contact lies on the hip axis.");
+  if (Math.hypot(d.x, d.z) <= 0) return fail("The contact lies on the hip axis.");
   const direction = V.normalize({ x: d.x, y: 0, z: d.z });
   const axis = { x: direction.z, y: 0, z: -direction.x };
   const amount = (toward.away ? -1 : 1) * peak;
@@ -113,7 +118,7 @@ export function prepareContactLean(
   for (const leg of legs) {
     const v = V.subtract(leg.hip, leg.foot);
     const arc = V.distance(leg.hip, pivot) * V.length(spin);
-    if (!(Math.hypot(v.x, v.z) + V.length(travel) + arc < leg.length))
+    if (Math.hypot(v.x, v.z) + V.length(travel) + arc >= leg.length)
       return fail("The shift exceeds the horizontal reach of a planted leg.");
   }
   const knots = [...new Set([start, full, release, end])];
