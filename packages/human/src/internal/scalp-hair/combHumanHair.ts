@@ -48,7 +48,8 @@ export function combHumanHair(
   );
   // A standing lock needs a footprint even when the launch points straight
   // out. Project the symmetric crown whorl and gravity onto the local tangent
-  // plane so crown hair radiates cleanly without a lateral bald channel.
+  // plane, and keep a slight outward lift so early steps clear the convex
+  // forehead without forcing card widths to narrow.
   if (flow.spike > 0) {
     const aim: AutoMovieVector3Tuple = Vector.combine([
       [0.65, [0, -1, 0]],
@@ -63,10 +64,11 @@ export function combHumanHair(
       Vector.unit(Vector.sub([1, 0, 0], Vector.scale(normal, normal[0]))) ??
       heading;
     const yaw: number = 0.22 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
-    heading = Vector.combine([
+    const swept: AutoMovieVector3Tuple = Vector.combine([
       [Math.cos(yaw), tangent],
       [Math.sin(yaw), Vector.cross(normal, tangent)],
     ]);
+    heading = Vector.unit(Vector.combine([[0.88, swept], [0.47, normal]])) ?? swept;
   }
   // Tangent-projected spatial-hash lock clumping
   // (SamG-Coder/HumanGenProc@63a1591eea, crates/body-render/src/pages/head_hair.rs:253-267, 421, MIT):
@@ -105,13 +107,12 @@ export function combHumanHair(
     ])) ?? heading;
     const gap: number = breadth * (0.03 + 0.04 * Math.min(1, 2 * share)) +
       0.45 * flow.loft * Math.sin(Math.min(Math.PI * share, Math.PI / 2));
-    // A short cut or the first steps of a longer one can be shorter than the
-    // comb's halfway clearance. Demanding that gap immediately forces steps
-    // straight out, erasing the sweep. Spread a buzz's rise over the cut and
-    // keep a swept cut's rise within a natural launch slope along its arc.
+    // Rise on a square-root envelope so step 1 clears curved-forehead card
+    // sagitta without pinching widths, while keeping final tip rise identical.
+    const riseEnvelope: number = Math.sqrt(share);
     const clearance: number = flow.spike > 0
-      ? Math.min(gap, share * length * flow.spike / Math.hypot(1, flow.spike))
-      : Math.min(gap, 0.35 * share * length);
+      ? Math.min(gap, riseEnvelope * length * flow.spike / Math.hypot(1, flow.spike))
+      : Math.min(gap, 0.35 * riseEnvelope * length);
     const next: AutoMovieVector3Tuple = clearHumanHairStep(
       cranium,
       last,

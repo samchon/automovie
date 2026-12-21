@@ -124,13 +124,16 @@ export function prepareHumanBobComb(
         ? Math.min(1, Math.abs(turn) / 25)
         : 0;
       const start: number = Math.max(1e-4, Math.hypot(last[0], last[1]));
-      // Ease lateral yank for roots near the midline parting so strands arch
-      // gently over the crown instead of tearing open a bare zigzag channel.
-      const partEase: number = 0.35 + 0.65 * clamp(Math.abs(root.offset[0]) / 0.014);
+      // Midline roots arch slightly inward/upward over the part at k = 0..1
+      // before sweeping smoothly to their own side, closing the bare zigzag
+      // parting without shifting roots beyond 14 mm of the midline.
+      const nearPart: number = 1 - clamp(Math.abs(root.offset[0]) / 0.014);
+      const partEase: number = 0.2 + 0.8 * (1 - nearPart);
       let heading: AutoMovieVector3Tuple = Vector.unit(Vector.combine([
-        [0.55, out],
-        [0.5 * partEase * begin * Math.sign(turn), [-last[1] / start, last[0] / start, 0]],
-        [0.25 * (1 - begin), DOWN],
+        [0.62 + 0.22 * nearPart, out],
+        [0.45 * partEase * begin * Math.sign(turn), [-last[1] / start, last[0] / start, 0]],
+        [-0.28 * nearPart * side, [1, 0, 0]],
+        [0.22 * (1 - begin), DOWN],
       ])) ?? out;
       // From the vertex a guide crosses at most half the head's outline before
       // it falls the whole drop. Two more steps outlast the fairing.
@@ -143,27 +146,30 @@ export function prepareHumanBobComb(
         const bearing: number = Math.atan2(last[0], -last[1]) / DEGREE;
         const away: number = Math.abs(bearing);
         const left: number = wrap(exit - bearing);
-        const face: number = clamp((82 - away) / 22);
+        const face: number = clamp((76 - away) / 28);
         const sweep: number = Math.min(1, Math.abs(left) / 22) *
-          (2.45 * face + 1.05 * (1 - face));
-        const floor: number = arch - 0.014 * clamp((away - 30) / 48);
-        const lift: number = (0.06 * bell((share - 0.12) / 0.18) +
+          (2.25 * face + 1.0 * (1 - face));
+        // Smooth parabolic temple dome avoids a flat horizontal shelf / 90 deg
+        // temple corner while keeping the midline well above the eyes.
+        const archDrop: number = clamp(away / 68);
+        const floor: number = arch - 0.026 * archDrop * archDrop;
+        const lift: number = (0.05 * bell((share - 0.12) / 0.18) +
           1.8 * clamp((floor - last[2]) / 0.018) -
           2.2 * clamp((last[2] - (ceiling - 0.004)) / 0.015)) * face;
-        const cleared: number = clamp((away - 62) / 24);
+        const cleared: number = clamp((away - 42) / 36);
         // Second-order cranial falloff with temple/nape gravity release
         // (SamG-Coder/HumanGenProc@63a1591eea, crates/body-render/src/pages/head_hair.rs:479-500, MIT):
         // hug the crown while releasing free ends smoothly toward vertical gravity past the temples.
-        const release: number = cleared * clamp((share - 0.15) / 0.55);
+        const release: number = cleared * clamp((share - 0.12) / 0.5);
         const fall: number = away > 95
-          ? 0.9 + 0.95 * share
-          : (0.06 + 0.22 * (1 - face)) * (1 - cleared) +
-            (0.65 + 1.2 * AutoMovieGeometryMath.pow(share, 0.75) + 0.45 * release) * cleared;
-        const outerRadius: number = cranium.breadth + 0.01 + 0.014 * layer;
-        const pull: number = Math.min(0.45, Math.max(-0.75,
+          ? 0.92 + 0.95 * share
+          : (0.08 + 0.28 * (1 - face)) * (1 - cleared) +
+            (0.72 + 1.2 * AutoMovieGeometryMath.pow(share, 0.75) + 0.45 * release) * cleared;
+        const outerRadius: number = cranium.breadth + 0.006 + 0.012 * layer;
+        const pull: number = Math.min(0.4, Math.max(-0.75,
           (outerRadius - radius) / 0.04)) * cleared * (1 - 0.91 * release) *
           Math.sin(Math.PI * Math.min(0.92, Math.max(0.05, share)));
-        const hugRadius: number = cranium.breadth + 0.006 + 0.45 * layer * loft;
+        const hugRadius: number = cranium.breadth + 0.004 + 0.38 * layer * loft;
         const hug: number = 1.45 * face *
           clamp((radius - hugRadius) / 0.018);
         const bevel: number = 0.24 * cleared *
