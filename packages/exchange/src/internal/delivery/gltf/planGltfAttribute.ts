@@ -57,18 +57,33 @@ export function planGltfAttribute(
   let exactPositions: boolean = position;
   const total: number = values.length;
   if (indices) {
-    for (let i: number = 0; i < total; ++i) {
-      const value: number = values[i]!;
-      if (
-        !Number.isInteger(value) ||
-        value < 0 ||
-        value >= vertices ||
-        value >= 0xffffffff
-      )
-        return exportError("binding", path, i, "An addressable vertex index",
-          "An index falls outside the vertex stream or uses the restart code.",
-          "Remap the triangle to a valid vertex or split the primitive.");
-      if (value > largest) largest = value;
+    if (
+      values instanceof Uint16Array ||
+      values instanceof Uint32Array ||
+      values instanceof Uint8Array
+    ) {
+      for (let i: number = 0; i < total; ++i) {
+        const value: number = values[i]!;
+        if (value >= vertices || value >= 0xffffffff)
+          return exportError("binding", path, i, "An addressable vertex index",
+            "An index falls outside the vertex stream or uses the restart code.",
+            "Remap the triangle to a valid vertex or split the primitive.");
+        if (value > largest) largest = value;
+      }
+    } else {
+      for (let i: number = 0; i < total; ++i) {
+        const value: number = values[i]!;
+        if (
+          !Number.isInteger(value) ||
+          value < 0 ||
+          value >= vertices ||
+          value >= 0xffffffff
+        )
+          return exportError("binding", path, i, "An addressable vertex index",
+            "An index falls outside the vertex stream or uses the restart code.",
+            "Remap the triangle to a valid vertex or split the primitive.");
+        if (value > largest) largest = value;
+      }
     }
   } else if (position) {
     let minX: number = Infinity;
@@ -78,34 +93,58 @@ export function planGltfAttribute(
     let maxY: number = -Infinity;
     let maxZ: number = -Infinity;
     const out: Float32Array = packed!;
-    for (let i: number = 0; i < total; i += 3) {
-      const vx: number = values[i]!;
-      const ex: number = Math.fround(vx);
-      // Detect binary32 conversion overflow before publishing a glTF FLOAT component.
-      if (Math.abs(ex) < Infinity) {
-        out[i] = ex;
-        if (ex !== vx) exactPositions = false;
-        minX = Math.min(minX, ex);
-        maxX = Math.max(maxX, ex);
-      } else return nonRepresentableFloat(i);
+    if (values instanceof Float32Array) {
+      out.set(values);
+      for (let i: number = 0; i < total; i += 3) {
+        const ex: number = values[i]!;
+        // Detect binary32 conversion overflow before publishing a glTF FLOAT component.
+        if (Math.abs(ex) < Infinity) {
+          if (ex < minX) minX = ex;
+          if (ex > maxX) maxX = ex;
+        } else return nonRepresentableFloat(i);
 
-      const vy: number = values[i + 1]!;
-      const ey: number = Math.fround(vy);
-      if (Math.abs(ey) < Infinity) {
-        out[i + 1] = ey;
-        if (ey !== vy) exactPositions = false;
-        minY = Math.min(minY, ey);
-        maxY = Math.max(maxY, ey);
-      } else return nonRepresentableFloat(i + 1);
+        const ey: number = values[i + 1]!;
+        if (Math.abs(ey) < Infinity) {
+          if (ey < minY) minY = ey;
+          if (ey > maxY) maxY = ey;
+        } else return nonRepresentableFloat(i + 1);
 
-      const vz: number = values[i + 2]!;
-      const ez: number = Math.fround(vz);
-      if (Math.abs(ez) < Infinity) {
-        out[i + 2] = ez;
-        if (ez !== vz) exactPositions = false;
-        minZ = Math.min(minZ, ez);
-        maxZ = Math.max(maxZ, ez);
-      } else return nonRepresentableFloat(i + 2);
+        const ez: number = values[i + 2]!;
+        if (Math.abs(ez) < Infinity) {
+          if (ez < minZ) minZ = ez;
+          if (ez > maxZ) maxZ = ez;
+        } else return nonRepresentableFloat(i + 2);
+      }
+    } else {
+      for (let i: number = 0; i < total; i += 3) {
+        const vx: number = values[i]!;
+        const ex: number = Math.fround(vx);
+        // Detect binary32 conversion overflow before publishing a glTF FLOAT component.
+        if (Math.abs(ex) < Infinity) {
+          out[i] = ex;
+          if (ex !== vx) exactPositions = false;
+          if (ex < minX) minX = ex;
+          if (ex > maxX) maxX = ex;
+        } else return nonRepresentableFloat(i);
+
+        const vy: number = values[i + 1]!;
+        const ey: number = Math.fround(vy);
+        if (Math.abs(ey) < Infinity) {
+          out[i + 1] = ey;
+          if (ey !== vy) exactPositions = false;
+          if (ey < minY) minY = ey;
+          if (ey > maxY) maxY = ey;
+        } else return nonRepresentableFloat(i + 1);
+
+        const vz: number = values[i + 2]!;
+        const ez: number = Math.fround(vz);
+        if (Math.abs(ez) < Infinity) {
+          out[i + 2] = ez;
+          if (ez !== vz) exactPositions = false;
+          if (ez < minZ) minZ = ez;
+          if (ez > maxZ) maxZ = ez;
+        } else return nonRepresentableFloat(i + 2);
+      }
     }
     min[0] = minX;
     min[1] = minY;
@@ -116,42 +155,67 @@ export function planGltfAttribute(
   } else if (semantic === "NORMAL") {
     const hasOriginal: boolean = original !== values;
     const unitLimit: number = 1 / (1 << 23);
-    for (let i: number = 0; i < total; i += 3) {
-      const vx: number = values[i]!;
-      const ex: number = Math.fround(vx);
-      // Detect binary32 conversion overflow before publishing a glTF FLOAT component.
-      if (Math.abs(ex) < Infinity) {
-        const dx: number = Math.abs((hasOriginal ? original[i]! : vx) - ex);
-        if (dx > maximum) {
-          maximum = dx;
-          witness = i;
-        }
-      } else return nonRepresentableFloat(i);
-
-      const vy: number = values[i + 1]!;
-      const ey: number = Math.fround(vy);
-      if (Math.abs(ey) < Infinity) {
-        const dy: number = Math.abs((hasOriginal ? original[i + 1]! : vy) - ey);
-        if (dy > maximum) {
-          maximum = dy;
-          witness = i + 1;
-        }
-      } else return nonRepresentableFloat(i + 1);
-
-      const vz: number = values[i + 2]!;
-      const ez: number = Math.fround(vz);
-      if (Math.abs(ez) < Infinity) {
-        // A rounded unit vector has relative norm error at most the
-        // binary32 unit roundoff. Allow a second roundoff for the input.
-        if (Math.abs(Math.sqrt(ex * ex + ey * ey + ez * ez) - 1) > unitLimit)
+    const innerLowSq: number = (1 - unitLimit * 0.99) * (1 - unitLimit * 0.99);
+    const innerHighSq: number = (1 + unitLimit * 0.99) * (1 + unitLimit * 0.99);
+    if (values instanceof Float32Array && !hasOriginal) {
+      for (let i: number = 0; i < total; i += 3) {
+        const ex: number = values[i]!;
+        const ey: number = values[i + 1]!;
+        const ez: number = values[i + 2]!;
+        // Detect binary32 overflow before publishing a glTF FLOAT component.
+        if (Math.abs(ex) === Infinity) return nonRepresentableFloat(i);
+        if (Math.abs(ey) === Infinity) return nonRepresentableFloat(i + 1);
+        if (Math.abs(ez) === Infinity) return nonRepresentableFloat(i + 2);
+        const sq: number = ex * ex + ey * ey + ez * ez;
+        if (
+          (sq < innerLowSq || sq > innerHighSq) &&
+          Math.abs(Math.sqrt(sq) - 1) > unitLimit
+        )
           return exportError("binding", path, i + 2, "A unit normal",
             "The normal has no portable unit direction.", "Supply normalized vertex normals.");
-        const dz: number = Math.abs((hasOriginal ? original[i + 2]! : vz) - ez);
-        if (dz > maximum) {
-          maximum = dz;
-          witness = i + 2;
-        }
-      } else return nonRepresentableFloat(i + 2);
+      }
+    } else {
+      for (let i: number = 0; i < total; i += 3) {
+        const vx: number = values[i]!;
+        const ex: number = Math.fround(vx);
+        // Detect binary32 conversion overflow before publishing a glTF FLOAT component.
+        if (Math.abs(ex) < Infinity) {
+          const dx: number = Math.abs((hasOriginal ? original[i]! : vx) - ex);
+          if (dx > maximum) {
+            maximum = dx;
+            witness = i;
+          }
+        } else return nonRepresentableFloat(i);
+
+        const vy: number = values[i + 1]!;
+        const ey: number = Math.fround(vy);
+        if (Math.abs(ey) < Infinity) {
+          const dy: number = Math.abs((hasOriginal ? original[i + 1]! : vy) - ey);
+          if (dy > maximum) {
+            maximum = dy;
+            witness = i + 1;
+          }
+        } else return nonRepresentableFloat(i + 1);
+
+        const vz: number = values[i + 2]!;
+        const ez: number = Math.fround(vz);
+        if (Math.abs(ez) < Infinity) {
+          // A rounded unit vector has relative norm error at most the
+          // binary32 unit roundoff. Allow a second roundoff for the input.
+          const sq: number = ex * ex + ey * ey + ez * ez;
+          if (
+            (sq < innerLowSq || sq > innerHighSq) &&
+            Math.abs(Math.sqrt(sq) - 1) > unitLimit
+          )
+            return exportError("binding", path, i + 2, "A unit normal",
+              "The normal has no portable unit direction.", "Supply normalized vertex normals.");
+          const dz: number = Math.abs((hasOriginal ? original[i + 2]! : vz) - ez);
+          if (dz > maximum) {
+            maximum = dz;
+            witness = i + 2;
+          }
+        } else return nonRepresentableFloat(i + 2);
+      }
     }
   } else {
     const isColor: boolean = semantic === "COLOR_0";

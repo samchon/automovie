@@ -38,10 +38,24 @@ export function planGltfMorphs(
     let sparse: IGltfSparseIndices | undefined;
     if (indices && size > 0) {
       let previous: number = -1;
-      for (const vertex of indices) {
-        if (!Number.isInteger(vertex) || vertex <= previous || vertex >= count)
-          return invalid(target.name);
-        previous = vertex;
+      if (
+        indices instanceof Uint32Array ||
+        indices instanceof Uint16Array ||
+        indices instanceof Uint8Array
+      ) {
+        for (let k: number = 0; k < size; ++k) {
+          const vertex: number = indices[k]!;
+          if (vertex <= previous || vertex >= count)
+            return invalid(target.name);
+          previous = vertex;
+        }
+      } else {
+        for (let k: number = 0; k < size; ++k) {
+          const vertex: number = indices[k]!;
+          if (!Number.isInteger(vertex) || vertex <= previous || vertex >= count)
+            return invalid(target.name);
+          previous = vertex;
+        }
       }
       const componentType: 5121 | 5123 | 5125 = previous <= 255
         ? 5121
@@ -96,34 +110,56 @@ export function planGltfMorphs(
           let maxX: number = max[0]!;
           let maxY: number = max[1]!;
           let maxZ: number = max[2]!;
-          for (let i: number = 0; i < size; ++i) {
-            const o: number = 3 * i;
-            const vx: number = values[o]!;
-            const vy: number = values[o + 1]!;
-            const vz: number = values[o + 2]!;
-            const ex: number = Math.fround(vx);
-            const ey: number = Math.fround(vy);
-            const ez: number = Math.fround(vz);
-            // Detect binary32 conversion overflow of the morph delta component.
-            if (
-              Math.abs(ex) === Infinity ||
-              Math.abs(ey) === Infinity ||
-              Math.abs(ez) === Infinity
-            )
-              return invalid(target.name);
-            minX = Math.min(minX, ex);
-            maxX = Math.max(maxX, ex);
-            minY = Math.min(minY, ey);
-            maxY = Math.max(maxY, ey);
-            minZ = Math.min(minZ, ez);
-            maxZ = Math.max(maxZ, ez);
-            const rx: number = vx - ex;
-            const ry: number = vy - ey;
-            const rz: number = vz - ez;
-            const squared: number = rx * rx + ry * ry + rz * rz;
-            if (squared > maximum) {
-              maximum = squared;
-              witness = indices?.[i] ?? i;
+          if (values instanceof Float32Array) {
+            for (let i: number = 0; i < size; ++i) {
+              const o: number = 3 * i;
+              const ex: number = values[o]!;
+              const ey: number = values[o + 1]!;
+              const ez: number = values[o + 2]!;
+              // Detect binary32 overflow of the morph delta component.
+              if (
+                Math.abs(ex) === Infinity ||
+                Math.abs(ey) === Infinity ||
+                Math.abs(ez) === Infinity
+              )
+                return invalid(target.name);
+              if (ex < minX) minX = ex;
+              if (ex > maxX) maxX = ex;
+              if (ey < minY) minY = ey;
+              if (ey > maxY) maxY = ey;
+              if (ez < minZ) minZ = ez;
+              if (ez > maxZ) maxZ = ez;
+            }
+          } else {
+            for (let i: number = 0; i < size; ++i) {
+              const o: number = 3 * i;
+              const vx: number = values[o]!;
+              const vy: number = values[o + 1]!;
+              const vz: number = values[o + 2]!;
+              const ex: number = Math.fround(vx);
+              const ey: number = Math.fround(vy);
+              const ez: number = Math.fround(vz);
+              // Detect binary32 conversion overflow of the morph delta component.
+              if (
+                Math.abs(ex) === Infinity ||
+                Math.abs(ey) === Infinity ||
+                Math.abs(ez) === Infinity
+              )
+                return invalid(target.name);
+              if (ex < minX) minX = ex;
+              if (ex > maxX) maxX = ex;
+              if (ey < minY) minY = ey;
+              if (ey > maxY) maxY = ey;
+              if (ez < minZ) minZ = ez;
+              if (ez > maxZ) maxZ = ez;
+              const rx: number = vx - ex;
+              const ry: number = vy - ey;
+              const rz: number = vz - ez;
+              const squared: number = rx * rx + ry * ry + rz * rz;
+              if (squared > maximum) {
+                maximum = squared;
+                witness = indices?.[i] ?? i;
+              }
             }
           }
           min[0] = minX;
@@ -132,6 +168,11 @@ export function planGltfMorphs(
           max[0] = maxX;
           max[1] = maxY;
           max[2] = maxZ;
+        } else if (values instanceof Float32Array) {
+          for (let i: number = 0; i < size * 3; ++i) {
+            if (Math.abs(values[i]!) === Infinity)
+              return invalid(target.name);
+          }
         } else {
           for (let i: number = 0; i < size; ++i) {
             const o: number = 3 * i;
