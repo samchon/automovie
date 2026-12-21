@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeFrame.facing` builds a unit-scale contact
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates the contact frame from normal and along directions to `AutoMovieGeometryTransform.facing`.
+Delegates the contact frame from normal and along directions to `AutoMovieGeometryTransform.facing` in `@automovie/geometry`.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards the origin, out direction and optional along direction to the core transform service.
+The method only forwards the origin, out direction and optional along direction to `@automovie/geometry`'s transform service.

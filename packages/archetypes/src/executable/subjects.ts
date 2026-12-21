@@ -1,4 +1,5 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
+import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -17,7 +18,6 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieArchetypeMarks } from "../models/core/AutoMovieArchetypeMarks";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
@@ -38,7 +38,7 @@ import { environmentCaptureSubjects } from "./internal/environmentCaptureSubject
  * light, over a floor grid named `ground` whose cell is the length of 1, 2.5 or
  * 5 times a power of ten metres nearest an eighth of that diagonal, so a bee's
  * cells are millimetres and an aircraft's metres. Its affordances are marks of
- * the kinds `affordance/<kind>` from `AutoMovieArchetypeMarks`, so `--marks
+ * the kinds `affordance/<kind>` from `AutoMovieGeometryAffordanceMarks`, so `--marks
  * affordance/*` draws every contact frame and extent over the model. Every
  * subject is a still of one frame. The delivery camera stands three-quarters to
  * the front; the instrument's named views, fitted to what is drawn, are how it
@@ -126,6 +126,11 @@ const GAP: number = 0.15;
 const MARGIN: number = 0.05;
 
 /*
+ * Maximum affordance mark arrow length, metres, matching the geometry default.
+ */
+const DEFAULT_MARK_ARROW: number = 0.12;
+
+/*
  * Frames per second of the one frame a still lasts.
  */
 const FPS: number = 30;
@@ -178,7 +183,7 @@ function build(
       Math.max(
         0.015,
         Math.min(
-          AutoMovieArchetypeMarks.ARROW,
+          DEFAULT_MARK_ARROW,
           0.35 * box.getSize(new THREE.Vector3()).length(),
         ),
       ),
@@ -216,12 +221,12 @@ function build(
       set.add(built.object);
       set.updateMatrixWorld(true);
       marks.push(
-        ...AutoMovieArchetypeMarks.of(
-          `set/${member.name}`,
-          member.affordances,
+        ...AutoMovieGeometryAffordanceMarks.of({
+          path: `set/${member.name}`,
+          affordances: member.affordances,
           placement,
-          arrows[index]!,
-        ),
+          arrow: arrows[index]!,
+        }),
       );
     },
   );

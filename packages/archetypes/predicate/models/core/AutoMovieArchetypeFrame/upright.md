@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeFrame.upright` returns a unit-scale unrot
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Builds an unrotated frame through `AutoMovieGeometryTransform.of` with the identity rotation from `AutoMovieGeometryTransform.identity`.
+Builds an unrotated frame through `AutoMovieGeometryTransform.of` with the identity rotation from `AutoMovieGeometryTransform.identity` in `@automovie/geometry`.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only copies the point and reads the core identity rotation; no orientation is calculated in Archetypes.
+The method only copies the point and reads `@automovie/geometry`'s identity rotation; no orientation is calculated in Archetypes.

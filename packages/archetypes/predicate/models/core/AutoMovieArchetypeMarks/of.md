@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeMarks.of` returns an arrow and any extent
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates the inspection marks of the given affordances to `AutoMovieGeometryAffordanceMarks.of` in Core.
+Delegates the inspection marks of the given affordances to `AutoMovieGeometryAffordanceMarks.of` in `@automovie/geometry` as a preserved compatibility forwarding wrapper.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards the path, affordances, placement and arrow length to the core marks service; it computes no mark geometry.
+The method only forwards the path, affordances, placement and arrow length to `@automovie/geometry`'s marks service; it computes no mark geometry.

@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeFrame.compose` expresses a child frame in
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Delegates parent-child frame composition to `AutoMovieGeometryTransform.compose`.
+Delegates parent-child frame composition to `AutoMovieGeometryTransform.compose` in `@automovie/geometry`.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards the two frames to the core transform service.
+The method only forwards the two frames to `@automovie/geometry`'s transform service.

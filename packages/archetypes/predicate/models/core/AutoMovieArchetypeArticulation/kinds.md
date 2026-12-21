@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeArticulation.kinds` returns a fresh uniqu
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Returns the articulation kinds that Core's `AutoMovieGeometryAffordanceArticulation.kinds` lists; no family declares a second list.
+Returns the articulation kinds that `@automovie/geometry`'s `AutoMovieGeometryAffordanceArticulation.kinds` lists as a preserved compatibility forwarding wrapper; no family declares a second list.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards to the Core affordance articulation service and carries no hidden calculation.
+The method only forwards to `@automovie/geometry`'s affordance articulation service and carries no hidden calculation.

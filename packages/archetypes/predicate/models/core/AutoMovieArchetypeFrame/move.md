@@ -6,8 +6,8 @@ The source function `AutoMovieArchetypeFrame.move` applies a rigid motion to a f
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Composes the rigid motion with the frame through `AutoMovieGeometryTransform.of` and `AutoMovieGeometryTransform.compose`.
+Composes the rigid motion with the frame through `AutoMovieGeometryTransform.of` and `AutoMovieGeometryTransform.compose` in `@automovie/geometry`.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The method only forwards the motion and frame to the core transform services; it computes no translation or rotation.
+The method only forwards the motion and frame to `@automovie/geometry`'s transform services; it computes no translation or rotation.

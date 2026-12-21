@@ -1,3 +1,4 @@
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -6,7 +7,6 @@ import { inspectArchetypeModel } from "../../../executable/cases/internal/inspec
 import { WEARABLE_INPUTS } from "../../../executable/cases/internal/WEARABLE_INPUTS";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeStageFootwear } from "./AutoMovieArchetypeStageFootwear";
 
 const location = {
@@ -68,7 +68,7 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
       const wear = model.affordances.find(({ id }) => id === "wear")!;
       assert.ok(Math.abs(wear.frame.translation.y - wall) <= 1e-9);
       assert.ok(Math.abs(wear.frame.translation.x) <= 1e-9);
-      const up = AutoMovieArchetypeFrame.axis(wear.frame, "y");
+      const up = AutoMovieGeometryTransform.axis(wear.frame, "y");
       assert.ok(
         Math.abs(up.x) <= 1e-9 &&
           Math.abs(up.y - 1) <= 1e-9 &&
@@ -91,7 +91,7 @@ describe("AutoMovieArchetypeStageFootwear", (): void => {
         assert.ok(
           Math.abs(heel.frame.translation.y - (wall + height)) <= 1e-9,
         );
-        const palm = AutoMovieArchetypeFrame.axis(heel.frame, "y");
+        const palm = AutoMovieGeometryTransform.axis(heel.frame, "y");
         assert.ok(
           Math.abs(palm.x - sign) <= 1e-9 &&
             Math.abs(palm.y) <= 1e-9 &&
