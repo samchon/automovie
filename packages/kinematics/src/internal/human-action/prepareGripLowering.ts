@@ -54,7 +54,7 @@ export function prepareGripLowering(
     const upright = arm?.props.upright;
     const stages = arm?.props.stages ?? [];
     if (!recourse?.includes("lower") || !back || (!stages.length && !hold)) return;
-    const allowLean = !!hold || recourse.includes("lean");
+    const allowLean = recourse.includes("lean");
     const shoulder = at(`${side}UpperArm`), elbow = at(`${side}LowerArm`), wristBone = at(`${side}Hand`);
     if (!shoulder || !elbow || !wristBone) return;
     const a = V.distance(shoulder, elbow), b = V.distance(elbow, wristBone);
@@ -68,10 +68,10 @@ export function prepareGripLowering(
       if (!site || !socket) return;
       const point = Rigid.prepareRelative(root)(site).position;
       const offset = V.length(socket.frame.position);
-      // A round handle admits a full wrist circle. Keep the entire circle
-      // inside the working arm radius while ranking support and balance.
+      // One attainable wrist orientation on the round handle suffices when
+      // ranking support and balance at the lowered shoulder.
       resolvedStages.push({ start: hold.time, end: hold.release!, wrist: point,
-        limit: radius - offset, needsLower: V.distance(shoulder, point) > maxArm + offset && point.y < hip.y });
+        limit: radius + offset, needsLower: V.distance(shoulder, point) > maxArm + offset && point.y < hip.y });
     }
     for (const stage of stages) {
       if (stage.type !== "goal" || stage.goal.effector.type !== "hand" ||

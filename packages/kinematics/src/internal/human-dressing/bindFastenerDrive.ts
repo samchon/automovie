@@ -36,7 +36,7 @@ export function bindFastenerDrive(
   const joint = model.joints.find(({ id }) => id === articulation);
   const axis = joint?.axes[0];
   if (joint?.kind === "slider" && joint.axes.length === 1 && axis?.unit === "m" &&
-      axis.range && axis.range[0] === 0 && axis.range[1] > 0 && axis.range[1] < Infinity) {
+      axis.range && axis.range[0] === 0 && axis.range[1] > 0) {
     // Valid linear slider with zero stop and positive stroke.
   } else return refuse("The pull needs a linear slider with a zero stop and a positive stroke.");
   if (fastener.type === "zip" && fastener.travel !== undefined && fastener.travel !== axis.range[1])
@@ -53,7 +53,7 @@ export function bindFastenerDrive(
     const hole = model.affordances.find(({ id }) => id === opening.site);
     if (opening.entity === thumb.entity && !opening.along && !opposite && !turn &&
         hole?.kind === "circular-aperture" && !hole.rides && hole.radius !== undefined &&
-        hole.radius > 0 && hole.radius < Infinity) {
+        hole.radius > 0) {
       // Valid stationary circular opening on carrier.
     } else return refuse("A translating sphere needs a stationary circular opening on its carrier.");
     const normal = Q.rotateVector(hole.frame.rotation, { x: 0, y: 1, z: 0 });

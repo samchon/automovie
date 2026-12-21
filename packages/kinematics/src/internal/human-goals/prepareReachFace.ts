@@ -24,6 +24,8 @@ import { rigSite } from "../performance/retainedRigs";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
+import { limbFitViolation } from "./limbFitViolation";
+import { solveContactSpin } from "./solveContactSpin";
 
 interface IReachFace {
   readonly arm: IGoalTrack;
@@ -131,15 +133,16 @@ export function prepareReachFace(
       return motionFailure("motion.reach", "reference", region, "a posed face region at arrival",
         "The face region cannot be read at arrival.", [action, "region"]);
 
-    const tryPropRot = (propRot: Frame["rotation"]): boolean => {
-      if (!fit || !arrivalBend) return true;
+    const propViolation = (propRot: Frame["rotation"]): number => {
+      if (!fit || !arrivalBend) return 0;
       const wristRot = Q.multiply(propRot, Q.inverse(wristToProp.rotation));
       const wristPos = V.subtract(regionAtArrival.position, Q.rotateVector(wristRot, wristToTip.position));
-      return fit(arrivalOwner.root, arrivalPose, arrivalOwner.bones!, {
+      return limbFitViolation(fit(arrivalOwner.root, arrivalPose, arrivalOwner.bones!, {
         point: wristPos, rotation: wristRot, bend: arrivalBend,
         reach: "exact", contact: wristToTip.position,
-      }, action).success;
+      }, action));
     };
+    const tryPropRot = (propRot: Frame["rotation"]): boolean => propViolation(propRot) === 0;
     const propAtArrival = (owner: Reader.ISubject, rotDelta: Frame["rotation"]): Frame | undefined => {
       const reg = targetRegion(owner);
       if (!reg) return undefined;
@@ -151,26 +154,35 @@ export function prepareReachFace(
       };
     };
 
-    // Closed-form presentation orientation: upright opposed surface contact for
-    // declared normal-direction working surfaces, or upright yaw around +Y
-    // aligning the hand's distal axis with the approaching forearm.
+    // Closed-form fast path first, then continuous 1D spin/yaw solve on the
+    // declared contact freedom so feasibility never depends on the entered seed.
     let chosenDelta: Frame["rotation"] | undefined;
+    const up = { x: 0, y: 1, z: 0 };
     if (isSurfaceContact) {
-      const up = { x: 0, y: 1, z: 0 };
       const tipNormal = Q.rotateVector(working.rotation, up);
       const regionNormal = Q.rotateVector(regionAtArrival.rotation, up);
-      const propRot = V.length(V.cross(tipNormal, up)) > 1e-6 && V.length(V.cross(regionNormal, up)) > 1e-6
+      const basePropRot = V.length(V.cross(tipNormal, up)) > 1e-6 && V.length(V.cross(regionNormal, up)) > 1e-6
         ? Rotation.aimPlane(tipNormal, up, V.scale(regionNormal, -1), up, 0)
         : Rigid.prepareParent(working)({
           position: regionAtArrival.position,
           rotation: Q.multiply(regionAtArrival.rotation, { x: 0, y: 0, z: 1, w: 0 }),
         }).rotation;
-      if (tryPropRot(propRot))
-        chosenDelta = Q.multiply(propRot, Q.inverse(enteredProp.rotation));
+      if (tryPropRot(basePropRot)) {
+        chosenDelta = Q.multiply(basePropRot, Q.inverse(enteredProp.rotation));
+      } else {
+        const spinAboutNormal = Q.prepareAxisAngle(V.normalize(regionNormal));
+        const angle = solveContactSpin(-180, 180, 0, (deg) =>
+          propViolation(Q.multiply(spinAboutNormal(deg), basePropRot)));
+        if (angle !== undefined) {
+          const solvedRot = Q.multiply(spinAboutNormal(angle), basePropRot);
+          chosenDelta = Q.multiply(solvedRot, Q.inverse(enteredProp.rotation));
+        }
+      }
     }
     if (!chosenDelta && tryPropRot(enteredProp.rotation)) chosenDelta = Q.identity();
+    const upYaw = Q.prepareAxisAngle(up);
+    let preferredYaw = 0;
     if (!chosenDelta && (arrivalBend || arrivalShoulderWorld)) {
-      const upYaw = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
       const gripLen = V.length(grip.frame.position);
       if (gripLen > 1e-6) {
         const enteredWristRot = Q.multiply(enteredProp.rotation, Q.inverse(wristToProp.rotation));
@@ -182,15 +194,38 @@ export function prepareReachFace(
             const forearmDir = V.subtract(regionAtArrival.position, anchor);
             if (Math.hypot(forearmDir.x, forearmDir.z) <= 1e-6) continue;
             const yaw = (Math.atan2(forearmDir.x, forearmDir.z) - baseAngle) / Q.DEG2RAD;
+            preferredYaw = yaw;
             const delta = upYaw(yaw);
             if (tryPropRot(Q.multiply(delta, enteredProp.rotation))) { chosenDelta = delta; break; }
           }
         }
       }
     }
+    if (!chosenDelta && !isSurfaceContact) {
+      // Search the continuous 1D yaw circle about world +Y on the entered prop
+      // attitude first, then upright the working surface +Y to world +Y when the
+      // entered relaxed stance tilted the held vessel away from vertical.
+      const enteredYaw = solveContactSpin(-180, 180, preferredYaw, (deg) =>
+        propViolation(Q.multiply(upYaw(deg), enteredProp.rotation)));
+      if (enteredYaw !== undefined) {
+        chosenDelta = upYaw(enteredYaw);
+      } else {
+        const enteredTipUp = Q.rotateVector(enteredProp.rotation, Q.rotateVector(working.rotation, up));
+        const levelTurn = V.length(enteredTipUp) > 1e-6
+          ? Rotation.prepareShortestArcFrom(V.normalize(enteredTipUp))(up)
+          : Q.identity();
+        const leveledPropRot = Q.multiply(levelTurn, enteredProp.rotation);
+        const leveledYaw = solveContactSpin(-180, 180, preferredYaw, (deg) =>
+          propViolation(Q.multiply(upYaw(deg), leveledPropRot)));
+        if (leveledYaw !== undefined) {
+          chosenDelta = Q.multiply(upYaw(leveledYaw), levelTurn);
+        }
+      }
+    }
     if (!chosenDelta)
       return motionFailure("motion.reach", "reach", prop, "an admissible face presentation for the held prop",
-        "The held prop cannot meet the face region within arm range.", [action, side]);
+        "The held prop cannot meet the face region within arm range.", [action, side],
+        { termination: "exhausted", witness: { filmSecond: arrival, task: `reachFaceProp:${prop}` } });
     const finalDelta = chosenDelta;
     const arm: IGoalTrack = {
       performer, action, freeArm, held: prop, limb: `${side}Arm`, start, end,
@@ -238,13 +273,14 @@ export function prepareReachFace(
   // A point contact leaves the wrist attitude free. A surface also
   // constrains the normal and leaves only its in-plane rotation free.
   let spin: Frame["rotation"] | undefined;
-  const fitsSpin = (rot: Frame["rotation"]): boolean => {
-    if (!fit || !arrivalBend) return true;
+  const spinViolation = (rot: Frame["rotation"]): number => {
+    if (!fit || !arrivalBend) return 0;
     const wrist = wristAt(regionAtArrival, rot);
-    return fit(arrivalOwner.root, arrivalPose, arrivalOwner.bones!, {
+    return limbFitViolation(fit(arrivalOwner.root, arrivalPose, arrivalOwner.bones!, {
       point: wrist.position, rotation: wrist.rotation, bend: arrivalBend, reach: "exact", contact: material!.position,
-    }, action).success;
+    }, action));
   };
+  const fitsSpin = (rot: Frame["rotation"]): boolean => spinViolation(rot) === 0;
   const pointContact = !props.oppose && site?.bone !== hand;
   if (pointContact && arrivalShoulder && arrivalMiddle) {
     // IK-Geo a3a1675e1f01 matlab/+subproblem/sp_3.m:1-27 and
@@ -312,9 +348,18 @@ export function prepareReachFace(
       }
     }
   }
+  if (!pointContact && !spin) {
+    // Solve the full continuous 1D spin circle about the opposed contact normal
+    // so feasibility is independent of the entering posture seed.
+    const normalSpin = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const solvedDeg = solveContactSpin(-180, 180, 0, (deg) =>
+      spinViolation(Q.multiply(normalSpin(deg), defaultSpin)));
+    if (solvedDeg !== undefined) spin = Q.multiply(normalSpin(solvedDeg), defaultSpin);
+  }
   if (!spin)
     return motionFailure("motion.reach", "reach", region, "an admissible hand contact on the face region",
-      "The hand surface cannot meet the face region within arm range.", [action, side]);
+      "The hand surface cannot meet the face region within arm range.", [action, side],
+      { termination: "exhausted", witness: { filmSecond: arrival, task: `reachFaceHand:${region}` } });
   const finalSpin = spin;
   const arm: IGoalTrack = {
     performer, action, freeArm, limb: `${side}Arm`, start, end,

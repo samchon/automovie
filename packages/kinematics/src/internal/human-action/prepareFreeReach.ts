@@ -57,17 +57,42 @@ export function prepareFreeReach(
   const exit = release === end ? entry : base({ filmSecond: end, side: "left" });
   if (!entry || !exit) return;
   // A grazing spatial handoff can still sweep the elbow through the torso
-  // on its way there. If the peak-speed pose is blocked, connect the free
-  // clinical span directly to the prescribed contact boundary.
+  // on its way there. Find the earliest clearance-verified handoff on the
+  // second half of the approach/withdrawal, checking both the handoff point
+  // and its midpoint toward contact so the spatial segment stays clear.
   const side = limb === "leftArm" ? "left" : "right";
   function transition(rest: number, contact: number) {
     const seek = (filmSecond: number): Reader.IInstant => rest > contact
       ? { filmSecond, side: "left" } : { filmSecond };
-    const time = rest + (contact - rest) / 2;
-    const pose = boundary(seek(time), track, true);
-    if (pose) return { time, pose };
+    const span = Math.abs(contact - rest);
+    const clearAt = (time: number) => {
+      const pose = boundary(seek(time), track, true);
+      if (!pose) return undefined;
+      if (self && Math.abs(contact - time) > Film.FILM_REFINEMENT) {
+        const midPose = boundary(seek((time + contact) / 2), track, true);
+        if (!midPose) return undefined;
+      }
+      return pose;
+    };
+    const mid = rest + (contact - rest) / 2;
+    const midPose = clearAt(mid);
+    if (midPose) return { time: mid, pose: midPose };
+    // Bisect from midpoint toward contact to locate the earliest clear spatial handoff.
     const joined = boundary(seek(contact));
-    if (joined) return { time: contact, pose: joined };
+    if (!joined) return undefined;
+    if (span <= Film.FILM_REFINEMENT) return { time: contact, pose: joined };
+    let blocked = mid;
+    let clear = contact;
+    let bestPose = joined;
+    for (let iter = 0; iter < 8 && Math.abs(clear - blocked) > Film.FILM_REFINEMENT; ++iter) {
+      const trial = (blocked + clear) / 2;
+      const pose = clearAt(trial);
+      if (pose) {
+        clear = trial;
+        bestPose = pose;
+      } else blocked = trial;
+    }
+    return { time: clear, pose: bestPose };
   }
   let meet = arrival;
   let leave = release;

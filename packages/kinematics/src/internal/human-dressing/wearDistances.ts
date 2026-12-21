@@ -28,7 +28,7 @@ export function wearDistances(
   const approach: number | undefined = metres(setback);
   const withdrawal: number | undefined = retreat === undefined ? approach : metres(retreat);
   if (approach !== undefined && withdrawal !== undefined &&
-      approach >= 0 && approach < Infinity && withdrawal >= 0 && withdrawal < Infinity) {
+      approach >= 0 && withdrawal >= 0) {
     return { success: true, value: [approach, withdrawal] };
   }
   return motionFailure("motion.dressing", "range", prop, "measured approach and withdrawal distances in metres",

@@ -24,7 +24,7 @@ export const powerGrip: Motion["powerGrip"] = (reader, request) => {
   const errors: IAutoMovieCompilerFinding[] = [];
   function positive(key: "radius" | "width" | "step"): void {
     const value: number = request[key];
-    if (value > 0 && value < Infinity) return;
+    if (value > 0) return;
     errors.push(motionFinding("motion.powerGrip", "range", [key], key, "a positive " + key,
       "The sphere or closure is outside its domain.", "Provide a positive " + key + "."));
   }

@@ -27,7 +27,7 @@ export function handPrecision(
         "The contact precision has no measurement or derivation.", [key]);
     const point: boolean = key === "contact.point";
     if (unit === (point ? "m" : "degrees") && typeof value === "number" &&
-        value >= 0 && value <= (point ? Number.MAX_VALUE : 180)) {
+        value >= 0 && (point || value <= 180)) {
       // Valid contact precision tolerance.
     } else return motionFailure("motion.hand", "range", key, "a distance in metres or an angle in degrees",
       "The contact tolerance has the wrong unit or magnitude.", [key]);

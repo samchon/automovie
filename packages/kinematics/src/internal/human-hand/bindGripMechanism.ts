@@ -73,7 +73,7 @@ export function bindGripMechanism(
     } else travel = mechanism.angle;
   } else if (mechanism.type === "press" && (site.kind === "button" || site.kind === "pedal")) {
     const distance = mechanism.travel ?? site.travel;
-    if (distance !== undefined && distance > 0 && distance < Infinity) {
+    if (distance !== undefined && distance > 0) {
       // Positive press travel.
     } else return motionFailure("motion.drive", "range", distance ?? null, "positive press travel in metres",
       "The press needs an authored distance or a measured throw.", [...path, "mechanism", "travel"]);
@@ -84,9 +84,9 @@ export function bindGripMechanism(
         ...(back > open ? [{ time: props.end ?? "end", travel: 0 }] : [])],
     } } };
   } else if (mechanism.type === "turn" && site.kind === "crank") {
-    if (site.radius !== undefined && site.radius > 0 && site.radius < Infinity) {
+    if (site.radius !== undefined && site.radius > 0) {
       // Positive crank radius.
-    } else return motionFailure("motion.drive", "affordance", site.id, "a positive finite arm radius",
+    } else return motionFailure("motion.drive", "affordance", site.id, "a positive arm radius",
       "The grip needs the distance from the axle to the handle.", [...path, "target", "site"]);
     travel = mechanism.angle;
   } else if (mechanism.type === "turn" && (site.kind === "knob" || site.kind === "wheel"))

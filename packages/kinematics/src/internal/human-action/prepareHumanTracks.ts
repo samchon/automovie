@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as RomOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -35,6 +36,8 @@ import { enteredCount } from "./enteredCount";
 import { isHanging } from "./isHanging";
 import { isMount } from "../human-mount/isMount";
 import { contactHands } from "../human-hand/contactHands";
+import { digitChains } from "../human-hand/digitChains";
+import { handPreset } from "../human-hand/handPreset";
 import { prepareHandKeys } from "../human-hand/prepareHandKeys";
 import { prepareClimbTrack } from "../human-step-climb/prepareClimbTrack";
 import { prepareLadderClimbTrack } from "../human-climb/prepareLadderClimbTrack";
@@ -167,9 +170,13 @@ export function prepareHumanTracks(
         }
         const fistSide = part.type === "strike" && part.props.effector?.type === "hand" &&
           part.props.effector.surface === "fist" ? part.props.effector.side : undefined;
-        const fistStrike = fistSide !== undefined && !digits.has(fistSide) &&
+        const fistFlexion = fistSide !== undefined
+          ? handPreset(digitChains(fistSide), "fist")[`${fistSide}IndexProximal`]?.[0]
+          : undefined;
+        const fistStrike = fistSide !== undefined && fistFlexion !== undefined && !digits.has(fistSide) &&
           rig?.parents.has(`${fistSide}IndexProximal`) &&
-          !entered.some((j) => j.bone === `${fistSide}IndexProximal` && (j.flexion ?? 0) > 10) &&
+          !entered.some((j) => j.bone === `${fistSide}IndexProximal` &&
+            (j.flexion ?? 0) >= fistFlexion - RomOps.ROM_TOLERANCE) &&
           !parts.some((other) => (other.type === "handShape" || other.type === "handSequence") &&
             other.props.side === fistSide);
         if ((part.type === "footPlant" && parts.some((p) => p.type === "ride")) || part.type === "bearingBear" ||

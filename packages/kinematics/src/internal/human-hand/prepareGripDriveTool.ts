@@ -33,9 +33,9 @@ export function prepareGripDriveTool(
 ): IAutoMovieResult<IToolDriveTrack, IAutoMovieCompilerFinding, null> {
   const { target, tool, side, time, holdEnd, end, clearance } = props;
   const { performer, action } = row;
-  if (clearance >= 0 && clearance < Infinity) {
+  if (clearance >= 0) {
     // Nonnegative clearance.
-  } else return motionFailure("motion.grip", "range", clearance, "a nonnegative finite clearance in metres",
+  } else return motionFailure("motion.grip", "range", clearance, "a nonnegative clearance in metres",
     "The tool approach clearance is invalid.", ["clearance"]);
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const start = row.entry;

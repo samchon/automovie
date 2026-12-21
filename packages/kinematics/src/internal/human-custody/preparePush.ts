@@ -45,7 +45,7 @@ export function preparePush(
       new Set(handles.map((h) => h.side)).size !== handles.length)
     return motionFailure("motion.custody", "reference", performer, "one or two distinct hands and a placed route",
       "The operator or handle assignment is missing or ambiguous.");
-  const validNonNeg = (n: number) => n >= 0 && n !== Infinity;
+  const validNonNeg = (n: number) => n >= 0;
   const resistanceValid = resistance.type === "force"
     ? validNonNeg(resistance.newtons)
     : typeof resistance.coefficient === "number" && validNonNeg(resistance.coefficient) &&

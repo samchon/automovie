@@ -89,7 +89,7 @@ export function prepareGrasp(
   else if (bar?.kind === "handle" && bar.symmetry === "round") {
     const palm = rigs.get(performer)?.sites.get(side === "left" ? "palmLeft" : "palmRight");
     const diameter = bar.aperture;
-    if (!palm || palm.bone !== grip.bone || diameter === undefined || diameter <= 0 || diameter === Infinity)
+    if (!palm || palm.bone !== grip.bone || diameter === undefined || diameter <= 0)
       return motionFailure("motion.custody", "affordance", target.site,
         "a palm and a measured round support", "The tangent grip lacks a surface or diameter.");
     handle = bearingHandle(raw, palm.frame, grip.frame, diameter).socket;
@@ -153,10 +153,9 @@ export function prepareGrasp(
       carry = { start: prepared.value.at(-2)!.time, end: prepared.value.at(-1)!.time,
         opening: use.value.poses.at(-2)!, closure: use.value.poses.at(-1)! };
   } else if (prepared) {
-    // The socket is measured at a grip's centre. A temporary grip on
-    // the axis can roll without translating that material point.
-    const wrap = stationary && diameter !== undefined ? 0 : diameter;
-    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, wrap, !!opposed,
+    // Use the true measured handle diameter even on stationary round holds
+    // so reach checks never become half-diameter optimistic.
+    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter, !!opposed,
       precision && site?.symmetry === "round", extraFrames);
     if (choice.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve) {
       return motionFailure("motion.custody", "reference", choice.target,

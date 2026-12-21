@@ -45,8 +45,7 @@ export function bindPowerDigits(
       }
       const capsules = shapes.get(bone)?.filter((shape) => shape.kind === "capsule");
       const capsule = capsules?.length === 1 ? capsules[0] : undefined;
-      if (capsule && capsule.radius > 0 && capsule.radius < Infinity &&
-          capsule.halfLength >= 0 && capsule.halfLength < Infinity) {
+      if (capsule && capsule.radius > 0 && capsule.halfLength >= 0) {
         // Measured phalanx capsule.
       } else errors.push(motionFinding("motion.powerGrip", "reference", path, bone, "one measured phalanx capsule",
         "The physical segment lacks a unique usable capsule.", "Retain the measured digit solids."));

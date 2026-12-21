@@ -49,7 +49,7 @@ export function prepareUseHandle(
     return motionFailure("motion.custody", "affordance", use.tip, "a working point distinct from the handle",
       "The tool has no measured line of use.", ["use", "tip"],
       { termination: "missingEvidence", witness: { task: `useHandle:${use.tip}` } });
-  if (symmetry && diameter !== undefined && diameter !== null && diameter > 0 && diameter < Infinity) {
+  if (symmetry && diameter !== undefined && diameter !== null && diameter > 0) {
     // Valid handle symmetry and positive diameter.
   } else return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
     "The gripping surface cannot be placed.", ["target"],

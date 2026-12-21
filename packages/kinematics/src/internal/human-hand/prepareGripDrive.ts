@@ -73,10 +73,9 @@ export function prepareGripDrive(
       : { x: mechanism.travel, y: 0, z: 0 };
     const position = Rigid.preparePoint(target.transform)(axis);
     // Detect coordinate overflow in transformed slide endpoint.
-    if (Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z)) <= Number.MAX_VALUE) {
-      // Representable slide endpoint.
-    } else return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
-      "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
+    if (Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity)
+      return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
+        "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
     // The free mechanism specifies travel, without a keyed handle. Aim
     // the measured wrist-to-contact ray at the middle of the stroke and
     // keep the same hand orientation while translating the material point.

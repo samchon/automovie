@@ -22,13 +22,9 @@ export function bindToolDrive(
   path: IDriveInput["path"],
 ): IAutoMovieResult<IToolDrive, IAutoMovieCompilerFinding, null> {
   const { target, time, holdEnd, end, angle, clearance } = props;
-  if (Math.abs(angle) < Infinity) {
-    // Finite turn angle.
-  } else return motionFailure("motion.drive", "range", angle, "a finite turn in degrees",
-    "The fastener turn angle is not finite.", [...path, "angle"]);
-  if (clearance >= 0 && clearance < Infinity) {
+  if (clearance >= 0) {
     // Nonnegative clearance.
-  } else return motionFailure("motion.drive", "range", clearance, "a nonnegative finite clearance in metres",
+  } else return motionFailure("motion.drive", "range", clearance, "a nonnegative clearance in metres",
     "The tool approach clearance is invalid.", [...path, "clearance"]);
   const site = model.affordances.find((item) => item.id === target.site);
   if (!site) return motionFailure("motion.drive", "affordance", target.site, "a measured contact site",

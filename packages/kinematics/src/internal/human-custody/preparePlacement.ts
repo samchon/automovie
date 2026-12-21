@@ -83,8 +83,7 @@ export function preparePlacement(
   }
   const setback = distance(request.setback);
   const retreat = request.retreat === undefined ? setback : distance(request.retreat);
-  if (setback !== undefined && setback >= 0 && setback < Infinity &&
-      retreat !== undefined && retreat >= 0 && retreat < Infinity) {
+  if (setback !== undefined && setback >= 0 && retreat !== undefined && retreat >= 0) {
     // Measured setback and withdrawal distances.
   } else return motionFailure("motion.custody", "service", prop, "a measured approach and retreat in metres",
     "No supported setback or withdrawal distance was supplied.");

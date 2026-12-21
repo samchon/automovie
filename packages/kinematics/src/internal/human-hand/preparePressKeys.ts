@@ -72,7 +72,7 @@ export function preparePressKeys(
       if (digit && "type" in target && target.type !== "string" && contact.drive === undefined &&
           (contact.side ?? side) === side && contact.touch === props.start && contact.time === first.time &&
           contact.hold === first.hold && contact.rest === first.rest && travel !== undefined &&
-          travel >= 0 && travel < Infinity) {
+          travel >= 0) {
         // Valid timed chord contact on fixed wrist.
       } else return motionFailure("motion.hand", "service", index, "one timed chord on a fixed wrist",
         "The contact requires a separate choice, clock or articulation.", path);

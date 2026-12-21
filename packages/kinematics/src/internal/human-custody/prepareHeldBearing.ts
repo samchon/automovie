@@ -50,7 +50,7 @@ export function prepareHeldBearing(
   let leave: number = start;
   for (const [i, contact] of contacts.entries()) {
     const { effector, target, lift, load } = contact;
-    const liftValid = lift === undefined || (lift >= 0 && lift < Infinity);
+    const liftValid = lift === undefined || lift >= 0;
     if (effector.type !== "held" || effector.prop !== prop || effector.site !== site ||
         contact.strideFor !== undefined || contact.friction !== undefined ||
         (contact.kind && contact.kind !== "bear") || !liftValid)

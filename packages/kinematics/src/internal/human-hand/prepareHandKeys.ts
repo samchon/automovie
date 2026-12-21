@@ -49,10 +49,9 @@ export function prepareHandKeys(
     if (!track) return motionFailure("motion.hand", "timing", start, "strictly ordered hand instants",
       "A key or a boundary is missing or out of order.", ["keys"]);
     // Detect division overflow in digit rate computation.
-    for (const [bone, rate] of track.rates) if (rate <= Number.MAX_VALUE) {
-      // Representable digit rate.
-    } else return motionFailure("motion.hand", "range", bone, "representable digit motion",
-      "The angle or the time span exceeds the curve's range.", ["keys"]);
+    for (const [bone, rate] of track.rates) if (Math.abs(rate) === Infinity)
+      return motionFailure("motion.hand", "range", bone, "representable digit motion",
+        "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
   }
   if (part.type === "strike") {
