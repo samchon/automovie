@@ -35,15 +35,18 @@ test("a steady or sub-threshold motion requires no additional poses", () => {
   observe(pose(0.5, 0.01), pose(1, 0), 0.5, 1);
 });
 
-test("adjacent float64 coincident knots ignore sub-micron roundoff but still flag real jumps", () => {
+test("adjacent float64 knots never suppress non-zero relative joint speed", () => {
   const t0 = 7 / 3;
   const t1 = Math3.adjacentFloat64(t0, true);
   const failures: string[] = [];
   const observe = prepareJointRates(() => assert.fail(), (axis, _time, name, value, limit) => {
     if (value > limit) failures.push(axis + "." + name);
   }, assert.fail);
-  observe(pose(t0, 0), pose(t1, 1e-8), t0, t1);
+  observe(pose(t0, 0), pose(t1, 0), t0, t1);
   assert.deepEqual(failures, []);
-  observe(pose(t0, 0), pose(t1, 1e-4), t0, t1);
-  assert.deepEqual(failures.sort(), ["speed.leftHand", "speed.rightHand"]);
+  for (const displacement of [1e-8, 1e-4]) {
+    observe(pose(t0, 0), pose(t1, displacement), t0, t1);
+    assert.deepEqual(failures.sort(), ["speed.leftHand", "speed.rightHand"]);
+    failures.length = 0;
+  }
 });
