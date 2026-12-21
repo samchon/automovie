@@ -142,7 +142,7 @@ The source function `AutoMovieArchetypeStageMaceProp.create` builds the mace wit
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`createStageWeaponPropArchetype` declares the shaft, blade, contacts, materials and mass. `declareStagePoleBladeHead` supplies the blade as an XY outline with an extrusion depth of `2 * 0.012 * height`. The side-blade profile adds its own extruded outline.
+Helper `createStageWeaponPropArchetype` declares the shaft, blade, contacts, materials and mass. `declareStagePoleBladeHead` supplies the blade as an XY outline with an extrusion depth of `2 * 0.012 * height`. The side-blade profile adds its own extruded outline.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 

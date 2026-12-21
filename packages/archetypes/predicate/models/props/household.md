@@ -226,7 +226,7 @@ The `AutoMovieArchetypePotteryWheel.create` builds a potter's wheel turning clay
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeServingTray.create` declares a flat serving tray. `carrierCases.ts` case "carrier-serving-tray" checks that the tray rests at height zero and spans its width, height and depth along x, y and z. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing mass or infeasible wall thickness.
+The factory `AutoMovieArchetypeServingTray.create` declares a flat serving tray. `carrierCases.ts` case "carrier-serving-tray" checks that the tray rests at height zero and spans its width, height and depth along x, y and z. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing mass or infeasible wall thickness.
 
 # src/models/props/household/AutoMovieArchetypeSpoon.ts#AutoMovieArchetypeSpoon.create
 
@@ -256,7 +256,7 @@ The `AutoMovieArchetypeStandingLamp.create` declares a table or floor lamp with 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTableware.create` declares a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height, and case "tabletop-platter" checks the 27 cm `serving27` platter with its long side along X. `AutoMovieArchetypeTableware.test.ts` checks catalogued plate and platter variants, saucer dimensions, stacking/rim/underside sites, and refusals of conflicting catalogue overrides, cross-kind dimensions, out-of-band saucer values and unseeded plates.
+The factory `AutoMovieArchetypeTableware.create` declares a plate, platter or saucer. `tabletopCases.ts` cases "tabletop-plate" and "tabletop-saucer" check each resting at height zero with its top at its height, and case "tabletop-platter" checks the 27 cm `serving27` platter with its long side along X. `AutoMovieArchetypeTableware.test.ts` checks catalogued plate and platter variants, saucer dimensions, stacking/rim/underside sites, and refusals of conflicting catalogue overrides, cross-kind dimensions, out-of-band saucer values and unseeded plates.
 
 # src/models/props/household/AutoMovieArchetypeTissue.ts#AutoMovieArchetypeTissue.create
 
@@ -276,7 +276,7 @@ The `AutoMovieArchetypeTissue.create` builds a facial tissue sheet laid flat. `A
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind at seeds 1 and 7 compiles to the same measured body as its dedicated producer, and that missing or impossible mass, wall, grip or clearance values are refused. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm, and case "container-basket-handle" checks a RISATORP 42 basket's walls and NIOSH 94-110 hand clearance.
+The factory `AutoMovieArchetypeTray.create` selects a serving tray or a carry basket by `kind`. `AutoMovieArchetypeTray.test.ts` checks that each kind at seeds 1 and 7 compiles to the same measured body as its dedicated producer, and that missing or impossible mass, wall, grip or clearance values are refused. `containerCases.ts` case "container-tray-smula" checks IKEA's SMULA tray at 520 by 350 by 30 mm, and case "container-basket-handle" checks a RISATORP 42 basket's walls and NIOSH 94-110 hand clearance.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.tray
 
@@ -286,7 +286,7 @@ The `AutoMovieArchetypeTissue.create` builds a facial tissue sheet laid flat. `A
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTray.IProducers.tray` names `AutoMovieArchetypeServingTray.create`. `AutoMovieArchetypeTray.test.ts` checks parity between `AutoMovieArchetypeTray.create` and `AutoMovieArchetypeServingTray.create` from seeds 1 and 7, and `containerCases.ts` case "container-tray-smula" checks SMULA's 520 mm width.
+Signature `AutoMovieArchetypeTray.IProducers.tray` names `AutoMovieArchetypeServingTray.create`. `AutoMovieArchetypeTray.test.ts` checks parity between `AutoMovieArchetypeTray.create` and `AutoMovieArchetypeServingTray.create` from seeds 1 and 7, and `containerCases.ts` case "container-tray-smula" checks SMULA's 520 mm width.
 
 # src/models/props/household/AutoMovieArchetypeTray.ts#AutoMovieArchetypeTray.IProducers.basket
 
@@ -296,7 +296,7 @@ The `AutoMovieArchetypeTissue.create` builds a facial tissue sheet laid flat. `A
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTray.IProducers.basket` names `AutoMovieArchetypeCarryBasket.create`. `AutoMovieArchetypeTray.test.ts` checks parity between `AutoMovieArchetypeTray.create` and `AutoMovieArchetypeCarryBasket.create` from seeds 1 and 7, and `carrierCases.ts` case "carrier-basket-under-bar" checks the basket's walls and carrying bar clearance.
+Signature `AutoMovieArchetypeTray.IProducers.basket` names `AutoMovieArchetypeCarryBasket.create`. `AutoMovieArchetypeTray.test.ts` checks parity between `AutoMovieArchetypeTray.create` and `AutoMovieArchetypeCarryBasket.create` from seeds 1 and 7, and `carrierCases.ts` case "carrier-basket-under-bar" checks the basket's walls and carrying bar clearance.
 
 # src/models/props/household/AutoMovieArchetypeUmbrella.ts#AutoMovieArchetypeUmbrella.create
 

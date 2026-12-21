@@ -34,7 +34,7 @@ The producer fixes the cart kind for its brougham body and hitch. The supplied l
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createCarriageArchetype` emits the enclosed brougham body, box seat, side door hinges, steering front axle and drawbar pitch declarations directly without solving steering geometry, wheel spins or contact frames locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -54,6 +54,20 @@ The SDK selects a compatible row and resolves the shaft, wheel and axle anchors.
 
 cartModels.test.ts checks complete rows and refusals. towedCart.test.ts checks two-wheel coupling, wagon steering, a missing spin and a skewed axle. cartClearance.test.ts and cartFloor.test.ts exercise the physical clearances and load floor.
 
+# src/models/vehicles/land/AutoMovieArchetypeCart.ts#AutoMovieArchetypeCart.harnessLines
+
+## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
+
+Function `AutoMovieArchetypeCart.harnessLines` delegates to `cartHarnessLines(traceRadius)` to declare the four horse-to-cart strap descriptors (`trace-left`, `trace-right`, `line-left`, `line-right`) naming horse and cart contact sites, trace radius and the cited 14-foot driving-line length for the compiler to route between compiled models.
+
+## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
+
+Helper `cartHarnessLines` constructs a four-element literal array using the caller's `traceRadius`, `(3 / 8) * AutoMovieArchetypeUnits.INCH` and `CART_LINE_LENGTH`; it computes no tension, sag, site pose or clearance.
+
+## @evidence .agents/skills/contracts/models.md#feature-promise-test
+
+No unit test currently calls `AutoMovieArchetypeCart.harnessLines` directly in `packages/archetypes`; the cart harness contact sites (`leftTrace`, `rightTrace`, `leftLineGrip`, `rightLineGrip`) are declared on horse carts and carriages, while direct verification of the returned four-strap table remains an open test gap reported to the archetypes owner.
+
 # src/models/vehicles/land/AutoMovieArchetypeChariot.ts#AutoMovieArchetypeChariot.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -62,7 +76,7 @@ The producer fixes the cart kind for its standing floor, pole and paired wheels.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createChariotArchetype` binds the Carter chariot figures, standing floor, front siding rim, angled pole and wheel spin joints into an `IAutoMovieModelDeclaration` and leaves pole angle resolution and wheel poses to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -90,7 +104,7 @@ The producer fixes the cart kind for its horse shafts and harness clearance. The
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createHorseCartArchetype` declares the single-horse cart's shaft choices, single-tree trace sites, driving-line grips, footboard and wheel spins directly as AST data without computing horse clearances or axle poses locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -104,7 +118,7 @@ The producer fixes the cart kind for its chest, pintle and pole. The supplied lo
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createLimberArchetype` emits the Ordnance Manual limber frame, hinged ammunition-chest lid, rear pintle hook, pole coupling and paired wheel spins as plain declaration nodes, leaving geometry and mass evaluation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -128,15 +142,15 @@ roadVehicleModels.test.ts checks body and fork clearances, handlebar connections
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`AutoMovieArchetypePram.create` forwards to `createPramArchetype`, returning an `IAutoMovieModelDeclaration` directly with `PRAM_BANDS`, required authored limits for bassinet clearance, depth, floor height, push-bar reach and grip diameter, wheels, push rods, bar, contacts and mass; the model compiler computes all draws, geometry, mass properties and contact frames.
+Factory `AutoMovieArchetypePram.create` forwards to `createPramArchetype`, returning an `IAutoMovieModelDeclaration` directly with `PRAM_BANDS`, required authored limits for bassinet clearance, depth, floor height, push-bar reach and grip diameter, wheels, push rods, bar, contacts and mass; the model compiler computes all draws, geometry, mass properties and contact frames.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-`createPramArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, compile calls or hardcoded bassinet or push-bar estimates.
+Helper `createPramArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, compile calls or hardcoded bassinet or push-bar estimates.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypePram.create` declares the pram's wheels, bassinet, push rods and handle bar; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, and `pramCases.ts` plus `structureModels.test.ts` check wheel track, push-bar length and height, and bassinet bed placement.
+The pram factory `AutoMovieArchetypePram.create` declares the pram's wheels, bassinet, push rods and handle bar; `archetypeFamilies.test.ts` checks its default, band extrema and refusals, and `pramCases.ts` plus `structureModels.test.ts` check wheel track, push-bar length and height, and bassinet bed placement.
 
 # src/models/vehicles/land/AutoMovieArchetypeRickshaw.ts#AutoMovieArchetypeRickshaw.create
 
@@ -146,7 +160,7 @@ The producer fixes the cart kind for its runner shafts and seat. The supplied lo
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createRickshawArchetype` returns the runner-drawn rickshaw declaration with museum dimensions, shaft grip handles, footboard and wheel spins directly, delegating shaft geometry and running-gear resolution to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -160,7 +174,7 @@ The producer fixes the cart kind for its basket and four castors. The supplied l
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createShoppingTrolleyArchetype` maps the Wanzl castor diameter choice, basket dimensions, push-bar handle and load floor into an `IAutoMovieModelDeclaration` with no local geometry or clearance computation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -188,7 +202,7 @@ The producer fixes the cart kind for its load bed, pole and steering axle. The s
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createWagonArchetype` declares the Army wagon's board bed, front steering pivot, drawbar pitch hinge, four wheel spins and steel-on-stone tyre metadata directly as declaration data without solving steering or suspension locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -198,11 +212,11 @@ The source function `AutoMovieArchetypeWagon.create` builds the four-wheeled wag
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory compiles the stock hub through the shared wheel-service declaration helper, which draws the fixed scenic mass band with `AutoMovieCoreModelCompiler.draw` and passes only declared carrier, flange, pilot, connections, sites and mass to `AutoMovieArchetype.compile`; the model compiler computes the geometry, placement and mass.
+Factory `AutoMovieArchetypeWheelService.createHub` forwards to `createWheelServiceHub`, which builds an `IAutoMovieModelDeclaration` via `declareWheelServicePart` declaring the fixed carrier box, axle flange and pilot struts, `mount`, `fastenerMount` and `liftPoint` sockets and authored mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper holds only declaration rows and stock dimension data and calls the genuine model compiler draw and compile services; no hidden solver, search, loft, sweep, boolean, mass sum or placement routine remains.
+Helper `createWheelServiceHub` uses only `WHEEL_SERVICE_SIZE` differences (`carrierFront - carrierBack`, `2 * carrierDrop`) and `AXLE` frame constants inside plain declaration records; it invokes no solver, placement routine or local mass calculation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -212,11 +226,11 @@ The source function `AutoMovieArchetypeWheelService.createHub` builds the stock 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory compiles the stock wheel through the shared wheel-service declaration helper, which draws the fixed scenic mass band with `AutoMovieCoreModelCompiler.draw` and passes only declared tyre and rim ring shapes, connections, sites and mass to `AutoMovieArchetype.compile`; the model compiler computes the geometry, placement and mass.
+Factory `AutoMovieArchetypeWheelService.createWheel` forwards to `createWheelServiceWheel`, which builds an `IAutoMovieModelDeclaration` via `declareWheelServicePart` declaring the tyre and rim rings, bore `mount` socket, opposed `gripLeft` and `gripRight` hooks and authored mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper holds only declaration rows and stock dimension data and calls the genuine model compiler draw and compile services; no hidden solver, search, loft, sweep, boolean, mass sum or placement routine remains.
+Helper `createWheelServiceWheel` emits only static `WHEEL_SERVICE_SIZE` ring geometry and mirrored grip contact descriptors through `declareWheelServicePart`; the model compiler computes meshes, contact frames and inertia.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -226,11 +240,11 @@ The source function `AutoMovieArchetypeWheelService.createWheel` builds the upri
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory compiles the stock fastener through the shared wheel-service declaration helper, which draws the fixed scenic mass band with `AutoMovieCoreModelCompiler.draw` and passes only declared stem and hex head parts, connection, joint, sites and mass to `AutoMovieArchetype.compile`; the model compiler computes the geometry, placement and mass.
+Factory `AutoMovieArchetypeWheelService.createFastener` forwards to `createWheelServiceFastener`, which returns an `IAutoMovieModelDeclaration` via `declareWheelServicePart` declaring the stem, hexagonal head, axial `turn` joint, `mount` and carried `drive` sockets and authored mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper holds only declaration rows and stock dimension data and calls the genuine model compiler draw and compile services; no hidden solver, search, loft, sweep, boolean, mass sum or placement routine remains.
+Helper `createWheelServiceFastener` specifies only stock hex fastener dimensions and the axial `turn` joint metadata in declaration nodes; joint rotation, phase alignment and mass properties remain compiler-owned.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -240,11 +254,11 @@ The source function `AutoMovieArchetypeWheelService.createFastener` builds the s
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory compiles the stock wrench through the shared wheel-service declaration helper, which draws the fixed scenic mass band with `AutoMovieCoreModelCompiler.draw` and passes only declared socket, extension, bar, connections, joints, sites and mass to `AutoMovieArchetype.compile`; the model compiler computes the geometry, placement and mass.
+Factory `AutoMovieArchetypeWheelService.createWrench` forwards to `createWheelServiceWrench`, which returns an `IAutoMovieModelDeclaration` via `declareWheelServicePart` declaring the hex cup socket, extension shaft, side bar, `drive` and `grip` sites and authored mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper uses stock dimension data to build declaration rows and calls the genuine model compiler draw and compile services; it holds no hidden solver, search, loft, sweep, boolean, mass sum or renamed internal calculation.
+Helper `createWheelServiceWrench` assembles only `WHEEL_SERVICE_SIZE` socket, extension and bar part records and `drive`/`grip` site descriptors without computing recess fit, clearance or inertia locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -254,11 +268,11 @@ The source function `AutoMovieArchetypeWheelService.createWrench` builds the soc
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory compiles the stock jack through the shared wheel-service declaration helper, which draws the fixed scenic mass band with `AutoMovieCoreModelCompiler.draw` and passes only declared housing, guide, rack, saddle, crank, joints, sites and mass to `AutoMovieArchetype.compile`; the model compiler computes the geometry, placement, articulation and mass.
+Factory `AutoMovieArchetypeWheelService.createJack` forwards to `createWheelServiceJack`, which returns an `IAutoMovieModelDeclaration` via `declareWheelServicePart` declaring the jack housing, rack guide, saddle, crank `turn` joint, coupled `lift` slider, `handle` and `saddle` sites and authored mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The helper uses stock dimension data to build declaration rows and calls the genuine model compiler draw and compile services; it holds no hidden solver, search, loft, sweep, boolean, mass sum or renamed internal calculation.
+Helper `createWheelServiceJack` binds only the crank-to-rack coupling ratio and stock jack part dimensions into declaration records; crank sweep, saddle travel limits and inertia are evaluated by the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -272,7 +286,7 @@ The producer fixes the cart kind for its tray, single wheel and two grips. The s
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shared cart declaration binds profile dimensions to anchors. The SDK selects the model, connects its parts and publishes its sites.
+Helper `createWheelbarrowArchetype` declares the Matador wheelbarrow tray, single front wheel, rest legs, paired handgrips and rubber-tyre rest metadata as plain AST data, leaving grounding, balance and geometry to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

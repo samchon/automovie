@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`AutoMovieArchetypeFireRing.create` forwards to `createFireRingArchetype`, returning an `IAutoMovieModelDeclaration` directly with `FIRE_RING_BANDS`, tube plate geometry, `rim` and `fire` sites and steel mass; the model compiler computes all draws, geometry, mass properties and contacts.
+The factory `AutoMovieArchetypeFireRing.create` forwards to `createFireRingArchetype`, returning an `IAutoMovieModelDeclaration` directly with `FIRE_RING_BANDS`, tube plate geometry, `rim` and `fire` sites and steel mass; the model compiler computes all draws, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-`createFireRingArchetype` and `declareFireRing` emit plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, derive or compile calls.
+Helpers `createFireRingArchetype` and `declareFireRing` emit plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeFireRing.create` declares the campground steel fire ring with `rim` on the top edge and `fire` at the ring centre; `archetypeFamilies.test.ts` checks its default, bands and refusals, `outdoorCases.ts` checks rim height and fire centre, and `structureModels.test.ts` checks diameter, height, wall thickness, rim position, fire centre and mass across seeds.
+The factory `AutoMovieArchetypeFireRing.create` declares the campground steel fire ring with `rim` on the top edge and `fire` at the ring centre; `archetypeFamilies.test.ts` checks its default, bands and refusals, `outdoorCases.ts` checks rim height and fire centre, and `structureModels.test.ts` checks diameter, height, wall thickness, rim position, fire centre and mass across seeds.
 
 # src/models/nature/AutoMovieArchetypeFlower.ts#AutoMovieArchetypeFlower.create
 
@@ -52,7 +52,7 @@ The `AutoMovieArchetypeRock.create` path through `createRockArchetype` reaches o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeRock.create` declares diameter and specific gravity for each cobble and boulder. In `natureModels.test.ts`, both the ball and irregular shapes retain their span, floor contact, mass and sites when friction against concrete is unavailable. Both contact orders report an unsupported request. [Badika et al., section 2.2.1 and Figure 6](https://www.mdpi.com/2076-3417/12/11/5643) fit peak and residual shear envelopes to prepared concrete–granite interfaces. These slopes do not establish static and kinetic coefficients for loose stones.
+The factory `AutoMovieArchetypeRock.create` declares diameter and specific gravity for each cobble and boulder. In `natureModels.test.ts`, both the ball and irregular shapes retain their span, floor contact, mass and sites when friction against concrete is unavailable. Both contact orders report an unsupported request. [Badika et al., section 2.2.1 and Figure 6](https://www.mdpi.com/2076-3417/12/11/5643) fit peak and residual shear envelopes to prepared concrete–granite interfaces. These slopes do not establish static and kinetic coefficients for loose stones.
 
 # src/models/nature/AutoMovieArchetypeShrub.ts#AutoMovieArchetypeShrub.create
 
@@ -72,15 +72,15 @@ The source function `AutoMovieArchetypeShrub.create` builds the boxwood crown wi
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`AutoMovieArchetypeTent.create` forwards to `createTentArchetype`, returning an `IAutoMovieModelDeclaration` directly with `TENT_BANDS`, wall, roof-plate and vestibule geometry, outer and inner door apertures and mass; the model compiler computes all draws, geometry, mass properties and contacts.
+The factory `AutoMovieArchetypeTent.create` forwards to `createTentArchetype`, returning an `IAutoMovieModelDeclaration` directly with `TENT_BANDS`, wall, roof-plate and vestibule geometry, outer and inner door apertures and mass; the model compiler computes all draws, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-`createTentArchetype` and `declareTent` emit plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, derive or compile calls.
+Helpers `createTentArchetype` and `declareTent` emit plain declaration nodes and arithmetic expressions over named dimensions only, with no local draw, derive or compile calls.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeTent.create` declares UNHCR's relief family tent with vestibule doors and inner doors; `structureModels.test.ts` checks frame span, wall height, vestibule length, ridge height, mass and door apertures across 50 seeds, `outdoorCases.ts` checks outer doors at the vestibule ends, `plantCases.ts` checks grounding and ridge height, and `archetypeFamilies.test.ts` checks default, bands and refusals.
+The factory `AutoMovieArchetypeTent.create` declares UNHCR's relief family tent with vestibule doors and inner doors; `structureModels.test.ts` checks frame span, wall height, vestibule length, ridge height, mass and door apertures across 50 seeds, `outdoorCases.ts` checks outer doors at the vestibule ends, `plantCases.ts` checks grounding and ridge height, and `archetypeFamilies.test.ts` checks default, bands and refusals.
 
 # src/models/nature/AutoMovieArchetypeTree.ts#AutoMovieArchetypeTree.create
 

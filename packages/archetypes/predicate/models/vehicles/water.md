@@ -12,29 +12,15 @@ Its helpers assemble band, model option and declaration rows from the catalogue 
 
 The source function `AutoMovieArchetypeBoat.create` draws the selected rowboat, canoe or launch hull and its contacts and oars; `archetypeFamilies.test.ts` checks its sound default, dimension extrema and refusals under the shared model laws, and `boatModel.test.ts`, `boatSeatCases.ts` and `oarPlacement.test.ts` check the catalogue hulls, seat spacing, oar locks and refusals.
 
-# src/models/vehicles/water/AutoMovieArchetypeBoat.ts#AutoMovieArchetypeBoat.vehicle
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the boat's vehicle command, `BOAT_VEHICLE`, to the compiled model pose's `vehicle`, which computes the waterline samples from the drawn length and beam and, for a hull with oarlocks, reads each oar's pivot, handle and blade from its compiled sites.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeBoat.vehicle` reports the boat's waterline samples and rower oars; `boatModel.test.ts` checks that a rowboat has one rower with two oars and a canoe has none, and `oarPlacement.test.ts` checks the oarlock, grip and blade geometry along the locked oar line.
-
 # src/models/vehicles/water/AutoMovieArchetypeCanoe.ts#AutoMovieArchetypeCanoe.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory selects the canoe kind and draws hull, layup and dimensions through `AutoMovieCoreModelCompiler.draw` and `AutoMovieArchetype.compile`; only declared hull panels, boards, thwarts, sites, materials and mass are passed to the model compiler, which computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeCanoe.create` delegates to `createBoatArchetype({ ...params, kind: "canoe" }, seed)` to return an `IAutoMovieModelDeclaration` with the tandem canoe hull and layup choices, `thwart0` and `thwart1` seats, boarding contacts and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble band, model option and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The canoe wrapper binds only `kind: "canoe"` before forwarding to `createBoatArchetype`, which emits hull panel, seat station and layup choice declaration nodes without computing buoyancy, geometry or seat frames locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -44,11 +30,11 @@ The source function `AutoMovieArchetypeCanoe.create` selects the canoe kind and 
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the paddle dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared shaft, top-grip, blade-loft, site and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeCanoePaddle.create` delegates to `createCanoePaddleArchetype(params, seed)`, returning an `IAutoMovieModelDeclaration` over `CANOE_PADDLE_BANDS` and `CANOE_PADDLE_UNITS` with shaft, transverse T-grip, single blade loft, `shaftGrip`, `topGrip` and `bladeTip` sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows from the drawn dimensions and fixed stock data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+Helper `createCanoePaddleArchetype` emits only static 56-inch canoe-paddle band references, T-grip and single-blade loft declarations without running local mesh lofting, mass summation or grip frame solving.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -58,15 +44,15 @@ The source function `AutoMovieArchetypeCanoePaddle.create` builds the canoe padd
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-`AutoMovieArchetypeDeck.create` forwards to `createDeckArchetype`, returning an `IAutoMovieModelDeclaration` directly with ISO 5480 guardrail `DECK_BANDS`, required site `length`, `beam` (bounded strictly above `minBeam = 2 * breadth`) and `plate` limits, declared plate, stanchion, toprail and lower-rail repeats, sites and steel density; the model compiler resolves all draws, repeat counts, geometry, mass properties and contacts.
+Factory `AutoMovieArchetypeDeck.create` forwards to `createDeckArchetype`, returning an `IAutoMovieModelDeclaration` directly with ISO 5480 guardrail `DECK_BANDS`, required site `length`, `beam` (bounded strictly above `minBeam = 2 * breadth`) and `plate` limits, declared plate, stanchion, toprail and lower-rail repeats, sites and steel density; the model compiler resolves all draws, repeat counts, geometry, mass properties and contacts.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-`createDeckArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local `fits`, `draw`, `derive` or `compile` calls and no hardcoded deck-plate thickness estimate.
+Helper `createDeckArchetype` emits plain declaration nodes and arithmetic expressions over named dimensions only, with no local `fits`, `draw`, `derive` or `compile` calls and no hardcoded deck-plate thickness estimate.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeDeck.create` declares the weather deck, stanchions, toprails, lower rails and walking surface; `deckCases.ts` checks stanchion spacing and rail openings, and `structureModels.test.ts` checks walking surface width, toprail height, lower-rail opening and refusal of zero length or beam no wider than two stanchions.
+The deck factory `AutoMovieArchetypeDeck.create` declares the weather deck, stanchions, toprails, lower rails and walking surface; `deckCases.ts` checks stanchion spacing and rail openings, and `structureModels.test.ts` checks walking surface width, toprail height, lower-rail opening and refusal of zero length or beam no wider than two stanchions.
 
 # src/models/vehicles/water/AutoMovieArchetypeDinghy.ts#AutoMovieArchetypeDinghy.create
 
@@ -96,20 +82,6 @@ Its helpers assemble declaration rows from the drawn dimensions and staged stati
 
 The source function `AutoMovieArchetypeDoubleScull.create` builds the two-station racing shell with four articulated sculls and sliding seats; `waterCraftModels.test.ts` checks its published figures and `AutoMovieArchetypeDoubleScull.test.ts` checks its hull vehicle sheet and shared model laws, while `paddleCases.ts` checks the public cases.
 
-# src/models/vehicles/water/AutoMovieArchetypeDoubleScull.ts#AutoMovieArchetypeDoubleScull.vehicle
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Passes the shell's vehicle command, `DOUBLE_SCULL_VEHICLE`, to the compiled model pose's `vehicle`, which computes the waterline samples from the drawn length and beam and reads each station's oar pivots, handles and blades from their compiled sites.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The family holds only the command data; every measured value of the sheet is computed by the compiled model pose.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeDoubleScull.vehicle` reports the hull waterline samples and the bow and stroke slide stations each with two sculling oars; `AutoMovieArchetypeDoubleScull.test.ts` checks the four sampled waterline points, station ids, oar counts and sweep, dip, feather and handle references.
-
 # src/models/vehicles/water/AutoMovieArchetypeKayak.ts#AutoMovieArchetypeKayak.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
@@ -128,11 +100,11 @@ The source function `AutoMovieArchetypeKayak.create` builds the Pungo 120 kayak'
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory draws the paddle dimensions through `AutoMovieCoreModelCompiler.draw` and compiles only declared shaft, blade-loft, site and mass records through `AutoMovieArchetype.compile`; the model compiler computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypeKayakPaddle.create` delegates to `createKayakPaddleArchetype(params, seed)`, returning an `IAutoMovieModelDeclaration` over `KAYAK_PADDLE_BANDS` and `KAYAK_PADDLE_UNITS` with the straight shaft, mirrored non-feathered blade lofts, `leftGrip`, `rightGrip`, `leftTip` and `rightTip` sites and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble declaration rows from the drawn dimensions and fixed stock data; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, boolean, mass sum or placement routine.
+Helper `createKayakPaddleArchetype` maps the adjustable length band and symmetric double-blade offsets directly into declaration nodes without computing blade meshes, tip frames or mass properties locally.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -142,11 +114,11 @@ The source function `AutoMovieArchetypeKayakPaddle.create` builds the double-bla
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The factory selects the launch kind and draws hull and dimensions through `AutoMovieCoreModelCompiler.draw` and `AutoMovieArchetype.compile`; only declared hull panels, boards, thwarts, sites, materials and mass are passed to the model compiler, which computes the placed geometry, mass and contacts.
+Factory `AutoMovieArchetypePullingBoat.create` forwards to `createBoatArchetype({ ...params, kind: "launch" }, seed)`, returning an `IAutoMovieModelDeclaration` with the five aft-facing thwarts (`thwart0` to `thwart4`), launch hull panels, boarding contacts and mass for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Its helpers assemble band, model option and declaration rows; compiler-owned calls are genuine model compiler `draw` and `compile` services, with no hidden solver, search, loft, sweep, boolean, mass sum or placement routine.
+The pulling-boat wrapper supplies only `kind: "launch"` into `createBoatArchetype`, which emits the five-thwart Navy launch panel and site declarations without local geometry lofting or buoyancy computation.
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

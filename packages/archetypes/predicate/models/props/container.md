@@ -46,7 +46,7 @@ The `AutoMovieArchetypeCargoPod.create` builds a faceted fictional pod with a ca
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeCarryBasket.create` declares a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing or infeasible grip, clearance and mass inputs.
+The factory `AutoMovieArchetypeCarryBasket.create` declares a basket carried by a bar over its rim. `carrierCases.ts` case "carrier-basket-under-bar" checks that the basket's walls span its depth and that a hand passes between the rim and the carrying bar. `AutoMovieArchetypeTray.test.ts` checks parity with `AutoMovieArchetypeTray` and refusal of missing or infeasible grip, clearance and mass inputs.
 
 # src/models/props/container/AutoMovieArchetypeDrinkware.ts#AutoMovieArchetypeDrinkware.create
 
@@ -56,7 +56,7 @@ The `AutoMovieArchetypeCargoPod.create` builds a faceted fictional pod with a ca
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-`AutoMovieArchetypeDrinkware.create` declares drinking vessels across all seven kinds with grip, lip, stem, neck, mouth and optional breakage declarations. `breakageCases.ts` cases "breakage-beer-bottle-empty", "breakage-beer-bottle-full", "breakage-beer-bottle-undeclared-fill" and "breakage-mug", together with `modelReaders.test.ts`, check fracture thresholds and momentum conservation. `containerCases.ts` cases "container-cup-fill-above-full" and "container-cup-fill-below-empty" check out-of-range fill refusals. `AutoMovieArchetypeDrinkware.test.ts` checks incremental bottle editing, wine-glass foot thickness and stem/lip sites, stock versus specimen beer bottles, mug handle geometry, and refusals of cross-kind, missing and geometrically impossible dimensions.
+The factory `AutoMovieArchetypeDrinkware.create` declares drinking vessels across all seven kinds with grip, lip, stem, neck, mouth and optional breakage declarations. `breakageCases.ts` cases "breakage-beer-bottle-empty", "breakage-beer-bottle-full", "breakage-beer-bottle-undeclared-fill" and "breakage-mug", together with `modelReaders.test.ts`, check fracture thresholds and momentum conservation. `containerCases.ts` cases "container-cup-fill-above-full" and "container-cup-fill-below-empty" check out-of-range fill refusals. `AutoMovieArchetypeDrinkware.test.ts` checks incremental bottle editing, wine-glass foot thickness and stem/lip sites, stock versus specimen beer bottles, mug handle geometry, and refusals of cross-kind, missing and geometrically impossible dimensions.
 
 # src/models/props/container/AutoMovieArchetypeFeedingBottle.ts#AutoMovieArchetypeFeedingBottle.create
 

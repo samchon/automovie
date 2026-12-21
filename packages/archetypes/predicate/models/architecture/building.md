@@ -26,20 +26,6 @@ The `AutoMovieArchetypeDoor.create` path through `createDoorArchetype` and `decl
 
 The source function `AutoMovieArchetypeDoor.create` builds hinged lever, knob and plate doors and the sliding form with their clear apertures, hardware contacts and articulation; `openingCases.ts` and `openingModels.test.ts` check the clear opening of either hinge on the floor in the wall's plane, the leaf's width less its thickness and off-centre by half of it, the slider and hinge, the hinge resistance and its refusal on a sliding door, `breakageCases.ts` checks the hinged leaf fracture, and `archetypeFamilies.test.ts` currently reports the sliding force band as a declaration/sweep finding.
 
-# src/models/architecture/building/AutoMovieArchetypeDoor.ts#AutoMovieArchetypeDoor.hingeResistance
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-Returns `door.jointResistance('hinge', { force, at: 'pull' })`; the compiled-model core service refuses a door without a turning `hinge` and computes inertia and resisting moment from the declared hinge, pull site and force.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-`AutoMovieArchetypeDoor.hingeResistance` holds no lookup, inertia or moment formula and reaches only the genuine compiled-model joint-resistance service.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypeDoor.hingeResistance` returns the hinged leaf's inertia and opening resistance and refuses a sliding door lacking a hinge; `openingModels.test.ts` checks that inertia grows with mass while friction does not and checks the sliding-door refusal.
-
 # src/models/architecture/building/AutoMovieArchetypeElevator.ts#AutoMovieArchetypeElevator.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary

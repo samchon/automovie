@@ -109,17 +109,3 @@ Helpers assemble breed profile and option records and call the genuine model com
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
 The source function `AutoMovieArchetypePony.create` draws a measured pony breed's height and build and declares its bone proportions and tack; `archetypeFamilies.test.ts` exercises its sound default, bands and refusals (currently reporting the recorded tempo band), `equidBones.test.ts` checks the provisional bone laws and refusals, and `domesticAnimalCases.ts` checks its ground contact.
-
-# src/models/animals/equine/AutoMovieArchetypePony.ts#AutoMovieArchetypePony.profile
-
-## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
-
-The function returns a breed profile of horse-body and measured-figure declaration data; the compiler derives the measured bone fractions through `AutoMovieCoreModelCompiler.derive` laws when the profile is compiled, and the model compiler computes all geometry and mass.
-
-## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
-
-The helper returns profile records and uses only the genuine model compiler `derive` service for own-dimension laws; no geometry, placement, volume sum, solver or renamed internal calculation is present.
-
-## @evidence .agents/skills/contracts/models.md#feature-promise-test
-
-The source function `AutoMovieArchetypePony.profile` returns the breed profile carrying its read figures, archetype name and shared small-pony bone fractions; `AutoMovieArchetypePony.test.ts` checks the shetland figures and verifies another breed carries the same body lengths and bands.
