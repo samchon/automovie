@@ -15,8 +15,7 @@ export namespace IAutoMovieResolveBuiltPlacementBody {
    * measurement or a batch table. Their union has element-origin-point basis
    * when both corners are equal and element-geometry-bounds otherwise. A point
    * can arise from the world-origin fallback or genuine degenerate geometry.
-   * Populations delegate to
-   * {@link AutoMovieCoreBuiltEnvironment.instanceSetPlacementBounds}: compact
+   * Populations delegate to instance-set placement bounds derivation: compact
    * layouts use an envelope and explicit layouts fold stored transforms.
    * An inadmissible population leaves a null body and its original findings.
    *

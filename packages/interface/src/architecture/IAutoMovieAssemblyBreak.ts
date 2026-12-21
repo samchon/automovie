@@ -2,8 +2,7 @@
  * One construction role that only one side of a junction declares, so it stops
  * there.
  *
- * Produced by
- * `AutoMovieCoreArchitectureAssembly.matchAutoMovieAssemblyJunction`. Role
+ * Produced when matching two resolved material assemblies at a junction. Role
  * names are compared exactly as authored, and `thickness` sums every layer of
  * the role on the carrying side.
  */

@@ -4,7 +4,7 @@ import type { IAutoMovieBuiltPlacementBounds } from "./IAutoMovieBuiltPlacementB
 /**
  * One placed body resolved to its reported box and overlap proxy boxes.
  *
- * Produced by `AutoMovieCoreBuiltEnvironmentWorkflow.resolvePlacementBody`.
+ * Produced by built-environment placement-body resolution.
  * An element's `solids` are its part boxes because the union can contain gaps;
  * a population has no part split, so its one `bounds` envelope is also its only
  * solid proxy. These AABBs can contain empty space and are not exact mesh

@@ -19,8 +19,8 @@ export namespace IAutoMovieBuiltEnvironmentSupportStatus {
    * A negative tolerance produces a range finding. Every distance lies
    * outside a negative contact band, so
    * the answer would be a confident `floating` or `sunk` for a member that
-   * rests exactly. An omitted tolerance is `AutoMovieCoreSupportTolerance`,
-   * `1e-9` metres.
+   * rests exactly. An omitted tolerance defaults to
+   * `AutoMovieGeometrySupportTolerance` (`1e-9` metres).
    *
    * Both bases travel with the verdict. A subject the record carries no
    * vertices for is probed as its stated origin, so its gap is measured from
