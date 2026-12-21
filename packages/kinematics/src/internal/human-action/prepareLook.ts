@@ -225,27 +225,43 @@ export function prepareLook(
   const maximum: number = peak;
   const skeleton = rig.skeleton;
   if (!skeleton) return fail("reference", "Missing skeleton.");
-  const limits = new Map(skeleton.bones.map(({ bone, constraint }) =>
-    [bone, Rom.readJointRomConstraint(bone, constraint)]));
+  const limits = new Map<Bone, ReturnType<typeof Rom.readJointRomConstraint>>();
+  for (let i = 0; i < skeleton.bones.length; ++i) {
+    const entry = skeleton.bones[i]!;
+    limits.set(entry.bone, Rom.readJointRomConstraint(entry.bone, entry.constraint));
+  }
   function clamp(bone: Bone, axis: Axis, value: number): number {
     const range = limits.get(bone)?.[axis];
     return range ? Math.min(range.max, Math.max(range.min, value)) : 0;
   }
-  const initial = new Map(entered.map((joint) => [joint.bone, joint]));
+  const initial = new Map<Bone, Joint>();
+  for (let i = 0; i < entered.length; ++i) {
+    const joint = entered[i]!;
+    initial.set(joint.bone, joint);
+  }
   const quietStart = part.type === "lookAt" && part.props.quiet ? times.get("start") : undefined;
   const previous = tracks.filter(({ keys, stop }) => keys.start < end && stop >= (quietStart ?? start));
   function beneath(t: number, left: boolean) {
     if (dwell?.beneath) {
       const base = dwell.beneath(t, left);
-      return { placed: base.root, joints: new Map(base.joints.map((joint) => [joint.bone, joint])) };
+      const joints = new Map<Bone, Joint>();
+      for (let i = 0; i < base.joints.length; ++i) {
+        const joint = base.joints[i]!;
+        joints.set(joint.bone, joint);
+      }
+      return { placed: base.root, joints };
     }
     let placed = root;
     const joints = new Map(initial);
-    for (const { keys, stop } of previous) {
+    for (let i = 0; i < previous.length; ++i) {
+      const { keys, stop } = previous[i]!;
       if (t < keys.start) continue;
       const sample = keys.read(Math.min(stop, t), left);
       if (sample.frame) placed = sample.frame;
-      for (const joint of sample.joints) joints.set(joint.bone, joint);
+      for (let j = 0; j < sample.joints.length; ++j) {
+        const joint = sample.joints[j]!;
+        joints.set(joint.bone, joint);
+      }
     }
     return { placed, joints };
   }
@@ -284,12 +300,23 @@ export function prepareLook(
     const table = prepareKeyTable([...knots], (t, left) => {
       const { joints } = beneath(t, left);
       const w = half * weight(t);
-      return { success: true, value: (["neck", "head"] as const).map((bone): INumericJoint => {
-        const old = joints.get(bone);
-        return { bone, flexion: old?.flexion ?? 0,
-          abduction: clamp(bone, "abduction", (old?.abduction ?? 0) - w * roll),
-          twist: clamp(bone, "twist", (old?.twist ?? 0) + w * yaw) };
-      }) };
+      const oldNeck = joints.get("neck");
+      const oldHead = joints.get("head");
+      return {
+        success: true,
+        value: [
+          {
+            bone: "neck", flexion: oldNeck?.flexion ?? 0,
+            abduction: clamp("neck", "abduction", (oldNeck?.abduction ?? 0) - w * roll),
+            twist: clamp("neck", "twist", (oldNeck?.twist ?? 0) + w * yaw),
+          },
+          {
+            bone: "head", flexion: oldHead?.flexion ?? 0,
+            abduction: clamp("head", "abduction", (oldHead?.abduction ?? 0) - w * roll),
+            twist: clamp("head", "twist", (oldHead?.twist ?? 0) + w * yaw),
+          },
+        ],
+      };
     });
     if (!table.success) return table;
     return { success: true, value: {
@@ -315,9 +342,14 @@ export function prepareLook(
   if (!chain.has("head") || !chain.has("hips")) return fail("reference", "Eyes must descend from the head and hips.");
   const resolve = K.prepareResolvePose({ id: skeleton.id, bones: skeleton.bones.filter((b) => chain.has(b.bone)) },
     AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
-  function pose(joints: ReadonlyMap<Bone, Joint>) {
-    return K.indexResolvedBones(resolve({ skeleton: skeleton!.id, root: null,
-      joints: [...joints.values()].filter((joint) => chain.has(joint.bone)) }));
+  function pose(joints: ReadonlyMap<Bone, Joint>, skipHead = false) {
+    const filtered: Joint[] = [];
+    for (const joint of joints.values()) {
+      if (!chain.has(joint.bone)) continue;
+      if (skipHead && (joint.bone === "neck" || joint.bone === "head")) continue;
+      filtered.push(joint);
+    }
+    return K.indexResolvedBones(resolve({ skeleton: skeleton!.id, root: null, joints: filtered }));
   }
   const opening = dwell?.beneath ? { placed: root, joints: initial } : beneath(openingTime, false);
   const bones = pose(opening.joints);
@@ -410,15 +442,26 @@ export function prepareLook(
     // moves the hanging arm monotonically outward away from the thigh rather than overhead.
     const maxAbduction = Math.min(90, range ? range.max : 90);
     const { compare, digits } = armCheckers.get(side)!;
+    const trialJoints: Joint[] = [];
+    let boneSlot = -1;
+    for (const joint of joints.values()) {
+      if (joint.bone === bone) boneSlot = trialJoints.length;
+      trialJoints.push(joint);
+    }
+    if (boneSlot < 0) {
+      boneSlot = trialJoints.length;
+      trialJoints.push({ bone, flexion: prior?.flexion ?? 0, abduction: base, twist: prior?.twist ?? 0 });
+    }
     const clearAt = (abduction: number): { clear: boolean; depth: number } => {
-      const candidate: Joint = {
+      trialJoints[boneSlot] = {
         bone, flexion: prior?.flexion ?? 0, abduction, twist: prior?.twist ?? 0,
       };
-      const trial = new Map(joints);
-      trial.set(bone, candidate);
-      const posed = rig.resolve!({ skeleton: skeleton!.id, root: null, joints: [...trial.values()] });
+      const posed = rig.resolve!({ skeleton: skeleton!.id, root: null, joints: trialJoints });
       const frames = new Map<string, Frame>();
-      for (const b of posed) if (b) frames.set(b.bone, Rigid.bone(b));
+      for (let i = 0; i < posed.length; ++i) {
+        const b = posed[i];
+        if (b) frames.set(b.bone, Rigid.bone(b));
+      }
       let low = Infinity;
       let high = -Infinity;
       for (const thigh of thighSpans) {
@@ -487,7 +530,8 @@ export function prepareLook(
     const { placed, joints } = beneath(t, left);
     const weight = saccade(t);
     const moving = live && t !== start && (weight || head(t) || trunk(t)) ? live(t, left) : undefined;
-    const goal = Rigid.prepareLocalPoint(placed)(moving?.position ?? point);
+    const inversePlaced = Q.inverse(placed.rotation);
+    const goal = Q.rotateVector(inversePlaced, V.subtract(moving?.position ?? point, placed.position));
     let aim = initialAim;
     if ((moving || dwell?.beneath) && recruit !== "eyes") {
       const base = pose(joints);
@@ -500,26 +544,34 @@ export function prepareLook(
     const output: Bone[] = [];
     function write(bone: Bone, flexion: number, twist: number, w: number): void {
       const old = joints.get(bone);
-      const blend = (axis: Axis, targetValue: number): number => {
-        const prior = old?.[axis] ?? 0;
-        return prior + (clamp(bone, axis, targetValue) - prior) * w;
-      };
-      joints.set(bone, { bone, flexion: blend("flexion", flexion), abduction: blend("abduction", 0),
-        twist: blend("twist", twist) });
+      const oldF = old?.flexion ?? 0;
+      const oldA = old?.abduction ?? 0;
+      const oldT = old?.twist ?? 0;
+      joints.set(bone, {
+        bone,
+        flexion: oldF + (clamp(bone, "flexion", flexion) - oldF) * w,
+        abduction: oldA + (clamp(bone, "abduction", 0) - oldA) * w,
+        twist: oldT + (clamp(bone, "twist", twist) - oldT) * w,
+      });
       output.push(bone);
     }
     if (recruit !== "eyes") {
       const rotation = aimTurn * trunk(t);
-      if (canTurn) for (const bone of ["spine", "chest"] as const) {
-        const old = joints.get(bone);
-        joints.set(bone, { bone, flexion: old?.flexion ?? 0, abduction: old?.abduction ?? 0,
-          twist: clamp(bone, "twist", (old?.twist ?? 0) + rotation * (bone === "spine" ? SPINE_TWIST_SHARE : CHEST_TWIST_SHARE)) });
-        output.push(bone);
+      if (canTurn) {
+        const oldSpine = joints.get("spine");
+        joints.set("spine", {
+          bone: "spine", flexion: oldSpine?.flexion ?? 0, abduction: oldSpine?.abduction ?? 0,
+          twist: clamp("spine", "twist", (oldSpine?.twist ?? 0) + rotation * SPINE_TWIST_SHARE),
+        });
+        output.push("spine");
+        const oldChest = joints.get("chest");
+        joints.set("chest", {
+          bone: "chest", flexion: oldChest?.flexion ?? 0, abduction: oldChest?.abduction ?? 0,
+          twist: clamp("chest", "twist", (oldChest?.twist ?? 0) + rotation * CHEST_TWIST_SHARE),
+        });
+        output.push("chest");
       }
-      const neutral = new Map(joints);
-      neutral.delete("neck");
-      neutral.delete("head");
-      const rest = pose(neutral);
+      const rest = pose(joints, true);
       const azimuth = (aimHeadYaw + rotation) * Q.DEG2RAD;
       const facing = Q.rotateVector(Q.multiply(Q.inverse(rest[Index.head]!.worldRotation), rest[Index.hips]!.worldRotation),
         { x: Math.cos(elevation) * Math.sin(azimuth), y: -Math.sin(elevation), z: Math.cos(elevation) * Math.cos(azimuth) });
@@ -527,7 +579,8 @@ export function prepareLook(
       const a = clamp("head", "flexion", x), b = clamp("head", "twist", y);
       if (chain.has("neck")) write("neck", x - a, y - b, w);
       write("head", a, b, w);
-      for (const side of hangingSides) {
+      for (let i = 0; i < hangingSides.length; ++i) {
+        const side = hangingSides[i]!;
         const bone: Bone = side === "left" ? "leftUpperArm" : "rightUpperArm";
         if (Math.abs(rotation) > 0) {
           const fitted = fitHangingArm(side, joints, t);
@@ -543,24 +596,31 @@ export function prepareLook(
     if (!headOnly) {
       const aimed = pose(joints);
       const inverse = Q.inverse(aimed[Index.head]!.worldRotation);
-      const eyePoint = final ? Rigid.prepareLocalPoint(placed)(final(t, left).position) : goal;
+      const eyePoint = final
+        ? Q.rotateVector(inversePlaced, V.subtract(final(t, left).position, placed.position))
+        : goal;
       const offset = aside && excursion > 0
         ? EYE_EXCURSION_DEGREES * share(Math.min(1, Math.max(0, Math.min(t - start, end - t) / excursion))) : 0;
       const side = aside === "left" ? offset : aside === "right" ? -offset :
         aside === "diagonalLeft" ? offset * Math.SQRT1_2 : aside === "diagonalRight" ? -offset * Math.SQRT1_2 : 0;
       const drop = aside === "up" ? -offset : aside === "down" ? offset :
         aside === "diagonalLeft" || aside === "diagonalRight" ? offset * Math.SQRT1_2 : 0;
-      for (const eye of ["leftEye", "rightEye"] as const) {
-        const ray = Q.rotateVector(inverse, V.subtract(eyePoint, aimed[Index[eye]]!.worldPosition));
-        const seen = V.heading(ray);
-        const turnAngle = Math.abs(seen) > 90 && seen * aimYaw < 0 ? seen - 360 * Math.sign(seen) : seen;
-        write(eye, pitchOf(ray) + drop, turnAngle + side, weight);
-      }
+      const leftRay = Q.rotateVector(inverse, V.subtract(eyePoint, aimed[Index.leftEye]!.worldPosition));
+      const leftSeen = V.heading(leftRay);
+      const leftTurn = Math.abs(leftSeen) > 90 && leftSeen * aimYaw < 0 ? leftSeen - 360 * Math.sign(leftSeen) : leftSeen;
+      write("leftEye", pitchOf(leftRay) + drop, leftTurn + side, weight);
+      const rightRay = Q.rotateVector(inverse, V.subtract(eyePoint, aimed[Index.rightEye]!.worldPosition));
+      const rightSeen = V.heading(rightRay);
+      const rightTurn = Math.abs(rightSeen) > 90 && rightSeen * aimYaw < 0 ? rightSeen - 360 * Math.sign(rightSeen) : rightSeen;
+      write("rightEye", pitchOf(rightRay) + drop, rightTurn + side, weight);
     }
-    return { success: true, value: output.map((bone): INumericJoint => {
+    const result: INumericJoint[] = new Array(output.length);
+    for (let i = 0; i < output.length; ++i) {
+      const bone = output[i]!;
       const joint = joints.get(bone)!;
-      return { bone, flexion: joint.flexion ?? 0, abduction: joint.abduction ?? 0, twist: joint.twist ?? 0 };
-    }) };
+      result[i] = { bone, flexion: joint.flexion ?? 0, abduction: joint.abduction ?? 0, twist: joint.twist ?? 0 };
+    }
+    return { success: true, value: result };
   }
 
   const table = prepareKeyTable([...knots], solveAt);

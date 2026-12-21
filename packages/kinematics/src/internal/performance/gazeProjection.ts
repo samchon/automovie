@@ -39,9 +39,15 @@ export function gazeProjection(
     }, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
     sites.set(target.region, {
       eyes: chain.has("leftEye") || chain.has("rightEye"),
-      resolve: (pose) => K.indexResolvedBones(resolve({
-        ...pose, joints: pose.joints.filter(({ bone }) => chain.has(bone)),
-      })),
+      resolve: (pose) => {
+        const filtered = [];
+        const joints = pose.joints;
+        for (let i = 0; i < joints.length; ++i) {
+          const joint = joints[i]!;
+          if (chain.has(joint.bone)) filtered.push(joint);
+        }
+        return K.indexResolvedBones(resolve({ ...pose, joints: filtered }));
+      },
     });
   }
   return projections;

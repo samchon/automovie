@@ -73,6 +73,28 @@ type Methods = Pick<Motion, "stepOver" | "extent" | "instant" | "eventWindow" | 
     }, IAutoMovieCompilerFinding, null>;
   };
 
+function composeTransform(
+  parent: IAutoMovieRigidTransform,
+  local: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
+  return {
+    position: V.add(parent.position, Q.rotateVector(parent.rotation, local.position)),
+    rotation: Q.normalize(Q.multiply(parent.rotation, local.rotation)),
+  };
+}
+
+function findSiteFrame(
+  frames: readonly Reader.IFrame[],
+  site: string,
+): IAutoMovieRigidTransform | undefined {
+  for (let i = 0; i < frames.length; ++i) {
+    const frame = frames[i]!;
+    if (frame.type === "site" && frame.path.length === 1 && frame.path[0] === site)
+      return { position: frame.world.translation, rotation: frame.world.rotation };
+  }
+  return undefined;
+}
+
 function select(source: string | Performance | Selection): Selection {
   return typeof source === "string" ? { target: "performance", id: source }
     : "type" in source ? { target: "performance", id: source.id } : source;
@@ -368,8 +390,12 @@ export function installPerformance(
       if (!tracks.success) return { success: true, value: tracks };
 
       // Build lazy cross-performer accessors so independent performers record zero edges to siblings.
-      const fixed = new Map(propData.declarations.filter((p) =>
-        p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
+      const fixed = new Map<string, IAutoMovieRigidTransform>();
+      for (let i = 0; i < propData.declarations.length; ++i) {
+        const p = propData.declarations[i]!;
+        if (p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan)
+          fixed.set(p.id, p.frame);
+      }
       const sites = propData.sites;
       const loadedSubjects = new Map<string, bindPerformance.IPrecomputedSubject>([[performerId, ownSubject.value.value]]);
       const loadedSlices = new Map<string, projectPerformerInput.ISlice>([[performerId, slice.value]]);
@@ -456,8 +482,7 @@ export function installPerformance(
               && !otherSlice.ownTracks.some((item) => item.start < until)
               && !otherSlice.relevantHumans.some((item) => item.row.performer === id && item.row.entry < until)) {
             if (site === undefined) return sub.subject.root;
-            const frame = sub.subject.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
-            return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+            return findSiteFrame(sub.subject.frames, site);
           }
         }
         if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
@@ -465,7 +490,7 @@ export function installPerformance(
         const frame = fixed.get(id);
         if (!frame || site === undefined) return frame;
         const local = sites.get(id)?.get(site);
-        return local && Rigid.prepareCompose(frame)(local);
+        return local && composeTransform(frame, local);
       }
 
       function frozen(id: string, site: string | undefined, entry: number) {
@@ -476,7 +501,7 @@ export function installPerformance(
           return undefined;
         if (!site) return prop.frame;
         const local = sites.get(id)?.get(site);
-        return local && Rigid.prepareCompose(prop.frame)(local);
+        return local && composeTransform(prop.frame, local);
       }
 
       function observe(id: string, site: string) {
@@ -504,7 +529,7 @@ export function installPerformance(
         const projection = projections?.get(id)?.get(site)?.resolve;
         return (time: number, left: boolean) => {
           const { root, bones } = plan.pose(time, left, [], projection);
-          return Rigid.prepareCompose(root)(rigSite(sub.rig!, bones!, site)!);
+          return composeTransform(root, rigSite(sub.rig!, bones!, site)!);
         };
       }
 
@@ -515,8 +540,7 @@ export function installPerformance(
         if (!plan) return undefined;
         const sample = plan.sample(instant, undefined, undefined, "subject").subject;
         if (site === undefined) return sample.root;
-        const frame = sample.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
-        return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+        return findSiteFrame(sample.frames, site);
       }
 
       // Fresh local bearingCourses map (never mutate shared memoized propSites.bearingCourses).
@@ -616,7 +640,9 @@ export function installPerformance(
         }
       }
       // Compute carrier/look dependency order before evaluating performer tracks.
-      const index = new Map(snap.value.performers.map(({ id }, i) => [id, i]));
+      const index = new Map<string, number>();
+      for (let i = 0; i < snap.value.performers.length; ++i)
+        index.set(snap.value.performers[i]!.id, i);
       const order = lookOrder(index, timing.humans ?? []);
       if (!order) {
         return {

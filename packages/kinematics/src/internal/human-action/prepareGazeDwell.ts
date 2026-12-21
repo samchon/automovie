@@ -27,6 +27,7 @@ type Subject = { root: Frame; bones?: IAutoMovieResolvedBones | null };
 
 const MIN_CERTIFICATION_SPLIT = 1e-4;
 const MAX_CERTIFICATION_DEPTH = 14;
+const EYE_FORWARD: Vector = { x: 0, y: 0, z: 1 };
 
 function aim(
   target: Context.IData<IAutoMovieMotionTarget>, performer: string, rig: IRig,
@@ -113,60 +114,79 @@ export namespace prepareGazeDwell {
     const fixed = target.type === "world" ? target.transform.position :
       target.type === "offset" && opening ? Rigid.preparePoint(opening.root)(target.transform.position) : undefined;
 
+    function sampleEye(
+      eye: "leftEye" | "rightEye",
+      pose: Subject,
+      local: Vector,
+      time: number,
+    ): IAutoMovieResult<IEyeSample, IAutoMovieCompilerFinding, null> {
+      const bone = pose.bones?.[Index[eye]];
+      if (!bone) return motionFailure("motion.gaze", "reference", eye,
+        "a retained eye frame", "The displayed eye is unavailable.");
+      const ray = V.subtract(local, bone.worldPosition);
+      const distance = V.length(ray);
+      const forwardLocal = Q.rotateVector(bone.worldRotation, EYE_FORWARD);
+      const angle = Math.atan2(V.length(V.cross(forwardLocal, ray)), V.dot(forwardLocal, ray)) / Q.DEG2RAD;
+      if (distance <= 0 || angle > Film.FILM_SITE_ATTITUDE)
+        return motionFailure("motion.gaze", "reach", angle, "both eye rays within the film site tolerance",
+          `${performer} ${eye} misses the final target at ${time} film seconds.`, [eye], {
+            termination: "infeasible",
+            witness: {
+              task: `${performer}.${eye}`, filmSecond: time,
+              orientationRadians: angle * Q.DEG2RAD,
+              measured: angle, bound: Film.FILM_SITE_ATTITUDE, unit: "deg",
+            },
+          });
+      const rootPos = pose.root.position;
+      const worldPos = Q.rotateVector(pose.root.rotation, bone.worldPosition);
+      worldPos.x = rootPos.x + worldPos.x;
+      worldPos.y = rootPos.y + worldPos.y;
+      worldPos.z = rootPos.z + worldPos.z;
+      return {
+        success: true,
+        value: {
+          position: worldPos,
+          forward: Q.rotateVector(pose.root.rotation, forwardLocal),
+          distance,
+          angle,
+        },
+      };
+    }
+
     function sampleAt(time: number, left: boolean): IAutoMovieResult<IInstantSample, IAutoMovieCompilerFinding, null> {
       const pose = !left && opening && time === dwell.start ? opening : read(time, left);
       const point = carrier?.(time, left).position ?? fixed;
       if (!point) return motionFailure("motion.gaze", "reference", performer,
         "a final gaze carrier", "The target cannot be resolved on the displayed pose.");
-      const toWorld = Rigid.preparePoint(pose.root);
-      const local = Rigid.prepareLocalPoint(pose.root)(point);
-      const eyes: Record<"leftEye" | "rightEye", IEyeSample> = {} as Record<"leftEye" | "rightEye", IEyeSample>;
-      for (const eye of ["leftEye", "rightEye"] as const) {
-        const bone = pose.bones?.[Index[eye]];
-        if (!bone) return motionFailure("motion.gaze", "reference", eye,
-          "a retained eye frame", "The displayed eye is unavailable.");
-        const ray = V.subtract(local, bone.worldPosition);
-        const distance = V.length(ray);
-        const forwardLocal = Q.rotateVector(bone.worldRotation, { x: 0, y: 0, z: 1 });
-        const angle = Math.atan2(V.length(V.cross(forwardLocal, ray)), V.dot(forwardLocal, ray)) / Q.DEG2RAD;
-        if (distance <= 0 || angle > Film.FILM_SITE_ATTITUDE)
-          return motionFailure("motion.gaze", "reach", angle, "both eye rays within the film site tolerance",
-            `${performer} ${eye} misses the final target at ${time} film seconds.`, [eye], {
-              termination: "infeasible",
-              witness: {
-                task: `${performer}.${eye}`, filmSecond: time,
-                orientationRadians: angle * Q.DEG2RAD,
-                measured: angle, bound: Film.FILM_SITE_ATTITUDE, unit: "deg",
-              },
-            });
-        eyes[eye] = {
-          position: toWorld(bone.worldPosition),
-          forward: Q.rotateVector(pose.root.rotation, forwardLocal),
-          distance,
-          angle,
-        };
-      }
-      return { success: true, value: { time, target: point, leftEye: eyes.leftEye, rightEye: eyes.rightEye } };
+      const local = Q.rotateVector(Q.inverse(pose.root.rotation), V.subtract(point, pose.root.position));
+      const leftEye = sampleEye("leftEye", pose, local, time);
+      if (!leftEye.success) return leftEye;
+      const rightEye = sampleEye("rightEye", pose, local, time);
+      if (!rightEye.success) return rightEye;
+      return { success: true, value: { time, target: point, leftEye: leftEye.value, rightEye: rightEye.value } };
+    }
+
+    function eyeCertified(ea: IEyeSample, eb: IEyeSample, dpTarget: number): boolean {
+      const dpEye = V.length(V.subtract(eb.position, ea.position));
+      const dForward = Math.atan2(V.length(V.cross(ea.forward, eb.forward)), V.dot(ea.forward, eb.forward)) / Q.DEG2RAD;
+      const dShift = dpEye + dpTarget;
+      const dMin = Math.min(ea.distance, eb.distance) - 0.5 * dShift;
+      if (dMin <= 0) return false;
+      const parallax = Math.atan2(0.5 * dShift, dMin) / Q.DEG2RAD;
+      return Math.max(ea.angle, eb.angle) + 0.5 * dForward + parallax <= Film.FILM_SITE_ATTITUDE;
     }
 
     function certified(a: IInstantSample, b: IInstantSample): boolean {
       const dpTarget = V.length(V.subtract(b.target, a.target));
-      for (const eye of ["leftEye", "rightEye"] as const) {
-        const ea = a[eye];
-        const eb = b[eye];
-        const dpEye = V.length(V.subtract(eb.position, ea.position));
-        const dForward = Math.atan2(V.length(V.cross(ea.forward, eb.forward)), V.dot(ea.forward, eb.forward)) / Q.DEG2RAD;
-        const dShift = dpEye + dpTarget;
-        const dMin = Math.min(ea.distance, eb.distance) - 0.5 * dShift;
-        if (dMin <= 0) return false;
-        const parallax = Math.atan2(0.5 * dShift, dMin) / Q.DEG2RAD;
-        const upper = Math.max(ea.angle, eb.angle) + 0.5 * dForward + parallax;
-        if (upper > Film.FILM_SITE_ATTITUDE) return false;
-      }
-      return true;
+      return eyeCertified(a.leftEye, b.leftEye, dpTarget) && eyeCertified(a.rightEye, b.rightEye, dpTarget);
     }
 
-    const knots = [window[0], ...keys.times.filter((t) => t > window[0] && t < window[1]), window[1]];
+    const knots: number[] = [window[0]];
+    for (let i = 0; i < keys.times.length; ++i) {
+      const t = keys.times[i]!;
+      if (t > window[0] && t < window[1]) knots.push(t);
+    }
+    knots.push(window[1]);
     if (knots.length === 2 && knots[0] === knots[1]) {
       const only = sampleAt(knots[0]!, false);
       return only.success ? { success: true, value: true } : only;
