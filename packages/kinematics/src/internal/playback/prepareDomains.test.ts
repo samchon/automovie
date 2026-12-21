@@ -63,3 +63,91 @@ test("followed cloth keeps the moving world pin, signed load, ordered rim and in
   assert.ok(!refused.success && refused.value?.read({ filmSecond: 0.25 }).success);
   assert.equal(refused.value.soft("cape", { filmSecond: 0 }).success, false);
 });
+
+test("node-bound multi-anchor cloth caches prop reads per step and surfaces underlying compiler findings", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rotation = { ...zero, w: 1 };
+  const frame = { position: zero, rotation };
+  const cloth: IAutoMovieMotionIndexedCloth = {
+    type: "indexed-cloth", version: 1, units: "meter", id: "flag",
+    rest: [0, 0, 0, 0, 1, 0, 1, 0, 0], indices: [0, 1, 2], mass: [1, 1, 1], rims: {},
+    solver: {
+      fixedStepDuration: 0.25, gravity: zero, drag: 0, iterations: 2,
+      referenceSpeed: 1, maxSteps: 2, stretchCompliance: 0.001,
+    },
+    anchors: [
+      { id: "bottom", particle: 0, position: null, binding: { kind: "node", node: "staff", offset: zero } },
+      { id: "top", particle: 1, position: null, binding: { kind: "node", node: "staff", offset: { x: 0, y: 1, z: 0 } } },
+    ],
+    states: [], colliders: [], wind: null, selfCollision: false,
+  };
+  const prop = { id: "flag", points: {}, frame, soft: cloth };
+
+  const propCalls: number[] = [];
+  const baseReader = preparePerformanceReader({
+    actions: [], cues: [], events: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 0.5 }, ({ filmSecond }) => ({
+    success: true,
+    value: {
+      filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [], performers: [],
+    },
+  }));
+  const cachedReader: Reader = {
+    ...baseReader,
+    prop(_id, instant) {
+      propCalls.push(instant.filmSecond);
+      return { success: true, value: { position: { x: instant.filmSecond, y: 0, z: 0 }, rotation } };
+    },
+  };
+  const ok = prepareMaterials(cachedReader, [prop], []);
+  assert.ok(ok.success);
+  assert.deepEqual(propCalls, [0, 0.25, 0.5]);
+
+  const underlying = {
+    domain: "compiler" as const,
+    severity: "error" as const,
+    producer: "motion.fit",
+    kind: "reach" as const,
+    path: "$.rightArm.point",
+    segments: ["rightArm", "point"] as const,
+    value: 1.2,
+    expected: "at most one millimetre of endpoint error",
+    reason: "The fitted limb misses its target.",
+    fix: "Provide at most one millimetre of endpoint error.",
+    sources: [],
+    iterations: [],
+  };
+  const failingReader: Reader = {
+    ...baseReader,
+    prop(id, instant) {
+      if (instant.filmSecond > 0) return {
+        success: false,
+        value: null,
+        errors: [{
+          domain: "motion",
+          severity: "error",
+          kind: "participant",
+          performer: id,
+          act: "prop",
+          instance: 1,
+          axis: "prop",
+          path: "",
+          segments: ["prop"],
+          value: id,
+          feasible: null,
+          expected: "an available prop frame",
+          reason: "The prop frame failed to pose.",
+          fix: "Resolve the underlying limb failure.",
+          sources: [],
+          iterations: [],
+          source: underlying,
+        }],
+      };
+      return { success: true, value: frame };
+    },
+  };
+  const failed = prepareMaterials(failingReader, [prop], []);
+  assert.equal(failed.success, false);
+  assert.equal(failed.errors[0]?.producer, "motion.fit");
+  assert.equal(failed.errors[0]?.kind, "reach");
+});

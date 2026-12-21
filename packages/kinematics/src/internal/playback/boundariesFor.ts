@@ -61,20 +61,33 @@ export function boundariesFor(
         ...row, location: { subject, filmTime: filmSecond },
       })) };
     }
+    const propFrames = new Map<string, ReturnType<Reader["prop"]>>();
     for (const { particle, binding } of moving) {
       if (!binding) continue;
       const owner = binding.kind === "node" ? binding.node : binding.actor;
       const site = span?.sites.get(particle);
       if (site !== undefined) {
         const endFrame = reader.prop(owner, { filmSecond }, site);
-        if (!endFrame.success) return missing(owner);
+        if (!endFrame.success) {
+          const sources = endFrame.errors.flatMap((e) => (e.source?.domain === "compiler" ? [e.source] : []));
+          if (sources.length) return { success: false, value: null, errors: sources };
+          return missing(owner);
+        }
         anchors.push({ particle, position: endFrame.value.position });
         continue;
       }
       let frame = binding.kind === "node" ? actors.get(owner)?.root : bone(owner, binding.bone);
       if (!frame && binding.kind === "node") {
-        const prop = reader.prop(owner, { filmSecond });
+        let prop = propFrames.get(owner);
+        if (!prop) {
+          prop = reader.prop(owner, { filmSecond });
+          propFrames.set(owner, prop);
+        }
         if (prop.success) frame = prop.value;
+        else {
+          const sources = prop.errors.flatMap((e) => (e.source?.domain === "compiler" ? [e.source] : []));
+          if (sources.length) return { success: false, value: null, errors: sources };
+        }
       }
       if (!frame) return missing(owner);
       anchors.push({ particle, position: Rigid.preparePoint(frame)(binding.offset) });
