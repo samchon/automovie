@@ -50,16 +50,17 @@ test("both axe hands follow the same contact names and shaft slide", () => {
   });
 });
 
-test("trace and twist declare only stroke intent and authored offset, leaving tool geometry to affordances", () => {
+test("trace forwards vessel opening and authored offset without per-call axis, align or freedom", () => {
   const on = { type: "site", entity: "pan", site: "inside" } as const;
+  const opening = { type: "site", entity: "pan", site: "rim" } as const;
   const offset = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: Math.sin((112.5 * Math.PI) / 360), y: 0, z: 0, w: Math.cos((112.5 * Math.PI) / 360) },
+    position: { x: 0, y: 0.02, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
   } as const;
   const inclined = AutoMovieMotionHumanTool.cycles({
     side: "right", prop: "spoon", count: 2, on, cycleSeconds: 0.7,
     offset,
-    stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near" } },
+    stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near", opening } },
   });
   const setup = inclined.operation.props.stages[0];
   assert.ok(setup && setup.type === "goal");
@@ -68,6 +69,9 @@ test("trace and twist declare only stroke intent and authored offset, leaving to
   assert.equal(setup.goal.freedom, undefined);
   assert.equal(setup.goal.effector.type, "held");
   assert.equal(setup.goal.effector.axis, undefined);
+  const work = inclined.operation.props.stages[1];
+  assert.ok(work && work.type === "stroke" && work.stroke.type === "trace" && work.stroke.path.type === "circle");
+  assert.deepEqual(work.stroke.path.opening, opening);
   assert.equal(inclined.operation.props.recourse, undefined);
 
   const plain = AutoMovieMotionHumanTool.cycles({

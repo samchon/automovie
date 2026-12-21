@@ -47,12 +47,6 @@ const KITCHEN_STIR_CENTRE: IAutoMovieMotionFrameTarget = {
 };
 const KITCHEN_STIR_RADIUS: number = KITCHEN_PAN_INSIDE.width! / 4;
 
-/** Inclined downward +112.5° about X in the pan frame so the spoon clears the rim. */
-const KITCHEN_STIR_OFFSET: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(112.5),
-};
-
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
   type: "world",
@@ -151,8 +145,16 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
           cycleSeconds: 0.7,
           approach: 0.45,
           recover: 0.45,
-          stroke: { type: "trace", path: { type: "circle", radius: KITCHEN_STIR_RADIUS, turns: 1, start: "near" } },
-          offset: KITCHEN_STIR_OFFSET,
+          stroke: {
+            type: "trace",
+            path: {
+              type: "circle",
+              radius: KITCHEN_STIR_RADIUS,
+              turns: 1,
+              start: "near",
+              opening: { type: "site", entity: "pan", site: "rim" },
+            },
+          },
         }),
         act("putDown", {
           type: "world",

@@ -230,10 +230,15 @@ const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMo
     prop: "tool",
     side: "right",
     on: { type: "site", entity: "pot", site: "inside" },
-    stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near" } },
-    offset: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: Math.sin((112.5 * Math.PI) / 360), y: 0, z: 0, w: Math.cos((112.5 * Math.PI) / 360) },
+    stroke: {
+      type: "trace",
+      path: {
+        type: "circle",
+        radius: 0.055,
+        turns: 1,
+        start: "near",
+        opening: { type: "site", entity: "pot", site: "rim" },
+      },
     },
     count: 4,
     cycleSeconds: 0.7,
