@@ -10,9 +10,10 @@ export function recordingSchedule(
     simulations?: readonly { duration: number;
       window: Pick<Reader.ISimulation["window"], "start" | "end" | "step" | "kind"> }[];
     footfalls?: readonly Pick<Reader.IFootfall, "filmSecond">[];
+    contacts?: readonly Pick<Reader.IContact, "start" | "end">[];
   },
   rate: IAutoMovieProductionFrameRate,
-): Motion.ISchedule | null {
+) {
   const { numerator, denominator } = rate;
   const { start, end } = reader.interval;
   if (![numerator, denominator].every((n) => Number.isSafeInteger(n) && n > 0)) return null;
@@ -58,6 +59,10 @@ export function recordingSchedule(
     }
   }
   for (const row of reader.footfalls ?? []) retain(row.filmSecond);
+  for (const contact of reader.contacts ?? []) {
+    retain(contact.start);
+    retain(contact.end);
+  }
   for (const row of reader.custody) {
     retain(row.interval.start);
     retain(row.interval.end);
@@ -68,5 +73,5 @@ export function recordingSchedule(
     for (const anchor of action.instants) retain(anchor.filmSecond);
   }
   for (const event of reader.events) retain(event.filmSecond);
-  return { rate: { numerator, denominator }, filmSeconds: [...times].sort((a, b) => a - b) };
+  return { rate: { numerator, denominator }, filmSeconds: [...times].sort((a, b) => a - b) } satisfies Motion.ISchedule;
 }
