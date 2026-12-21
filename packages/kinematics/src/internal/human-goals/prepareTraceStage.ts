@@ -29,6 +29,7 @@ import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
 import type { MeetingFrames } from "./MeetingFrames";
 import { prepareHandStage } from "./prepareHandStage";
+import { sameAuthoringValue } from "./sameAuthoringValue";
 import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
 import { rotateSwivelPole } from "./rotateSwivelPole";
 
@@ -55,10 +56,10 @@ export function prepareTraceStage(
     [row.action, side, stage.start]);
   if ((trace.type === "twist" || trace.type === "pivot") && stage.type === "stroke") {
     if (!setup || setup.goal.effector.type !== "held" || stage.envelope === "sine2" ||
-        (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(setup.goal.effector)) ||
+        (stage.effector && !sameAuthoringValue(stage.effector, setup.goal.effector)) ||
         (trace.type === "pivot" ? trace.about !== "wrist" ||
-          JSON.stringify(trace.goal) !== JSON.stringify(setup.goal.target)
-          : JSON.stringify(trace.effector) !== JSON.stringify(setup.goal.effector))) return unsupported();
+          !sameAuthoringValue(trace.goal, setup.goal.target)
+          : !sameAuthoringValue(trace.effector, setup.goal.effector))) return unsupported();
     const { count } = stage;
     if (start < end && Number.isSafeInteger(count) && count > 0 && Math.abs(trace.angle) !== Infinity) {
       // Valid twist/pivot traversal.
@@ -94,8 +95,8 @@ export function prepareTraceStage(
   if (trace.type === "between" && stage.type === "stroke") {
     const { from, to } = trace;
     const { count } = stage;
-    if (stage.envelope === "sine2" || JSON.stringify(from.effector) !== JSON.stringify(to.effector) ||
-        (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(from.effector))) return unsupported();
+    if (stage.envelope === "sine2" || !sameAuthoringValue(from.effector, to.effector) ||
+        (stage.effector && !sameAuthoringValue(stage.effector, from.effector))) return unsupported();
     if (start < end && Number.isSafeInteger(count) && count > 0) {
       // Valid round-trip traversal.
     } else return motionFailure("motion.reach", "range", count, "positive cycles and duration",
@@ -378,13 +379,13 @@ export function prepareTraceStage(
   const align = stage.type === "trace" ? stage.align ?? "frame" : setup?.goal.align ?? "frame";
   const contact = stage.type === "trace" ? stage.contact : undefined;
   if (stage.type === "trace" ? stage.times : (stage.envelope === "sine2" ||
-      (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(effector)))) return unsupported();
-  if (setup && (JSON.stringify(setup.goal.target) !== JSON.stringify(frame) ||
-      JSON.stringify(setup.goal.effector) !== JSON.stringify(effector) ||
+      (stage.effector && !sameAuthoringValue(stage.effector, effector)))) return unsupported();
+  if (setup && (!sameAuthoringValue(setup.goal.target, frame) ||
+      !sameAuthoringValue(setup.goal.effector, effector) ||
       setup.goal.track || setup.goal.delay !== undefined)) return unsupported();
   if (contact && (contact.type !== "slab" || align !== "contact" || contact.turn || contact.bias !== undefined ||
       contact.normal.x !== 0 || contact.normal.y !== -1 || contact.normal.z !== 0 ||
-      JSON.stringify(contact.of) !== JSON.stringify(frame))) return unsupported();
+      !sameAuthoringValue(contact.of, frame))) return unsupported();
   let source = frame;
   while (source.type === "offset") source = source.of;
   if (source.type !== "world" && !(source.type === "site" && source.entity &&

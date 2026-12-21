@@ -24,6 +24,7 @@ export function prepareArmPath(
   thumb = false,
   digits?: ReadonlySet<AutoMovieHumanoidBone>,
   bow?: { readonly abduction?: number; readonly flexion?: number },
+  midpoint?: IAutoMoviePose,
 ) {
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   const elbow = Index[arm[1]], hand = Index[arm[2]];
@@ -40,6 +41,7 @@ export function prepareArmPath(
   const curves = moving.map((bone) => {
     const a = opening?.joints.find((joint) => joint.bone === bone);
     const b = closure?.joints.find((joint) => joint.bone === bone);
+    const m = midpoint?.joints.find((joint) => joint.bone === bone);
     let travel = 0;
     function axis(name: "flexion" | "abduction" | "twist") {
       const neutral = AutoMovieHumanoidRestFrame[bone]?.[name]?.neutral ?? 0;
@@ -62,6 +64,12 @@ export function prepareArmPath(
           const s = Math.sin(Math.PI * tau);
           return from + u * delta + detour * s * s;
         };
+      }
+      const midValue = m?.[name];
+      const midOffset = typeof midValue === "number" ? midValue - (from + 0.5 * delta) : 0;
+      if (midOffset !== 0) {
+        travel += Math.abs(delta) + 4 * Math.abs(midOffset);
+        return (u: number, _tau: number) => from + u * delta + 4 * u * (1 - u) * midOffset;
       }
       travel += Math.abs(delta);
       return (u: number, _tau: number) => from + u * delta;

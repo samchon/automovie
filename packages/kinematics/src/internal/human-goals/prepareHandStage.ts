@@ -26,6 +26,7 @@ import { selectAxisWrist } from "../human-held-reach/selectAxisWrist";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { limbFitViolation } from "./limbFitViolation";
+import { sameAuthoringValue } from "./sameAuthoringValue";
 import { solveContactSpin } from "./solveContactSpin";
 import { goalFrame } from "./goalFrame";
 import { palmSection } from "./palmSection";
@@ -401,8 +402,8 @@ export function prepareHandStage(
         target.type !== "site" || !live || !entity || !context.actors.has(entity) ||
         effector.type !== "hand" || offset || events !== undefined || envelope === "sine2" ||
         Object.keys(stroke.from).length !== 2 || Object.keys(stroke.to).length !== 2 ||
-        JSON.stringify(stroke.from.target) !== JSON.stringify(target) ||
-        JSON.stringify(stroke.to.target.of) !== JSON.stringify(target) ||
+        !sameAuthoringValue(stroke.from.target, target) ||
+        !sameAuthoringValue(stroke.to.target.of, target) ||
         [stroke.from.effector, stroke.to.effector, repeat.effector].some((point) =>
           point?.type !== "hand" || point.side !== side || point.surface !== effector.surface))
       return motionFailure("motion.reach", "service", stroke.type, "a live hand stroke along one material offset",

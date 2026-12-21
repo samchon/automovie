@@ -867,7 +867,7 @@ export function prepareCustody(
   arms.sort((a, b) => a.start - b.start);
   const ends = new Map<string, number>();
   for (const arm of arms) {
-    const key: string = JSON.stringify([arm.performer, arm.side]);
+    const key: string = `${arm.performer.length}:${arm.performer}:${arm.side}`;
     const end = ends.get(key);
     if (end !== undefined && end > arm.start) return motionFailure("motion.custody", "conflict", arm.action,
       "a single target per hand", "Two trajectories drive the same grip at once.");

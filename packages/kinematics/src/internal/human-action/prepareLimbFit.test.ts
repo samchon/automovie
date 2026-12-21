@@ -620,3 +620,40 @@ test("a completed walk bakes its standing leg exit so a subsequent leg goal has 
   const applied = fits.value.get("a")!({ filmSecond: 1.8 }, baseAtKick);
   assert.ok(applied.success, applied.success ? undefined : JSON.stringify(applied.errors));
 });
+
+test("prepareArmPath midpoint guidance hits both endpoints and the Cartesian midpoint with bounded rates", () => {
+  const body = rig();
+  const startPose: IAutoMoviePose = {
+    ...rest,
+    joints: [
+      { bone: "rightUpperArm", flexion: 60, abduction: 20, twist: -30 },
+      { bone: "rightLowerArm", flexion: 110, abduction: 0, twist: 40 },
+      { bone: "rightHand", flexion: 10, abduction: 0, twist: 0 },
+    ],
+  };
+  const midPose: IAutoMoviePose = {
+    ...rest,
+    joints: [
+      { bone: "rightUpperArm", flexion: 15, abduction: 25, twist: -10 },
+      { bone: "rightLowerArm", flexion: 45, abduction: 0, twist: 15 },
+      { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
+    ],
+  };
+  const endPose: IAutoMoviePose = {
+    ...rest,
+    joints: [
+      { bone: "rightUpperArm", flexion: 0, abduction: 4, twist: 0 },
+      { bone: "rightLowerArm", flexion: 12, abduction: 0, twist: 0 },
+      { bone: "rightHand", flexion: 0, abduction: 0, twist: 0 },
+    ],
+  };
+  const path = prepareArmPath("right", body.resolve!, 0, 0.2, startPose, endPose,
+    undefined, false, false, false, undefined, undefined, midPose);
+  const at0 = path(0, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
+  const atMid = path(0.1, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
+  const at1 = path(0.2, rest, frame).pose.joints.find((j) => j.bone === "rightLowerArm")!;
+  assert.ok(Math.abs(at0.flexion! - 110) < 1e-9);
+  assert.ok(Math.abs(atMid.flexion! - 45) < 1e-9);
+  assert.ok(Math.abs(at1.flexion! - 12) < 1e-9);
+  assert.ok(path.rates.get("rightLowerArm")! > 0);
+});

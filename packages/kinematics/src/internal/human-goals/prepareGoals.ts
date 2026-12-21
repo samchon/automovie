@@ -126,7 +126,7 @@ export function prepareGoals(
     parts: readonly IHumanAction.Part[],
     part: Extract<IHumanAction.Part, { type: "reachArm" }>,
   ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
-    const key = JSON.stringify([row.performer, part.props.side]);
+    const key = `${row.performer.length}:${row.performer}:${part.props.side}`;
     const prior = carried.get(key);
     const first = part.props.stages[0];
     let enteredWrist: Frame | undefined;
