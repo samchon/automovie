@@ -104,7 +104,9 @@ export function prepareHumanLidShelf(
         point.spread = first.latitude + first.spread - point.latitude;
         point.turn = first.turn;
         point.roll = first.elevation + t * angle - point.elevation;
-        point.lift = first.gap + t * depth - point.gap;
+        // The posterior edge takes the paired clearance. Taper its
+        // change to zero at the skin end of the separate strip.
+        point.lift = first.gap + first.lift + t * (depth - first.lift) - point.gap;
         continue;
       }
       // Keep a single shelf chord rigid. On a rounded margin the shelf

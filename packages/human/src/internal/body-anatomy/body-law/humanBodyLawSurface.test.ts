@@ -66,13 +66,7 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
     const instance = decoded.instantiate();
     const original = skin.instantiate();
     const neutral = instance.positions().slice();
-    const expressionWeights = { eyeBlinkLeft: 1, eyeBlinkRight: 1 };
-    for (const figure of [instance, original])
-      assert.ok(figure.patch({ expressionWeights }).success);
-    const blink = instance.positions().slice();
-    assert.deepEqual(blink, original.positions());
-    original.dispose();
-    instance.dispose();
+    assert.deepEqual(neutral, original.positions());
     // The lining can fold through the opposite shelf even when both
     // rims move and the neutral skin is clear. Inspect the decoded
     // triangles spanning the pocket, its margin and the orbital wall.
@@ -89,10 +83,26 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
       if (lid(a) || lid(b) || lid(c)) lidTriangles.push(a, b, c);
     }
     assert.ok(lidTriangles.length > 0);
-    const closed = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+    const inspect = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
       ...geometry, positions: Array.from(neutral), indices: lidTriangles,
-    })(blink);
-    assert.equal(closed.crossings.length, 0, JSON.stringify(closed.crossings.slice(0, 3)));
+    });
+    let blink: typeof neutral;
+    try {
+      const phases = [inspect(neutral).crossings];
+      for (const weight of [0.25, 0.5, 0.75, 1]) {
+        const expressionWeights = { eyeBlinkLeft: weight, eyeBlinkRight: weight };
+        for (const figure of [instance, original])
+          assert.ok(figure.patch({ expressionWeights }).success);
+        const positions = instance.positions();
+        assert.deepEqual(positions, original.positions());
+        phases.push(inspect(positions).crossings);
+      }
+      assert.deepEqual(phases, [[], [], [], [], []]);
+      blink = instance.positions().slice();
+    } finally {
+      original.dispose();
+      instance.dispose();
+    }
     for (const [name, margin] of Object.entries(decoded.lidMargins)) {
       const owner = decoded.owners.indexOf(name);
       const front = new Map<number, number>();

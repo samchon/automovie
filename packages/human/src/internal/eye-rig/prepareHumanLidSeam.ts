@@ -21,7 +21,7 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * @param matched Receives paired vertices of the common blink curve.
  * @param splits Receives the extra vertex, two anchors and chord fraction.
  * @param opening Receives the signed angular opening for the shelf.
- * @param continuous Whether the lining and shelf share meridians.
+ * @param shelf Whether a material shelf joins the pocket to the face.
  */
 export function prepareHumanLidSeam(
   margins: readonly [readonly number[], readonly number[]],
@@ -30,7 +30,7 @@ export function prepareHumanLidSeam(
   matched: Map<number, number>,
   splits: [number, number, number, number][],
   opening: Map<number, number>,
-  continuous: boolean = false,
+  shelf: boolean = false,
 ): void {
   function rest(v: number): AutoMovieVector3Tuple {
     return points.get(v)!.rest;
@@ -64,14 +64,15 @@ export function prepareHumanLidSeam(
     const fraction: number = (u[i]! + v[j]!) / 2;
     const latitude: number = left + (right - left) * fraction;
     const width: number = p.elevation - q.elevation;
-    // Elevation about the lateral axis is ill-conditioned near the
-    // canthi. Release the paired residual to the canthal chord at the
-    // ends while retaining the measured mid-aperture contact.
-    const chord: number = first.elevation + fraction * (last.elevation - first.elevation);
-    const contact: number = p.elevation - blink * width;
-    const elevation: number = continuous
-      ? chord + 4 * fraction * (1 - fraction) * (contact - chord)
-      : contact;
+    // A pocket with a shelf surrounds the lateral poles. Interpolating
+    // elevation angles there magnifies small changes in the aperture.
+    // Read the direction of the spatial canthal chord at each pair.
+    const elevation: number = shelf
+      ? Math.atan2(
+          first.rest[1] + fraction * (last.rest[1] - first.rest[1]),
+          first.rest[0] + fraction * (last.rest[0] - first.rest[0]),
+        )
+      : p.elevation - blink * width;
     const gap: number = (p.gap + q.gap) / 2;
     for (const [arc, t, start, stop, sign] of [
       [a, u, previousA, i, 1],
