@@ -42,7 +42,12 @@ export const SCENES_ACTING: readonly IScene[] = [
         // Draw the tray in before lifting it clear of its 30 mm rim height.
         act("slideOnSurface", { ...tray, to: { x: 0, z: 0.3 } }),
         act("liftTwoHand", { ...tray, height: SceneBuild.COUNTER_TOP + 0.06 }),
-        act("setDownTwoHand", { ...tray, on: world(0, SceneBuild.COUNTER_TOP, 0.3) }),
+        act("setDownTwoHand", {
+          ...tray,
+          on: world(0, SceneBuild.COUNTER_TOP, 0.3),
+          setback: 0.05,
+          retreat: 0.05,
+        }),
       ]),
     ],
     [

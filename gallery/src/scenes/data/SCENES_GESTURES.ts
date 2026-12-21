@@ -359,6 +359,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           },
           { anchor: "sn-shot2" },
         ),
+        act("stand", { hold: 0.4, sway: 0 }),
         act("gestureBeckon", { hand: "left" }, { anchor: "sn-come" }),
         act("look", {
           target: { type: "site", entity: "gil", site: "face" },
@@ -387,7 +388,6 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { sync: { of: "sn-shot2", event: "atCamera", align: "strokeEnd" } },
         ),
         act("thumbsUp"),
-        act("stand", { hold: 0.2 }),
         act(
           "walk",
           { to: to(0.2, 1.8) },
@@ -395,7 +395,13 @@ export const SCENES_GESTURES: readonly IScene[] = [
           { sync: { of: "sn-come", event: "strokeEnd" } },
         ),
         act("look", {
-          target: { type: "site", entity: "fay", site: "face" },
+          target: {
+            type: "world",
+            transform: {
+              position: { x: 0, y: 1.35, z: 0.35 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,

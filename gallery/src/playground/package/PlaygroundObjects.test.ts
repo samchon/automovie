@@ -207,7 +207,7 @@ describe("PlaygroundObjects", (): void => {
     }));
     assert.ok(response.kind === "refusal", "a refused fitted piece cannot enter the take");
     assert.deepEqual(response.refusal.errors?.map((error) => [error.domain, error.path]), [
-      ["compiler", "$.draw.choices.model"],
+      ["compiler", "$.draw.fixed.mass"],
       ["compiler", "$.draw.fixed.thickness"],
     ]);
     assert.match(response.refusal.errors?.[0]?.reason ?? "", /derived mass/);

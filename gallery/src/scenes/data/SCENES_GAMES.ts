@@ -169,7 +169,7 @@ function handballThrowStroke(
         back: "end",
         stages: [
           { type: "goal", goal: placed([0.37, 0.4, -0.2]), start: "ready", end: "strokeStart" },
-          { type: "goal", goal: placed([0.18, 0.6, 0.51]), start: "stroke" },
+          { type: "goal", goal: placed([0.18, 0.6, 0.51]), start: "stroke", end: "stroke" },
           { type: "goal", goal: placed([0.18, 0.24, 0.66]), start: "strokeEnd", end: "relax" },
         ],
       },
@@ -1083,7 +1083,12 @@ export const SCENES_GAMES: readonly IScene[] = [
           "fieldGrounder",
           {
             set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
-            grounder: { ball: "baseball", partner: { performer: "batter", action: "hit" }, glove: "fielder-glove" },
+            grounder: {
+              ball: "baseball",
+              partner: { performer: "batter", action: "hit" },
+              glove: "fielder-glove",
+              after: GROUND_CATCH_TIME,
+            },
           },
           {
             sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },

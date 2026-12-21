@@ -1281,7 +1281,7 @@ export const SCENES_WORKOUT: readonly IScene[] = [
       // The rack's rest lies 70 mm in front of its posts, on the bar axis.
       {
         ...object("rack", "createRack", "squat", 2.4, 0.35, 0, 0, {
-          rest: 0.9, width: 1.1, height: 2, post: 0.06, hook: 0.08, lip: 0.02, barDiameter: 0.028, mass: 54,
+          width: 1.1, height: 2, post: 0.06, hook: 0.08, lip: 0.02, barDiameter: 0.028, mass: 54,
         }),
         fixed: true,
       },

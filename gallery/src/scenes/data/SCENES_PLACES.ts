@@ -174,8 +174,8 @@ export const SCENES_PLACES: readonly IScene[] = [
           recoverSeconds: 0.45,
         }),
       ]),
-      // Near enough to take up the tote from the counter's corner by him.
-      person("trv", "m2", -0.55, 0.05, 90, [
+      // Near enough to take up the tote from the counter's corner by him and inside the attendant's opening gaze field.
+      person("trv", "m2", -0.42, 0.3, 65, [
         act("checkWatch", { approach: 0.4, hold: 0.8, recover: 0.4, target: WATCH_TARGET }),
         act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
         // His grip closes a beat (the scene's 0.6 s) after the attendant's
