@@ -14,8 +14,10 @@ Fix each cause at its owner by changing, replacing or deleting the defective log
 
 Delete the compensations the fix makes unnecessary, including those that earlier repairs left on the same cause.
 
-Before the fix lands, read its diff. A diff that adds code around the defective lines while those lines stay unchanged is a patch, not a fix. Redo it at the defective logic. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
+Read the fix's diff before it lands. A diff that adds code around the defective lines while those lines stay unchanged is a patch, not a fix. Redo it at the defective logic. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
 
-Before the fix lands, run each regression test the repair adds or changes on the unrepaired code. Record the failure it showed where the change records its verification, such as its pull request or commit message. A test that passes there does not guard the defect, so change it until it fails. A test of new behavior that repairs nothing needs no such run.
+## Verification
+
+Run each regression test the repair adds or changes on the unrepaired code before the fix lands. Record the failure it showed where the change records its verification, such as its pull request or commit message. A test that passes there does not guard the defect, so change it until it fails. A test of new behavior that repairs nothing needs no such run.
 
 Verify the corrected and preserved behavior of every affected case with the development checks.

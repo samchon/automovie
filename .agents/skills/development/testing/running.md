@@ -11,7 +11,7 @@ Record the selected cases, the behavior they exercise and the results in the cha
 
 ## Judging on HEAD
 
-Build every version you judge as [measurement](../../optimization/measurement.md#judge-the-change) builds its versions, with HEAD as the committed revision, including a regression reproduced before its [fix](../repair.md#the-fix), a baseline and a bisection step.
+Build every version you judge as [measurement](../../optimization/measurement.md#judge-the-change) builds its versions, with HEAD as the committed revision, including a regression reproduced before its [fix](../repair.md#verification), a baseline and a bisection step.
 
 - Bundle the [harness](../convention.md#tooling) with esbuild, with `resolveDir` inside the repository.
 - Reuse `workspaceSourcePlugins` from [workspaceSourcePlugins.mts](../../../../test/src/internal/workspaceSourcePlugins.mts) to resolve workspace sources.

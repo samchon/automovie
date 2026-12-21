@@ -15,7 +15,7 @@ Check [type errors and repair ownership](worker.md#verification) first. Match cl
 - Identify conflicting writers and work ready to resume.
 - For deferred work, verify the owner and the condition for resumption.
 
-Compare each assignment's timeline with the [workflow](../development/workflow.md). Count [regression tests before a fix](../development/repair.md#the-fix) as reproduction evidence. Match each repair batch to the preceding round's causes and the next round's checks.
+Compare each assignment's timeline with the [workflow](../development/workflow.md). Count [regression tests before a fix](../development/repair.md#verification) as reproduction evidence. Match each repair batch to the preceding round's causes and the next round's checks.
 
 ## Team checks
 
