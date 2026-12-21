@@ -74,8 +74,8 @@ export function prepareCorrectedRestSurface(
   ): ICorrectedRestSurface {
     let rest: ArrayLike<number> = restPositions;
     let restShading: ArrayLike<number> = restNormals;
-    const positions: Float64Array = Float64Array.from(restPositions);
-    const normals: Float64Array = Float64Array.from(restNormals);
+    const positions: Float64Array = new Float64Array(restPositions);
+    const normals: Float64Array = new Float64Array(restNormals);
     return { vertices, positions, normals, reset, move };
 
     function reset(

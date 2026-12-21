@@ -21,48 +21,51 @@ export function halveCoverageMipmap(
   const space: THREE.ColorSpace = srgb
     ? THREE.SRGBColorSpace
     : THREE.LinearSRGBColorSpace;
-  const decoded: Float64Array = Float64Array.from(
-    { length: 256 },
-    (_: unknown, byte: number): number => {
-      const value: number = byte / 255;
-      return color.setRGB(value, value, value, space).r;
-    },
-  );
+  const decoded: Float64Array = new Float64Array(256);
+  for (let byte: number = 0; byte < 256; ++byte) {
+    const value: number = byte / 255;
+    decoded[byte] = color.setRGB(value, value, value, space).r;
+  }
+  const srcData: Uint8Array = image.data;
+  const srcWidth: number = image.width;
+  const srcHeight: number = image.height;
   const encoded: THREE.RGB = { r: 0, g: 0, b: 0 };
   for (let y: number = 0; y < height; ++y) {
-    const v: number = ((y + 0.5) * image.height) / height + 0.5;
+    const v: number = ((y + 0.5) * srcHeight) / height + 0.5;
     const below: number = Math.floor(v);
     const top: number = 1 + below - v;
-    const row0: number = Math.max(0, below - 1) * image.width;
-    const row1: number = Math.min(image.height - 1, below) * image.width;
+    const bottom: number = 1 - top;
+    const row0: number = Math.max(0, below - 1) * srcWidth;
+    const row1: number = Math.min(srcHeight - 1, below) * srcWidth;
     for (let x: number = 0; x < width; ++x) {
-      const u: number = ((x + 0.5) * image.width) / width + 0.5;
+      const u: number = ((x + 0.5) * srcWidth) / width + 0.5;
       const right: number = Math.floor(u);
       const left: number = 1 + right - u;
+      const rightWeight: number = 1 - left;
       const column0: number = Math.max(0, right - 1);
-      const column1: number = Math.min(image.width - 1, right);
+      const column1: number = Math.min(srcWidth - 1, right);
       const a: number = 4 * (row0 + column0);
       const b: number = 4 * (row0 + column1);
       const c: number = 4 * (row1 + column0);
       const d: number = 4 * (row1 + column1);
-      function blend(channel: number, table: Float64Array | null): number {
-        function read(at: number): number {
-          const byte: number = image.data[at + channel]!;
-          return table === null ? byte / 255 : table[byte]!;
-        }
-        return (
-          top * (left * read(a) + (1 - left) * read(b)) +
-          (1 - top) * (left * read(c) + (1 - left) * read(d))
-        );
-      }
-      color
-        .setRGB(blend(0, decoded), blend(1, decoded), blend(2, decoded))
-        .getRGB(encoded, space);
+      const r: number =
+        top * (left * decoded[srcData[a]!]! + rightWeight * decoded[srcData[b]!]!) +
+        bottom * (left * decoded[srcData[c]!]! + rightWeight * decoded[srcData[d]!]!);
+      const g: number =
+        top * (left * decoded[srcData[a + 1]!]! + rightWeight * decoded[srcData[b + 1]!]!) +
+        bottom * (left * decoded[srcData[c + 1]!]! + rightWeight * decoded[srcData[d + 1]!]!);
+      const bl: number =
+        top * (left * decoded[srcData[a + 2]!]! + rightWeight * decoded[srcData[b + 2]!]!) +
+        bottom * (left * decoded[srcData[c + 2]!]! + rightWeight * decoded[srcData[d + 2]!]!);
+      const alpha: number =
+        top * (left * (srcData[a + 3]! / 255) + rightWeight * (srcData[b + 3]! / 255)) +
+        bottom * (left * (srcData[c + 3]! / 255) + rightWeight * (srcData[d + 3]! / 255));
+      color.setRGB(r, g, bl).getRGB(encoded, space);
       const i: number = 4 * (y * width + x);
       result[i] = Math.round(255 * encoded.r);
       result[i + 1] = Math.round(255 * encoded.g);
       result[i + 2] = Math.round(255 * encoded.b);
-      result[i + 3] = Math.round(255 * blend(3, null));
+      result[i + 3] = Math.round(255 * alpha);
     }
   }
   return { data: result, width, height };

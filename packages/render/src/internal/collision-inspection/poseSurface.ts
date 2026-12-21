@@ -59,7 +59,7 @@ export function poseSurface(
   }
   const bounds: THREE.Box3 = new THREE.Box3();
   for (const vertex of drawn) bounds.expandByPoint(values[vertex]!);
-  const posedTriangles: Uint32Array = Uint32Array.from(triangles);
+  const posedTriangles: Uint32Array = new Uint32Array(triangles);
   const positioned = { values, triangles: posedTriangles };
   const reuseLocal: boolean =
     rigid && posedTriangles.length === topology.triangles.length;
@@ -79,7 +79,7 @@ export function poseSurface(
   };
   return {
     ...positioned,
-    drawn: Uint32Array.from(drawn),
+    drawn: new Uint32Array(drawn),
     error: slack,
     closed: topology.closed,
     bounds,
