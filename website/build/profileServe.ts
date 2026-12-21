@@ -86,7 +86,7 @@ async function direct(prepare: NonNullable<IProfileJob["prepare"]>): Promise<IPr
   const start: number = performance.now();
   const plan: IProfileEntityPlan = await prepare();
   const preparationMs: number = performance.now() - start;
-  if (!Number.isFinite(plan.duration) || plan.duration < 0)
+  if (plan.duration < 0)
     throw new Error("Invalid SDK duration " + plan.duration);
   const last: number = AutoMovieRenderFrameGrid.last(plan.duration, FILM_FPS);
   enter("recording");

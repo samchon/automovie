@@ -46,11 +46,11 @@ export function takeEntityMotion(
       "An entity study declares its water with its entity laws.",
       "Move the water law into entityMotion.water.",
     ));
-  if (!(motion.end > 0 && motion.end < Infinity))
+  if (motion.end <= 0)
     return settled({ success: false, value: null, errors: [...errors, PlaygroundConstraintRefusal.finding(
       "composition", "entityMotion.end", motion.end,
-      "An entity study needs a finite positive end.",
-      "Set a finite positive study duration in seconds.",
+      "An entity study needs a positive end.",
+      "Set a positive study duration in seconds.",
     )] });
   if (motion.laws.length === 0 && (motion.groups?.length ?? 0) === 0 &&
       (motion.water?.length ?? 0) === 0 && motion.cloth === undefined)

@@ -53,8 +53,8 @@ export namespace PlaygroundAddress {
       value = JSON.parse(
         LZString.decompressFromEncodedURIComponent(text) ?? "",
       );
-    } catch {
-      throw new Error("The address carries a composition that cannot be read");
+    } catch (cause) {
+      throw new Error("The address carries a composition that cannot be read", { cause });
     }
     if (typeof value !== "object" || value === null)
       throw new Error("The address carries a composition that cannot be read");
