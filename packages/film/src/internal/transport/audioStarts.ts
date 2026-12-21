@@ -23,14 +23,12 @@ export function audioStarts(
         location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },
       }] };
     const playbackRate: number = cue.rate * clock.rate;
-    // Detect overflow of the cue-by-transport playback rate product.
     if (
       cue.clock !== clock.clock ||
       cue.offset < 0 ||
       cue.offset > source.duration ||
       (cue.duration !== null && cue.duration < 0) ||
       playbackRate <= 0 ||
-      playbackRate === Infinity ||
       cue.gain < 0 ||
       cue.pan < -1 ||
       cue.pan > 1

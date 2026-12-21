@@ -39,7 +39,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         generation.basis !== "right-handed-y-up") return deliveryFailure("The generation revision, units or basis changed.",
           ["revision"], "revision", generation.revision);
       const bytes: number = generation.captureBytes;
-      if (!(Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= limits.captureBytes))
+      if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > limits.captureBytes)
         return deliveryFailure("The acquired generation exceeds its capture reservation.", ["limits.captureBytes"], "capacity", bytes);
       const resolved: IDeliverySpan[] | null = deliverySpans(input.request, generation, clock);
       if (!resolved) return deliveryFailure("Missing or ambiguous source occurrence, interval or clip.", ["evaluation"], "interval");
@@ -78,7 +78,13 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         return deliveryFailure("An unqualified resource is outside the selected occurrence.", ["resources", i]);
       // Destination records and streams belong to the writer's output budget.
       // The generation has already charged the detached source at acquisition.
-      if (Array.isArray(resource.value) && !resource.value.every(Number.isFinite))
+      if (
+        Array.isArray(resource.value) &&
+        resource.value.some((n: number): boolean => {
+          const valid: boolean = n > -Infinity && n < Infinity;
+          return !valid;
+        })
+      )
         return deliveryFailure("A static resource has nonfinite values.", resource.path, "resource");
     }
     const captures: IDeliveryCapture[] = [];
