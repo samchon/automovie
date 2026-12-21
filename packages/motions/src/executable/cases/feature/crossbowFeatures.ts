@@ -208,6 +208,7 @@ function standing(): IAutoMovieMotionPerformance.IProp {
     subject: AutoMovieArchetypeStageStockBowProp.create({
       location: { file: "packages/motions/src/executable/cases/feature/crossbowFeatures.ts", line: 201, column: 7 },
       id: "crossbow",
+      spanning: "stirrup",
       triggerTravel: 0.012,
     }, 1),
     frame: {
