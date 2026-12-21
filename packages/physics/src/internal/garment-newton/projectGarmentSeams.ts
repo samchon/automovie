@@ -4,17 +4,29 @@ import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import { differentiateGarmentPair } from "../garment-barrier/differentiateGarmentPair";
 import { readGarmentPair } from "../garment-barrier/readGarmentPair";
 
+interface ISeparation {
+  readonly a: number;
+  readonly b: number;
+  readonly first?: number[];
+  readonly second?: number[];
+  readonly normal: Float64Array;
+  readonly offset: number;
+  readonly goal: number;
+  load: number;
+}
+
 /**
  * Once penalty descent stalls, project the joined seam onto the active
  * separating half-spaces. Move a whole stitch component together, sharing
- * each correction equally if both sides are free. Keep half the current
- * clearance surplus. This is one proposal only. The caller must certify
+ * each correction equally if both sides are free. Aim for half the current
+ * clearance surplus and require positive slack on every plane. The caller must certify
  * the entire sweep again, including contacts outside the active set.
  */
 export function projectGarmentSeams(
   contacts: IGarmentContacts,
   stitches: readonly (readonly [number, number])[],
   target: Float64Array,
+  passes: number,
 ): boolean {
   const parent = Sets.createDisjointSet(target.length / 3);
   for (const [a, b] of stitches) Sets.joinDisjointSet(parent, a, b);
@@ -31,7 +43,7 @@ export function projectGarmentSeams(
   const pose = new Float64Array(9);
   const gradient = new Float64Array(9);
   const normal = gradient.subarray(6);
-  let changed = false;
+  const rows: ISeparation[] = [];
   for (const { edges, vertices, type, offset } of contacts.collect()) {
     if (!vertices.some((i) => groups.has(i))) continue;
     readGarmentPair(edges, vertices, contacts.positions, pose);
@@ -45,20 +57,39 @@ export function projectGarmentSeams(
       for (let j = split; j < 4; ++j)
         closest = Math.min(closest, distance(vertices[i]!, vertices[j]!, contacts.positions));
     if (!(closest > offset)) continue;
+    const direction = normal.slice();
     for (let i = 0; i < split; ++i)
       for (let j = split; j < 4; ++j) {
         const a = vertices[i]!, b = vertices[j]!;
         const first = groups.get(a), second = groups.get(b);
         if (first === second) continue;
-        const deficit = (closest + offset) / 2 - distance(a, b, target);
-        if (!(deficit > 0)) continue;
-        const shift = first && second ? deficit / 2 : deficit;
-        if (first) move(first, shift);
-        if (second) move(second, -shift);
-        changed = true;
+        rows.push({ a, b, first, second, normal: direction, offset, goal: (closest + offset) / 2, load: 0 });
       }
   }
-  return changed;
+  // Project onto the intersection by replacing each nonnegative normal
+  // load in turn. Its squared gradient is one per moving stitch group.
+  // A later correction can violate an earlier plane, so check the entire
+  // set before proposing the welded target for swept certification.
+  for (let pass = 0; pass < passes; ++pass) {
+    let changed = false;
+    for (const row of rows) {
+      normal.set(row.normal);
+      const deficit = row.goal - distance(row.a, row.b, target);
+      const next = Math.max(0, row.load + deficit / (row.first && row.second ? 2 : 1));
+      const shift = next - row.load;
+      if (!shift) continue;
+      row.load = next;
+      if (row.first) move(row.first, shift);
+      if (row.second) move(row.second, -shift);
+      changed = true;
+    }
+    if (!changed) return false;
+    if (rows.every((row) => {
+      normal.set(row.normal);
+      return distance(row.a, row.b, target) > row.offset;
+    })) return true;
+  }
+  return false;
 
   function distance(a: number, b: number, cloth: Float64Array): number {
     const x = 3 * a < cloth.length ? cloth : contacts.positions;
