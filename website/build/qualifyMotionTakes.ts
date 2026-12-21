@@ -64,7 +64,10 @@ function job(id: string): IBakeJob {
     id,
     composition: trial.composition,
     view: "three-quarter",
-    from: MotionUsage.OPENING,
+    from:
+      trial.composition.performers[0]?.actions[0]?.name === "stand"
+        ? MotionUsage.OPENING
+        : 0,
   };
 }
 
