@@ -77,6 +77,10 @@ export function prepareStanceFit(
     return task.shin ? task.shin.read(bones) : rigSite(rig, bones, task.bearing.site)!;
   }
   const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
+  // A planted point and its normal still permit a turn around the normal.
+  // Only a crossing without an authored heading may spend this freedom.
+  const count = model.middle.length;
+  const pivot = crossing && K.prepareDescendDigitTasks(count + 1, model.project, Rom.ROM_TOLERANCE);
   const soles = model.links.flatMap(({ bone }) => {
     if (bone !== "leftFoot" && bone !== "rightFoot") return [];
     const side = bone === "leftFoot" ? "Left" : "Right";
@@ -85,6 +89,7 @@ export function prepareStanceFit(
   return function fit(
     tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
     prior: readonly number[], entered: boolean, equilibrium: boolean = true, pelvis?: Vector,
+    freeHeading = false,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
@@ -100,7 +105,8 @@ export function prepareStanceFit(
     function read(x: readonly number[], interior = false): IReading {
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
-      const rotation = Q.multiply(Q.multiply(turn, pitch(x[0]!)), roll(x[1]!));
+      const facing = x[count] ? Q.multiply(turn, yaw(x[count]!)) : turn;
+      const rotation = Q.multiply(Q.multiply(facing, pitch(x[0]!)), roll(x[1]!));
       const local = site(first, bones);
       const offset = Q.rotateVector(rotation, local.position);
       const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
@@ -211,7 +217,7 @@ export function prepareStanceFit(
         transfer ? { residual: primary, feet } : undefined,
         interior ? { margin: precision, residual: primary } : undefined) ?? Infinity : 0;
       primary.push(outside);
-      return { primary, secondary: x.map((value, i) => (value - preferred[i]!) * Q.DEG2RAD * lever),
+      return { primary, secondary: x.map((value, i) => (value - (preferred[i] ?? 0)) * Q.DEG2RAD * lever),
         root: frame, joints, bones, outside, miss, where };
     }
     function valid(r: IReading): boolean {
@@ -290,15 +296,17 @@ export function prepareStanceFit(
     }
     while (clearance && valid(result)) {
       const violated = clearance.inspect(result.root, result.bones);
-      if (violated === undefined) return { ...result, where: "crossing geometry", x, accepted: false };
+      if (violated === undefined) return { ...result, where: "crossing geometry", x, heading, accepted: false };
       if (!violated) break;
-      if (entered) return { ...read(x), x, accepted: false };
-      const correction = descend({ start: x, read: (v) => ({
+      if (entered) return { ...read(x), x, heading, accepted: false };
+      const correct = freeHeading && pivot ? pivot : descend;
+      const correction = correct({ start: freeHeading && pivot && x.length === count ? [...x, 0] : x, read: (v) => ({
         primary: read(v, equilibrium).primary, secondary: [],
       }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
       x = correction.values;
       result = read(x);
     }
-    return { ...result, x, accepted: valid(result) };
+    return { ...result, x: x.length === count ? x : x.slice(0, count),
+      heading: heading + (x[count] ?? 0), accepted: valid(result) };
   };
 }

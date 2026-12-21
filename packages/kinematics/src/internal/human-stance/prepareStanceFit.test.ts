@@ -111,6 +111,23 @@ test("a fixed crossing rejects an embedded entry without moving it or resolving 
   assert.equal(calls, 0);
 });
 
+test("only a free crossing can pivot about a loaded normal to clear an off-centre obstacle", () => {
+  const { input, root, model, seated, folded } = hinge(() => {});
+  const sphere: IAutoMoviePhysicalShape = { kind: "sphere", material: "test", id: "ball",
+    transform: { ...root, position: { x: 0.5, y: 0, z: 0 } }, radius: 0.0625 };
+  const crossing = { subject: "obstacle", frame: { ...root, position: { x: 0, y: 0, z: 0.1 } },
+    points: {}, shapes: [sphere] };
+  const rig = { ...input.rig, geometry: { joints: [], segments: [{ bone: "hips", shapes: [sphere] }] } };
+  const fit = prepareStanceFit({ ...input, rig, crossing }, model, 0);
+  assert.equal(fit([seated], 0, folded, folded, false, false).accepted, false);
+  const clear = fit([seated], 0, folded, folded, false, false, undefined, true);
+  assert.ok(clear.accepted);
+  assert.ok(clear.heading > 0);
+  assert.equal(clear.x.length, folded.length);
+  assert.ok(vclose(clear.root.position, root.position, Film.FILM_REFINEMENT));
+  assert.ok(Geometry.preparePhysicalShapePairDistance(sphere, sphere)(clear.root, crossing.frame) >= -Film.FILM_RIGID);
+});
+
 test("a foot crosses above the slab and reuses its measured sole and obstacle readers", () => {
   const { input, root, rig } = hinge(() => assert.fail("swing must use the entered pose"));
   const skeleton: IAutoMovieSkeleton = { id: "cross", bones: [...rig.skeleton!.bones,

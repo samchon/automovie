@@ -378,8 +378,22 @@ export function prepareStanceTrack(
         const prior = lastFit!.tasks[i]!;
         return !t.moving && t.bearing === prior.bearing && t.target === prior.target && t.relative === prior.relative;
       }) && preferred.every((v, i) => v === lastFit!.desired[i]);
-    const solved = repeated ? lastFit!.solved
-      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged);
+    const pivot = !!input.crossing && !posture && !standing;
+    let solved: ReturnType<typeof fit> = repeated ? lastFit!.solved
+      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, true, undefined, pivot);
+    if (!solved.accepted && pivot && previous) {
+      // A foot landing beyond the rim can require the pelvis to open
+      // sideways. Bisect the entered stance and the new foot baseline
+      // so neither hip must supply the entire turn.
+      const left = held.find((b) => b.part === "leftFoot")?.frame?.position;
+      const right = held.find((b) => b.part === "rightFoot")?.frame?.position;
+      if (left && right && left.y !== right.y) {
+        const d = Rigid.prepareLocalDirection(root)(V.subtract(left, right));
+        const angle = Math.atan2(-d.z, d.x) / Q.DEG2RAD;
+        const alternate = fit(tasks, angle / 2, preferred, previous.x, false, true, undefined, true);
+        if (alternate.accepted) solved = alternate;
+      }
+    }
     lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
@@ -416,7 +430,7 @@ export function prepareStanceTrack(
         bearing.support = { kind: "ground", height: floor };
       }
     }
-    const current: IStanceKey = { second, position: solved.root.position, yaw: heading, x: solved.x };
+    const current: IStanceKey = { second, position: solved.root.position, yaw: solved.heading, x: solved.x };
     if (previous) {
       const through = held.filter((b) => b.start < second).map(task);
       for (const item of relative)
