@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
+import { prepareHumanJointStations } from "../../kinematics/path-runs/prepareHumanJointStations";
 import type { HumanJointSketch } from "./HumanJointSketch";
 import type { IHumanMeasuredArcPair } from "./IHumanMeasuredArcPair";
 import type { IHumanMeasuredMatch } from "./IHumanMeasuredMatch";
@@ -17,7 +17,7 @@ export function buildHumanJointSketches<Datum extends string>(
   datumIndices: Readonly<Record<Datum, number>>,
   match?: IHumanMeasuredMatch,
 ): ReturnType<typeof buildHumanMeasuredWall> {
-  const runs = humanPathRunsJoints(path.centres, path.halves);
+  const station = prepareHumanJointStations(path, datumIndices);
   function arc(index: 6 | 7 | 8 | 9): IHumanMeasuredArcPair {
     return {
       source: "spline",
@@ -28,8 +28,7 @@ export function buildHumanJointSketches<Datum extends string>(
   }
   return buildHumanMeasuredWall({
     match,
-    stations: rows.map(([datum, distance]) =>
-      (Math.round(100 * runs[datumIndices[datum]]!) + Math.round(100 * distance)) / 100),
+    stations: rows.map(([datum, distance]) => station(datum, distance)),
     front: rows.map((row) => row[2][0]),
     back: rows.map((row) => row[4][0]),
     offsets: {

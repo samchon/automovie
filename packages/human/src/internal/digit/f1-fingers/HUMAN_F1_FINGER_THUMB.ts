@@ -5,7 +5,13 @@ import { humanF1JointsThumb2 } from "../../kinematics/f1-joints/humanF1JointsThu
 import { humanF1JointsThumb3 } from "../../kinematics/f1-joints/humanF1JointsThumb3";
 import { humanF1JointsThumbEnd } from "../../kinematics/f1-joints/humanF1JointsThumbEnd";
 import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
+import { placeHumanDistalSections } from "../../limbs/distal-wall/placeHumanDistalSections";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+
+const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
+  centres: [humanF1JointsThumb1, humanF1JointsThumb2, humanF1JointsThumb3, humanF1JointsThumbEnd],
+  halves: [5,5],
+};
 
 /**
  * f1's finger.thumb tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -25,8 +31,7 @@ import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF
  */
 export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.thumb",
-  centres: [humanF1JointsThumb1, humanF1JointsThumb2, humanF1JointsThumb3, humanF1JointsThumbEnd],
-  halves: [5,5],
+  ...path,
   up: humanF1PlacementDirection("finger.thumb.up"),
   // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. ESTIMATE: the four sections to 38 mm follow the hand's
   // own skin along this path, proud of it on the radial and palmar sides, where the hand's wall ends in a corner at the metacarpophalangeal
@@ -35,9 +40,9 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
   // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
   // The centre and tangential offsets can fall on half divisions.
   ...buildHumanDigitWall(
-    [
+    placeHumanDistalSections(path, { metacarpal: 0, proximal: 1, distal: 2 }, [
       {
-        stationMm: 4,
+        at: ["metacarpal", 4],
         depth: 2730,
         breadth: 2660,
         centre: [-85, 130],
@@ -47,7 +52,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 14,
+        at: ["metacarpal", 14],
         depth: 2840,
         breadth: 2920,
         centre: [-130, 210],
@@ -57,7 +62,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 26,
+        at: ["metacarpal", 26],
         depth: 2800,
         breadth: 2820,
         centre: [-200, 130],
@@ -67,7 +72,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 38,
+        at: ["metacarpal", 38],
         depth: 2660,
         breadth: 2610,
         centre: [-210, 65],
@@ -77,7 +82,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 51,
+        at: ["proximal", 7.63],
         depth: 1931,
         breadth: 1802,
         centre: [-189.5, 32],
@@ -87,7 +92,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 62.5,
+        at: ["proximal", 19.13],
         depth: 1765,
         breadth: 1764,
         centre: [-94.5, -14],
@@ -97,7 +102,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 67.5,
+        at: ["proximal", 24.13],
         depth: 1758,
         breadth: 1834,
         centre: [-125, -19],
@@ -107,7 +112,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 85,
+        at: ["distal", 16.71],
         depth: 1255,
         breadth: 1636,
         centre: [-347.5, -41],
@@ -117,7 +122,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 92,
+        at: ["distal", 23.71],
         depth: 983,
         breadth: 1284,
         centre: [-194.5, -31],
@@ -126,7 +131,7 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
           shoulders: [0.3321, 0.332, 0.4928, 0.3615],
         },
       },
-    ],
+    ]),
     95.63,
     100,
   ),

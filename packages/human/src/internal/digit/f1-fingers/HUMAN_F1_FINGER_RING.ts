@@ -5,7 +5,13 @@ import { humanF1JointsRing2 } from "../../kinematics/f1-joints/humanF1JointsRing
 import { humanF1JointsRing3 } from "../../kinematics/f1-joints/humanF1JointsRing3";
 import { humanF1JointsRingEnd } from "../../kinematics/f1-joints/humanF1JointsRingEnd";
 import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
+import { placeHumanDistalSections } from "../../limbs/distal-wall/placeHumanDistalSections";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+
+const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
+  centres: [humanF1JointsRing1, humanF1JointsRing2, humanF1JointsRing3, humanF1JointsRingEnd],
+  halves: [5,5],
+};
 
 /**
  * f1's finger.ring tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -25,15 +31,14 @@ import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF
  */
 export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.ring",
-  centres: [humanF1JointsRing1, humanF1JointsRing2, humanF1JointsRing3, humanF1JointsRingEnd],
-  halves: [5,5],
+  ...path,
   up: humanF1PlacementDirection("finger.ring.up"),
   // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
   // The centre and tangential offsets can fall on half divisions.
   ...buildHumanDigitWall(
-    [
+    placeHumanDistalSections(path, { proximal: 0, middle: 1, distal: 2 }, [
       {
-        stationMm: 24,
+        at: ["proximal", 24],
         depth: 1598,
         breadth: 1683,
         centre: [51, 50.5],
@@ -44,7 +49,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 38,
+        at: ["middle", 0.95],
         depth: 1637,
         breadth: 1642,
         centre: [-25.5, 71],
@@ -55,7 +60,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 44,
+        at: ["middle", 6.95],
         depth: 1573,
         breadth: 1445,
         centre: [-35.5, -9.5],
@@ -66,7 +71,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 53.5,
+        at: ["middle", 16.45],
         depth: 1457,
         breadth: 1360,
         centre: [-54.5, 6],
@@ -77,7 +82,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 64,
+        at: ["middle", 26.95],
         depth: 1392,
         breadth: 1177,
         centre: [-56, -14.5],
@@ -88,7 +93,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 74,
+        at: ["distal", 7.55],
         depth: 1276,
         breadth: 1050,
         centre: [-47, 87],
@@ -99,7 +104,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
         },
       },
       {
-        stationMm: 83,
+        at: ["distal", 16.55],
         depth: 1065,
         breadth: 809,
         centre: [-44.5, 58.5],
@@ -109,7 +114,7 @@ export const HUMAN_F1_FINGER_RING: IAutoMovieHumanConicLoft.IFamily = {
           shoulders: [0.4997, 0.4999, 0.5012, 0.4998, 0.4993, 0.4986, 0.4994, 0.5003],
         },
       },
-    ],
+    ]),
     86.13,
     100,
   ),
