@@ -156,7 +156,7 @@ function joins(
     for (const { entry, action } of built.actions
       .filter(({ performer }) => performer === subject)
       .slice(1)) {
-      if (!(entry > JOIN_HALF && entry < end - JOIN_HALF)) continue;
+      if (entry <= JOIN_HALF || entry >= end - JOIN_HALF) continue;
       const a: IAutoMovieTransform = readHips(built, [subject], entry - JOIN_HALF)[0]!;
       const b: IAutoMovieTransform = readHips(built, [subject], entry + JOIN_HALF)[0]!;
       const moved: number = Math.hypot(

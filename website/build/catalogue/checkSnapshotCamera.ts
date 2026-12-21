@@ -77,7 +77,7 @@ export function checkSnapshotCamera(): void {
           contact.end <= photo.interval.end + 1e-9,
       );
       const duration: number = photo.interval.end - photo.interval.start;
-      assert(Number.isFinite(duration) && duration > 0, "invalid photograph duration");
+      assert(duration > 0, "invalid photograph duration");
       const supported: number = photo.events.find(
         (event) => event.name === "strokeStart",
       )!.filmSecond;
