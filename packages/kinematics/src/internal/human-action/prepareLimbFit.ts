@@ -141,7 +141,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
         // At full extension a pole cannot displace the middle joint.
         // Retain the exact effector attitude instead of reconstructing
         // a singular rotation and introducing twist on locked axes.
-        (goal.rotation && !MathOps.overflowsBinary64(V.length(goal.bend)) &&
+        (goal.rotation &&
           V.equals(V.normalize(firstLink), V.normalize(secondLink))));
     const errors: IAutoMovieCompilerFinding[] = [];
     let limits: Reader.ILimit[] = [];
@@ -269,7 +269,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     }
     if (goal.contact) include(goal.contact, null);
     for (const limit of goal.limits ?? []) {
-      if (limit.bound < 0 || MathOps.overflowsBinary64(limit.bound)) return motionFailure("motion.fit",
+      if (limit.bound < 0) return motionFailure("motion.fit",
         "parameter", limb, "a finite nonnegative bound", "Invalid contact limit.", [limb, "limits"]);
       include(limit.contact, limit.bound);
     }

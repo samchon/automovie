@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
@@ -121,32 +122,142 @@ export function prepareTrunkPivot(
         angularVelocity: Q.rotateVector(root.rotation, { x: rate * spin, y: 0, z: 0 }),
       };
     }
-    function solvePose(frame: Frame, sampleJoints: readonly IAutoMovieJointPose[]) {
-      const merged = new Map(enteredMap);
-      for (const j of sampleJoints) merged.set(j.bone, j);
-      let pose: IAutoMoviePose = { skeleton: skeletonId!, root: null, joints: [...merged.values()] };
+    const legBoneNames: readonly Bone[] = [
+      "leftUpperLeg",
+      "leftLowerLeg",
+      "leftFoot",
+      "rightUpperLeg",
+      "rightLowerLeg",
+      "rightFoot",
+    ];
+    const legBoneSet = new Set<Bone>(legBoneNames);
+    interface IPreparedLegKey {
+      readonly u: number;
+      readonly legJoints: readonly {
+        readonly bone: Bone;
+        readonly flexion: number;
+        readonly abduction: number;
+        readonly twist: number;
+      }[];
+    }
+
+    function solveLegKey(u: number): IPreparedLegKey | undefined {
+      const k = kinematics(u, 0);
+      if (!k) return undefined;
+      if (u === 0) {
+        return {
+          u: 0,
+          legJoints: legBoneNames.map((bone) => {
+            const j = enteredMap.get(bone);
+            return {
+              bone,
+              flexion: j?.flexion ?? 0,
+              abduction: j?.abduction ?? 0,
+              twist: j?.twist ?? 0,
+            };
+          }),
+        };
+      }
+      let pose: IAutoMoviePose = {
+        skeleton: skeletonId!,
+        root: null,
+        joints: [...entered],
+      };
       let resolved = resolve!(pose);
       for (let i = 0; i < 2; ++i) {
-        const fitted = fits[i]!(frame, pose, resolved, legs[i]!.goal, "trunk");
+        const fitted = fits[i]!(k.frame, pose, resolved, legs[i]!.goal, "trunk");
         if (!fitted.success) return undefined;
         pose = fitted.value.pose;
         resolved = fitted.value.bones;
       }
-      return pose.joints.map((j) => ({
-        bone: j.bone,
-        flexion: j.flexion ?? 0,
-        abduction: j.abduction ?? 0,
-        twist: j.twist ?? 0,
-      }));
+      const byBone = new Map(pose.joints.map((j) => [j.bone, j]));
+      return {
+        u,
+        legJoints: legBoneNames.map((bone) => {
+          const j = byBone.get(bone);
+          return {
+            bone,
+            flexion: j?.flexion ?? 0,
+            abduction: j?.abduction ?? 0,
+            twist: j?.twist ?? 0,
+          };
+        }),
+      };
     }
-    for (const testU of [0.5, 1]) {
-      const k = kinematics(testU, 0);
-      const tTest = testU === 1 ? full : track.start + (full - track.start) * 0.5;
-      const sample = track.read(tTest, false);
-      if (!k || !solvePose(k.frame, sample.joints))
-        return motionFailure("motion.trunk", "range", "hips", "a planted inclination within leg travel",
-          "The requested depth or shift exceeds the leg's flexion range.");
+
+    function interpolateLegs(
+      a: IPreparedLegKey,
+      b: IPreparedLegKey,
+      alpha: number,
+    ): IAutoMovieJointPose[] {
+      return a.legJoints.map((ja, idx) => {
+        const jb = b.legJoints[idx]!;
+        return {
+          bone: ja.bone,
+          flexion: ja.flexion + (jb.flexion - ja.flexion) * alpha,
+          abduction: ja.abduction + (jb.abduction - ja.abduction) * alpha,
+          twist: ja.twist + (jb.twist - ja.twist) * alpha,
+        };
+      });
     }
+
+    // M4 + M6: solve planted leg poses at decisive u keys during preparation
+    // and adaptively refine spans where interpolated ankles drift > FILM_REFINEMENT.
+    const k0 = solveLegKey(0);
+    const kHalf = solveLegKey(0.5);
+    const k1 = solveLegKey(1);
+    if (!k0 || !kHalf || !k1)
+      return motionFailure("motion.trunk", "range", "hips", "a planted inclination within leg travel",
+        "The requested depth or shift exceeds the leg's flexion range.");
+
+    let legKeys: IPreparedLegKey[] = [k0, kHalf, k1];
+    const nonLegEntered = entered.filter((j) => !legBoneSet.has(j.bone));
+    for (;;) {
+      const next: IPreparedLegKey[] = [legKeys[0]!];
+      let split = false;
+      for (let i = 0; i + 1 < legKeys.length; ++i) {
+        const a = legKeys[i]!;
+        const b = legKeys[i + 1]!;
+        const du = b.u - a.u;
+        const uMid = a.u + 0.5 * du;
+        const kMid = kinematics(uMid, 0);
+        if (!kMid)
+          return motionFailure("motion.trunk", "range", "hips", "a planted inclination within leg travel",
+            `The requested depth or shift exceeds leg reach at progress ${uMid}.`);
+        const interpJoints = interpolateLegs(a, b, 0.5);
+        const resolved = resolve!({
+          skeleton: skeletonId!,
+          root: null,
+          joints: [...nonLegEntered, ...interpJoints],
+        });
+        const toWorld = Rigid.preparePoint(kMid.frame);
+        let maxDrift = 0;
+        for (const leg of legs) {
+          const footBone = resolved[Index[`${leg.side}Foot`]];
+          if (!footBone) {
+            maxDrift = Infinity;
+            break;
+          }
+          const drift = V.distance(toWorld(footBone.worldPosition), leg.goal.point);
+          if (drift > maxDrift) maxDrift = drift;
+        }
+        if (maxDrift > Film.FILM_REFINEMENT) {
+          if (du <= 1 / 256)
+            return motionFailure("motion.trunk", "range", "hips", "a continuous planted leg curve within film refinement",
+              `Interpolated ankle drift ${maxDrift} m exceeds tolerance at progress ${uMid}.`);
+          const solvedMid = solveLegKey(uMid);
+          if (!solvedMid)
+            return motionFailure("motion.trunk", "range", "hips", "a planted inclination within leg travel",
+              `The requested depth or shift exceeds the leg's flexion range at progress ${uMid}.`);
+          next.push(solvedMid);
+          split = true;
+        }
+        next.push(b);
+      }
+      legKeys = next;
+      if (!split) break;
+    }
+
     function read(second: number, left: boolean) {
       const sample = track.read(second, left);
       let { value: u, rate } = weight.at(second, left);
@@ -165,13 +276,33 @@ export function prepareTrunkPivot(
           angularVelocity: { x: 0, y: 0, z: 0 },
         };
       }
-      const k = kinematics(u, rate);
-      const fitted = k ? solvePose(k.frame, sample.joints) : undefined;
+      const k = kinematics(u, rate)!;
+      // R: evaluate prepared piecewise leg curve only (zero IK solves at read time).
+      const clampedU = Math.max(0, Math.min(1, u));
+      let lo = 0;
+      let hi = legKeys.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (legKeys[mid]!.u <= clampedU) lo = mid;
+        else hi = mid;
+      }
+      const a = legKeys[lo]!;
+      const b = legKeys[hi]!;
+      const span = b.u - a.u;
+      const alpha = span > 0 ? (clampedU - a.u) / span : 0;
+      const merged = new Map(enteredMap);
+      for (const j of sample.joints) merged.set(j.bone, j);
+      for (const j of interpolateLegs(a, b, alpha)) merged.set(j.bone, j);
       return {
-        joints: fitted ?? sample.joints,
-        frame: k?.frame ?? root,
-        velocity: k?.velocity ?? { x: 0, y: 0, z: 0 },
-        angularVelocity: k?.angularVelocity ?? { x: 0, y: 0, z: 0 },
+        joints: [...merged.values()].map((j) => ({
+          bone: j.bone,
+          flexion: j.flexion ?? 0,
+          abduction: j.abduction ?? 0,
+          twist: j.twist ?? 0,
+        })),
+        frame: k.frame,
+        velocity: k.velocity,
+        angularVelocity: k.angularVelocity,
       };
     }
     return { success: true, value: { ...track, read, directTurn: () => false } };

@@ -79,6 +79,7 @@ export function prepareSeating(
     if (shifting) {
       const offset = part.props.side === "left" ? part.props.by : -part.props.by;
       destination = V.add(origin, Q.rotateVector(root.rotation, { x: offset, y: 0, z: 0 }));
+      // Detect arithmetic overflow in shifted lateral destination length.
       if (Geometry.overflowsBinary64(V.length(destination))) return fail("range", "Invalid lateral travel.");
       const support = prior.support;
       contacts.push({ ...prior, action, start: to, end,

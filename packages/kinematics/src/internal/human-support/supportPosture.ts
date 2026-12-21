@@ -41,6 +41,7 @@ export function supportPosture(
   const share = supportLift(key);
   if (share !== 0 && (!liftable || !rig?.stature || rig.stature <= 0)) return undefined;
   const lift = share === 0 ? 0 : share * rig!.stature!;
+  // Detect overflow from scaling lift share by performer stature.
   if (Math3.overflowsBinary64(lift)) return undefined;
   let yaw = 0, pitch = 0, roll = 0;
   const joints: Joints.Angles = {};
@@ -65,6 +66,7 @@ export function supportPosture(
       values[0] === undefined ||
       values[1] === undefined ||
       values[2] === undefined ||
+      // Detect arithmetic overflow in the composed clinical angle tuple norm.
       Math3.overflowsBinary64(Math.hypot(values[0], values[1], values[2]))
     )
       return false;
@@ -134,6 +136,7 @@ export function supportPosture(
         return undefined;
     }
   }
+  // Detect arithmetic overflow in the resolved root Euler norm.
   if (Math3.overflowsBinary64(Math.hypot(yaw, pitch, roll))) return undefined;
   return { yaw, pitch, roll, joints, limbs: {}, root: { x: 0, y: lift, z: 0 } };
 }

@@ -1,14 +1,20 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieEntity,
   IAutoMovieMotionPose as Pose,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "./IEntityClock";
+import type { IPreparedStridePose } from "./IPreparedStridePose";
 import type { IStrideClock } from "./IStrideClock";
 import { prepareLeggedAttention } from "./prepareLeggedAttention";
 import { prepareStrideFigures } from "./prepareStrideFigures";
@@ -16,6 +22,33 @@ import { prepareStrideLimb } from "./prepareStrideLimb";
 import { prepareStrideLoad } from "./prepareStrideLoad";
 import { sampleRoute } from "./sampleRoute";
 
+type Result = IAutoMovieResult<
+  IPreparedStridePose,
+  IAutoMovieCompilerFinding,
+  null
+>;
+
+interface IPreparedKey {
+  readonly time: number;
+  readonly drop: number;
+  readonly links: Readonly<Partial<Record<string, IAutoMovieQuaternion>>>;
+  readonly travels: Readonly<Partial<Record<string, number>>>;
+  readonly bodyOffset: IAutoMovieEntity.IPosed["links"][string]["position"];
+  readonly bodyRotation: IAutoMovieQuaternion;
+  readonly figureOffset?: {
+    readonly position: IAutoMovieEntity.IPosed["links"][string]["position"];
+    readonly rotation: IAutoMovieQuaternion;
+  };
+}
+
+const MAX_KEY_SUBDIVISION: number = 1 / 240;
+
+/**
+ * Prepare stride root-drop and limb-joint curves across decisive stride keys
+ * with adaptive refinement during preparation. Returns structured findings on
+ * infeasibility and performs zero IK solves or fixed-point iterations at read
+ * time.
+ */
 export function prepareStridePose(
   source: Extract<IEntityClock["source"], { type: "legged" }>,
   clock: IStrideClock,
@@ -23,103 +56,593 @@ export function prepareStridePose(
   withers: number,
   dimensions: NonNullable<IEntityClock.IInputs["dimensions"]>,
   readPerformance?: Parameters<typeof prepareLeggedAttention>[5],
-) {
-  if (!(withers > 0 && withers <= Number.MAX_VALUE) || source.ground?.type !== "plane" ||
-      !Number.isFinite(source.ground.height) || clock.gait.elevation || clock.gait.bob ||
-      (source.neck && clock.gait.nod.range)) return null;
+): Result {
+  const fail = (
+    kind: string,
+    value: string | number,
+    reason: string,
+    where: string = "stride",
+  ) =>
+    motionFailure(
+      "motion.stride",
+      kind,
+      value,
+      "a reachable quadruped stride over all footfalls",
+      reason,
+      [where],
+    );
+
+  if (
+    withers <= 0 ||
+    source.ground?.type !== "plane" ||
+    clock.gait.elevation ||
+    clock.gait.bob ||
+    (source.neck && clock.gait.nod.range)
+  )
+    return fail(
+      "service",
+      source.type,
+      "Unsupported quadruped ground or vertical oscillation law.",
+    );
+
   const floor: number = source.ground.height;
-  const rest = rig.pose({ root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, links: {}, travels: {} });
-  const figures = source.figures?.length ? prepareStrideFigures(source, clock, rig, withers, rest) : undefined;
-  const load = source.pull || source.lameness
-    ? prepareStrideLoad(source, clock, rig, rest, withers, dimensions) : undefined;
-  if (figures === null || load === null) return null;
+  const rest = rig.pose({
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+    links: {},
+    travels: {},
+  });
+  const figures = source.figures?.length
+    ? prepareStrideFigures(source, clock, rig, withers, rest)
+    : undefined;
+  const load =
+    source.pull || source.lameness
+      ? prepareStrideLoad(source, clock, rig, rest, withers, dimensions)
+      : undefined;
+  if (figures === null || load === null)
+    return fail(
+      "service",
+      source.type,
+      "Unable to bind stride figure or carried load law.",
+    );
+
   const limbs: NonNullable<ReturnType<typeof prepareStrideLimb>>[] = [];
+  const effectorIds: string[] = [];
   const writers = new Set<string>();
-  if (clock.contacts && (source.lameness || source.breath?.coupled || clock.strides.some((stride) => {
-    const gait = source.table.gaits[stride.gait]!;
-    return gait.elevation || gait.bob || (source.neck && gait.nod.range);
-  }))) return null;
-  const steady = !clock.contacts && clock.route.legs.every(({ curvature, profile }) =>
-    !curvature && profile.type === "profile" && !profile.ramp && !profile.brake);
-  if (!steady && source.figures?.length) return null;
+  if (
+    clock.contacts &&
+    (source.lameness ||
+      source.breath?.coupled ||
+      clock.strides.some((stride) => {
+        const gait = source.table.gaits[stride.gait]!;
+        return gait.elevation || gait.bob || (source.neck && gait.nod.range);
+      }))
+  )
+    return fail(
+      "service",
+      source.type,
+      "Variable-gait contacts cannot be combined with lameness or bobbing.",
+    );
+
+  const steady =
+    !clock.contacts &&
+    clock.route.legs.every(
+      ({ curvature, profile }) =>
+        !curvature &&
+        profile.type === "profile" &&
+        !profile.ramp &&
+        !profile.brake,
+    );
+  if (!steady && source.figures?.length)
+    return fail(
+      "service",
+      source.type,
+      "Stride figures require a steady straight course.",
+    );
+
   const speed = steady ? sampleRoute(clock.route, clock.start).speed : undefined;
   for (const [i, limb] of source.table.limbs.entries()) {
-    const effector = rig.entity.effectors.find((row) => row.id === limb.effector);
-    if (!effector || effector.chain.some((id) => writers.has(id))) return null;
+    const effector = rig.entity.effectors.find(
+      (row) => row.id === limb.effector,
+    );
+    if (!effector || effector.chain.some((id) => writers.has(id)))
+      return fail(
+        "reference",
+        limb.effector,
+        "Missing or conflicting stride limb effector.",
+      );
     for (const id of effector.chain) writers.add(id);
     const changes = clock.contacts?.[i]?.map((contact, n) => {
-      const stride = clock.strides[Math.max(0, Math.min(n - 1, clock.strides.length - 1))]!;
+      const stride =
+        clock.strides[Math.max(0, Math.min(n - 1, clock.strides.length - 1))]!;
       const gait = source.table.gaits[stride.gait]!;
-      return { ...contact, height: gait.lift[limb.pair]! * withers, fold: gait.fold[limb.pair]! };
+      return {
+        ...contact,
+        height: gait.lift[limb.pair]! * withers,
+        fold: gait.fold[limb.pair]!,
+      };
     });
-    if (changes?.some((row, j) => !(row.height >= 0 && row.fold >= 0 && Number.isFinite(row.height + row.fold))
-      || (j && changes[j - 1]!.start + changes[j - 1]!.duration >= row.start))) return null;
-    const read = prepareStrideLimb(rig, rest, effector, clock, clock.strides[0]!.footfalls[i]!,
-      speed, clock.gait.lift[limb.pair]! * withers, clock.gait.fold[limb.pair]!, source.table.follow[limb.pair]!,
-      figures?.foot, changes);
-    if (!read) return null;
+    if (
+      changes?.some(
+        (row, j) =>
+          row.height < 0 ||
+          row.fold < 0 ||
+          (j > 0 && changes[j - 1]!.start + changes[j - 1]!.duration >= row.start),
+      )
+    )
+      return fail(
+        "timing",
+        limb.effector,
+        "Overlapping or negative stride contact windows.",
+      );
+    const read = prepareStrideLimb(
+      rig,
+      rest,
+      effector,
+      clock,
+      clock.strides[0]!.footfalls[i]!,
+      speed,
+      clock.gait.lift[limb.pair]! * withers,
+      clock.gait.fold[limb.pair]!,
+      source.table.follow[limb.pair]!,
+      figures?.foot,
+      changes,
+    );
+    if (!read)
+      return fail(
+        "service",
+        limb.effector,
+        "Unable to prepare clinical stride limb solver.",
+      );
     limbs.push(read);
+    effectorIds.push(effector.id);
   }
-  const parents = new Map(rig.entity.rig.bones.map(bone => [bone.bone, bone.parent]));
+
+  const parents = new Map(
+    rig.entity.rig.bones.map((bone) => [bone.bone, bone.parent]),
+  );
   for (const link of writers) {
     const parent = parents.get(link);
     if (parent) writers.add(parent);
   }
-  const attention = prepareLeggedAttention(rig, source.attention ?? [],
-    clock.companion?.start ?? clock.start, clock.end, writers, readPerformance);
-  function support(t: number): Pose {
+  const attention = prepareLeggedAttention(
+    rig,
+    source.attention ?? [],
+    clock.companion?.start ?? clock.start,
+    clock.end,
+    writers,
+    readPerformance,
+  );
+
+  // Solve one decisive instant during preparation; returns refusal finding on
+  // infeasibility without throwing RangeError.
+  function solveAt(
+    t: number,
+  ): IAutoMovieResult<
+    { readonly key: IPreparedKey; readonly posed: Pose },
+    IAutoMovieCompilerFinding,
+    null
+  > {
     const frame = sampleRoute(clock.route, t).frame;
     frame.position.y = floor;
     const base: Pose = { root: frame, links: {}, travels: {} };
     const body = load ? load(t, base) : base;
-    // Contact points stay in the course frame. Express them and the floor
-    // normal in the loaded trunk frame before intersecting reach spheres.
     const changed = body.root !== frame;
-    const toBody = changed ? Rigid.preparePoint(Rigid.prepareRelative(body.root)(frame)) : undefined;
-    const up = changed ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 }) : undefined;
+    const toBody = changed
+      ? Rigid.preparePoint(Rigid.prepareRelative(body.root)(frame))
+      : undefined;
+    const up = changed
+      ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 })
+      : undefined;
     const local = steady ? undefined : Rigid.prepareLocalPoint(frame);
     const targets = limbs.map((read) => read(t, toBody, up, local));
     let drop: number = 0;
-    for (const target of targets) {
-      if (!target) throw new RangeError("A stance lies beyond the limb reach.");
+    let upperDrop: number = Infinity;
+    for (let idx = 0; idx < targets.length; ++idx) {
+      const target = targets[idx];
+      if (!target)
+        return fail(
+          "reach",
+          t,
+          `A stance for ${effectorIds[idx]} lies beyond the limb reach at ${t} s.`,
+          effectorIds[idx]!,
+        );
       drop = Math.max(drop, target.sink);
+      upperDrop = Math.min(upperDrop, target.maxDrop);
     }
-    const links: Record<string, IAutoMovieQuaternion> = Object.assign(Object.create(null), body.links);
-    // The unconstrained reach sphere is only an outer bound. Take the
-    // largest clinical correction at each shared height, then refit every
-    // foot at that same height. Never publish a partially fitted step.
-    for (let i = 0; i < 1 - Math.log2(Number.EPSILON); ++i) {
-      let correction = 0;
-      for (const target of targets) correction = Math.max(correction, target!.apply(drop, links));
-      if (correction === 0) {
+
+    const links: Record<string, IAutoMovieQuaternion> = Object.assign(
+      Object.create(null),
+      body.links,
+    );
+    const maxRounds: number = 1 - Math.log2(Number.EPSILON);
+    let lastError: string = `No shared body height reaches every contact at ${t} s.`;
+    let lastEffector: string = "stride";
+
+    for (let round = 0; round < maxRounds; ++round) {
+      let correction: number = 0;
+      let failed = false;
+      for (const target of targets) {
+        const applied = target!.apply(drop, links);
+        if (!applied.ok) {
+          failed = true;
+          lastError = applied.reason;
+          lastEffector = target!.id;
+          break;
+        }
+        correction = Math.max(correction, applied.correction);
+      }
+      if (!failed && correction === 0) {
         const position = body.root.position;
-        const root = { ...body.root, position: { ...position, y: position.y - drop } };
-        const fitted = { root, links: { ...links }, travels: body.travels };
-        return figures ? figures.pose(t, fitted) : fitted;
+        const root = {
+          ...body.root,
+          position: { ...position, y: position.y - drop },
+        };
+        const fitted: Pose = {
+          root,
+          links: { ...links },
+          travels: body.travels,
+        };
+        const posed = figures ? figures.pose(t, fitted) : fitted;
+        const bodyRel = Rigid.prepareRelative(frame)(body.root);
+        const figureRel = figures
+          ? Rigid.prepareRelative(fitted.root)(posed.root)
+          : undefined;
+        const key: IPreparedKey = {
+          time: t,
+          drop,
+          links: { ...posed.links },
+          travels: { ...posed.travels },
+          bodyOffset: bodyRel.position,
+          bodyRotation: bodyRel.rotation,
+          figureOffset: figureRel
+            ? { position: figureRel.position, rotation: figureRel.rotation }
+            : undefined,
+        };
+        return { success: true, value: { key, posed } };
+      }
+      if (failed) {
+        // Bounded binary recovery when tangent step overshoots: test midpoint
+        // between current drop and upperDrop to see if a deeper drop opens ROM.
+        if (drop < upperDrop && upperDrop - drop > Film.FILM_REFINEMENT) {
+          const probeDrop = drop + 0.5 * (upperDrop - drop);
+          const probeLinks: Record<string, IAutoMovieQuaternion> = Object.assign(
+            Object.create(null),
+            body.links,
+          );
+          let probeOk = true;
+          for (const target of targets) {
+            const res = target!.apply(probeDrop, probeLinks);
+            if (!res.ok || res.correction > 0) {
+              probeOk = false;
+              break;
+            }
+          }
+          if (probeOk) {
+            // Bisect for the smallest feasible drop in [drop, probeDrop].
+            let lo = drop;
+            let hi = probeDrop;
+            while (hi - lo > Film.FILM_REFINEMENT) {
+              const mid = 0.5 * (lo + hi);
+              const midLinks: Record<string, IAutoMovieQuaternion> =
+                Object.assign(Object.create(null), body.links);
+              let midOk = true;
+              for (const target of targets) {
+                const res = target!.apply(mid, midLinks);
+                if (!res.ok || res.correction > 0) {
+                  midOk = false;
+                  break;
+                }
+              }
+              if (midOk) hi = mid;
+              else lo = mid;
+            }
+            drop = hi;
+            continue;
+          }
+        }
+        return fail("reach", t, lastError, lastEffector);
       }
       if (drop + correction === drop) break;
       drop += correction;
     }
-    throw new RangeError("No shared body height reaches every contact at " + t + " s.");
+    return fail("reach", t, lastError, lastEffector);
   }
-  // Root, joint and hitch reads at one film second share the expensive
-  // constrained fit. Keep every published value detached from that fit.
-  let previous: { time: number; fitted: Pose } | undefined;
-  function sample(t: number): Pose {
-    if (previous?.time !== t) previous = { time: t, fitted: support(t) };
-    return previous.fitted;
+
+  // Steady straight gait without loads/figures is strictly periodic with period
+  // `clock.period`, so preparing one canonical period serves arbitrary horizons
+  // in O(1) preparation work.
+  const periodic: boolean =
+    steady &&
+    !load &&
+    !figures &&
+    clock.period > 0 &&
+    clock.end - clock.start > clock.period;
+  const domainStart: number = clock.start;
+  const domainEnd: number = periodic
+    ? clock.start + clock.period
+    : clock.end;
+
+  const seedTimes = new Set<number>([domainStart, domainEnd]);
+  const period: number = clock.period;
+  if (periodic) {
+    for (const foot of clock.strides[0]!.footfalls) {
+      const marks = [
+        foot.touchdown,
+        foot.touchdown + foot.duty * 0.5,
+        foot.touchdown + foot.duty,
+        foot.touchdown + (1 + foot.duty) * 0.5,
+      ];
+      for (const m of marks) {
+        const wrapped = m - Math.floor(m);
+        seedTimes.add(domainStart + wrapped * period);
+      }
+    }
+    // Ensure at least 16 uniform phase samples across one cycle to capture
+    // smooth swing-apex curvature before adaptive refinement.
+    for (let k = 1; k < 16; ++k) seedTimes.add(domainStart + (period * k) / 16);
+  } else {
+    for (const leg of clock.route.legs) {
+      if (leg.start >= domainStart && leg.start <= domainEnd)
+        seedTimes.add(leg.start);
+    }
+    if (clock.contacts) {
+      for (const limbContacts of clock.contacts) {
+        for (const c of limbContacts) {
+          for (const t of [c.start, c.start + c.duration * 0.5, c.start + c.duration]) {
+            if (t >= domainStart && t <= domainEnd) seedTimes.add(t);
+          }
+        }
+      }
+    } else if (period > 0) {
+      const strideCount = Math.max(
+        1,
+        Math.ceil((domainEnd - domainStart) / period),
+      );
+      for (let s = 0; s < strideCount; ++s) {
+        const baseT = domainStart + s * period;
+        for (const foot of clock.strides[0]!.footfalls) {
+          for (const frac of [
+            foot.touchdown,
+            foot.touchdown + foot.duty * 0.5,
+            foot.touchdown + foot.duty,
+            foot.touchdown + (1 + foot.duty) * 0.5,
+          ]) {
+            const t = baseT + frac * period;
+            if (t >= domainStart && t <= domainEnd) seedTimes.add(t);
+          }
+        }
+      }
+    }
+    for (const w of attention) {
+      if (w.peak >= domainStart && w.peak <= domainEnd) seedTimes.add(w.peak);
+    }
   }
+
+  const hasClinical: boolean = limbs.some((limb) => limb.isClinical);
+
+  // When every limb is an independent closed-form 2-bone chain (zero iterative
+  // clinical solves and zero fixed-point drop rounds), certify all decisive keys
+  // during preparation and evaluate the exact closed form at read time.
+  if (!hasClinical) {
+    const orderedTimes = [...seedTimes].sort((a, b) => a - b);
+    for (const t of orderedTimes) {
+      const checked = solveAt(t);
+      if (!checked.success) return checked;
+    }
+    function evaluateClosedForm(t: number): Pose {
+      const clampedT = Math.max(clock.start, Math.min(clock.end, t));
+      const frame = sampleRoute(clock.route, clampedT).frame;
+      frame.position.y = floor;
+      const base: Pose = { root: frame, links: {}, travels: {} };
+      const body = load ? load(clampedT, base) : base;
+      const changed = body.root !== frame;
+      const toBody = changed
+        ? Rigid.preparePoint(Rigid.prepareRelative(body.root)(frame))
+        : undefined;
+      const up = changed
+        ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 })
+        : undefined;
+      const local = steady ? undefined : Rigid.prepareLocalPoint(frame);
+      const targets = limbs.map((read) => read(clampedT, toBody, up, local)!);
+      let drop: number = 0;
+      for (const target of targets) drop = Math.max(drop, target.sink);
+      const links: Record<string, IAutoMovieQuaternion> = Object.assign(
+        Object.create(null),
+        body.links,
+      );
+      for (const target of targets) target.apply(drop, links);
+      const position = body.root.position;
+      const rootFrame = {
+        ...body.root,
+        position: { ...position, y: position.y - drop },
+      };
+      const fitted: Pose = {
+        root: rootFrame,
+        links: { ...links },
+        travels: body.travels,
+      };
+      return figures ? figures.pose(clampedT, fitted) : fitted;
+    }
+    return {
+      success: true,
+      value: {
+        root(t: number) {
+          const { position, rotation } = evaluateClosedForm(t).root;
+          return { position: { ...position }, rotation: { ...rotation } };
+        },
+        pose(t: number): Pose {
+          const fitted = evaluateClosedForm(t);
+          const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
+          for (const id of Object.keys(fitted.links))
+            links[id] = { ...fitted.links[id]! };
+          const frame = {
+            position: { ...fitted.root.position },
+            rotation: { ...fitted.root.rotation },
+          };
+          for (const window of attention) window.apply(t, frame, links);
+          return {
+            root: frame,
+            links: { ...links },
+            travels: { ...fitted.travels },
+          };
+        },
+        peaks: attention.map((window) => window.peak),
+      },
+    };
+  }
+
+  const orderedTimes = [...seedTimes].sort((a, b) => a - b);
+  const solvedKeys: IPreparedKey[] = [];
+  for (const t of orderedTimes) {
+    const solved = solveAt(t);
+    if (!solved.success) return solved;
+    solvedKeys.push(solved.value.key);
+  }
+
+  // Gather the union of link IDs written across all keys.
+  const linkIds = new Set<string>();
+  const travelIds = new Set<string>();
+  for (const k of solvedKeys) {
+    for (const id of Object.keys(k.links)) linkIds.add(id);
+    for (const id of Object.keys(k.travels)) travelIds.add(id);
+  }
+  const orderedLinks = [...linkIds];
+  const orderedTravels = [...travelIds];
+
+  function interpolatePair(
+    a: IPreparedKey,
+    b: IPreparedKey,
+    u: number,
+    t: number,
+  ): Pose {
+    const frame = sampleRoute(clock.route, t).frame;
+    frame.position.y = floor;
+    const drop = a.drop + (b.drop - a.drop) * u;
+    const bodyPos = V.addScaled(
+      a.bodyOffset,
+      V.subtract(b.bodyOffset, a.bodyOffset),
+      u,
+    );
+    const bodyRot = Q.prepareSlerp(a.bodyRotation, b.bodyRotation)(u);
+    const bodyFrame = Rigid.prepareCompose(frame)({
+      position: bodyPos,
+      rotation: bodyRot,
+    });
+    let root = {
+      position: { ...bodyFrame.position, y: bodyFrame.position.y - drop },
+      rotation: bodyFrame.rotation,
+    };
+    if (a.figureOffset && b.figureOffset) {
+      const fPos = V.addScaled(
+        a.figureOffset.position,
+        V.subtract(b.figureOffset.position, a.figureOffset.position),
+        u,
+      );
+      const fRot = Q.prepareSlerp(
+        a.figureOffset.rotation,
+        b.figureOffset.rotation,
+      )(u);
+      root = Rigid.prepareCompose(root)({ position: fPos, rotation: fRot });
+    }
+    const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
+    for (const id of orderedLinks) {
+      const qa = a.links[id];
+      const qb = b.links[id];
+      if (qa && qb) links[id] = Q.prepareSlerp(qa, qb)(u);
+      else if (qa) links[id] = { ...qa };
+      else if (qb) links[id] = { ...qb };
+    }
+    const travels: Record<string, number> = Object.create(null);
+    for (const id of orderedTravels) {
+      const va = a.travels[id] ?? 0;
+      const vb = b.travels[id] ?? 0;
+      travels[id] = va + (vb - va) * u;
+    }
+    return { root, links, travels };
+  }
+
+  // Adaptive span refinement during preparation: insert solved midpoints where
+  // interpolated effectors deviate from solved contacts by more than FILM_REFINEMENT.
+  let keys: IPreparedKey[] = solvedKeys;
+  for (;;) {
+    const next: IPreparedKey[] = [keys[0]!];
+    let split = false;
+    for (let i = 0; i + 1 < keys.length; ++i) {
+      const a = keys[i]!;
+      const b = keys[i + 1]!;
+      const dt = b.time - a.time;
+      if (dt > MAX_KEY_SUBDIVISION) {
+        const mid = a.time + dt * 0.5;
+        const interp = interpolatePair(a, b, 0.5, mid);
+        const solvedMid = solveAt(mid);
+        if (!solvedMid.success) return solvedMid;
+        const posedInterp = rig.pose(interp);
+        const posedSolved = rig.pose(solvedMid.value.posed);
+        let maxErr = Math.abs(
+          interp.root.position.y - solvedMid.value.posed.root.position.y,
+        );
+        for (const id of effectorIds) {
+          const pA = posedInterp.effectors[id]!.position;
+          const pB = posedSolved.effectors[id]!.position;
+          const err = V.distance(pA, pB);
+          if (err > maxErr) maxErr = err;
+        }
+        if (maxErr > Film.FILM_REFINEMENT) {
+          next.push(solvedMid.value.key);
+          split = true;
+        }
+      }
+      next.push(b);
+    }
+    keys = next;
+    if (!split) break;
+  }
+
+  // Read-only curve evaluation: O(log K) binary search, zero IK solves, zero throws.
+  function evaluate(t: number): Pose {
+    let lookupT: number = t;
+    if (periodic) {
+      const elapsed = t - domainStart;
+      const wrapped =
+        ((elapsed % period) + period) % period;
+      lookupT = domainStart + wrapped;
+    } else {
+      lookupT = Math.max(domainStart, Math.min(domainEnd, t));
+    }
+    let lo = 0;
+    let hi = keys.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (keys[mid]!.time <= lookupT) lo = mid;
+      else hi = mid;
+    }
+    const a = keys[lo]!;
+    const b = keys[hi]!;
+    const dt = b.time - a.time;
+    const u = dt > 0 ? Math.max(0, Math.min(1, (lookupT - a.time) / dt)) : 0;
+    return interpolatePair(a, b, u, t);
+  }
+
   function root(t: number) {
-    const { position, rotation } = sample(t).root;
+    const { position, rotation } = evaluate(t).root;
     return { position: { ...position }, rotation: { ...rotation } };
   }
+
   function pose(t: number): Pose {
-    const fitted = sample(t);
+    const fitted = evaluate(t);
     const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
-    for (const id of Object.keys(fitted.links)) links[id] = { ...fitted.links[id]! };
-    const frame = root(t);
+    for (const id of Object.keys(fitted.links))
+      links[id] = { ...fitted.links[id]! };
+    const frame = {
+      position: { ...fitted.root.position },
+      rotation: { ...fitted.root.rotation },
+    };
     for (const window of attention) window.apply(t, frame, links);
     return { root: frame, links: { ...links }, travels: { ...fitted.travels } };
   }
-  return { pose, root, peaks: attention.map(window => window.peak) };
+
+  return {
+    success: true,
+    value: { pose, root, peaks: attention.map((window) => window.peak) },
+  };
 }

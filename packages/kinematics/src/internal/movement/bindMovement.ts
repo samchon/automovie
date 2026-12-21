@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerRequest,
   IAutoMovieEntity,
@@ -125,12 +126,22 @@ export function bindMovement(
   }
   if (!clock) return { success: false, value: null, errors: [movementFinding(occurrence,
     "movement", source.type, "No supported clock for the requested course, gait or joint schedule.", "service")] };
+  let refusal: IAutoMovieCompilerFinding | undefined;
   try {
-    const body = bindEntity(clock, entity, undefined, inputs);
+    const body = bindEntity(clock, entity, undefined, inputs, (finding) => {
+      refusal = finding;
+    });
     if (body) return { success: true, value: body };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return { success: false, value: null, errors: [movementFinding(occurrence, "model", source.model?.id, error.message)] };
+  }
+  if (refusal) {
+    return {
+      success: false,
+      value: null,
+      errors: [movementFinding(occurrence, "model", refusal.value, refusal.reason)],
+    };
   }
   return { success: false, value: null, errors: [movementFinding(occurrence,
     "movement", source.type, "The rig, support or drives cannot realize this course.", "service")] };
