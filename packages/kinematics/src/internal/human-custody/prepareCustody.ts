@@ -672,7 +672,7 @@ export function prepareCustody(
         }, rigs, props);
       },
     };
-    if (ride && !rowing) {
+    if (ride) {
       const bars = prepareHandlebars(context, parts);
       if (bars) {
         handlebars.set(row, bars);

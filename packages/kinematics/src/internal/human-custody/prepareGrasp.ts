@@ -320,15 +320,16 @@ export function prepareGrasp(
   let seated: Reader.ISubject | undefined = drive && context.handlebars?.id === prop
     ? context.handlebars.seated : bars?.seated;
   if (rowing) {
+    const posed = seated ?? owner;
     const station = props.carrier?.(prop, rowing.seat, { filmSecond: time });
-    const seat = owner.bones && rigSite(rig, owner.bones, "seat");
-    const shoulder = owner.bones?.[Index[side === "left" ? "leftUpperArm" : "rightUpperArm"]];
-    const elbow = owner.bones?.[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]];
-    const wrist = owner.bones?.[Index[side === "left" ? "leftHand" : "rightHand"]];
+    const seat = posed.bones && rigSite(rig, posed.bones, "seat");
+    const shoulder = posed.bones?.[Index[side === "left" ? "leftUpperArm" : "rightUpperArm"]];
+    const elbow = posed.bones?.[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]];
+    const wrist = posed.bones?.[Index[side === "left" ? "leftHand" : "rightHand"]];
     if (!station || !seat || !shoulder || !elbow || !wrist)
       return motionFailure("motion.custody", "reference", prop,
         "a measured seat and arm", "The rower's attachment is unavailable.");
-    const rotation = owner.root.rotation;
+    const rotation = posed.root.rotation;
     const position = V.subtract(station.position, Q.rotateVector(rotation, seat.position));
     const root = { position, rotation };
     const reach = V.distance(shoulder.worldPosition, elbow.worldPosition) +
@@ -337,7 +338,7 @@ export function prepareGrasp(
     if (distance > reach) return motionFailure("motion.custody", "reach", distance,
       "an oar handle within " + reach + " m of the shoulder",
       "The handle lies outside the seated arm's reach at the catch.", ["target", "site"]);
-    seated = { ...owner, root };
+    seated = { ...posed, root };
   }
   const approach = prepareApproach(context, side, start, time, targetFrame,
     (request.take || bar) && !live && !drive ? owner : seated, fitted,
