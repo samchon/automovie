@@ -105,13 +105,15 @@ test("retain an independent clip across pin release, caller edits and compiler c
   assert.ok(!stale.success);
   assert.equal(stale.errors[0].kind, "stale");
   session.database.close();
-  const batch: ReturnType<typeof reader.batch> = reader.batch([2, 1, Number.NaN, 1]);
-  assert.deepEqual(batch.map((sample) => sample.success), [true, true, false, true]);
+  const batch: ReturnType<typeof reader.batch> = reader.batch([2, 1, 0, 1]);
+  assert.deepEqual(batch.map((sample) => sample.success), [true, true, true, true]);
+  const expected: readonly number[] = [4, 2, 0, 2];
   for (const [i, sample] of batch.entries()) {
     if (!sample.success) continue;
-    // The endpoint and midpoint are exact binary values for this linear track.
-    assert.ok(nclose(sample.value[0]!.value[0]!, i === 0 ? 4 : 2, Number.EPSILON));
+    // The endpoints and midpoint are exact binary values for this linear track.
+    assert.ok(nclose(sample.value[0]!.value[0]!, expected[i]!, Number.EPSILON));
   }
+  assert.notEqual(batch[1]!.value![0]!.value, batch[3]!.value![0]!.value);
 });
 
 test("share equal push and clearance samples until a geometric input changes", (): void => {

@@ -43,36 +43,46 @@ export function encode(
   const active: Set<object> = new Set();
   let referenced: Set<object> | undefined;
 
+  function grow(needed: number): void {
+    let nextLength: number = bytes.length * 2;
+    while (nextLength < needed) nextLength *= 2;
+    const next: Uint8Array = new Uint8Array(nextLength);
+    next.set(bytes);
+    bytes = next;
+    view = new DataView(bytes.buffer);
+  }
   function reserve(count: number): number {
     const start: number = offset;
-    offset += count;
-    if (offset > bytes.length) {
-      let nextLength: number = bytes.length * 2;
-      while (nextLength < offset) nextLength *= 2;
-      const next: Uint8Array = new Uint8Array(nextLength);
-      next.set(bytes);
-      bytes = next;
-      view = new DataView(bytes.buffer);
-    }
+    const next: number = start + count;
+    if (next > bytes.length) grow(next);
+    offset = next;
     return start;
   }
   function tag(kind: number): void {
-    const at: number = reserve(1);
-    bytes[at] = kind;
+    if (offset >= bytes.length) grow(offset + 1);
+    bytes[offset++] = kind;
   }
   function length(count: number): void {
-    const at: number = reserve(8);
+    const at: number = offset;
+    const next: number = at + 8;
+    if (next > bytes.length) grow(next);
     view.setFloat64(at, count, true);
+    offset = next;
   }
   function string(text: string): void {
     const len: number = text.length;
-    length(len);
-    let at: number = reserve(len * 2);
+    const byteLen: number = len * 2;
+    let at: number = offset;
+    const next: number = at + 8 + byteLen;
+    if (next > bytes.length) grow(next);
+    view.setFloat64(at, len, true);
+    at += 8;
     for (let i: number = 0; i < len; ++i) {
       const code: number = text.charCodeAt(i);
       bytes[at++] = code & 0xff;
       bytes[at++] = code >>> 8;
     }
+    offset = next;
   }
   function binary(data: ArrayBuffer | ArrayBufferView): void {
     let buffer: ArrayBufferLike;
@@ -120,10 +130,13 @@ export function encode(
       case "boolean":
         return tag(item ? 4 : 3);
       case "number": {
-        tag(5);
-        const at: number = reserve(8);
-        if (Number.isNaN(item)) view.setBigUint64(at, 0x7ff8000000000000n, true);
-        else view.setFloat64(at, item, true);
+        const at: number = offset;
+        const next: number = at + 9;
+        if (next > bytes.length) grow(next);
+        bytes[at] = 5;
+        if (Number.isNaN(item)) view.setBigUint64(at + 1, 0x7ff8000000000000n, true);
+        else view.setFloat64(at + 1, item, true);
+        offset = next;
         return;
       }
       case "string":

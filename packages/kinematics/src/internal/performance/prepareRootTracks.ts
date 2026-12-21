@@ -81,6 +81,7 @@ export function prepareRootTracks(
   const frames = subject.frames.map(({ world, ...frame }) => ({
     frame, scale: world.scale, relative: local({ position: world.translation, rotation: world.rotation }),
   }));
+  const groupTimes = animation?.groupMotion?.times.length ? new Set(animation.groupMotion.times) : undefined;
   function movement(time: number, left: boolean) {
     for (let i = movements.length - 1; i >= 0; i--) {
       const row = movements[i]!;
@@ -160,7 +161,7 @@ export function prepareRootTracks(
     const { errors, unknownVelocity, ...state } = pose(filmSecond, side === "left");
     const entity = movement(filmSecond, side === "left");
     const other = !side && filmSecond > interval.start && filmSecond < interval.end &&
-      (animation?.groupMotion?.times.includes(filmSecond) || rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
+      (groupTimes?.has(filmSecond) || rows.some((r) => r.start === filmSecond || r.stop === filmSecond) ||
         movements.some((r) => r.body.start === filmSecond || r.stop === filmSecond)) ? pose(filmSecond, true) : null;
     const discontinuous = other && (!V.equals(other.root.position, state.root.position) ||
       Q.angle(other.root.rotation, state.root.rotation) !== 0);
@@ -195,11 +196,25 @@ export function prepareRootTracks(
         return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
       }),
     };
-    return { subject: value, errors, shapes: demand === "subject" ? [] : solids.map(({ shape, frame, bounds, carrier }) => {
-      const anchor = carrier && rig && state.bones && rigSite(rig, state.bones, carrier);
-      const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
-      return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
-    }) };
+    let posedShapes: Shape[] = [];
+    if (demand !== "subject" && solids.length) {
+      const anchors = rig && state.bones ? new Map<string, Frame | undefined>() : undefined;
+      posedShapes = new Array<Shape>(solids.length);
+      for (let i = 0; i < solids.length; ++i) {
+        const { shape, frame, bounds, carrier } = solids[i]!;
+        let anchor: Frame | undefined;
+        if (carrier && anchors) {
+          if (anchors.has(carrier)) anchor = anchors.get(carrier);
+          else {
+            anchor = rigSite(rig!, state.bones!, carrier);
+            anchors.set(carrier, anchor);
+          }
+        }
+        const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
+        posedShapes[i] = { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
+      }
+    }
+    return { subject: value, errors, shapes: posedShapes };
   }
   const groupMotion = gazes || rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };

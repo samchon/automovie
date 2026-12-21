@@ -46,6 +46,7 @@ import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "./retainedProps";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { publishShape } from "./publishShape";
+import { cloneSubjectSample } from "./cloneSubjectSample";
 import { initialCustody } from "./initialCustody";
 
 interface IBinding {
@@ -173,20 +174,6 @@ export function bindKinematicReader(
           inHand.push({ contact: index, displacement: {
             position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
           } });
-      }
-      function cloneSubjectSample(subject: Reader.ISubject): Reader.ISubject {
-        return {
-          ...subject,
-          root: { position: { ...subject.root.position }, rotation: { ...subject.root.rotation } },
-          frames: structuredClone(subject.frames),
-          motion: subject.motion ? structuredClone(subject.motion) : null,
-          bones: subject.bones ? structuredClone(subject.bones) : null,
-          polygon: subject.polygon ? structuredClone(subject.polygon) : null,
-          velocity: subject.velocity ? { ...subject.velocity } : null,
-          angularVelocity: subject.angularVelocity ? { ...subject.angularVelocity } : null,
-          travel: structuredClone(subject.travel),
-          limbs: structuredClone(subject.limbs),
-        };
       }
       return { success: true, value: {
         filmSecond, performers: output ? output.map((i) => cloneSubjectSample(project(i)))

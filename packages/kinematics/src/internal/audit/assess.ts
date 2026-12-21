@@ -68,10 +68,51 @@ export function assess(
     return sample.shapes.filter((s) => s.entryId === id);
   }
   function matching(actual: Shape[], expected: Shape[]): boolean {
-    return actual.length === expected.length &&
-      expected.every((a) => actual.some((b) => same(a, b)));
+    const len = expected.length;
+    if (actual.length !== len) return false;
+    let aligned = true;
+    for (let i = 0; i < len; ++i) {
+      if (!same(expected[i]!, actual[i]!)) {
+        aligned = false;
+        break;
+      }
+    }
+    if (aligned) return true;
+    const byId = new Map<string, Shape>();
+    for (let i = 0; i < len; ++i) byId.set(actual[i]!.id, actual[i]!);
+    if (byId.size !== len) return false;
+    for (let i = 0; i < len; ++i) {
+      const a = expected[i]!;
+      const b = byId.get(a.id);
+      if (!b || !same(a, b)) return false;
+    }
+    return true;
   }
   const sweeps = new Map<number, ReturnType<typeof Contact.prepareSweep>>();
+  const solidCache = new Map<string, { shape: Shape; solid: ReturnType<typeof readPhysicalShape> }>();
+  const pairDistanceCache = new Map<object, Map<object, ReturnType<typeof Geometry.preparePhysicalShapePairDistance>>>();
+  let sweepBoxes = new Float64Array(0);
+
+  function solidOf(shape: Shape): ReturnType<typeof readPhysicalShape> {
+    const cached = solidCache.get(shape.id);
+    if (cached && same(shape, cached.shape)) return cached.solid;
+    const solid = readPhysicalShape(shape);
+    solidCache.set(shape.id, { shape, solid });
+    return solid;
+  }
+
+  function pairDistanceOf(
+    x: NonNullable<ReturnType<typeof readPhysicalShape>>,
+    y: NonNullable<ReturnType<typeof readPhysicalShape>>,
+  ): ReturnType<typeof Geometry.preparePhysicalShapePairDistance> {
+    let row = pairDistanceCache.get(x);
+    let fn = row?.get(y);
+    if (fn) return fn;
+    fn = Geometry.preparePhysicalShapePairDistance(x, y);
+    if (!row) pairDistanceCache.set(x, row = new Map());
+    row.set(y, fn);
+    return fn;
+  }
 
   // hpp-core bc815168 src/continuous-validation/body-pair-collision.cc:70-128,
   // tests/test-continuous-validation.cc:134-153. Each continuous path needs its
@@ -130,7 +171,7 @@ export function assess(
     function bind(shapes: Shape[], i: number) {
       const pieces = spans[i]?.pieces;
       return shapes.map((shape) => {
-        const solid = readPhysicalShape(shape);
+        const solid = solidOf(shape);
         const piece = pieces?.get(shape.id);
         const rate = lo === hi ? 0 : piece?.maximumSpeed ?? null;
         // A spatial enclosure remains valid at a straight knee where
@@ -145,7 +186,7 @@ export function assess(
     function certify(i: number, j: number) {
       const { shape: a, solid: x, rate: u } = left[i]!;
       const { shape: b, solid: y, rate: v } = right[j]!;
-      const distance = x && y ? Geometry.preparePhysicalShapePairDistance(x, y) : null;
+      const distance = x && y ? pairDistanceOf(x, y) : null;
       const result = AutoMoviePhysicsClearance.certify(lo, hi, u, v, clearance, 0, (filmSecond) => {
           if (!distance) return null;
           if (filmSecond === lo) return distance(a.frame, b.frame);
@@ -156,22 +197,41 @@ export function assess(
     }
     // An unknown rate still needs both endpoint witnesses. Only a complete
     // swept enclosure can eliminate a pair without a distance query.
-    const all = [...left, ...right];
-    const boxes = new Float64Array(6 * all.length);
+    const total = left.length + right.length;
+    const needed = 6 * total;
+    if (sweepBoxes.length < needed) sweepBoxes = new Float64Array(needed);
+    const boxes = sweepBoxes.length === needed ? sweepBoxes : sweepBoxes.subarray(0, needed);
     let offset = 0;
-    for (const { box } of all) {
+    for (let i = 0; i < left.length; ++i) {
+      const box = left[i]!.box;
       if (!box) {
-        for (let i = 0; i < left.length; ++i) for (let j = 0; j < right.length; ++j) certify(i, j);
+        for (let a = 0; a < left.length; ++a) for (let b = 0; b < right.length; ++b) certify(a, b);
         return;
       }
-      const margin = offset < 6 * left.length ? clearance : 0;
-      for (const axis of ["x", "y", "z"] as const) boxes[offset++] = box.min[axis] - margin;
-      for (const axis of ["x", "y", "z"] as const) boxes[offset++] = box.max[axis] + margin;
+      boxes[offset++] = box.min.x - clearance;
+      boxes[offset++] = box.min.y - clearance;
+      boxes[offset++] = box.min.z - clearance;
+      boxes[offset++] = box.max.x + clearance;
+      boxes[offset++] = box.max.y + clearance;
+      boxes[offset++] = box.max.z + clearance;
     }
-    let sweep = sweeps.get(all.length);
+    for (let j = 0; j < right.length; ++j) {
+      const box = right[j]!.box;
+      if (!box) {
+        for (let a = 0; a < left.length; ++a) for (let b = 0; b < right.length; ++b) certify(a, b);
+        return;
+      }
+      boxes[offset++] = box.min.x;
+      boxes[offset++] = box.min.y;
+      boxes[offset++] = box.min.z;
+      boxes[offset++] = box.max.x;
+      boxes[offset++] = box.max.y;
+      boxes[offset++] = box.max.z;
+    }
+    let sweep = sweeps.get(total);
     if (!sweep) {
-      sweep = Contact.prepareSweep(all.length);
-      sweeps.set(all.length, sweep);
+      sweep = Contact.prepareSweep(total);
+      sweeps.set(total, sweep);
     }
     const candidates: number[] = [];
     sweep(boxes, (i, j) => {

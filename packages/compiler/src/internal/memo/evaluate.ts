@@ -21,7 +21,9 @@ function cloneKey<T>(value: T, values: WeakMap<object, IIntern>): T {
   if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
     return structuredClone(value);
   const copy: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value)) copy[k] = cloneKey(v, values);
+  const record = value as Record<string, unknown>;
+  for (const k in record)
+    if (Object.hasOwn(record, k)) copy[k] = cloneKey(record[k], values);
   return copy as T;
 }
 
