@@ -163,11 +163,13 @@ export function prepareHumanAudit(
       }
     }
     if (full && !solved && previousJoints && priorTime !== undefined && time > priorTime) {
-      const carried = bearing.some((c) => c.kind === "bear" && c.support.kind === "person");
+      const suspended = !bearing.some((c) => c.support.kind === "ground" && c.start < time) &&
+        bearing.some((c) => c.kind === "bear" && c.support.kind === "person" &&
+          (c.part === "hips" || c.part === "spine" || c.part === "chest"));
       for (const side of ["Left", "Right"] as const) {
         const part = side === "Left" ? "leftFoot" : "rightFoot";
         const now = signature.point(part), was = previousJoints.get(part)?.position;
-        if (!now || !was || carried || feet.some((c) => c.part === part && c.start < time) ||
+        if (!now || !was || suspended || feet.some((c) => c.part === part && c.start < time) ||
             airborne.some((span) => span.start < time && span.end > priorTime!)) continue;
         if (!incoming || !lastFloor || !previousSole) {
           if (!V.equals(now, was)) unresolved("skate", time, "Missing continuous support frame for the free foot.");

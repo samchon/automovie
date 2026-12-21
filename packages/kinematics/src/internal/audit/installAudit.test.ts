@@ -791,3 +791,55 @@ test("densifying the audit grid never scans inactive bearing windows again", () 
   assert.ok(sparse > 0);
   assert.equal(measure(256), sparse);
 });
+
+test("partner forearm or hand bearing during ground locomotion still catches free-foot skate", () => {
+  for (const part of ["rightHand", "leftLowerArm"] as const) {
+    const contacts: Reader.IContact[] = [
+      feet[0]!,
+      {
+        performer: "a", action: "stand", start: 0, end: 1, part, kind: "bear", counterpart: "b",
+        support: { kind: "person", subject: "b", type: "region", region: "backLeft" },
+      },
+    ];
+    const reader = take((t) => ({
+      ...person(),
+      frames: [
+        joint("hips", 0, 1),
+        joint("leftFoot", -1),
+        joint("rightFoot", 1 + 0.4 * t),
+        site("heelLeft", -1, 0, -0.05), site("ballLeft", -1, 0, 0.05), site("toeLeft", -1, 0, 0.1),
+        site("heelRight", 1 + 0.4 * t, 0, -0.05), site("ballRight", 1 + 0.4 * t, 0, 0.05), site("toeRight", 1 + 0.4 * t, 0, 0.1),
+      ],
+    }), contacts);
+    const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+    assert.ok(result.success);
+    assert.ok(
+      result.value.findings.some((f) => f.check === "skate" && f.where === "rightFoot"),
+      `expected skate finding for partner ${part} bear: ${JSON.stringify(result.value)}`,
+    );
+  }
+});
+
+test("an authentically trunk-borne suspended carry with no ground contacts does not falsely flag free-foot skate", () => {
+  const contacts: Reader.IContact[] = [
+    {
+      performer: "a", action: "stand", start: 0, end: 1, part: "chest", region: "abdomen",
+      kind: "bear", counterpart: "b",
+      support: { kind: "person", subject: "b", type: "region", region: "shoulderRight" },
+    },
+  ];
+  const reader = take((t) => ({
+    ...person(),
+    frames: [
+      joint("hips", 0.3 * t, 1.2),
+      joint("leftFoot", -0.2 + 0.3 * t, 0.5),
+      joint("rightFoot", 0.2 + 0.3 * t, 0.5),
+      site("heelLeft", -0.2 + 0.3 * t, 0.5, -0.05),
+      site("heelRight", 0.2 + 0.3 * t, 0.5, -0.05),
+    ],
+  }), contacts);
+  const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+  assert.ok(result.success);
+  assert.ok(!result.value.findings.some((f) => f.check === "skate"), JSON.stringify(result.value.findings));
+  assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
+});
