@@ -324,3 +324,73 @@ test("a standing shift and a knee crouch keep both ankles fixed throughout the d
     }
   }
 });
+
+test("a within-chest lean brings the sternum to a sagittal target over planted feet and refuses an out-of-plane target", () => {
+  const chestRig: IRig = {
+    ...rig,
+    sites: new Map([["sternum", { bone: "chest", frame: { position: { x: 0, y: 0, z: 0.12 }, rotation: actor.root.rotation } }]]),
+  };
+  const target = { x: 0, y: 1.2, z: 0.18 };
+  const part: IHumanAction.Part = {
+    type: "trunkLean",
+    props: {
+      ...span,
+      within: [{
+        effector: { type: "chest" },
+        target: { type: "world", transform: { position: target, rotation: actor.root.rotation } },
+      }],
+    },
+  };
+  const bound = prepareHumanTracks(actor, chestRig, [action(part)]);
+  assert.ok(bound.success, bound.success ? undefined : JSON.stringify(bound.errors));
+  for (const t of [0, 0.5, 1, 2, 3]) {
+    const posed = bound.value.at(t, true);
+    const frame = posed.route?.root ?? posed.pose?.frame ?? actor.root;
+    const world = Rigid.preparePoint(frame);
+    for (const foot of [Index.leftFoot, Index.rightFoot])
+      assert.ok(vclose(world(posed.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-6));
+    if (t === 1 || t === 2) {
+      const chest = posed.bones![Index.chest]!;
+      const sternum = Rigid.preparePoint(Rigid.prepareCompose(frame)(Rigid.bone(chest)))({ x: 0, y: 0, z: 0.12 });
+      assert.ok(vclose(sternum, target, 1e-3), `sternum ${JSON.stringify(sternum)} vs ${JSON.stringify(target)}`);
+    }
+  }
+  const offPlane = prepareHumanTracks(actor, chestRig, [action({
+    type: "trunkLean",
+    props: {
+      ...span,
+      within: [{
+        effector: { type: "chest" },
+        target: { type: "world", transform: { position: { x: 0.25, y: 1.2, z: 0.18 }, rotation: actor.root.rotation } },
+      }],
+    },
+  })]);
+  assert.equal(offPlane.success, false);
+});
+
+test("a trunk lean or crouch entered from flexed legs fits both planted legs independently", () => {
+  const bentJoints: IAutoMovieJointPose[] = [
+    { bone: "leftUpperLeg", flexion: 12, abduction: 0, twist: 0 },
+    { bone: "leftLowerLeg", flexion: 20, abduction: 0, twist: 0 },
+    { bone: "leftFoot", flexion: 8, abduction: 0, twist: 0 },
+    { bone: "rightUpperLeg", flexion: 12, abduction: 0, twist: 0 },
+    { bone: "rightLowerLeg", flexion: 20, abduction: 0, twist: 0 },
+    { bone: "rightFoot", flexion: 8, abduction: 0, twist: 0 },
+  ];
+  const pose = { skeleton: skeleton.id, root: null, joints: bentJoints };
+  const bentActor = { ...actor, motion: { pose, expression: null }, bones: rig.resolve!(pose) };
+  for (const part of [
+    { type: "trunkCrouch", props: { ...span, depth: 0.04, pitch: 6 } } as IHumanAction.Part,
+    { type: "trunkLean", props: { ...span, toward: { type: "heading", azimuth: 0 }, angle: 12 } } as IHumanAction.Part,
+  ]) {
+    const bound = prepareHumanTracks(bentActor, rig, [action(part)]);
+    assert.ok(bound.success, bound.success ? undefined : JSON.stringify(bound.errors));
+    for (const t of [0, 0.5, 1, 2, 3]) {
+      const posed = bound.value.at(t, true);
+      const frame = posed.route?.root ?? posed.pose?.frame ?? bentActor.root;
+      const world = Rigid.preparePoint(frame);
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(world(posed.bones![foot]!.worldPosition), bentActor.bones![foot]!.worldPosition, 1e-4));
+    }
+  }
+});
