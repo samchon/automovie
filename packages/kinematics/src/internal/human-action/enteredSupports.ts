@@ -83,7 +83,28 @@ export function enteredSupports(
         q.joints[`${side}UpperLeg`] || q.joints[`${side}LowerLeg`] || q.joints[body] || q.joints[`${side}Toes`]);
     })) return motionFailure("motion.entry", "service", body, "a fitted bearing through the keyed pose",
       "A pose channel drives the entered support without a replacement contact.");
-    contacts.push({ ...contact, action, start: interval.start, end: interval.end });
+    let start = interval.start;
+    if (contact.kind === "plant" && (body === "leftFoot" || body === "rightFoot")) {
+      // The striking leg leaves its entered carrier at launch. Only an
+      // authored recovery restores it, including an exact seam touchdown.
+      const limb = body === "leftFoot" ? "leftLeg" : "rightLeg";
+      const swings: { from: number; until: number }[] = [];
+      for (const p of parts) {
+        if ((p.type !== "strike" && p.type !== "reachStrike") || p.props.limb !== limb) continue;
+        const from = row.instants.find((i) => i.name === p.props.start)?.filmSecond;
+        const until = p.props.end === undefined ? Infinity :
+          row.instants.find((i) => i.name === p.props.end)?.filmSecond;
+        if (from === undefined || until === undefined || !(from < until))
+          return motionFailure("motion.strike", "timing", limb, "ordered leg launch and recovery",
+            "The foot cannot leave and restore its plant at these instants.", [p.type, "start"]);
+        if (from < interval.end) swings.push({ from, until });
+      }
+      for (const { from, until } of swings.sort((a, b) => a.from - b.from)) {
+        if (start < from) contacts.push({ ...contact, action, start, end: from });
+        start = Math.max(start, until);
+      }
+    }
+    if (start <= interval.end) contacts.push({ ...contact, action, start, end: interval.end });
   }
   return { success: true, value: contacts };
 }

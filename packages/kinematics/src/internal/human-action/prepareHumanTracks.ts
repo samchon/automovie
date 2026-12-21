@@ -91,7 +91,7 @@ export function prepareHumanTracks(
   let carried = false;
   let previousStart = 0, previousEnd = 0;
   let previousStop: number | undefined;
-  let previousTouch: Reader.IContact | undefined;
+  let previousTouches: Reader.IContact[] | undefined;
   const digits = contactHands(actions, subject.id);
   const ordered = actions.filter((part) => part.row.performer === subject.id)
     .sort((a, b) => a.row.interval.start - b.row.interval.start);
@@ -105,13 +105,13 @@ export function prepareHumanTracks(
     const placement = root;
     const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
     const firstContact = contacts.length;
-    let touchdown: Reader.IContact | undefined;
+    let touchdowns: Reader.IContact[] | undefined;
     let flying = false;
     const leans = rig && parts.length > 1 && parts.some((part) => part.type === "trunkLean")
       ? prepareLeanSequence(parts, times, placement, entered, rig) : undefined;
     if (leans && !leans.success) return leans;
     const assistance = pending && rig && (prepareReachLean(action, rig, placement, entered, fixed) ??
-      (frozen && prepareGripLowering(action, rig, placement, entered, frozen)));
+      (frozen && prepareGripLowering(action, rig, placement, entered, frozen, props)));
     for (const part of assistance ? [assistance, ...parts] : parts) {
       if (part.type === "lie" && row.entryBase === "lying" &&
           parts.some((p) => p.type === "tumble" && p.props.axis === "long")) continue;
@@ -137,6 +137,7 @@ export function prepareHumanTracks(
         }
         if ((part.type === "footPlant" && parts.some((p) => p.type === "ride")) || part.type === "bearingBear" ||
             part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
+            part.type === "typing" || part.type === "voice" ||
             part.type === "gripDrive" || part.type === "handClose" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
             part.type === "aim" || part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
@@ -158,12 +159,15 @@ export function prepareHumanTracks(
         if (pending || (!required?.partner?.length && !required?.free?.length && !required?.held?.length &&
             !required?.bearing?.length && !required?.hoist)) {
           const incoming = contacts.slice(previousStart, previousEnd);
-          if (previousTouch) incoming.push(previousTouch);
+          if (previousTouches) incoming.push(...previousTouches);
           const entry = enteredSupports(action, base, incoming, fixed,
             opening === action && rig && subject.bones && !subject.clinical && !subject.motion?.pose.root
               ? { rig, root: placement, bones: subject.bones } : undefined, previousStop);
           if (!entry.success) return entry;
-          contacts.push(...entry.value);
+          for (const contact of entry.value) {
+            if (contact.start === contact.end) (touchdowns ??= []).push(contact);
+            else contacts.push(contact);
+          }
           continue;
         }
       }
@@ -280,7 +284,7 @@ export function prepareHumanTracks(
             start: plants[side], end, counterpart: null };
           // A landing at the cut belongs to the next hold. The route
           // publishes the footfall but owns no positive plant interval.
-          if (contact.start === end) touchdown = contact;
+          if (contact.start === end) (touchdowns ??= []).push(contact);
           else contacts.push(contact);
         }
         for (const step of travel.footfalls) {
@@ -389,7 +393,7 @@ export function prepareHumanTracks(
       previousStart = firstContact;
       previousEnd = contacts.length;
       previousStop = row.interval.end;
-      previousTouch = touchdown;
+      previousTouches = touchdowns;
     }
   }
   const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);

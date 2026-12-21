@@ -62,6 +62,37 @@ test("a neutral stand and an entered gesture publish only measured plants and re
   }
 });
 
+test("only the striking foot leaves its plant and returns at recovery, including an exact seam", () => {
+  const entry = { type: "enteredStanding", props: {} } as const;
+  const right: Reader.IContact = { ...foot, part: "rightFoot" };
+  const clock: Reader.IAction = { ...row, entryBase: "standing", exitBase: "standing", instants: [
+    ...row.instants, { name: "wind", filmSecond: 2.25 }, { name: "hit", filmSecond: 2.5 },
+    { name: "back", filmSecond: 2.75 },
+  ] };
+  for (const end of ["back", "end", undefined, "missing"]) {
+    const strike: IHumanAction.Part = { type: "strike", props: {
+      limb: "leftLeg", start: "wind", time: "hit", end, speed: 2, follow: 0,
+      effector: { type: "foot", side: "left", point: "instep" },
+      target: { type: "world", transform: fixed }, outcome: { type: "land" },
+    } };
+    const result = enteredSupports({ row: clock, parts: [entry, strike] }, entry, [foot, right]);
+    if (end === "missing") {
+      assert.equal(result.success, false);
+      continue;
+    }
+    assert.ok(result.success);
+    assert.deepEqual(result.value.map(({ part, start, end }) => [part, start, end]), [
+      ["leftFoot", 2, 2.25],
+      ...(end ? [["leftFoot", end === "back" ? 2.75 : 3, 3]] : []),
+      ["rightFoot", 2, 3],
+    ]);
+    const next = enteredSupports({ row: { ...clock, entry: 3, interval: { start: 3, end: 4 } },
+      parts: [entry] }, entry, result.value, undefined, undefined, 3);
+    assert.ok(next.success);
+    assert.deepEqual(next.value.map(({ part }) => part), end ? ["leftFoot", "rightFoot"] : ["rightFoot"]);
+  }
+});
+
 test("a borne participant defers to the shared body fit without inheriting planted feet", () => {
   const part = { type: "bearPerson", props: {
     role: "borne", partners: { bearer: "b", borne: "a" }, start: "start", end: "end",
