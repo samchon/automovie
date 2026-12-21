@@ -128,8 +128,8 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
           .filter(
             ({ kind, start, end, support }) =>
               kind === "plant" &&
-              start === 0 &&
-              end === 1 &&
+              nclose(start, stand.interval.start, SECOND_ERROR) &&
+              nclose(end, stand.interval.end, SECOND_ERROR) &&
               support.kind === "ground",
           )
           .map(({ part }) => part)
@@ -223,33 +223,24 @@ async function exchange(compiler: AutoMovieCompiler): Promise<void> {
     !independent.success,
     "the invalid hold must refuse the independent setup",
   );
+  assert.equal(
+    independent.value,
+    null,
+    "the refused independent setup returns no playback reader",
+  );
   const refusal = independent.errors[0];
-  assert.ok(refusal?.domain === "motion" && "axis" in refusal, "the refusal identifies the invalid hold");
+  assert.ok(refusal?.domain === "compiler", "the refusal identifies the invalid hold");
   assert.deepEqual(
-    [refusal.kind, refusal.axis, refusal.severity],
-    ["parameter", "hold", "error"],
+    [refusal.producer, refusal.kind, refusal.severity],
+    ["motion.phase", "parameter", "error"],
   );
   assert.deepEqual(
-    [refusal.performer, refusal.act, refusal.instance, refusal.value],
+    [refusal.location?.subject, refusal.location?.act, refusal.location?.instance, refusal.value],
     ["extra", "stand", 1, -1],
   );
   assert.ok(
     refusal.fix.trim().length > 0,
     "the hold refusal tells the author how to correct it",
-  );
-  assert.ok(independent.value);
-  assert.deepEqual(
-    independent.value.actions,
-    [],
-    "the refused stand never plays",
-  );
-  const opening = independent.value.read({ filmSecond: 0 });
-  if (!opening.success) assert.fail(JSON.stringify(opening.errors));
-  const hips = opening.value.performers.find(({ id }) => id === "extra")?.frames[0];
-  assert.ok(hips, "the fallback still resolves the standing performer");
-  assert.ok(
-    hips.world.translation.y > 0 && Object.values(hips.world.translation).every(Number.isFinite),
-    "the fallback keeps the performer upright at its opening pose",
   );
 }
 
