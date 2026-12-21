@@ -1,28 +1,27 @@
 import type {
   IAutoMovieRefineSubdivisionCage,
-  IAutoMovieSubdivisionLevel,
   IAutoMovieSubdivisionTopology,
 } from "@automovie/interface";
 
-import { refineSubdivisionStencils } from "../subdivision-fitting/refineSubdivisionStencils";
+import type { ISubdivisionStencilRows } from "../subdivision-fitting/ISubdivisionStencilRows";
+import { refineSubdivisionStencilsCsr } from "../subdivision-fitting/refineSubdivisionStencilsCsr";
 import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
-import { limitSubdivisionTopologyRows } from "./limitSubdivisionTopologyRows";
+import { limitSubdivisionTopologyRowsCsr } from "./limitSubdivisionTopologyRowsCsr";
+import { refineSubdivisionTopologyStep } from "./refineSubdivisionTopologyStep";
 
 /**
  * Compile a fixed-topology multi-level Catmull-Clark stencil table once.
  *
- * Refinement and semi-sharp crease propagation reuse `refineSubdivisionLevel`
- * and `refineSubdivisionStencils` (Catmull and Clark 1978; DeRose, Kass and
- * Truong 1998; Pixar OpenSubdiv `Sdc::Crease` and
- * `Far::StencilTableFactory::Create`). Each level's sparse rows are composed
- * into one CSR matrix over the cage. With `projectToLimit`, the final quad
- * level's Catmull-Clark limit masks of `limitSubdivisionTopologyRows` are
- * applied through the same rows; crease-adjacent vertices use
- * `prepareSubdivisionRingPositionWeights`, whose smooth, crease and corner
- * masks are the existing subdivision-ring masks. Semantic named loops gain
- * one edge midpoint per loop edge at each level, matching the topology's
- * vertex-before-edge-before-face numbering.
+ * Refinement and semi-sharp crease propagation follow Catmull and Clark (1978),
+ * DeRose, Kass and Truong (1998), and Pixar OpenSubdiv `Sdc::Crease` and
+ * `Far::StencilTableFactory::Create`. Each level's sparse rows are composed
+ * directly in CSR form over the cage via `refineSubdivisionStencilsCsr`. With
+ * `projectToLimit`, the final quad level's Catmull-Clark limit masks of
+ * `limitSubdivisionTopologyRowsCsr` are applied through the same CSR rows;
+ * crease-adjacent vertices use `prepareSubdivisionRingPositionWeights`, whose
+ * smooth, crease and corner masks are the existing subdivision-ring masks.
+ * Semantic named loops gain one edge midpoint per loop edge at each level,
+ * matching the topology's vertex-before-edge-before-face numbering.
  */
 export function refineSubdivisionCage(
   props: IAutoMovieRefineSubdivisionCage.IProps,
@@ -31,37 +30,69 @@ export function refineSubdivisionCage(
   if (props.levels !== 1 && props.levels !== 2)
     throw new Error("subdivision refinement levels must be 1 or 2");
   const projectToLimit: boolean = props.projectToLimit ?? true;
-  let level = admitSubdivisionCage(cage);
-  const cageVertexCount: number = level.topology.vertexCount;
-  let rows: Array<Map<number, number>> = Array.from(
-    { length: cageVertexCount },
-    (_: unknown, i: number): Map<number, number> => new Map([[i, 1]]),
-  );
-  const topologies: IAutoMovieSubdivisionTopology[] = [level.topology];
-  for (let step: number = 0; step < props.levels; ++step) {
-    rows = refineSubdivisionStencils(level.topology, rows);
-    level = refineSubdivisionLevel(level);
-    topologies.push(level.topology);
+  const initial = admitSubdivisionCage(cage);
+  let topology: IAutoMovieSubdivisionTopology = initial.topology;
+  let uvs: number[] | null = initial.uvs;
+  let cornerUvs: number[] | null = initial.cornerUvs;
+  let parameterFaces: number[] | null =
+    props.semanticCageFaces === undefined ? null : initial.parameterFaces;
+
+  const cageVertexCount: number = topology.vertexCount;
+  const identityOffsets: Int32Array = new Int32Array(cageVertexCount + 1);
+  const identityIndices: Int32Array = new Int32Array(cageVertexCount);
+  const identityWeights: Float64Array = new Float64Array(cageVertexCount);
+  for (let i: number = 0; i < cageVertexCount; ++i) {
+    identityOffsets[i] = i;
+    identityIndices[i] = i;
+    identityWeights[i] = 1;
   }
-  const finalTopology: IAutoMovieSubdivisionTopology = level.topology;
+  identityOffsets[cageVertexCount] = cageVertexCount;
+  let rows: ISubdivisionStencilRows = {
+    rowCount: cageVertexCount,
+    columnCount: cageVertexCount,
+    offsets: identityOffsets,
+    indices: identityIndices,
+    weights: identityWeights,
+  };
+
+  const topologies: IAutoMovieSubdivisionTopology[] = [topology];
+  for (let step: number = 0; step < props.levels; ++step) {
+    rows = refineSubdivisionStencilsCsr(topology, rows);
+    const next = refineSubdivisionTopologyStep(
+      topology,
+      uvs,
+      cornerUvs,
+      parameterFaces,
+    );
+    topology = next.topology;
+    uvs = next.uvs;
+    cornerUvs = next.cornerUvs;
+    parameterFaces = next.parameterFaces;
+    topologies.push(topology);
+  }
+  const finalTopology: IAutoMovieSubdivisionTopology = topology;
   const refinedVertexCount: number = finalTopology.vertexCount;
-  const finalRows: Array<Map<number, number>> = projectToLimit
-    ? limitSubdivisionTopologyRows(finalTopology, rows)
+  const stencil: ISubdivisionStencilRows = projectToLimit
+    ? limitSubdivisionTopologyRowsCsr(finalTopology, rows)
     : rows;
-  const stencil = packRows(finalRows);
-  const quads: Int32Array = Int32Array.from(finalTopology.faceVertices);
-  const triangles: Int32Array = new Int32Array((finalTopology.faceOffsets.length - 1) * 6);
-  for (
-    let f: number = 0;
-    f + 1 < finalTopology.faceOffsets.length;
-    ++f
-  ) {
-    const start: number = finalTopology.faceOffsets[f]!;
-    const a: number = finalTopology.faceVertices[start]!;
-    const b: number = finalTopology.faceVertices[start + 1]!;
-    const c: number = finalTopology.faceVertices[start + 2]!;
-    const d: number = finalTopology.faceVertices[start + 3]!;
-    triangles.set([a, b, c, a, c, d], 6 * f);
+  const quadCount: number = finalTopology.faceOffsets.length - 1;
+  const finalFaceVertices: number[] = finalTopology.faceVertices;
+  const finalFaceOffsets: number[] = finalTopology.faceOffsets;
+  const quads: Int32Array = Int32Array.from(finalFaceVertices);
+  const triangles: Int32Array = new Int32Array(quadCount * 6);
+  for (let f: number = 0; f < quadCount; ++f) {
+    const start: number = finalFaceOffsets[f]!;
+    const a: number = finalFaceVertices[start]!;
+    const b: number = finalFaceVertices[start + 1]!;
+    const c: number = finalFaceVertices[start + 2]!;
+    const d: number = finalFaceVertices[start + 3]!;
+    const t: number = 6 * f;
+    triangles[t] = a;
+    triangles[t + 1] = b;
+    triangles[t + 2] = c;
+    triangles[t + 3] = a;
+    triangles[t + 4] = c;
+    triangles[t + 5] = d;
   }
   return {
     cageVertexCount,
@@ -74,67 +105,41 @@ export function refineSubdivisionCage(
     indices: stencil.indices,
     weights: stencil.weights,
     semanticLoops: propagateLoops(topologies, props.semanticCageLoops ?? {}),
-    ...(props.semanticCageFaces === undefined
+    ...(props.semanticCageFaces === undefined || parameterFaces === null
       ? {}
       : {
           semanticFaces: propagateFaces(
-            level,
+            quadCount,
+            parameterFaces,
             cage.faces.length,
             props.semanticCageFaces,
           ),
         }),
-    uvs: level.uvs === null ? null : Float64Array.from(level.uvs),
-    uvFaces:
-      level.cornerUvs === null ? null : Int32Array.from(level.cornerUvs),
+    uvs: uvs === null ? null : Float64Array.from(uvs),
+    uvFaces: cornerUvs === null ? null : Int32Array.from(cornerUvs),
   };
 }
 
-function packRows(rows: ReadonlyArray<ReadonlyMap<number, number>>): {
-  offsets: Int32Array;
-  indices: Int32Array;
-  weights: Float64Array;
-} {
-  const offsets: Int32Array = new Int32Array(rows.length + 1);
-  const indices: number[] = [];
-  const weights: number[] = [];
-  rows.forEach(
-    (row: ReadonlyMap<number, number>, i: number): void => {
-      for (const [index, weight] of row)
-        if (weight !== 0) {
-          indices.push(index);
-          weights.push(weight);
-        }
-      offsets[i + 1] = indices.length;
-    },
-  );
-  return {
-    offsets,
-    indices: Int32Array.from(indices),
-    weights: Float64Array.from(weights),
-  };
+function findEdgeInFan(
+  topology: IAutoMovieSubdivisionTopology,
+  a: number,
+  b: number,
+): number {
+  const start: number = topology.fanEdgeOffsets[a]!;
+  const end: number = topology.fanEdgeOffsets[a + 1]!;
+  const fanEdges: number[] = topology.fanEdges;
+  const edgeVertices: number[] = topology.edgeVertices;
+  for (let at: number = start; at < end; ++at) {
+    const e: number = fanEdges[at]!;
+    if (edgeVertices[2 * e]! + edgeVertices[2 * e + 1]! - a === b) return e;
+  }
+  return -1;
 }
 
 function propagateLoops(
   topologies: readonly IAutoMovieSubdivisionTopology[],
   loops: Readonly<Record<string, readonly number[]>>,
 ): Record<string, Int32Array> {
-  const edgeMaps: Array<Map<number, number>> = [];
-  function edgeMap(topology: IAutoMovieSubdivisionTopology): Map<number, number> {
-    const slot: number = topologies.indexOf(topology);
-    let map: Map<number, number> | undefined = edgeMaps[slot];
-    if (map !== undefined) return map;
-    map = new Map();
-    for (let e: number = 0; e < topology.edgeSharpness.length; ++e) {
-      const a: number = topology.edgeVertices[2 * e]!;
-      const b: number = topology.edgeVertices[2 * e + 1]!;
-      map.set(
-        Math.min(a, b) * topology.vertexCount + Math.max(a, b),
-        e,
-      );
-    }
-    edgeMaps[slot] = map;
-    return map;
-  }
   const result: Record<string, Int32Array> = {};
   for (const [name, listed] of Object.entries(loops)) {
     if (listed.length === 0) throw new Error(`semantic loop ${name} is empty`);
@@ -156,19 +161,17 @@ function propagateLoops(
     let current: number[] = initial;
     for (let step: number = 0; step + 1 < topologies.length; ++step) {
       const topology: IAutoMovieSubdivisionTopology = topologies[step]!;
-      const map: Map<number, number> = edgeMap(topology);
-      const next: number[] = [];
+      const next: number[] = new Array<number>(current.length * 2);
       for (let k: number = 0; k < current.length; ++k) {
         const a: number = current[k]!;
         const b: number = current[(k + 1) % current.length]!;
-        const edge: number | undefined = map.get(
-          Math.min(a, b) * topology.vertexCount + Math.max(a, b),
-        );
-        if (edge === undefined)
+        const edge: number = findEdgeInFan(topology, a, b);
+        if (edge === -1)
           throw new Error(
             `semantic loop ${name} names vertices ${a} and ${b} that are not joined by a cage edge`,
           );
-        next.push(a, topology.vertexCount + edge);
+        next[2 * k] = a;
+        next[2 * k + 1] = topology.vertexCount + edge;
       }
       current = next;
     }
@@ -178,20 +181,16 @@ function propagateLoops(
 }
 
 function propagateFaces(
-  level: IAutoMovieSubdivisionLevel,
+  quadCount: number,
+  parameterFaces: readonly number[],
   cageFaceCount: number,
   groups: Readonly<Record<string, readonly number[]>>,
 ): Record<string, Int32Array> {
-  const quadCount: number = level.topology.faceOffsets.length - 1;
   const result: Record<string, Int32Array> = {};
   for (const [name, listed] of Object.entries(groups)) {
     const faces: Set<number> = new Set();
     for (const face of listed) {
-      if (
-        !Number.isInteger(face) ||
-        face < 0 ||
-        face >= cageFaceCount
-      )
+      if (!Number.isInteger(face) || face < 0 || face >= cageFaceCount)
         throw new Error(
           `semantic face group ${name} names unknown cage face ${face}`,
         );
@@ -199,7 +198,7 @@ function propagateFaces(
     }
     const quads: number[] = [];
     for (let q: number = 0; q < quadCount; ++q) {
-      if (faces.has(level.parameterFaces[4 * q]!)) quads.push(q);
+      if (faces.has(parameterFaces[4 * q]!)) quads.push(q);
     }
     result[name] = Int32Array.from(quads);
   }
