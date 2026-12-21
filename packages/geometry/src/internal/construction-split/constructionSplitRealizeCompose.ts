@@ -1,4 +1,3 @@
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionSplit,
@@ -8,10 +7,11 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
+import { deriveConstructionSplitCompose } from "./deriveConstructionSplitCompose";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
-const deriveConstructionSplitCompose = AutoMovieGeometryConstructionSplitOperations.deriveConstructionSplitCompose;
 
 /*
  * A composed end's derived members (`AutoMovieGeometryConstructionSplitCompose.derive`)
@@ -24,6 +24,7 @@ export function constructionSplitRealizeCompose(
   hostStation: number,
   hostBasis: IAutoMovieConstructionSplitCompose.IBasis | null,
   faces: readonly IConstructionSplitRealizeFace[],
+  preparedCuts?: IPreparedConstructionSkinCut[],
 ): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived, IAutoMovieGeometryError, null> {
   if (hostBasis === null)
     return refuseGeometry("construction", "the host's end section has no frame");
@@ -33,10 +34,13 @@ export function constructionSplitRealizeCompose(
       return refuseGeometry("construction", `the child face ${node.children[i]!.partFace}'s facing end section has no frame`);
     children.push(face.read);
   }
-  return deriveConstructionSplitCompose({
-    compose: declared,
-    host: { surface: host, station: hostStation, basis: hostBasis },
-    children,
-    count: node.count,
-  });
+  return deriveConstructionSplitCompose(
+    {
+      compose: declared,
+      host: { surface: host, station: hostStation, basis: hostBasis },
+      children,
+      count: node.count,
+    },
+    preparedCuts,
+  );
 }

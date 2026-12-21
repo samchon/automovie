@@ -17,7 +17,6 @@ import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { ICreateConstructionSkinCutSample } from "./ICreateConstructionSkinCutSample";
 import type { IPreparedConstructionSkinCut } from "./IPreparedConstructionSkinCut";
-import { constructionSkinCutReaders } from "./constructionSkinCutReaders";
 
 interface ISkinCutJet1Sample {
   readonly u: number;
@@ -471,8 +470,5 @@ export function prepareConstructionSkinCut(
     };
   }
 
-  const prepared: IPreparedConstructionSkinCut = { cut, pointAt, jet1At };
-  constructionSkinCutReaders.set(cut, prepared);
-  constructionSkinCutReaders.set(cut.at, prepared);
-  return { success: true, value: prepared };
+  return { success: true, value: { cut, pointAt, jet1At } };
 }

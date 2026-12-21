@@ -4,6 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+
 /*
  * A child's rail: its one station, or the curve of its declared or derived cut
  * (`IAutoMovieConstructionSplit.ICut`, `ICompose`).
@@ -23,4 +25,9 @@ export interface IConstructionSplitRealizeRail {
    * The cut, when the rail is a curve.
    */
   cut?: IAutoMovieConstructionSkinCut.ICut;
+
+  /*
+   * Lower-order readers for `cut`, when constructed internally without hidden caches.
+   */
+  preparedCut?: IPreparedConstructionSkinCut;
 }

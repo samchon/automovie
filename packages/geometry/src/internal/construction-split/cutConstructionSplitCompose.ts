@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryConstructionSkinCut } from "../../geometry/construction/AutoMovieGeometryConstructionSkinCut";
-import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import { prepareConstructionSkinCut } from "../construction-skin/prepareConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
@@ -18,6 +18,7 @@ export function cutConstructionSplitCompose(
   host: IAutoMovieConstructionSplitCompose.IBasis,
   child: IAutoMovieConstructionSplitCompose.IChild,
   samples: number,
+  outPrepared?: { value: IPreparedConstructionSkinCut | null },
 ): IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> {
   const frame: IAutoMovieConstructionSplitCompose.IBasis | null =
     declared.frame === "tree"
@@ -35,7 +36,7 @@ export function cutConstructionSplitCompose(
       return refuseGeometry("construction", `the child face ${child.name}'s cut has a plane without a normal`);
     planes.push(made);
   }
-  const made: ReturnType<typeof AutoMovieGeometryConstructionSkinCut.create> = createConstructionSkinCut({
+  const made: ReturnType<typeof prepareConstructionSkinCut> = prepareConstructionSkinCut({
     surface: child.surface,
     planes,
     ...(declared.round === undefined
@@ -45,10 +46,11 @@ export function cutConstructionSplitCompose(
     stations: child.stations,
     samples,
   });
-  return !made.success
-    ? mapGeometryFailureReason(
-        made,
-        (reason) => `the child face ${child.name}'s cut: ${reason}`,
-      )
-    : made;
+  if (!made.success)
+    return mapGeometryFailureReason(
+      made,
+      (reason) => `the child face ${child.name}'s cut: ${reason}`,
+    );
+  if (outPrepared !== undefined) outPrepared.value = made.value;
+  return { ...made, value: made.value.cut };
 }

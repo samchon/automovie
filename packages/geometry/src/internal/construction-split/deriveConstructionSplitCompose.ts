@@ -8,10 +8,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryConstructionSkinCut } from "../../geometry/construction/AutoMovieGeometryConstructionSkinCut";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
-import { createConstructionSkinCut } from "../construction-skin/createConstructionSkinCut";
 import { prepareConstructionSkinCut } from "../construction-skin/prepareConstructionSkinCut";
 import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -25,6 +23,7 @@ import { sectionConstructionComposedEnd } from "./sectionConstructionComposedEnd
 
 export function deriveConstructionSplitCompose(
   input: IAutoMovieConstructionSplitCompose.IDeriveInput,
+  preparedCuts?: IPreparedConstructionSkinCut[],
 ): IAutoMovieResult<IAutoMovieConstructionSplitCompose.IDerived, IAutoMovieGeometryError, null> {
   const { compose, host, children, count }: typeof input = input;
   const turn: number = 2 * Math.PI;
@@ -41,7 +40,7 @@ export function deriveConstructionSplitCompose(
   // Each child's section in the end plane.
   const sections: IAutoMovieConstructionComposedEnd.ISection[] = [];
   for (const child of children) {
-    const across: ReturnType<typeof AutoMovieGeometryConstructionSkinCut.create> = createConstructionSkinCut(
+    const across: ReturnType<typeof prepareConstructionSkinCut> = prepareConstructionSkinCut(
       {
         surface: child.surface,
         planes: [end],
@@ -55,7 +54,7 @@ export function deriveConstructionSplitCompose(
     const section = sectionConstructionComposedEnd(
       child.name,
       child.surface,
-      across.value,
+      across.value.cut,
       child.into,
       count,
     );
@@ -352,7 +351,7 @@ export function deriveConstructionSplitCompose(
       child.rail,
     );
     const planes: IAutoMovieConstructionSkinCut.IPlane[] = wedge(i, shift);
-    const made: ReturnType<typeof AutoMovieGeometryConstructionSkinCut.create> = createConstructionSkinCut(
+    const made: ReturnType<typeof prepareConstructionSkinCut> = prepareConstructionSkinCut(
       {
         surface: child.surface,
         planes,
@@ -364,7 +363,8 @@ export function deriveConstructionSplitCompose(
     );
     if (!made.success)
       return mapGeometryFailureReason(made, (reason) => `the child face ${child.name}'s rail: ${reason}`);
-    cuts.push(made.value);
+    cuts.push(made.value.cut);
+    preparedCuts?.push(made.value);
   }
   const derived: IAutoMovieConstructionSplitCompose.IDerived = {
     seams,

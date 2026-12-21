@@ -28,6 +28,7 @@ import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometr
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import type { IConstructionSplitBoundary } from "../solid-construction/IConstructionSplitBoundary";
 import { createConstructionSplitBoundary } from "../solid-construction/createConstructionSplitBoundary";
 import { prepareConstructionWarnings } from "../solid-construction/prepareConstructionWarnings";
@@ -179,6 +180,7 @@ export function constructionSplitRealize(
     // A composed end: the children are lofted first, and the forks, the seam plane's bisector and both rails follow from their skins.
     let admitted: IConstructionSplitRealizeFace[] | undefined;
     let derived: IAutoMovieConstructionSplitCompose.IDerived | undefined;
+    const preparedDerivedCuts: IPreparedConstructionSkinCut[] = [];
     if (node.compose !== undefined) {
       const made: ReturnType<typeof constructionSplitRealizeAdmit> = constructionSplitRealizeAdmit(
         node,
@@ -197,6 +199,7 @@ export function constructionSplitRealize(
         hostStation,
         hostBasis,
         made.value,
+        preparedDerivedCuts,
       );
       observe(composed);
       if (!composed.success) return fail(composed, "compose: ");
@@ -303,28 +306,33 @@ export function constructionSplitRealize(
         derived?.cuts[i],
         hostBasis,
         n,
+        preparedDerivedCuts[i],
       );
       observe(read);
       if (!read.success) return fail(read);
       const rail: IConstructionSplitRealizeRail = read.value;
-      const bandResult: ReturnType<typeof createConstructionSplitBand> = createConstructionSplitBand({
-        name: child.band,
-        host: { surface: host, station: hostStation, into: hostInto },
-        arc: i === 0 ? [a, b] : [b, a + turn],
-        normal,
-        child: {
-          surface,
-          station: rail.station,
-          into,
-          ...(rail.cut === undefined ? {} : { along: rail.at }),
+      const bandResult: ReturnType<typeof createConstructionSplitBand> = createConstructionSplitBand(
+        {
+          name: child.band,
+          host: { surface: host, station: hostStation, into: hostInto },
+          arc: i === 0 ? [a, b] : [b, a + turn],
+          normal,
+          child: {
+            surface,
+            station: rail.station,
+            into,
+            ...(rail.cut === undefined ? {} : { along: rail.at }),
+          },
+          count: n,
+          crease: child.crease,
+          ...(child.correspondence === undefined
+            ? {}
+            : { correspondence: child.correspondence }),
+          ...(seam === undefined ? {} : { seam }),
         },
-        count: n,
-        crease: child.crease,
-        ...(child.correspondence === undefined
-          ? {}
-          : { correspondence: child.correspondence }),
-        ...(seam === undefined ? {} : { seam }),
-      });
+        undefined,
+        rail.preparedCut?.pointAt,
+      );
       observe(bandResult);
       if (!bandResult.success) return fail(bandResult, `band ${child.band}: `);
       const band: typeof bandResult.value = bandResult.value;
@@ -350,6 +358,7 @@ export function constructionSplitRealize(
             constructionSplitRealizeRailJet(rail),
             band.childPhases,
             exactLoop?.at,
+            rail.preparedCut,
           );
       // Without a rail or host cut there is no exact edge to refuse.
       observe(edgeResult);

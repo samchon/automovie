@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { constructionSplitRailPoint } from "../construction-split/constructionSplitRailPoint";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import { railAtConstructionSplitBand } from "../construction-split/railAtConstructionSplitBand";
 import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import { correspondenceConstructionPortCurveLengths } from "./correspondenceConstructionPortCurveLengths";
@@ -16,12 +16,9 @@ export function correspondenceConstructionPortCurve(
   child: IAutoMovieConstructionSplitBand.ISide,
   loop: readonly AutoMovieVector3Tuple[],
   kind: "angle" | "length",
+  combinedPoint?: IPreparedConstructionSkinCut["pointAt"],
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  const combinedPoint =
-    child.along === undefined
-      ? undefined
-      : constructionSplitRailPoint.get(child.along);
   function at(psi: number): ReturnType<typeof solidSurfacePoint> {
     if (combinedPoint !== undefined) {
       const read = combinedPoint(psi);

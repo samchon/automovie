@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
-import { constructionSkinCutReaders } from "../construction-skin/constructionSkinCutReaders";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
@@ -29,6 +28,7 @@ export function carriedConstructionSplitEdge(
   rail: IAutoMovieConstructionSkinCut.ICut["at"],
   childPhases: readonly number[],
   start?: IAutoMovieConstructionBandEdge.Loop,
+  railReaders?: IPreparedConstructionSkinCut,
 ): IAutoMovieResult<IAutoMovieConstructionBandEdge, IAutoMovieGeometryError, null> {
   const n: number = childPhases.length;
   const turn: number = 2 * Math.PI;
@@ -80,8 +80,6 @@ export function carriedConstructionSplitEdge(
       },
     };
   }
-  const railReaders: IPreparedConstructionSkinCut | undefined =
-    constructionSkinCutReaders.get(rail);
   const readChild1:
     | ((
         u: number,
