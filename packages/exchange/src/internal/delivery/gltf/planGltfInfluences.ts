@@ -47,6 +47,10 @@ export function planGltfInfluences(
   }
   const boneIndices: ArrayLike<number> = skin.boneIndices;
   const skinWeights: ArrayLike<number> = skin.weights;
+  const unsignedIndices: boolean =
+    boneIndices instanceof Uint16Array ||
+    boneIndices instanceof Uint8Array ||
+    boneIndices instanceof Uint32Array;
   const indices0: Uint8Array | Uint16Array = indices[0]!;
   const weights0: Float32Array = weights[0]!;
   const singleBank: boolean = banks === 1;
@@ -67,9 +71,7 @@ export function planGltfInfluences(
       const value: number = skinWeights[index]!;
       const validWeight: boolean = value >= 0 && value <= 1;
       if (
-        !Number.isInteger(id) ||
-        id < 0 ||
-        id >= palette ||
+        (unsignedIndices ? id >= palette : !Number.isInteger(id) || id < 0 || id >= palette) ||
         !validWeight
       )
         return invalid(vertex);
@@ -83,6 +85,19 @@ export function planGltfInfluences(
       } else values[i] = values[i]! + value;
     }
     if (Math.abs(total - 1) > 1e-6) return invalid(vertex);
+    const outBase: number = vertex * 4;
+    if (used === 1) {
+      const id: number = joints[0]!;
+      indices0[outBase] = id;
+      weights0[outBase] = 1;
+      const delta: number = Math.abs(1 - values[0]!);
+      if (delta > maximum) {
+        maximum = delta;
+        witness = vertex;
+        joint = id;
+      }
+      continue;
+    }
     if (used > limit) {
       for (let i: number = 1; i < used; ++i) {
         const id: number = joints[i]!;
@@ -100,7 +115,6 @@ export function planGltfInfluences(
       for (let i: number = 0; i < limit; ++i) total += values[i]!;
     }
     let lost: number = 0;
-    const outBase: number = vertex * 4;
     for (let i: number = 0; i < used; ++i) {
       const value: number = values[i]!;
       const encoded: number = i < limit ? Math.fround(value / total) : 0;
