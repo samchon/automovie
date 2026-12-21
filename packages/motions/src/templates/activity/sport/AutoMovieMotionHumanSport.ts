@@ -620,8 +620,9 @@ export namespace AutoMovieMotionHumanSport {
     const pitch = 8 * Math.PI / 180;
     const rise = 40 * Math.PI / 180;
     // Plantarflex the instep (+8 deg toes down) while keeping its lateral axis
-    // aligned with the kicker's heading (+X) so the hip does not twist and every
-    // sole socket stays clear of the floor through contact and pendulum follow.
+    // aligned with the kicker's heading (+X) and lifting 95 mm at windup so the
+    // hip does not twist, unloaded ankle dorsiflexion stays <= 20 deg, and
+    // every sole socket clears the floor without toe skate on recovery.
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
@@ -637,7 +638,7 @@ export namespace AutoMovieMotionHumanSport {
       windup: {
         target: {
           type: "proportional", of: { type: "site", site: instep },
-          axes: "heading", y: { metres: 0.2 },
+          axes: "heading", y: { metres: 0.12 }, z: { metres: 0.06 },
         },
       },
       bend: {
@@ -1048,7 +1049,10 @@ export namespace AutoMovieMotionHumanSport {
       law: {
         type: "human", timing: { type: "input" },
         base: { type: "input", operation: "support", name: "steps" },
-        parts: [{ type: "input", operation: "reachArm", name: "swing", over: ["base"] }],
+        parts: [
+          { type: "input", operation: "reachArm", name: "swing", over: ["base"] },
+          ...(implement === undefined ? [{ type: "inputs" as const, name: "grip", over: ["base"] }] : []),
+        ],
         policy: { decisive: "stroke", family: props.kind },
       },
       binding: {
@@ -1057,13 +1061,17 @@ export namespace AutoMovieMotionHumanSport {
           steps: Base.support<string>(props.stance),
           swing: Reach.arm<string>({
             side, back: "end",
-            ...(implement === undefined ? { shape: "fist" } : {}),
             stages: times.map((start) => ({
               type: "goal", start, ...(start === "strokeEnd" ? { end: "relax" } : { end: start }),
               goal: { effector, target: marks[start], align: "frame", track: "live" },
             })),
           }),
         },
+        ...(implement === undefined ? {
+          groups: {
+            grip: [{ type: "handShape", props: { side, shape: "fist", start: "start", end: "end" } }],
+          },
+        } : {}),
       },
     };
   }
@@ -1077,6 +1085,8 @@ export namespace AutoMovieMotionHumanSport {
     back?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
     /** Seconds at the handover, or the performer's handover.hold when omitted. */
     hold?: number;
+    /** Authored live approach reaction delay in seconds when tracking the outgoing partner. */
+    delay?: number;
   };
 
   /** The outgoing palm faces back with fingers down. The incoming runner follows it live. */
@@ -1119,7 +1129,10 @@ export namespace AutoMovieMotionHumanSport {
         ...(receiving ? { shape: "flat" } : props.baton === undefined ? { shape: "fist" } : {}),
         stages: [{
           type: "goal", start: "pass", end: effector.type === "held" ? "pass" : "back",
-          goal: { effector, target, align: receiving ? "frame" : "contact", track: "live" },
+          goal: {
+            effector, target, align: receiving ? "frame" : "contact", track: "live",
+            ...(receiving ? {} : { delay: props.delay ?? 0 }),
+          },
         }],
       }),
     ];

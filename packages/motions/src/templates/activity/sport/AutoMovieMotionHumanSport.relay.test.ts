@@ -26,9 +26,18 @@ test("the relay schedules both reaches backward from the same film second", () =
   assert.ok(fist?.type === "goal" && palm?.type === "goal");
   assert.deepEqual(fist.goal.target, { type: "site", entity: "b", site: "palmLeft" });
   assert.equal(fist.goal.align, "contact");
+  assert.equal(fist.goal.delay, 0);
   assert.equal(palm.goal.align, "frame");
+  assert.equal(palm.goal.delay, undefined);
   assert.ok(palm.goal.target.type === "proportional");
   assert.deepEqual(palm.goal.target.facing, { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: -1, z: 0 } });
+
+  const delayed = Sport.relayPass({
+    role: "incoming", partner: "b", hand: "right", partnerHand: "left", time: 3.9, delay: 0.12,
+  });
+  const delayedReach = delayed.binding?.groups?.pass?.[0];
+  assert.ok(delayedReach?.type === "reachArm" && delayedReach.props.stages[0]?.type === "goal");
+  assert.equal(delayedReach.props.stages[0].goal.delay, 0.12);
 });
 
 test("the real baton changes custody at pass inside the stated zone", () => {

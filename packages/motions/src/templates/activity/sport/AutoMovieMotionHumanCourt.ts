@@ -665,6 +665,12 @@ function raised(side: AutoMovieHumanSide, mark: IAutoMovieVector3): Goal {
 
 function palm(side: AutoMovieHumanSide, key: IAutoMovieVector3, ball: string, held: boolean): Goal {
   const outward = side === "left" ? 1 : -1;
+  // Quarter-turn local +Y toward the ball and pitch fingers slightly upward
+  // about the palm normal so akimbo wrists stay inside abduction range at both
+  // chest-ready and extension while keeping the palm-on-sphere tangent fixed.
+  const pitch = (20 * Math.PI) / 180;
+  const c = Math.SQRT1_2 * Math.cos(pitch / 2);
+  const s = Math.SQRT1_2 * Math.sin(pitch / 2);
   const pose: IAutoMovieMotionFrameTarget = {
     type: "offset",
     of: {
@@ -682,8 +688,7 @@ function palm(side: AutoMovieHumanSide, key: IAutoMovieVector3, ball: string, he
     },
     transform: {
       position: { x: 0, y: 0, z: 0 },
-      // Quarter-turn local +Y toward the ball on each side.
-      rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
+      rotation: { x: -s, y: outward * s, z: outward * c, w: c },
     },
   };
   return {
