@@ -655,3 +655,26 @@ test("custodyTransfer admits unheld-to-held-mount scoop transfer once and refuse
   // Scoop fails when the receiving prop is not held by the performer.
   assert.equal(prepare([scoop], scoopProps).success, false);
 });
+
+test("a carrier follows the walking hands and stays put at release", () => {
+  const push = (site: string, force: number) => action("haul", 3, 4, [{ type: "custodyPush", props: {
+    carrier: "box", direction: "push", resistance: { type: "force", newtons: force },
+    handles: [{ side: "left", site: "L" }, { side: "right", site }],
+    start: "start", end: "end", release: "end",
+    path: [{ time: "start", pose: { type: "root", entity: "box" } }, { time: "end", pose: frame(0, 1, 2) }],
+  } }]);
+  const result = prepare([push("R", 10)]);
+  assert.ok(result.success);
+  const plan = result.value;
+  assert.equal(plan.contacts.length, 2);
+  for (const t of [3.75, 3, 3.25, 4]) {
+    const pose = plan.placed("box", { filmSecond: t })!;
+    assert.deepEqual(pose.position, frame(0, 1, t - 2).position);
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual(hand(plan, side, t, t === 4).position, frame(side === "left" ? 0.25 : -0.25, 1, t - 2).position);
+  }
+  assert.deepEqual(plan.placed("box", { filmSecond: 6 }), frame(0, 1, 2));
+  assert.equal(prepare([push("missing", 10)]).success, false);
+  assert.equal(prepare([push("R", -1)]).success, false);
+  assert.equal(prepare([push("R", 10), push("R", 10)]).success, false);
+});

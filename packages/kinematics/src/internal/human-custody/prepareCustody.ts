@@ -36,6 +36,8 @@ import { heldFrame } from "./heldFrame";
 import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
 import { prepareLaunchRelease } from "./prepareLaunchRelease";
+import type { IPushPath } from "./IPushPath";
+import { preparePush } from "./preparePush";
 import { preparePlacement } from "./preparePlacement";
 import { prepareSharedCarry } from "./prepareSharedCarry";
 import { publishHold } from "./publishHold";
@@ -71,6 +73,7 @@ export function prepareCustody(
   function mounted(prop: string): boolean {
     return transfers.has(prop) || custody.some((row) => row.prop === prop && row.bone === null);
   }
+  const pushes = new Map<string, IPushPath[]>();
   const locations = new Map<string, { start: number; end: number; pose: Frame }[]>();
   for (const [index, row] of initial.entries()) {
     const hand = declarations.get(row.prop)?.held;
@@ -133,6 +136,10 @@ export function prepareCustody(
 
   function placed(id: string, instant: Reader.IInstant): Frame | null {
     const { filmSecond: t, side } = instant;
+    const push = pushes.get(id)?.find(({ start, end }) =>
+      side === "left" || (side === undefined && t === terminal)
+        ? start < t && t <= end : start <= t && t < end);
+    if (push) return structuredClone(push.at(t));
     const found = locations.get(id)?.find(({ start, end }) =>
       side === "left" || (side === undefined && t === terminal)
         ? start < t && t <= end : start <= t && t < end);
@@ -156,6 +163,29 @@ export function prepareCustody(
     const { row, times } = context;
     const { performer } = row;
     const done = { success: true, value: null } as const;
+    if (part.type === "custodyPush") {
+      const { carrier, handles } = part.props;
+      const item = declarations.get(carrier);
+      const paths = pushes.get(carrier) ?? [];
+      const rests = locations.get(carrier) ?? [];
+      const prior = rests.at(-1);
+      if (!item || item.tracks?.length || item.worn || item.mate || mounted(carrier) || held.has(carrier) ||
+          launched.has(carrier) || (item.fixed && part.props.contact !== "palm") ||
+          (paths.at(-1)?.release ?? -Infinity) > row.entry || (prior && prior.start > row.entry) ||
+          [...held.values()].some((hold) => hold.performer === performer &&
+            handles.some(({ side }) => hold.grips.some((g) => g.side === side))))
+        return motionFailure("motion.custody", "conflict", carrier, "an available carrier and free hands",
+          "The carrier or its operating hands have another owner.");
+      const result = preparePush(context, part.props, prior?.pose ?? item.frame, contacts);
+      if (!result.success) return result;
+      const path = result.value;
+      if (prior) prior.end = path.start;
+      paths.push(path);
+      pushes.set(carrier, paths);
+      rests.push({ start: path.end, end: terminal, pose: path.at(path.end) });
+      locations.set(carrier, rests);
+      return done;
+    }
     if (part.type === "custodyTransfer") {
       const { prop, to } = part.props;
       const time = times.get(part.props.time);
@@ -525,7 +555,7 @@ export function prepareCustody(
     }
     if (!parts.some((p) => p.type === "gripOn" || p.type === "moveHeld" ||
         p.type === "custodyCradle" || p.type === "custodyLaunch" || p.type === "custodyLoose" ||
-        p.type === "custodyShare" || p.type === "custodyPlace" || p.type === "custodyTransfer" ||
+        p.type === "custodyShare" || p.type === "custodyPush" || p.type === "custodyPlace" || p.type === "custodyTransfer" ||
         p.type === "custodyMove" || p.type === "custodyCarry" || p.type === "custodyRegrip" ||
         (p.type === "claim" && p.props.role === "grip")))
       continue;
