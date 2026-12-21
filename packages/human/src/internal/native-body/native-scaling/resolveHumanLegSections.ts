@@ -23,6 +23,7 @@ type Site = readonly [number, AutoMovieVector2Tuple];
 export function resolveHumanLegSections(
   sections: readonly IAutoMovieHumanNativeFields.ILegSection[],
   original: {
+    point: IAutoMovieHumanF1.IAssembly["point"];
     body: Pick<IAutoMovieHumanF1.IBody, "leg">;
     digits: readonly Pick<IAutoMovieHumanF1.IDigit, "family">[];
   },
@@ -40,7 +41,11 @@ export function resolveHumanLegSections(
     const index = link === undefined ? ["femur", "tibia", "foot"].indexOf(bone) :
       link === "proximal" ? 0 : 1;
     const start = family.centres[index]!;
-    const end = family.centres[index + 1]!;
+    // The final path centre carries the dome tangent beyond the skin.
+    // Measure a distal fraction only as far as the anatomical pad.
+    const end = link === "distal"
+      ? original.point(digit + "toePad")
+      : family.centres[index + 1]!;
     const point = [0, 1, 2].map(
       (i) => start[i]! + fraction * (end[i]! - start[i]!),
     ) as AutoMovieVector3Tuple;

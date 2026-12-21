@@ -29,17 +29,26 @@ test("toe and thigh sections use independent material paths and full supports", 
     values: [6, 0, 0, 5, -6, 0, 0, -5, 0.4, 0.4, 0.4, 0.4].map((x) => knots.map(() => x)),
   };
   const toe: IAutoMovieHumanConicLoft.IFamily = {
-    ...leg, name: "toe.big", centres: [[10, -40, 0], [40, -40, 0]], up: [0, 1, 0],
+    ...leg, name: "toe.big", centres: [[10, -40, 0], [25, -40, 0], [40, -40, 0]],
+    halves: [2], up: [0, 1, 0],
   };
   const result = resolveHumanLegSections([
     { bone: "femur", fraction: 0.75, depth: 12, breadth: 10 },
+    { bone: "bigtoe.distal", fraction: 0.5, depth: 12, breadth: 8 },
     { bone: "bigtoe.proximal", fraction: 0.5, depth: 9, breadth: 10 },
     { bone: "femur", fraction: 0.25, depth: 12, breadth: 15 },
-  ], { body: { leg }, digits: [{ family: toe }] },
+  ], {
+    body: { leg }, digits: [{ family: toe }],
+    // The path runs four millimetres beyond the anatomical pad.
+    point(name: string): [number, number, number] {
+      assert.equal(name, "bigtoePad");
+      return [36, -40, 0];
+    },
+  },
   new Map([leg, toe].map((family) => [family.name, humanConicLoftSource(family)])));
   for (const [name, expected] of [
     ["leg", [[7.5, 1, 1.5], [22.5, 1, 1]]],
-    ["toe.big", [[15, 0.75, 1]]],
+    ["toe.big", [[7.5, 0.75, 1], [20.5, 1, 0.8]]],
   ] as const) {
     const sites = result.get(name)!;
     assert.equal(sites.length, expected.length);
