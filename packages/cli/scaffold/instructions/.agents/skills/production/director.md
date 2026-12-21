@@ -24,7 +24,7 @@ At the start of commissioned performance, choose the smallest passage of the reg
 
 Require a [one-actor check](../motion/passage.md#stage-the-beat) before assigning the ensemble. Review the actor's entry, action and exit in the registered shot.
 
-Have the author stage the passage under [the decisive passage](../motion/passage.md#compose-the-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
+Have the author stage the passage under [passage composition](../motion/passage.md#compose-the-passage). Ask for the [first scoped check](checks.md#first-witness) when its witness exists. Record what played, what remained unavailable and the next decision under [passage observations](../review/delivery-review.md#passage-observations).
 
 ## Upstream repairs from production
 

@@ -17,8 +17,8 @@ Follow [compiler ownership](.agents/skills/project/SKILL.md#compiler-ownership) 
 Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
-- Ship one pull request per topic, or one per cycle in an [issue campaign](.agents/skills/issue-campaign/SKILL.md).
-- Write no scratch, log or temporary file in the checkout. The test ttsc watch's `type.watch.log`, the test runner's own output folders and the user's gitignored working record are the exceptions.
+- Ship one pull request per topic.
+- Write no scratch, log or temporary file.
 
 Carry the work to completion under the [workflow](.agents/skills/development/workflow.md#no-waiting).
 
@@ -43,7 +43,7 @@ Stay honest.
 - Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
-Every author and reviewer inspects the work firsthand and rejects every defect or unnatural detail, however small.
+Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
 
 ## Skills
 

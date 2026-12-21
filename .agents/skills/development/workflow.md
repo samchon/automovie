@@ -10,7 +10,7 @@ One pass over the whole scope exposes the shared causes and side effects that fi
 
 ## Working record
 
-Keep each assignment's working record in the gitignored `.wiki/` folder at the repository root. Writing it requires no review or approval before the next step.
+Keep one working record per assignment. Writing it requires no review or approval before the next step.
 
 Add entries in time order. Mark a superseded hypothesis or design as superseded with the evidence against it, and keep its text. Cite a record that another skill prescribes, such as a capture record, instead of copying its entries.
 

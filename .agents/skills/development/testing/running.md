@@ -2,7 +2,7 @@
 
 ## Local runs
 
-Run affected [unit tests](unit.md) with `pnpm test <path>` or `pnpm test -t <name>` in the package, or `pnpm --filter <pkg> test <path>` at the root. Run a separated in-package suite with `pnpm --filter <pkg> test:cases -t <name>` or `pnpm --filter @automovie/human test:e2e -t <name>`. Reserve for CI every run without a path or `-t` filter, and every workspace host scenario.
+Run affected [unit tests](unit.md) with `pnpm test <path>` or `pnpm test -t <name>` in the package, or `pnpm --filter <pkg> test <path>` at the root. Run a separated in-package suite with `pnpm --filter <pkg> test:cases -t <name>` or `pnpm --filter @automovie/human test:e2e -t <name>`. Reserve for CI every run without a path or `-t` filter, every workspace host scenario and every installed SDK check.
 
 - Pass `--maxWorkers=1` to every Vitest run.
 - Run at most one Vitest process per package at a time across all agents in the checkout, and check for a running one before starting.

@@ -8,7 +8,7 @@ Check the brief against the user's goal and the original evidence. Verify prior 
 
 Treat file lists as coordination information. Follow the cause through all necessary changes within the mission. If a method you chose fails, choose another and report the evidence behind the change.
 
-When prescribed methods conflict and the brief names a design owner, ask it. Refer a conflict with a user order to the supervisor and continue independent work.
+When prescribed methods conflict, follow the method a user order prescribes. Otherwise ask the design owner the brief names, or, without one, decide by the field's standard practice and report the decision. Refer a conflict with a user order to the supervisor and continue independent work.
 
 Recover missing context from the brief, predecessors' final reports and the sources they name. Keep independent work moving.
 

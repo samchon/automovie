@@ -34,7 +34,7 @@ Carry the work to completion [without waiting](.agents/skills/development/workfl
 - Answer user questions before resuming work.
 - Write all user-facing material in the user's language.
 
-Directors, writers and reviewers inspect the work firsthand and reject every defect or unnatural detail, however small.
+Directors, writers and reviewers pursue perfection. Each inspects the work firsthand and rejects every defect or unnatural detail, however small.
 
 ## Skills
 

@@ -10,7 +10,7 @@ Trace one real request to its consumer. Count the calls, distinct inputs, used r
 | --- | --- |
 | Results nobody uses, or calls that grow with the frame rate | [Work](work.md) |
 | Calls that grow with the candidates, or refusals that take most of the time | [Solving](solving.md) |
-| More calls than distinct inputs | [Reuse](reuse.md) |
+| More calls than distinct inputs | [Store a result](reuse.md) |
 
 ## Judge the change
 
