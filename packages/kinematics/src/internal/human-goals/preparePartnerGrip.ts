@@ -8,17 +8,22 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
+  IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { openPalmThumb } from "../human-hand/openPalmThumb";
 import { motionFailure } from "../motion/motionFailure";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { MeetingFrames } from "./MeetingFrames";
+import { meetingPalm } from "./meetingPalm";
 import { prepareReach } from "./prepareReach";
 
 const up = { x: 0, y: 1, z: 0 };
@@ -36,16 +41,18 @@ export function preparePartnerGrip(
   const partner = target.entity;
   const palm = side === "left" ? "palmLeft" as const : "palmRight" as const;
   if (!partner || partner === row.performer || target.type !== "site" ||
-      (target.site !== palm && target.site !== "upperArmLeft" && target.site !== "upperArmRight") ||
       grip.take || grip.stages?.length || grip.along !== undefined || target.along || grip.offset ||
       grip.elbow || grip.digits || grip.beneath || grip.recourse?.length || grip.carrierRecourse?.length ||
       grip.arrive === "moving" || grip.place || grip.freedom || grip.grip || grip.use)
     return motionFailure("motion.grip", "service", partner ?? null,
-      "a direct grip across the partner's upper arm or a same-side palm clasp",
+      "a direct grip on a declared partner site or a same-side palm clasp",
       "This grip requires another contact or transfer law.");
   const clasp = target.site === palm;
-  const upperArm = target.site === "upperArmLeft" || target.site === "upperArmRight"
-    ? target.site : undefined;
+  const otherRig = context.rigs.get(partner);
+  const partnerSite = otherRig?.sites.get(target.site);
+  if (!otherRig || !partnerSite)
+    return motionFailure("motion.grip", "reference", target.site, "a measured partner target site",
+      "The partner target site is missing.");
   const begin = start === undefined ? row.entry : row.instants.find((item) => item.name === start)?.filmSecond;
   const arrival = row.instants.find((item) => item.name === time)?.filmSecond;
   const departure = row.instants.find((item) => item.name === release)?.filmSecond;
@@ -75,38 +82,39 @@ export function preparePartnerGrip(
   const shoulder = { bone: collar, flexion: flexion.max / 2, abduction: 0, twist: 0 };
   if (clasp) {
     const site = rig.sites.get(palm);
-    const otherRig = context.rigs.get(partner);
-    const otherSite = otherRig?.sites.get(palm);
+    const otherSite = otherRig.sites.get(palm);
     if (!site || site.bone !== `${side}Hand` || !otherSite || otherSite.bone !== `${side}Hand`)
       return motionFailure("motion.grip", "reference", palm, "two measured same-side palms",
         "The mutual clasp needs both palm sites.");
     const first = row.performer < partner ? row.performer : partner;
     const second = row.performer < partner ? partner : row.performer;
     const isFirst = row.performer === first;
-    const wristOf = Rigid.prepareParent(site.frame);
     const rest = Sampling.prepareMinimumJerk();
     const handIdx = Index[`${side}Hand`];
     const elbowIdx = Index[`${side}LowerArm`];
     const upperIdx = Index[`${side}UpperArm`];
-    // Split the thumb root angle so the two opposed palms clear each other.
-    let thumbTurn = Q.identity();
-    if (bone.parent === site.bone) {
-      const { x, z } = Rigid.prepareRelative(site.frame)({
-        position: bone.rest.translation, rotation: site.frame.rotation,
-      }).position;
-      if (x !== 0) thumbTurn = Q.prepareAxisAngle(up)(Math.atan(z / x) * 0.5 / Q.DEG2RAD);
-    }
+    const firstRig = context.rigs.get(first);
+    const secondRig = context.rigs.get(second);
+    const firstSite = firstRig?.sites.get(palm);
+    const secondSite = secondRig?.sites.get(palm);
+    const firstTurn = meetingPalm(Q.identity(), false, side, firstRig);
+    const secondTurn = meetingPalm(Q.identity(), false, side, secondRig);
+    const firstFit = firstRig ? prepareLimbFit(firstRig, `${side}Arm`) : null;
+    const secondFit = secondRig ? prepareLimbFit(secondRig, `${side}Arm`) : null;
+    const firstWristOf = firstSite ? Rigid.prepareParent(firstSite.frame) : undefined;
+    const secondWristOf = secondSite ? Rigid.prepareParent(secondSite.frame) : undefined;
     function spanOf(id: string, instant: Reader.IInstant) {
       const actor = context.base(id, instant);
       const pSite = context.rigs.get(id)?.sites.get(palm);
       const u = actor?.bones?.[upperIdx], e = actor?.bones?.[elbowIdx], w = actor?.bones?.[handIdx];
       if (!actor || !pSite || !u || !e || !w) return undefined;
       const world = Rigid.preparePoint(actor.root);
-      const span = V.distance(u.worldPosition, e.worldPosition) +
-        V.distance(e.worldPosition, w.worldPosition) + V.length(pSite.frame.position);
-      return { origin: world(u.worldPosition), span };
+      const upper: number = V.distance(u.worldPosition, e.worldPosition);
+      const lower: number = V.distance(e.worldPosition, w.worldPosition);
+      const span: number = upper + lower + V.length(pSite.frame.position);
+      return { origin: world(u.worldPosition), span, upper };
     }
-    function meetFrame(instant: Reader.IInstant): Frame | undefined {
+    function meetAtDrop(instant: Reader.IInstant, dropShare: number, forFirst: boolean): Frame | undefined {
       const a = spanOf(first, instant), b = spanOf(second, instant);
       if (!a || !b || !(a.span > 0 && b.span > 0)) return undefined;
       const line = V.subtract(b.origin, a.origin);
@@ -117,31 +125,209 @@ export function preparePartnerGrip(
       let position = V.prepareLerp(a.origin, b.origin)(a.span / total);
       const perp = V.addScaled({ x: 0, y: -1, z: 0 }, unit, unit.y);
       const perpLen = V.length(perp);
-      if (perpLen > 1e-6) {
-        const drop = Math.min(
-          0.25,
-          Math.sqrt(Math.max(0, (0.92 * a.span) ** 2 - (dist * a.span / total) ** 2)),
-          Math.sqrt(Math.max(0, (0.92 * b.span) ** 2 - (dist * b.span / total) ** 2)),
-        );
-        position = V.addScaled(position, V.scale(perp, 1 / perpLen), drop);
-      }
-      const lateral = V.cross(up, unit);
-      const normalAxis = V.length(lateral) > 1e-6 ? lateral : { x: 1, y: 0, z: 0 };
+      if (!(perpLen > 0)) return undefined;
+      // In the plane normal to the shoulder line, Pythagoras gives
+      // the largest common drop. The joint fit checks the offset wrist.
+      const cap: number = Math.min(a.span, b.span) * Math.sqrt(Math.max(0, 1 - (dist / total) ** 2));
+      position = V.addScaled(position, perp, dropShare * cap / perpLen);
+      const normalAxis = V.cross(up, unit);
       const palmNormal = side === "right" ? normalAxis : V.scale(normalAxis, -1);
       const firstRot = Rotation.aimPlane(up, forward, palmNormal, unit, 0);
-      const aligned = isFirst ? firstRot : Q.multiply(firstRot, { x: 1, y: 0, z: 0, w: 0 });
-      return wristOf({ position, rotation: Q.multiply(aligned, thumbTurn) });
+      const aligned = forFirst ? firstRot : Q.multiply(firstRot, { x: 1, y: 0, z: 0, w: 0 });
+      const toWrist = forFirst ? firstWristOf : secondWristOf;
+      return toWrist?.({ position, rotation: Q.multiply(aligned, forFirst ? firstTurn : secondTurn) });
+    }
+    // Both roles use the same fraction of the moving reach envelope.
+    const clearedThumb = openPalmThumb(rig, side);
+    const thumbJoints = clearedThumb ?? [spread];
+    const checkInstants: readonly Reader.IInstant[] = [
+      { filmSecond: arrival },
+      { filmSecond: arrival + (departure - arrival) * 0.25 },
+      { filmSecond: arrival + (departure - arrival) * 0.5 },
+      { filmSecond: arrival + (departure - arrival) * 0.75 },
+      { filmSecond: departure, side: "left" as const },
+    ];
+    interface ITrunkKey {
+      readonly time: number;
+      readonly spine: number;
+      readonly chest: number;
+    }
+    function solveTrunkCurve(
+      id: string,
+      forFirst: boolean,
+      dropShare: number,
+      fit: ReturnType<typeof prepareLimbFit>,
+      r: typeof rig,
+      pSite: typeof site,
+    ): readonly ITrunkKey[] | undefined {
+      if (!fit || !r?.skeleton || !r.resolve || !pSite) return undefined;
+      const pPos = pSite.frame.position;
+      const skelId = r.skeleton.id;
+      const resFn = r.resolve;
+      const spineRec = r.skeleton.bones.find((b) => b.bone === "spine");
+      const chestRec = r.skeleton.bones.find((b) => b.bone === "chest");
+      const spineTwist = (spineRec?.constraint ?? Range.spine)?.twist;
+      const chestTwist = (chestRec?.constraint ?? Range.chest)?.twist;
+      const tJoints = openPalmThumb(r, side) ?? [spread];
+      const baseSet = new Set<Bone>([collar, ...tJoints.map((j) => j.bone), "spine", "chest"]);
+      const signs = side === "right" ? [-1, 1] as const : [1, -1] as const;
+      const keys: ITrunkKey[] = [];
+      for (const instant of checkInstants) {
+        const actor = context.base(id, instant);
+        const targetFrame = meetAtDrop(instant, dropShare, forFirst);
+        if (!actor?.bones || !targetFrame) return undefined;
+        const base = actor.motion?.pose ?? { skeleton: skelId, root: null, joints: [] };
+        const prevSpine = base.joints.find((b) => b.bone === "spine");
+        const prevChest = base.joints.find((b) => b.bone === "chest");
+        const otherJoints = base.joints.filter((j) => !baseSet.has(j.bone));
+        const fitsTwist = (spineVal: number, chestVal: number): boolean => {
+          const nextJoints: IAutoMovieJointPose[] = [
+            ...otherJoints,
+            shoulder,
+            ...tJoints,
+            ...(spineVal !== 0 || prevSpine ? [{
+              bone: "spine" as const,
+              flexion: prevSpine?.flexion ?? 0,
+              abduction: prevSpine?.abduction ?? 0,
+              twist: spineVal,
+            }] : []),
+            ...(chestVal !== 0 || prevChest ? [{
+              bone: "chest" as const,
+              flexion: prevChest?.flexion ?? 0,
+              abduction: prevChest?.abduction ?? 0,
+              twist: chestVal,
+            }] : []),
+          ];
+          const nextPose = { ...base, joints: nextJoints };
+          const nextBones = resFn(nextPose);
+          const el = nextBones[elbowIdx];
+          if (!el) return false;
+          return fit(actor.root, nextPose, nextBones, {
+            point: targetFrame.position, rotation: targetFrame.rotation,
+            bend: Rigid.preparePoint(actor.root)(el.worldPosition),
+            contact: pPos, reach: "exact",
+          }, row.action).success;
+        };
+        if (fitsTwist(prevSpine?.twist ?? 0, prevChest?.twist ?? 0)) {
+          keys.push({ time: instant.filmSecond, spine: prevSpine?.twist ?? 0, chest: prevChest?.twist ?? 0 });
+          continue;
+        }
+        if (!spineTwist || !chestTwist) return undefined;
+        // Recruit spine and chest in proportion to their remaining
+        // twist ranges. Bisect a successful excursion until the residual
+        // arc at the hand is below the limb fit's 1 mm endpoint tolerance.
+        const spineBase: number = prevSpine?.twist ?? 0;
+        const chestBase: number = prevChest?.twist ?? 0;
+        const pivot = actor.bones[Index.spine];
+        if (!pivot) return undefined;
+        const radius: number = V.distance(Rigid.preparePoint(actor.root)(pivot.worldPosition), targetFrame.position);
+        let found: ITrunkKey | undefined;
+        let best: number = Infinity;
+        for (const sign of signs) {
+          const axis = sign > 0 ? "max" : "min";
+          const ds: number = spineTwist[axis] - spineBase;
+          const dc: number = chestTwist[axis] - chestBase;
+          const excursion: number = Math.abs(ds) + Math.abs(dc);
+          if (!(excursion > 0)) continue;
+          let hi: number = Math.min(1, best / excursion);
+          let lo: number = 0;
+          const fits = (share: number): boolean =>
+            fitsTwist(spineBase + ds * share, chestBase + dc * share);
+          if (!fits(hi)) continue;
+          while ((hi - lo) * excursion * Q.DEG2RAD * radius > 0.001) {
+            const middle: number = (lo + hi) / 2;
+            if (middle === lo || middle === hi) break;
+            if (fits(middle)) hi = middle;
+            else lo = middle;
+          }
+          best = hi * excursion;
+          found = { time: instant.filmSecond, spine: spineBase + ds * hi, chest: chestBase + dc * hi };
+        }
+        if (!found) return undefined;
+        keys.push(found);
+      }
+      return keys;
+    }
+    let claspDropShare: number | undefined;
+    let trunkCurve: readonly ITrunkKey[] = [];
+    // A rig without a spine has no trunk recourse. Its unassisted goal
+    // stays on the shoulder line and is checked by the ordinary limb fit.
+    if (!firstRig?.parents.has("spine") || !secondRig?.parents.has("spine")) {
+      claspDropShare = 0;
+    } else if (firstFit && secondFit && firstSite && secondSite) {
+      let bestCost = Infinity;
+      const a = spanOf(first, checkInstants[0]!);
+      const b = spanOf(second, checkInstants[0]!);
+      if (!a || !b) return motionFailure("motion.grip", "reference", palm,
+        "two measured arms", "The clasp needs a shoulder, elbow and wrist on each participant.");
+      // Start at a hanging upper arm's measured drop, then test the
+      // midpoint and endpoints of the geometric envelope.
+      const separation: number = V.distance(a.origin, b.origin);
+      const cap: number = Math.min(a.span, b.span) *
+        Math.sqrt(Math.max(0, 1 - (separation / (a.span + b.span)) ** 2));
+      const preferred: number = cap > 0 ? Math.min(1, (a.upper + b.upper) / (2 * cap)) : 0;
+      for (const cand of new Set([preferred, 0.5, 0, 1])) {
+        const aCurve = solveTrunkCurve(first, true, cand, firstFit, firstRig, firstSite);
+        if (!aCurve) continue;
+        const bCurve = solveTrunkCurve(second, false, cand, secondFit, secondRig, secondSite);
+        if (!bCurve) continue;
+        const twistCost =
+          aCurve.reduce((s, k) => Math.max(s, Math.abs(k.spine) + Math.abs(k.chest)), 0) +
+          bCurve.reduce((s, k) => Math.max(s, Math.abs(k.spine) + Math.abs(k.chest)), 0);
+        if (twistCost < bestCost) {
+          bestCost = twistCost;
+          claspDropShare = cand;
+          trunkCurve = isFirst ? aCurve : bCurve;
+          if (twistCost === 0) break;
+        }
+      }
+    }
+    if (claspDropShare === undefined) return motionFailure("motion.grip", "reach", palm,
+      "a common clasp within both joint ranges", "No tested clasp path fits both participants.");
+    const selectedDrop: number = claspDropShare;
+    const tBegin = begin, tArrival = arrival, tDeparture = departure, tEnd = end;
+    const usesTrunk = trunkCurve.some((k) => Math.abs(k.spine) > 1e-6 || Math.abs(k.chest) > 1e-6);
+    function sampleTrunk(t: number): { spine: number; chest: number } {
+      if (!usesTrunk || !trunkCurve.length) return { spine: 0, chest: 0 };
+      const firstKey = trunkCurve[0]!;
+      const lastKey = trunkCurve[trunkCurve.length - 1]!;
+      if (t <= tArrival) {
+        const s = rest.share(Math.max(0, Math.min(1, (t - tBegin) / (tArrival - tBegin))));
+        return { spine: firstKey.spine * s, chest: firstKey.chest * s };
+      }
+      if (t >= tDeparture) {
+        const s = 1 - rest.share(Math.max(0, Math.min(1, (t - tDeparture) / (tEnd - tDeparture))));
+        return { spine: lastKey.spine * s, chest: lastKey.chest * s };
+      }
+      for (let i = 0; i + 1 < trunkCurve.length; ++i) {
+        const a = trunkCurve[i]!, b = trunkCurve[i + 1]!;
+        if (t <= b.time) {
+          const u = b.time > a.time ? rest.share(Math.max(0, Math.min(1, (t - a.time) / (b.time - a.time)))) : 0;
+          return {
+            spine: a.spine + (b.spine - a.spine) * u,
+            chest: a.chest + (b.chest - a.chest) * u,
+          };
+        }
+      }
+      return { spine: lastKey.spine, chest: lastKey.chest };
+    }
+    function meetFrame(instant: Reader.IInstant): Frame | undefined {
+      return meetAtDrop(instant, selectedDrop, isFirst);
     }
     function restWrist(instant: Reader.IInstant): Frame | undefined {
       const actor = context.base(row.performer, instant);
       const w = actor?.bones?.[handIdx];
       return actor && w ? Rigid.prepareCompose(actor.root)(Rigid.bone(w)) : undefined;
     }
+    const extraBones = new Set<Bone>([
+      ...thumbJoints.map((j) => j.bone),
+      ...(usesTrunk ? (["spine", "chest"] as const) : []),
+    ]);
     return { success: true, value: {
       arm: {
         performer: row.performer, action: row.action, limb: `${side}Arm`,
         start: begin, end: Math.min(end, row.interval.end), bearing: true,
-        freeArm: { collar: true, thumb: true, arrival, release: departure,
+        freeArm: { collar: true, digits: extraBones, arrival, release: departure,
           base: (instant) => context.base(row.performer, instant) },
         at(instant, owner) {
           const t = instant.filmSecond;
@@ -173,17 +359,42 @@ export function preparePartnerGrip(
           }
           if (!targetFrame) return motionFailure("motion.grip", "reach", row.performer,
             "two reachable shoulders on the clasp window", "The partners are out of mutual arm reach.");
-          const elbow = owner.bones?.[elbowIdx];
+          const base = owner.motion?.pose ?? { skeleton, root: null, joints: [] };
+          const trunk = sampleTrunk(t);
+          const prevSpine = base.joints.find((b) => b.bone === "spine");
+          const prevChest = base.joints.find((b) => b.bone === "chest");
+          const pose = {
+            ...base,
+            joints: [
+              ...base.joints.filter((item) => item.bone !== collar && !extraBones.has(item.bone)),
+              shoulder,
+              ...thumbJoints,
+              ...(usesTrunk ? [
+                {
+                  bone: "spine" as const,
+                  flexion: prevSpine?.flexion ?? 0,
+                  abduction: prevSpine?.abduction ?? 0,
+                  twist: trunk.spine,
+                },
+                {
+                  bone: "chest" as const,
+                  flexion: prevChest?.flexion ?? 0,
+                  abduction: prevChest?.abduction ?? 0,
+                  twist: trunk.chest,
+                },
+              ] : []),
+            ],
+          };
+          const resolved = resolve(pose);
+          const elbow = resolved[elbowIdx];
           if (!elbow) return motionFailure("motion.grip", "reference", palm,
             "a posed elbow", "The clasp has no measured bend plane.");
-          const base = owner.motion?.pose ?? { skeleton, root: null, joints: [] };
-          const pose = { ...base, joints: [...base.joints.filter((item) => item.bone !== collar && item.bone !== thumb), shoulder, spread] };
           return { success: true, value: {
             point: targetFrame.position, rotation: targetFrame.rotation,
             bend: Rigid.preparePoint(owner.root)(elbow.worldPosition),
             contact: site.frame.position, reach: "exact",
             ...(touch ? { touch: true as const } : {}),
-            fitted: { pose, bones: resolve(pose) },
+            fitted: { pose, bones: resolved },
           } };
         },
       },
@@ -224,7 +435,7 @@ export function preparePartnerGrip(
       performer: row.performer, action: row.action, part: `${side}Hand`,
       start: arrival, end: departure, kind: "grip", counterpart: partner,
       region: palm,
-      support: { kind: "person", subject: partner, type: "region", region: upperArm! },
+      support: { kind: "person", subject: partner, type: "bone", bone: partnerSite.bone },
     },
   } };
 }

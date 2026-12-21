@@ -17,6 +17,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
+import { meetingPalm } from "./meetingPalm";
 import { placeMeeting } from "./placeMeeting";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
@@ -26,7 +27,7 @@ export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
 ): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
-  const placed = new Map<string, Frame>();
+  const placed = new Map<string, NonNullable<ReturnType<typeof placeMeeting>>>();
   const pairs = new Map<string, Map<string, Frame>>();
   const frames = new Map<number, Map<Meeting, Frame>>();
   const turns = new Map<string, Frame["rotation"]>();
@@ -37,33 +38,33 @@ export function prepareMeetings(
       const target = stage.goal.target;
       const { effector, align, offset } = stage.goal;
       const { meeting, role } = target;
-      // An unaccepted offer has only the first palm. There is no opposed
-      // contact and the responder has no arm goal to pair with it.
-      const offer = meeting.kind === "handshake" && !stage.touch && role === meeting.roles[0]?.name;
-      const rim = meeting.kind === "toast" && effector.type === "held" && effector.site !== undefined;
-      const fist = (meeting.kind === "fistBump" || (meeting.kind === "toast" && effector.type === "hand")) &&
-        effector.type === "hand" && effector.surface === "fist";
-      const autoPlaced = meeting.kind === "lowFive" || meeting.kind === "highFive" ||
-        meeting.kind === "handshake" || meeting.kind === "fistBump" || (meeting.kind === "toast" && fist);
-      if ((!rim && !fist && meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
-          (!meeting.at && !autoPlaced) || (stage.goal.track === "live" && meeting.at?.type !== "world"))
-        return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five, handshake, fist bump or pair of rims",
-          "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
+      // An unaccepted offer has only the first role's hand, without opposed touch.
+      const offer = !stage.touch && role === first?.name;
+      const rim = effector.type === "held" && effector.site !== undefined;
+      const fist = effector.type === "hand" && effector.surface === "fist";
+      const ordinary = "elbows" in meeting ? undefined : meeting;
+      const autoPlace = ordinary?.placement?.height && ordinary.placement.facing
+        ? { height: ordinary.placement.height, facing: ordinary.placement.facing, roll: ordinary.placement.roll }
+        : undefined;
+      if (!ordinary || target.contact === "elbow" || ordinary.prop !== undefined ||
+          (!ordinary.at && !autoPlace) || (stage.goal.track === "live" && ordinary.at?.type !== "world"))
+        return motionFailure("motion.meeting", "service", meeting.kind, "a placed hand or held-surface meeting",
+          "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       if (!first || !second || meeting.roles.length !== 2 || first.subject === second.subject ||
           first.name === second.name || (role !== first.name && role !== second.name))
         return motionFailure("motion.meeting", "reference", role, "two distinct meeting roles",
           "The meeting does not identify two participants.", [row.action, role]);
       const actor = first.name === role ? first : second;
-      // A group toast has an outer role for each guest and two local
-      // roles per pair. The named performer still owns exactly one rim or fist.
+      // A multi-pair group meeting gives each guest an outer role and two local
+      // roles per pair. The named performer still owns exactly one effector.
       const local = row.role === null || row.role === role ||
-        (meeting.kind === "toast" && !meeting.roles.some((item) => item.name === row.role));
+        !meeting.roles.some((item) => item.name === row.role);
       if (actor.subject !== row.performer || !local ||
           actor.side !== part.props.side || (fist && effector.side !== actor.side) ||
           (!rim && !fist && (effector.type !== "hand" || effector.side !== actor.side ||
           (effector.surface ?? "palm") !== "palm")) || align === "contact" || offset || (!offer && !stage.touch))
-        return motionFailure("motion.meeting", "conflict", role, "the named palm on its own role frame",
+        return motionFailure("motion.meeting", "conflict", role, "the named surface on its own role frame",
           "The role, performer, hand or contact alignment differs.", [row.action, role]);
       const start = row.instants.find((item) => item.name === stage.start)?.filmSecond;
       const leave = stage.end ?? part.props.stages[i + 1]?.start ?? part.props.back;
@@ -72,25 +73,29 @@ export function prepareMeetings(
       if (start === undefined || end === undefined || start > end || end > row.interval.end)
         return motionFailure("motion.meeting", "timing", role, "a complete contact window",
           "The meeting requires both arrival and separation.", [row.action, role]);
+      const clasps = parts.some((p) => p.type === "handClose" &&
+        p.props.side === actor.side && p.props.start === stage.start &&
+        p.props.target.entity === (actor === first ? second : first).subject &&
+        p.props.target.site === handSite(p.props.side));
       let frame: Frame;
-      if (!meeting.at) {
-        const autoKind = meeting.kind === "lowFive" || meeting.kind === "highFive" ||
-          meeting.kind === "handshake" || meeting.kind === "fistBump" || meeting.kind === "toast"
-          ? meeting.kind : undefined;
-        const key = JSON.stringify([meeting.kind, start, first.subject, first.side, second.subject, second.side]);
-        const resolved = placed.get(key) ?? (autoKind ? placeMeeting(context, start, autoKind, first, second) : undefined);
+      let measured: Frame["rotation"] | undefined;
+      if (!ordinary.at) {
+        const surface = effector.type === "hand" ? effector.surface ?? "palm" : "palm";
+        const key = JSON.stringify([autoPlace, start, first.subject, first.side, second.subject, second.side, surface, clasps]);
+        const resolved = placed.get(key) ?? (autoPlace ? placeMeeting(context, start, autoPlace, first, second, surface, clasps) : undefined);
         if (!resolved) return motionFailure("motion.meeting", "reach", role, "two reachable hands on the meeting band",
           "The meeting needs two measured arms and a shared reachable height band.", [row.action, role]);
         placed.set(key, resolved);
-        frame = resolved;
-      } else if (meeting.at.type === "world") frame = meeting.at.transform;
+        frame = resolved[0];
+        measured = resolved[actor === first ? 1 : 2];
+      } else if (ordinary.at.type === "world") frame = ordinary.at.transform;
       else {
         // Both roles read the first listed performer's measures and pose at arrival.
         const instant = { filmSecond: start };
         const owner = context.base(first.subject, instant);
         if (!owner) return motionFailure("motion.meeting", "reference", first.subject,
           "the first role at contact", "The meeting has no reference pose.", [row.action, role]);
-        const placed = goalFrame(context, meeting.at, instant, owner);
+        const placed = goalFrame(context, ordinary.at, instant, owner);
         if (!placed.success) return placed;
         frame = placed.value;
       }
@@ -110,10 +115,11 @@ export function prepareMeetings(
         p.props.effector.side === actor.side && p.props.start === stage.start);
       const pump = stroke?.type === "of" ? stroke.props : undefined;
       const stop = pump && row.instants.find((item) => item.name === pump.end)?.filmSecond;
-      if (meeting.kind === "handshake" && first.side !== second.side)
+
+      if (clasps && first.side !== second.side)
         return motionFailure("motion.meeting", "conflict", role, "a same-side clasp",
-          "The handshake roles have different hands.", [row.action, role]);
-      if (pump && (meeting.kind !== "handshake" || pump.stroke.type !== "meeting" ||
+          "The clasped roles have different hands.", [row.action, role]);
+      if (pump && (pump.stroke.type !== "meeting" ||
           pump.effector?.type !== "hand" || (pump.effector.surface ?? "palm") !== "palm" ||
           pump.events !== undefined || pump.envelope === "sine2" ||
           JSON.stringify(pump.stroke.meeting.frames[role]) !== JSON.stringify(target) ||
@@ -134,6 +140,10 @@ export function prepareMeetings(
           "A role is repeated or the two placements disagree.", [row.action, role]);
       pair.set(role, frame);
       pairs.set(key, pair);
+      if (measured && !rim) {
+        at.set(target, { position: frame.position, rotation: measured });
+        continue;
+      }
       if (rim || fist) {
         // Keep both glasses or fists upright about the placed up axis and
         // oppose them along the horizontal line between the two holders.
@@ -153,16 +163,15 @@ export function prepareMeetings(
           const reach = subject && shoulder
             ? V.subtract(frame.position, Rigid.preparePoint(subject.root)(shoulder.worldPosition))
             : undefined;
-          const dir = reach && V.length(V.cross(vertical, reach)) > 1e-4
+          const dir = reach && V.length(V.cross(vertical, reach)) > 0
             ? reach : actor === first ? line : V.scale(line, -1);
           const dirUnit = V.normalize(V.addScaled(dir, vertical, -V.dot(dir, vertical)));
           // fist sockets register +Y on the knuckles and +Z on the palm side.
-          // Mimed toasts keep the palm inward (thumb up); fist bumps prefer
-          // the palm down and roll about the knuckle normal only if needed for ROM.
-          const palmAxis = meeting.kind === "toast"
-            ? V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1)
-            : V.scale(vertical, -1);
-          let fistRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, palmAxis, 0);
+          // Honor the declared tangent roll preference, then fall back within arm ROM.
+          const downAxis = V.scale(vertical, -1);
+          const inwardAxis = V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1);
+          const preferMedial = ordinary.placement?.roll === "medial";
+          let fistRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, preferMedial ? inwardAxis : downAxis, 0);
           const rig = context.rigs.get(actor.subject);
           const fistSite = rig?.sites.get(handSite(side, "fist"));
           const elbow = subject?.bones?.[Index[`${side}LowerArm`]];
@@ -177,13 +186,8 @@ export function prepareMeetings(
                 point: w.position, rotation: w.rotation, bend, reach: "exact", contact: fistSite.frame.position,
               }, row.action).success;
             };
-            if (!fits(fistRot)) {
-              const spin = Q.prepareAxisAngle(up);
-              for (const deg of [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90]) {
-                const candidate = Q.multiply(fistRot, spin(deg));
-                if (fits(candidate)) { fistRot = candidate; break; }
-              }
-            }
+            const altRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, preferMedial ? downAxis : inwardAxis, 0);
+            if (!fits(fistRot) && fits(altRot)) fistRot = altRot;
           }
           at.set(target, { position: frame.position, rotation: fistRot });
           continue;
@@ -228,33 +232,11 @@ export function prepareMeetings(
           Q.multiply(facing, { x: 0, y: 1, z: 0, w: 0 }) });
         continue;
       }
-      // A repeated declaration may reach a different place on each occurrence.
-      const aligned = role === first.name ? frame.rotation : Q.multiply(frame.rotation,
-        meeting.kind !== "highFive" ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 });
-      // Split the thumb root's angle to the palm transverse axis between
-      // the two hands. Their centres and opposed surface normals stay fixed.
-      let turn: Frame["rotation"] | undefined;
-      if (meeting.kind === "handshake" && parts.some((p) => p.type === "handClose" &&
-          p.props.side === actor.side && p.props.start === stage.start &&
-          p.props.target.entity === (actor === first ? second : first).subject &&
-          p.props.target.site === handSite(p.props.side))) {
-        const id = actor.side + actor.subject;
-        turn = turns.get(id);
-        if (!turn) {
-          const rig = context.rigs.get(actor.subject);
-          const palm = rig?.sites.get(handSite(actor.side));
-          const base = rig?.skeleton?.bones.find((bone) => bone.bone === `${actor.side}ThumbMetacarpal`);
-          turn = Q.identity();
-          if (palm && base && base.parent === palm.bone) {
-            const { x, z } = Rigid.prepareRelative(palm.frame)({
-              position: base.rest.translation, rotation: palm.frame.rotation,
-            }).position;
-            if (x !== 0) turn = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(Math.atan(z / x) * 0.5 / Q.DEG2RAD);
-          }
-          turns.set(id, turn);
-        }
-      }
-      at.set(target, { position: frame.position, rotation: turn ? Q.multiply(aligned, turn) : aligned });
+      at.set(target, {
+        position: frame.position,
+        rotation: meetingPalm(frame.rotation, actor !== first, part.props.side,
+          clasps ? context.rigs.get(actor.subject) : undefined),
+      });
     }
   }
   for (const [key, pair] of pairs)

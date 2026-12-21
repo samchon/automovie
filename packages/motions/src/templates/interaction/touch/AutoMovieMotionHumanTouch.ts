@@ -113,20 +113,33 @@ export namespace AutoMovieMotionHumanTouch {
     at?: IAutoMovieMotionFrameTarget;
   }
 
+  const FIVE_PLACEMENT: Readonly<Record<IFive["kind"], {
+    readonly height: "eye" | "hip" | "chest";
+    readonly facing: "partner" | "up";
+    readonly roll?: "down" | "medial";
+  }>> = {
+    highFive: { height: "eye", facing: "partner" },
+    lowFive: { height: "hip", facing: "up" },
+    fistBump: { height: "chest", facing: "up", roll: "down" },
+    toast: { height: "chest", facing: "up", roll: "medial" },
+  };
+
   /** Bind the hand or glass rim to this role's frame in the shared meeting. */
   export function highFive(props: IFive): Play {
     const { participants, role, kind, width, hold, at } = props;
     const actor = participants[role === "initiator" ? 0 : 1];
     const { side, glass } = actor;
     const fist = kind === "fistBump" || kind === "toast";
+    const placement = FIVE_PLACEMENT[kind];
     const meeting = AutoMovieMotionHumanMeeting.share({
-      kind, width, dwell: hold, ...(at ? { at } : {}),
+      kind, width, dwell: hold, ...(at ? { at } : {}), placement,
       roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: row.side })),
     });
     const reach: Operand = {
       type: "reachArm",
       props: {
         side, back: "end",
+        ...(glass ? {} : { shape: fist ? "fist" : "flat" }),
         stages: [{
           type: "goal", start: "meet", end: "rebound", touch: true,
           goal: {
@@ -137,10 +150,10 @@ export namespace AutoMovieMotionHumanTouch {
         }],
       },
     };
-    const shape: Operand = glass
-      ? { type: "custodyCarry", props: { prop: glass.prop, sides: [side], start: "start", end: "end" } }
-      : { type: "handShape", props: { side, shape: fist ? "fist" : "flat", start: "start", end: "rebound" } };
-    return contactPlay(kind, props, [shape, reach], "meet", "rebound", { role, participants });
+    const parts: Operand[] = glass
+      ? [{ type: "custodyCarry", props: { prop: glass.prop, sides: [side], start: "start", end: "end" } }, reach]
+      : [reach];
+    return contactPlay(kind, props, parts, "meet", "rebound", { role, participants });
   }
 
   /** Lay the open right palm against the left chest. */

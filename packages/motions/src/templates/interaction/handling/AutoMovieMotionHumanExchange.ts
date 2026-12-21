@@ -190,6 +190,7 @@ export namespace AutoMovieMotionHumanExchange {
     const other = role === "initiator" ? "responder" : "initiator";
     const meeting: IAutoMovieMotionHumanMeeting.IShare = {
       kind: "handshake",
+      placement: { height: "waist", facing: "medial" },
       roles: [
         { name: "initiator", subject: role === "initiator" ? subject : partner, side: hand },
         { name: "responder", subject: role === "responder" ? subject : partner, side: hand },

@@ -15,6 +15,7 @@ import type { IAutoMovieMotionHumanPhasesRanged } from "../../timing/IAutoMovieM
 import type { IAutoMovieMotionHumanMeetingKindSite } from "../locomotion/IAutoMovieMotionHumanMeetingKindSite";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanMeetingKindHand } from "./IAutoMovieMotionHumanMeetingKindHand";
+import type { IAutoMovieMotionHumanTargetGrid } from "./IAutoMovieMotionHumanTargetGrid";
 
 /**
  * Contracts of contacts that several performers make together
@@ -59,15 +60,33 @@ export namespace IAutoMovieMotionHumanMeeting {
     prop?: string;
 
     /**
-     * The shared contact frame. For a high five its origin is the palm contact
-     * and its orientation belongs to the first listed role. The second role
-     * keeps +Z along the fingers and opposes +Y by turning half a revolution
-     * about local +Z. Align each palm to its own role frame.
+     * The shared contact frame. For a hand contact its origin is the contact
+     * point and its orientation belongs to the first listed role. The second
+     * role opposes +Y while preserving whichever tangent axis lies closer to
+     * world vertical.
      *
-     * Omission requires both measured reaches and the kind's placement data.
-     * Refuse when the height bands or facing directions are unavailable.
+     * Omission requires both measured reaches and `placement` height and facing
+     * requirements. Refuse when those placement requirements are unavailable.
      */
     at?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Generic placement and contact orientation requirements declared by the
+     * motion template when `at` is omitted or when opposing a fist surface.
+     */
+    placement?: ISharePlacement;
+  }
+
+  /** Generic placement and orientation requirements for an ordinary meeting. */
+  export interface ISharePlacement {
+    /** Anatomical height band read from each participant's measured body. */
+    height?: IAutoMovieMotionHumanTargetGrid.Height;
+
+    /** Direction the first role's contacting surface normal (+Y) faces. */
+    facing?: KindFacing;
+
+    /** Preferred direction of the contacting surface's tangent (+Z) axis. */
+    roll?: KindFacing;
   }
 
   /** Two seated performers' hands clasped over their planted elbows. */

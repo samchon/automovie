@@ -39,7 +39,7 @@ test("both palms meet on one clock even after unequal prefixes", () => {
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const actor = action.bindings[0];
     assert.ok(actor?.type === "human");
-    const reach = actor.binding?.groups?.contact?.[1];
+    const reach = actor.binding?.groups?.contact?.find((op) => op.type === "reachArm");
     assert.ok(reach?.type === "reachArm");
     const stage = reach.props.stages[0];
     assert.ok(stage?.type === "goal" && stage.goal.target.type === "meeting");

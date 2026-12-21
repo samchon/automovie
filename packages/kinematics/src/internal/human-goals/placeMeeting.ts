@@ -7,81 +7,189 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionFrameTargetMeeting as Meeting,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanTargetGrid,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import type { IGoalContext } from "./IGoalContext";
+import { meetingPalm } from "./meetingPalm";
 import { handSite } from "./handSite";
 
-const up = { x: 0, y: 1, z: 0 };
-const forward = { x: 0, y: 0, z: 1 };
+const up: Vector = { x: 0, y: 1, z: 0 };
+const forward: Vector = { x: 0, y: 0, z: 1 };
 
-/** Place an unplaced two-hand meeting on the line between the participants at
- * the same share of each measured arm reach and the kind's measured height band.
+
+type Interval = readonly [low: number, high: number];
+
+/** Subtract open dead-zone `(cutLow, cutHigh)` from closed vertical intervals. */
+function excludeOpen(intervals: readonly Interval[], cutLow: number, cutHigh: number): Interval[] {
+  if (!(cutHigh > cutLow)) return [...intervals];
+  const out: Interval[] = [];
+  for (const [lo, hi] of intervals) {
+    if (cutHigh <= lo || cutLow >= hi) out.push([lo, hi]);
+    else {
+      if (lo <= cutLow) out.push([lo, cutLow]);
+      if (cutHigh <= hi) out.push([cutHigh, hi]);
+    }
+  }
+  return out;
+}
+
+/** Place an unplaced two-hand meeting on the reach-proportional line between the
+ * participants inside the exact intersection of both arms' measured reach bounds.
  */
 export function placeMeeting(
   context: IGoalContext,
   start: number,
-  kind: Extract<IAutoMovieMotionHumanMeeting.Kind, "highFive" | "lowFive" | "handshake" | "fistBump" | "toast">,
+  placement: Pick<IAutoMovieMotionHumanMeeting.ISharePlacement, "roll"> & {
+    readonly height: IAutoMovieMotionHumanTargetGrid.Height;
+    readonly facing: IAutoMovieMotionHumanMeeting.KindFacing;
+  },
   first: Meeting["meeting"]["roles"][number],
   second: Meeting["meeting"]["roles"][number],
-): Frame | undefined {
-  const surface = kind === "fistBump" || kind === "toast" ? "fist" : "palm";
-  function reach({ subject, side }: typeof first) {
+  surface: IAutoMovieMotionHumanHand.Surface = "palm",
+  clasp: boolean = false,
+): readonly [shared: Frame, first: Frame["rotation"], second: Frame["rotation"]] | undefined {
+  function measure({ subject, side }: typeof first) {
     if (typeof side !== "string") return;
     const actor = context.base(subject, { filmSecond: start });
-    const site = context.rigs.get(subject)?.sites.get(handSite(side, surface));
+    const rig = context.rigs.get(subject);
+    const site = rig?.sites.get(handSite(side, surface));
     const shoulder = actor?.bones?.[Index[`${side}UpperArm`]];
     const elbow = actor?.bones?.[Index[`${side}LowerArm`]];
     const wrist = actor?.bones?.[Index[`${side}Hand`]];
     const hips = actor?.bones?.[Index.hips];
-    const head = actor?.bones?.[Index.head];
-    if (!actor || !site || !shoulder || !elbow || !wrist || !hips) return;
+    if (!actor || !rig || !site || !shoulder || !elbow || !wrist || !hips) return;
     const world = Rigid.preparePoint(actor.root);
-    const span = V.distance(shoulder.worldPosition, elbow.worldPosition) +
-      V.distance(elbow.worldPosition, wrist.worldPosition) + V.length(site.frame.position);
-    return {
-      span,
-      hip: world(hips.worldPosition),
-      elbow: world(elbow.worldPosition),
-      shoulder: world(shoulder.worldPosition),
-      head: head ? world(head.worldPosition) : undefined,
-    };
+    const shoulderW = world(shoulder.worldPosition);
+    const elbowW = world(elbow.worldPosition);
+    const hipW = world(hips.worldPosition);
+    const head = actor.bones?.[Index.head];
+    const headW = head ? world(head.worldPosition) : undefined;
+    const spine = actor.bones?.[Index.spine];
+    const chest = actor.bones?.[Index.chest];
+    const neck = actor.bones?.[Index.neck];
+    const leftKnee = actor.bones?.[Index.leftLowerLeg];
+    const rightKnee = actor.bones?.[Index.rightLowerLeg];
+    const crown = rig.sites.get("crown");
+    const upper = V.distance(shoulder.worldPosition, elbow.worldPosition);
+    const lower = V.distance(elbow.worldPosition, wrist.worldPosition);
+    const armSpan = upper + lower;
+    const innerSpan = Math.abs(upper - lower);
+    const handLen = V.length(site.frame.position);
+    const totalSpan = armSpan + handLen;
+    let band: number | undefined;
+    switch (placement.height) {
+      case "floor": band = actor.root.position.y; break;
+      case "knee":
+        band = leftKnee && rightKnee
+          ? (world(leftKnee.worldPosition).y + world(rightKnee.worldPosition).y) / 2
+          : (actor.root.position.y + hipW.y) / 2;
+        break;
+      case "hip": band = hipW.y; break;
+      case "waist": band = spine ? world(spine.worldPosition).y : elbowW.y; break;
+      case "chest": band = chest ? world(chest.worldPosition).y : (elbowW.y + shoulderW.y) / 2; break;
+      case "shoulder": band = shoulderW.y; break;
+      case "neck": band = neck ? world(neck.worldPosition).y : headW ? (shoulderW.y + headW.y) / 2 : undefined; break;
+      case "eye": band = headW?.y; break;
+      case "crown": {
+        const crownBone = crown ? actor.bones?.[Index[crown.bone]] : undefined;
+        band = crown && crownBone
+          ? Rigid.prepareCompose(actor.root)(Rigid.prepareCompose(Rigid.bone(crownBone))(crown.frame)).position.y
+          : headW?.y;
+        break;
+      }
+      case "overhead": band = headW ? headW.y + upper : undefined; break;
+    }
+    if (band === undefined || !Number.isFinite(band)) return;
+    const collar = actor.bones?.[Index[`${side}Shoulder`]];
+    return { side, site, armSpan, innerSpan, totalSpan, shoulder: shoulderW, band,
+      pivot: rig.resolve && collar ? world(collar.worldPosition) : undefined };
   }
-  const a = reach(first);
-  const b = reach(second);
-  if (!a || !b || !(a.span > 0 && b.span > 0) || !Number.isFinite(a.span + b.span)) return;
+  const a = measure(first);
+  const b = measure(second);
+  if (!a || !b || !(a.armSpan > 0 && b.armSpan > 0) || !Number.isFinite(a.totalSpan + b.totalSpan)) return;
   const line = V.subtract(b.shoulder, a.shoulder);
   const horizontal = { x: line.x, y: 0, z: line.z };
   const hLen = V.length(horizontal);
   if (!(hLen > 0)) return;
   const toward = V.scale(horizontal, 1 / hLen);
-  const position = V.prepareLerp(a.shoulder, b.shoulder)(a.span / (a.span + b.span));
-  if (kind === "lowFive") {
-    position.y = (a.hip.y + b.hip.y) / 2;
-    const rotation = Q.prepareAxisAngle(up)(Math.atan2(line.x, line.z) / Q.DEG2RAD);
-    return { position, rotation };
+  const position = V.prepareLerp(a.shoulder, b.shoulder)(a.totalSpan / (a.totalSpan + b.totalSpan));
+  let rotation: Frame["rotation"];
+  if (placement.facing === "up") {
+    rotation = Q.prepareAxisAngle(up)(Math.atan2(line.x, line.z) / Q.DEG2RAD);
+  } else if (placement.facing === "down") {
+    rotation = Rotation.aimPlane(up, forward, V.scale(up, -1), toward, 0);
+  } else if (placement.facing === "medial") {
+    const inward = V.scale(V.cross(up, toward), a.side === "right" ? 1 : -1);
+    rotation = Rotation.aimPlane(up, forward, inward, toward, 0);
+  } else {
+    rotation = Rotation.aimPlane(up, forward, toward, up, 0);
   }
-  if (kind === "handshake") {
-    position.y = (a.elbow.y + b.elbow.y) / 2;
-    const inward = V.scale(V.cross(up, toward), first.side === "right" ? 1 : -1);
-    return { position, rotation: Rotation.aimPlane(up, forward, inward, toward, 0) };
+  // Derive each role's actual contact rotation to compute exact wrist-to-shoulder reach bounds.
+  let rotA = rotation;
+  let rotB: Frame["rotation"];
+  if (surface === "fist") {
+    const downAxis = V.scale(up, -1);
+    const palmA = placement.roll === "medial" ? V.scale(V.cross(up, toward), a.side === "right" ? 1 : -1) : downAxis;
+    const rev = V.scale(toward, -1);
+    const palmB = placement.roll === "medial" ? V.scale(V.cross(up, rev), b.side === "right" ? 1 : -1) : downAxis;
+    rotA = Rotation.aimPlane(up, forward, toward, palmA, 0);
+    rotB = Rotation.aimPlane(up, forward, rev, palmB, 0);
+  } else {
+    rotA = meetingPalm(rotation, false, a.side, clasp ? context.rigs.get(first.subject) : undefined);
+    rotB = meetingPalm(rotation, true, b.side, clasp ? context.rigs.get(second.subject) : undefined);
   }
-  if (kind === "fistBump" || kind === "toast") {
-    position.y = ((a.elbow.y + a.shoulder.y) + (b.elbow.y + b.shoulder.y)) / 4;
-    return { position, rotation: Q.identity() };
+  const desiredY: number = (a.band + b.band) / 2;
+  position.y = desiredY;
+  // A wrist must lie in the spherical shell between folded and extended
+  // reach. Translate both shells to contact coordinates before intersecting
+  // them with a line through the preferred meeting point.
+  const shells = ([[a, rotA], [b, rotB]] as const).map(([arm, turn]) => {
+    const wrist = Rigid.prepareParent(arm.site.frame)({ position, rotation: turn });
+    return { arm, offset: V.subtract(wrist.position, arm.shoulder) };
+  });
+  function nearest(axis: Vector, low: number, high: number): number | undefined {
+    let valid: Interval[] = [[low, high]];
+    for (const { arm, offset } of shells) {
+      const center: number = -V.dot(axis, offset);
+      const perpendicular: Vector = V.addScaled(offset, axis, center);
+      const squared: number = V.dot(perpendicular, perpendicular);
+      const outer: number = Math.sqrt(arm.armSpan ** 2 - squared);
+      if (!Number.isFinite(outer)) return;
+      valid = valid.map(([lo, hi]): Interval =>
+        [Math.max(lo, center - outer), Math.min(hi, center + outer)])
+        .filter(([lo, hi]) => lo <= hi);
+      if (squared < arm.innerSpan ** 2) {
+        const inner: number = Math.sqrt(arm.innerSpan ** 2 - squared);
+        valid = excludeOpen(valid, center - inner, center + inner);
+      }
+    }
+    let best: number | undefined;
+    for (const [lo, hi] of valid) {
+      const candidate: number = Math.max(lo, Math.min(hi, 0));
+      if (best === undefined || Math.abs(candidate) < Math.abs(best)) best = candidate;
+    }
+    return best;
   }
-  if (!a.head || !b.head) return;
-  let y = (a.head.y + b.head.y) / 2;
-  for (const r of [a, b]) {
-    const dx = position.x - r.shoulder.x;
-    const dz = position.z - r.shoulder.z;
-    const horizSq = dx * dx + dz * dz;
-    const usable = 0.95 * r.span;
-    if (horizSq >= usable * usable) return;
-    y = Math.min(y, r.shoulder.y + Math.sqrt(usable * usable - horizSq));
-  }
-  position.y = y;
-  return { position, rotation: Rotation.aimPlane(up, forward, toward, up, 0) };
+  // Preserve the authored height whenever both arms can meet along the
+  // shoulder segment. Opposed upward and downward palms have unequal reach.
+  const along: number = hLen * a.totalSpan / (a.totalSpan + b.totalSpan);
+  const shift: number | undefined = nearest(toward, -along, hLen - along);
+  if (shift !== undefined) return [{ position: V.addScaled(position, toward, shift), rotation }, rotA, rotB];
+  // A movable clavicle adds a third link. Preserve the preferred height
+  // inside that envelope and let the joint-constrained fit verify the pose.
+  if (shells.some(({ arm }) => arm.pivot) && shells.every(({ arm, offset }) => {
+    const pivot: Vector = arm.pivot ?? arm.shoulder;
+    const clavicle: number = V.distance(arm.shoulder, pivot);
+    const distance: number = V.distance(V.add(arm.shoulder, offset), pivot);
+    return distance >= Math.max(arm.innerSpan - clavicle, clavicle - arm.armSpan) &&
+      distance <= arm.armSpan + clavicle;
+  })) return [{ position, rotation }, rotA, rotB];
+  const rise: number | undefined = nearest(up, -Infinity, Infinity);
+  if (rise === undefined) return;
+  return [{ position: V.addScaled(position, up, rise), rotation }, rotA, rotB];
 }
