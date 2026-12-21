@@ -20,8 +20,9 @@ import { assert, describe, it } from "vitest";
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IRig } from "../performance/retainedRigs";
+import { measureSwivelOffsetDegrees } from "./measureSwivelOffsetDegrees";
 import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
-import { measureSwivelOffsetDegrees, rotateSwivelPole } from "./rotateSwivelPole";
+import { rotateSwivelPole } from "./rotateSwivelPole";
 import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 
 function makeRig(): { rig: IRig; owner: Reader.ISubject; row: Reader.IAction } {

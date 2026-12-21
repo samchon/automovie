@@ -113,15 +113,24 @@ export function solveArmSwivelConstraint(
     ? undefined
     : (rig.geometry ?? rig.segments ?? rig.profile);
   const armBones = makeArmBones(side);
-  const geometry: IBodyGeometry | undefined = rawGeometry && props.contactBone
+  const excludedTargets: string[] = [];
+  if (props.contactBone) excludedTargets.push(props.contactBone);
+  if (props.contactBones) {
+    for (const bone of props.contactBones) {
+      if (!excludedTargets.includes(bone)) excludedTargets.push(bone);
+    }
+  }
+  const geometry: IBodyGeometry | undefined = rawGeometry && excludedTargets.length > 0
     ? {
       ...rawGeometry,
       collisionExclusions: [
         ...(rawGeometry.collisionExclusions ?? []),
-        { a: hand, b: props.contactBone, reason: "authored self-body contact" },
-        ...Object.values(digitChains(side)).flat().map((b) => ({
-          a: b, b: props.contactBone!, reason: "authored self-body contact",
-        })),
+        ...excludedTargets.flatMap((targetBone) => [
+          { a: hand, b: targetBone, reason: "authored self-body contact" },
+          ...Object.values(digitChains(side)).flat().map((b) => ({
+            a: b, b: targetBone, reason: "authored self-body contact",
+          })),
+        ]),
       ],
     }
     : rawGeometry;

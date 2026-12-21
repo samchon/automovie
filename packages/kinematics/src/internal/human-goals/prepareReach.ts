@@ -32,7 +32,8 @@ import type { IArmSwivelKey } from "./IArmSwivelKey";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
-import { measureSwivelOffsetDegrees, rotateSwivelPole } from "./rotateSwivelPole";
+import { measureSwivelOffsetDegrees } from "./measureSwivelOffsetDegrees";
+import { rotateSwivelPole } from "./rotateSwivelPole";
 import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 import { solveContactSpin } from "./solveContactSpin";
 import { prepareHandStage } from "./prepareHandStage";
@@ -591,14 +592,21 @@ export function prepareReach(
         const peakRes = addStageKey(stage0, { filmSecond: ready + (stop - ready) / (2 * repeat.count) });
         if (!peakRes.success) return peakRes;
       }
-      const selfContactBone = target?.type === "site" && (!target.entity || target.entity === performer)
-        ? rig.sites.get(target.site)?.bone : undefined;
+      const selfContactBones: string[] = [];
+      for (const stage of stages) {
+        if (stage.type !== "goal") continue;
+        const st = stage.goal.target;
+        if (st.type === "site" && (!st.entity || st.entity === performer)) {
+          const bone = rig.sites.get(st.site)?.bone;
+          if (bone && !selfContactBones.includes(bone)) selfContactBones.push(bone);
+        }
+      }
       const solved = solveArmSwivelConstraint({
         rig,
         row,
         side,
         keys: swivelKeys,
-        ...(selfContactBone ? { contactBone: selfContactBone } : {}),
+        ...(selfContactBones.length ? { contactBones: selfContactBones } : {}),
       });
       if (solved.success) swivelDegrees = solved.value.swivelDegrees;
       // When a spatial approach sweeps toward a partner body site (e.g. a palm

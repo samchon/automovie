@@ -37,4 +37,6 @@ export interface IArmSwivelConstraintProps {
   readonly checkSelfCollision?: boolean;
   /** Optional target bone for intentional self-body hand contact (excludes only hand/digits vs contactBone). */
   readonly contactBone?: string;
+  /** Optional target bones for multi-stage intentional self-body hand contact. */
+  readonly contactBones?: readonly string[];
 }
