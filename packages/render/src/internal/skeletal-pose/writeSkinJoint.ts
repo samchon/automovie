@@ -32,6 +32,14 @@ export function writeSkinJoint(
       changed = true;
     }
   if (mesh.method !== "dual-quaternion") return changed;
+  if (
+    !changed &&
+    (out[offset + 16] !== 0 ||
+      out[offset + 17] !== 0 ||
+      out[offset + 18] !== 0 ||
+      out[offset + 19] !== 0)
+  )
+    return false;
   rotation.setFromRotationMatrix(matrix);
   const tx: number = e[12]!;
   const ty: number = e[13]!;
