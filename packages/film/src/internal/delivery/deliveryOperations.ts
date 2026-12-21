@@ -78,14 +78,6 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         return deliveryFailure("An unqualified resource is outside the selected occurrence.", ["resources", i]);
       // Destination records and streams belong to the writer's output budget.
       // The generation has already charged the detached source at acquisition.
-      if (
-        Array.isArray(resource.value) &&
-        resource.value.some((n: number): boolean => {
-          const valid: boolean = n > -Infinity && n < Infinity;
-          return !valid;
-        })
-      )
-        return deliveryFailure("A static resource has nonfinite values.", resource.path, "resource");
     }
     const captures: IDeliveryCapture[] = [];
     let used: number = 0;

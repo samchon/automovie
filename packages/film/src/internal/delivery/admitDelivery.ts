@@ -129,6 +129,18 @@ function indexUnique<T>(
   return map;
 }
 
+function sameSourcePath(
+  a: readonly string[] | null,
+  b: readonly string[] | null,
+): boolean {
+  if (a === null || b === null) return a === b;
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 function validateRequest(
   request: IAutoMovieExportRequest,
   errors: IAutoMovieExportError[],
@@ -204,8 +216,7 @@ function validateRequest(
   const evaluation = request.evaluation;
   if (evaluation.type === "snapshot") {
     requireIdentity(evaluation.clip, "evaluation.clip", errors);
-    const validSeconds: boolean =
-      evaluation.seconds >= 0 && evaluation.seconds < Infinity;
+    const validSeconds: boolean = evaluation.seconds >= 0;
     if (!validSeconds)
       pushInterval("evaluation.seconds", evaluation.seconds, errors);
   } else if (evaluation.type === "clips") {
@@ -219,8 +230,7 @@ function validateRequest(
     for (const [index, clip] of evaluation.clips.entries()) {
       const path: string = `evaluation.clips[${index}]`;
       if (clip.name !== undefined) requireIdentity(clip.id, `${path}.id`, errors);
-      const validSpan: boolean =
-        clip.start >= 0 && clip.start < clip.end && clip.end < Infinity;
+      const validSpan: boolean = clip.start >= 0 && clip.start < clip.end;
       if (!validSpan) pushInterval(path, clip.id, errors);
     }
   }
@@ -234,7 +244,7 @@ function preparePolicy(
     AutoMovieExportFeature,
     IAutoMovieExportOptions.IBudget[]
   >;
-  readonly grants: Map<string, IAutoMovieExportOptions.IGrant>;
+  readonly grants: readonly IAutoMovieExportOptions.IGrant[];
 } {
   const required: Map<string, string> = indexUnique(
     options.required,
@@ -248,40 +258,75 @@ function preparePolicy(
     "target.extensions",
     errors,
   );
-  const budgets: Map<string, IAutoMovieExportOptions.IBudget> = indexUnique(
-    options.budgets,
-    (budget: IAutoMovieExportOptions.IBudget): string =>
-      JSON.stringify([budget.feature, budget.metric]),
-    "budgets",
-    errors,
-  );
-  const grants: Map<string, IAutoMovieExportOptions.IGrant> = indexUnique(
-    options.allow,
-    (grant: IAutoMovieExportOptions.IGrant): string =>
-      JSON.stringify([grant.feature, grant.loss, grant.source]),
-    "allow",
-    errors,
-  );
+
+  const budgetsByFeature: Map<
+    AutoMovieExportFeature,
+    Map<string, IAutoMovieExportOptions.IBudget>
+  > = new Map();
+  for (const [index, budget] of options.budgets.entries()) {
+    let featureBudgets = budgetsByFeature.get(budget.feature);
+    if (featureBudgets === undefined) {
+      featureBudgets = new Map();
+      budgetsByFeature.set(budget.feature, featureBudgets);
+    }
+    if (featureBudgets.has(budget.metric)) {
+      errors.push(
+        deliveryTrackError(
+          "identity",
+          `budgets[${index}]`,
+          `${budget.feature}:${budget.metric}`,
+          "A unique budget per feature and metric",
+          "The list contains a duplicate budget entry.",
+          "Specify at most one budget per feature and metric.",
+        ),
+      );
+    } else {
+      featureBudgets.set(budget.metric, budget);
+    }
+  }
+
+  const uniqueGrants: IAutoMovieExportOptions.IGrant[] = [];
+  for (const [index, grant] of options.allow.entries()) {
+    const duplicate: boolean = uniqueGrants.some(
+      (existing: IAutoMovieExportOptions.IGrant): boolean =>
+        existing.feature === grant.feature &&
+        existing.loss === grant.loss &&
+        sameSourcePath(existing.source, grant.source),
+    );
+    if (duplicate) {
+      errors.push(
+        deliveryTrackError(
+          "identity",
+          `allow[${index}]`,
+          grant.feature,
+          "A unique permission grant",
+          "The list contains a duplicate permission grant.",
+          "Remove the duplicate permission entry.",
+        ),
+      );
+    } else {
+      uniqueGrants.push(grant);
+    }
+  }
+
   const grouped: Map<AutoMovieExportFeature, IAutoMovieExportOptions.IBudget[]> =
     new Map();
   for (const [index, budget] of options.budgets.entries()) {
-    const validMaximum: boolean = budget.maximum >= 0 && budget.maximum < Infinity;
+    const validMaximum: boolean = budget.maximum >= 0;
     if (!validMaximum)
       errors.push(
         deliveryTrackError(
           "policy",
           `budgets[${index}].maximum`,
           budget.maximum,
-          "A finite nonnegative absolute error",
+          "A nonnegative absolute error",
           "The threshold is invalid.",
           "Specify a maximum in the declared metric's unit.",
         ),
       );
   }
-  for (const budget of budgets.values()) {
-    const group = grouped.get(budget.feature);
-    if (group === undefined) grouped.set(budget.feature, [budget]);
-    else group.push(budget);
+  for (const [feature, metricMap] of budgetsByFeature.entries()) {
+    grouped.set(feature, [...metricMap.values()]);
   }
   for (const [index, grant] of options.allow.entries())
     if (grant.loss === "unsupported" && required.has(grant.feature))
@@ -295,12 +340,12 @@ function preparePolicy(
           "Remove the omission grant or change the delivery requirement.",
         ),
       );
-  return { budgets: grouped, grants };
+  return { budgets: grouped, grants: uniqueGrants };
 }
 
 function checkOutcomes(
   budgets: Map<AutoMovieExportFeature, IAutoMovieExportOptions.IBudget[]>,
-  grants: Map<string, IAutoMovieExportOptions.IGrant>,
+  grants: readonly IAutoMovieExportOptions.IGrant[],
   outcomes: readonly IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
   localTracks: boolean,
@@ -319,11 +364,15 @@ function checkOutcomes(
           "Supply the planned address and evidence.",
         ),
       );
-    if (
-      status !== "preserved" &&
-      !grants.has(JSON.stringify([feature, status, source])) &&
-      !grants.has(JSON.stringify([feature, status, null]))
-    )
+    const permitted: boolean =
+      status === "preserved" ||
+      grants.some(
+        (grant: IAutoMovieExportOptions.IGrant): boolean =>
+          grant.feature === feature &&
+          grant.loss === status &&
+          (grant.source === null || sameSourcePath(grant.source, source)),
+      );
+    if (!permitted)
       errors.push(
         deliveryTrackError(
           "loss",
@@ -339,10 +388,8 @@ function checkOutcomes(
       const validMeasured: boolean =
         entry.type !== "measured" ||
         (entry.maximum >= 0 &&
-          entry.maximum < Infinity &&
           entry.witness.length > 0 &&
-          (entry.bound === null ||
-            (entry.bound >= entry.maximum && entry.bound < Infinity)));
+          (entry.bound === null || entry.bound >= entry.maximum));
       if (seen.has(entry.metric) || !validMeasured) {
         errors.push(
           deliveryTrackError(
@@ -439,7 +486,7 @@ function pushInterval(
       value,
       "A valid instant or positive span",
       "The evaluation is empty or unrepresentable.",
-      "Use nonnegative finite times or nonnegative integer frame indices.",
+      "Use nonnegative times or nonnegative integer frame indices.",
     ),
   );
 }
