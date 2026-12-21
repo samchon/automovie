@@ -23,7 +23,7 @@ const KITCHEN_PAN: IPlaygroundComposition.IObject = fixture(
   "pan",
   "createVessel",
   "saucepan",
-  -0.22,
+  -0.18,
   0.39,
   0,
   TOP,
@@ -118,8 +118,7 @@ function washerDoor(
  * https://pubmed.ncbi.nlm.nih.gov/2753016/
  * https://pubmed.ncbi.nlm.nih.gov/11733124/
  */
-export const SCENES_HOUSEHOLD: readonly IScene[] = [
-  scene(
+const KITCHEN_PREP_AND_CLEAR: IScene = scene(
     {
       id: "kitchen-prep-and-clear",
       title: "Kitchen prep and cleanup",
@@ -191,7 +190,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
       KITCHEN_PAN,
       fixture("tray", "createTray", "tray", -0.43, 0.42, 0, TOP, { mass: 0.4, wall: 0.004 }),
       {
-        ...object("spoon", "createTool", "spoon", -0.24, 0.32, 0, TOP + 0.005, {
+        ...object("spoon", "createTool", "spoon", -0.28, 0.32, 0, TOP + 0.005, {
           length: 0.15,
           bowl: 0.04,
           gripDiameter: 0.01,
@@ -200,7 +199,17 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
         rotation: SPOON_TRANSVERSE,
       },
     ],
-  ),
+  );
+
+export const SCENES_HOUSEHOLD: readonly IScene[] = [
+  {
+    ...KITCHEN_PREP_AND_CLEAR,
+    takes: KITCHEN_PREP_AND_CLEAR.takes.map((take: IScene.ITake): IScene.ITake =>
+      take.bodies?.cook === "m2"
+        ? { ...take, objects: { ...take.objects, pan: { z: 0.47 } } }
+        : take,
+    ),
+  },
   scene(
     {
       id: "load-the-washer",

@@ -26,6 +26,15 @@ export namespace SceneTake {
         take.proficiency?.[performer.subject];
       if (level !== undefined) performer.proficiency = level;
     }
+    if (take.objects !== undefined && next.objects !== undefined)
+      for (const item of next.objects) {
+        const placed = take.objects[item.subject];
+        if (placed === undefined) continue;
+        if (placed.x !== undefined) item.x = placed.x;
+        if (placed.y !== undefined) item.y = placed.y;
+        if (placed.z !== undefined) item.z = placed.z;
+        if (placed.yaw !== undefined) item.yaw = placed.yaw;
+      }
     return next;
   }
 }

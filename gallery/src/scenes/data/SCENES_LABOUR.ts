@@ -83,8 +83,7 @@ const OVERARM_APPROACH = [
 ] as const;
 
 /** The work scenes of the labour templates: a kitchen and a yard. */
-export const SCENES_LABOUR: readonly IScene[] = [
-  scene(
+const KITCHEN_AND_YARD: IScene = scene(
     {
       id: "kitchen-and-yard",
       title: "Kitchen and yard",
@@ -268,7 +267,7 @@ export const SCENES_LABOUR: readonly IScene[] = [
           "spoon",
           "createSpoon",
           undefined,
-          -2.26,
+          -2.28,
           0.32,
           0,
           SceneBuild.COUNTER_TOP + 0.005,
@@ -299,5 +298,15 @@ export const SCENES_LABOUR: readonly IScene[] = [
         SceneBuild.COUNTER_TOP,
       ),
     ],
-  ),
+  );
+
+export const SCENES_LABOUR: readonly IScene[] = [
+  {
+    ...KITCHEN_AND_YARD,
+    takes: KITCHEN_AND_YARD.takes.map((take: IScene.ITake): IScene.ITake =>
+      take.bodies?.kat === "m2"
+        ? { ...take, objects: { ...take.objects, pan: { z: 0.47 } } }
+        : take,
+    ),
+  },
 ];

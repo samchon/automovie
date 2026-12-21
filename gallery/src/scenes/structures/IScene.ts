@@ -164,6 +164,12 @@ export namespace IScene {
 
     /** The skill of each named performer, by subject id. */
     proficiency?: Record<string, IPlaygroundComposition.Proficiency>;
+
+    /** Per-take object placements adjusted for that take's cast, by subject id. */
+    objects?: Record<
+      string,
+      Partial<Pick<IPlaygroundComposition.IObject, "x" | "y" | "z" | "yaw">>
+    >;
   }
 
   /** The camera a scene opens with. */
