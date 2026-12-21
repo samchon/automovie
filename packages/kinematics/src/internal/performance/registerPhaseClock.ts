@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -33,11 +34,11 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       const proficiency = input.proficiency ?? input.defender?.proficiency;
       if (!proficiency) return null;
       const { range, share = 1 } = length;
-      if (!(share > 0 && Number.isFinite(share) && Number.isFinite(range.novice) && Number.isFinite(range.elite)))
-        return null;
+      if (share <= 0) return null;
       const s = proficiencyShare(proficiency, range.axis);
       const value = (range.novice + (range.elite - range.novice) * s) * share;
-      return value >= 0 && Number.isFinite(value) ? value : null;
+      // Reject arithmetic overflow in interpolated range duration.
+      return value >= 0 && !Math3.overflowsBinary64(value) ? value : null;
     },
     beats: (entity, event) => events?.get(`${entity}\0${event}`)?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,

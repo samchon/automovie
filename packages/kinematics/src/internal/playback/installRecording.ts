@@ -196,7 +196,6 @@ export function installRecording(
   request: Request,
   prepare: ReturnType<ReturnType<typeof installPerformance>>["prepare"],
 ): Pick<Motion, "record" | "replay" | "encodeSimulation" | "decodeSimulation"> {
-  const recordingSources = new WeakMap<Motion.IRecording, Reader.ISource>();
   function provenanceOf(
     source: Reader.ISource,
     reader: Reader,
@@ -279,9 +278,7 @@ export function installRecording(
       value: context.digest({ version: RECORDING_PROVENANCE_VERSION, schedules,
         identities: decoded.map((item) => item.source) }) }));
     if (!key.success) return { ...key, value: null };
-    const recording: Motion.IRecording = { source: key.value, reader, schedules, terminal, decoded };
-    recordingSources.set(recording, source);
-    return { success: true, value: recording };
+    return { success: true, value: { source: key.value, reader, schedules, terminal, decoded } };
   };
   return {
     record,
@@ -313,15 +310,28 @@ export function installRecording(
       if (previous && previous.source !== decoded.source)
         return replayFailure(decoded.source, previous.source, "Decoded playback differs from its bound recording.",
           { task: "source" });
-      const provenance = provenanceOf(
-        (original && recordingSources.get(original)) ?? bound,
-        reader, opening.value, schedule,
-      );
-      if (!provenance.success) return { ...provenance, value: null };
-      if (recordedProvenance !== provenance.value)
-        return replayFailure(decoded.source, provenance.value,
-          "Decoded playback provenance differs from its bound source.",
-          { task: "source.provenance" });
+      if (original) {
+        const expectedRecording = request.run({}, (context) => ({
+          success: true as const,
+          value: context.digest({
+            version: RECORDING_PROVENANCE_VERSION,
+            schedules: original.schedules,
+            identities: original.decoded.map((item) => item.source),
+          }),
+        }));
+        if (!expectedRecording.success) return { ...expectedRecording, value: null };
+        if (original.source !== expectedRecording.value)
+          return replayFailure(original.source, expectedRecording.value,
+            "Bound recording provenance digest is invalid.",
+            { task: "source.provenance" });
+      } else {
+        const provenance = provenanceOf(bound, reader, opening.value, schedule);
+        if (!provenance.success) return { ...provenance, value: null };
+        if (recordedProvenance !== provenance.value)
+          return replayFailure(decoded.source, provenance.value,
+            "Decoded playback provenance differs from its bound source.",
+            { task: "source.provenance" });
+      }
       const payload = normalizeZero({
         rate: decoded.rate, tracks: decoded.tracks, effects: decoded.effects,
         particles: decoded.particles, custody: decoded.custody,

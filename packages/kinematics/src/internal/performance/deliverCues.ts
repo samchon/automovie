@@ -27,12 +27,12 @@ export function deliverCues(
   if (!sent.length) return authored;
   const next = new Map<string, number>();
   for (const { track, event, index } of authored) {
-    const key = JSON.stringify([track, event]);
+    const key = `${track}\0${event}`;
     next.set(key, Math.max(next.get(key) ?? 0, index + 1));
   }
   const result = [...authored];
   for (const row of sent.sort((a, b) => a.filmSecond - b.filmSecond)) {
-    const key = JSON.stringify([row.track, row.event]);
+    const key = `${row.track}\0${row.event}`;
     const index = next.get(key) ?? 0;
     result.push({ ...row, index });
     next.set(key, index + 1);

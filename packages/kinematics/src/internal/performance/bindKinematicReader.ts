@@ -125,7 +125,9 @@ export function bindKinematicReader(
   const footfalls = plans.flatMap((plan) => plan.footfalls).filter((row) => ids.has(row.performer))
     .sort((a, b) => a.filmSecond - b.filmSecond);
   const terminal = timing.interval.end;
-  const requested = new Set(demand.frames?.map((f) => JSON.stringify([f.performer, f.type, f.path])));
+  const frameKey = (performer: string, type: string, path: readonly string[]): string =>
+    `${performer.length}:${performer}:${type}:${path.map((p) => `${p.length}:${p}`).join("/")}`;
+  const requested = new Set(demand.frames?.map((f) => frameKey(f.performer, f.type, f.path)));
   const keypoints = new Set(demand.keypoints);
   const shaped = new Set(demand.shapes);
   function prepareReader(fits: Fits, full: boolean, flights?: IPreparedFlights,
@@ -160,7 +162,7 @@ export function bindKinematicReader(
         const rig = rigs.get(id);
         return { ...subject, polygon: !full && rig && bones ? projectPolygon(rig, root, bones) : null,
           frames: full || recording || !pending.size ? subject.frames : subject.frames.filter((frame) =>
-            (frame.type === "joint" && keypoints.has(id)) || requested.has(JSON.stringify([id, frame.type, frame.path]))),
+            (frame.type === "joint" && keypoints.has(id)) || requested.has(frameKey(id, frame.type, frame.path))),
           bones: full || recording || domainActors.has(id) || keypoints.has(id) ? bones : null };
       }
       // The rigid custody law binds a constant prop-to-grip frame. Only
@@ -527,7 +529,7 @@ export function bindKinematicReader(
           other.start < (relay?.row.entry ?? arm.end) && arm.start < other.end))
         return motionFailure("motion.intercept", "conflict", arm.limb, "one active target per limb",
           "Another goal already controls the receiving arm.", [arm.performer, arm.action, arm.limb]);
-    catches.set(JSON.stringify([reception.performer, reception.action, reception.clock.caught]), plan.value);
+    catches.set(`${reception.performer.length}:${reception.performer}:${reception.action.length}:${reception.action}:${reception.clock.caught}`, plan.value);
     receiving.push(...plan.value.arms);
   }
   if (drops.length) {

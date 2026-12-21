@@ -124,7 +124,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
       let forest: IForest = base;
-      let namespace: string = JSON.stringify([entry, base === current ? null : base.revision]);
+      let namespace: string = `${entry.length}:${entry}:${base === current ? "" : base.revision}`;
       const prepared = site.local ? undefined : overlays?.get(base);
       if (prepared) {
         forest = prepared.forest;

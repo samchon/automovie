@@ -187,7 +187,8 @@ export function snapshotRoot(
       if (owner !== undefined) {
         scope.pop();
         if (declarationType(owner.type)) {
-          const address: string = JSON.stringify([scope, rootKey(owner)]);
+          const scopeKey: string = scope.map((item) => `${item.type.length}:${item.type}:${item.id.length}:${item.id}`).join("|");
+          const address: string = `${scopeKey.length}:${scopeKey}:${rootKey(owner)}`;
           const first: IAutoMovieCompilerLocation | undefined = seen.get(address);
           if (first !== undefined)
             errors.push(finding("duplicate", [...segments, ...path, "id"], [first, sources[sources.length - 1]], owner.id,

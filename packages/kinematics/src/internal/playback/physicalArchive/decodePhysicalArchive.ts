@@ -64,7 +64,7 @@ export function decodePhysicalArchive(
   for (let i = 0; i < count; i++) {
     const body = name();
     const bone = name();
-    const key = JSON.stringify([body, bone]);
+    const key = `${body.length}:${body}:${bone}`;
     if (!body || !bone || keys.has(key)) return refuse("metadata", "Missing or duplicate segment.");
     keys.add(key);
     const flag = bytes[offset++];

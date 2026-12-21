@@ -41,7 +41,8 @@ function active(start: number, end: number, instant: Reader.IInstant): boolean {
 
 function direction(point: Vector, normal: Vector) {
   const size = V.length(normal);
-  if (!(size > 0 && Number.isFinite(size) && [point.x, point.y, point.z].every(Number.isFinite))) return null;
+  // Reject degenerate or overflowed normal magnitude.
+  if (size <= 0 || size === Infinity) return null;
   return { point: { ...point }, normal: V.normalize(normal) };
 }
 
