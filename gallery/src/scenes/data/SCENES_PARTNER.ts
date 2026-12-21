@@ -1194,7 +1194,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
     // band's middle, 0.675 m (1.35 m leathers), for this rider of middling
     // height (1.70 m), rather than a seed-drawn length that may not fit her leg.
     [
-      object("horse", "createHorse", undefined, 0, 0, 90, 0, {
+      SceneBuild.horse("horse", 0, 0, 90, {
         seatSize: 0.4572,
         stirrupDrop: 0.675,
       }),
@@ -1262,7 +1262,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ),
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
-        ...object(`h${k}`, "createHorse", undefined, trooper.x, trooper.z, 0),
+        ...SceneBuild.horse(`h${k}`, trooper.x, trooper.z, 0),
         gait: GALLERY_GAITS.equine,
         trajectory: {
           at: CHARGE_MOUNT,
@@ -1355,7 +1355,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("gestureNod"),
       ]),
     ],
-    [object("car", "createCar", "sedan", 0, 0)],
+    [SceneBuild.car("car", "sedan", 0, 0)],
   ),
   scene(
     {

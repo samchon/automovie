@@ -23,12 +23,7 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   const y: number = 1.073;
   const z: number = 0.288;
   const destination = to(0, 1.5);
-  for (const [load, leftSite, rightSite] of [
-    [object("load", "createBox", undefined, 0, z, 0, y, {
-      width: 0.43, height: 0.33, depth: 0.36, mass: 0.65,
-    }), "left", "right"],
-    [object("load", "createTray", "tray", 0, z, 0, y, { mass: 0.4, wall: 0.004 }), "leftHandle", "rightHandle"],
-  ] as const) {
+  function prepareLoad(load: IPlaygroundComposition.IObject, leftSite: string, rightSite: string) {
     const hands = { prop: load.subject, leftSite, rightSite };
     const entry = [
       act("pickUp", { prop: load.subject, handle: leftSite, hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
@@ -42,12 +37,20 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
       route: { target: { type: "world" as const, transform: { position: destination, rotation } } },
       arrival: { position: { x: 0, y, z: z + destination.z }, rotation },
     };
-    if (load.producer === "createBox") {
-      stage(load, entry, act("carryBox", carry));
-      stage(load, entry, act("carry", { ...carry, type: "box" }));
-      stage(load, entry, act("turn", { performer: "a", ...hands, facing: 90, seconds: 5, hold: 0.4 }));
-    } else stage(load, entry, act("carryTray", carry));
+    return { load, entry, hands, carry };
   }
+
+  const box = prepareLoad(object("load", "createBox", undefined, 0, z, 0, y, {
+    width: 0.43, height: 0.33, depth: 0.36, mass: 0.65,
+  }), "left", "right");
+  stage(box.load, box.entry, act("carryBox", box.carry));
+  stage(box.load, box.entry, act("carry", { ...box.carry, type: "box" }));
+  stage(box.load, box.entry, act("turn", { performer: "a", ...box.hands, facing: 90, seconds: 5, hold: 0.4 }));
+
+  const tray = prepareLoad(object("load", "createTray", "tray", 0, z, 0, y, {
+    mass: 0.4, wall: 0.004,
+  }), "leftHandle", "rightHandle");
+  stage(tray.load, tray.entry, act("carryTray", tray.carry));
 
   const shelf: number = y - 0.05;
   function pose(x: number, height: number, depth: number): IAutoMovieRigidTransform {

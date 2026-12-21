@@ -99,7 +99,7 @@ export function checkArchetypeAliases(): void {
   assert.equal(ArchetypeRegistry.get("createBoat")?.id, "createBoat");
   assert.equal(ArchetypeRegistry.get("createCar.toString"), undefined);
   assert.equal(ArchetypeRegistry.get("constructor"), undefined);
-  assert.equal(sceneTrajectoryBuilder(SceneBuild.object("car", "createCar", "sedan", 0, 0)), "AutoMovieMotionVehicle.drive");
+  assert.equal(sceneTrajectoryBuilder(SceneBuild.car("car", "sedan", 0, 0)), "AutoMovieMotionVehicle.drive");
   assert.equal(
     ArchetypeRegistry.get("createBoat.rowboat")?.expression,
     "archetypes.AutoMovieArchetypeRowboat.create",

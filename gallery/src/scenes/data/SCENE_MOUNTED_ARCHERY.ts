@@ -100,7 +100,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
   ],
   [
     {
-      ...object("horse", "createHorse", undefined, 0, 0, 0, 0, {
+      ...SceneBuild.horse("horse", 0, 0, 0, {
         seatSize: 0.4572,
         stirrupDrop: 0.675,
       }),

@@ -316,7 +316,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       performers: [],
       mutuals: [],
       objects: [
-        SceneBuild.object("ox", "createOx", undefined, 0, 0, 0, 0, {
+        SceneBuild.ox("ox", 0, 0, {
           mass: 300,
           equipment: { yoke: {
             width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
@@ -363,7 +363,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       performers: [],
       mutuals: [],
       objects: [
-        SceneBuild.object("horse", "createHorse", undefined, 0, 0, 0, 0, { tack: "harness" }),
+        SceneBuild.horse("horse", 0, 0, 0, { tack: "harness" }),
         SceneBuild.object("cart", "createCart", "cart", 0, 0, 0, 0, {
           mass: 98, seatHeight: 1.2954, girth: 1.9, withersHeight: 1.6,
           saddleBehind: 0.45, terretX: 0.08, terretHeight: 1.54, tugHeight: 1.12,

@@ -166,14 +166,39 @@ export namespace SceneBuild {
       z,
       ...(y === 0 ? {} : { y }),
       yaw,
-      ...(producer === "createCar" && (kind === "sedan" || kind === "pickup" || kind === "van")
-        ? { params: { ...GALLERY_CARS[kind], ...params } }
-        : producer === "createHorse"
-          ? { params: GALLERY_ANIMALS.horse(params) }
-          : producer === "createOx"
-            ? { params: GALLERY_ANIMALS.ox(params) }
-            : params === undefined ? {} : { params }),
+      ...(params === undefined ? {} : { params }),
     };
+  }
+
+  /** Place a measured gallery car with its installed controls. */
+  export function car(
+    subject: string,
+    kind: keyof typeof GALLERY_CARS,
+    x: number,
+    z: number,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createCar", kind, x, z, 0, 0, { ...GALLERY_CARS[kind] });
+  }
+
+  /** Place a gallery horse with the authored tack and body measurements. */
+  export function horse(
+    subject: string,
+    x: number,
+    z: number,
+    yaw: number,
+    params?: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.horse(params));
+  }
+
+  /** Place a gallery ox with its reference measurements and equipment. */
+  export function ox(
+    subject: string,
+    x: number,
+    z: number,
+    params: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createOx", undefined, x, z, 0, 0, GALLERY_ANIMALS.ox(params));
   }
 
   /** Keep the mug upright and admit the grip with its lip at the mouth. */

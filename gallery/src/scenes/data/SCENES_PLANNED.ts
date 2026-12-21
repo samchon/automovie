@@ -586,8 +586,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6, 0, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
-      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6, 0, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.horse("near-horse", 0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.horse("off-horse", -0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -899,7 +899,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         },
       },
       {
-        ...object("ox", "createOx", undefined, 2.4, -0.5, 0, 0, {
+        ...SceneBuild.ox("ox", 2.4, -0.5, {
           mass: 300,
           equipment: { yoke: {
             width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
@@ -1065,8 +1065,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      object("van", "createCar", "van", PARKED.van, 0),
-      object("pickup", "createCar", "pickup", PARKED.pickup, 0),
+      SceneBuild.car("van", "van", PARKED.van, 0),
+      SceneBuild.car("pickup", "pickup", PARKED.pickup, 0),
       // Each bag stands at its loader's right foot where the pickUp starts;
       // the case stands low enough for the van's doors to swing over it.
       object(

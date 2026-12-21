@@ -260,14 +260,13 @@ describe("PlaygroundObjects", (): void => {
   });
 
   test("generated vehicle keys stop at the first unplaced joint cue", (): void => {
-    const { object } = SceneBuild;
     const code: string = formatSceneChain({
       version: 3,
       seed: "source-joint-clock",
       performers: [],
       mutuals: [],
       objects: [{
-        ...object("car", "createCar", "sedan", 0, 0),
+        ...SceneBuild.car("car", "sedan", 0, 0),
         trajectory: { cruise: 1, legs: [{ kind: "straight", length: 4 }] },
         joints: { driverDoor: [
           { seconds: 0, value: 0 },

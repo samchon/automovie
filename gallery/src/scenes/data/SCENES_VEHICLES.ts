@@ -123,7 +123,7 @@ function carRide(): IScene {
     ];
   }
   const car: IPlaygroundComposition.IObject = {
-    ...object("car", "createCar", "sedan", 0, 0),
+    ...SceneBuild.car("car", "sedan", 0, 0),
     joints: {
       // Each door swings once its rider's hand has closed on its handle
       // (`gripClosed`), as the doors shut once both are in; a slower
