@@ -1,16 +1,14 @@
-/** The smallest normal binary64 magnitude. */
-const TINY: number = 2.2250738585072014e-308;
-
 /**
  * Replace a symmetric matrix, packed by rows, with its nearest positive
  * semidefinite one, as Codim-IPC 9c6cbe3a (Apache-2.0), `Math/UTILS.h`,
  * `makePD` clamps its negative eigenvalues.
  *
- * The eigenvectors follow Jolt Physics 7f019b7 (MIT, Jorrit Rouwe),
- * `Jolt/Math/EigenValueSymmetric.h`, `EigenValueSymmetric`: cyclic Jacobi
- * rotations, with the normal limit of binary64 instead of binary32. Like
- * the source, return false when fifty sweeps do not converge. The matrix
- * is then unusable.
+ * The eigenpairs follow EISPACK `tred2` and `tql2` (Wilkinson & Reinsch,
+ * Handbook for Automatic Computation Vol. II, Linear Algebra, 1971):
+ * Householder tridiagonalization followed by implicit QL iteration with
+ * Wilkinson shifts, using the caller's `vectors` (`>= n * n`) and `values`
+ * (`>= 3 * n`) buffers with zero allocations. Return false when an
+ * eigenvalue does not converge within 50 QL shifts.
  */
 export function projectSemidefinite(
   n: number,
@@ -19,110 +17,178 @@ export function projectSemidefinite(
   values: Float64Array,
 ): boolean {
   const a: Float64Array = matrix;
-  let converged: boolean = false;
-  // Rotate the upper triangle only. The lower one keeps the input.
-  for (let i: number = 0; i < n; ++i) {
-    values[i] = a[n * i + i]!;
-    values[n + i] = values[i]!;
-    values[2 * n + i] = 0;
-  }
-  let initialSum: number = 0;
-  for (let p: number = 0; p < n - 1; ++p) {
-    const pRow: number = n * p;
-    for (let q: number = p + 1; q < n; ++q) initialSum += Math.abs(a[pRow + q]!);
-  }
-  if (initialSum / (n * n) < TINY) {
-    vectors.fill(0, 0, n * n);
-    a.fill(0, 0, n * n);
-    for (let i: number = 0; i < n; ++i) {
-      vectors[n * i + i] = 1;
-      a[n * i + i] = values[i]! > 0 ? values[i]! : 0;
-    }
+  const nn: number = n * n;
+  if (n === 0) return true;
+  if (n === 1) {
+    const v0: number = a[0]!;
+    values[0] = v0;
+    vectors[0] = 1;
+    a[0] = v0 > 0 ? v0 : 0;
     return true;
   }
-  vectors.fill(0, 0, n * n);
-  for (let i: number = 0; i < n; ++i) vectors[n * i + i] = 1;
-  for (let sweep: number = 0; sweep < 50; ++sweep) {
-    let sum: number = 0;
-    if (sweep === 0) {
-      sum = initialSum;
+
+  for (let i: number = 0; i < nn; ++i) vectors[i] = a[i]!;
+
+  // 1. Householder tridiagonalization (tred2).
+  // values[0..n-1] holds d, values[n..2n-1] holds e.
+  const lastRow: number = (n - 1) * n;
+  for (let j: number = 0; j < n; ++j) values[j] = vectors[lastRow + j]!;
+
+  for (let i: number = n - 1; i > 0; --i) {
+    let scale: number = 0;
+    let h: number = 0;
+    for (let k: number = 0; k < i; ++k) scale += Math.abs(values[k]!);
+    if (scale === 0) {
+      values[n + i] = values[i - 1]!;
+      const prevRow: number = (i - 1) * n;
+      const iRow: number = i * n;
+      for (let j: number = 0; j < i; ++j) {
+        values[j] = vectors[prevRow + j]!;
+        vectors[iRow + j] = 0;
+        vectors[j * n + i] = 0;
+      }
     } else {
-      for (let p: number = 0; p < n - 1; ++p) {
-        const pRow: number = n * p;
-        for (let q: number = p + 1; q < n; ++q) sum += Math.abs(a[pRow + q]!);
+      const invScale: number = 1 / scale;
+      for (let k: number = 0; k < i; ++k) {
+        const dk: number = values[k]! * invScale;
+        values[k] = dk;
+        h += dk * dk;
+      }
+      let f: number = values[i - 1]!;
+      let g: number = Math.sqrt(h);
+      if (f > 0) g = -g;
+      values[n + i] = scale * g;
+      h -= f * g;
+      values[i - 1] = f - g;
+      for (let j: number = 0; j < i; ++j) values[n + j] = 0;
+
+      for (let j: number = 0; j < i; ++j) {
+        f = values[j]!;
+        vectors[j * n + i] = f;
+        g = values[n + j]! + vectors[j * n + j]! * f;
+        for (let k: number = j + 1; k < i; ++k) {
+          const vkj: number = vectors[k * n + j]!;
+          g += vkj * values[k]!;
+          values[n + k]! += vkj * f;
+        }
+        values[n + j] = g;
+      }
+      f = 0;
+      const invH: number = 1 / h;
+      for (let j: number = 0; j < i; ++j) {
+        const ej: number = values[n + j]! * invH;
+        values[n + j] = ej;
+        f += ej * values[j]!;
+      }
+      const hh: number = f / (h + h);
+      for (let j: number = 0; j < i; ++j) values[n + j]! -= hh * values[j]!;
+      const prevRow: number = (i - 1) * n;
+      const iRow: number = i * n;
+      for (let j: number = 0; j < i; ++j) {
+        f = values[j]!;
+        g = values[n + j]!;
+        for (let k: number = j; k < i; ++k)
+          vectors[k * n + j]! -= f * values[n + k]! + g * values[k]!;
+        values[j] = vectors[prevRow + j]!;
+        vectors[iRow + j] = 0;
       }
     }
-    const mean: number = sum / (n * n);
-    if (mean < TINY) {
-      converged = true;
-      break;
-    }
-    const threshold: number = sweep < 4 ? 0.2 * mean : TINY;
-    for (let p: number = 0; p < n - 1; ++p)
-      for (let q: number = p + 1; q < n; ++q) {
-        const off: number = a[n * p + q]!;
-        const size: number = Math.abs(off);
-        const small: number = 100 * size;
-        const first: number = Math.abs(values[p]!);
-        const second: number = Math.abs(values[q]!);
-        if (sweep > 4 && first + small === first && second + small === second) {
-          a[n * p + q] = 0;
-          continue;
-        }
-        if (size <= threshold) continue;
-        const gap: number = values[q]! - values[p]!;
-        let t: number;
-        if (Math.abs(gap) + small === Math.abs(gap)) t = off / gap;
-        else {
-          const theta: number = 0.5 * gap / off;
-          t = 1 / (Math.abs(theta) + Math.sqrt(1 + theta * theta));
-          if (theta < 0) t = -t;
-        }
-        const c: number = 1 / Math.sqrt(1 + t * t);
-        const s: number = t * c;
-        const tau: number = s / (1 + c);
-        const shift: number = t * off;
-        const pRow: number = n * p;
-        const qRow: number = n * q;
-        a[pRow + q] = 0;
-        values[2 * n + p]! -= shift;
-        values[2 * n + q]! += shift;
-        values[p]! -= shift;
-        values[q]! += shift;
-        for (let j: number = 0; j < p; ++j) {
-          const jRow: number = n * j;
-          const g: number = a[jRow + p]!;
-          const h: number = a[jRow + q]!;
-          a[jRow + p] = g - s * (h + g * tau);
-          a[jRow + q] = h + s * (g - h * tau);
-        }
-        for (let j: number = p + 1; j < q; ++j) {
-          const g: number = a[pRow + j]!;
-          const h: number = a[n * j + q]!;
-          a[pRow + j] = g - s * (h + g * tau);
-          a[n * j + q] = h + s * (g - h * tau);
-        }
-        for (let j: number = q + 1; j < n; ++j) {
-          const g: number = a[pRow + j]!;
-          const h: number = a[qRow + j]!;
-          a[pRow + j] = g - s * (h + g * tau);
-          a[qRow + j] = h + s * (g - h * tau);
-        }
-        for (let j: number = 0; j < n; ++j) {
-          const jRow: number = n * j;
-          const g: number = vectors[jRow + p]!;
-          const h: number = vectors[jRow + q]!;
-          vectors[jRow + p] = g - s * (h + g * tau);
-          vectors[jRow + q] = h + s * (g - h * tau);
-        }
-      }
-    for (let p: number = 0; p < n; ++p) {
-      values[n + p]! += values[2 * n + p]!;
-      values[p] = values[n + p]!;
-      values[2 * n + p] = 0;
-    }
+    values[i] = h;
   }
-  if (!converged) return false;
+
+  // Accumulate orthogonal Householder transformations in `vectors`.
+  for (let i: number = 0; i < n - 1; ++i) {
+    vectors[lastRow + i] = vectors[i * n + i]!;
+    vectors[i * n + i] = 1;
+    const h: number = values[i + 1]!;
+    if (h !== 0) {
+      const invH: number = 1 / h;
+      for (let k: number = 0; k <= i; ++k) values[k] = vectors[k * n + i + 1]! * invH;
+      for (let j: number = 0; j <= i; ++j) {
+        let g: number = 0;
+        for (let k: number = 0; k <= i; ++k)
+          g += vectors[k * n + i + 1]! * vectors[k * n + j]!;
+        for (let k: number = 0; k <= i; ++k) vectors[k * n + j]! -= g * values[k]!;
+      }
+    }
+    for (let k: number = 0; k <= i; ++k) vectors[k * n + i + 1] = 0;
+  }
+  for (let j: number = 0; j < n; ++j) {
+    values[j] = vectors[lastRow + j]!;
+    vectors[lastRow + j] = 0;
+  }
+  vectors[lastRow + n - 1] = 1;
+  values[n] = 0;
+
+  // 2. Implicit QL algorithm with Wilkinson shifts (tql2).
+  for (let i: number = 1; i < n; ++i) values[n + i - 1] = values[n + i]!;
+  values[2 * n - 1] = 0;
+
+  let f: number = 0;
+  let tst1: number = 0;
+  const eps: number = Number.EPSILON;
+  for (let l: number = 0; l < n; ++l) {
+    const scaleL: number = Math.abs(values[l]!) + Math.abs(values[n + l]!);
+    if (scaleL > tst1) tst1 = scaleL;
+    let m: number = l;
+    while (m < n) {
+      if (Math.abs(values[n + m]!) <= eps * tst1) break;
+      ++m;
+    }
+    if (m > l) {
+      let iter: number = 0;
+      do {
+        if (++iter > 50) return false;
+        let g: number = values[l]!;
+        let p: number = (values[l + 1]! - g) / (2 * values[n + l]!);
+        let r: number = Math.hypot(p, 1);
+        if (p < 0) r = -r;
+        values[l] = values[n + l]! / (p + r);
+        values[l + 1] = values[n + l]! * (p + r);
+        const dl1: number = values[l + 1]!;
+        let h: number = g - values[l]!;
+        for (let i: number = l + 2; i < n; ++i) values[i]! -= h;
+        f += h;
+
+        p = values[m]!;
+        let c: number = 1;
+        let c2: number = 1;
+        let c3: number = 1;
+        const el1: number = values[n + l + 1]!;
+        let s: number = 0;
+        let s2: number = 0;
+        for (let i: number = m - 1; i >= l; --i) {
+          c3 = c2;
+          c2 = c;
+          s2 = s;
+          const ei: number = values[n + i]!;
+          g = c * ei;
+          h = c * p;
+          r = Math.hypot(p, ei);
+          values[n + i + 1] = s * r;
+          s = ei / r;
+          c = p / r;
+          const di: number = values[i]!;
+          p = c * di - s * g;
+          values[i + 1] = h + s * (c * g + s * di);
+          for (let k: number = 0; k < n; ++k) {
+            const kRow: number = k * n;
+            const vh: number = vectors[kRow + i + 1]!;
+            const vi: number = vectors[kRow + i]!;
+            vectors[kRow + i + 1] = s * vi + c * vh;
+            vectors[kRow + i] = c * vi - s * vh;
+          }
+        }
+        p = -s * s2 * c3 * el1 * values[n + l]! / dl1;
+        values[n + l] = s * p;
+        values[l] = c * p;
+      } while (Math.abs(values[n + l]!) > eps * tst1);
+    }
+    values[l]! += f;
+    values[n + l] = 0;
+  }
+
+  // 3. Reconstruct nearest PSD matrix Q * max(Lambda, 0) * Q^T.
   let posCount: number = 0;
   for (let k: number = 0; k < n; ++k) {
     if (values[k]! > 0) {
@@ -131,7 +197,7 @@ export function projectSemidefinite(
     }
   }
   if (posCount === 0) {
-    a.fill(0, 0, n * n);
+    a.fill(0, 0, nn);
     return true;
   }
   for (let i: number = 0; i < n; ++i) {

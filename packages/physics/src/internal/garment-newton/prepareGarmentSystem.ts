@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { prepareSparseLdl } from "./prepareSparseLdl";
+import { prepareBlockSparseLdl } from "./prepareBlockSparseLdl";
 
 type IQuadraticEdge = NonNullable<Parameters<typeof AutoMovieGeometryMath.orderQuadraticMatrix>[0]["edges"]>[number];
 const orderKktPattern = AutoMovieGeometryMath.orderQuadraticMatrix;
@@ -146,36 +146,38 @@ export function prepareGarmentSystem(still: Uint8Array): {
     });
     const rank: Int32Array = new Int32Array(free.length);
     for (let i: number = 0; i < order.length; ++i) rank[order[i]!] = i;
-    const ap: Int32Array = new Int32Array(n + 1);
-    const visit = (emit: (column: number, row: number, blockIndex: number, offset: number) => void): void => {
-      for (let k: number = 0; k < keys.length; ++k) {
-        const key: number = keys[k]!;
-        const row: number = Math.floor(key / count);
-        const i: number = 3 * rank[places[row]!]!;
-        const j: number = 3 * rank[places[key - row * count]!]!;
-        for (let a: number = 0; a < 3; ++a)
-          for (let b: number = 0; b < (i === j ? a + 1 : 3); ++b)
-            emit(Math.max(i + a, j + b), Math.min(i + a, j + b), k, 3 * a + b);
-      }
-    };
-    visit((column): void => { ++ap[column + 1]!; });
-    for (let i: number = 0; i < n; ++i) ap[i + 1]! += ap[i]!;
-    const nnz: number = ap[n]!;
-    const ai: Int32Array = new Int32Array(nnz);
-    const sourceBlock: Int32Array = new Int32Array(nnz);
-    const sourceOffset: Int32Array = new Int32Array(nnz);
-    const sourceFlat: Int32Array = new Int32Array(nnz);
-    const next: Int32Array = ap.slice();
-    visit((column, row, blockIndex, offset): void => {
-      const at: number = next[column]!++;
-      ai[at] = row;
-      sourceBlock[at] = blockIndex;
-      sourceOffset[at] = offset;
-      sourceFlat[at] = 9 * blockIndex + offset;
-    });
+    const m: number = free.length;
+    const bp: Int32Array = new Int32Array(m + 1);
+    for (let k: number = 0; k < keys.length; ++k) {
+      const key: number = keys[k]!;
+      const row: number = Math.floor(key / count);
+      const rI: number = rank[places[row]!]!;
+      const rJ: number = rank[places[key - row * count]!]!;
+      const colB: number = rI > rJ ? rI : rJ;
+      ++bp[colB + 1]!;
+    }
+    for (let i: number = 0; i < m; ++i) bp[i + 1]! += bp[i]!;
+    const nnzB: number = bp[m]!;
+    const bi: Int32Array = new Int32Array(nnzB);
+    const sourceBlock: Int32Array = new Int32Array(nnzB);
+    // 0: copy as-is, 1: transpose, 2: symmetric diagonal block (mirror lower to upper)
+    const sourceMode: Uint8Array = new Uint8Array(nnzB);
+    const next: Int32Array = bp.slice();
+    for (let k: number = 0; k < keys.length; ++k) {
+      const key: number = keys[k]!;
+      const row: number = Math.floor(key / count);
+      const rI: number = rank[places[row]!]!;
+      const rJ: number = rank[places[key - row * count]!]!;
+      const colB: number = rI > rJ ? rI : rJ;
+      const rowB: number = rI > rJ ? rJ : rI;
+      const at: number = next[colB]!++;
+      bi[at] = rowB;
+      sourceBlock[at] = k;
+      sourceMode[at] = rI === rJ ? 2 : rI > rJ ? 1 : 0;
+    }
     return {
-      order, ap, ai, sourceBlock, sourceOffset, sourceFlat,
-      ax: new Float64Array(nnz), ldl: prepareSparseLdl(n, ap, ai),
+      order, bp, bi, sourceBlock, sourceMode,
+      bx: new Float64Array(9 * nnzB), ldl: prepareBlockSparseLdl(m, bp, bi),
     };
   }
 
@@ -242,9 +244,47 @@ export function prepareGarmentSystem(still: Uint8Array): {
         extraCount === 0 &&
         touchedPatternCount === patternLen
       ) {
-        const { sourceFlat, ax } = bound;
-        for (let at: number = 0; at < ax.length; ++at)
-          ax[at] = blocks[sourceFlat[at]!]!;
+        const { sourceBlock, sourceMode, bx } = bound;
+        const nnzB: number = sourceBlock.length;
+        for (let at: number = 0; at < nnzB; ++at) {
+          const src: number = 9 * sourceBlock[at]!;
+          const dst: number = 9 * at;
+          const mode: number = sourceMode[at]!;
+          if (mode === 0) {
+            bx[dst] = blocks[src]!;
+            bx[dst + 1] = blocks[src + 1]!;
+            bx[dst + 2] = blocks[src + 2]!;
+            bx[dst + 3] = blocks[src + 3]!;
+            bx[dst + 4] = blocks[src + 4]!;
+            bx[dst + 5] = blocks[src + 5]!;
+            bx[dst + 6] = blocks[src + 6]!;
+            bx[dst + 7] = blocks[src + 7]!;
+            bx[dst + 8] = blocks[src + 8]!;
+          } else if (mode === 1) {
+            bx[dst] = blocks[src]!;
+            bx[dst + 1] = blocks[src + 3]!;
+            bx[dst + 2] = blocks[src + 6]!;
+            bx[dst + 3] = blocks[src + 1]!;
+            bx[dst + 4] = blocks[src + 4]!;
+            bx[dst + 5] = blocks[src + 7]!;
+            bx[dst + 6] = blocks[src + 2]!;
+            bx[dst + 7] = blocks[src + 5]!;
+            bx[dst + 8] = blocks[src + 8]!;
+          } else {
+            const b10: number = blocks[src + 3]!;
+            const b20: number = blocks[src + 6]!;
+            const b21: number = blocks[src + 7]!;
+            bx[dst] = blocks[src]!;
+            bx[dst + 1] = b10;
+            bx[dst + 2] = b20;
+            bx[dst + 3] = b10;
+            bx[dst + 4] = blocks[src + 4]!;
+            bx[dst + 5] = b21;
+            bx[dst + 6] = b20;
+            bx[dst + 7] = b21;
+            bx[dst + 8] = blocks[src + 8]!;
+          }
+        }
       } else {
         const keyCount: number = touchedPatternCount + extraCount;
         if (keyCount > keysScratch.length) {
@@ -274,14 +314,52 @@ export function prepareGarmentSystem(still: Uint8Array): {
           patternLen = snapshot.length;
           tableDirty = true;
         }
-        const { sourceBlock, sourceOffset, ax } = bound!;
+        const { sourceBlock, sourceMode, bx } = bound!;
         for (let k: number = 0; k < keyCount; ++k)
           startsScratch[k] = 9 * findSlot(keys[k]!);
-        for (let at: number = 0; at < ax.length; ++at)
-          ax[at] = blocks[startsScratch[sourceBlock[at]!]! + sourceOffset[at]!]!;
+        const nnzB: number = sourceBlock.length;
+        for (let at: number = 0; at < nnzB; ++at) {
+          const src: number = startsScratch[sourceBlock[at]!]!;
+          const dst: number = 9 * at;
+          const mode: number = sourceMode[at]!;
+          if (mode === 0) {
+            bx[dst] = blocks[src]!;
+            bx[dst + 1] = blocks[src + 1]!;
+            bx[dst + 2] = blocks[src + 2]!;
+            bx[dst + 3] = blocks[src + 3]!;
+            bx[dst + 4] = blocks[src + 4]!;
+            bx[dst + 5] = blocks[src + 5]!;
+            bx[dst + 6] = blocks[src + 6]!;
+            bx[dst + 7] = blocks[src + 7]!;
+            bx[dst + 8] = blocks[src + 8]!;
+          } else if (mode === 1) {
+            bx[dst] = blocks[src]!;
+            bx[dst + 1] = blocks[src + 3]!;
+            bx[dst + 2] = blocks[src + 6]!;
+            bx[dst + 3] = blocks[src + 1]!;
+            bx[dst + 4] = blocks[src + 4]!;
+            bx[dst + 5] = blocks[src + 7]!;
+            bx[dst + 6] = blocks[src + 2]!;
+            bx[dst + 7] = blocks[src + 5]!;
+            bx[dst + 8] = blocks[src + 8]!;
+          } else {
+            const b10: number = blocks[src + 3]!;
+            const b20: number = blocks[src + 6]!;
+            const b21: number = blocks[src + 7]!;
+            bx[dst] = blocks[src]!;
+            bx[dst + 1] = b10;
+            bx[dst + 2] = b20;
+            bx[dst + 3] = b10;
+            bx[dst + 4] = blocks[src + 4]!;
+            bx[dst + 5] = b21;
+            bx[dst + 6] = b20;
+            bx[dst + 7] = b21;
+            bx[dst + 8] = blocks[src + 8]!;
+          }
+        }
       }
-      const { order, ap, ai, ax, ldl } = bound!;
-      if (!ldl.factor(ax)) return null;
+      const { order, bp, bi, bx, ldl } = bound!;
+      if (!ldl.factor(bx)) return null;
       for (let i: number = 0; i < freeLen; ++i) {
         const src: number = 3 * free[order[i]!]!;
         const dst: number = 3 * i;
@@ -293,14 +371,36 @@ export function prepareGarmentSystem(still: Uint8Array): {
       ldl.solve(x);
       let norm: number = 0;
       for (let i: number = 0; i < n; ++i) norm += b[i]! * b[i]!;
-      for (let j: number = 0; j < n; ++j) {
-        const xj: number = x[j]!;
-        const end: number = ap[j + 1]!;
-        for (let at: number = ap[j]!; at < end; ++at) {
-          const i: number = ai[at]!;
-          const aij: number = ax[at]!;
-          b[i]! -= aij * xj;
-          if (i !== j) b[j]! -= aij * x[i]!;
+      for (let j: number = 0; j < freeLen; ++j) {
+        const j3: number = 3 * j;
+        const xj0: number = x[j3]!;
+        const xj1: number = x[j3 + 1]!;
+        const xj2: number = x[j3 + 2]!;
+        const end: number = bp[j + 1]!;
+        for (let at: number = bp[j]!; at < end; ++at) {
+          const i: number = bi[at]!;
+          const i3: number = 3 * i;
+          const a9: number = 9 * at;
+          const a00: number = bx[a9]!;
+          const a01: number = bx[a9 + 1]!;
+          const a02: number = bx[a9 + 2]!;
+          const a10: number = bx[a9 + 3]!;
+          const a11: number = bx[a9 + 4]!;
+          const a12: number = bx[a9 + 5]!;
+          const a20: number = bx[a9 + 6]!;
+          const a21: number = bx[a9 + 7]!;
+          const a22: number = bx[a9 + 8]!;
+          b[i3]! -= a00 * xj0 + a01 * xj1 + a02 * xj2;
+          b[i3 + 1]! -= a10 * xj0 + a11 * xj1 + a12 * xj2;
+          b[i3 + 2]! -= a20 * xj0 + a21 * xj1 + a22 * xj2;
+          if (i !== j) {
+            const xi0: number = x[i3]!;
+            const xi1: number = x[i3 + 1]!;
+            const xi2: number = x[i3 + 2]!;
+            b[j3]! -= a00 * xi0 + a10 * xi1 + a20 * xi2;
+            b[j3 + 1]! -= a01 * xi0 + a11 * xi1 + a21 * xi2;
+            b[j3 + 2]! -= a02 * xi0 + a12 * xi1 + a22 * xi2;
+          }
         }
       }
       let rest: number = 0;

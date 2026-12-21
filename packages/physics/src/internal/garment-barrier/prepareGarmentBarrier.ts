@@ -54,6 +54,7 @@ export function prepareGarmentBarrier(activation: number): {
     positions: ArrayLike<number>,
     force: (vertex: number, x: number, y: number, z: number) => void,
     block?: (row: number, column: number, values: Float64Array) => void,
+    freeCount?: number,
   ) => boolean;
   /** Remember nearly touching pairs and report whether any has moved closer on the next step. */
   trackClosing: (pairs: readonly IGarmentPair[], positions: ArrayLike<number>) => () => boolean;
@@ -137,7 +138,7 @@ export function prepareGarmentBarrier(activation: number): {
       }
       return sum;
     },
-    differentiate: (pairs, positions, force, block): boolean => {
+    differentiate: (pairs, positions, force, block, freeCount): boolean => {
       for (let pi: number = 0; pi < pairs.length; ++pi) {
         const { edges, vertices, type, offset, parallel } = pairs[pi]!;
         readGarmentPair(edges, vertices, positions, y);
@@ -200,13 +201,15 @@ export function prepareGarmentBarrier(activation: number): {
         if (!projectSemidefinite(dimension, relative, vectors, values)) return false;
         const chunks: number = selected.chunks;
         const basisFlat: Float64Array = selected.basisFlat;
+        const vertexLimit: number = freeCount ?? Infinity;
         for (let i: number = 0; i < activeLen; ++i) {
           const row: number = selected.active[i]!;
           const vRow: number = vertices[row]!;
+          if (vRow >= vertexLimit) continue;
           for (let j: number = 0; j < activeLen; ++j) {
             const column: number = selected.active[j]!;
             const vCol: number = vertices[column]!;
-            if (vRow < vCol) continue;
+            if (vRow < vCol || vCol >= vertexLimit) continue;
             emitted.fill(0);
             for (let k: number = 0; k < chunks; ++k) {
               const bki: number = basisFlat[k * activeLen + i]!;

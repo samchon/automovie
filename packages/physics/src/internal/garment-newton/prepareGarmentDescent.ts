@@ -188,7 +188,7 @@ export function prepareGarmentDescent(props: {
         }
         for (const term of terms) term.stiffen(add);
         const taut: boolean = potential.tangent(cloth, addElasticBlock);
-        return taut && barrier.differentiate(pairs, positions, noopForce, addBarrierBlock) ? solve(direction) : null;
+        return taut && barrier.differentiate(pairs, positions, noopForce, addBarrierBlock, count) ? solve(direction) : null;
       }
 
       let energy: number = NaN;
@@ -225,8 +225,19 @@ export function prepareGarmentDescent(props: {
         let next: number | null;
         for (;;) {
           move(alpha);
-          pairs = contacts.collect();
-          next = total();
+          if (alpha > 0) {
+            const sum: number | null = store();
+            if (sum === null || sum > energy) {
+              alpha /= 2;
+              continue;
+            }
+            pairs = contacts.collect();
+            const near: number | null = barrier.energy(pairs, positions);
+            next = near === null ? null : sum + (stiffness?.value ?? 0) * near;
+          } else {
+            pairs = contacts.collect();
+            next = total();
+          }
           if ((next !== null && next <= energy) || alpha <= 0) break;
           alpha /= 2;
         }
