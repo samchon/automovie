@@ -23,7 +23,7 @@ export function bindRecording(
     let key: number = 0;
     let high: number = data.effects.length - 1;
     while (key < high) {
-      const mid: number = Math.ceil((key + high) / 2);
+      const mid: number = (key + high + 1) >>> 1;
       if (data.effects[mid]!.filmSecond <= second) key = mid;
       else high = mid - 1;
     }
@@ -31,9 +31,12 @@ export function bindRecording(
     const start: number = row.filmSecond;
     const blend: number | null = second === start || key === data.effects.length - 1
       ? null : (second - start) / (data.effects[key + 1]!.filmSecond - start);
+    const performers: Reader.ISubject[] = new Array(sample.performers.length);
+    for (let i = 0; i < sample.performers.length; ++i)
+      performers[i] = playback[i]!(sample.performers[i]!, key, blend);
     return { ...sample,
-      effects: second === start ? structuredClone(row.samples) : sample.effects,
-      performers: sample.performers.map((subject, i) => playback[i]!(subject, key, blend)),
+      effects: second === start ? (row.samples.length ? structuredClone(row.samples) : []) : sample.effects,
+      performers,
     };
   };
 }

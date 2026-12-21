@@ -34,42 +34,22 @@ function inputDiffers(forest: IForest, read: pack.IInput, selector: ISelection):
   return read.mode === "presence" ? read.digest === undefined : digest(item) !== read.digest;
 }
 
-function collectMemoInputs(
-  store: IStore,
-  rootMemo: IMemo,
-  inherited?: ReadonlyMap<string, readonly pack.IInput[]>,
-  fallback?: readonly pack.IInput[],
-): pack.IInput[] {
-  const seen: Set<string> = new Set();
-  const visited: Set<string> = new Set();
-  const collected: pack.IInput[] = [];
-  function push(entry: pack.IInput): void {
-    const key: string = digest(entry);
-    if (seen.has(key)) return;
-    seen.add(key);
-    collected.push(entry);
+function inputKey(entry: pack.IInput): string {
+  const idPart: string = entry.id === undefined ? "-" : `${entry.id.length}:${entry.id}`;
+  const digestPart: string = entry.digest === undefined ? "-" : `${entry.digest.length}:${entry.digest}`;
+  let pathPart: string = "";
+  for (let i: number = 0; i < entry.path.length; ++i) {
+    const seg = entry.path[i]!;
+    if (typeof seg === "string") pathPart += `s${seg.length}:${seg}|`;
+    else if (typeof seg === "number") pathPart += `n${seg}|`;
+    else pathPart += `o${seg.id.length}:${seg.id}|`;
   }
-  function walk(memo: IMemo): void {
-    if (visited.has(memo.id)) return;
-    visited.add(memo.id);
-    if (memo.restored) {
-      const saved = inherited?.get(memo.id) ?? fallback;
-      if (saved) for (const entry of saved) push(entry);
-      return;
-    }
-    for (const read of memo.reads) {
-      if (read.type === "input") {
-        push({
-          collection: read.collection, id: read.id, path: read.path, mode: read.mode, digest: read.digest,
-        });
-      } else {
-        const child: IMemo | undefined = store.memos.get(read.id);
-        if (child) walk(child);
-      }
-    }
-  }
-  walk(rootMemo);
-  return collected;
+  return `${entry.collection.length}:${entry.collection}|${idPart}|${entry.mode}|${digestPart}|${entry.path.length}:${pathPart}`;
+}
+
+interface IKeyedInput {
+  readonly key: string;
+  readonly entry: pack.IInput;
 }
 
 function collectArchiveEdges(
@@ -78,18 +58,65 @@ function collectArchiveEdges(
   inheritedEdges?: ReadonlyMap<string, readonly pack.IInput[]>,
   inheritedInputs?: readonly pack.IInput[],
 ): { readonly inputs: pack.IInput[]; readonly edges: Map<string, readonly pack.IInput[]> } {
+  const memoCache: Map<string, readonly IKeyedInput[]> = new Map();
+  function collectForMemo(rootMemo: IMemo): readonly IKeyedInput[] {
+    const cached: readonly IKeyedInput[] | undefined = memoCache.get(rootMemo.id);
+    if (cached) return cached;
+    const seen: Set<string> = new Set();
+    const visited: Set<string> = new Set();
+    const collected: IKeyedInput[] = [];
+    function pushKeyed(item: IKeyedInput): void {
+      if (seen.has(item.key)) return;
+      seen.add(item.key);
+      collected.push(item);
+    }
+    function walk(memo: IMemo): void {
+      if (visited.has(memo.id)) return;
+      visited.add(memo.id);
+      const sub: readonly IKeyedInput[] | undefined = memoCache.get(memo.id);
+      if (sub) {
+        for (let i: number = 0; i < sub.length; ++i) pushKeyed(sub[i]!);
+        return;
+      }
+      if (memo.restored) {
+        const saved = inheritedEdges?.get(memo.id) ?? inheritedInputs;
+        if (saved) for (let i: number = 0; i < saved.length; ++i) {
+          const entry = saved[i]!;
+          pushKeyed({ key: inputKey(entry), entry });
+        }
+        return;
+      }
+      for (let i: number = 0; i < memo.reads.length; ++i) {
+        const read = memo.reads[i]!;
+        if (read.type === "input") {
+          const entry: pack.IInput = {
+            collection: read.collection, id: read.id, path: read.path, mode: read.mode, digest: read.digest,
+          };
+          pushKeyed({ key: inputKey(entry), entry });
+        } else {
+          const child: IMemo | undefined = store.memos.get(read.id);
+          if (child) walk(child);
+        }
+      }
+    }
+    walk(rootMemo);
+    memoCache.set(rootMemo.id, collected);
+    return collected;
+  }
   const edges: Map<string, readonly pack.IInput[]> = new Map();
   const seen: Set<string> = new Set();
   const inputs: pack.IInput[] = [];
   for (const memo of memos) {
-    const perMemo = collectMemoInputs(store, memo, inheritedEdges, inheritedInputs);
-    edges.set(memo.id, perMemo);
-    for (const entry of perMemo) {
-      const key = digest(entry);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      inputs.push(entry);
+    const keyed = collectForMemo(memo);
+    const perMemo: pack.IInput[] = new Array(keyed.length);
+    for (let i: number = 0; i < keyed.length; ++i) {
+      const item = keyed[i]!;
+      perMemo[i] = item.entry;
+      if (seen.has(item.key)) continue;
+      seen.add(item.key);
+      inputs.push(item.entry);
     }
+    edges.set(memo.id, perMemo);
   }
   return { inputs, edges };
 }

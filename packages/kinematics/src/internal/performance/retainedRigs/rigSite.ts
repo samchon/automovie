@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
@@ -22,6 +23,10 @@ export function rigSite(
   const site = rig.sites.get(name);
   const bone = site ? bones[Index[site.bone]] : isBone(name) ? bones[Index[name]] : undefined;
   if (!bone) return undefined;
-  const frame = { position: bone.worldPosition, rotation: bone.worldRotation };
-  return site ? Rigid.prepareCompose(frame)(site.frame) : frame;
+  if (!site) return { position: bone.worldPosition, rotation: bone.worldRotation };
+  const local = site.frame;
+  return {
+    position: V.add(bone.worldPosition, Q.rotateVector(bone.worldRotation, local.position)),
+    rotation: Q.normalize(Q.multiply(bone.worldRotation, local.rotation)),
+  };
 }
