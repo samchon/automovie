@@ -16,6 +16,7 @@
     "skipLibCheck": true,
     "types": ["*", "vite/client"],
     "noEmit": true,
+    "outDir": "./node_modules/.cache/tsc",
     "noEmitOnError": true,
     "inlineSourceMap": true,
     "inlineSources": true

@@ -10,7 +10,9 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "rootDir": "..",
+    "outDir": "../node_modules/.cache/tsc-build"
   },
   "include": ["**/*.ts"]
 }
