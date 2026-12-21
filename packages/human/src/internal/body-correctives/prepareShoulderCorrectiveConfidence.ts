@@ -33,7 +33,7 @@ export function prepareShoulderCorrectiveConfidence(
         case 3: rightShoulder += w; break;
         case 4: leftShoulder += w; break;
         case 5: trunk += w; break;
-        default: break;
+        case 0: break;
       }
     }
     const overlap = right * (trunk + rightShoulder) + left * (trunk + leftShoulder);
