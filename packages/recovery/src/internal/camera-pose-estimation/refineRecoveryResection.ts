@@ -35,29 +35,41 @@ export function refineRecoveryResection(
   function evaluate(
     pose: IAutoMovieRecoveryMapPose,
   ): IRefineRecoveryResectionEvaluateResult | null {
-    const rows: number[][] = [],
-      right: number[] = [];
+    const rows: number[][] = new Array<number[]>(2 * points.length),
+      right: number[] = new Array<number>(2 * points.length);
     let cost: number = 0;
     for (let at: number = 0; at < points.length; at++) {
       const value: IAutoMovieRecoveryMapProjection | null =
         projectRecoveryMapPoint(pose, points[at]!, intrinsic);
       if (value === null) return null;
-      const residual: number[] = [
-        value.pixel[0] - pixels[at]![0],
-        value.pixel[1] - pixels[at]![1],
-      ];
-      const norm: number = Math.hypot(...residual),
+      const px = pixels[at]!;
+      const r0: number = value.pixel[0] - px[0];
+      const r1: number = value.pixel[1] - px[1];
+      const norm: number = Math.hypot(r0, r1),
         hypotenuse: number = Math.hypot(1, norm / policy.lossScalePx),
         weight: number = 1 / Math.sqrt(hypotenuse);
       cost += norm * (norm / (hypotenuse + 1));
-      for (let axis: number = 0; axis < 2; axis++) {
-        rows.push(
-          value.cameraJacobian[axis]!.map(
-            (entry: number): number => entry * weight,
-          ),
-        );
-        right.push(-residual[axis]! * weight);
-      }
+      const j0 = value.cameraJacobian[0]!;
+      const j1 = value.cameraJacobian[1]!;
+      const outAt: number = 2 * at;
+      rows[outAt] = [
+        j0[0]! * weight,
+        j0[1]! * weight,
+        j0[2]! * weight,
+        j0[3]! * weight,
+        j0[4]! * weight,
+        j0[5]! * weight,
+      ];
+      right[outAt] = -r0 * weight;
+      rows[outAt + 1] = [
+        j1[0]! * weight,
+        j1[1]! * weight,
+        j1[2]! * weight,
+        j1[3]! * weight,
+        j1[4]! * weight,
+        j1[5]! * weight,
+      ];
+      right[outAt + 1] = -r1 * weight;
     }
     return { cost, rows, right };
   }
@@ -101,7 +113,8 @@ export function refineRecoveryResection(
       current = measured;
       acceptedSteps++;
       damping /= 3;
-      if (Math.hypot(...solved.step) <= 1e-8) {
+      const s = solved.step;
+      if (Math.hypot(s[0]!, s[1]!, s[2]!, s[3]!, s[4]!, s[5]!) <= 1e-8) {
         termination = "step";
         iterations++;
         break;

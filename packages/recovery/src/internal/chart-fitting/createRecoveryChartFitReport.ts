@@ -91,27 +91,37 @@ export function createRecoveryChartFitReport(
   const patchFreeSupportMaximumMm: number[] = input.patches.map(
     (): number => 0,
   );
+  const origin0: number = origin[0]!;
+  const origin1: number = origin[1]!;
+  const origin2: number = origin[2]!;
   function residual(
     sample: NonNullable<IAutoMovieRecoveryChartFit.IInput["validation"]>[number],
   ): number {
     const u: number[] = basis(sample.u),
-      v: number[] = basis(sample.v),
-      point: number[] = [0, 0, 0];
+      v: number[] = basis(sample.v);
+    const controlIds = input.patches[sample.patch]!.controlIds;
+    let p0: number = 0,
+      p1: number = 0,
+      p2: number = 0;
     let freeSupport: boolean = false;
-    for (let j: number = 0; j < 4; j++)
+    for (let j: number = 0; j < 4; j++) {
+      const vj: number = v[j]!;
+      const rowBase: number = 4 * j;
       for (let i: number = 0; i < 4; i++) {
-        const id: number = input.patches[sample.patch]!.controlIds[4 * j + i]!,
-          p: Readonly<AutoMovieVector3Tuple> = controls[id]!;
-        if (u[i]! * v[j]! > 0 && reduced.expressions[id]!.terms.length > 0)
+        const w: number = u[i]! * vj;
+        const id: number = controlIds[rowBase + i]!;
+        if (w > 0 && reduced.expressions[id]!.terms.length > 0)
           freeSupport = true;
-        for (let k: number = 0; k < 3; k++)
-          point[k] += u[i]! * v[j]! * (p[k]! - origin[k]!);
+        const p: Readonly<AutoMovieVector3Tuple> = controls[id]!;
+        p0 += w * (p[0] - origin0);
+        p1 += w * (p[1] - origin1);
+        p2 += w * (p[2] - origin2);
       }
+    }
     const distance: number = Math.hypot(
-      ...point.map(
-        (value: number, k: number): number =>
-          value + origin[k]! - sample.pointMm[k]!,
-      ),
+      p0 + origin0 - sample.pointMm[0],
+      p1 + origin1 - sample.pointMm[1],
+      p2 + origin2 - sample.pointMm[2],
     );
     if (distance > patchMaximumMm[sample.patch]!) {
       patchMaximumMm[sample.patch] = distance;
@@ -128,19 +138,20 @@ export function createRecoveryChartFitReport(
       maximumSample = sample;
     }
     if (freeSupport) {
-      freeSupportMaximumMm = Math.max(freeSupportMaximumMm, distance);
-      patchFreeSupportMaximumMm[sample.patch] = Math.max(
-        patchFreeSupportMaximumMm[sample.patch]!,
-        distance,
-      );
-    } else fixedSupportMaximumMm = Math.max(fixedSupportMaximumMm, distance);
+      if (distance > freeSupportMaximumMm) freeSupportMaximumMm = distance;
+      if (distance > patchFreeSupportMaximumMm[sample.patch]!)
+        patchFreeSupportMaximumMm[sample.patch] = distance;
+    } else if (distance > fixedSupportMaximumMm)
+      fixedSupportMaximumMm = distance;
     return distance;
   }
   let jetSquared: number = 0;
-  for (const [index, sample] of input.observations.entries()) {
+  for (let index: number = 0; index < input.observations.length; index++) {
+    const sample = input.observations[index]!;
     const distance: number = residual(sample);
-    squared += (sample.weight / totalWeight) * distance ** 2;
-    if (sample.physicalJet)
+    squared += (sample.weight / totalWeight) * (distance * distance);
+    if (sample.physicalJet) {
+      const controlIds = input.patches[sample.patch]!.controlIds;
       for (
         const result of
         streamRecoveryChartFitRows(sample, `$input.observations[${index}]`)
@@ -148,24 +159,24 @@ export function createRecoveryChartFitReport(
         if (!result.success) return result;
         const row: NonNullable<typeof result.value> = result.value;
         if (row.kind === "physical-gradient") {
-          const value: number[] = origin.map(
-            (coordinate: number): number => coordinate * row.mass,
-          );
-          for (let at: number = 0; at < 16; at++)
-            for (let k: number = 0; k < 3; k++)
-              value[k] +=
-                row.coefficients[at]! *
-                (controls[input.patches[sample.patch]!.controlIds[at]!]![k]! -
-                  origin[k]!);
+          let v0: number = origin0 * row.mass;
+          let v1: number = origin1 * row.mass;
+          let v2: number = origin2 * row.mass;
+          for (let at: number = 0; at < 16; at++) {
+            const coeff: number = row.coefficients[at]!;
+            const c = controls[controlIds[at]!]!;
+            v0 += coeff * (c[0] - origin0);
+            v1 += coeff * (c[1] - origin1);
+            v2 += coeff * (c[2] - origin2);
+          }
+          const d0: number = v0 - row.targetMm[0];
+          const d1: number = v1 - row.targetMm[1];
+          const d2: number = v2 - row.targetMm[2];
           jetSquared +=
-            (sample.weight / totalWeight) *
-            value.reduce(
-              (sum: number, coordinate: number, k: number): number =>
-                sum + (coordinate - row.targetMm[k]!) ** 2,
-              0,
-            );
+            (sample.weight / totalWeight) * (d0 * d0 + d1 * d1 + d2 * d2);
         }
       }
+    }
   }
   for (const sample of input.validation ?? []) residual(sample);
   if (projectedGradient > input.gradientTolerance)
