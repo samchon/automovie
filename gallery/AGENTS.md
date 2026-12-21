@@ -14,14 +14,10 @@ Add a scene study under `src/scenes/data/` and list it in `src/scenes/SCENES.ts`
 
 Never edit `src/archetypes/ArchetypeFamilyExports.generated.ts` by hand. Refresh it with `pnpm --filter @automovie/website generate:archetype-family-exports` after changing `@automovie/archetypes` exports.
 
-`src/checks/sceneChecks.ts` defines the played scenes and contact checks shared by `website`'s `bake` and `scenes` scripts so a take baked from the same inputs is judged once by the same code. Register take readers there under [takes no check reads](.agents/skills/checks/SKILL.md#takes-no-check-reads).
+`src/checks/sceneChecks.ts` holds the played scenes and named checks that `website`'s `bake` and `scenes` scripts share. Register take readers there under [takes no check reads](.agents/skills/checks/SKILL.md#takes-no-check-reads).
 
-Keep `node:` imports confined to `src/checks/`. The remaining folders bundle into browser pages.
-
-## Baked takes
-
-`BakedTake` handles uncompressed `AMT1` and `AMT2` delta-encoded frames only, leaving compression to callers.
+Outside tests, confine `node:` imports to `src/checks/`. The other folders bundle into browser pages.
 
 ## Verify
 
-Run affected unit suites and selected full-scene simulations (`test:cases`) under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). After changing scenes or checks, verify the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml). Check coverage and the timing report in [CI](../.agents/skills/development/testing/running.md#ci).
+Run affected unit suites and selected full-scene simulations (`test:cases`) under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). After changing scenes or checks, check the gallery bake and scene checks in the pull request's [website workflow](../.github/workflows/website.yml).

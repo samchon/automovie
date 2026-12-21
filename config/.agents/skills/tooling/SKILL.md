@@ -1,13 +1,11 @@
 ---
 name: tooling
-description: Keeps shared test runs, comparison helpers, the SDK boundary check, the predicate check and the unused-file sweep exact across workspace packages.
+description: Maintains the shared test runner, comparison helpers, the SDK boundary check, predicate statements and the unused-file sweep.
 ---
 
 # Shared tooling
 
 ## Test runs
-
-Each run bundles its selected test files and the workspace sources they reach with esbuild. Vite serves watch mode and the test files that replace modules.
 
 ### Module identity
 
@@ -41,7 +39,7 @@ After changing the runner, run:
 
 ## Comparison helpers
 
-Add a helper here only when it is pure, used by several packages and independent of any package's code. Write each comparison as a plain [acceptance test](../../../../.agents/skills/development/convention.md#inputs), such as `difference <= tolerance`. Let each call state its tolerance, as the [unit test rules](../../../../.agents/skills/development/testing/unit.md) require.
+Add a helper here only when it is pure, used by several packages and independent of any package's code. Write each comparison under the [acceptance](../../../../.agents/skills/development/convention.md#inputs) and [tolerance](../../../../.agents/skills/development/testing/unit.md#expectations) rules.
 
 ## SDK boundary
 
@@ -53,12 +51,12 @@ Refuse relative imports that cross package folders, including dynamic imports an
 
 ## Predicate policy
 
-The predicate check is disabled. Write or change predicate statements only on the user's order.
+Write or change predicate statements only on the user's order.
 
-`check-predicate.ts` runs the Evidence checker against `packages/archetypes` and `packages/motions` and applies [inspectPredicateStatements](../../../src/evidence/inspectPredicateStatements.ts). Reject statements written in source files instead of `predicate/`, statements shared across multiple functions, self-citations and duplicated statement text across functions. Keep the policy and its unit tests aligned when changing claim layouts.
+Write each statement in a `predicate/` document, never in a source file. Give each function its own statement, cite a contract clause rather than the function itself, and repeat no statement text across functions. [inspectPredicateStatements](../../../src/evidence/inspectPredicateStatements.ts) refuses each of these.
 
 Satisfy the contract in code before writing its statement. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
 
 ## Unused files
 
-After a liquidation or any change that removes callers, run `pnpm unused <package...> --apply` from the repository root and commit the deletions with that change. The [unused-file sweep](../../../src/unused/README.md) states its roots and deletion rules. Change those rules in `classifyUnusedFiles.ts` and its test together.
+After a change that removes callers, run the [unused-file sweep](../../../src/unused/README.md) with `--apply` and commit the deletions with that change.

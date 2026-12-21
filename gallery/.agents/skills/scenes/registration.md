@@ -8,11 +8,9 @@ Check each name table against a shape derived from the package's exported types.
 
 Give each template, and each set of inputs a variant fixes on it, exactly one gallery name. A variant only fixes inputs of a public template and adds no behavior the package lacks. Two names for one binding would split its coverage and profile history.
 
-A generated export table changes only through its generator.
-
 ## Stable saved names
 
-Saved scenes and addresses outlive renames. Resolve a stable authored ID through an alias to the current export. Migrate an older address by its version to the current composition, and refuse text that is no composition, naming the version it needs.
+Saved scenes and addresses outlive renames. Resolve a stable authored ID through an alias to the current export. Refuse an address of another composition version, naming the version the page reads.
 
 ## Bodies prepared as a production prepares them
 
