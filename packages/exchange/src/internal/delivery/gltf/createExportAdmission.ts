@@ -260,9 +260,18 @@ export function createExportAdmission(
         for (const issue of receipt.errors) errors.push(issue);
         if (receipt.value) {
           const observed = receipt.value.slice(generation!.outcomes.length);
-          const measured = new Set(observed.map((item) => JSON.stringify([item.feature, item.source])));
-          const retained = audit.outcomes.filter((item) =>
-            !measured.has(JSON.stringify([item.feature, item.source])));
+          const retained = audit.outcomes.filter(
+            (item): boolean =>
+              !observed.some(
+                (entry): boolean =>
+                  entry.feature === item.feature &&
+                  entry.source.length === item.source.length &&
+                  entry.source.every(
+                    (part: string, idx: number): boolean =>
+                      part === item.source[idx],
+                  ),
+              ),
+          );
           audit = { ...audit, outcomes: [...retained, ...observed].sort(compareExportOutcomes) };
         }
         return failure(errors);
