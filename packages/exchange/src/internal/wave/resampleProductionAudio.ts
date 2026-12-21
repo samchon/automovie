@@ -93,13 +93,33 @@ export function resampleProductionAudio(
         weights[count++] = kernelWeight(distance);
       }
       let head: number = centre + first;
-      for (let frame: number = index; frame < length; frame += phases) {
+      let frame: number = index;
+      while (frame < length && head < 0) {
+        const end: number = Math.min(sourceLength, head + count);
+        let sum: number = 0;
+        for (let input: number = 0; input < end; ++input)
+          sum += source[input]! * weights[input - head]!;
+        output[frame] = sum * scale;
+        head += advance;
+        frame += phases;
+      }
+      const limitHead: number = sourceLength - count;
+      while (frame < length && head <= limitHead) {
+        let sum: number = 0;
+        for (let k: number = 0; k < count; ++k)
+          sum += source[head + k]! * weights[k]!;
+        output[frame] = sum * scale;
+        head += advance;
+        frame += phases;
+      }
+      while (frame < length) {
         const end: number = Math.min(sourceLength, head + count);
         let sum: number = 0;
         for (let input: number = Math.max(0, head); input < end; ++input)
           sum += source[input]! * weights[input - head]!;
         output[frame] = sum * scale;
         head += advance;
+        frame += phases;
       }
     }
 
