@@ -42,8 +42,12 @@ export function installAudit(
     rangePeak(reader, subject, sampling) {
       const measure = prepareRange();
       return samplePeak("motion.rangePeak", reader, sampling, (sample) => {
-        const row = sample.performers.find((s) => s.id === subject);
-        return row ? measure(row)?.value ?? null : null;
+        const performers = sample.performers;
+        for (let i = 0; i < performers.length; ++i) {
+          const row = performers[i]!;
+          if (row.id === subject) return measure(row)?.value ?? null;
+        }
+        return null;
       });
     },
     humanVerdicts(reader, rate, interval, display) {
@@ -94,12 +98,16 @@ export function installAudit(
       if (!result.success) return result;
       const { checks, ids, times } = result.value;
       const enclose = prepareAuditBounds(reader, reader.interval);
-      for (const [i, a] of ids.entries()) for (const b of ids.slice(i + 1)) {
-        const result = assess(reader, { pair: [a, b], interval: reader.interval,
-          representation: "proxy", terminal: true, clearance: 0 }, times, enclose);
-        if (!result.success) return result;
-        checks.push({ condition: ["clearance", a, b], interval: reader.interval,
-          samples: times, verdict: result.value.verdict, evidence: result.value.evidence, findings: [] });
+      for (let i = 0; i < ids.length; ++i) {
+        const a = ids[i]!;
+        for (let j = i + 1; j < ids.length; ++j) {
+          const b = ids[j]!;
+          const pairResult = assess(reader, { pair: [a, b], interval: reader.interval,
+            representation: "proxy", terminal: true, clearance: 0 }, times, enclose);
+          if (!pairResult.success) return pairResult;
+          checks.push({ condition: ["clearance", a, b], interval: reader.interval,
+            samples: times, verdict: pairResult.value.verdict, evidence: pairResult.value.evidence, findings: [] });
+        }
       }
       return { success: true, value: checks };
     },

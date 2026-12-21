@@ -15,9 +15,17 @@ const DEFAULT_MAX_CYCLE_ITERATIONS = 200;
 function cloneKey<T>(value: T, values: WeakMap<object, IIntern>): T {
   if (value === null || typeof value !== "object") return value;
   if (values.has(value)) return value;
-  if (Array.isArray(value)) return value.map((item) => cloneKey(item, values)) as T;
-  if (value instanceof Map)
-    return new Map(Array.from(value.entries(), ([k, v]) => [cloneKey(k, values), cloneKey(v, values)])) as T;
+  if (Array.isArray(value)) {
+    const len = value.length;
+    const copy = new Array<unknown>(len);
+    for (let i = 0; i < len; ++i) copy[i] = cloneKey(value[i], values);
+    return copy as T;
+  }
+  if (value instanceof Map) {
+    const copy = new Map<unknown, unknown>();
+    for (const [k, v] of value) copy.set(cloneKey(k, values), cloneKey(v, values));
+    return copy as T;
+  }
   if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
     return structuredClone(value);
   const copy: Record<string, unknown> = {};
@@ -25,6 +33,49 @@ function cloneKey<T>(value: T, values: WeakMap<object, IIntern>): T {
   for (const k in record)
     if (Object.hasOwn(record, k)) copy[k] = cloneKey(record[k], values);
   return copy as T;
+}
+
+function emitObserve(
+  request: IRequest,
+  query: IQuery,
+  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  type: "execute" | "reuse" | "verify",
+): (() => void) | undefined {
+  let complete: (() => void) | undefined;
+  request.store.observe?.({
+    type, name: query.name, revision: request.forest.revision, entry: request.entry,
+    occurrence: key.occurrence && structuredClone(key.occurrence),
+  }, type === "execute" ? (close) => { complete = close; } : undefined);
+  return complete;
+}
+
+function isMemoValid(
+  request: IRequest,
+  query: IQuery,
+  key: IAutoMovieCompilerRegistry.IKey<unknown>,
+  memo: IMemo,
+): boolean {
+  const { store, forest }: IRequest = request;
+  if (store.observe) emitObserve(request, query, key, "verify");
+  if (forest.modified[memo.durability] <= memo.verified) return true;
+  // A private product has no saved edges. A source-only move is safe,
+  // but its first data edit must rebuild the complete dependency list.
+  if (memo.restored) return false;
+  const reads = memo.reads;
+  for (let i = 0; i < reads.length; ++i) {
+    const read = reads[i]!;
+    if (read.type === "input") {
+      if (inputChanged(request, read)) return false;
+    } else {
+      const child: IMemo = store.memos.get(read.id)!;
+      // Shared branches can reuse verification, but each parent has its own change threshold.
+      const current: IMemo = child.verified === forest.revision && !request.stack.has(child.id)
+        ? child
+        : evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
+      if (current.untracked || current.changed > memo.verified) return false;
+    }
+  }
+  return true;
 }
 
 function provisionalMemo(
@@ -86,45 +137,19 @@ export function evaluate(
   }
   const old: IMemo | undefined = store.memos.get(id);
   let complete: (() => void) | undefined;
-  function observe(type: "execute" | "reuse" | "verify"): void {
-    store.observe?.({
-      type, name: query.name, revision: forest.revision, entry: request.entry,
-      occurrence: key.occurrence && structuredClone(key.occurrence),
-    }, type === "execute" ? (close) => { complete = close; } : undefined);
-  }
-  function valid(memo: IMemo): boolean {
-    if (memo.verified === forest.revision || memo.durability === 2) return true;
-    observe("verify");
-    if (forest.modified[memo.durability] <= memo.verified) return true;
-    // A private product has no saved edges. A source-only move is safe,
-    // but its first data edit must rebuild the complete dependency list.
-    if (memo.restored) return false;
-    for (const read of memo.reads) {
-      if (read.type === "input") {
-        if (inputChanged(request, read)) return false;
-      } else {
-        const child: IMemo = store.memos.get(read.id)!;
-        // Shared branches can reuse verification, but each parent has its own change threshold.
-        const current: IMemo = child.verified === forest.revision && !request.stack.has(child.id)
-          ? child
-          : evaluate(request, child.id, store.queries.get(child.name)!, child.key, false);
-        if (current.untracked || current.changed > memo.verified) return false;
-      }
-    }
-    return true;
-  }
   request.stack.set(id, query.name);
   const caller: IAutoMovieCompilerQueryContext | undefined = request.context;
   const parent: IFrame | undefined = request.frame;
   const callerSeen: Set<string> | undefined = request.seen;
   try {
-    if (store.enabled && old && (!fetch || old.value) && valid(old)) {
+    if (store.enabled && old && (!fetch || old.value) &&
+        (old.verified === forest.revision || old.durability === 2 || isMemoValid(request, query, key, old))) {
       old.verified = forest.revision;
       if (fetch) {
         ++old.count;
         old.access = ++store.accessClock;
         old.visited = true;
-        observe("reuse");
+        if (store.observe) emitObserve(request, query, key, "reuse");
       }
       return old;
     }
@@ -133,12 +158,13 @@ export function evaluate(
     const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? cloneKey(resolved, store.values);
     const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
     if (restored && store.enabled) {
-      observe("reuse");
+      if (store.observe) emitObserve(request, query, key, "reuse");
       frame.changed = forest.revision;
       frame.durability = 0;
       const savedEdges = store.restoreEdges?.get(id);
       if (savedEdges) {
-        for (const edge of savedEdges) {
+        for (let i = 0; i < savedEdges.length; ++i) {
+          const edge = savedEdges[i]!;
           const node = edge.id !== undefined
             ? forest.collections.get(edge.collection)?.members.get(edge.id) : undefined;
           frame.reads.push({
@@ -162,7 +188,7 @@ export function evaluate(
     request.frame = frame;
     request.seen = undefined;
     request.context = createContext(request, frame);
-    observe("execute");
+    if (store.observe) complete = emitObserve(request, query, key, "execute");
     let result: ReturnType<IQuery["execute"]> = query.execute(request.context, owned);
 
     // Salsa 72657530fc98 src/cycle.rs & src/function/execute.rs (Apache-2.0/MIT):

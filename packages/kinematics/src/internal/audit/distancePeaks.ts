@@ -19,7 +19,8 @@ export const distancePeaks: Motion["distancePeaks"] = (reader, { pairs, at, abov
   let time = 0;
   const peaks: Motion.IDistancePeak[] = [];
   const result = visitSamples(name, reader, at, (sample, instant) => {
-    for (const [pair, { first, second }] of pairs.entries()) {
+    for (let pair = 0; pair < pairs.length; ++pair) {
+      const { first, second } = pairs[pair]!;
       const a = point(first, sample, instant), b = point(second, sample, instant);
       if (!a || !b) return null;
       const distance = V.distance(a, b);
