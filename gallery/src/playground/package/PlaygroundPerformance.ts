@@ -69,7 +69,7 @@ export namespace PlaygroundPerformance {
     const session = compiler ?? new AutoMovieCompiler();
     try {
       if (oceans !== undefined) return prepareWithWater(composition, oceans, observe, polygon, demand, session);
-      const prepared = playgroundWaterLaw.oceans(composition);
+      const prepared = playgroundWaterLaw.oceans(composition, session);
       const performance = prepareWithWater(composition, prepared.value, observe, polygon, demand, session);
       const warnings = [...(prepared.warnings ?? []), ...(performance.warnings ?? [])];
       if (prepared.success) return { ...performance, warnings };

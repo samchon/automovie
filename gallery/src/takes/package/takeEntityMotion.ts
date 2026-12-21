@@ -177,7 +177,7 @@ export function takeEntityMotion(
       const clothFree = available(subject, "entityMotion.cloth.subject");
       const capsuleFree = available(capsule, "entityMotion.cloth.capsule");
       if (textile !== undefined && tip !== undefined && clothFree && capsuleFree) {
-        const setup = playgroundClothExchange(textile, tip, velocity, motion.end);
+        const setup = playgroundClothExchange(textile, tip, velocity, motion.end, session);
         warnings.push(...(setup.warnings ?? []));
         if (!setup.success) errors.push(...setup.errors);
         if (setup.value !== null && withinStudy(name, capsule, setup.value.prop)) {
@@ -193,7 +193,7 @@ export function takeEntityMotion(
       const pool = entityFor(law.subject, `${path}.subject`);
       if (pool === undefined || !available(law.subject, `${path}.subject`)) continue;
       if (law.name !== "AutoMovieMotionSail.prepareWake") {
-        const water = playgroundWaterLaw(law, pool.object, motion.end, undefined, undefined, pool.model);
+        const water = playgroundWaterLaw(law, pool.object, motion.end, undefined, undefined, pool.model, session);
         warnings.push(...(water.warnings ?? []));
         if (water.success) {
           waterReaders.push({ read: water.value, name: law.name });
@@ -218,7 +218,7 @@ export function takeEntityMotion(
       }
 
       if ((hullPlan.errors?.length ?? 0) > 0) continue;
-      const water = playgroundWaterLaw(law, pool.object, motion.end, { length, heading: hull.yaw }, undefined, pool.model);
+      const water = playgroundWaterLaw(law, pool.object, motion.end, { length, heading: hull.yaw }, undefined, pool.model, session);
       warnings.push(...(water.warnings ?? []));
       if (water.success) {
         waterReaders.push({ read: water.value, name: law.name, hull: objectIndices.get(hull.subject)! });

@@ -254,7 +254,7 @@ export namespace TakeCompute {
     });
     const settle = (value: IRefusedTake): Recorder => (): IRefusedTake => value;
     try {
-      const waterSetup = playgroundWaterLaw.oceans(composition);
+      const waterSetup = playgroundWaterLaw.oceans(composition, compiler);
       warnings.push(...(waterSetup.warnings ?? []));
       if (!waterSetup.success) {
         errors.push(...waterSetup.errors);
@@ -389,7 +389,7 @@ export namespace TakeCompute {
             let preparedWater: PreparedWater | undefined = waterLaws[ocean];
             if (preparedWater === undefined) {
               const waterStart: number = timed ? performance.now() : 0;
-              preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface, model);
+              preparedWater = playgroundWaterLaw(law, object, duration, undefined, surface, model, compiler);
               waterLaws[ocean] = preparedWater;
               if (timed) prepared += performance.now() - waterStart;
             }
