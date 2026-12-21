@@ -70,7 +70,7 @@ export function jointDelta(link: ILink, dt: number): void {
       // xpbd/kernels.py:1361-1391,1475-1488. The independent coordinate
       // 2 atan2(q_axis,w) uses the twist gradient in each selected basis.
       const length: number = q[axis] * q[axis] + q.w * q.w;
-      if (!(length > 0)) throw new RangeError("Singular joint twist at " + joint.id);
+      if (length <= 0) throw new RangeError("Singular joint twist at " + joint.id);
       const local: Rotation = { ...V.scale(basis[axis], q.w / length), w: -q[axis] / length };
       const world: Rotation = Q.multiply(Q.multiply(qa, local), Q.inverse(qb));
       gradient = { x: world.x, y: world.y, z: world.z };

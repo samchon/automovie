@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -146,9 +147,7 @@ export function prepareStrideLimb(
           return Rigid.preparePoint(frame)({ x: sole.x, y: 0, z: station });
         })
       : undefined;
-  function smooth(u: number): number {
-    return u * u * (3 - 2 * u);
-  }
+  const smooth = Unit.smoothstep;
   function local(
     q: IAutoMovieQuaternion,
     basis: IAutoMovieQuaternion,
@@ -239,6 +238,7 @@ export function prepareStrideLimb(
     function apply(
       drop: number,
       rotations: Record<string, IAutoMovieQuaternion>,
+      clinicalAngles?: Record<string, readonly number[]>,
     ): ApplyResult {
       const point = V.addScaled(delta, up, drop);
       if (clinical) {
@@ -250,6 +250,7 @@ export function prepareStrideLimb(
           rotations,
           fixed,
           seed,
+          clinicalAngles,
         );
         if (!error) return { ok: true, correction: 0 };
         // Intersect the reachable set's tangent at the closest point with
@@ -258,21 +259,21 @@ export function prepareStrideLimb(
         const downward = -V.dot(error, up);
         const correction =
           downward > 0 ? V.dot(error, error) / downward : Infinity;
-        if (!(correction > 0 && correction < -V.dot(point, up))) {
-          return {
-            ok: false,
-            reason:
-              "No vertical adjustment reaches " +
-              id +
-              " at " +
-              t +
-              " s. Residual in metres " +
-              JSON.stringify(error) +
-              ".",
-            residual: error,
-          };
+        if (correction > 0 && correction < -V.dot(point, up)) {
+          return { ok: true, correction };
         }
-        return { ok: true, correction };
+        return {
+          ok: false,
+          reason:
+            "No vertical adjustment reaches " +
+            id +
+            " at " +
+            t +
+            " s. Residual in metres " +
+            JSON.stringify(error) +
+            ".",
+          residual: error,
+        };
       }
       if (!solver?.success)
         return { ok: false, reason: "No stride solution for " + id + "." };
@@ -295,6 +296,9 @@ export function prepareStrideLimb(
     }
     return { id, sink, maxDrop, tip, apply };
     },
-    { isClinical: Boolean(clinical) },
+    {
+      isClinical: Boolean(clinical),
+      clinicalSpec: clinical ? clinical.chainSpec : [],
+    },
   );
 }

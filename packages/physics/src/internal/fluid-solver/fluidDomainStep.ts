@@ -1,8 +1,9 @@
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
 /**
- * The step `floor(max(time, 0) / dt + 1e-9)` of a fluid domain's fixed clock
- * at a shot second.
+ * The integer step index of a fluid domain's fixed clock at a shot second,
+ * snapping exact binary64 step multiples within one rounding ULP without an
+ * arbitrary time epsilon.
  */
 export function fluidDomainStep(
   domain: IAutoMovieFluidDomain,
@@ -10,5 +11,13 @@ export function fluidDomainStep(
 ): number {
   // The fixed clock has no ticks before its origin.
   const elapsed: number = time - Math.min(time, 0);
-  return Math.floor(elapsed / domain.solver.fixedStepDuration + 1e-9);
+  const dt: number = domain.solver.fixedStepDuration;
+  const quotient: number = elapsed / dt;
+  const nearest: number = Math.round(quotient);
+  if (
+    nearest > 0 &&
+    Math.abs(nearest * dt - elapsed) <= Number.EPSILON * Math.max(elapsed, nearest * dt)
+  )
+    return nearest;
+  return Math.floor(quotient);
 }

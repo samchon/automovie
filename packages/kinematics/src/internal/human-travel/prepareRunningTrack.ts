@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
@@ -56,8 +57,13 @@ export function prepareRunningTrack(
   const drop = launch * flight / 4 + Math.max(0, ...[legs.left, legs.right].map((leg) =>
     leg.vertical - leg.depth(Math.abs(leg.fore) + duty * advance)));
   const maxSink = Math.max(launch, Math.abs(landing0)) * stance / 4;
-  if (!(lift > 2 * FOOT_BEARING && speed <= Number.MAX_VALUE && flight > 0 &&
-      [legs.left, legs.right].every((leg) => leg.vertical - drop - maxSink - lift > leg.minimum)))
+  // Detects arithmetic overflow in derived running advance speed.
+  if (
+    lift <= 2 * FOOT_BEARING ||
+    MathOps.overflowsBinary64(speed) ||
+    flight <= 0 ||
+    ![legs.left, legs.right].every((leg) => leg.vertical - drop - maxSink - lift > leg.minimum)
+  )
     return motionFailure("motion.travel", "reach", advance, "a feasible bound on stance and recovery",
       "The measured legs do not span the running stride.");
   const enteredRootOffset = entryPose ? V.subtract(entryPose.root.position, entry.position) : undefined;
@@ -98,7 +104,7 @@ export function prepareRunningTrack(
       const u = Math.min(1, (!i ? local : clock.seconds - t) / stance);
       const direction = !i ? 1 : -1;
       const cube = u * u * u;
-      velocity = speed * u * u * (3 - 2 * u);
+      velocity = speed * Unit.smoothstep(u);
       const v0 = !i ? launch0 : launch;
       // Quartic rest contact brings the knee's square-root extension
       // to zero velocity as well as stopping the pelvis.

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryPhysicalInertiaOperations as Inertia,
   AutoMovieGeometrySolidVector as Solid,
   AutoMovieGeometryVector3 as V,
@@ -80,9 +81,10 @@ export function aerialMassHistory(
     // to keep the centred difference inside the declared flight.
     const d = Math.min(1e-3, time - start, end - time);
     const a = time - d, b = time + d;
-    if (!(a < time && time < b)) return null;
+    if (a >= time || time >= b) return null;
     const { angular, velocity } = between(body(a), body(b), b - a);
-    return Number.isFinite(V.length(angular) + V.length(velocity))
+    // Detects arithmetic overflow in the centred finite-difference momentum rate.
+    return !MathOps.overflowsBinary64(V.length(angular) + V.length(velocity))
       ? { centre: posed.centre, relative: angular, velocity, solve } : null;
   }
   const open = sample(start);

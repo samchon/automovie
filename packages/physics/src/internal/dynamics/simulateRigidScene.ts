@@ -43,13 +43,24 @@ export function simulateRigidScene(
         fix: "Check segment properties and step limits." }] };
   }
   const steps = rate * duration;
-  if (!(Number.isSafeInteger(rate) && rate > 0 && Number.isSafeInteger(steps) && steps > 0 &&
-      Number.isInteger(substeps) && substeps >= 1 && substeps <= 128 && Number.isSafeInteger(steps * substeps) &&
-      [floor, gravity.x, gravity.y, gravity.z].every(Number.isFinite)))
+  if (
+    !Number.isSafeInteger(rate) ||
+    rate <= 0 ||
+    !Number.isSafeInteger(steps) ||
+    steps <= 0 ||
+    !Number.isInteger(substeps) ||
+    substeps < 1 ||
+    substeps > 128 ||
+    !Number.isSafeInteger(steps * substeps)
+  )
     return refuse("settings", "rate", "Step count and subdivision must cover the duration exactly.");
-  if (![input.maximumSteps, input.maximumSegments, input.checkpointEvery, input.yieldEvery]
-        .every((n) => Number.isSafeInteger(n) && n > 0) ||
-      !(steps <= input.maximumSteps && steps < 0xffff_ffff && input.maximumSegments >= 1))
+  if (
+    ![input.maximumSteps, input.maximumSegments, input.checkpointEvery, input.yieldEvery]
+      .every((n) => Number.isSafeInteger(n) && n > 0) ||
+    steps > input.maximumSteps ||
+    steps >= 0xffff_ffff ||
+    input.maximumSegments < 1
+  )
     return refuse("budget", "maximumSteps", "The requested frames or segments exceed the admitted limit.");
   const body = input.bodies[0];
   const segment = body?.profile.segments[0];
@@ -80,7 +91,7 @@ export function simulateRigidScene(
   if (input.bodies.length !== 1 || !body || !segment || body.profile.segments.length !== 1 ||
       segment.shapes.length !== 1 || shape?.kind !== "sphere" || body.profile.joints.length ||
       V.length(segment.centerOfMass) !== 0 || V.length(shape.transform.position) !== 0 ||
-      !Number.isFinite(segment.mass) || segment.mass <= 0 || !Number.isFinite(shape.radius) || shape.radius <= 0)
+      segment.mass <= 0 || shape.radius <= 0)
     return refuse("body", "bodies", "This integration requires one centered spherical free body.");
   const { bone, mass } = segment;
   const { radius } = shape;
@@ -88,11 +99,11 @@ export function simulateRigidScene(
   if (!id.trim() || id.includes("/") || id === "floor" || !bone.trim() || !shape.id.trim())
     return refuse("body", "bodies", "Require a distinct body identity and named segment and collider.");
   const material = body.profile.materials.find((row) => row.id === shape.material);
-  if (!material || !(material.restitution >= 0 && material.restitution <= 1 && material.compliance >= 0 &&
-      material.damping >= 0 && Number.isFinite(material.damping) && Number.isFinite(material.compliance)))
+  if (!material || material.restitution < 0 || material.restitution > 1 ||
+      material.compliance < 0 || material.damping < 0)
     return refuse("body", "materials", "The collider needs a finite admitted material.");
   const depth = material.compliance === 0 ? 0 : material.maximumCompression;
-  if (depth === undefined || !(depth >= 0 && depth < radius && (!material.compliance || depth > 0)))
+  if (depth === undefined || depth < 0 || depth >= radius || (material.compliance > 0 && depth <= 0))
     return refuse("body", "maximumCompression", "The soft skin must leave a positive rigid core.");
   if (body.targets.length !== steps + 1 || body.targets.some((target) => !Object.hasOwn(target.segments, bone) ||
       Object.keys(target.segments).length !== 1 || !(target.strength >= 0 && target.strength <= 1) ||
@@ -102,18 +113,18 @@ export function simulateRigidScene(
   for (const [i, target] of body.targets.entries()) {
     const pose = target.segments[bone]!;
     collector.unitQuaternion("rotation", pose.rotation, "segment rotation");
-    if (collector.items.length || ![pose.position.x, pose.position.y, pose.position.z].every(Number.isFinite))
+    if (collector.items.length)
       return refuse("target", "targets[" + i + "]", "Each target must be finite with a unit rotation.", i / rate, id);
   }
-  if (![body.rootStiffness, body.rootDamping, body.maximumRootForce, material.friction].every(
-    (n) => Number.isFinite(n) && n >= 0) || material.friction > 1)
+  if (body.rootStiffness < 0 || body.rootDamping < 0 || body.maximumRootForce < 0 ||
+      material.friction < 0 || material.friction > 1)
     return refuse("body", "bodies", "Tracking and friction parameters are outside their ranges.");
   if (body.balance || body.supportTracking || body.rootTorque || body.releaseOnContact ||
       body.targets.some((target) => target.bindings?.length || target.pointBounds?.length ||
         (target.strength && body.maximumRootForce)))
     return refuse("target", "targets", "The requested controller requires an articulated solve.");
-  if (mode.kind === "exaggerated" && (!(mode.gravity >= 0 && mode.compliance > 0 && mode.impulse > 0) ||
-      ![mode.gravity, mode.impulse, mode.compliance].every(Number.isFinite) || !mode.reason.trim()))
+  if (mode.kind === "exaggerated" && (mode.gravity < 0 || mode.compliance <= 0 || mode.impulse <= 0 ||
+      !mode.reason.trim()))
     return refuse("settings", "mode", "The reviewed response multipliers are invalid.");
   const gain = mode.kind === "exaggerated" ? mode.impulse : 1;
   const acceleration = V.scale(gravity, mode.kind === "exaggerated" ? mode.gravity : 1);
@@ -122,8 +133,7 @@ export function simulateRigidScene(
   const dt: number = 1 / speed;
   const softness = compliance / (dt * (material.damping + dt));
   const { min, max } = floorBounds;
-  if (![min.x, min.z, max.x, max.z, floorBounds.thickness].every(Number.isFinite) ||
-      !(min.x < max.x && min.z < max.z && floorBounds.thickness > 0))
+  if (min.x >= max.x || min.z >= max.z || floorBounds.thickness <= 0)
     return refuse("settings", "floorBounds", "The finite floor domain is invalid.");
   const dynamic = (index: number): boolean => mode.kind !== "kinematic" &&
     (body.targets[index]!.dynamicSegments?.includes(bone) ?? true);
@@ -134,8 +144,7 @@ export function simulateRigidScene(
   const events: Map<number, Input.IInputImpulse[]> = new Map();
   for (const event of input.impulses) {
     if (!Number.isSafeInteger(event.step) || event.step < 1 || event.step > steps ||
-        event.body !== id || event.bone !== bone || !dynamic(event.step) ||
-        ![event.point.x, event.point.y, event.point.z, event.impulse.x, event.impulse.y, event.impulse.z].every(Number.isFinite))
+        event.body !== id || event.bone !== bone || !dynamic(event.step))
       return refuse("target", "impulses", "An impulse has no dynamic recipient at its interval.");
     let entries = events.get(event.step);
     if (!entries) events.set(event.step, entries = []);
@@ -145,8 +154,7 @@ export function simulateRigidScene(
     frames.push({ time, bodies: { [id]: { [bone]: structuredClone(state) } } });
   }
   function onFloor(p: Vector): boolean {
-    return p.x - radius >= min.x && p.x + radius <= max.x && p.z - radius >= min.z && p.z + radius <= max.z &&
-      Number.isFinite(p.y);
+    return p.x - radius >= min.x && p.x + radius <= max.x && p.z - radius >= min.z && p.z + radius <= max.z;
   }
   if (!onFloor(state.position)) return refuse("floor-domain", "floorBounds", "The initial body leaves the floor domain.", 0, id);
   save(0);

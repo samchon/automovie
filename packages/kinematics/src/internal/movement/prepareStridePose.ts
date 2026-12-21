@@ -32,13 +32,10 @@ interface IPreparedKey {
   readonly time: number;
   readonly drop: number;
   readonly links: Readonly<Partial<Record<string, IAutoMovieQuaternion>>>;
+  readonly clinicalAngles: Readonly<Partial<Record<string, readonly number[]>>>;
   readonly travels: Readonly<Partial<Record<string, number>>>;
   readonly bodyOffset: IAutoMovieEntity.IPosed["links"][string]["position"];
   readonly bodyRotation: IAutoMovieQuaternion;
-  readonly figureOffset?: {
-    readonly position: IAutoMovieEntity.IPosed["links"][string]["position"];
-    readonly rotation: IAutoMovieQuaternion;
-  };
 }
 
 const MAX_KEY_SUBDIVISION: number = 1 / 240;
@@ -261,8 +258,9 @@ export function prepareStridePose(
     for (let round = 0; round < maxRounds; ++round) {
       let correction: number = 0;
       let failed = false;
+      const clinicalAngles: Record<string, readonly number[]> = Object.create(null);
       for (const target of targets) {
-        const applied = target!.apply(drop, links);
+        const applied = target!.apply(drop, links, clinicalAngles);
         if (!applied.ok) {
           failed = true;
           lastError = applied.reason;
@@ -282,22 +280,17 @@ export function prepareStridePose(
           links: { ...links },
           travels: body.travels,
         };
-        const posed = figures ? figures.pose(t, fitted) : fitted;
         const bodyRel = Rigid.prepareRelative(frame)(body.root);
-        const figureRel = figures
-          ? Rigid.prepareRelative(fitted.root)(posed.root)
-          : undefined;
         const key: IPreparedKey = {
           time: t,
           drop,
-          links: { ...posed.links },
-          travels: { ...posed.travels },
+          links: { ...fitted.links },
+          clinicalAngles: { ...clinicalAngles },
+          travels: { ...fitted.travels },
           bodyOffset: bodyRel.position,
           bodyRotation: bodyRel.rotation,
-          figureOffset: figureRel
-            ? { position: figureRel.position, rotation: figureRel.rotation }
-            : undefined,
         };
+        const posed = figures ? figures.pose(t, fitted) : fitted;
         return { success: true, value: { key, posed } };
       }
       if (failed) {
@@ -509,6 +502,14 @@ export function prepareStridePose(
   const orderedLinks = [...linkIds];
   const orderedTravels = [...travelIds];
 
+  const clinicalTurns = new Map<
+    string,
+    readonly ((angleDeg: number) => IAutoMovieQuaternion)[]
+  >();
+  for (const limb of limbs) {
+    for (const spec of limb.clinicalSpec) clinicalTurns.set(spec.id, spec.turns);
+  }
+
   function interpolatePair(
     a: IPreparedKey,
     b: IPreparedKey,
@@ -528,24 +529,26 @@ export function prepareStridePose(
       position: bodyPos,
       rotation: bodyRot,
     });
-    let root = {
+    const root = {
       position: { ...bodyFrame.position, y: bodyFrame.position.y - drop },
       rotation: bodyFrame.rotation,
     };
-    if (a.figureOffset && b.figureOffset) {
-      const fPos = V.addScaled(
-        a.figureOffset.position,
-        V.subtract(b.figureOffset.position, a.figureOffset.position),
-        u,
-      );
-      const fRot = Q.prepareSlerp(
-        a.figureOffset.rotation,
-        b.figureOffset.rotation,
-      )(u);
-      root = Rigid.prepareCompose(root)({ position: fPos, rotation: fRot });
-    }
     const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
     for (const id of orderedLinks) {
+      const turns = clinicalTurns.get(id);
+      const angA = a.clinicalAngles[id];
+      const angB = b.clinicalAngles[id];
+      if (turns && angA && angB && angA.length === turns.length && angB.length === turns.length) {
+        // Interpolate clinical coordinates linearly inside their convex ROM box
+        // so locked axes (e.g. twist [0, 0]) remain identically zero without SLERP drift.
+        let local = Q.identity();
+        for (let k = 0; k < turns.length; ++k) {
+          const deg = angA[k]! + (angB[k]! - angA[k]!) * u;
+          local = Q.multiply(local, turns[k]!(deg));
+        }
+        links[id] = local;
+        continue;
+      }
       const qa = a.links[id];
       const qb = b.links[id];
       if (qa && qb) links[id] = Q.prepareSlerp(qa, qb)(u);
@@ -558,7 +561,8 @@ export function prepareStridePose(
       const vb = b.travels[id] ?? 0;
       travels[id] = va + (vb - va) * u;
     }
-    return { root, links, travels };
+    const fitted: Pose = { root, links, travels };
+    return figures ? figures.pose(t, fitted) : fitted;
   }
 
   // Adaptive span refinement during preparation: insert solved midpoints where

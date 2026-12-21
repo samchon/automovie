@@ -1,6 +1,10 @@
+import type { IFreeFlightInertiaSample as internalIFreeFlightInertiaSample } from "../internal/body-momentum/IFreeFlightInertiaSample";
+import type { IFreeFlightRotationRecord as internalIFreeFlightRotationRecord } from "../internal/body-momentum/IFreeFlightRotationRecord";
+import type { IFreeFlightRotationResult as internalIFreeFlightRotationResult } from "../internal/body-momentum/IFreeFlightRotationResult";
 import type { IMomentumMeasure as internalIMomentumMeasure } from "../internal/body-momentum/IMomentumMeasure";
 import type { IPosedBody as internalIPosedBody } from "../internal/body-momentum/IPosedBody";
 import type { IPrincipalMassFrame as internalIPrincipalMassFrame } from "../internal/body-momentum/IPrincipalMassFrame";
+import { integrateFreeFlightRotation as internalIntegrateFreeFlightRotation } from "../internal/body-momentum/integrateFreeFlightRotation";
 import { prepareApplyMomentumTensor as internalPrepareApplyMomentumTensor } from "../internal/body-momentum/prepareApplyMomentumTensor";
 import { prepareResolveMomentum as internalPrepareResolveMomentum } from "../internal/body-momentum/prepareResolveMomentum";
 import { prepareResolveMomentumBetween as internalPrepareResolveMomentumBetween } from "../internal/body-momentum/prepareResolveMomentumBetween";
@@ -12,9 +16,14 @@ import { resolveMomentumPrincipal as internalResolveMomentumPrincipal } from "..
 
 /** Rigid-body momentum and inertia for posed mass segments in a common frame. */
 export namespace AutoMoviePhysicsMomentumOperations {
+  export type IFreeFlightInertiaSample = internalIFreeFlightInertiaSample;
+  export type IFreeFlightRotationRecord = internalIFreeFlightRotationRecord;
+  export type IFreeFlightRotationResult = internalIFreeFlightRotationResult;
   export type IMomentumMeasure = internalIMomentumMeasure;
   export type IPosedBody = internalIPosedBody;
   export type IPrincipalMassFrame = internalIPrincipalMassFrame;
+  /** Integrate free-flight rigid-body rotation and angular-momentum tangents (MuJoCo `da8449a1`). */
+  export const integrateFreeFlightRotation = internalIntegrateFreeFlightRotation;
   export const prepareApplyMomentumTensor = internalPrepareApplyMomentumTensor;
   export const prepareResolveMomentum = internalPrepareResolveMomentum;
   export const prepareResolveMomentumBetween = internalPrepareResolveMomentumBetween;

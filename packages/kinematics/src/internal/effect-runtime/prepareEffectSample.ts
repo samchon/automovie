@@ -49,11 +49,22 @@ export function prepareEffectSample(
   const finalSize: number | undefined = recipe.particle.size.end;
   return sampleAt;
 
+  function snapFloor(value: number, scale: number): number {
+    const product: number = value * scale;
+    const nearest: number = Math.round(product);
+    if (
+      nearest > 0 &&
+      Math.abs(nearest - product) <= Number.EPSILON * Math.max(1, nearest)
+    )
+      return nearest;
+    return Math.floor(product);
+  }
+
   function sampleAt(
     time: number,
     cameraDistance: number = 0,
   ): IAutoMovieEffectSample {
-    const stepTime: number = Math.floor(Math.max(0, time) / step + 1e-9) * step;
+    const stepTime: number = snapFloor(Math.max(0, time), 1 / step) * step;
     if (time < effect.start || time >= effect.end)
       return { time: stepTime, active: false, intensity: 0, particles: [] };
     const sampledTime: number = Math.max(
@@ -67,8 +78,9 @@ export function prepareEffectSample(
       sampledTime - effect.start,
       recipe.emission.duration,
     );
-    const regularSpawned: number = Math.floor(
-      emissionElapsed * recipe.emission.rate + 1e-9,
+    const regularSpawned: number = snapFloor(
+      emissionElapsed,
+      recipe.emission.rate,
     );
     const earliestRegular: number =
       retainsStains

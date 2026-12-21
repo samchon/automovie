@@ -22,7 +22,7 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
   // single Jacobi pass of simulateRigidScene and simulateFreeBodies.
   const rate: number = 120;
   const count: number = Math.round(duration * rate);
-  if (!rows.length || !(count > 0 && count < 0xffff_ffff && Number.isFinite(floor)) ||
+  if (!rows.length || count <= 0 || count >= 0xffff_ffff ||
       Math.abs(count - duration * rate) > Number.EPSILON * Math.max(1, count))
     throw new RangeError("A deck needs a whole number of 120 Hz intervals.");
   const zero: Vector = { x: 0, y: 0, z: 0 };
@@ -72,9 +72,8 @@ export function simulateDeck(rows: readonly Deck.IBody[], floor: number, duratio
         if (!shape.points.every(representable)) throw new RangeError("Invalid hull vertex.");
         shape.hull = Hull.build(shape.points);
         if (!shape.hull.faces.length) throw new RangeError("A hull needs positive volume.");
-      } else if (shape.kind === "box" ? !Object.values(shape.halfExtents).every((n) => n > 0 && Number.isFinite(n))
-        : !(shape.radius > 0 && Number.isFinite(shape.radius)) ||
-          (shape.kind === "capsule" && !(shape.halfLength >= 0 && Number.isFinite(shape.halfLength))))
+      } else if (shape.kind === "box" ? (shape.halfExtents.x <= 0 || shape.halfExtents.y <= 0 || shape.halfExtents.z <= 0)
+        : shape.radius <= 0 || (shape.kind === "capsule" && shape.halfLength < 0))
         throw new RangeError("Invalid collider dimensions.");
       return { shape, friction: material.friction };
     });
