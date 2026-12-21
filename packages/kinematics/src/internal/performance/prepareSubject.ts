@@ -1,7 +1,10 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
@@ -302,6 +305,20 @@ export function prepareSubject(
       if (human && !motion && !clinical) motion = { expression: null, pose: base };
       const posed: IAutoMovieResolvedBone[] = clinical ? clinicalBones(skeleton, clinical.projection) : standing?.posed ?? resolve(base);
       bones = K.indexResolvedBones(posed);
+      if (clinical && animated) {
+        // IK applies increments to the entered angles. Recover those from
+        // the same clamped placements that supply its world-space pivots.
+        const joints = skeleton.bones.flatMap(({ bone, axes, rest, constraint }) => {
+          const placed = bones?.[Index[bone]];
+          if (!placed) return [];
+          const limits = Rom.readJointRomConstraint(bone, constraint);
+          if (!limits) return [];
+          const decode = K.prepareDecomposeJointRotation(axes ?? AutoMovieGeometryHumanoidJointAxes[bone],
+            AutoMovieHumanoidRestFrame[bone], { bone, constraint: limits });
+          return [{ bone, ...decode(Q.multiply(Q.inverse(rest.rotation), placed.localRotation)) }];
+        });
+        motion = { expression: null, pose: { ...base, joints } };
+      }
       const parents = new Map(posed.map(({ bone }) => [bone, declared.get(bone) ?? null]));
       retained = { parents, sites, steps, display, skeleton, human: !!human,
         resolve: (pose) => K.indexResolvedBones(resolve(pose)) };
