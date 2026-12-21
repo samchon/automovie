@@ -73,35 +73,78 @@ export function smoothHumanBodyWeights(
     }
   }
   const width: number = input.palette.length;
+  const words: number = (width + 31) >>> 5;
   const values: Float64Array = new Float64Array(members.length * width);
-  members.forEach((v: number, i: number): void => {
+  const rowMask: Uint32Array = new Uint32Array(members.length * words);
+  for (let i: number = 0; i < members.length; ++i) {
+    const v: number = members[i]!;
     const from: number = rows.starts[v]!;
-    if (from >= 0)
-      for (let k: number = from; k < from + rows.counts[v]!; ++k)
-        values[i * width + rows.slots[k]!] = rows.weights[k]!;
-    else
-      for (let k: number = 4 * v; k < 4 * v + 4; ++k) {
-        const at: number = i * width + input.boneIndices[k]!;
-        values[at] = values[at]! + input.weights[k]!;
+    const base: number = i * width;
+    const mBase: number = i * words;
+    if (from >= 0) {
+      const end: number = from + rows.counts[v]!;
+      for (let k: number = from; k < end; ++k) {
+        const slot: number = rows.slots[k]!;
+        const w: number = rows.weights[k]!;
+        values[base + slot] = w;
+        if (w !== 0)
+          rowMask[mBase + (slot >>> 5)] =
+            (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
       }
-  });
+    } else {
+      for (let k: number = 4 * v; k < 4 * v + 4; ++k) {
+        const w: number = input.weights[k]!;
+        if (w === 0) continue;
+        const slot: number = input.boneIndices[k]!;
+        values[base + slot] = values[base + slot]! + w;
+        rowMask[mBase + (slot >>> 5)] =
+          (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
+      }
+    }
+  }
 
+  // Track each row's exact nonzero palette slots in a compact bitset (3 u32
+  // words for 86 joints) so Gauss-Seidel updates visit only active joints per
+  // neighbourhood while preserving bit-identical float64 addition order.
+  const unionMask: Uint32Array = new Uint32Array(words);
+  const unionSlots: Int32Array = new Int32Array(width);
   const next: Float64Array = new Float64Array(width);
+  const keep: number = 1 - STRENGTH;
   for (let step: number = 0; step < STEPS; ++step)
     for (let i: number = 0; i < moving; ++i) {
       const v: number = members[i]!;
       const from: number = starts[v]!;
       const to: number = starts[v + 1]!;
+      const mOwn: number = i * words;
+      for (let w: number = 0; w < words; ++w)
+        unionMask[w] = rowMask[mOwn + w]!;
+      for (let k: number = from; k < to; ++k) {
+        const mOther: number = rowOf[neighbours[k]!]! * words;
+        for (let w: number = 0; w < words; ++w)
+          unionMask[w] = (unionMask[w]! | rowMask[mOther + w]!) >>> 0;
+      }
+      let uCount: number = 0;
+      for (let w: number = 0; w < words; ++w) {
+        let bits: number = unionMask[w]!;
+        rowMask[mOwn + w] = bits;
+        const shift: number = w << 5;
+        while (bits !== 0) {
+          const lsb: number = bits & -bits;
+          unionSlots[uCount++] = shift + (31 - Math.clz32(lsb));
+          bits = (bits ^ lsb) >>> 0;
+        }
+      }
       const own: number = i * width;
       const scale: number = STRENGTH / (to - from);
-      for (let j: number = 0; j < width; ++j)
-        next[j] = (1 - STRENGTH) * values[own + j]!;
+      for (let c: number = 0; c < uCount; ++c)
+        next[c] = keep * values[own + unionSlots[c]!]!;
       for (let k: number = from; k < to; ++k) {
         const other: number = rowOf[neighbours[k]!]! * width;
-        for (let j: number = 0; j < width; ++j)
-          next[j] = next[j]! + scale * values[other + j]!;
+        for (let c: number = 0; c < uCount; ++c)
+          next[c] = next[c]! + scale * values[other + unionSlots[c]!]!;
       }
-      values.set(next, own);
+      for (let c: number = 0; c < uCount; ++c)
+        values[own + unionSlots[c]!] = next[c]!;
     }
 
   const used: Int32Array = new Int32Array(width);
@@ -109,11 +152,21 @@ export function smoothHumanBodyWeights(
     let count: number = 0;
     let sum: number = 0;
     const row: Float64Array = values.subarray(i * width, (i + 1) * width);
-    for (let j: number = 0; j < width; ++j)
-      if (row[j]! > 0) {
-        used[count++] = j;
-        sum += row[j]!;
+    const mOwn: number = i * words;
+    for (let w: number = 0; w < words; ++w) {
+      let bits: number = rowMask[mOwn + w]!;
+      const shift: number = w << 5;
+      while (bits !== 0) {
+        const lsb: number = bits & -bits;
+        const j: number = shift + (31 - Math.clz32(lsb));
+        bits = (bits ^ lsb) >>> 0;
+        const val: number = row[j]!;
+        if (val > 0) {
+          used[count++] = j;
+          sum += val;
+        }
       }
+    }
     appendHumanBodyWeightDenseRow(rows, members[i]!, used, count, row, sum);
   }
   if (onSubStage !== undefined)
@@ -160,7 +213,10 @@ function listNeighbours(
   const starts: Int32Array = new Int32Array(count + 1);
   let written: number = 0;
   for (let v: number = 0; v < count; ++v) {
-    const own: Int32Array = all.slice(degrees[v]!, degrees[v + 1]!).sort();
+    const begin: number = degrees[v]!;
+    const end: number = degrees[v + 1]!;
+    const own: Int32Array = all.subarray(begin, end);
+    if (own.length > 1) own.sort();
     for (let k: number = 0; k < own.length; ++k)
       if (k === 0 || own[k] !== own[k - 1]) all[written++] = own[k]!;
     starts[v + 1] = written;

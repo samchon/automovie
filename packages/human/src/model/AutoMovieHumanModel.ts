@@ -18,9 +18,11 @@ import { decodeHumanParameterRig } from "../internal/model/decodeHumanParameterR
 import { encodeHumanParameterRig } from "../internal/model/encodeHumanParameterRig";
 import type { humanParameterRig } from "../internal/model/humanParameterRig";
 import { humanParameterRigAddress } from "../internal/model/humanParameterRigAddress";
+import type { IHumanPrunedMesh } from "../internal/skin-charts/IHumanPrunedMesh";
 import { installHumanModel } from "../internal/model/installHumanModel";
 import { prepareHumanParameterRig } from "../internal/model/prepareHumanParameterRig";
 import { projectHumanParameterRigInput } from "../internal/model/projectHumanParameterRigInput";
+import { pruneCoveredHumanSkin } from "../internal/model/pruneCoveredHumanSkin";
 import { verifyHumanArchive } from "../internal/model/verifyHumanArchive";
 import { verifyHumanPreparation } from "../internal/model/verifyHumanPreparation";
 
@@ -83,6 +85,15 @@ export namespace AutoMovieHumanModel {
     >
   > {
     return prepareHumanParameterRig(request);
+  }
+
+  /** Atomically prune skin vertices fully covered by opaque garments in lockstep with rig/morph/contact/UVs. */
+  export function pruneCoveredSkin(
+    mesh: Parameters<typeof pruneCoveredHumanSkin>[0],
+    coveredTriangles: Iterable<number>,
+    coordinates?: ArrayLike<number>,
+  ): IHumanPrunedMesh {
+    return pruneCoveredHumanSkin(mesh, coveredTriangles, coordinates);
   }
 
   /** Check the neutral construction and its producer revision before reuse. */

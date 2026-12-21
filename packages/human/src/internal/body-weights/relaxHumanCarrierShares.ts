@@ -54,12 +54,21 @@ export function relaxHumanCarrierShares(
     corner(b, c, a);
     corner(c, a, b);
   }
+  const edgeCount: number = coefficients.length;
+  const edgeDst: Int32Array = new Int32Array(edgeCount);
+  const edgeSrc: Int32Array = new Int32Array(edgeCount);
+  const edgeWeight: Float64Array = new Float64Array(edgeCount);
+  for (let k = 0; k < edgeCount; ++k) {
+    edgeDst[k] = edges[2 * k]!;
+    edgeSrc[k] = edges[2 * k + 1]!;
+    edgeWeight[k] = coefficients[k]!;
+  }
   const sum = new Float64Array(values.length);
   for (let pass = 0; pass < 64; ++pass) {
     sum.set(fixed);
-    for (let k = 0; k < coefficients.length; ++k) {
-      const i = edges[2 * k]!, j = edges[2 * k + 1]!, w = coefficients[k]!;
-      sum[i] = sum[i]! + w * values[j]!;
+    for (let k = 0; k < edgeCount; ++k) {
+      const i = edgeDst[k]!;
+      sum[i] = sum[i]! + edgeWeight[k]! * values[edgeSrc[k]!]!;
     }
     for (let i = 0; i < values.length; ++i)
       if (degree[i]! > 0) values[i] = (values[i]! + sum[i]! / degree[i]!) / 2;

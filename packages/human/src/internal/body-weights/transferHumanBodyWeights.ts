@@ -84,6 +84,20 @@ export function transferHumanBodyWeights(
   const mappedUsed: Int32Array = new Int32Array(input.palette.length);
   const point: AutoMovieVector3Tuple = [0, 0, 0];
   const normal: AutoMovieVector3Tuple = [0, 0, 0];
+  const nearestTriangles: Int32Array = new Int32Array(coincident.length).fill(-1);
+  const nearestPoints: Float64Array = new Float64Array(3 * coincident.length);
+  const nearestDistances: Float64Array = new Float64Array(coincident.length);
+  const recordScratch: {
+    vertex: number;
+    readonly triangles: Int32Array;
+    readonly points: Float64Array;
+    readonly distances: Float64Array;
+  } = {
+    vertex: 0,
+    triangles: nearestTriangles,
+    points: nearestPoints,
+    distances: nearestDistances,
+  };
   const missing: number[] = [];
   let midlineVertices: number = 0;
   for (const v of open) {
@@ -98,7 +112,8 @@ export function transferHumanBodyWeights(
     normal[0] = normals[at]!;
     normal[1] = normals[at + 1]!;
     normal[2] = turn * normals[at + 2]!;
-    if (!query(point, normal, row)) {
+    recordScratch.vertex = v;
+    if (!query(point, normal, row, side >= 0 ? recordScratch : undefined)) {
       missing.push(v);
       continue;
     }
@@ -135,7 +150,14 @@ export function transferHumanBodyWeights(
     });
   inpaintHumanBodyWeights(input, missing, onSubStage);
   smoothHumanBodyWeights(input, missing, limit, onSubStage);
-  return registration;
+  return {
+    ...registration,
+    nearest: {
+      triangles: nearestTriangles,
+      points: nearestPoints,
+      distances: nearestDistances,
+    },
+  };
 }
 
 /** Diagonal of the points' bounding box. */

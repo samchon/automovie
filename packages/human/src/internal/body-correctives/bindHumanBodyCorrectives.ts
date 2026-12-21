@@ -64,7 +64,7 @@ export function bindHumanBodyCorrectives(
   }
 
   const { joints, folds, rows, network }: IHumanBodyCorrectiveTemplate =
-    readHumanBodyCorrectiveTemplate();
+    readHumanBodyCorrectiveTemplate(registration.template);
   const fitted: IAutoMovieQuaternion[] = fitHumanTemplateJoints(
     joints,
     rows,
@@ -114,15 +114,30 @@ export function bindHumanBodyCorrectives(
   const corners: number[] = [];
   const shares: number[] = [];
   const spacing2: number = meanSquaredEdge(registration);
+  const precomputed = registration.nearest;
   for (let v: number = 0; 3 * v < positions.length; ++v) {
-    const distance: number = registration.surface.queryWithin(
-      positions[3 * v]!,
-      positions[3 * v + 1]!,
-      positions[3 * v + 2]!,
-      Infinity,
-      undefined,
-      nearest,
-    );
+    const cachedTri: number =
+      precomputed !== undefined && v < precomputed.triangles.length
+        ? precomputed.triangles[v]!
+        : -1;
+    let distance: number;
+    if (cachedTri >= 0) {
+      distance = precomputed!.distances[v]!;
+      nearest.triangle = cachedTri;
+      const o: number = 3 * v;
+      nearest.point[0] = precomputed!.points[o]!;
+      nearest.point[1] = precomputed!.points[o + 1]!;
+      nearest.point[2] = precomputed!.points[o + 2]!;
+    } else {
+      distance = registration.surface.queryWithin(
+        positions[3 * v]!,
+        positions[3 * v + 1]!,
+        positions[3 * v + 2]!,
+        Infinity,
+        undefined,
+        nearest,
+      );
+    }
     for (let k: number = 0; k < 3; ++k)
       corner[k] = registration.template.indices[3 * nearest.triangle + k]!;
     if (corner.every((c: number): boolean => reached[c] === 0)) continue;

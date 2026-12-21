@@ -28,10 +28,12 @@ export function prepareHumanTongueLiningQuery(
     readonly restPositions: ArrayLike<number>;
   },
   deferRefit: boolean = false,
+  unsignedOnly: boolean = false,
 ): IHumanTongueLiningQuery {
   const topology: IOpenSheetTopology = buildOpenSheetTopology(
     topologyCache === undefined ? restPositions : topologyCache.restPositions,
     indices,
+    unsignedOnly,
   );
   return instantiateOpenSheetQuery(topology, restPositions, deferRefit);
 }
@@ -61,6 +63,7 @@ function instantiateOpenSheetQuery(
   deferRefit: boolean,
 ): IHumanTongueLiningQuery {
   const {
+    unsignedOnly,
     vertexCount,
     triCount,
     weldedCount,
@@ -87,8 +90,12 @@ function instantiateOpenSheetQuery(
   const triData: Float64Array = new Float64Array(TRI_STRIDE * triCount);
   const triBounds: Float64Array = new Float64Array(6 * triCount);
   const nodeBounds: Float64Array = new Float64Array(6 * totalNodes);
-  const vertexNormalRaw: Float64Array = new Float64Array(3 * weldedCount);
-  const edgeNormalRaw: Float64Array = new Float64Array(3 * edgeTotal);
+  const vertexNormalRaw: Float64Array = unsignedOnly
+    ? new Float64Array(0)
+    : new Float64Array(3 * weldedCount);
+  const edgeNormalRaw: Float64Array = unsignedOnly
+    ? new Float64Array(0)
+    : new Float64Array(3 * edgeTotal);
   let stackNode: Int32Array = new Int32Array(128);
   let stackBound: Float64Array = new Float64Array(128);
   let recentTri: number = -1;
@@ -110,8 +117,10 @@ function instantiateOpenSheetQuery(
       throw new Error(
         `Signed mesh refit requires at least ${vertexCount} vertices, received ${Math.floor(positions.length / 3)}.`,
       );
-    vertexNormalRaw.fill(0);
-    edgeNormalRaw.fill(0);
+    if (!unsignedOnly) {
+      vertexNormalRaw.fill(0);
+      edgeNormalRaw.fill(0);
+    }
     recentTri = -1;
 
     for (let t: number = 0; t < triCount; ++t) {
@@ -196,51 +205,53 @@ function instantiateOpenSheetQuery(
       triBounds[bo + 4] = ay > by ? (ay > cy ? ay : cy) : by > cy ? by : cy;
       triBounds[bo + 5] = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
 
-      // Angle-weighted vertex pseudonormals and edge pseudonormals using the
-      // already-computed cross magnitude `nLen = ||ab x ac|| = ||bc x ba|| = ||ca x cb||`.
-      const invAB: number = 1 / Math.sqrt(aa);
-      const invAC: number = 1 / Math.sqrt(bb);
-      const invBC: number = 1 / Math.sqrt(len2BC);
-      const abbc: number = abx * bcx + aby * bcy + abz * bcz;
-      const acbc: number = acx * bcx + acy * bcy + acz * bcz;
-      const angle0: number = Math.atan2(
-        nLen * invAB * invAC,
-        abac * invAB * invAC,
-      );
-      const angle1: number = Math.atan2(
-        nLen * invBC * invAB,
-        -abbc * invBC * invAB,
-      );
-      const angle2: number = Math.atan2(
-        nLen * invAC * invBC,
-        acbc * invAC * invBC,
-      );
+      if (!unsignedOnly) {
+        // Angle-weighted vertex pseudonormals and edge pseudonormals using the
+        // already-computed cross magnitude `nLen = ||ab x ac|| = ||bc x ba|| = ||ca x cb||`.
+        const invAB: number = 1 / Math.sqrt(aa);
+        const invAC: number = 1 / Math.sqrt(bb);
+        const invBC: number = 1 / Math.sqrt(len2BC);
+        const abbc: number = abx * bcx + aby * bcy + abz * bcz;
+        const acbc: number = acx * bcx + acy * bcy + acz * bcz;
+        const angle0: number = Math.atan2(
+          nLen * invAB * invAC,
+          abac * invAB * invAC,
+        );
+        const angle1: number = Math.atan2(
+          nLen * invBC * invAB,
+          -abbc * invBC * invAB,
+        );
+        const angle2: number = Math.atan2(
+          nLen * invAC * invBC,
+          acbc * invAC * invBC,
+        );
 
-      const w0Off: number = 3 * triWelded[base]!;
-      vertexNormalRaw[w0Off] = vertexNormalRaw[w0Off]! + nx * angle0;
-      vertexNormalRaw[w0Off + 1] = vertexNormalRaw[w0Off + 1]! + ny * angle0;
-      vertexNormalRaw[w0Off + 2] = vertexNormalRaw[w0Off + 2]! + nz * angle0;
-      const w1Off: number = 3 * triWelded[base + 1]!;
-      vertexNormalRaw[w1Off] = vertexNormalRaw[w1Off]! + nx * angle1;
-      vertexNormalRaw[w1Off + 1] = vertexNormalRaw[w1Off + 1]! + ny * angle1;
-      vertexNormalRaw[w1Off + 2] = vertexNormalRaw[w1Off + 2]! + nz * angle1;
-      const w2Off: number = 3 * triWelded[base + 2]!;
-      vertexNormalRaw[w2Off] = vertexNormalRaw[w2Off]! + nx * angle2;
-      vertexNormalRaw[w2Off + 1] = vertexNormalRaw[w2Off + 1]! + ny * angle2;
-      vertexNormalRaw[w2Off + 2] = vertexNormalRaw[w2Off + 2]! + nz * angle2;
+        const w0Off: number = 3 * triWelded[base]!;
+        vertexNormalRaw[w0Off] = vertexNormalRaw[w0Off]! + nx * angle0;
+        vertexNormalRaw[w0Off + 1] = vertexNormalRaw[w0Off + 1]! + ny * angle0;
+        vertexNormalRaw[w0Off + 2] = vertexNormalRaw[w0Off + 2]! + nz * angle0;
+        const w1Off: number = 3 * triWelded[base + 1]!;
+        vertexNormalRaw[w1Off] = vertexNormalRaw[w1Off]! + nx * angle1;
+        vertexNormalRaw[w1Off + 1] = vertexNormalRaw[w1Off + 1]! + ny * angle1;
+        vertexNormalRaw[w1Off + 2] = vertexNormalRaw[w1Off + 2]! + nz * angle1;
+        const w2Off: number = 3 * triWelded[base + 2]!;
+        vertexNormalRaw[w2Off] = vertexNormalRaw[w2Off]! + nx * angle2;
+        vertexNormalRaw[w2Off + 1] = vertexNormalRaw[w2Off + 1]! + ny * angle2;
+        vertexNormalRaw[w2Off + 2] = vertexNormalRaw[w2Off + 2]! + nz * angle2;
 
-      const e0Off: number = 3 * triEdge[base]!;
-      edgeNormalRaw[e0Off] = edgeNormalRaw[e0Off]! + nx;
-      edgeNormalRaw[e0Off + 1] = edgeNormalRaw[e0Off + 1]! + ny;
-      edgeNormalRaw[e0Off + 2] = edgeNormalRaw[e0Off + 2]! + nz;
-      const e1Off: number = 3 * triEdge[base + 1]!;
-      edgeNormalRaw[e1Off] = edgeNormalRaw[e1Off]! + nx;
-      edgeNormalRaw[e1Off + 1] = edgeNormalRaw[e1Off + 1]! + ny;
-      edgeNormalRaw[e1Off + 2] = edgeNormalRaw[e1Off + 2]! + nz;
-      const e2Off: number = 3 * triEdge[base + 2]!;
-      edgeNormalRaw[e2Off] = edgeNormalRaw[e2Off]! + nx;
-      edgeNormalRaw[e2Off + 1] = edgeNormalRaw[e2Off + 1]! + ny;
-      edgeNormalRaw[e2Off + 2] = edgeNormalRaw[e2Off + 2]! + nz;
+        const e0Off: number = 3 * triEdge[base]!;
+        edgeNormalRaw[e0Off] = edgeNormalRaw[e0Off]! + nx;
+        edgeNormalRaw[e0Off + 1] = edgeNormalRaw[e0Off + 1]! + ny;
+        edgeNormalRaw[e0Off + 2] = edgeNormalRaw[e0Off + 2]! + nz;
+        const e1Off: number = 3 * triEdge[base + 1]!;
+        edgeNormalRaw[e1Off] = edgeNormalRaw[e1Off]! + nx;
+        edgeNormalRaw[e1Off + 1] = edgeNormalRaw[e1Off + 1]! + ny;
+        edgeNormalRaw[e1Off + 2] = edgeNormalRaw[e1Off + 2]! + nz;
+        const e2Off: number = 3 * triEdge[base + 2]!;
+        edgeNormalRaw[e2Off] = edgeNormalRaw[e2Off]! + nx;
+        edgeNormalRaw[e2Off + 1] = edgeNormalRaw[e2Off + 1]! + ny;
+        edgeNormalRaw[e2Off + 2] = edgeNormalRaw[e2Off + 2]! + nz;
+      }
     }
 
     // Bottom-up BVH AABB refit in reverse preorder (Bullet GImpact).
@@ -484,46 +495,49 @@ function instantiateOpenSheetQuery(
       winRatio = ratio2;
     }
 
-    // Decode pseudonormal and rim flag only when this triangle beats `bestDist2`.
+    // Decode pseudonormal and rim flag only when this triangle beats `bestDist2`
+    // and the caller needs signed normals.
     if (nearest < bestDist2 || (nearest === bestDist2 && t < bestTri)) {
-      const base: number = 3 * t;
-      let fnx: number;
-      let fny: number;
-      let fnz: number;
-      let feature: IAutoMovieSignedMeshQueryHit["feature"];
-      let boundary: boolean;
-      if (winRatio === 0) {
-        const wIdx: number = triWelded[base + winSeg]!;
-        fnx = vertexNormalRaw[3 * wIdx]!;
-        fny = vertexNormalRaw[3 * wIdx + 1]!;
-        fnz = vertexNormalRaw[3 * wIdx + 2]!;
-        feature = "vertex";
-        boundary = isRimVertex[wIdx] === 1;
-      } else if (winRatio === 1) {
-        const wIdx: number = triWelded[base + (winSeg === 2 ? 0 : winSeg + 1)]!;
-        fnx = vertexNormalRaw[3 * wIdx]!;
-        fny = vertexNormalRaw[3 * wIdx + 1]!;
-        fnz = vertexNormalRaw[3 * wIdx + 2]!;
-        feature = "vertex";
-        boundary = isRimVertex[wIdx] === 1;
-      } else {
-        const eIdx: number = triEdge[base + winSeg]!;
-        fnx = edgeNormalRaw[3 * eIdx]!;
-        fny = edgeNormalRaw[3 * eIdx + 1]!;
-        fnz = edgeNormalRaw[3 * eIdx + 2]!;
-        feature = "edge";
-        boundary = isRimEdge[eIdx] === 1;
+      if (needNormals) {
+        const base: number = 3 * t;
+        let fnx: number;
+        let fny: number;
+        let fnz: number;
+        let feature: IAutoMovieSignedMeshQueryHit["feature"];
+        let boundary: boolean;
+        if (winRatio === 0) {
+          const wIdx: number = triWelded[base + winSeg]!;
+          fnx = vertexNormalRaw[3 * wIdx]!;
+          fny = vertexNormalRaw[3 * wIdx + 1]!;
+          fnz = vertexNormalRaw[3 * wIdx + 2]!;
+          feature = "vertex";
+          boundary = isRimVertex[wIdx] === 1;
+        } else if (winRatio === 1) {
+          const wIdx: number = triWelded[base + (winSeg === 2 ? 0 : winSeg + 1)]!;
+          fnx = vertexNormalRaw[3 * wIdx]!;
+          fny = vertexNormalRaw[3 * wIdx + 1]!;
+          fnz = vertexNormalRaw[3 * wIdx + 2]!;
+          feature = "vertex";
+          boundary = isRimVertex[wIdx] === 1;
+        } else {
+          const eIdx: number = triEdge[base + winSeg]!;
+          fnx = edgeNormalRaw[3 * eIdx]!;
+          fny = edgeNormalRaw[3 * eIdx + 1]!;
+          fnz = edgeNormalRaw[3 * eIdx + 2]!;
+          feature = "edge";
+          boundary = isRimEdge[eIdx] === 1;
+        }
+        bestFeature = feature;
+        bestBoundary = boundary;
+        bestNx = fnx;
+        bestNy = fny;
+        bestNz = fnz;
       }
       bestDist2 = nearest;
       bestTri = t;
-      bestFeature = feature;
-      bestBoundary = boundary;
       bestPx = cpx;
       bestPy = cpy;
       bestPz = cpz;
-      bestNx = fnx;
-      bestNy = fny;
-      bestNz = fnz;
       hasBest = true;
     }
   }
@@ -604,7 +618,12 @@ function instantiateOpenSheetQuery(
     }
   }
 
+  let needNormals: boolean = true;
+
   function query(point: readonly number[]): IAutoMovieSignedMeshQueryHit {
+    if (unsignedOnly)
+      throw new Error("Unsigned mesh query does not support signed queries.");
+    needNormals = true;
     if (point.length !== 3)
       throw new Error("Signed mesh queries require XYZ coordinates.");
     const px: number = point[0]!;
@@ -650,6 +669,9 @@ function instantiateOpenSheetQuery(
     pz: number,
     clearance: number,
   ): boolean {
+    if (unsignedOnly)
+      throw new Error("Unsigned mesh query does not support signed admissibility.");
+    needNormals = true;
     searchNearest(px, py, pz);
     const distance: number = Math.sqrt(bestDist2);
     const signedDistance: number =
@@ -677,6 +699,9 @@ function instantiateOpenSheetQuery(
     outNormal?: Float64Array,
     outNearest?: IHumanTongueLiningQuery.INearest,
   ): number {
+    if (outNormal !== undefined && unsignedOnly)
+      throw new Error("Unsigned mesh query cannot return pseudonormals.");
+    needNormals = outNormal !== undefined;
     if (maxDistance < 0) return Infinity;
     const ex: number = Math.max(
       Math.abs(px - nodeBounds[0]!),
@@ -797,6 +822,7 @@ function instantiateOpenSheetQuery(
  * smoothly warped realization of the same source mesh.
  */
 interface IOpenSheetTopology {
+  readonly unsignedOnly: boolean;
   readonly vertexCount: number;
   readonly restPositionsRef: ArrayLike<number>;
   readonly restPositionsLength: number;
@@ -821,271 +847,325 @@ interface IOpenSheetTopology {
 function buildOpenSheetTopology(
   restPositions: ArrayLike<number>,
   indices: ArrayLike<number>,
+  unsignedOnly: boolean = false,
 ): IOpenSheetTopology {
   const triCount: number = Math.floor(indices.length / 3);
   if (triCount === 0)
     throw new Error("Signed mesh queries need a nonempty surface.");
   const vertexCount: number = Math.floor(restPositions.length / 3);
 
-  // Weld exact rest coordinates into canonical vertex identities without string keys.
-  const f64View: Float64Array = new Float64Array(1);
-  const i32View: Int32Array = new Int32Array(f64View.buffer);
-  function hashDouble(v: number): number {
-    f64View[0] = v === 0 ? 0 : v;
-    return Math.imul(i32View[0]!, 0x9e3779b1) ^
-      Math.imul(i32View[1]!, 0x85ebca6b);
-  }
-  function hashPoint(x: number, y: number, z: number): number {
-    return (
-      Math.imul(hashDouble(x), 73856093) ^
-      Math.imul(hashDouble(y), 19349663) ^
-      Math.imul(hashDouble(z), 83492791)
-    );
-  }
-
-  let vCap: number = 16;
-  while (vCap < vertexCount * 2) vCap <<= 1;
-  const vMask: number = vCap - 1;
-  let vSlots: Int32Array = new Int32Array(vCap).fill(-1);
-  const weldedX: Float64Array = new Float64Array(vertexCount);
-  const weldedY: Float64Array = new Float64Array(vertexCount);
-  const weldedZ: Float64Array = new Float64Array(vertexCount);
-  const vertexToWelded: Int32Array = new Int32Array(vertexCount);
-  let weldedCount: number = 0;
-
-  for (let v: number = 0; v < vertexCount; ++v) {
-    const x: number = restPositions[3 * v]!;
-    const y: number = restPositions[3 * v + 1]!;
-    const z: number = restPositions[3 * v + 2]!;
-    let slot: number = hashPoint(x, y, z) & vMask;
-    for (;;) {
-      const id: number = vSlots[slot]!;
-      if (id === -1) {
-        const nid: number = weldedCount++;
-        weldedX[nid] = x;
-        weldedY[nid] = y;
-        weldedZ[nid] = z;
-        vSlots[slot] = nid;
-        vertexToWelded[v] = nid;
-        break;
-      }
-      if (weldedX[id] === x && weldedY[id] === y && weldedZ[id] === z) {
-        vertexToWelded[v] = id;
-        break;
-      }
-      slot = (slot + 1) & vMask;
-    }
-  }
-  vSlots = new Int32Array(0);
-
-  // Build static triangle corner table, undirected edge table and link checks once.
   const triSrc: Int32Array = new Int32Array(3 * triCount);
-  const triWelded: Int32Array = new Int32Array(3 * triCount);
-  const triEdge: Int32Array = new Int32Array(3 * triCount);
-  let eCap: number = 16;
-  while (eCap < triCount * 4) eCap <<= 1;
-  let eMask: number = eCap - 1;
-  let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
-  let eArrCap: number = Math.max(16, triCount * 2);
-  let edgeLow: Int32Array = new Int32Array(eArrCap);
-  let edgeHigh: Int32Array = new Int32Array(eArrCap);
-  let edgeCountArr: Int32Array = new Int32Array(eArrCap);
-  let edgeBalance: Int32Array = new Int32Array(eArrCap);
-  let edgeTotal: number = 0;
-
-  function hash2(u: number, v: number): number {
-    return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
-  }
-  function growEdges(need: number): void {
-    const next: number = Math.max(need, eArrCap * 2);
-    const nl: Int32Array = new Int32Array(next);
-    nl.set(edgeLow);
-    edgeLow = nl;
-    const nh: Int32Array = new Int32Array(next);
-    nh.set(edgeHigh);
-    edgeHigh = nh;
-    const nc: Int32Array = new Int32Array(next);
-    nc.set(edgeCountArr);
-    edgeCountArr = nc;
-    const nb: Int32Array = new Int32Array(next);
-    nb.set(edgeBalance);
-    edgeBalance = nb;
-    eArrCap = next;
-  }
-  function rehashEdges(): void {
-    eCap <<= 1;
-    eMask = eCap - 1;
-    eSlots = new Int32Array(eCap).fill(-1);
-    for (let id: number = 0; id < edgeTotal; ++id) {
-      let slot: number = hash2(edgeLow[id]!, edgeHigh[id]!) & eMask;
-      while (eSlots[slot] !== -1) slot = (slot + 1) & eMask;
-      eSlots[slot] = id;
-    }
-  }
-  function registerEdge(from: number, to: number): number {
-    const lo: number = from < to ? from : to;
-    const hi: number = from < to ? to : from;
-    const sign: number = from < to ? 1 : -1;
-    if (edgeTotal * 2 >= eCap) rehashEdges();
-    let slot: number = hash2(lo, hi) & eMask;
-    for (;;) {
-      const id: number = eSlots[slot]!;
-      if (id === -1) {
-        const nid: number = edgeTotal++;
-        if (nid >= eArrCap) growEdges(nid + 1);
-        edgeLow[nid] = lo;
-        edgeHigh[nid] = hi;
-        edgeCountArr[nid] = 1;
-        edgeBalance[nid] = sign;
-        eSlots[slot] = nid;
-        return nid;
-      }
-      if (edgeLow[id] === lo && edgeHigh[id] === hi) {
-        edgeCountArr[id] = edgeCountArr[id]! + 1;
-        edgeBalance[id] = edgeBalance[id]! + sign;
-        return id;
-      }
-      slot = (slot + 1) & eMask;
-    }
-  }
-
-  const vTriCount: Int32Array = new Int32Array(weldedCount);
   const restCentroids: Float64Array = new Float64Array(3 * triCount);
-  for (let t: number = 0; t < triCount; ++t) {
-    const base: number = 3 * t;
-    const s0: number = indices[base]!;
-    const s1: number = indices[base + 1]!;
-    const s2: number = indices[base + 2]!;
-    if (
-      s0 < 0 ||
-      s0 >= vertexCount ||
-      s1 < 0 ||
-      s1 >= vertexCount ||
-      s2 < 0 ||
-      s2 >= vertexCount
-    )
-      throw new Error(
-        `Signed mesh triangle ${t} references out-of-range vertex (${s0}, ${s1}, ${s2}) for ${vertexCount} vertices.`,
-      );
-    const w0: number = vertexToWelded[s0]!;
-    const w1: number = vertexToWelded[s1]!;
-    const w2: number = vertexToWelded[s2]!;
-    triSrc[base] = s0;
-    triSrc[base + 1] = s1;
-    triSrc[base + 2] = s2;
-    triWelded[base] = w0;
-    triWelded[base + 1] = w1;
-    triWelded[base + 2] = w2;
-    triEdge[base] = registerEdge(w0, w1);
-    triEdge[base + 1] = registerEdge(w1, w2);
-    triEdge[base + 2] = registerEdge(w2, w0);
-    vTriCount[w0] = vTriCount[w0]! + 1;
-    vTriCount[w1] = vTriCount[w1]! + 1;
-    vTriCount[w2] = vTriCount[w2]! + 1;
+  let weldedCount: number = 0;
+  let edgeTotal: number = 0;
+  let triWelded: Int32Array;
+  let triEdge: Int32Array;
+  let isRimVertex: Uint8Array;
+  let isRimEdge: Uint8Array;
 
-    const x0: number = restPositions[3 * s0]!;
-    const y0: number = restPositions[3 * s0 + 1]!;
-    const z0: number = restPositions[3 * s0 + 2]!;
-    const x1: number = restPositions[3 * s1]!;
-    const y1: number = restPositions[3 * s1 + 1]!;
-    const z1: number = restPositions[3 * s1 + 2]!;
-    const x2: number = restPositions[3 * s2]!;
-    const y2: number = restPositions[3 * s2 + 1]!;
-    const z2: number = restPositions[3 * s2 + 2]!;
-    restCentroids[base] =
-      0.5 * (Math.min(x0, x1, x2) + Math.max(x0, x1, x2));
-    restCentroids[base + 1] =
-      0.5 * (Math.min(y0, y1, y2) + Math.max(y0, y1, y2));
-    restCentroids[base + 2] =
-      0.5 * (Math.min(z0, z1, z2) + Math.max(z0, z1, z2));
-  }
-  eSlots = new Int32Array(0);
-
-  const isRimVertex: Uint8Array = new Uint8Array(weldedCount);
-  const isRimEdge: Uint8Array = new Uint8Array(edgeTotal);
-  for (let e: number = 0; e < edgeTotal; ++e) {
-    const cnt: number = edgeCountArr[e]!;
-    const bal: number = edgeBalance[e]!;
-    if (cnt > 2 || (cnt === 2 && bal !== 0))
-      throw new Error(
-        "Signed sheet queries require singly or oppositely paired edges.",
-      );
-    if (cnt === 1) {
-      isRimEdge[e] = 1;
-      isRimVertex[edgeLow[e]!] = 1;
-      isRimVertex[edgeHigh[e]!] = 1;
+  if (unsignedOnly) {
+    triWelded = new Int32Array(0);
+    triEdge = new Int32Array(0);
+    isRimVertex = new Uint8Array(0);
+    isRimEdge = new Uint8Array(0);
+    for (let t: number = 0; t < triCount; ++t) {
+      const base: number = 3 * t;
+      const s0: number = indices[base]!;
+      const s1: number = indices[base + 1]!;
+      const s2: number = indices[base + 2]!;
+      if (
+        s0 < 0 ||
+        s0 >= vertexCount ||
+        s1 < 0 ||
+        s1 >= vertexCount ||
+        s2 < 0 ||
+        s2 >= vertexCount
+      )
+        throw new Error(
+          `Signed mesh triangle ${t} references out-of-range vertex (${s0}, ${s1}, ${s2}) for ${vertexCount} vertices.`,
+        );
+      triSrc[base] = s0;
+      triSrc[base + 1] = s1;
+      triSrc[base + 2] = s2;
+      const x0: number = restPositions[3 * s0]!;
+      const y0: number = restPositions[3 * s0 + 1]!;
+      const z0: number = restPositions[3 * s0 + 2]!;
+      const x1: number = restPositions[3 * s1]!;
+      const y1: number = restPositions[3 * s1 + 1]!;
+      const z1: number = restPositions[3 * s1 + 2]!;
+      const x2: number = restPositions[3 * s2]!;
+      const y2: number = restPositions[3 * s2 + 1]!;
+      const z2: number = restPositions[3 * s2 + 2]!;
+      const loX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
+      const loY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
+      const loZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
+      const hiX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
+      const hiY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
+      const hiZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
+      restCentroids[base] = 0.5 * (loX + hiX);
+      restCentroids[base + 1] = 0.5 * (loY + hiY);
+      restCentroids[base + 2] = 0.5 * (loZ + hiZ);
     }
-  }
-  // Verify single-fan manifoldness at every welded vertex in O(F) flat CSR
-  // with union-find over each vertex's opposite link edges (zero Map/Set).
-  const vTriStarts: Int32Array = new Int32Array(weldedCount + 1);
-  for (let w: number = 0; w < weldedCount; ++w)
-    vTriStarts[w + 1] = vTriStarts[w]! + vTriCount[w]!;
-  const vTriCursor: Int32Array = vTriStarts.slice(0, weldedCount);
-  const linkU: Int32Array = new Int32Array(3 * triCount);
-  const linkV: Int32Array = new Int32Array(3 * triCount);
-  for (let t: number = 0; t < triCount; ++t) {
-    const base: number = 3 * t;
-    const w0: number = triWelded[base]!;
-    const w1: number = triWelded[base + 1]!;
-    const w2: number = triWelded[base + 2]!;
-    const p0: number = vTriCursor[w0]!;
-    vTriCursor[w0] = p0 + 1;
-    linkU[p0] = w1;
-    linkV[p0] = w2;
-    const p1: number = vTriCursor[w1]!;
-    vTriCursor[w1] = p1 + 1;
-    linkU[p1] = w2;
-    linkV[p1] = w0;
-    const p2: number = vTriCursor[w2]!;
-    vTriCursor[w2] = p2 + 1;
-    linkU[p2] = w0;
-    linkV[p2] = w1;
-  }
-  const linkParent: Int32Array = new Int32Array(weldedCount);
-  const linkStamp: Int32Array = new Int32Array(weldedCount);
-  for (let w: number = 0; w < weldedCount; ++w) {
-    const start: number = vTriStarts[w]!;
-    const end: number = vTriStarts[w + 1]!;
-    if (start === end) continue;
-    const mark: number = w + 1;
-    let distinct: number = 0;
-    let unions: number = 0;
-    for (let e: number = start; e < end; ++e) {
-      let u: number = linkU[e]!;
-      if (linkStamp[u] !== mark) {
-        linkStamp[u] = mark;
-        linkParent[u] = u;
-        ++distinct;
-      } else {
-        while (linkParent[u] !== u) {
-          linkParent[u] = linkParent[linkParent[u]!]!;
-          u = linkParent[u]!;
+  } else {
+    // Weld exact rest coordinates into canonical vertex identities without string keys.
+    const f64View: Float64Array = new Float64Array(1);
+    const i32View: Int32Array = new Int32Array(f64View.buffer);
+    function hashDouble(v: number): number {
+      f64View[0] = v === 0 ? 0 : v;
+      return Math.imul(i32View[0]!, 0x9e3779b1) ^
+        Math.imul(i32View[1]!, 0x85ebca6b);
+    }
+    function hashPoint(x: number, y: number, z: number): number {
+      return (
+        Math.imul(hashDouble(x), 73856093) ^
+        Math.imul(hashDouble(y), 19349663) ^
+        Math.imul(hashDouble(z), 83492791)
+      );
+    }
+
+    let vCap: number = 16;
+    while (vCap < vertexCount * 2) vCap <<= 1;
+    const vMask: number = vCap - 1;
+    let vSlots: Int32Array = new Int32Array(vCap).fill(-1);
+    const weldedX: Float64Array = new Float64Array(vertexCount);
+    const weldedY: Float64Array = new Float64Array(vertexCount);
+    const weldedZ: Float64Array = new Float64Array(vertexCount);
+    const vertexToWelded: Int32Array = new Int32Array(vertexCount);
+
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const x: number = restPositions[3 * v]!;
+      const y: number = restPositions[3 * v + 1]!;
+      const z: number = restPositions[3 * v + 2]!;
+      let slot: number = hashPoint(x, y, z) & vMask;
+      for (;;) {
+        const id: number = vSlots[slot]!;
+        if (id === -1) {
+          const nid: number = weldedCount++;
+          weldedX[nid] = x;
+          weldedY[nid] = y;
+          weldedZ[nid] = z;
+          vSlots[slot] = nid;
+          vertexToWelded[v] = nid;
+          break;
         }
-      }
-      let v: number = linkV[e]!;
-      if (linkStamp[v] !== mark) {
-        linkStamp[v] = mark;
-        linkParent[v] = v;
-        ++distinct;
-      } else {
-        while (linkParent[v] !== v) {
-          linkParent[v] = linkParent[linkParent[v]!]!;
-          v = linkParent[v]!;
+        if (weldedX[id] === x && weldedY[id] === y && weldedZ[id] === z) {
+          vertexToWelded[v] = id;
+          break;
         }
-      }
-      if (u !== v) {
-        linkParent[u] = v;
-        ++unions;
+        slot = (slot + 1) & vMask;
       }
     }
-    if (unions !== distinct - 1)
-      throw new Error(
-        "A signed mesh vertex cannot join disconnected surface fans.",
-      );
+    vSlots = new Int32Array(0);
+
+    // Build static triangle corner table, undirected edge table and link checks once.
+    triWelded = new Int32Array(3 * triCount);
+    triEdge = new Int32Array(3 * triCount);
+    let eCap: number = 16;
+    while (eCap < triCount * 4) eCap <<= 1;
+    let eMask: number = eCap - 1;
+    let eSlots: Int32Array = new Int32Array(eCap).fill(-1);
+    let eArrCap: number = Math.max(16, triCount * 2);
+    let edgeLow: Int32Array = new Int32Array(eArrCap);
+    let edgeHigh: Int32Array = new Int32Array(eArrCap);
+    let edgeCountArr: Int32Array = new Int32Array(eArrCap);
+    let edgeBalance: Int32Array = new Int32Array(eArrCap);
+
+    function hash2(u: number, v: number): number {
+      return Math.imul(u, 0x9e3779b1) ^ Math.imul(v, 0x85ebca6b);
+    }
+    function growEdges(need: number): void {
+      const next: number = Math.max(need, eArrCap * 2);
+      const nl: Int32Array = new Int32Array(next);
+      nl.set(edgeLow);
+      edgeLow = nl;
+      const nh: Int32Array = new Int32Array(next);
+      nh.set(edgeHigh);
+      edgeHigh = nh;
+      const nc: Int32Array = new Int32Array(next);
+      nc.set(edgeCountArr);
+      edgeCountArr = nc;
+      const nb: Int32Array = new Int32Array(next);
+      nb.set(edgeBalance);
+      edgeBalance = nb;
+      eArrCap = next;
+    }
+    function rehashEdges(): void {
+      eCap <<= 1;
+      eMask = eCap - 1;
+      eSlots = new Int32Array(eCap).fill(-1);
+      for (let id: number = 0; id < edgeTotal; ++id) {
+        let slot: number = hash2(edgeLow[id]!, edgeHigh[id]!) & eMask;
+        while (eSlots[slot] !== -1) slot = (slot + 1) & eMask;
+        eSlots[slot] = id;
+      }
+    }
+    function registerEdge(from: number, to: number): number {
+      const lo: number = from < to ? from : to;
+      const hi: number = from < to ? to : from;
+      const sign: number = from < to ? 1 : -1;
+      if (edgeTotal * 2 >= eCap) rehashEdges();
+      let slot: number = hash2(lo, hi) & eMask;
+      for (;;) {
+        const id: number = eSlots[slot]!;
+        if (id === -1) {
+          const nid: number = edgeTotal++;
+          if (nid >= eArrCap) growEdges(nid + 1);
+          edgeLow[nid] = lo;
+          edgeHigh[nid] = hi;
+          edgeCountArr[nid] = 1;
+          edgeBalance[nid] = sign;
+          eSlots[slot] = nid;
+          return nid;
+        }
+        if (edgeLow[id] === lo && edgeHigh[id] === hi) {
+          edgeCountArr[id] = edgeCountArr[id]! + 1;
+          edgeBalance[id] = edgeBalance[id]! + sign;
+          return id;
+        }
+        slot = (slot + 1) & eMask;
+      }
+    }
+
+    const vTriCount: Int32Array = new Int32Array(weldedCount);
+    for (let t: number = 0; t < triCount; ++t) {
+      const base: number = 3 * t;
+      const s0: number = indices[base]!;
+      const s1: number = indices[base + 1]!;
+      const s2: number = indices[base + 2]!;
+      if (
+        s0 < 0 ||
+        s0 >= vertexCount ||
+        s1 < 0 ||
+        s1 >= vertexCount ||
+        s2 < 0 ||
+        s2 >= vertexCount
+      )
+        throw new Error(
+          `Signed mesh triangle ${t} references out-of-range vertex (${s0}, ${s1}, ${s2}) for ${vertexCount} vertices.`,
+        );
+      const w0: number = vertexToWelded[s0]!;
+      const w1: number = vertexToWelded[s1]!;
+      const w2: number = vertexToWelded[s2]!;
+      triSrc[base] = s0;
+      triSrc[base + 1] = s1;
+      triSrc[base + 2] = s2;
+      triWelded[base] = w0;
+      triWelded[base + 1] = w1;
+      triWelded[base + 2] = w2;
+      triEdge[base] = registerEdge(w0, w1);
+      triEdge[base + 1] = registerEdge(w1, w2);
+      triEdge[base + 2] = registerEdge(w2, w0);
+      vTriCount[w0] = vTriCount[w0]! + 1;
+      vTriCount[w1] = vTriCount[w1]! + 1;
+      vTriCount[w2] = vTriCount[w2]! + 1;
+
+      const x0: number = restPositions[3 * s0]!;
+      const y0: number = restPositions[3 * s0 + 1]!;
+      const z0: number = restPositions[3 * s0 + 2]!;
+      const x1: number = restPositions[3 * s1]!;
+      const y1: number = restPositions[3 * s1 + 1]!;
+      const z1: number = restPositions[3 * s1 + 2]!;
+      const x2: number = restPositions[3 * s2]!;
+      const y2: number = restPositions[3 * s2 + 1]!;
+      const z2: number = restPositions[3 * s2 + 2]!;
+      const loX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
+      const loY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
+      const loZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
+      const hiX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
+      const hiY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
+      const hiZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
+      restCentroids[base] = 0.5 * (loX + hiX);
+      restCentroids[base + 1] = 0.5 * (loY + hiY);
+      restCentroids[base + 2] = 0.5 * (loZ + hiZ);
+    }
+    eSlots = new Int32Array(0);
+
+    isRimVertex = new Uint8Array(weldedCount);
+    isRimEdge = new Uint8Array(edgeTotal);
+    for (let e: number = 0; e < edgeTotal; ++e) {
+      const cnt: number = edgeCountArr[e]!;
+      const bal: number = edgeBalance[e]!;
+      if (cnt > 2 || (cnt === 2 && bal !== 0))
+        throw new Error(
+          "Signed sheet queries require singly or oppositely paired edges.",
+        );
+      if (cnt === 1) {
+        isRimEdge[e] = 1;
+        isRimVertex[edgeLow[e]!] = 1;
+        isRimVertex[edgeHigh[e]!] = 1;
+      }
+    }
+    // Verify single-fan manifoldness at every welded vertex in O(F) flat CSR
+    // with union-find over each vertex's opposite link edges (zero Map/Set).
+    const vTriStarts: Int32Array = new Int32Array(weldedCount + 1);
+    for (let w: number = 0; w < weldedCount; ++w)
+      vTriStarts[w + 1] = vTriStarts[w]! + vTriCount[w]!;
+    const vTriCursor: Int32Array = vTriStarts.slice(0, weldedCount);
+    const linkU: Int32Array = new Int32Array(3 * triCount);
+    const linkV: Int32Array = new Int32Array(3 * triCount);
+    for (let t: number = 0; t < triCount; ++t) {
+      const base: number = 3 * t;
+      const w0: number = triWelded[base]!;
+      const w1: number = triWelded[base + 1]!;
+      const w2: number = triWelded[base + 2]!;
+      const p0: number = vTriCursor[w0]!;
+      vTriCursor[w0] = p0 + 1;
+      linkU[p0] = w1;
+      linkV[p0] = w2;
+      const p1: number = vTriCursor[w1]!;
+      vTriCursor[w1] = p1 + 1;
+      linkU[p1] = w2;
+      linkV[p1] = w0;
+      const p2: number = vTriCursor[w2]!;
+      vTriCursor[w2] = p2 + 1;
+      linkU[p2] = w0;
+      linkV[p2] = w1;
+    }
+    const linkParent: Int32Array = new Int32Array(weldedCount);
+    const linkStamp: Int32Array = new Int32Array(weldedCount);
+    for (let w: number = 0; w < weldedCount; ++w) {
+      const start: number = vTriStarts[w]!;
+      const end: number = vTriStarts[w + 1]!;
+      if (start === end) continue;
+      const mark: number = w + 1;
+      let distinct: number = 0;
+      let unions: number = 0;
+      for (let e: number = start; e < end; ++e) {
+        let u: number = linkU[e]!;
+        if (linkStamp[u] !== mark) {
+          linkStamp[u] = mark;
+          linkParent[u] = u;
+          ++distinct;
+        } else {
+          while (linkParent[u] !== u) {
+            linkParent[u] = linkParent[linkParent[u]!]!;
+            u = linkParent[u]!;
+          }
+        }
+        let v: number = linkV[e]!;
+        if (linkStamp[v] !== mark) {
+          linkStamp[v] = mark;
+          linkParent[v] = v;
+          ++distinct;
+        } else {
+          while (linkParent[v] !== v) {
+            linkParent[v] = linkParent[linkParent[v]!]!;
+            v = linkParent[v]!;
+          }
+        }
+        if (u !== v) {
+          linkParent[u] = v;
+          ++unions;
+        }
+      }
+      if (unions !== distinct - 1)
+        throw new Error(
+          "A signed mesh vertex cannot join disconnected surface fans.",
+        );
+    }
   }
 
-  // Build static flat preorder BVH once over rest centroids (Bullet GImpact / FCL style).
+  // Build static flat preorder BVH once over rest bounds (longest-axis midpoint).
   const LEAF_LIMIT: number = 8;
   const order: Int32Array = new Int32Array(triCount);
   for (let t: number = 0; t < triCount; ++t) order[t] = t;
@@ -1220,6 +1300,7 @@ function buildOpenSheetTopology(
   }
 
   return {
+    unsignedOnly,
     vertexCount,
     restPositionsRef: restPositions,
     restPositionsLength: restPositions.length,
