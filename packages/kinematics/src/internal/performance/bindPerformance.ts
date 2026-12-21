@@ -2,6 +2,7 @@ import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionShape,
@@ -35,6 +36,7 @@ export function bindPerformance(
   demand: Reader.IRequest,
   recording: boolean = false,
   replay?: ReturnType<typeof installReplay>,
+  notes?: Motion.IPlacedError[],
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
   const { timing, environment, selection } = snapshot;
   const interval: Reader["interval"] = demand.interval ?? timing.interval;
@@ -151,6 +153,7 @@ export function bindPerformance(
     const rig = rigs.get(row.id);
     const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen, props.value, observe, sources);
     if (!animation.success) return animation;
+    if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
     plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value);
   }

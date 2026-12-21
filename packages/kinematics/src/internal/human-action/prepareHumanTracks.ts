@@ -3,8 +3,9 @@ import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
   AutoMovieHumanLimb,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePerformanceReader as Reader,
@@ -56,6 +57,9 @@ type Track = { keys: Keys; stop: number; pivot?: Reader.ISubject["root"]; fixedC
 type Support = { entered: readonly IAutoMovieJointPose[]; row: Reader.IAction; track: ISupportTrack; exit: ITravelPose };
 const chains = ["leftLeg", "rightLeg", "leftArm", "rightArm"] as const;
 const zero = { x: 0, y: 0, z: 0 };
+// Prieto et al. (1996) measured quiet-stance sway in millimetres; flag authored
+// sway roughly an order of magnitude above that band as a retained warning witness.
+const QUIET_SWAY_MAXIMUM = 0.05;
 
 type Walk = { track: ITravelTrack; row: Reader.IAction; start: number; stop: number;
   flights: readonly { start: number; end: number }[];
@@ -80,6 +84,8 @@ export function prepareHumanTracks(
   const walk: Walk[] = [];
   const holds: Hold[] = [];
   const supports: Support[] = [];
+  const warnings: Motion.IPlacedError[] = [];
+  const programCounts = new Map<string, number>();
   const fits = new Map<AutoMovieHumanLimb, Fit>();
   function bindFit(limb: AutoMovieHumanLimb): boolean {
     if (fits.has(limb)) return true;
@@ -100,6 +106,8 @@ export function prepareHumanTracks(
   const joints = new Map(subject.motion?.pose.joints.map((joint) => [joint.bone, joint]));
   for (const action of ordered) {
     const { row, parts, travel, travelOffset = 0 } = action;
+    const instance = (programCounts.get(row.program) ?? 0) + 1;
+    programCounts.set(row.program, instance);
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const entered = [...joints.values()];
     const placement = root;
@@ -136,7 +144,7 @@ export function prepareHumanTracks(
           continue;
         }
         if ((part.type === "footPlant" && parts.some((p) => p.type === "ride")) || part.type === "bearingBear" ||
-            part.type === "strike" || part.type === "reachStrike" || part.type === "custodyTool" ||
+            part.type === "strike" || part.type === "reachStrike" || part.type === "offerLimb" || part.type === "custodyTool" ||
             part.type === "typing" || part.type === "voice" ||
             part.type === "gripDrive" || part.type === "handClose" || part.type === "handDriveHeld" || part.type === "traceAlong" ||
             ((part.type === "handShape" || part.type === "handSequence") && digits.has(part.props.side)) ||
@@ -147,8 +155,30 @@ export function prepareHumanTracks(
               part.props.shape !== "fist")) continue;
         }
       }
-      const base = part.type === "stand" && !part.props.sway && !part.props.on && !part.props.side
+      const base = part.type === "stand" && !part.props.on && !part.props.side
         ? { type: "enteredStanding", props: {} } as const : part;
+      if (part.type === "stand" && !part.props.on && !part.props.side &&
+          part.props.sway !== undefined && part.props.sway > QUIET_SWAY_MAXIMUM) {
+        warnings.push({
+          domain: "motion",
+          kind: "parameter",
+          severity: "warning",
+          performer: subject.id,
+          act: row.program,
+          instance,
+          path: "sway",
+          segments: [],
+          sources: [],
+          iterations: [],
+          axis: "sway",
+          value: part.props.sway,
+          feasible: { kind: "range", minimum: 0, maximum: QUIET_SWAY_MAXIMUM, unit: "m" },
+          expected: `a quiet-stance sway at most ${QUIET_SWAY_MAXIMUM} m`,
+          reason: "the standing sway is large for quiet stance",
+          fix: "use quiet-stance sway or author a deliberate weight shift",
+          location: { subject: subject.id, filmTime: row.entry, point: { ...placement.position } },
+        });
+      }
       if (base.type === "entered" || base.type === "enteredStanding" || base.type === "standingEntry") {
         const required = "require" in base.props ? base.props.require : undefined;
         if ((base.type !== "entered" && row.entryBase !== "standing") ||
@@ -411,7 +441,7 @@ export function prepareHumanTracks(
       previousTouches = touchdowns;
     }
   }
-  const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);
+  const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits, warnings);
   return { success: true, value: carried ? { ...bound, animated: true, groupMotion: null, articulated: undefined,
     footSpeed: () => null } : bound };
 }
@@ -425,6 +455,7 @@ function bind(
   supports: readonly Support[],
   holds: readonly Hold[],
   fits: ReadonlyMap<AutoMovieHumanLimb, Fit>,
+  warnings: readonly Motion.IPlacedError[],
 ) {
   const times = new Set<number>();
   const rates = new Map<Bone, number>();
@@ -585,6 +616,6 @@ function bind(
   const articulated = fingers && orderedWalk && walk.every(({ start, stop, track }, i) =>
     track.sweep && (!i || walk[i - 1]!.stop <= start) &&
     !tracks.some((t) => t.keys.start < stop && t.stop > start)) ? { motion, walk } : undefined;
-  return { at, contacts, footfalls, footSpeed, airborne, articulated, animated: supports.length + tracks.length + holds.length + walk.length > 0,
+  return { at, contacts, footfalls, footSpeed, airborne, articulated, warnings, animated: supports.length + tracks.length + holds.length + walk.length > 0,
     groupMotion: continuous ? motion : null };
 }

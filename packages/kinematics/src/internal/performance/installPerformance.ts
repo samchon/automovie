@@ -178,8 +178,10 @@ export function installPerformance(
         return result.success ? result.value : result;
       });
     }
-    function build(source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false):
-      IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
+    function build(
+      source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false,
+      notes?: Motion.IPlacedError[],
+    ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
       if (typeof source !== "string" && "read" in source) return selectWindow(source, demand);
       const selection: Selection = select(source);
       const scope: Request = typeof source !== "string" && "type" in source ? request.with(source) : request;
@@ -188,7 +190,7 @@ export function installPerformance(
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand, facts: facts.value } }));
       if (!result.success) return result;
-      const bound = bindPerformance(scope, result.value, demand, recording, replay);
+      const bound = bindPerformance(scope, result.value, demand, recording, replay, notes);
       return bound.success ? bound : reportPerformanceFailure(scope, selection, bound);
     }
     const prepare: Methods["prepare"] = (source, demand, recording) => {
@@ -220,7 +222,10 @@ export function installPerformance(
         return branchPerformance(scope, clock, original.value, edit);
       },
       diagnostic(source, demand) {
-        const result = build(source, demand);
+        const notes: Motion.IPlacedError[] = [];
+        const result = build(source, demand, false, notes);
+        const warned = notes.length
+          ? { warnings: [...(result.warnings ?? []), ...notes] as readonly Motion.IFinding[] } : {};
         if (!result.success && typeof source !== "string" && "type" in source) {
           const anchors: Motion.IPlacedError[] = [];
           const instances = new Map<number, number[]>();
@@ -244,10 +249,10 @@ export function installPerformance(
               act: actor.actions[j]!.program.id, instance: ordinals[j]!,
               axis: "anchor", feasible: null, fix: "Give each action a unique anchor.", source: error });
           }
-          if (anchors.length) return { ...result, errors: [...result.errors, ...anchors] };
+          if (anchors.length) return { ...result, ...warned, errors: [...result.errors, ...anchors] };
         }
         if (result.success || !result.errors.some((e) => e.producer === "motion.cues") ||
-            (typeof source !== "string" && "read" in source)) return result;
+            (typeof source !== "string" && "read" in source)) return notes.length ? { ...result, ...warned } : result;
         const selection = select(source);
         const prefix = request.run({ selection,
           local: typeof source !== "string" && "type" in source ? source : undefined },
