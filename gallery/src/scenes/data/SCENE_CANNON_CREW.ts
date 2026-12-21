@@ -43,38 +43,15 @@ function measureCannonMarks(compiler?: AutoMovieCompiler): ICannonMarks {
   }
 }
 
-let cachedMarks: ICannonMarks | undefined;
-function marks(compiler?: AutoMovieCompiler): ICannonMarks {
-  if (cachedMarks === undefined) {
-    cachedMarks = measureCannonMarks(compiler);
-    Object.defineProperties(CANNON_DRILL, {
-      muzzle: { value: cachedMarks.muzzle, enumerable: true, configurable: true },
-      vent: { value: cachedMarks.vent, enumerable: true, configurable: true },
-      screw: { value: cachedMarks.screw, enumerable: true, configurable: true },
-      lanyard: { value: cachedMarks.lanyard, enumerable: true, configurable: true },
-      rammerShaftY: { value: cachedMarks.rammerShaftY, enumerable: true, configurable: true },
-    });
-  }
-  return cachedMarks;
-}
-
 /** Published battery marks shared by the crew scene and its individual drills. */
 export const CANNON_DRILL: {
   readonly gun: IPlaygroundComposition.IObject;
   readonly recoil: number;
-  readonly muzzle: IAutoMovieVector3;
-  readonly vent: IAutoMovieVector3;
-  readonly screw: IAutoMovieVector3;
-  readonly lanyard: IAutoMovieVector3;
-  readonly rammerShaftY: number;
+  readonly measure: (compiler?: AutoMovieCompiler) => ICannonMarks;
 } = {
   gun: GUN,
   recoil,
-  get muzzle() { return marks().muzzle; },
-  get vent() { return marks().vent; },
-  get screw() { return marks().screw; },
-  get lanyard() { return marks().lanyard; },
-  get rammerShaftY() { return marks().rammerShaftY; },
+  measure: measureCannonMarks,
 };
 
 const CANNON_CREW_ABOUT: SceneBuild.IAbout = {
@@ -102,7 +79,7 @@ const CANNON_CREW_ABOUT: SceneBuild.IAbout = {
 export const SCENE_CANNON_CREW: IScene = SceneBuild.lazyScene(
   CANNON_CREW_ABOUT,
   (compiler) => {
-    const { muzzle, vent, screw, lanyard, rammerShaftY } = marks(compiler);
+    const { muzzle, vent, screw, lanyard, rammerShaftY } = measureCannonMarks(compiler);
     return scene(
       CANNON_CREW_ABOUT,
       "cannon-crew",

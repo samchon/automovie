@@ -539,9 +539,10 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     mutuals: [],
   });
 
+  const { gun: gunObj } = CANNON_DRILL;
   const {
-    gun: gunObj, muzzle: gunMuzzle, vent: gunVent, screw: gunScrew, lanyard: gunLanyard, rammerShaftY,
-  } = CANNON_DRILL;
+    muzzle: gunMuzzle, vent: gunVent, screw: gunScrew, lanyard: gunLanyard, rammerShaftY,
+  } = CANNON_DRILL.measure();
   const rammerObj = object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 - rammerShaftY);
   const rammerInvertedObj = {
     ...object("rammer", "createStageSpongeRammer", undefined, 0.26, gunMuzzle.z + rammerShaftY + 0.30, 0, 1.04 + rammerShaftY),
