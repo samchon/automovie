@@ -4,6 +4,13 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IBodyGeometry } from "./IBodyGeometry";
 
 export interface IClockFacts {
+  readonly attachments?: readonly {
+    id: string;
+    subject: string;
+    side: "left" | "right";
+    grip: Frame;
+    sites: readonly { id: string; frame: Frame; aperture?: number }[];
+  }[];
   readonly hinges?: readonly { id: string; site: string; radius: number }[];
   readonly withers?: Readonly<Record<string, number>>;
   readonly targets?: readonly { id: string; site?: string; frame: Frame; aperture?: number; fixed: boolean }[];

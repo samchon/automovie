@@ -305,6 +305,28 @@ test("alternate touches measure the entered fingertip once across distinct targe
   assert.equal(reads, 1);
 });
 
+test("a carried root reaches a world mark from the grip after a lead-in with another actor", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });
+  const rig = prepareBarRig({ actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "gripLeft", bone: "hips", frame: at(0.5) }],
+  });
+  const hold = call("a", { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } }, 0);
+  const place = call("a", { timing: { phases: [{ name: "move", length: {
+    type: "aimed", target: 0, reach: { type: "frames",
+      from: { type: "root", entity: "parcel" }, to: { type: "world", transform: at(3.25) } },
+  } }] }, groups: { parts: [] } }, 1);
+  const result = schedulePerformance(context, clock, ["a", "b"], [hold, {
+    ...place, ordinal: 1, action: { ...place.action, id: "put" }, entry: () => at(2),
+    bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [], attachments: [{
+      id: "parcel", subject: "a", side: "left", grip: at(0.25), sites: [],
+    }] },
+  }], []);
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 0.58574, 1e-14));
+});
+
 test("only a stationary closure at the seam preserves the tool tip for the next reach", () => {
   let reads = 0;
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

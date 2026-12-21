@@ -257,7 +257,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       else if (launch.apex.hipHeight) need("hipHeight");
     }
   }
-  for (const { action, performer, program, ordinal } of list.calls) {
+  for (const { action, performer, program } of list.calls) {
     for (const item of action.bindings) if (item.type === "movement") {
       let source = item.value;
       while (source.type === "vehicle" && source.guide.type === "leader") source = source.guide.leader;
@@ -278,14 +278,13 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       if (sequence) visitPhaseSizes(sequence, binding?.lengths, {
         need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
       });
-      if (sequence && (ordinal === 0 || (ordinal === 1 && list.performers.length === 1)) &&
-          timing.type !== "agreed") for (const { name, length } of sequence.phases) {
+      if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases) {
         if (typeof length === "number" || binding?.lengths?.[name] !== undefined ||
             (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
         const frames = aimedFrames(length);
         if (frames) {
-          project(frames.from);
-          project(frames.to);
+          if (frames.from.entity) project({ entity: frames.from.entity, site: frames.from.site });
+          if (frames.to.entity) project({ entity: frames.to.entity, site: frames.to.site });
           continue;
         }
         const aim = aimedSite(length);
@@ -318,6 +317,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const target of targets) station(target, actor);
     if (!names.has(actor)) names.set(actor, new Set());
   }
+  for (const id of initial.keys()) {
+    const held = root.child("props")?.named(id)?.child("held")?.value;
+    if (held) needSocket(held.subject, held.side === "left" ? "gripLeft" : "gripRight");
+  }
   const people = [...names].flatMap(([actor, dimensions]) => {
     const source = root.child("performers")!.named(actor)?.child("source")?.value;
     if (source?.type !== "spawn") return [];
@@ -331,12 +334,14 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const prop = root.child("props")?.named(id)?.value;
     if (prop) {
       if (prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
-      const targets = prop.held ? undefined : initial.get(id);
+      const targets = initial.get(id);
       if (!prop.fixed && !targets) return [];
       const sites = new Set(stations.get(id));
+      if (prop.held) sites.add(prop.held.site);
       for (const site of targets ?? []) if (site !== undefined) sites.add(site);
       const loadAll = allSites.has(id);
       return [{ id, frame: prop.frame, sites: [...sites], allSites: loadAll, fixed: !!prop.fixed, targets: [...targets ?? []],
+        held: prop.held,
         model: (sites.size || loadAll) && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
     }
     const targets = initial.get(id);
@@ -346,7 +351,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const sites = new Set<string>();
     for (const site of targets) if (site !== undefined) sites.add(site);
     const subject = model(source.subject, { type: "performer", id });
-    return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets],
+    return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets], held: undefined,
       model: sites.size && (subject.target === "model" || subject.target === "supplied-model") ? subject : undefined }];
   });
   const catches = list.calls.flatMap((call) => {
