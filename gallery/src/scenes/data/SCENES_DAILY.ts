@@ -588,7 +588,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           recover: 0.45,
           target: WATCH_FRAME,
         }),
-        act("shift", { by: 0.1 }),
+        act("shift", { by: 0.1, seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
         act("handToFace", {
           approach: 0.45,
           hold: 3,

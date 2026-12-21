@@ -258,27 +258,36 @@ function drive(
     time: begins,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
-  const expression: string | undefined = ArchetypeRegistry.findTrajectoryExpression(object.producer);
-  if (expression === undefined)
+  const capability = ArchetypeRegistry.trajectoryCapability(model);
+  if (capability === null)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "trajectory.producer", object.producer,
       `"${object.producer}" does not supply a vehicle trajectory.`,
       "Use a stock model with a trajectory driver.",
     );
-  if (travels.length && (expression === "AutoMovieMotionRowing.scull" || expression === "AutoMovieMotionLegged.move"))
+  if (travels.length && (capability === "legged" || capability === "rowing"))
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "joints", object.joints,
       "The gait or rowing law owns the rig's articulation.",
       "Remove the separate vehicle joint keys.",
     );
-  if (expression !== "AutoMovieMotionRowing.scull") {
+  if (capability !== "rowing") {
     if (water !== undefined || row !== undefined)
       return PlaygroundConstraintRefusal.unavailable(
         object.subject, "trajectory", object.trajectory,
         "This vehicle does not supply a scull for the rowing trajectory.",
         "Use a stock double scull or remove the stroke and ocean references.",
       );
-    return buildRide(expression, object.producer, model, trajectory, object.subject, travels);
+    if (capability === "legged")
+      return object.gait === undefined
+        ? PlaygroundConstraintRefusal.unavailable(
+            object.subject, "gait", object.gait,
+            "The animal has no gait clock.", "Supply the gait for this route.",
+          )
+        : playgroundLeggedMove(model, trajectory, object.subject, object.gait);
+    return capability === "vehicle"
+      ? playgroundVehicleDrive(model, trajectory, object.subject, travels)
+      : rigidRide(model, trajectory, object.subject, travels);
   }
   const ocean = water === undefined ? undefined : oceans?.get(water)?.movement;
   if (row === undefined || (water !== undefined && ocean === undefined))
@@ -313,7 +322,7 @@ function tow(
   leader: playgroundVehicleTrajectory.ITrajectory | undefined,
   travels: readonly IAutoMovieMotionTravelTrack[],
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  if (object.trajectory !== undefined || object.producer !== "createCart" || leader?.movement === undefined)
+  if (object.trajectory !== undefined || model.runningGear?.type !== "towed" || leader?.movement === undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "tow", object.tow,
       "The tow has no usable stock cart and moving leader.",
@@ -352,31 +361,6 @@ interface IPlacedKey {
  */
 function placed(at: IPlaygroundComposition.Seconds): number | undefined {
   return typeof at === "number" ? at : undefined;
-}
-
-/** Resolve and run the live trajectory builder declared by `ArchetypeRegistry.findTrajectoryExpression`. */
-function buildRide(
-  expression: string,
-  id: string,
-  model: SceneArchetype.Model,
-  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-  subject: string,
-  travels: readonly IAutoMovieMotionTravelTrack[],
-): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  switch (expression) {
-    case "AutoMovieMotionVehicle.drive":
-      return playgroundVehicleDrive(model, trajectory, subject, travels);
-    case "AutoMovieMotionLegged.move":
-      return playgroundLeggedMove(model, trajectory, subject);
-    case "compiler.motion.program":
-      return rigidRide(model, trajectory, subject, travels);
-    default:
-      return PlaygroundConstraintRefusal.unavailable(
-        subject, "trajectory.producer", id,
-        `"${id}" does not supply a vehicle trajectory.`,
-        "Use a stock model with a trajectory driver.",
-      );
-  }
 }
 
 /** Carry the unchanged model and its passenger contacts along the planned route. */

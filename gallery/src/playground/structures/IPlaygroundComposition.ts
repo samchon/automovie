@@ -1,3 +1,4 @@
+import type { AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -194,6 +195,9 @@ export namespace IPlaygroundComposition {
      * start.
      */
     trajectory?: Omit<IAutoMovieMotionTrajectory.ITrajectory, "start" | "time"> & IVehiclePlacement;
+
+    /** Authored gait evidence for an animal movement. */
+    gait?: Gait;
 
     /** Follow a moving prop's hitch using this vehicle's own tow sheet. */
     tow?: ITow;
@@ -468,6 +472,20 @@ export namespace IPlaygroundComposition {
     finish: number;
     slip: IAutoMovieMotionRowing.ISlip;
     rhythm: IAutoMovieMotionRowing.IRhythm;
+  }
+
+  export type Gait = IWalk | IEquine;
+
+  export interface IWalk {
+    type: "walk";
+    rows: keyof typeof AutoMovieMotionQuadrupedGait.WALK;
+    reference: number;
+    lag: number;
+  }
+
+  export interface IEquine {
+    type: "equine";
+    reference: number;
   }
 
   interface IVehiclePlacement {

@@ -136,11 +136,12 @@ export namespace MotionUsage {
       use === undefined ? MOTION_SOLO_DEFAULTS.get(name) : use.solo;
     const actions: readonly IPlaygroundComposition.IAction[] | undefined =
       authored ?? (single === undefined ? undefined : [{ ...single }]);
-    // Seated continuations inherit a seat from their preceding action even
-    // though their own parameters contain no reference to the chair.
-    const { sit: _sit, sitCarried: _sitCarried, ...continuations } =
-      MotionInventory.PUBLIC_NAMES.AutoMovieMotionHumanSeatedTransitions;
-    const seated: boolean = (Object.values(continuations) as readonly string[]).includes(name);
+    const opening = actions?.[0];
+    const play = opening && MotionInventory.templates.get(opening.name)?.bind(opening.params);
+    const base = play?.success && play.value.law.type === "human" ? play.value.law.base : undefined;
+    const operation = base?.type === "input" ? base.operation : base?.type;
+    const seated = operation === "standUp" || operation === "scoot" ||
+      (base?.type === "entered" && base.props.require?.base === "seated");
     if (actions !== undefined)
       return {
         label: "Try it alone",

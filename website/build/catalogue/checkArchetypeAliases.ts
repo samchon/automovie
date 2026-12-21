@@ -54,6 +54,7 @@ import {
   SCENES_PARTNER,
   formatSceneChain,
   SceneArchetype,
+  SceneBuild,
   sceneTrajectoryBuilder,
 } from "@automovie/gallery";
 import type { IPlaygroundComposition } from "@automovie/gallery";
@@ -98,19 +99,20 @@ export function checkArchetypeAliases(): void {
   assert.equal(ArchetypeRegistry.get("createBoat")?.id, "createBoat");
   assert.equal(ArchetypeRegistry.get("createCar.toString"), undefined);
   assert.equal(ArchetypeRegistry.get("constructor"), undefined);
-  assert.equal(sceneTrajectoryBuilder("createCar"), "AutoMovieMotionVehicle.drive");
+  assert.equal(sceneTrajectoryBuilder(SceneBuild.object("car", "createCar", "sedan", 0, 0)), "AutoMovieMotionVehicle.drive");
   assert.equal(
     ArchetypeRegistry.get("createBoat.rowboat")?.expression,
     "archetypes.AutoMovieArchetypeRowboat.create",
   );
   assert.throws(
-    () => sceneTrajectoryBuilder("constructor"),
+    () => sceneTrajectoryBuilder(SceneBuild.object("bad", "constructor", undefined, 0, 0)),
     /"constructor" does not supply a vehicle trajectory\./,
   );
   const bench: IPlaygroundComposition.IObject = {
     subject: "bench",
     producer: "createSeat",
     kind: "bench",
+    params: { mass: 20, seatWidth: 0.61 },
     x: 0,
     z: 0,
     yaw: 0,
@@ -997,9 +999,9 @@ export function checkArchetypeAliases(): void {
   assert(fitted.affordance("mouth"));
   assert(fitted.affordance("seated"));
 
-  for (const [kind, speed] of [
-    ["horse", 3.5],
-    ["dog", 0.75],
+  for (const [kind, speed, gait] of [
+    ["horse", 3.5, { type: "equine", reference: 1.6 }],
+    ["dog", 0.75, { type: "walk", rows: "dog", reference: 0.55, lag: 0.15 }],
   ] as const) {
     const request = {
       subject: "createQuadruped",
@@ -1030,8 +1032,8 @@ export function checkArchetypeAliases(): void {
       startSpeed: speed,
       endSpeed: speed,
     };
-    const oldAdmission = playgroundLeggedMove(legacy, trajectory, kind);
-    const newAdmission = playgroundLeggedMove(named, trajectory, kind);
+    const oldAdmission = playgroundLeggedMove(legacy, trajectory, kind, gait);
+    const newAdmission = playgroundLeggedMove(named, trajectory, kind, gait);
     assert(oldAdmission.success && newAdmission.success);
     const oldRide = oldAdmission.value;
     const newRide = newAdmission.value;

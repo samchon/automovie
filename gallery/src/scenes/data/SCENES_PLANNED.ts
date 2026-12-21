@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
@@ -585,8 +586,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
-      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
+      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6, 0, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6, 0, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -891,6 +892,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           mass: 22,
           collar: { width: 0.02, thickness: 0.003, leadLength: 1, leadRadius: 0.004 },
         }),
+        gait: GALLERY_GAITS.dog,
         trajectory: {
           cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
           legs: [{ kind: "straight", length: 2.35 }],
@@ -904,6 +906,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
             hook: { radius: 0.01, opening: 0.06, depth: 0.05 },
           } },
         }),
+        gait: GALLERY_GAITS.ox,
         trajectory: {
           cruise: OX_WALK, startSpeed: OX_WALK, endSpeed: OX_WALK,
           legs: [{ kind: "straight", length: 2.7 }],

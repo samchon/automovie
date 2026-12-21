@@ -697,21 +697,27 @@ export namespace ArchetypeRegistry {
     return result.value;
   }
 
-  /**
-   * Resolve a trajectory's displayed expression without loading the motion
-   * runtime.
-   *
-   * @throws {Error} When the producer has no native vehicle trajectory.
-   */
-  export function trajectoryExpression(id: string): string {
-    const expression = findTrajectoryExpression(id);
-    if (expression === undefined) throw new Error(`"${id}" does not supply a vehicle trajectory.`);
-    return expression;
+  export type TrajectoryCapability = "vehicle" | "legged" | "rigid" | "rowing";
+
+  /** Select a driver from the model's gear or rig. The compiler admits its geometry. */
+  export function trajectoryCapability(model: Model): TrajectoryCapability | null {
+    const gear = model.runningGear;
+    if (gear?.type === "hull") return gear.rowers?.length ? "rowing" : null;
+    if (gear?.type === "towed" && gear.front !== undefined) return "rigid";
+    if (gear !== undefined) return "vehicle";
+    if (model.entity?.profile === "quadruped") return "legged";
+    return model.declaration.rigidCarrier ? "rigid" : null;
   }
 
-  /** The trajectory expression available to a scene excerpt, if present. */
-  export function findTrajectoryExpression(id: string): string | undefined {
-    return Object.hasOwn(TRAJECTORY_EXPRESSIONS, id) ? TRAJECTORY_EXPRESSIONS[id] : undefined;
+  /** Expression for a scene excerpt or profile, never an execution key. */
+  export function findTrajectoryExpression(model: Model): string | undefined {
+    switch (trajectoryCapability(model)) {
+      case "vehicle": return "AutoMovieMotionVehicle.drive";
+      case "legged": return "AutoMovieMotionLegged.move";
+      case "rowing": return "AutoMovieMotionRowing.scull";
+      case "rigid": return "compiler.motion.program";
+      case null: return undefined;
+    }
   }
 
   /**
@@ -758,22 +764,6 @@ export namespace ArchetypeRegistry {
     /** Its film second. */
     seconds: number;
   }
-
-  /** Displayed trajectory expressions for producers with native rides. */
-  const TRAJECTORY_EXPRESSIONS: Readonly<Record<string, string>> = {
-    createCar: "AutoMovieMotionVehicle.drive",
-    createChariot: "AutoMovieMotionVehicle.drive",
-    createTransitBus: "compiler.motion.program",
-    createBicycle: "AutoMovieMotionVehicle.drive",
-    createMotorcycle: "AutoMovieMotionVehicle.drive",
-    createDoubleScull: "AutoMovieMotionRowing.scull",
-    createHorse: "AutoMovieMotionLegged.move",
-    createPony: "AutoMovieMotionLegged.move",
-    createDog: "AutoMovieMotionLegged.move",
-    createOx: "AutoMovieMotionLegged.move",
-    createCart: "compiler.motion.program",
-    createCarriage: "compiler.motion.program",
-  };
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
   const NAMESPACE_OWNERS: ReadonlyMap<InstalledFactory, string> = new Map(

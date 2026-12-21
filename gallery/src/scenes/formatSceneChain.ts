@@ -22,7 +22,8 @@ export function formatSceneChain(
   for (const object of objects) {
     if (object.tow !== undefined) trajectories.set(object, null);
     else if (object.trajectory !== undefined) {
-      const planner = ArchetypeRegistry.findTrajectoryExpression(object.producer);
+      const model = SceneArchetype.prepare(object);
+      const planner = model.success ? ArchetypeRegistry.findTrajectoryExpression(model.value) : undefined;
       if (planner !== undefined) trajectories.set(object, planner);
     }
   }

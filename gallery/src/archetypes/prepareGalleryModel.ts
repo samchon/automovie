@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPoseRequest,
   IAutoMovieModelPoseSample,
+  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -34,6 +35,13 @@ export function prepareGalleryModel(
     const pose = compiler.model.prepare(publication.value, { tables: ["pose"], sites: [] });
     warnings.push(...(pose.warnings ?? []));
     if (!pose.success) return { ...pose, warnings };
+    const gear = declaration.runningGear === undefined
+      ? undefined
+      : compiler.model.product(publication.value, { type: "runningGear" });
+    if (gear !== undefined) {
+      warnings.push(...(gear.warnings ?? []));
+      if (!gear.success) return { ...gear, warnings };
+    }
     const value: prepareGalleryModel.IModel = {
       ...scene.value,
       declaration,
@@ -44,6 +52,7 @@ export function prepareGalleryModel(
       provenance: model.provenance,
       affordances: model.affordances,
       affordance: lookup(model.affordances, model.archetype),
+      ...(gear === undefined ? {} : { runningGear: gear.value }),
     };
     return { success: true, value, warnings };
   } finally {
@@ -59,6 +68,7 @@ export namespace prepareGalleryModel {
     readonly dimensions: IAutoMovieCompiledModel["dimensions"];
     readonly properties: IAutoMovieCompiledModel["properties"];
     readonly provenance: IAutoMovieCompiledModel["provenance"];
+    readonly runningGear?: IAutoMovieModelProducts["runningGear"];
     affordances: IAutoMovieAffordance[];
     affordance(id: string): IAutoMovieAffordance;
   }

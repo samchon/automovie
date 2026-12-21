@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import type { ISailLawName } from "../../playground/package/playgroundSail";
 import type {
   IAutoMovieQuaternion,
@@ -76,7 +77,7 @@ const SAIL = {
   heading: 135,
 };
 
-type ModelChoice = Pick<IPlaygroundComposition.IObject, "kind" | "params">;
+type ModelChoice = Pick<IPlaygroundComposition.IObject, "kind" | "params" | "gait">;
 
 type LawInput = {
   [Law in IPlaygroundEntityLaw as Law["name"]]: Omit<Law, "subject">;
@@ -336,6 +337,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
           name: "AutoMovieMotionAnimalDraft.prepare",
           subjects: ["ox", "cart"],
           params: {
+            gait: GALLERY_GAITS.ox,
             trajectory: {
               start: { x: 0, z: 0, heading: 0 },
               cruise: OX_WALK, startSpeed: OX_WALK, endSpeed: OX_WALK,
@@ -376,6 +378,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
           name: "AutoMovieMotionVehicle.tow",
           subjects: ["horse", "cart"],
           params: {
+            gait: GALLERY_GAITS.equine,
             trajectory: {
               start: { x: 0, z: -3, heading: 0 },
               time: 0, cruise: 1.8, startSpeed: 1.8, endSpeed: 1.8,
@@ -595,16 +598,16 @@ export const SCENES_ENTITY: readonly IScene[] = [
         { time: 3, posture: "stand" },
       ],
     },
-  }, 3, { params: DOG }),
+  }, 3, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-sit", "Dog sits", "The dog settles onto its haunches.", "createDog", {
     name: "AutoMovieMotionQuadruped.sit", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
-  }, 3.5, { params: DOG }),
+  }, 3.5, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-stand", "Dog stands", "The seated dog rises from its haunches and holds a square stance.", "createDog", {
     name: "AutoMovieMotionQuadruped.stand", params: { ground: { type: "plane", height: 0 }, start: 0.25, end: 3.25 },
-  }, 3.5, { params: DOG }),
+  }, 3.5, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-attend", "Dog turns toward a cue", "The dog holds its stance and turns its head when the cue arrives.", "createDog", {
     name: "AutoMovieMotionQuadruped.attend", params: { ground: { type: "plane", height: 0 }, start: 0, cue: 0.5, focused: 1.5, turns: { neck: [0, 12, 0] } },
-  }, 2, { params: DOG }),
+  }, 2, { params: DOG, gait: GALLERY_GAITS.dog }),
   study("quadruped-shake", "Dog shakes in place", "The dog shakes its head and returns to rest with its feet planted.", "createDog", {
     name: "AutoMovieMotionQuadruped.shake", params: {
       ground: { type: "plane", height: 0 },
@@ -612,5 +615,5 @@ export const SCENES_ENTITY: readonly IScene[] = [
         start: 0.25, end: 1.5, links: ["neck"], rate: 3, amplitude: 9,
       },
     },
-  }, 2, { params: DOG }),
+  }, 2, { params: DOG, gait: GALLERY_GAITS.dog }),
 ];

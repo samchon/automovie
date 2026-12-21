@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
@@ -1262,6 +1263,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       ),
       ...SQUADRON.map((trooper: ITrooper, k: number) => ({
         ...object(`h${k}`, "createHorse", undefined, trooper.x, trooper.z, 0),
+        gait: GALLERY_GAITS.equine,
         trajectory: {
           at: CHARGE_MOUNT,
           legs: [

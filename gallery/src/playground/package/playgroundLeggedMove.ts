@@ -1,3 +1,4 @@
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { AutoMovieGeometryKinematicsOperations as Kinematics } from "@automovie/geometry";
 import type {
   AutoMovieQuadrupedLink,
@@ -41,14 +42,16 @@ import { playMovement } from "./playMovement";
  * @param animal The quadruped archetype at rest.
  * @param trajectory The trajectory its root follows.
  * @param subject The placed animal's identity in the composition.
+ * @param gait The staged animal clock.
  * @returns The prepared ride or the trajectory or gait findings.
  */
 export function playgroundLeggedMove(
   animal: ArchetypeRegistry.Model,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
+  gait: IPlaygroundComposition.Gait,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  const result = playgroundLeggedMove.prepare(animal, trajectory, subject);
+  const result = playgroundLeggedMove.prepare(animal, trajectory, subject, gait);
   if (!result.success) return result;
   const { plan, movement, models, prepared, restLinks } = result.value;
   const draw = Kinematics.prepareEntityDrawFromLinks(
@@ -117,28 +120,8 @@ export namespace playgroundLeggedMove {
     restLinks: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>;
   }
 
-  export type QuadrupedSpecies = keyof typeof AutoMovieMotionQuadrupedGait.WALK | "horse";
-
-  const REFERENCE_HEIGHT: Readonly<Record<QuadrupedSpecies, number>> = {
-    horse: 1.6,
-    dog: 0.55,
-    cat: 0.25,
-    camel: 1.85,
-    ox: 1.2,
-  };
-
-  const CONTRALATERAL_LAG: Readonly<Record<QuadrupedSpecies, number>> = {
-    horse: 0.25,
-    dog: 0.15,
-    cat: 0.206,
-    camel: 0.14293928555816957,
-    ox: 0.22450064886615764,
-  };
-
-  /** Build the staged gait table for a quadruped archetype species. */
-  export function gaitTable(archetype: string): AutoMovieMotionQuadrupedGait.ITable {
-    const kind: QuadrupedSpecies =
-      archetype in REFERENCE_HEIGHT ? (archetype as QuadrupedSpecies) : "horse";
+  /** Build a gait from the staged clock and footfall phases. */
+  export function gaitTable(gait: IPlaygroundComposition.Gait): AutoMovieMotionQuadrupedGait.ITable {
     const pose: AutoMovieMotionEquineGait.IGaitPose = {
       bob: 0,
       nod: { range: 0, timing: "support" },
@@ -146,9 +129,9 @@ export namespace playgroundLeggedMove {
       fold: { fore: 45, hind: 30 },
     };
     const follow = { fore: 0.3, hind: 0.3 } as const;
-    if (kind === "horse")
+    if (gait.type === "equine")
       return AutoMovieMotionEquineGait.gaits({
-        reference: REFERENCE_HEIGHT.horse,
+        reference: gait.reference,
         scaling: "absolute",
         hysteresis: 0,
         follow,
@@ -159,10 +142,10 @@ export namespace playgroundLeggedMove {
           gallop: { type: "speed", speed: 6.5 },
         },
       });
-    const lag = CONTRALATERAL_LAG[kind];
+    const lag = gait.lag;
     return AutoMovieMotionQuadrupedGait.walk({
-      reference: REFERENCE_HEIGHT[kind],
-      rows: AutoMovieMotionQuadrupedGait.WALK[kind],
+      reference: gait.reference,
+      rows: AutoMovieMotionQuadrupedGait.WALK[gait.rows],
       phases: {
         leftFore: 0,
         rightFore: 0.5,
@@ -176,12 +159,12 @@ export namespace playgroundLeggedMove {
 
   /** A solo walk and a draft team declare the same gait. */
   export function inputs(
-    animal: ArchetypeRegistry.Model,
+    gait: IPlaygroundComposition.Gait,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
   ): AutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink> {
     return {
-      table: gaitTable(animal.archetype),
+      table: gaitTable(gait),
       model: playMovement.reference(subject),
       trajectory,
       ground: { type: "plane", height: 0 },
@@ -194,8 +177,9 @@ export namespace playgroundLeggedMove {
     animal: ArchetypeRegistry.Model,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
+    gait: IPlaygroundComposition.Gait,
   ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
-    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(inputs(animal, trajectory, subject));
+    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(inputs(gait, trajectory, subject));
     const models: IAutoMovieModelDeclaration[] = [animal.declaration];
     const moved: ReturnType<typeof playMovement.rig> =
       PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);

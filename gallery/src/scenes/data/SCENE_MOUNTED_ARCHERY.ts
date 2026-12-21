@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import type { IAutoMovieMotionFrameTargetAimed } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
@@ -103,6 +104,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
         seatSize: 0.4572,
         stirrupDrop: 0.675,
       }),
+      gait: GALLERY_GAITS.equine,
       trajectory: CANTER_ROUTE,
     },
     object("bow", "createBow", "horseBow", 0.82, 0.14, 0, 0.86, {

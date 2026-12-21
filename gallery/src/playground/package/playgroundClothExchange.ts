@@ -3,7 +3,6 @@ import { AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryRigidTransform,
 } from "@automovie/geometry";
 import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
-import type { AutoMovieArchetypeCloth } from "@automovie/archetypes";
 
 import type {
   IAutoMovieEntity,
@@ -12,7 +11,6 @@ import type {
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionCloth } from "@automovie/motions";
@@ -38,15 +36,14 @@ export function playgroundClothExchange(
 ): IAutoMovieResult<IClothExchange, IAutoMovieError, null> {
   const cloth = textile.object;
   const capsule = fixture.object;
-  if (cloth.producer !== "createCloth" || cloth.kind !== "towel")
+  const { width, length, arealMass } = textile.model.dimensions;
+  const panel = textile.model.parts.find(({ id }) => id === "panel")?.transform;
+  if (panel == null || width === undefined || length === undefined || arealMass === undefined)
     return PlaygroundConstraintRefusal.unavailable(
       cloth.subject, "entityMotion.cloth.subject", cloth.subject,
       "The cloth exchange needs a stock towel panel.",
       "Place a createCloth towel as the cloth subject.",
     );
-  const { width, length, arealMass } = textile.model
-    .dimensions as Readonly<Record<AutoMovieArchetypeCloth.Dimension, number>>;
-  const panel: IAutoMovieTransform = textile.model.parts.find(({ id }) => id === "panel")!.transform!;
   const model = fixture.model;
   const tip = model.parts.find((part) => part.id === "ornament");
   if (tip?.geometry.type !== "primitive" || tip.geometry.shape.type !== "capsule" ||

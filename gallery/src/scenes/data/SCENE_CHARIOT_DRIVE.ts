@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 ﻿import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -38,6 +39,7 @@ function wheeler(subject: string, x: number): IPlaygroundComposition.IObject {
       tack: "harness",
       withersHeight: POLE.y,
     }),
+    gait: GALLERY_GAITS.equine,
     trajectory: RUN,
   };
 }

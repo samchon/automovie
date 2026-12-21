@@ -520,6 +520,10 @@ export namespace PlaygroundAddress {
       typeof value.z === "number" &&
       (value.y === undefined || typeof value.y === "number") &&
       (value.rotation === undefined || quaternion(value.rotation)) &&
+      (value.gait === undefined || (record(value.gait) && numeric(value.gait.reference) &&
+        (value.gait.type === "equine" || (value.gait.type === "walk" && numeric(value.gait.lag) &&
+          (value.gait.rows === "dog" || value.gait.rows === "ox" ||
+           value.gait.rows === "cat" || value.gait.rows === "camel"))))) &&
       (value.trajectory === undefined || trajectory(value.trajectory)) &&
       (value.tow === undefined || (record(value.tow) && value.trajectory === undefined &&
         token(value.tow.leader) && token(value.tow.site))) &&

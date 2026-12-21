@@ -1,3 +1,4 @@
+import type { IPlaygroundComposition } from "./IPlaygroundComposition";
 import type {
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionSpacingDriven,
@@ -63,5 +64,6 @@ interface ITrafficLanes {
 }
 
 interface ITowTrajectory {
+  gait: IPlaygroundComposition.Gait;
   trajectory: IAutoMovieMotionTrajectory.ITrajectory;
 }

@@ -29,7 +29,7 @@ export function playgroundWaterLaw(
   preparedOcean?: IAutoMovieMotionMoved.ISurface,
   preparedModel?: SceneArchetype.Model,
 ): IAutoMovieResult<playgroundWaterLaw.Reader, IAutoMovieError, null> {
-  if (object.producer !== "createPoolWater" || object.yaw !== 0 || object.rotation !== undefined)
+  if (object.yaw !== 0 || object.rotation !== undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "water.footprint", object.producer,
       `${law.name} needs a level stock pool aligned to the world axes.`,
@@ -40,8 +40,13 @@ export function playgroundWaterLaw(
     : { success: true as const, value: preparedModel, warnings: [] };
   if (!model.success) return model;
   const { width, length } = model.value.dimensions;
-  if (width === undefined || length === undefined)
-    throw new Error("The water archetype did not declare its footprint");
+  if (width === undefined || length === undefined ||
+      !model.value.affordances.some((site) => site.kind === "surface" && site.id === "water"))
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "water.footprint", object.producer,
+      "The model has no water surface with a measured footprint.",
+      "Declare a water surface with width and length.",
+    );
   const cellCount: number = law.name === "AutoMovieMotionSail.prepareWake" ? 41 : 17;
   // The wave mesh resolves at least four cells per shortest authored wave.
   const spacing: number | undefined =
@@ -237,7 +242,7 @@ export namespace playgroundWaterLaw {
     const warnings: IAutoMovieError[] = [];
     for (const law of composition.water ?? []) {
       const object = composition.objects?.find(({ subject }) => subject === law.subject);
-      if (object === undefined || object.producer !== "createPoolWater" ||
+      if (object === undefined ||
           object.yaw !== 0 || object.rotation !== undefined) {
         errors.push(PlaygroundConstraintRefusal.finding(
           law.subject, "water.footprint", law.subject,

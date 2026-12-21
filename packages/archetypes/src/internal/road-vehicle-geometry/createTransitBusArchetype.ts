@@ -61,6 +61,7 @@ export function createTransitBusArchetype(
     location: params.location,
     id: params.id ?? "transitBus",
     name: "low-floor transit bus",
+    rigidCarrier: true,
     draw: {
       family: "transitBus",
       units: { aisleWidth: "m" },

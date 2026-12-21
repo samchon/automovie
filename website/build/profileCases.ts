@@ -1,5 +1,5 @@
 import {
-  ArchetypeRegistry,
+  sceneTrajectoryBuilder,
   FILM_FPS,
   type IPlaygroundComposition,
   SCENES,
@@ -53,7 +53,7 @@ function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<strin
     found.add(row.name);
   if (entity?.cloth) found.add(entity.cloth.name);
   for (const object of composition.objects ?? []) {
-    if (object.trajectory) found.add(ArchetypeRegistry.trajectoryExpression(object.producer));
+    if (object.trajectory) found.add(sceneTrajectoryBuilder(object));
     if (object.sheath) found.add("AutoMovieMotionProp.sheathe");
     if (object.worn && "hip" in object.worn && object.worn.hip !== undefined)
       found.add("AutoMovieMotionProp.hang");

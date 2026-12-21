@@ -53,7 +53,7 @@ export function playgroundEntityGroupLaw(
           "Use a harnessed quadruped as the first subject.",
         );
       const cart: SceneArchetype.Model = models[1]!;
-      const move = playgroundLeggedMove.inputs(animal, law.params.trajectory, law.subjects[0]!);
+      const move = playgroundLeggedMove.inputs(law.params.gait, law.params.trajectory, law.subjects[0]!);
       const load: AutoMovieMotionAnimalDraft.ICart = {
         model: playMovement.reference(law.subjects[1]!),
         site: "hitch",
