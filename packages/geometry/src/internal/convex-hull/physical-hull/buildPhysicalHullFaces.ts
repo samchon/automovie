@@ -19,11 +19,6 @@ interface ITripledFace {
   readonly face: IAutoMoviePhysicalHullFaces.IFace;
 }
 
-// Re-entrancy-guarded overwritten vertex stamp scratch for dual-graph BFS.
-let sharedStampBusy: boolean = false;
-let sharedVMark: Int32Array = new Int32Array(128);
-let sharedStamp: number = 0;
-
 /**
  * The faces of the convex hull of a point set: each face's outward unit
  * normal, its plane offset along that normal and its vertex loop, counter
@@ -79,228 +74,211 @@ export function buildPhysicalHullFaces(
   const fallbackTriangles: number[] = [];
   const used: boolean[] = new Array<boolean>(count).fill(false);
 
-  const ownStamp: boolean = !sharedStampBusy;
-  if (ownStamp) {
-    sharedStampBusy = true;
-    if (sharedVMark.length < count)
-      sharedVMark = new Int32Array(Math.max(count, sharedVMark.length * 2));
-  }
-  const vMark: Int32Array = ownStamp ? sharedVMark : new Int32Array(count);
-  let localStamp: number = ownStamp ? sharedStamp : 0;
+  const vMark: Int32Array = new Int32Array(count);
+  let localStamp: number = 0;
 
   let readLoop:
     | ReturnType<typeof preparePhysicalHullLoop>
     | undefined;
   const emptyMember: readonly boolean[] = [];
 
-  try {
-    // Merge coplanar quickhull triangles via dual-graph BFS (Jolt/Qhull face
-    // merging). By convex polytope 1-skeleton unimodality, once every boundary
-    // neighbour's opposite vertex and every discarded point lies strictly behind
-    // the component's earliest-triple plane (`< -4 * tolerance`), the component
-    // is provably a complete, isolated convex face without scanning all N points.
-    const comp: IPhysicalHullTriangle[] = [];
-    const verts: number[] = [];
-    const extOpp: number[] = [];
+  // Merge coplanar quickhull triangles via dual-graph BFS (Jolt/Qhull face
+  // merging). By convex polytope 1-skeleton unimodality, once every boundary
+  // neighbour's opposite vertex and every discarded point lies strictly behind
+  // the component's earliest-triple plane (`< -4 * tolerance`), the component
+  // is provably a complete, isolated convex face without scanning all N points.
+  const comp: IPhysicalHullTriangle[] = [];
+  const verts: number[] = [];
+  const extOpp: number[] = [];
 
-    for (let fi: number = 0; fi < aliveFaces.length; ++fi) {
-      const seed: IPhysicalHullTriangle = aliveFaces[fi]!;
-      if (!seed.alive) continue;
-      seed.alive = false;
+  for (let fi: number = 0; fi < aliveFaces.length; ++fi) {
+    const seed: IPhysicalHullTriangle = aliveFaces[fi]!;
+    if (!seed.alive) continue;
+    seed.alive = false;
 
-      localStamp++;
-      if (localStamp >= 0x7ffffff0) {
-        vMark.fill(0);
-        localStamp = 1;
-      }
-      const stamp: number = localStamp;
+    localStamp++;
+    const stamp: number = localStamp;
 
-      comp.length = 0;
-      verts.length = 0;
-      extOpp.length = 0;
-      comp.push(seed);
-      for (let c: number = 0; c < 3; ++c) {
-        const idx: number = seed.corners[c]!;
-        vMark[idx] = stamp;
-        verts.push(idx);
-      }
+    comp.length = 0;
+    verts.length = 0;
+    extOpp.length = 0;
+    comp.push(seed);
+    for (let c: number = 0; c < 3; ++c) {
+      const idx: number = seed.corners[c]!;
+      vMark[idx] = stamp;
+      verts.push(idx);
+    }
 
-      const sn: readonly [number, number, number] = seed.normal;
-      const snx: number = sn[0];
-      const sny: number = sn[1];
-      const snz: number = sn[2];
-      const soff: number = seed.offset;
-      let clean: boolean = tolerance > 0;
+    const sn: readonly [number, number, number] = seed.normal;
+    const snx: number = sn[0];
+    const sny: number = sn[1];
+    const snz: number = sn[2];
+    const soff: number = seed.offset;
+    let clean: boolean = tolerance > 0;
 
-      for (let ci: number = 0; ci < comp.length; ++ci) {
-        const cur: IPhysicalHullTriangle = comp[ci]!;
-        for (let e: number = 0; e < 3; ++e) {
-          const nb: IPhysicalHullTriangle | null = cur.neighbours[e]!;
-          if (nb === null) {
-            clean = false;
-            continue;
-          }
-          const side: number = cur.sides[e]!;
-          const oppIdx: number =
-            nb.corners[side === 0 ? 2 : side === 1 ? 0 : 1]!;
-          if (nb.alive) {
-            const opp: IAutoMovieVector3 = points[oppIdx]!;
-            const d: number =
-              snx * opp.x + sny * opp.y + snz * opp.z - soff;
-            if (d >= strictBehind) {
-              nb.alive = false;
-              comp.push(nb);
-              if (vMark[oppIdx] !== stamp) {
-                vMark[oppIdx] = stamp;
-                verts.push(oppIdx);
-              }
-            } else {
-              extOpp.push(oppIdx);
-            }
-          } else if (vMark[oppIdx] !== stamp) {
-            // Neighbour belongs to an already-visited component: record its
-            // opposite vertex to certify separation from this face's plane.
-            extOpp.push(oppIdx);
-          }
-        }
-      }
-
-      if (clean) {
-        // Insertion-sort component vertices ascending (typically 3–16 ints).
-        const vCount: number = verts.length;
-        for (let a: number = 1; a < vCount; ++a) {
-          const key: number = verts[a]!;
-          let b: number = a - 1;
-          while (b >= 0 && verts[b]! > key) {
-            verts[b + 1] = verts[b]!;
-            --b;
-          }
-          verts[b + 1] = key;
-        }
-
-        // Earliest non-collinear triple in ascending index order.
-        let t0: number = -1;
-        let t1: number = -1;
-        let t2: number = -1;
-        let nx: number = 0;
-        let ny: number = 0;
-        let nz: number = 0;
-        let offset: number = 0;
-        tripleSearch: for (let a: number = 0; a < vCount; ++a) {
-          const ia: number = verts[a]!;
-          const pa: IAutoMovieVector3 = points[ia]!;
-          for (let b: number = a + 1; b < vCount; ++b) {
-            const ib: number = verts[b]!;
-            const pb: IAutoMovieVector3 = points[ib]!;
-            const ax: number = pb.x - pa.x;
-            const ay: number = pb.y - pa.y;
-            const az: number = pb.z - pa.z;
-            for (let c: number = b + 1; c < vCount; ++c) {
-              const ic: number = verts[c]!;
-              const pc: IAutoMovieVector3 = points[ic]!;
-              const bx: number = pc.x - pa.x;
-              const by: number = pc.y - pa.y;
-              const bz: number = pc.z - pa.z;
-              const rx: number = ay * bz - az * by;
-              const ry: number = az * bx - ax * bz;
-              const rz: number = ax * by - ay * bx;
-              const areaSq: number = rx * rx + ry * ry + rz * rz;
-              const area: number =
-                areaSq > 1e-290 && areaSq < 1e290
-                  ? Math.sqrt(areaSq)
-                  : Math.hypot(rx, ry, rz);
-              if (area > minimumArea) {
-                const inv: number = 1 / area;
-                nx = rx * inv;
-                ny = ry * inv;
-                nz = rz * inv;
-                offset = nx * pa.x + ny * pa.y + nz * pa.z;
-                if (nx * snx + ny * sny + nz * snz < 0) {
-                  nx = -nx;
-                  ny = -ny;
-                  nz = -nz;
-                  offset = -offset;
-                }
-                t0 = ia;
-                t1 = ib;
-                t2 = ic;
-                break tripleSearch;
-              }
-            }
-          }
-        }
-
-        let valid: boolean = t0 >= 0;
-        // Every component vertex must lie within `tolerance` of the earliest-triple plane.
-        if (valid && vCount > 3) {
-          for (let a: number = 0; a < vCount; ++a) {
-            const p: IAutoMovieVector3 = points[verts[a]!]!;
-            const d: number = nx * p.x + ny * p.y + nz * p.z - offset;
-            if (d > tolerance || d < -tolerance) {
-              valid = false;
-              break;
-            }
-          }
-        }
-        // Every external neighbour opposite vertex must lie strictly behind.
-        if (valid) {
-          for (let ei: number = 0; ei < extOpp.length; ++ei) {
-            const p: IAutoMovieVector3 = points[extOpp[ei]!]!;
-            if (nx * p.x + ny * p.y + nz * p.z - offset >= strictBehind) {
-              valid = false;
-              break;
-            }
-          }
-        }
-        // Every discarded (interior or coplanar) input point must lie strictly behind.
-        if (valid && discardedCount > 0) {
-          for (let di: number = 0; di < discardedCount; ++di) {
-            const p: IAutoMovieVector3 = points[discarded[di]!]!;
-            if (nx * p.x + ny * p.y + nz * p.z - offset >= strictBehind) {
-              valid = false;
-              break;
-            }
-          }
-        }
-
-        if (valid) {
-          const normal: IAutoMovieVector3 = { x: nx, y: ny, z: nz };
-          let loop: IAutoMovieVector3[] | null =
-            vCount <= 4
-              ? orderSmallLoop(points, verts, vCount, nx, ny, nz)
-              : null;
-          if (loop !== null) {
-            for (let a: number = 0; a < vCount; ++a) used[verts[a]!] = true;
-          } else {
-            readLoop ??= preparePhysicalHullLoop(points);
-            const indices: number[] = readLoop(emptyMember, normal, verts);
-            loop = new Array<IAutoMovieVector3>(indices.length);
-            for (let a: number = 0; a < indices.length; ++a) {
-              const idx: number = indices[a]!;
-              used[idx] = true;
-              loop[a] = points[idx]!;
-            }
-          }
-          merged.push({
-            t0,
-            t1,
-            t2,
-            face: { normal, offset, loop },
-          });
+    for (let ci: number = 0; ci < comp.length; ++ci) {
+      const cur: IPhysicalHullTriangle = comp[ci]!;
+      for (let e: number = 0; e < 3; ++e) {
+        const nb: IPhysicalHullTriangle | null = cur.neighbours[e]!;
+        if (nb === null) {
+          clean = false;
           continue;
         }
-      }
-
-      // Fall back to exact `physicalHullPlanes` for this component's triangles.
-      for (let ci: number = 0; ci < comp.length; ++ci) {
-        const tri: IPhysicalHullTriangle = comp[ci]!;
-        fallbackTriangles.push(tri.corners[0], tri.corners[1], tri.corners[2]);
+        const side: number = cur.sides[e]!;
+        const oppIdx: number =
+          nb.corners[side === 0 ? 2 : side === 1 ? 0 : 1]!;
+        if (nb.alive) {
+          const opp: IAutoMovieVector3 = points[oppIdx]!;
+          const d: number =
+            snx * opp.x + sny * opp.y + snz * opp.z - soff;
+          if (d >= strictBehind) {
+            nb.alive = false;
+            comp.push(nb);
+            if (vMark[oppIdx] !== stamp) {
+              vMark[oppIdx] = stamp;
+              verts.push(oppIdx);
+            }
+          } else {
+            extOpp.push(oppIdx);
+          }
+        } else if (vMark[oppIdx] !== stamp) {
+          // Neighbour belongs to an already-visited component: record its
+          // opposite vertex to certify separation from this face's plane.
+          extOpp.push(oppIdx);
+        }
       }
     }
-  } finally {
-    if (ownStamp) {
-      sharedStamp = localStamp;
-      sharedStampBusy = false;
+
+    if (clean) {
+      // Insertion-sort component vertices ascending (typically 3–16 ints).
+      const vCount: number = verts.length;
+      for (let a: number = 1; a < vCount; ++a) {
+        const key: number = verts[a]!;
+        let b: number = a - 1;
+        while (b >= 0 && verts[b]! > key) {
+          verts[b + 1] = verts[b]!;
+          --b;
+        }
+        verts[b + 1] = key;
+      }
+
+      // Earliest non-collinear triple in ascending index order.
+      let t0: number = -1;
+      let t1: number = -1;
+      let t2: number = -1;
+      let nx: number = 0;
+      let ny: number = 0;
+      let nz: number = 0;
+      let offset: number = 0;
+      tripleSearch: for (let a: number = 0; a < vCount; ++a) {
+        const ia: number = verts[a]!;
+        const pa: IAutoMovieVector3 = points[ia]!;
+        for (let b: number = a + 1; b < vCount; ++b) {
+          const ib: number = verts[b]!;
+          const pb: IAutoMovieVector3 = points[ib]!;
+          const ax: number = pb.x - pa.x;
+          const ay: number = pb.y - pa.y;
+          const az: number = pb.z - pa.z;
+          for (let c: number = b + 1; c < vCount; ++c) {
+            const ic: number = verts[c]!;
+            const pc: IAutoMovieVector3 = points[ic]!;
+            const bx: number = pc.x - pa.x;
+            const by: number = pc.y - pa.y;
+            const bz: number = pc.z - pa.z;
+            const rx: number = ay * bz - az * by;
+            const ry: number = az * bx - ax * bz;
+            const rz: number = ax * by - ay * bx;
+            const areaSq: number = rx * rx + ry * ry + rz * rz;
+            const area: number =
+              areaSq > 1e-290 && areaSq < 1e290
+                ? Math.sqrt(areaSq)
+                : Math.hypot(rx, ry, rz);
+            if (area > minimumArea) {
+              const inv: number = 1 / area;
+              nx = rx * inv;
+              ny = ry * inv;
+              nz = rz * inv;
+              offset = nx * pa.x + ny * pa.y + nz * pa.z;
+              if (nx * snx + ny * sny + nz * snz < 0) {
+                nx = -nx;
+                ny = -ny;
+                nz = -nz;
+                offset = -offset;
+              }
+              t0 = ia;
+              t1 = ib;
+              t2 = ic;
+              break tripleSearch;
+            }
+          }
+        }
+      }
+
+      let valid: boolean = t0 >= 0;
+      // Every component vertex must lie within `tolerance` of the earliest-triple plane.
+      if (valid && vCount > 3) {
+        for (let a: number = 0; a < vCount; ++a) {
+          const p: IAutoMovieVector3 = points[verts[a]!]!;
+          const d: number = nx * p.x + ny * p.y + nz * p.z - offset;
+          if (d > tolerance || d < -tolerance) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      // Every external neighbour opposite vertex must lie strictly behind.
+      if (valid) {
+        for (let ei: number = 0; ei < extOpp.length; ++ei) {
+          const p: IAutoMovieVector3 = points[extOpp[ei]!]!;
+          if (nx * p.x + ny * p.y + nz * p.z - offset >= strictBehind) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      // Every discarded (interior or coplanar) input point must lie strictly behind.
+      if (valid && discardedCount > 0) {
+        for (let di: number = 0; di < discardedCount; ++di) {
+          const p: IAutoMovieVector3 = points[discarded[di]!]!;
+          if (nx * p.x + ny * p.y + nz * p.z - offset >= strictBehind) {
+            valid = false;
+            break;
+          }
+        }
+      }
+
+      if (valid) {
+        const normal: IAutoMovieVector3 = { x: nx, y: ny, z: nz };
+        let loop: IAutoMovieVector3[] | null =
+          vCount <= 4
+            ? orderSmallLoop(points, verts, vCount, nx, ny, nz)
+            : null;
+        if (loop !== null) {
+          for (let a: number = 0; a < vCount; ++a) used[verts[a]!] = true;
+        } else {
+          readLoop ??= preparePhysicalHullLoop(points);
+          const indices: number[] = readLoop(emptyMember, normal, verts);
+          loop = new Array<IAutoMovieVector3>(indices.length);
+          for (let a: number = 0; a < indices.length; ++a) {
+            const idx: number = indices[a]!;
+            used[idx] = true;
+            loop[a] = points[idx]!;
+          }
+        }
+        merged.push({
+          t0,
+          t1,
+          t2,
+          face: { normal, offset, loop },
+        });
+        continue;
+      }
+    }
+
+    // Fall back to exact `physicalHullPlanes` for this component's triangles.
+    for (let ci: number = 0; ci < comp.length; ++ci) {
+      const tri: IPhysicalHullTriangle = comp[ci]!;
+      fallbackTriangles.push(tri.corners[0], tri.corners[1], tri.corners[2]);
     }
   }
 
