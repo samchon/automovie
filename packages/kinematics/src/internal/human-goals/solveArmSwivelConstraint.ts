@@ -490,7 +490,7 @@ export function solveArmSwivelConstraint(
       stopAtTolerance: true,
       skipFinalJacobian: true,
       admitted: () => lastAllAdmitted,
-      tolerance: () => Film.FILM_REFINEMENT,
+      tolerance: () => 1e-6,
       prepare(x, _needJacobian, isNewPoint) {
         if (!isNewPoint && preparedEval !== undefined && samePoint(preparedAt, x)) return;
         evalAt(x);
@@ -509,8 +509,8 @@ export function solveArmSwivelConstraint(
         const inequalities: number[] = [];
         for (let k = 0; k < evaluated.keys.length; ++k) {
           const item = evaluated.keys[k]!;
-          primary.push(Math.max(0, item.positionMiss - Film.FILM_REFINEMENT));
-          primary.push(Math.max(0, item.rotationMissRad - Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) * lever);
+          primary.push(Math.max(0, item.positionMiss - Film.FILM_REFINEMENT * 0.5));
+          primary.push(Math.max(0, item.rotationMissRad - Film.FILM_REFINEMENT_ANGLE * 0.5 * Q.DEG2RAD) * lever);
           for (const axisSlack of item.romSignedAxes) inequalities.push(axisSlack);
           if (selfPairs) inequalities.push(item.selfDepth - clearanceLimit);
           if (counterpartPairs[k]) inequalities.push(item.counterpartDepth - clearanceLimit);
