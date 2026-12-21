@@ -1,4 +1,8 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanBend,
+  type AutoMovieMotionHumanFloor,
+  type AutoMovieMotionHumanSport,
+} from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -9,7 +13,6 @@ import type {
   IAutoMovieMotionHumanThighTrap,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieMotionHumanFloor, AutoMovieMotionHumanSport } from "@automovie/motions";
 
 import { galleryGestureStroke } from "../../motions/package/galleryGestureStroke";
 import type { IScene } from "../structures/IScene";

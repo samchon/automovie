@@ -218,11 +218,16 @@ const body = [
   "",
   "/** Public construction methods with a typed result. */",
   "export const ARCHETYPE_VALIDATING_FACTORIES = {",
-  ...[...validatingFactories.keys()].filter((owner) => familyExports.has(owner)).sort().flatMap((owner) => [
-    `  ${owner}: [`,
-    ...[...validatingFactories.get(owner)].sort().map((method) => `    ${JSON.stringify(method)},`),
-    "  ],",
-  ]),
+  ...[...validatingFactories.keys()]
+    .filter((owner) => familyExports.has(owner))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    .flatMap((owner) => [
+      `  ${owner}: [`,
+      ...[...validatingFactories.get(owner)]
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        .map((method) => `    ${JSON.stringify(method)},`),
+      "  ],",
+    ]),
   "} as const;",
   "",
 ].join("\n");

@@ -1,5 +1,4 @@
-import { PlaygroundAddress, SCENES } from "@automovie/gallery";
-import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
+import { PlaygroundAddress, SCENES, type IPlaygroundComposition, type IScene } from "@automovie/gallery";
 import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
 import {
   MOTION_SOLO_DEFAULTS,

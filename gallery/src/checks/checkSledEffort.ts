@@ -80,7 +80,10 @@ function handPair(
     support.kind === "prop" &&
     support.subject === prop,
   );
-  assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
+  assert.deepEqual(
+    hands.map(({ part }) => part).sort((a, b) => a.localeCompare(b)),
+    ["leftHand", "rightHand"],
+  );
 }
 
 /** The cargo stays mounted and the worker grips the resistant door throughout the swing. */

@@ -61,7 +61,10 @@ export const checkWheelService: checkSceneTakes.IReader = {
       support.kind === "prop" &&
       support.subject === "wheel",
     );
-    assert.deepEqual(hands.map(({ part }) => part).sort(), ["leftHand", "rightHand"]);
+    assert.deepEqual(
+      hands.map(({ part }) => part).sort((a, b) => a.localeCompare(b)),
+      ["leftHand", "rightHand"],
+    );
 
     function mount(subject: string): (seconds: number) => sceneAffordanceFrame.AtTime {
       const object = composition.objects?.find((item) => item.subject === subject);

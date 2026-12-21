@@ -299,7 +299,7 @@ export function formatSceneChain(
     );
   const mutuals: string[] = composition.mutuals.map((mutual, index) => {
     const parts = names.mutuals[index];
-    if (parts == null) {
+    if (parts === null || parts === undefined) {
       const name: string = claim(`mutualParts${index}`);
       requiredParts.push(
         `declare const ${name}: readonly AutoMovieMotionHumanChain.IPart[]; // ${JSON.stringify(mutual.name)}`,

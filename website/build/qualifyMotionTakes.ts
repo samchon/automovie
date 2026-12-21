@@ -9,8 +9,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import { BakedTake, SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
-import type { IScene, ITake } from "@automovie/gallery";
+import { BakedTake, SCENES, SCENE_FPS, SceneTake, type IScene, type ITake } from "@automovie/gallery";
 import { checkEntityTakeSurfaces } from "@automovie/gallery/checks";
 import {
   PlaygroundBodies,

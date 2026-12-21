@@ -45,7 +45,9 @@ export function summarizeTests(report: IReport): string[] {
     })),
   );
   assert(rows.length > 0, "No motion assertions reported");
-  const timed: ITest[] = rows.filter((row: ITest): boolean => row.duration != null);
+  const timed: ITest[] = rows.filter(
+    (row: ITest): boolean => row.duration !== null && row.duration !== undefined,
+  );
   timed.sort((a: ITest, b: ITest): number => b.duration! - a.duration!);
   return [
     "## Motion unit tests",

@@ -53,7 +53,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const released: number = readPerformance.eventTime(scramble, "handsFree");
   const bearing = contacts.filter(({ start, end }) => start <= released && released < end);
   assert.deepEqual(
-    bearing.map(({ part }) => part).sort(),
+    bearing.map(({ part }) => part).sort((a, b) => a.localeCompare(b)),
     ["leftFoot", "rightFoot"],
     `${label}: both feet bear at the hand release`,
   );

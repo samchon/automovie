@@ -1,5 +1,5 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
-import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
+import { AutoMovieGeometryAffordanceMarks, AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -341,7 +341,7 @@ function buildCaptureMember(
  * length on a logarithmic scale.
  */
 function roundLength(length: number): number {
-  const decade: number = 10 ** Math.floor(Math.log10(length));
+  const decade: number = AutoMovieGeometryMath.pow(10, Math.floor(Math.log10(length)));
   return [1, 2.5, 5, 10]
     .map((step: number): number => step * decade)
     .reduce(
