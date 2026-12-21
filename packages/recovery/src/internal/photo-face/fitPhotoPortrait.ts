@@ -71,7 +71,7 @@ export function fitPhotoPortrait(
   const implied: number = cheeks > 0 ? head.faceWidth / cheeks : 0;
   // Detects arithmetic overflow in the inferred face-width scale.
   const scale: IPhotoFaceScale | null = mmPerPixel !== undefined
-    ? mmPerPixel > 0 && mmPerPixel < Infinity
+    ? mmPerPixel > 0
       ? { type: "measured", mmPerPixel }
       : null
     : implied > 0 && implied < Infinity
