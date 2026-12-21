@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { motionFailure } from "../motion/motionFailure";
 import type { IScoreClock } from "./IScoreClock";
 
@@ -59,12 +60,7 @@ export function prepareTypingClock(
   if (!(start >= 0 && Number.isFinite(start)))
     return motionFailure("motion.typing", "timing", start, "a nonnegative starting instant",
       "The typing start instant is outside the action.");
-  const p = profile.type === "level"
-    ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[profile.level] : profile.p;
-  function skill(x: number) {
-    return x >= 0 && x <= 1 ? x * x * (3 - 2 * x) : NaN;
-  }
-  const speed = skill(profile.axes?.speed ?? p), timing = skill(profile.axes?.timing ?? p);
+  const speed = proficiencyShare(profile, "speed"), timing = proficiencyShare(profile, "timing");
   const mean = 12 / 34 + (12 / 79 - 12 / 34) * speed;
   // The prior prepareJitter law uses a log-normal interval with the
   // sum of independent motor and proportional timing variances.

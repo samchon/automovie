@@ -96,6 +96,7 @@ export function prepareHumanTracks(
   props?: IRetainedProps,
   observe?: Parameters<typeof prepareLook>[8],
   sources?: ReadonlyMap<string, Reader.ISubject>,
+  publish?: (row: Reader.IAction, instant: Reader.IAnchor) => void,
 ): IAutoMovieResult<ReturnType<typeof bind>, IAutoMovieCompilerFinding, null> {
   const tracks: Track[] = [];
   const contacts: Reader.IContact[] = [];
@@ -473,7 +474,8 @@ export function prepareHumanTracks(
           : adds && part === adds.first ? adds
           : look ? prepareLook(part, times, subject.id, placement, entered, rig, tracks,
             part.type === "lookAt" && part.props.track === "frozen" && frozen
-              ? (id, site) => frozen(id, site, times.get(part.props.start) ?? row.entry) : fixed, observe)
+              ? (id, site) => frozen(id, site, times.get(part.props.start) ?? row.entry) : fixed, observe,
+            (name, filmSecond) => publish?.(row, { name, filmSecond }))
           : trunk ? prepareTrunk(part, times, placement, entered, rig)
           : part.type === "reachOpenPalmReturn" ? prepareOpenPalm(row, part.props, placement, {
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,

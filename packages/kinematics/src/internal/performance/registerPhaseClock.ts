@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { readDefence } from "../human-strike/readDefence";
 import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
@@ -29,11 +30,7 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       const { range, share = 1 } = length;
       if (!(share > 0 && Number.isFinite(share) && Number.isFinite(range.novice) && Number.isFinite(range.elite)))
         return null;
-      const p = proficiency.type === "level"
-        ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[proficiency.level] : proficiency.p;
-      const x = (range.axis ? proficiency.axes?.[range.axis] : undefined) ?? p;
-      if (!(x >= 0 && x <= 1)) return null;
-      const s = x * x * (3 - 2 * x);
+      const s = proficiencyShare(proficiency, range.axis);
       const value = (range.novice + (range.elite - range.novice) * s) * share;
       return value >= 0 && Number.isFinite(value) ? value : null;
     },

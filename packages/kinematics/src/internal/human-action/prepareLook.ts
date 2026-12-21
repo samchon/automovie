@@ -42,9 +42,11 @@ export function prepareLook(
   entered: readonly Joint[], rig: IRig, tracks: readonly { keys: Keys; stop: number }[],
   station?: (id: string, site?: string) => Frame | undefined,
   observe?: (id: string, site: string) => ((second: number, left: boolean) => Frame) | undefined,
+  publish?: (name: string, second: number) => void,
 ): Result {
   const { rise, fall, peak = 1 } = part.props;
-  const start = times.get(part.props.start) ?? NaN, end = times.get(part.props.end) ?? NaN;
+  let start = times.get(part.props.start) ?? NaN;
+  const end = times.get(part.props.end) ?? NaN;
   const span = end - start;
   const fail = (kind: string, reason: string): Result => motionFailure("motion.look", kind, part.type,
     "a measured gaze chain and an ordered influence window", reason);
@@ -66,7 +68,8 @@ export function prepareLook(
     return range ? Math.min(range.max, Math.max(range.min, value)) : 0;
   }
   const initial = new Map(entered.map((joint) => [joint.bone, joint]));
-  const previous = tracks.filter(({ keys, stop }) => keys.start < end && stop >= start);
+  const quietStart = part.type === "lookAt" && part.props.quiet ? times.get("start") : undefined;
+  const previous = tracks.filter(({ keys, stop }) => keys.start < end && stop >= (quietStart ?? start));
   function beneath(t: number, left: boolean) {
     let placed = root;
     const joints = new Map(initial);
@@ -82,10 +85,12 @@ export function prepareLook(
   const { share } = Sampling.prepareMinimumJerk();
   function envelope(own: number, lag: number, eyes: boolean) {
     const from = Math.min(end, start + lag);
-    const a = eyes ? Math.min(up ?? own, own) : up ?? own;
+    const a = eyes ? Math.min(up ?? own, own) : up === undefined ? own : Math.max(0, up - lag);
     const b = eyes ? Math.min(down ?? own, own) : down ?? own;
     const scale = a + b > end - from ? (end - from) / (a + b) : 1;
     const full = from + scale * a, leave = end - scale * b;
+    if (eyes && part.type === "lookAt" && part.props.arrival && !part.props.quiet)
+      publish?.(part.props.arrival, full);
     knots.add(from).add(full).add(leave);
     return (t: number): number => t < from || from === end ? 0 :
       maximum * (t < full ? share((t - from) / (full - from)) :
@@ -117,8 +122,12 @@ export function prepareLook(
     });
   }
   const { target, recruit = "auto", cue, field, delay, quiet, hanging } = part.props;
-  if (quiet || (delay !== undefined && delay !== 0))
-    return fail("service", "A quiet or delayed look requires the performer's anticipation clock.");
+  if (delay !== undefined && !(typeof delay === "number" && Number.isFinite(delay) && delay >= 0))
+    return fail("service", "A delayed look requires a measured reaction interval.");
+  const arrival = quiet && part.props.arrival ? times.get(part.props.arrival) : undefined;
+  if (quiet && (arrival === undefined || quietStart === undefined))
+    return fail("timing", "The quiet-eye anticipation interval is missing.");
+  const openingTime = arrival ?? start;
   if (!limits.has("hips") || !limits.has("leftEye") || !limits.has("rightEye"))
     return fail("reference", "Gaze requires the pelvis and both eyes.");
   const chain = new Set<Bone>();
@@ -132,13 +141,14 @@ export function prepareLook(
     return K.indexResolvedBones(resolve({ skeleton: skeleton!.id, root: null,
       joints: [...joints.values()].filter((joint) => chain.has(joint.bone)) }));
   }
-  const opening = beneath(start, false);
+  const opening = beneath(openingTime, false);
   const bones = pose(opening.joints);
   const partner = target.type === "site" && !target.along && target.entity && target.entity !== performer
     ? observe?.(target.entity, target.site) : undefined;
-  const live = part.props.track === "frozen" ? undefined : partner;
+  const live = part.props.track === "frozen" || !partner ? undefined :
+    (second: number, left: boolean) => partner(Math.max(0, second - (delay ?? 0)), left);
   const frame = resolveFrame({ id: performer, root: opening.placed, bones, frames: [] }, target, (id, site) => {
-    const value = partner ? partner(start, false) : station?.(id, site);
+    const value = live ? live(openingTime, false) : partner ? partner(openingTime, false) : station?.(id, site);
     return value ? { success: true, value } : motionFailure("motion.look", "service", site ?? id,
       "a bound target frame", "Gaze cannot locate the requested carrier.");
   }, new Map([[performer, rig]]));
@@ -169,7 +179,15 @@ export function prepareLook(
   // Bahill et al. 1975, Zangemeister and Stark 1982. Turn durations and
   // cue lead retain master HUMAN_GAZE_TIMING and prepareHumanGazeShift.
   const lag = cue ? 0.0325 : 0;
-  const saccade = envelope(0.021 + 0.0022 * Math.min(30, Math.hypot(yaw, pitch)), 0, true);
+  const duration = 0.021 + 0.0022 * Math.min(30, Math.hypot(yaw, pitch));
+  if (quiet && arrival !== undefined && quietStart !== undefined) {
+    start = arrival - Math.min(up ?? duration, duration);
+    const decisive = times.get(quiet.decisive);
+    if (start < quietStart || decisive === undefined || end - Math.min(down ?? duration, duration) < decisive)
+      return fail("timing", "The eye movement and fixation must fit inside the act.");
+    knots.add(start).add(arrival);
+  }
+  const saccade = envelope(duration, 0, true);
   const head = envelope(0.15 + 0.004 * Math.hypot(headYaw, headPitch), lag, false);
   const trunk = envelope(0.15 + 0.004 * Math.abs(turn), lag, false);
   return finish((t, left) => {

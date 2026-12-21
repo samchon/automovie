@@ -378,6 +378,30 @@ test("entered intervals use the previous published event and compare the declare
   }
 });
 
+test("an occurrence draws one repeatable reaction interval for the declared sense", () => {
+  function reaction(seed: string, sense: "seen" | "heard") {
+    const action = call("a", {
+      timing: { phases: [
+        { name: "wait", length: { type: "latency", sense }, event: false, fixed: true },
+        { name: "move", length: 1 },
+      ] }, groups: { parts: [] },
+    }, 0);
+    const result = schedulePerformance(context, clock, ["a"], [action], [], {
+      performers: [{ id: "a", seed }], props: [],
+    });
+    assert.ok(result.success);
+    const row = result.value.actions[0]!;
+    assert.ok(!row.events.some(({ name }) => name === "wait"));
+    const time = row.instants.find(({ name }) => name === "move")!.filmSecond;
+    assert.ok(time > 0 && row.interval.end === time + 1);
+    return time;
+  }
+  const seen = reaction("one", "seen");
+  assert.equal(reaction("one", "seen"), seen);
+  assert.notEqual(reaction("one", "heard"), seen);
+  assert.notEqual(reaction("two", "seen"), seen);
+});
+
 test("phase selection times only the branch of the entered hand", () => {
   const action = call("a", {
     timing: { phases: [{ name: "hold", length: {

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRandom as Random, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
@@ -47,6 +47,8 @@ import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { selectHumanBinding } from "../human-selection/selectHumanBinding";
 import { selectHumanPart } from "../human-selection/selectHumanPart";
 import { selectHumanSide } from "../human-selection/selectHumanSide";
+import { responseDelay } from "../human-selection/responseDelay";
+import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
@@ -155,6 +157,14 @@ export function prepareComposition(
     if (!owner) return;
     owners.set(length, owner);
     timedParts.add(owner);
+  }, latency(length) {
+    const actor = selection?.performers.find(({ id }) => id === input.performer);
+    const sense = length.sense ?? "seen";
+    if (actor?.seed === undefined || length.discipline || length.skill) return;
+    const seed = Random.deriveSeed(String(actor.seed), input.performer, selection!.action, occurrence.root,
+      ...occurrence.path, JSON.stringify(occurrence.iterations), "latency", sense,
+      JSON.stringify(length.stimulus ?? null), String(length.repeat ?? 0));
+    choices.set(length, responseDelay("reaction", seed, actor.profile?.attributes?.morale, 0, sense));
   }, entered(length) {
     if (!selection) return undefined;
     if (predecessor === undefined) {
@@ -478,7 +488,7 @@ export function prepareComposition(
     if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
     if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
     if (length.type === "reaction") return { ...length, movement: bindLength(length.movement) };
-    if (length.type === "sided" || length.type === "oneFooted") {
+    if (length.type === "sided" || length.type === "oneFooted" || length.type === "latency") {
       const selected = choices.get(length);
       return selected === undefined ? length : bindLength(selected);
     }
@@ -534,7 +544,7 @@ export function prepareComposition(
     if (!arm) continue;
     const minimum = swingSeconds(mechanism, arm.radius);
     if (!Number.isFinite(minimum)) return motionFailure("motion.drive", "range", target.site,
-      "positive acceleration under the available torque", "The hand cannot break the hinge free.");
+      "positive acceleration under the available torque", `The hinge cannot accelerate with ${mechanism.load.maxForce} N at ${arm.radius} m against ${mechanism.load.frictionTorque} Nm and inertia ${mechanism.load.inertia} kg m².`);
     const boundary = (name: string, at: string) => name === at || declared.names?.[at]?.includes(name);
     const phases = declared.phases.map((phase, index) => {
       const next = declared.phases[index + 1]?.name ?? "end";
@@ -734,10 +744,23 @@ export function prepareComposition(
   }
   let closure = false;
   for (const part of resolved) if ((part.type === "handClose" && part.events !== "none") ||
+      (part.type === "lookAt" && part.props.quiet && part.props.arrival !== undefined) ||
       part.type === "handSequence" || part.type === "handFasten" ||
       (part.type === "of" && part.props.firstEvent !== undefined)) {
     const anchors: Record<string, number> = {};
-    if (part.type === "of") {
+    if (part.type === "lookAt") {
+      const { opens, decisive } = part.props.quiet!;
+      const open = phases.value.instants.find((item) => item.name === opens)?.filmSecond;
+      const contact = phases.value.instants.find((item) => item.name === decisive)?.filmSecond;
+      const skill = selection?.performers.find(({ id }) => id === input.performer)?.profile?.proficiency;
+      // Vickers 1996, J Exp Psychol Hum Percept Perform 22:342, free throws.
+      // HUMAN_VARIATION_MECHANISMS.quietEye at c86e551ac2^.
+      const lead = skill ? 0.357 + (0.972 - 0.357) * proficiencyShare(skill, "anticipation") : NaN;
+      if (open === undefined || contact === undefined || !(open >= lead && contact >= open))
+        return motionFailure("motion.look", "timing", opens, "a quiet-eye interval within the act",
+          "The movement needs an anticipation lead and an ordered decisive instant.", ["timing"]);
+      anchors[part.props.arrival!] = open - lead;
+    } else if (part.type === "of") {
       const { start, end, count, firstEvent, stroke } = part.props;
       const from = phases.value.instants.find((item) => item.name === start)?.filmSecond;
       const to = phases.value.instants.find((item) => item.name === end)?.filmSecond;

@@ -111,7 +111,15 @@ export function bindPerformance(
     action.parts.some((part) => pinches.has(part))
       ? { ...action, parts: action.parts.flatMap((part) => pinches.get(part) ?? [part]) }
       : action) : timing.humans;
-  const fitted = pinches.size ? { ...snapshot, timing: { ...timing, humans } } : snapshot;
+  // A target-dependent peak becomes known only when the posed chain is fitted.
+  const peaks = new Map<Reader.IAction["occurrence"], Reader.IEvent[]>();
+  function publish(row: Reader.IAction, instant: Reader.IAnchor): void {
+    if (instant.filmSecond > row.interval.end) return;
+    const { performer, action: anchor, occurrence } = row;
+    const events = peaks.get(occurrence) ?? [];
+    events.push({ ...instant, performer, anchor, occurrence });
+    peaks.set(occurrence, events);
+  }
   for (const p of props.value.declarations) if (p.tracks?.length && drives.has(p.id))
     return motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
       "Self-driven tracks and placed drives cannot be resolved independently.");
@@ -188,13 +196,33 @@ export function bindPerformance(
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, retained, observe, sources);
+    const animation = prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, retained, observe, sources, publish);
     if (!animation.success) return animation;
     if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
     plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value);
   }
-  const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
+  let fitted = pinches.size ? { ...snapshot, timing: { ...timing, humans } } : snapshot;
+  if (peaks.size) {
+    const orderByTime = (a: Reader.IAnchor, b: Reader.IAnchor) => a.filmSecond - b.filmSecond;
+    const actions: Reader.IAction[] = [];
+    for (const row of timing.actions) {
+      const extra = peaks.get(row.occurrence);
+      if (!extra) { actions.push(row); continue; }
+      const instants = [...row.instants];
+      for (const { name, filmSecond } of extra) {
+        if (instants.some((item) => item.name === name))
+          return motionFailure("motion.clock", "duplicate", name, "one instant per name",
+            "A fitted event duplicates an instant on this action.");
+        instants.push({ name, filmSecond });
+      }
+      actions.push({ ...row, instants: instants.sort(orderByTime), events: [...row.events, ...extra].sort(orderByTime) });
+    }
+    const events = actions.flatMap((row) => row.events)
+      .filter((item) => item.filmSecond >= 0 && item.filmSecond < timing.interval.end).sort(orderByTime);
+    fitted = { ...fitted, timing: { ...fitted.timing, actions, events } };
+  }
+  const groups = snapshot.groupContacts.length ? prepareGroupContacts(fitted, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
   const resultReader = bindKinematicReader(fitted, needed, {
     performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
