@@ -42,7 +42,11 @@ export function measureForwardFlow(
   const nowPaths: ReadonlyMap<string, number> = unique(now.surfaces);
   // The matched surface in `next` of each surface in `now`, or -1.
   const match: Int32Array = new Int32Array(now.surfaces.length).fill(-1);
-  for (const [index, surface] of now.surfaces.entries()) {
+  const windingCache: (Int8Array | null)[] = new Array<Int8Array | null>(
+    next.surfaces.length,
+  ).fill(null);
+  for (let index: number = 0; index < now.surfaces.length; ++index) {
+    const surface: IFlowSurface = now.surfaces[index]!;
     const found: number | undefined = nextPaths.get(surface.path);
     if (
       nowPaths.get(surface.path) === index &&
@@ -50,20 +54,24 @@ export function measureForwardFlow(
       found >= 0 &&
       next.surfaces[found]!.key === surface.key &&
       next.surfaces[found]!.windings.length === surface.windings.length
-    )
+    ) {
       match[index] = found;
+      windingCache[found] = new Int8Array(surface.windings.length);
+    }
   }
 
-  for (let at: number = 0; at < width * height; ++at) {
+  const pixels: number = width * height;
+  for (let at: number = 0; at < pixels; ++at) {
     const owner: number = now.owner[at]!;
     if (owner < 0) continue;
     const target: number = match[owner]!;
     if (target < 0) continue;
     const k: number = now.triangle[at]!;
     const o: number = k * 15;
-    const m0: number = now.weights[at * 3]!,
-      m1: number = now.weights[at * 3 + 1]!,
-      m2: number = now.weights[at * 3 + 2]!;
+    const wAt: number = at * 3;
+    const m0: number = now.weights[wAt]!,
+      m1: number = now.weights[wAt + 1]!,
+      m2: number = now.weights[wAt + 2]!;
     const from: Float64Array = now.surfaces[owner]!.corners;
     const later: IFlowSurface = next.surfaces[target]!;
     const to: Float64Array = later.corners;
@@ -79,10 +87,16 @@ export function measureForwardFlow(
       z > w
     )
       continue;
-    // The side the triangle shows at `next`.
-    const winding: number = later.windings[k]!;
-    const det: number = windingOf(to, o);
-    if (det === 0 || (winding !== 0 && Math.sign(det) !== winding)) continue;
+    // The side the triangle shows at `next`, cached per triangle for this frame.
+    const cache: Int8Array = windingCache[target]!;
+    let state: number = cache[k]!;
+    if (state === 0) {
+      const winding: number = later.windings[k]!;
+      const det: number = windingOf(to, o);
+      state = det === 0 || (winding !== 0 && Math.sign(det) !== winding) ? -1 : 1;
+      cache[k] = state;
+    }
+    if (state < 0) continue;
 
     const nextX: number = ((x / w + 1) / 2) * width;
     const nextY: number = ((1 - y / w) / 2) * height;
@@ -116,8 +130,10 @@ function blend(
 /** Each path's surface index, or -1 for a path two surfaces share. */
 function unique(surfaces: readonly IFlowSurface[]): Map<string, number> {
   const found: Map<string, number> = new Map();
-  for (const [index, { path }] of surfaces.entries())
+  for (let index: number = 0; index < surfaces.length; ++index) {
+    const path: string = surfaces[index]!.path;
     found.set(path, found.has(path) ? -1 : index);
+  }
   return found;
 }
 
@@ -142,17 +158,31 @@ function hidden(
   surface: number,
 ): boolean {
   const { width, height }: IFlowFrame = frame;
+  const maxX: number = width - 1;
+  const maxY: number = height - 1;
   const left: number = Math.floor(x - 0.5);
   const top: number = Math.floor(y - 0.5);
-  let farthest: number = -Infinity;
-  let shown: boolean = false;
-  for (const dy of [0, 1])
-    for (const dx of [0, 1]) {
-      const px: number = Math.min(Math.max(left + dx, 0), width - 1);
-      const py: number = Math.min(Math.max(top + dy, 0), height - 1);
-      const at: number = py * width + px;
-      farthest = Math.max(farthest, frame.depth[at]!);
-      if (frame.owner[at] === surface) shown = true;
-    }
+  const x0: number = left < 0 ? 0 : left > maxX ? maxX : left;
+  const x1: number = left + 1 < 0 ? 0 : left + 1 > maxX ? maxX : left + 1;
+  const y0: number = top < 0 ? 0 : top > maxY ? maxY : top;
+  const y1: number = top + 1 < 0 ? 0 : top + 1 > maxY ? maxY : top + 1;
+  const row0: number = y0 * width;
+  const row1: number = y1 * width;
+  const at00: number = row0 + x0;
+  const at10: number = row0 + x1;
+  const at01: number = row1 + x0;
+  const at11: number = row1 + x1;
+  const frameDepth: Float32Array = frame.depth;
+  const frameOwner: Int32Array = frame.owner;
+  const d00: number = frameDepth[at00]!;
+  const d10: number = frameDepth[at10]!;
+  const d01: number = frameDepth[at01]!;
+  const d11: number = frameDepth[at11]!;
+  const farthest: number = Math.max(d00, d10, d01, d11);
+  const shown: boolean =
+    frameOwner[at00] === surface ||
+    frameOwner[at10] === surface ||
+    frameOwner[at01] === surface ||
+    frameOwner[at11] === surface;
   return farthest < depth * FLOW_DEPTH_RATIO || !shown;
 }

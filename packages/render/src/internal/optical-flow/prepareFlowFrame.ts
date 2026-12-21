@@ -44,9 +44,11 @@ export function prepareFlowFrame(
   const weights: Float64Array = new Float64Array(pixels * 3);
   const error: Float64Array = new Float64Array(pixels).fill(Infinity);
 
-  for (const [index, surface] of surfaces.entries()) {
+  for (let index: number = 0; index < surfaces.length; ++index) {
+    const surface = surfaces[index]!;
     const c: Float64Array = surface.corners;
-    for (let k: number = 0; k < surface.windings.length; ++k) {
+    const windings: Int8Array = surface.windings;
+    for (let k: number = 0; k < windings.length; ++k) {
       const o: number = k * 15;
       const x0: number = c[o]!, y0: number = c[o + 1]!, w0: number = c[o + 3]!;
       const x1: number = c[o + 5]!, y1: number = c[o + 6]!, w1: number = c[o + 8]!;
@@ -71,33 +73,45 @@ export function prepareFlowFrame(
         cy: number = w0 * x1 - x0 * w1,
         cw: number = x0 * y1 - y0 * x1;
       const det: number = x0 * ax + y0 * ay + w0 * aw;
-      const winding: number = surface.windings[k]!;
+      const winding: number = windings[k]!;
       if (det === 0 || (winding !== 0 && Math.sign(det) !== winding)) continue;
 
       // The pixels whose centres the triangle can cover.
       let left: number = 0, right: number = width - 1;
       let top: number = 0, bottom: number = height - 1;
       if (w0 > 0 && w1 > 0 && w2 > 0) {
-        const nx: number[] = [x0 / w0, x1 / w1, x2 / w2];
-        const ny: number[] = [y0 / w0, y1 / w1, y2 / w2];
-        left = Math.max(left, Math.ceil(((Math.min(...nx) + 1) * width) / 2 - 0.5));
-        right = Math.min(right, Math.floor(((Math.max(...nx) + 1) * width) / 2 - 0.5));
-        top = Math.max(top, Math.ceil(((1 - Math.max(...ny)) * height) / 2 - 0.5));
-        bottom = Math.min(bottom, Math.floor(((1 - Math.min(...ny)) * height) / 2 - 0.5));
+        const nx0: number = x0 / w0;
+        const nx1: number = x1 / w1;
+        const nx2: number = x2 / w2;
+        const ny0: number = y0 / w0;
+        const ny1: number = y1 / w1;
+        const ny2: number = y2 / w2;
+        const minNx: number = nx0 <= nx1 ? (nx0 <= nx2 ? nx0 : nx2) : (nx1 <= nx2 ? nx1 : nx2);
+        const maxNx: number = nx0 >= nx1 ? (nx0 >= nx2 ? nx0 : nx2) : (nx1 >= nx2 ? nx1 : nx2);
+        const minNy: number = ny0 <= ny1 ? (ny0 <= ny2 ? ny0 : ny2) : (ny1 <= ny2 ? ny1 : ny2);
+        const maxNy: number = ny0 >= ny1 ? (ny0 >= ny2 ? ny0 : ny2) : (ny1 >= ny2 ? ny1 : ny2);
+        left = Math.max(left, Math.ceil(((minNx + 1) * width) / 2 - 0.5));
+        right = Math.min(right, Math.floor(((maxNx + 1) * width) / 2 - 0.5));
+        top = Math.max(top, Math.ceil(((1 - maxNy) * height) / 2 - 0.5));
+        bottom = Math.min(bottom, Math.floor(((1 - minNy) * height) / 2 - 0.5));
       }
       const d0: number = c[o + 4]!, d1: number = c[o + 9]!, d2: number = c[o + 14]!;
       for (let py: number = top; py <= bottom; ++py) {
         const Y: number = 1 - (2 * (py + 0.5)) / height;
+        const ayY: number = ay * Y;
+        const byY: number = by * Y;
+        const cyY: number = cy * Y;
+        const rowOffset: number = py * width;
         for (let px: number = left; px <= right; ++px) {
+          const at: number = rowOffset + px;
+          if (readable[at] === 0) continue;
           const X: number = (2 * (px + 0.5)) / width - 1;
-          const l0: number = (ax * X + ay * Y + aw) / det;
-          const l1: number = (bx * X + by * Y + bw) / det;
-          const l2: number = (cx * X + cy * Y + cw) / det;
+          const l0: number = (ax * X + ayY + aw) / det;
+          const l1: number = (bx * X + byY + bw) / det;
+          const l2: number = (cx * X + cyY + cw) / det;
           if (l0 < 0 || l1 < 0 || l2 < 0) continue;
           const sum: number = l0 + l1 + l2;
           if (sum <= 0) continue;
-          const at: number = py * width + px;
-          if (readable[at] === 0) continue;
           const drawn: number = depth[at]!;
           const point: number = (l0 * d0 + l1 * d1 + l2 * d2) / sum;
           if (
@@ -111,9 +125,10 @@ export function prepareFlowFrame(
           error[at] = miss;
           owner[at] = index;
           triangle[at] = k;
-          weights[at * 3] = l0 / sum;
-          weights[at * 3 + 1] = l1 / sum;
-          weights[at * 3 + 2] = l2 / sum;
+          const wAt: number = at * 3;
+          weights[wAt] = l0 / sum;
+          weights[wAt + 1] = l1 / sum;
+          weights[wAt + 2] = l2 / sum;
         }
       }
     }
