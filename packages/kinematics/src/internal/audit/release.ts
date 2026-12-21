@@ -8,9 +8,17 @@ import { incomingRelease } from "./incomingRelease";
 
 export const release: Motion["release"] = (reader, request) => {
   const { interaction } = request;
-  const matches = reader.interactions.filter((event) => event.id === interaction && event.kind === "release");
-  const event = matches[0];
-  if (matches.length !== 1 || !event?.velocity || event.filmSecond < reader.interval.start ||
+  const interactions = reader.interactions;
+  let event: (typeof interactions)[number] | undefined;
+  let matchCount = 0;
+  for (let i = 0; i < interactions.length; ++i) {
+    const row = interactions[i]!;
+    if (row.id === interaction && row.kind === "release") {
+      event = row;
+      if (++matchCount > 1) break;
+    }
+  }
+  if (matchCount !== 1 || !event?.velocity || event.filmSecond < reader.interval.start ||
       !(event.filmSecond < reader.interval.end))
     return motionFailure("motion.release", "reference", interaction, "a unique retained release with velocity",
       "The release is missing, ambiguous or outside playback.");

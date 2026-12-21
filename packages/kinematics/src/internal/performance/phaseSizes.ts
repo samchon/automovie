@@ -12,18 +12,31 @@ export function phaseSizes(
 ): Pick<IPhaseRequest, "sizes"> {
   const measures = call?.facts?.measures;
   if (!measures?.length) return {};
-  const measure = (name: keyof IAutoMovieBodyMeasure) =>
-    measures.find((item) => item.actor === call?.performer && item.name === name)?.value;
+  const actor = call?.performer;
+  function measure(name: keyof IAutoMovieBodyMeasure): number | undefined {
+    for (let i = 0; i < measures!.length; ++i) {
+      const item = measures![i]!;
+      if (item.actor === actor && item.name === name) return item.value;
+    }
+    return undefined;
+  }
   const sizes: Partial<Record<IAutoMovieMotionHumanPhasesScaled["by"], number>> = {};
+  let hasSizes = false;
   visitPhaseSizes(sequence, lengths, { need(by) {
     if (sizes[by] !== undefined) return;
     if (by === "legLength") {
       const thigh = measure("thigh"), shank = measure("shank");
-      if (thigh !== undefined && shank !== undefined) sizes[by] = thigh + shank;
+      if (thigh !== undefined && shank !== undefined) {
+        sizes[by] = thigh + shank;
+        hasSizes = true;
+      }
     } else {
       const value = measure(by);
-      if (value !== undefined) sizes[by] = value;
+      if (value !== undefined) {
+        sizes[by] = value;
+        hasSizes = true;
+      }
     }
   } });
-  return Object.keys(sizes).length ? { sizes } : {};
+  return hasSizes ? { sizes } : {};
 }

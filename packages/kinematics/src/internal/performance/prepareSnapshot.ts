@@ -77,9 +77,11 @@ export function prepareSnapshot(
     const dressing = subjectAt(soft.cloth.dressing, "prop", row.id);
     return { ...row, soft: { ...soft, cloth: { ...soft.cloth, dressing } } };
   });
-  const propIds = new Set(props.map((row) => row.id));
+  const propIds = new Set<string>();
+  for (let i = 0; i < props.length; ++i) propIds.add(props[i]!.id);
   let launches = false;
-  for (const { row, parts } of timing.value.humans ?? []) for (const [index, part] of parts.entries()) {
+  for (const { row, parts } of timing.value.humans ?? []) for (let index = 0; index < parts.length; ++index) {
+    const part = parts[index]!;
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "intercept" || part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
         part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" ||
@@ -113,8 +115,25 @@ export function prepareSnapshot(
     return motionFailure("motion.intercept", "service", selection.id, "an independent kinematic release",
       "The release depends on a coupled trajectory or a physical solve.");
   const simulations = releaseOnly ? [] : root.field("simulations")?.value ?? [];
-  const answered = new Set(timing.value.humans?.map((item) => item.force?.external));
-  const forces = releaseOnly ? [] : (root.field("forces")?.value ?? []).filter((_, index) => !answered.has(index));
+  let forces: IPerformanceSnapshot["forces"] = [];
+  if (!releaseOnly) {
+    const rawForces = root.field("forces")?.value;
+    if (rawForces?.length) {
+      const answered = new Set<number | undefined>();
+      for (const item of timing.value.humans ?? []) {
+        if (item.force?.external !== undefined) answered.add(item.force.external);
+      }
+      if (answered.size) {
+        const filtered: IPerformanceSnapshot["forces"][number][] = [];
+        for (let i = 0; i < rawForces.length; ++i) {
+          if (!answered.has(i)) filtered.push(rawForces[i]!);
+        }
+        forces = filtered;
+      } else {
+        forces = rawForces;
+      }
+    }
+  }
   for (const window of simulations)
     if (window.kind !== "kinematic")
       for (const subject of Object.keys(window.subjects)) domainActors.add(subject);

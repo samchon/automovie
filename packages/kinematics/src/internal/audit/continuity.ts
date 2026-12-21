@@ -10,10 +10,18 @@ export const continuity: Motion["continuity"] = (reader, subject, interval, rate
   if (!times) return motionFailure("motion.continuity", "range", subject, "a covered positive-rate grid",
     "The requested interval or sampling rate is invalid.");
   const path = prepareContinuity(reader, subject, true);
-  for (const filmSecond of times) {
+  for (let i = 0; i < times.length; ++i) {
+    const filmSecond = times[i]!;
     const sample = reader.read({ filmSecond });
     if (!sample.success) return sample;
-    const row = sample.value.performers.find((p) => p.id === subject);
+    const performers = sample.value.performers;
+    let row: (typeof performers)[number] | undefined;
+    for (let j = 0; j < performers.length; ++j) {
+      if (performers[j]!.id === subject) {
+        row = performers[j]!;
+        break;
+      }
+    }
     if (!row || !path.observe(filmSecond, worldJoints(row)))
       return motionFailure("motion.continuity", "reference", subject, "the same retained joints at each instant",
         "An observation is missing or its joint set changed at " + filmSecond + ".");
