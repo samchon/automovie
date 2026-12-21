@@ -33,7 +33,7 @@ export function bridgeHumanCagePelvis(
       const v = cage.vertices[vertex]!;
       const s = (k + 2) / (rings.length + 1);
       const t = s * s * (3 - 2 * s);
-      if (!(b.point[1] > a.point[1])) throw new RangeError("Unordered thigh and seat controls.");
+      if (b.point[1] <= a.point[1]) throw new RangeError("Unordered thigh and seat controls.");
       const station = a.point[1] + s * (b.point[1] - a.point[1]);
       v.point[1] = station;
       cage.vertices[vertex] = { ...v, station };

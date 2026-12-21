@@ -37,7 +37,7 @@ export function deriveHumanLidMargins(
   const limits = new Map<number, number>();
   for (const [name, { posterior: station }] of Object.entries(stations ?? {})) {
     const owner: number = mesh.owners.indexOf(name);
-    if (owner < 0 || !Number.isFinite(station) || station <= 0)
+    if (owner < 0 || station <= 0)
       throw new Error("Invalid eyelid margin chart");
     limits.set(owner, station);
   }

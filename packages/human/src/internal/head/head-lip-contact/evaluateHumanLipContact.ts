@@ -1,11 +1,7 @@
 import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
-import type {
-  IHumanLipContactColumn,
-  IHumanLipContactGrid,
-  IHumanLipContactInput,
-  IHumanLipContactResult,
-} from "./IHumanLipContactGrid";
+import type { IHumanLipContactGrid } from "./IHumanLipContactGrid";
+import { evaluateHumanLipCosineRamp } from "./evaluateHumanLipCosineRamp";
 
 /** Default lip-contact ramp ceiling in metres (`1.5 mm`). */
 const DEFAULT_LIP_CONTACT_GAP_M: number = 0.0015;
@@ -21,9 +17,9 @@ const DEFAULT_LIP_CONTACT_GAP_M: number = 0.0015;
  * oral topology rather than any fixed template index table.
  */
 export function evaluateHumanLipContact(
-  input: IHumanLipContactInput,
-): IHumanLipContactResult {
-  const { vertices, triangles, upper, lower }: IHumanLipContactInput = input;
+  input: IHumanLipContactGrid.IInput,
+): IHumanLipContactGrid.IResult {
+  const { vertices, triangles, upper, lower }: IHumanLipContactGrid.IInput = input;
   const gapSizeM: number = input.gapSizeM ?? DEFAULT_LIP_CONTACT_GAP_M;
   if (gapSizeM <= 0)
     throw new RangeError("Lip contact gapSizeM must be positive.");
@@ -47,14 +43,14 @@ export function evaluateHumanLipContact(
       "Lip contact normals length must match vertices length.",
     );
 
-  const upperColumns: IHumanLipContactColumn[] = evaluateDirection(
+  const upperColumns: IHumanLipContactGrid.IColumn[] = evaluateDirection(
     vertices,
     normals,
     upper,
     lower,
     gapSizeM,
   );
-  const lowerColumns: IHumanLipContactColumn[] = evaluateDirection(
+  const lowerColumns: IHumanLipContactGrid.IColumn[] = evaluateDirection(
     vertices,
     normals,
     lower,
@@ -91,21 +87,6 @@ export function evaluateHumanLipContact(
   };
 }
 
-/**
- * Evaluate the C1 flat-top cosine ramp `0.5 * (1 - cos(pi * clamp(d / g, 0, 1)))`.
- *
- * Source: `google/GNM@786bc242b0c3` (Apache-2.0), `math.py:306-309`.
- */
-export function evaluateHumanLipCosineRamp(
-  signedGapM: number,
-  gapSizeM: number = DEFAULT_LIP_CONTACT_GAP_M,
-): number {
-  if (signedGapM <= 0) return 0;
-  if (signedGapM >= gapSizeM) return 1;
-  const t: number = signedGapM / gapSizeM;
-  return 0.5 * (1 - Math.cos(Math.PI * t));
-}
-
 function validateGrid(
   grid: IHumanLipContactGrid,
   vertexCount: number,
@@ -133,8 +114,8 @@ function evaluateDirection(
   source: IHumanLipContactGrid,
   partner: IHumanLipContactGrid,
   gapSizeM: number,
-): IHumanLipContactColumn[] {
-  const result: IHumanLipContactColumn[] = [];
+): IHumanLipContactGrid.IColumn[] {
+  const result: IHumanLipContactGrid.IColumn[] = [];
   if (
     source.rows === 0 ||
     source.cols === 0 ||
