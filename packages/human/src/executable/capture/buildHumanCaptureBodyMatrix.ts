@@ -13,6 +13,8 @@ import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
 import { listHumanAbductionFrames } from "./listHumanAbductionFrames";
+import { listHumanArmCloseups } from "./listHumanArmCloseups";
+import { listHumanCaptureBodyCombinations } from "./listHumanCaptureBodyCombinations";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
 import { listHumanHipFlexionFrames } from "./listHumanHipFlexionFrames";
@@ -30,7 +32,7 @@ import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
  */
 export function buildHumanCaptureBodyMatrix(
   input: Omit<IHumanVisemeScene, "mouth">,
-  kind: "matrix" | "closeups" | "abduction" | "hip-flexion" | {
+  kind: "matrix" | "closeups" | "arm-closeups" | "abduction" | "hip-flexion" | {
     readonly frames: readonly IHumanCaptureBodyFrame[];
     /** Refresh attached geometry once, after all posed transforms are current. */
     readonly onPlaced: () => void;
@@ -42,6 +44,8 @@ export function buildHumanCaptureBodyMatrix(
   let source: readonly IHumanCaptureBodyFrame[];
   if (typeof kind !== "string") source = kind.frames;
   else if (kind === "abduction") source = listHumanAbductionFrames();
+  else if (kind === "arm-closeups")
+    source = listHumanArmCloseups(listHumanCaptureBodyCombinations(prepared.skeleton));
   else if (kind === "hip-flexion") source = listHumanHipFlexionFrames();
   else source = listHumanCaptureBodyFrames(
     listHumanCaptureBodyEntries(
@@ -70,7 +74,7 @@ export function buildHumanCaptureBodyMatrix(
   }
   // Fit one sphere for all orientations and raised hands. Each regional
   // close-up zooms in from the neutral whole-figure range.
-  const fullDistance: number = kind !== "closeups"
+  const fullDistance: number = kind !== "closeups" && kind !== "arm-closeups"
     ? humanCaptureBodyDistance(
         prepared,
         source,
