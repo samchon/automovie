@@ -18,8 +18,11 @@ import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
+import type { CoupledGripManifold } from "./CoupledGripManifold";
+import type { ICoupledGripKey } from "./ICoupledGripKey";
 import { prepareRigidPath } from "./prepareRigidPath";
 import type { SelectLiftGripResult } from "./SelectLiftGripResult";
+import { solveCoupledGrip } from "./solveCoupledGrip";
 import { transverseGrip } from "./transverseGrip";
 
 /** Choose one attachment that fits every authored key of the lift. */
@@ -42,8 +45,8 @@ export function selectLiftGrip(
   }));
   const elbowWorld = owner.bones?.[elbow]
     ? Rigid.preparePoint(owner.root)(owner.bones[elbow]!.worldPosition) : undefined;
-  const extras = (extraFrames ?? []).map(({ time, pose, carrySocket }) => ({
-    time, carrySocket, place: Rigid.prepareCompose(pose),
+  const extras = (extraFrames ?? []).map(({ time, pose, carrySocket, spin, opening }) => ({
+    time, carrySocket, spin, opening, place: Rigid.prepareCompose(pose),
     actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
   }));
   const options: Frame[] = opposed
@@ -280,19 +283,92 @@ export function selectLiftGrip(
     }
     if (fitsExtra) return { status: "admitted", handle: local, poses };
   }
+  // Stage 1: Coupled G1 projected LM over declared attachment manifold,
+  // bounded downstream spins/openings, and per-key elbow swivels.
+  let manifold: CoupledGripManifold;
+  if (opposed) {
+    const idHandle: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+    const baseWrap = handleWraps(side, idHandle)[0]!.rotation;
+    manifold = { kind: "opposed", side, baseRotation: baseWrap };
+  } else if (ball) {
+    manifold = { kind: "ball", seedRotation: options[1]?.rotation ?? handle.rotation };
+  } else if (diameter !== undefined) {
+    manifold = { kind: "round", diameter, includeAxial: false };
+  } else if (precisionRound) {
+    manifold = { kind: "precisionRound" };
+  } else {
+    manifold = { kind: "half" };
+  }
+  const coupledKeys: ICoupledGripKey[] = [];
+  for (const frame of frames) {
+    if (!frame.actor) {
+      return {
+        status: "missingEvidence",
+        target: owner.id,
+        reason: `The performer lacks a base pose at lift key (${frame.time.toFixed(3)} s).`,
+      };
+    }
+    coupledKeys.push({
+      time: frame.time,
+      actor: frame.actor,
+      place: frame.place,
+      carrySocket: frame.carrySocket,
+    });
+  }
+  for (const extra of extras) {
+    if (!extra.actor) {
+      return {
+        status: "missingEvidence",
+        target: owner.id,
+        reason: `The performer lacks a base pose at downstream target (${extra.time.toFixed(3)} s).`,
+      };
+    }
+    coupledKeys.push({
+      time: extra.time,
+      actor: extra.actor,
+      place: extra.place,
+      carrySocket: extra.carrySocket,
+      spin: extra.spin,
+      opening: extra.opening,
+    });
+  }
+  const coupled = solveCoupledGrip({
+    rig,
+    side,
+    action: context.row.action,
+    grip,
+    handle,
+    manifold,
+    keys: coupledKeys,
+    liftKeyCount: frames.length,
+    checkSelfCollision: false,
+  });
+  if (coupled.status === "admitted") {
+    return {
+      status: "admitted",
+      handle: coupled.handle,
+      poses: coupled.poses,
+      ...(coupled.solvedSpins ? { solvedSpins: coupled.solvedSpins } : {}),
+      ...(coupled.swivelDeg !== undefined ? { swivelDeg: coupled.swivelDeg } : {}),
+    };
+  }
+  if (coupled.status === "missingEvidence") return coupled;
+
   const witness = bestWitness ?? {
     keyIndex: 0,
     keyTime: frames[0]?.time ?? context.row.entry,
-    positionErrorMetres: Infinity,
-    romExcessDegrees: Infinity,
+    positionErrorMetres: coupled.witness.positionMetres ?? Infinity,
+    romExcessDegrees: coupled.witness.romExcessDegrees ?? Infinity,
   };
   return {
     status: "undecided",
-    reason: `Tested ${options.length} grip candidates; best miss at key ${witness.keyIndex} (${witness.keyTime.toFixed(3)} s): pos ${(witness.positionErrorMetres * 1000).toFixed(2)} mm, ROM excess ${witness.romExcessDegrees.toFixed(2)} deg.`,
+    termination: coupled.termination,
+    witness: coupled.witness,
+    reason: coupled.reason,
     keyIndex: witness.keyIndex,
-    keyTime: witness.keyTime,
-    positionErrorMetres: witness.positionErrorMetres,
-    romExcessDegrees: witness.romExcessDegrees,
-    triedCandidates: options.length,
+    keyTime: coupled.witness.filmSecond ?? witness.keyTime,
+    positionErrorMetres: coupled.witness.positionMetres ?? witness.positionErrorMetres,
+    romExcessDegrees: coupled.witness.romExcessDegrees ?? witness.romExcessDegrees,
+    triedCandidates: options.length + coupled.triedCandidates,
   };
 }

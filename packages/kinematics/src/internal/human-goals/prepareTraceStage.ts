@@ -261,9 +261,16 @@ export function prepareTraceStage(
         });
     clearance = opening;
   }
-  // Pass the opening inclination interval; when no coupled solver narrows it
-  // further, use the interval midpoint (minimum inclination with symmetric clearance margin).
-  const offset = clearance ? clearance.offsetAt((clearance.minInclinationDeg + clearance.maxInclinationDeg) / 2)
+  // Use the coupled solver's admitted opening inclination when pre-solved
+  // during grip selection, otherwise the midpoint of the admissible interval.
+  const solvedInclination = clearance ? context.solvedSpins?.get(stage) : undefined;
+  const inclinationDeg = clearance
+    ? (solvedInclination !== undefined
+      ? Math.max(clearance.minInclinationDeg, Math.min(clearance.maxInclinationDeg, solvedInclination))
+      : (clearance.minInclinationDeg + clearance.maxInclinationDeg) / 2)
+    : undefined;
+  const offset = clearance && inclinationDeg !== undefined
+    ? clearance.offsetAt(inclinationDeg)
     : setup?.goal.offset;
   const normal = offset && effector.type === "held" && effector.axis && !effector.axis.edge &&
     Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0

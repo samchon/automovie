@@ -15,7 +15,11 @@ export interface IArmSwivelKey {
   readonly instant: Reader.IInstant;
   readonly owner: Reader.ISubject;
   /** Prescribed or parameterized wrist target as a function of optional extra coordinates. */
-  readonly wrist: (extra: readonly number[]) => IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
+  readonly wrist: (extra: readonly number[]) => IAutoMovieResult<
+    { readonly position: Frame["position"]; readonly rotation?: Frame["rotation"] },
+    IAutoMovieCompilerFinding,
+    null
+  >;
   /** Optional contact point forwarded to prepareLimbFit. */
   readonly contact?: Vector;
   /** Optional effector point limits forwarded to prepareLimbFit. */

@@ -140,7 +140,7 @@ export function solveArmSwivelConstraint(
   }
 
   // Validate wrists and poles once when extra is absent; re-evaluate wrists when extra moves them.
-  const fixedWrists: Frame[] = [];
+  const fixedWrists: { readonly position: Frame["position"]; readonly rotation?: Frame["rotation"] }[] = [];
   if (!extra) {
     for (const key of keys) {
       const w = key.wrist([]);
@@ -236,7 +236,7 @@ export function solveArmSwivelConstraint(
         const obs = payload.observation;
         positionMiss = obs.positionErrorMetres;
         const handBone = payload.bones[Index[hand]];
-        if (handBone) {
+        if (wrist.rotation !== undefined && handBone) {
           const actualRot = Q.multiply(key.owner.root.rotation, handBone.worldRotation);
           rotationMissRad = Q.angle(actualRot, wrist.rotation);
         }

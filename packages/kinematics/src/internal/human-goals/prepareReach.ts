@@ -467,7 +467,6 @@ export function prepareReach(
         ? { ...basePose, joints: [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb] }
         : basePose;
       const preBones = clearedThumb ? rig.resolve(prePose) : actor.bones;
-      const baseOverride = clearedThumb ? { pose: prePose, bones: preBones } : undefined;
       // Include counterpart partner body geometry on meetings so self and
       // partner arm clearance are solved under one constraint law.
       const meetingPartnerId = target?.type === "meeting"
@@ -488,53 +487,45 @@ export function prepareReach(
         return { geometry: partnerGeo, frames };
       }
 
-      const swivelKeys: IArmSwivelKey[] = [{
-        instant: { filmSecond: ready },
-        owner: actor,
-        wrist: () => ({ success: true, value: wristRes.value }),
-        contact: stage0.contact,
-        limits: stage0.limits,
-        base: baseOverride,
-        counterpart: counterpartAt({ filmSecond: ready }),
-      }];
-      for (const stage of prepared.slice(1)) {
-        const stInstant: Reader.IInstant = { filmSecond: stage.start };
-        const stActor = context.base(performer, stInstant) ?? actor;
-        const sample = stage.independent ? stage.independent(stInstant) : stage.wrist(stInstant, stActor);
+      const swivelKeys: IArmSwivelKey[] = [];
+      const addStageKey = (stage: IHandStage, instant: Reader.IInstant): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> => {
+        const stActor = context.base(performer, instant) ?? actor;
+        if (!stActor?.bones) return { success: true, value: null };
+        const sample = stage.independent ? stage.independent(instant) : stage.wrist(instant, stActor);
         if (!sample.success) return sample;
+        const stBasePose = stActor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+        const stBaseOverride = clearedThumb ? {
+          pose: { ...stBasePose, joints: [...stBasePose.joints.filter((j) => !thumbBones!.has(j.bone)), ...clearedThumb] },
+          bones: stActor === actor ? preBones : rig.resolve!({
+            ...stBasePose,
+            joints: [...stBasePose.joints.filter((j) => !thumbBones!.has(j.bone)), ...clearedThumb],
+          }),
+        } : undefined;
         swivelKeys.push({
-          instant: stInstant,
+          instant,
           owner: stActor,
           wrist: () => ({ success: true, value: sample.value }),
           contact: stage.contact,
           limits: stage.limits,
-          base: clearedThumb ? {
-            pose: {
-              ...(stActor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] }),
-              joints: [...(stActor.motion?.pose?.joints ?? []).filter((j) => !thumbBones!.has(j.bone)), ...clearedThumb],
-            },
-            bones: stActor === actor ? preBones : rig.resolve({
-              ...(stActor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] }),
-              joints: [...(stActor.motion?.pose?.joints ?? []).filter((j) => !thumbBones!.has(j.bone)), ...clearedThumb],
-            }),
-          } : undefined,
-          counterpart: counterpartAt(stInstant),
+          base: stBaseOverride,
+          counterpart: counterpartAt(instant),
         });
+        return { success: true, value: null };
+      };
+      for (const stage of prepared) {
+        const startRes = addStageKey(stage, { filmSecond: stage.start });
+        if (!startRes.success) return startRes;
+        if (stage.end > stage.start && !stage.fixed) {
+          const midRes = addStageKey(stage, { filmSecond: (stage.start + stage.end) / 2 });
+          if (!midRes.success) return midRes;
+          const endRes = addStageKey(stage, { filmSecond: stage.end, side: "left" });
+          if (!endRes.success) return endRes;
+        }
       }
       if (repeat?.stroke.type === "meeting") {
         const stop = times.get(repeat.end)!;
-        const peakInstant: Reader.IInstant = { filmSecond: ready + (stop - ready) / (2 * repeat.count) };
-        const peakActor = context.base(performer, peakInstant) ?? actor;
-        const peak = stage0.wrist(peakInstant, peakActor);
-        if (!peak.success) return peak;
-        swivelKeys.push({
-          instant: peakInstant,
-          owner: peakActor,
-          wrist: () => ({ success: true, value: peak.value }),
-          contact: stage0.contact,
-          limits: stage0.limits,
-          counterpart: counterpartAt(peakInstant),
-        });
+        const peakRes = addStageKey(stage0, { filmSecond: ready + (stop - ready) / (2 * repeat.count) });
+        if (!peakRes.success) return peakRes;
       }
       const solved = solveArmSwivelConstraint({
         rig,

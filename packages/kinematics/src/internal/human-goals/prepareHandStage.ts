@@ -7,6 +7,7 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget as Target,
@@ -75,17 +76,27 @@ export function prepareHandStage(
       return motionFailure("motion.reach", "service", effector.type, "a surface on the reaching hand",
         "This effector requires another chain.", [action, stage.start]);
     const name = handSite(side, effector.surface);
-    const site = context.rigs.get(performer)?.sites.get(name);
-    if (effector.surface === "indexTip" && site?.bone === `${side}IndexDistal`) {
+    const rig = context.rigs.get(performer);
+    const site = rig?.sites.get(name);
+    const handBone: AutoMovieHumanoidBone = `${side}Hand`;
+    const isDescendantOfHand = (bone: AutoMovieHumanoidBone): boolean => {
+      let cur: AutoMovieHumanoidBone | null | undefined = rig?.parents.get(bone);
+      while (cur) {
+        if (cur === handBone) return true;
+        cur = rig?.parents.get(cur);
+      }
+      return bone.startsWith(side) && /(Thumb|Index|Middle|Ring|Little)(Metacarpal|Proximal|Intermediate|Distal)$/.test(bone);
+    };
+    if (site && site.bone !== handBone && isDescendantOfHand(site.bone)) {
       // The fingers stay rigid from arrival through release.
       // Bind once in the posed wrist frame, before the arm is fitted.
       const bones = context.base(performer, { filmSecond: start })?.bones;
       const wrist = bones?.[Index[`${side}Hand`]];
       const tip = bones?.[Index[site.bone]];
       if (!wrist || !tip) return motionFailure("motion.reach", "reference", name,
-        "the posed wrist and distal index", "The pointing chain is missing.", [action, stage.start]);
+        "the posed wrist and digit contact segment", "The digit chain is missing.", [action, stage.start]);
       material = Rigid.prepareRelative(Rigid.bone(wrist))(Rigid.prepareCompose(Rigid.bone(tip))(site.frame));
-    } else if (!site || site.bone !== `${side}Hand`)
+    } else if (!site || site.bone !== handBone)
       return motionFailure("motion.reach", "reference", name, "a measured wrist-relative hand surface",
         "The material point and axes must be bound to this hand.", [action, stage.start]);
     else material = effector.surface === "wrist"
@@ -225,9 +236,14 @@ export function prepareHandStage(
       const bend = Rigid.preparePoint(actor.root)(elbow.worldPosition);
       const placed = offset ? Rigid.prepareCompose(goal.value)(offset) : goal.value;
       if (fit) {
-        const selected = selectAxisWrist(material, enteredWrist, swing, placed, (w) =>
-          fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
-            reach: "exact", contact, limits }, action).success);
+        const evalWrist = (w: Frame) => fit(actor.root, pose, bones, {
+          point: w.position, rotation: w.rotation, bend, reach: "exact", contact, limits,
+        }, action);
+        const selected = selectAxisWrist(
+          material, enteredWrist, swing, placed,
+          (w) => evalWrist(w).success,
+          (w) => limbFitViolation(evalWrist(w)),
+        );
         if (!selected) return motionFailure("motion.reach", "reach", action,
           "an admissible shaft roll at arrival",
           "No roll around the free shaft satisfies the arm range at arrival.", [action, stage.start],

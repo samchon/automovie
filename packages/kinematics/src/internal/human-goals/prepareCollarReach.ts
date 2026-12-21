@@ -1,7 +1,5 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
@@ -47,7 +45,7 @@ export function prepareCollarReach(
   const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
   const wristFrame = {
     position: goal.point,
-    rotation: goal.rotation ?? Q.identity(),
+    ...(goal.rotation !== undefined ? { rotation: goal.rotation } : {}),
   };
 
   const solved = solveArmSwivelConstraint({
@@ -86,7 +84,7 @@ export function prepareCollarReach(
       ],
       applyPose: (owner, [protract, lift]) => {
         const pose = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
-        if (Math.abs(protract!) <= Film.FILM_REFINEMENT_ANGLE && Math.abs(lift!) <= Film.FILM_REFINEMENT_ANGLE && owner.bones) {
+        if (protract === 0 && lift === 0 && owner.bones) {
           return { pose, bones: owner.bones };
         }
         const adjusted = {

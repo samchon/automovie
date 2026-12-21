@@ -15,6 +15,9 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { limbFitViolation } from "../human-goals/limbFitViolation";
+import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
+import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { rigSite } from "../performance/retainedRigs";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -105,6 +108,7 @@ export function prepareGrasp(
     "a driven contact without transport", "The moving handle needs its own attachment law.");
   let fitted: IAutoMoviePose | undefined;
   let carry: IHold["paths"][number]["carry"];
+  let solvedSwivelDeg: number | undefined;
   const stationary = request.take === false && !held && !live && !drive && !bar && !stages?.length;
   const free = (request.take || stationary) && !held && !request.use && !request.freedom && handle === raw;
   const opposed = request.take && !request.use && !request.freedom && handle === raw &&
@@ -143,6 +147,7 @@ export function prepareGrasp(
     if (!use.success) return use;
     handle = use.value.handle;
     fitted = use.value.pose;
+    solvedSwivelDeg = use.value.swivelDeg;
     if (use.value.solvedSpins && context.solvedSpins) {
       for (const [stage, angle] of use.value.solvedSpins) context.solvedSpins.set(stage, angle);
     }
@@ -170,8 +175,8 @@ export function prepareGrasp(
       return motionFailure("motion.custody", "reach", target.site, "a rigid grip throughout the lift and carry",
         `The arm cannot retain one attachment${reach} through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets (${choice.reason}).`, ["target", "site"],
         {
-          termination: "exhausted",
-          witness: {
+          termination: choice.termination ?? "exhausted",
+          witness: choice.witness ?? {
             filmSecond: choice.keyTime,
             task: `liftGrip:${target.site}`,
             ...(choice.positionErrorMetres > 0 ? { positionMetres: choice.positionErrorMetres } : {}),
@@ -184,6 +189,10 @@ export function prepareGrasp(
     if (choice.status === "admitted") {
       handle = choice.handle;
       fitted = choice.poses[0];
+      solvedSwivelDeg = choice.swivelDeg;
+      if (choice.solvedSpins && context.solvedSpins) {
+        for (const [stage, angle] of choice.solvedSpins) context.solvedSpins.set(stage, angle);
+      }
       // After the vertical lift a free transfer to the carrying posture
       // follows the arm. Preserve the two exact, rigid attachment endpoints.
       const last = stages?.at(-1);
@@ -255,6 +264,7 @@ export function prepareGrasp(
       let options = candidates;
       const first = samples[0]!;
       const worldHandle = Rigid.prepareCompose(first.carrying)(Rigid.prepareRelative(lead.local)(handle));
+      let baseDeg = 0;
       if (site?.kind === "handle" && site.symmetry === "none") {
         options = handleWraps(side, handle, { includeRaw: true, world: worldHandle, elbow: first.bend });
       } else if (site?.kind === "handle" && site.symmetry === "round") {
@@ -262,28 +272,56 @@ export function prepareGrasp(
         const aim = shoulder ? Rigid.prepareRelative(worldHandle)({
           position: Rigid.preparePoint(first.actor.root)(shoulder.worldPosition), rotation: first.actor.root.rotation,
         }).position : { x: 0, y: 1, z: 0 };
-        const baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
+        baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
         const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
         options = [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90].map((deg) => ({
           position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)),
         }));
       }
-      for (const candidate of options) {
+      const candidateViolation = (candidate: Frame): number => {
         const localOffset = Rigid.prepareRelative(lead.local)(candidate);
-        let fitsAll = true;
+        let worst = 0;
         for (const sample of samples) {
           const wrist = parent(Rigid.prepareCompose(sample.carrying)(localOffset));
           const pose = sample.actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
-          if (!fit(sample.actor.root, pose, sample.bones, {
+          const res = fit(sample.actor.root, pose, sample.bones, {
             point: wrist.position, rotation: wrist.rotation,
             bend: sample.bend, reach: "exact", contact: grip.frame.position,
-          }, action).success) {
-            fitsAll = false;
-            break;
-          }
+          }, action);
+          worst = Math.max(worst, limbFitViolation(res));
         }
-        if (fitsAll) {
-          offset = localOffset;
+        return worst;
+      };
+      for (const candidate of options) {
+        if (candidateViolation(candidate) === 0) {
+          offset = Rigid.prepareRelative(lead.local)(candidate);
+          return;
+        }
+      }
+      if (site?.kind === "handle" && site.symmetry === "round") {
+        const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+        const chosen = solveContactSpin(-180, 180, baseDeg, (deg) =>
+          candidateViolation({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) }));
+        if (chosen !== undefined) {
+          offset = Rigid.prepareRelative(lead.local)({
+            position: handle.position, rotation: Q.multiply(handle.rotation, roll(chosen)),
+          });
+          return;
+        }
+      }
+      if (site?.kind === "handle" && site.symmetry === "none") {
+        const baseWrap = handleWraps(side, { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() })[0]!.rotation;
+        const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+        const chosen = solveContactSpin(-180, 180, 0, (deg) =>
+          candidateViolation({
+            position: handle.position,
+            rotation: Q.multiply(handle.rotation, Q.multiply(spinY(deg), baseWrap)),
+          }));
+        if (chosen !== undefined) {
+          offset = Rigid.prepareRelative(lead.local)({
+            position: handle.position,
+            rotation: Q.multiply(handle.rotation, Q.multiply(spinY(chosen), baseWrap)),
+          });
           return;
         }
       }
@@ -369,9 +407,14 @@ export function prepareGrasp(
       `The handle is ${distance} m from the shoulder at the catch using the ${seated ? "projected" : "unadjusted"} seat.`, ["target", "site"]);
     seated = { ...posed, root };
   }
+  const gripParent = Rigid.prepareParent(grip.frame);
+  const solvedBend = solvedSwivelDeg !== undefined
+    ? (_instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) =>
+      rotateSwivelPole(actor, side, gripParent(gripWorld).position, solvedSwivelDeg!)
+    : undefined;
   const approach = prepareApproach(context, side, start, time, targetFrame,
     (request.take || bar || stationary) && !live && !drive ? owner : seated, fitted,
-    course?.prop === prop ? course.bend : undefined);
+    course?.prop === prop ? course.bend : solvedBend);
   if (!approach.success) return approach;
   // The performance ends on its left limit. The hand arrives but no
   // outgoing grip is displayed at a closure on that boundary.
@@ -380,7 +423,7 @@ export function prepareGrasp(
     if (held || stages?.length) return motionFailure("motion.custody", "service", prop,
       "a stationary contact", "The temporary grip needs a moving support.");
     if (time < end) {
-      arms.push({ performer, action, side, start: time, end, station: target.site,
+      arms.push({ performer, action, side, start: time, end, station: target.site, bend: solvedBend,
         at: (instant) => drive || live ? atHandle(instant) ?? null : targetFrame });
       contacts.push({ performer, action, part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip", counterpart: prop, start: time, end,
@@ -411,7 +454,7 @@ export function prepareGrasp(
   const placedKeys = keys.value.some((k) => k.carrySocket)
     ? keys.value.map((k) => k.carrySocket ? { ...k, pose: Rigid.prepareParent(handle)(k.carrySocket) } : k)
     : keys.value;
-  const moved = prepareHoldPath(hold, row, placedKeys, false, base, carry);
+  const moved = prepareHoldPath(hold, row, placedKeys, false, base, carry, solvedBend);
   if (!moved.success) return moved;
   hold.grips.push({ side, site: target.site, local: handle, start: time, end });
   if (!held) custody.push({ interval: { start: time, end }, prop, carrier: performer,

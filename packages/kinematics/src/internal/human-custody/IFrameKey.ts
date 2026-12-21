@@ -10,5 +10,11 @@ export interface IFrameKey {
     readonly bias: number;
     readonly poses: (angle: number) => readonly IAutoMovieRigidTransform[];
   };
+  readonly opening?: {
+    readonly stage?: object;
+    readonly minDeg: number;
+    readonly maxDeg: number;
+    readonly posesAt: (inclinationDeg: number) => readonly IAutoMovieRigidTransform[];
+  };
   readonly carrySocket?: IAutoMovieRigidTransform;
 }

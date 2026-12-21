@@ -654,13 +654,34 @@ export function prepareCustody(
                       const local = propMaterial(effector, props.sites.get(prop), []);
                       if (local.success && local.value) {
                         const path = second?.type === "stroke" && second.stroke.type === "trace" ? second.stroke.path : undefined;
-                        let offset = first.goal.offset;
+                        const offset = first.goal.offset;
                         if (path?.type === "circle" && path.opening && typeof path.radius === "number") {
                           const rim = context.resolve(path.opening, origin, prop, actor, t);
                           if (!rim.success) continue;
                           const opening = shaftOpening(props, effector, path.opening, resolved.value, rim.value, path.radius);
                           if (opening.status !== "admitted") continue;
-                          offset = opening.offsetAt((opening.minInclinationDeg + opening.maxInclinationDeg) / 2);
+                          const carried = Rigid.prepareCompose(actor.root)(carrying.pose);
+                          const xAxis = Q.rotateVector(resolved.value.rotation, { x: path.radius, y: 0, z: 0 });
+                          const zAxis = Q.rotateVector(resolved.value.rotation, { x: 0, y: 0, z: path.radius });
+                          const posesAt = (deg: number): readonly Frame[] => {
+                            const off = opening.offsetAt(deg);
+                            const via = Q.rotateVector(off.rotation, { x: 0, y: 0, z: 1 }).y < 0
+                              ? Q.rotateVector(resolved.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
+                            const baseProp = prepareAxisWrist(local.value!, carried, via)(Rigid.prepareCompose(resolved.value)(off));
+                            return [
+                              { position: V.add(baseProp.position, xAxis), rotation: baseProp.rotation },
+                              { position: V.add(baseProp.position, zAxis), rotation: baseProp.rotation },
+                              { position: V.subtract(baseProp.position, xAxis), rotation: baseProp.rotation },
+                              { position: V.subtract(baseProp.position, zAxis), rotation: baseProp.rotation },
+                            ];
+                          };
+                          const midDeg = (opening.minInclinationDeg + opening.maxInclinationDeg) / 2;
+                          out.push({
+                            time: t,
+                            pose: posesAt(midDeg)[0]!,
+                            opening: { stage: second, minDeg: opening.minInclinationDeg, maxDeg: opening.maxInclinationDeg, posesAt },
+                          });
+                          continue;
                         }
                         const via = second?.type === "stroke" && second.stroke.type === "trace" &&
                           second.stroke.path.type === "circle" && offset &&
