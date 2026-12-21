@@ -1,8 +1,5 @@
 import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
-import { solidCycleShift } from "../solid-cycle/solidCycleShift";
-import { solidMeshLoopSegment } from "./solidMeshLoopSegment";
-
 /**
  * Measure the minimum distance over all segments.
  *
@@ -18,26 +15,74 @@ export function solidMeshLoopDistance(
   period: number | undefined,
   deltas?: Float64Array,
 ): number {
-  const n: number = loop.chart.length;
-  let least: number = Infinity;
-  for (let k: number = 0; k < n; k++) {
-    const a: [number, number] = loop.chart[k]!;
-    const raw: [number, number] = loop.chart[(k + 1) % n]!;
-    const bv: number | undefined =
-      deltas === undefined ? solidCycleShift(raw[1], a[1], period) : undefined;
-    const w: number = solidCycleShift(v, a[1], period);
-    least = Math.min(
-      least,
-      solidMeshLoopSegment(
-        u - a[0],
-        w - a[1],
-        deltas === undefined ? raw[0] - a[0] : deltas[2 * k]!,
-        deltas === undefined ? bv! - a[1] : deltas[2 * k + 1]!,
-        E,
-        F,
-        G,
-      ),
-    );
+  const chart: readonly [number, number][] = loop.chart;
+  const n: number = chart.length;
+  let least2: number = Infinity;
+  if (period === undefined) {
+    for (let k: number = 0; k < n; k++) {
+      const a: [number, number] = chart[k]!;
+      const au: number = a[0];
+      const av: number = a[1];
+      let dx: number;
+      let dy: number;
+      if (deltas === undefined) {
+        const raw: [number, number] = chart[k + 1 < n ? k + 1 : 0]!;
+        dx = raw[0] - au;
+        dy = raw[1] - av;
+      } else {
+        const k2: number = k << 1;
+        dx = deltas[k2]!;
+        dy = deltas[k2 + 1]!;
+      }
+      const px: number = u - au;
+      const py: number = v - av;
+      const dd: number = E * dx * dx + 2 * F * dx * dy + G * dy * dy;
+      const pd: number = E * px * dx + F * (px * dy + py * dx) + G * py * dy;
+      let t: number = 0;
+      if (dd > 0) {
+        const q: number = pd / dd;
+        t = q <= 0 ? 0 : q >= 1 ? 1 : q;
+      }
+      const x: number = px - t * dx;
+      const y: number = py - t * dy;
+      const d2: number = E * x * x + 2 * F * x * y + G * y * y;
+      const clamped: number = d2 > 0 ? d2 : 0;
+      if (clamped < least2) least2 = clamped;
+    }
+  } else {
+    for (let k: number = 0; k < n; k++) {
+      const a: [number, number] = chart[k]!;
+      const au: number = a[0];
+      const av: number = a[1];
+      let dx: number;
+      let dy: number;
+      if (deltas === undefined) {
+        const raw: [number, number] = chart[k + 1 < n ? k + 1 : 0]!;
+        const bv: number =
+          raw[1] + period * Math.round((av - raw[1]) / period);
+        dx = raw[0] - au;
+        dy = bv - av;
+      } else {
+        const k2: number = k << 1;
+        dx = deltas[k2]!;
+        dy = deltas[k2 + 1]!;
+      }
+      const w: number = v + period * Math.round((av - v) / period);
+      const px: number = u - au;
+      const py: number = w - av;
+      const dd: number = E * dx * dx + 2 * F * dx * dy + G * dy * dy;
+      const pd: number = E * px * dx + F * (px * dy + py * dx) + G * py * dy;
+      let t: number = 0;
+      if (dd > 0) {
+        const q: number = pd / dd;
+        t = q <= 0 ? 0 : q >= 1 ? 1 : q;
+      }
+      const x: number = px - t * dx;
+      const y: number = py - t * dy;
+      const d2: number = E * x * x + 2 * F * x * y + G * y * y;
+      const clamped: number = d2 > 0 ? d2 : 0;
+      if (clamped < least2) least2 = clamped;
+    }
   }
-  return least;
+  return least2 === Infinity ? Infinity : Math.sqrt(least2);
 }
