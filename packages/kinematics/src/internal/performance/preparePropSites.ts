@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { flightBody } from "../projectile-flight/flightBody";
+import { crossedSurface } from "../human-support/crossedSurface";
 import type { IFlightBody } from "../projectile-flight/IFlightBody";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -31,9 +32,11 @@ export function preparePropSites(
   }
   const declarations = [...props];
   const participants = new Map<string, Prop>();
-  const closures = new Set<string>();
-  for (const { parts } of snapshot.timing.humans ?? []) for (const part of parts)
-    if (part.type === "handClose" && part.props.target.entity) closures.add(part.props.target.entity);
+  const physical = new Set<string>();
+  for (const { parts } of snapshot.timing.humans ?? []) for (const part of parts) {
+    const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
+    if (entity) physical.add(entity);
+  }
   const sites = new Map<string, Map<string, Frame>>();
   const apertures = new Map<string, { width: number; height: number }>();
   for (const [index, prop] of props.entries()) {
@@ -53,7 +56,7 @@ export function preparePropSites(
         { type: "performance", id: selection.id }, { type: "prop", id }] };
     const available = request.model.product(model, { type: "affordances" });
     if (!available.success) return available;
-    const solids = closures.has(id) ? request.model.product(model, { type: "solids" }) : undefined;
+    const solids = physical.has(id) ? request.model.product(model, { type: "solids" }) : undefined;
     if (solids && !solids.success) return solids;
     participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
       ...(solids && { shapes: Object.values(solids.value).flat() }),

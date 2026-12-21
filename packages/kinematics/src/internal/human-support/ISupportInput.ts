@@ -1,6 +1,7 @@
 import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBase as Base,
+  IAutoMovieMotionHumanProp,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform as Frame,
@@ -9,6 +10,7 @@ import type {
 import type { IRig } from "../performance/retainedRigs";
 
 export interface ISupportInput {
+  readonly crossing?: IAutoMovieMotionHumanProp;
   readonly row: Reader.IAction;
   readonly root: Frame;
   readonly joints: readonly IAutoMovieJointPose[];

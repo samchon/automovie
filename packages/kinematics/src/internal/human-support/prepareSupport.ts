@@ -29,6 +29,7 @@ import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootwork } from "./prepareFootwork";
 import { prepareSeating } from "./prepareSeating";
 import { seatStation } from "./seatStation";
+import { crossedSurface } from "./crossedSurface";
 
 export function prepareSupport(
   action: IHumanAction,
@@ -104,7 +105,13 @@ export function prepareSupport(
     return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
       name ?? entity, "a fixed contact frame", "The support has no retained stationary placement.");
   }
+  const obstacle = crossedSurface(part);
+  const crossing = obstacle && retained?.participants?.get(obstacle);
+  if (obstacle && (!crossing || !crossing.fixed || !crossing.shapes?.length))
+    return motionFailure("motion.support", "reference", obstacle, "a fixed top with measured solids",
+      "Crossing clearance needs the obstacle's collision geometry.");
   const input: ISupportInput = {
+    ...(crossing && { crossing }),
     row, root, bones, joints, times, end, rig,
     entry: contacts.filter((c) => c.performer === id && c.start < interval.start &&
       c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike"),

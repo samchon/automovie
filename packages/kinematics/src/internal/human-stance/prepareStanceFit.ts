@@ -20,6 +20,7 @@ import type { ISupportInput } from "../human-support/ISupportInput";
 import { supportBalance } from "../human-support/supportBalance";
 import { rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
+import { prepareCrossingClearance } from "./prepareCrossingClearance";
 import type { prepareStanceJoints } from "./prepareStanceJoints";
 
 const up: Vector = { x: 0, y: 1, z: 0 };
@@ -50,6 +51,7 @@ export function prepareStanceFit(
   floor: number,
 ) {
   const { rig, root } = input;
+  const crossing = input.crossing && prepareCrossingClearance(input);
   function site(task: IStanceTask, bones: Bones): Frame {
     return task.shin ? task.shin.read(bones) : rigSite(rig, bones, task.bearing.site)!;
   }
@@ -66,6 +68,7 @@ export function prepareStanceFit(
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
     const first = (pin ?? tasks[0])!;
+    const clearance = crossing?.();
     const transfer = tasks.some((t) => t.tangent);
     const bracing = equilibrium && tasks.some((t) => t.tangent === "relative");
     const feet = transfer ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
@@ -173,6 +176,14 @@ export function prepareStanceFit(
         for (const [i, axis] of active.entries())
           if (axis !== "flexion") primary.push((x[from + i]! - preferred[from + i]!) * Q.DEG2RAD * lever);
       }
+      if (clearance) for (const gap of clearance.active.values()) {
+        const error = gap(frame, bones);
+        primary.push(error);
+        if (error > miss) {
+          miss = error;
+          where = "crossing clearance";
+        }
+      }
       const outside: number = equilibrium ? supportBalance(rig, frame, bones, points,
         transfer ? { residual: primary, feet } : undefined,
         interior ? { margin: precision, residual: primary } : undefined) ?? Infinity : 0;
@@ -251,6 +262,17 @@ export function prepareStanceFit(
         }
         if (accepted) break;
       }
+    }
+    while (clearance && valid(result)) {
+      const violated = clearance.inspect(result.root, result.bones);
+      if (violated === undefined) return { ...result, where: "crossing geometry", x, accepted: false };
+      if (!violated) break;
+      if (entered) return { ...read(x), x, accepted: false };
+      const correction = descend({ start: x, read: (v) => ({
+        primary: read(v, equilibrium).primary, secondary: [],
+      }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
+      x = correction.values;
+      result = read(x);
     }
     return { ...result, x, accepted: valid(result) };
   };

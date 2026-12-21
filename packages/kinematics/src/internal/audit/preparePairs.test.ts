@@ -66,6 +66,28 @@ test("separated shapes read each placement once and build no distance readers un
   assert.equal(pairs(poses), null);
 });
 
+test("a crossing retains each overlapping distance once even when a deeper pair came first", () => {
+  const names = ["hips", "leftHand", "rightHand", "leftFoot"];
+  const segments = names.map((bone) => ({ bone, shapes: [{
+    id: bone, transform: frame(0), material: "test", kind: "sphere" as const, radius: 0.5,
+  }] }));
+  const pairs = preparePairs({ segments, joints: [] }, null);
+  const poses = new Map([["hips", frame(0)], ["leftHand", frame(0.125)],
+    ["rightHand", frame(1.0625)], ["leftFoot", frame(4)]]);
+  const readers = new Map<number, unknown>();
+  for (let i = 0; i < 32; ++i) {
+    const hits: [string, string, number][] = [];
+    const deepest = pairs(poses, poses, (key, a, b, depth, distance) => {
+      if (!i) readers.set(key, distance);
+      else assert.equal(distance, readers.get(key));
+      hits.push([a, b, depth]);
+    });
+    assert.deepEqual(deepest, { depth: 0.875, where: "hips/leftHand" });
+    assert.deepEqual(hits, [["hips", "leftHand", 0.875], ["leftHand", "rightHand", 0.0625]]);
+  }
+  assert.equal(readers.size, 2);
+});
+
 test("two copies of one body use separate placements and test even the same bone", () => {
   const body = { joints: [], segments: [{ bone: "hips", shapes: [{
     id: "pelvis", transform: frame(1), material: "test", kind: "sphere" as const, radius: 0.5,

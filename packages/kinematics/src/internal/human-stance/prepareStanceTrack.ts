@@ -33,6 +33,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
 import type { IStanceKey } from "./IStanceKey";
 import type { IStanceTask } from "./IStanceTask";
+import { prepareCrossingSwing } from "./prepareCrossingSwing";
 import { prepareKneelStep } from "./prepareKneelStep";
 import { prepareStanceFit } from "./prepareStanceFit";
 import { prepareStanceJoints } from "./prepareStanceJoints";
@@ -143,6 +144,7 @@ export function prepareStanceTrack(
     floorKnees.get(bearing) ?? { bearing, target: bearing.frame, tangent: tangents.get(bearing) };
   const tucked = new Set<IBearing>();
   const swings = new Map<number, (progress: number) => IStanceTask>();
+  const top = input.crossing && bearings.find((b) => b.part.endsWith("Hand") && b.frame)?.frame?.position.y;
   const lunges = new Map<number, Joints.Angles>();
   for (const knee of bearings) {
     if (!knee.part.endsWith("LowerLeg") || knee.frame) continue;
@@ -214,6 +216,13 @@ export function prepareStanceTrack(
       item.frame ??= { position: placed.position, rotation: Q.identity() };
       item.support ??= previous?.support ?? { kind: "ground", height: placed.position.y };
     }
+    if (top !== undefined && item.lift === undefined && item.part.endsWith("Foot")) {
+      const departure = last.get(item.part);
+      if (departure && departure.end < item.start) {
+        const swing = prepareCrossingSwing(input, departure, item, top, rest);
+        if (swing) swings.set(item.start, swing);
+      }
+    }
     if (item.lift !== undefined && (item.start !== start || last.has(item.part))) {
       const from = last.get(item.part);
       if (!from) return fail("support", item.site, "Missing step departure.", i);
@@ -266,6 +275,13 @@ export function prepareStanceTrack(
     if (!Number.isFinite(V.length(position))) return fail("range", hand.site, "Unrepresentable floor reach.", hand.site);
     hand.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
     hand.support = { kind: "ground", height: floor };
+  }
+  // The opposed thumb can project below a planted palm. Keep its own
+  // joint limits active when clearing a measured top.
+  if (input.crossing) for (const { part } of bearings) {
+    if (part !== "leftHand" && part !== "rightHand") continue;
+    const prefix = part === "leftHand" ? "leftThumb" : "rightThumb";
+    for (const bone of rig.parents.keys()) if (bone.startsWith(prefix)) selected.add(bone);
   }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
@@ -411,7 +427,9 @@ export function prepareStanceTrack(
     const inherited = on === start ? input.entry.find((c) => c.part === part && c.region === region) : undefined;
     contacts.push({ performer, action, part, region, start: on, end, support: item.support!, counterpart: null,
       kind: foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
-      socket: foot ? (item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
+      socket: foot ? (item.site.startsWith("sole") && rig.sites.get(item.site)?.bone === part
+        ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
+        : item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
         : item.site.startsWith("toe") ? "toe" : undefined) : undefined,
       material: materials.get(item), load: inherited?.load });
     if (foot && on > start && on <= row.interval.end)
@@ -440,7 +458,7 @@ export function prepareStanceTrack(
         const side = task.bearing.part === "leftHand" ? "left" : "right";
         const hip = joints.find((j) => j.bone === side + "UpperLeg");
         const arm = joints.find((j) => j.bone === side + "UpperArm");
-        if (hip?.abduction && hip.abduction > 0 && arm?.abduction != null)
+        if (hip?.abduction && hip.abduction > 0 && typeof arm?.abduction === "number")
           arm.abduction += (1 - share) * hip.abduction;
       }
       for (const bone of Object.keys(open) as Bone[]) {

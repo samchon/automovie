@@ -1,0 +1,71 @@
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieResolvedBones as Bones,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
+
+import { preparePairs } from "../audit/preparePairs";
+import type { ISupportInput } from "../human-support/ISupportInput";
+
+// Sweep a candidate once. A descent step keeps a fixed vector of residuals
+// and differentiates only the overlapping pairs. Test the resulting pose
+// against the full set before admitting it, including newly active pairs.
+export function prepareCrossingClearance(input: ISupportInput) {
+  const body = input.rig.geometry ?? input.rig.segments ?? input.rig.profile;
+  const prop = input.crossing;
+  if (!body || !prop?.shapes?.length) return;
+  const self = preparePairs(body, null);
+  const obstacle = preparePairs(body, { segments: [{ bone: prop.subject, shapes: prop.shapes }], joints: [] });
+  const fixed = new Map([[prop.subject, prop.frame]]);
+  const placement = prop.frame;
+  const top = Math.max(...prop.shapes.map((shape) => Geometry.preparePhysicalShapeBounds(shape)(placement).max.y));
+  const low = new Map(body.segments.filter(({ bone }) => bone.endsWith("Foot") || bone.endsWith("Toes"))
+    .map(({ bone, shapes }) => [bone, shapes.map((shape) => Geometry.preparePhysicalShapeBoundsLowest(shape))]));
+  const carriers = body.segments.filter((s) => s.shapes.length).map(({ bone }) =>
+    ({ bone, index: Index[bone as Bone] }));
+  const frames = new Map<string, Frame>();
+  return function constraints() {
+    const active = new Map<number | string, (frame: Frame, bones: Bones) => number>();
+    function inspect(root: Frame, bones: Bones): boolean | undefined {
+      const place = Rigid.prepareCompose(root);
+      for (const { bone, index } of carriers) frames.set(bone, place(Rigid.bone(bones[index]!)));
+      const size = active.size;
+      const human = self(frames, frames, (key, a, b, depth, distance) => {
+        if (depth <= Film.FILM_SELF - Film.FILM_REFINEMENT || active.has(key)) return;
+        const i = Index[a as Bone], j = Index[b as Bone];
+        // Relative clearance does not depend on the common world frame.
+        active.set(key, (_, pose) => Math.max(0, -distance(Rigid.bone(pose[i]!), Rigid.bone(pose[j]!)) -
+          (Film.FILM_SELF - 2 * Film.FILM_REFINEMENT)));
+      });
+      const rigid = obstacle(frames, fixed, (key, a, _b, depth, distance) => {
+        const i = Index[a as Bone];
+        const feet = low.get(a);
+        const rigidKey = feet ? a : -key - 1;
+        if (depth <= Film.FILM_RIGID - Film.FILM_REFINEMENT || active.has(rigidKey)) return;
+        // A foot inside a thin slab can have constant signed wire depth.
+        // A step crosses over the top. Use its supporting plane to direct
+        // the correction, including every solid carried by this foot.
+        if (feet) {
+          active.set(rigidKey, (frame, pose) => {
+            const world = Rigid.prepareCompose(frame)(Rigid.bone(pose[i]!));
+            let gap = 0;
+            for (const read of feet) gap = Math.max(gap, top - read(world));
+            return gap;
+          });
+          return;
+        }
+        active.set(rigidKey, (frame, pose) => Math.max(0, -distance(
+          Rigid.prepareCompose(frame)(Rigid.bone(pose[i]!)), placement)));
+      });
+      if (!human || !rigid) return undefined;
+      return active.size > size;
+    }
+    return { inspect, active };
+  };
+}
