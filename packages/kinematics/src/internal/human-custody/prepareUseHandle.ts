@@ -17,6 +17,8 @@ import type {
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { wearSeatTurns } from "../human-dressing/wearSeatTurns";
+import { limbFitViolation } from "../human-goals/limbFitViolation";
+import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -146,9 +148,9 @@ export function prepareUseHandle(
       })()
       : transverse;
   const extras = context && extraFrames?.length
-    ? extraFrames.map(({ time, pose: frame, carrySocket }) => ({
+    ? extraFrames.map(({ time, pose: frame, carrySocket, spin }) => ({
       place: Rigid.prepareCompose(frame),
-      carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
+      spin, carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
     }))
     : [];
   if (symmetry === "round") {
@@ -264,9 +266,26 @@ export function prepareUseHandle(
       }
       if (!valid) continue;
       ++carries;
-      for (const { place: extraPlace, actor, carrySocket } of extras) {
+      for (const { place: extraPlace, actor, carrySocket, spin } of extras) {
         const middle = actor?.bones?.[elbowIndex];
         if (!actor?.bones || !middle) { valid = false; break; }
+        if (spin) {
+          const bones = actor.bones;
+          const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
+          const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+          const chosen = solveContactSpin(spin.from, spin.to, spin.bias, (angle) => {
+            let worst = 0;
+            for (const frame of spin.poses(angle)) {
+              const wrist = joint(Rigid.prepareCompose(frame)(attachment));
+              worst = Math.max(worst, limbFitViolation(fit(actor.root, base, bones, {
+                point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+              }, action)));
+            }
+            return worst;
+          });
+          if (chosen === undefined) { valid = false; break; }
+          continue;
+        }
         const extraWrist = joint(carrySocket ?? extraPlace(attachment));
         if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
           actor.bones, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",

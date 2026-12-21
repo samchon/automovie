@@ -53,7 +53,8 @@ export function prepareTraceStage(
     if (!(start < end && Number.isSafeInteger(count) && count > 0 && Number.isFinite(trace.angle)))
       return motionFailure("motion.reach", "range", count, "positive cycles, duration and a finite angle",
         "The tool stroke has no finite traversal.", [row.action, side, stage.start]);
-    const bound = prepareHandStage(context, meetings, row, side, setup, start, end, departure, previous, pointing);
+    const bound = prepareHandStage(context, meetings, row, side, setup, start, end, departure, previous, pointing,
+      undefined, undefined, undefined, undefined, undefined, trace.type === "twist" ? trace.angle : undefined);
     if (!bound.success) return bound;
     const { fixed, material } = bound.value;
     if (!fixed || !material) return unsupported();
