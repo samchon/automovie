@@ -50,7 +50,7 @@ export function structure(
       entry.span <= 0 ||
       entry.near === null ||
       entry.span !== Math.abs(entry.near - pole) ||
-      !(pole === d0 ? entry.near > pole : entry.near < pole)
+      (pole === d0 ? entry.near <= pole : entry.near >= pole)
     ) {
       return refuseGeometry(
         "surface",
