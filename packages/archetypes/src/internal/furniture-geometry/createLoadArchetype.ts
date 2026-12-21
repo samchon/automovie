@@ -27,13 +27,7 @@ export function createLoadArchetype(
     required: true, minimum: 0, maximum: null, open: "minimum",
     unit: "m", source: "Measured load size.",
   } as const;
-  const ceiling: number = crate
-    ? Math.max(
-        0,
-        GROSS_LIMIT -
-          (Number.isFinite(params.mass) && params.mass > 0 ? params.mass : 0),
-      )
-    : 0;
+  const ceiling: number = crate ? GROSS_LIMIT - params.mass : 0;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeLoad.Dimension> = {
     family: "load",
     units: LOAD_UNITS,
