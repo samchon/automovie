@@ -243,7 +243,7 @@ export function prepareHumanTracks(
         part.type === "flightFall" || part.type === "flightLand" ||
         (part.type === "glide" && part.props.on.type === "body" && !!action.aerial?.slide);
       if (air && flying) continue;
-      const foot = part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle" || part.type === "stepLunge";
+      const foot = part.type === "footBounce" || part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle" || part.type === "stepLunge";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
       const ground = part.type === "crawlDown" || part.type === "crawl" ||
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
@@ -282,7 +282,9 @@ export function prepareHumanTracks(
           : motionFailure("motion.action", "reference", part.type, "a placed operation clock",
             "The action did not retain its measured clock.");
         flying ||= air;
-        if (!result.success) return result;
+        if (!result.success) return { ...result, errors: result.errors.map((error) => ({
+          performer: subject.id, act: row.program, instance, ...error,
+        })) };
         if ((part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || ground || foot || air) &&
             (!bindFit("leftLeg") || !bindFit("rightLeg")))
           return motionFailure("motion.fit", "reference", row.action, "both articulated legs",

@@ -84,6 +84,7 @@ export function enteredSupports(
     })) return motionFailure("motion.entry", "service", body, "a fitted bearing through the keyed pose",
       "A pose channel drives the entered support without a replacement contact.");
     let start = interval.start;
+    if (parts.some((p) => p.type === "footBounce" && body === p.props.side + "Foot")) continue;
     if (contact.kind === "plant" && (body === "leftFoot" || body === "rightFoot")) {
       // The distal toe segment stays level through heel-off. Keep the
       // same material point throughout instead of changing the anchor
