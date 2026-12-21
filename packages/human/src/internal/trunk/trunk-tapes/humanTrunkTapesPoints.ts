@@ -20,15 +20,15 @@ export function humanTrunkTapesPoints(
   s: IAutoMovieHumanTrunkSection,
   reliefs: readonly IAutoMovieLoftRelief[],
   count: number = HUMAN_TRUNK_TAPES_PHASES,
+  controls: readonly number[] = humanTrunkRingControls(s),
 ): IAutoMovieHumanTrunkTapes.PointsResult {
-  const c: number[] = humanTrunkRingControls(s);
   return Array.from(
     { length: count },
     (_: unknown, i: number): [number, number] => {
       const t: number = (2 * Math.PI * i) / count;
       const p: [number, number, number, number] =
         AutoMovieGeometrySplineCurve.evaluate(
-          c,
+          controls,
           HUMAN_TRUNK_QUADRANT_ORDER,
           t,
         );

@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanTrunkFeatures,
   IAutoMovieHumanTrunkInputs,
   IAutoMovieHumanTrunkKeys,
+  IAutoMovieHumanTrunkSection,
   IAutoMovieHumanTrunkState,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
@@ -12,9 +13,13 @@ import type {
 import { humanTrunkFeaturesBreasts } from "../trunk-features/humanTrunkFeaturesBreasts";
 import { humanTrunkFeaturesButtocks } from "../trunk-features/humanTrunkFeaturesButtocks";
 import { humanTrunkFeaturesScapulae } from "../trunk-features/humanTrunkFeaturesScapulae";
+import { humanTrunkKeysColumn } from "../trunk-keys/humanTrunkKeysColumn";
 import { humanTrunkKeysHeights } from "../trunk-keys/humanTrunkKeysHeights";
 import { humanTrunkKeysSites } from "../trunk-keys/humanTrunkKeysSites";
+import { humanTrunkRingControls } from "../trunk-ring/humanTrunkRingControls";
 import { humanTrunkSolveBisect } from "../trunk-solve/humanTrunkSolveBisect";
+import { humanTrunkTapesHull } from "../trunk-tapes/humanTrunkTapesHull";
+import { humanTrunkTapesPoints } from "../trunk-tapes/humanTrunkTapesPoints";
 import { humanTrunkTapesSolve } from "../trunk-tapes/humanTrunkTapesSolve";
 import { humanTrunkClosureGirthAt } from "./humanTrunkClosureGirthAt";
 import { humanTrunkClosureOptional } from "./humanTrunkClosureOptional";
@@ -62,50 +67,59 @@ export function humanTrunkClosureTapes(
   // close all of that excess. The tape bridges between the bust points, so
   // the domes' projection is what their hull adds that excess with, not the
   // excess spread round the torso.
-  function chest(
+  // A zero projection gives every dome control zero height. Only the
+  // shoulder blades change the tape while the wall width is being fitted.
+  function blades(
     col: IAutoMovieHumanTrunkColumn.IColumn,
+    sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    const sites: IAutoMovieHumanTrunkFeatures.ISites =
-      humanTrunkKeysSites(ctx, st, col);
-
-    return [
-      ...humanTrunkClosureOptional("trunk.breast", (): IAutoMovieLoftRelief[] =>
-        humanTrunkFeaturesBreasts(col, sites),
-      ),
-      ...humanTrunkClosureOptional("trunk.scapula", (): IAutoMovieLoftRelief[] =>
-        humanTrunkFeaturesScapulae(col, sites),
-      ),
-    ];
+    return humanTrunkClosureOptional("trunk.scapula", (): IAutoMovieLoftRelief[] =>
+      humanTrunkFeaturesScapulae(col, sites),
+    );
   }
-  const wall: number = inputs.underbust;
   st.projection = 0;
   close(
     "bust",
-    inputs.female ? Math.min(inputs.chest, wall) : inputs.chest,
+    inputs.female ? Math.min(inputs.chest, inputs.underbust) : inputs.chest,
     h.bust,
-    chest,
+    (col: IAutoMovieHumanTrunkColumn.IColumn): IAutoMovieLoftRelief[] =>
+      blades(col, humanTrunkKeysSites(ctx, st, col)),
   );
-  if (
-    inputs.female &&
-    inputs.chest > humanTrunkClosureGirthAt(ctx, st, h.bust, chest)
-  )
-    st.projection = humanTrunkSolveBisect(
-      0,
-      inputs.chest / (2 * Math.PI),
-      (p: number): number => {
-        st.projection = p;
-
-        return humanTrunkClosureGirthAt(ctx, st, h.bust, chest) - inputs.chest;
-      },
-      1,
-    );
+  if (inputs.female) {
+    // Projection moves the domes alone. Keep the same wall and scapulae
+    // for every trial, adding displacements in their original order.
+    const col: IAutoMovieHumanTrunkColumn.IColumn = humanTrunkKeysColumn(ctx, st);
+    const sites: IAutoMovieHumanTrunkFeatures.ISites = humanTrunkKeysSites(ctx, st, col);
+    const back: IAutoMovieLoftRelief[] = blades(col, sites);
+    const section: IAutoMovieHumanTrunkSection = col.at(h.bust);
+    const controls: number[] = humanTrunkRingControls(section);
+    function girth(reliefs: IAutoMovieLoftRelief[]): number {
+      return humanTrunkTapesHull(humanTrunkTapesPoints(section, reliefs, undefined, controls));
+    }
+    if (inputs.chest > girth(back))
+      st.projection = humanTrunkSolveBisect(
+        0,
+        inputs.chest / (2 * Math.PI),
+        (projection: number): number => {
+          const front: IAutoMovieLoftRelief[] = humanTrunkClosureOptional(
+            "trunk.breast",
+            (): IAutoMovieLoftRelief[] =>
+              humanTrunkFeaturesBreasts(col, { ...sites, projection }, undefined, controls),
+          );
+          return girth([...front, ...back]) - inputs.chest;
+        },
+        1,
+      );
+  }
   close(
     "buttock",
     inputs.hip,
     ctx.buttock,
     (col: IAutoMovieHumanTrunkColumn.IColumn): IAutoMovieLoftRelief[] =>
-      humanTrunkClosureOptional("trunk.buttock", (): IAutoMovieLoftRelief[] =>
-        humanTrunkFeaturesButtocks(col, humanTrunkKeysSites(ctx, st, col)),
-      ),
+      humanTrunkClosureOptional("trunk.buttock", (): IAutoMovieLoftRelief[] => {
+        const sites: IAutoMovieHumanTrunkFeatures.ISites = humanTrunkKeysSites(ctx, st, col);
+        // The gluteal dome adds nothing when the base already reaches the tape.
+        return sites.buttockProjection <= 0 ? [] : humanTrunkFeaturesButtocks(col, sites);
+      }),
   );
 }

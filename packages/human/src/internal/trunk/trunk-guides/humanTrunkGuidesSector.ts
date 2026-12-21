@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanTrunkQuadrantBetween } from "../trunk-quadrant/humanTrunkQuadrantBetween";
+import type { humanTrunkQuadrantWeights } from "../trunk-quadrant/humanTrunkQuadrantWeights";
 import { HUMAN_TRUNK_GUIDES_KNOT } from "./HUMAN_TRUNK_GUIDES_KNOT";
 import { humanTrunkGuidesJet } from "./humanTrunkGuidesJet";
 
@@ -21,6 +22,7 @@ export function humanTrunkGuidesSector(
   sector: IAutoMovieHumanTrunkGuides.ISector,
   s: IAutoMovieHumanTrunkSection,
   speeds: IAutoMovieHumanTrunkGuides.SectorSpeeds,
+  basis?: (t: number) => ReturnType<typeof humanTrunkQuadrantWeights>,
 ): IAutoMovieHumanTrunkAssembly.Sector {
   const [a, b]: readonly [
     IAutoMovieHumanTrunkGuides.Guide,
@@ -35,5 +37,6 @@ export function humanTrunkGuidesSector(
     [HUMAN_TRUNK_GUIDES_KNOT[a], HUMAN_TRUNK_GUIDES_KNOT[b]],
     speeds,
     sector.folded,
+    basis,
   );
 }

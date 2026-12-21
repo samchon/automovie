@@ -7,6 +7,8 @@ import type {
 import { humanTrunkQuadrantFold } from "./humanTrunkQuadrantFold";
 import { humanTrunkQuadrantPhase } from "./humanTrunkQuadrantPhase";
 import { humanTrunkQuadrantSector } from "./humanTrunkQuadrantSector";
+import type { humanTrunkQuadrantWeights } from "./humanTrunkQuadrantWeights";
+import { prepareHumanTrunkQuadrantSector } from "./prepareHumanTrunkQuadrantSector";
 
 /**
  * The sector of the canonical left side between two guides as a function
@@ -30,6 +32,7 @@ export function humanTrunkQuadrantBetween(
   knots: IAutoMovieHumanTrunkQuadrant.BetweenKnots,
   speeds: IAutoMovieHumanTrunkQuadrant.BetweenSpeeds,
   folded: boolean,
+  basis?: (t: number) => ReturnType<typeof humanTrunkQuadrantWeights>,
 ): IAutoMovieHumanTrunkQuadrant.BetweenResult {
   // The front stands back and the back forward by the displacement.
   const sign: number = side === "front" ? -1 : 1;
@@ -40,14 +43,14 @@ export function humanTrunkQuadrantBetween(
       }
     : null;
 
-  return (t: number): [number[], number[], number[]] =>
-    humanTrunkQuadrantSector(
-      a,
-      b,
-      humanTrunkQuadrantPhase(knots[0]),
-      humanTrunkQuadrantPhase(knots[1]),
-      speeds,
-      t,
-      shift,
-    );
+  // Only ring assembly owns fixed knots and immutable guide jets. Public
+  // phase readers may change their inputs between calls.
+  if (basis === undefined)
+    return (t: number): IAutoMovieHumanTrunkQuadrant.SectorResult =>
+      humanTrunkQuadrantSector(
+        a, b, humanTrunkQuadrantPhase(knots[0]), humanTrunkQuadrantPhase(knots[1]), speeds, t, shift,
+      );
+  return prepareHumanTrunkQuadrantSector(
+    a, b, humanTrunkQuadrantPhase(knots[0]), humanTrunkQuadrantPhase(knots[1]), speeds, shift, basis,
+  );
 }
