@@ -17,6 +17,22 @@ export function quantizeSkinWeightRowU16(
   remainder: Float64Array = new Float64Array(stride),
   used: Uint8Array = new Uint8Array(stride),
 ): void {
+  if (source[offset] === 1) {
+    let exactUnit: boolean = true;
+    for (let k: number = 1; k < stride; ++k) {
+      if (source[offset + k] !== 0) {
+        exactUnit = false;
+        break;
+      }
+    }
+    if (exactUnit) {
+      if (source !== target) {
+        target[offset] = 1;
+        for (let k: number = 1; k < stride; ++k) target[offset + k] = 0;
+      }
+      return;
+    }
+  }
   let rowSum: number = 0;
   let positiveCount: number = 0;
   let singleSlot: number = -1;
@@ -40,8 +56,13 @@ export function quantizeSkinWeightRowU16(
   const scale: number = 65535 / rowSum;
   let integerSum: number = 0;
   for (let k: number = 0; k < stride; ++k) {
-    const clamped: number = Math.max(0, source[offset + k]!);
-    const scaled: number = clamped * scale;
+    const raw: number = source[offset + k]!;
+    if (raw <= 0) {
+      floored[k] = 0;
+      remainder[k] = 0;
+      continue;
+    }
+    const scaled: number = raw * scale;
     const whole: number = Math.min(65535, Math.floor(scaled));
     floored[k] = whole;
     remainder[k] = scaled - whole;
@@ -83,6 +104,8 @@ export function quantizeSkinWeightRowU16(
       ++deficit;
     }
   }
-  for (let k: number = 0; k < stride; ++k)
-    target[offset + k] = Math.fround(floored[k]! / 65535);
+  for (let k: number = 0; k < stride; ++k) {
+    const f: number = floored[k]!;
+    target[offset + k] = f === 0 ? 0 : Math.fround(f / 65535);
+  }
 }
