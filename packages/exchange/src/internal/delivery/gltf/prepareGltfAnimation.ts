@@ -12,10 +12,12 @@ import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfChannelTarget } from "./IGltfChannelTarget";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
+import type { IGltfSourceNodeIndex } from "./IGltfSourceNodeIndex";
 import type { IGltfTrack } from "./IGltfTrack";
 import { appendGltfAnimationStream } from "./appendGltfAnimationStream";
 import { isGltfNodePath } from "./isGltfNodePath";
 import { resolveGltfTracks } from "./resolveGltfTracks";
+import { setGltfSourceNode } from "./setGltfSourceNode";
 
 /** Bind a held pose or named local animations to the same prepared hierarchy. */
 export function prepareGltfAnimation(
@@ -28,16 +30,16 @@ export function prepareGltfAnimation(
 ): void {
   if (request.type === "production" || request.evaluation.type === "rest")
     return;
-  const frames: Map<string, number> = new Map();
-  const surfaces: Map<string, number> = new Map();
+  const frames: IGltfSourceNodeIndex = { children: new Map() };
+  const surfaces: IGltfSourceNodeIndex = { children: new Map() };
   for (const outcome of outcomes) {
     const pointer: string | undefined = outcome.destination?.pointer;
     if (!pointer?.startsWith("/nodes/")) continue;
     const index: number = Number(pointer.slice(7));
-    const target: Map<string, number> = outcome.feature === "geometry"
+    const target: IGltfSourceNodeIndex = outcome.feature === "geometry"
       ? surfaces
       : frames;
-    target.set(JSON.stringify(outcome.source), index);
+    setGltfSourceNode(target, outcome.source, index);
   }
   const evaluation: typeof request.evaluation = request.evaluation;
   const clips: readonly IAutoMovieExportClips.IClip[] = evaluation.type === "clips"
