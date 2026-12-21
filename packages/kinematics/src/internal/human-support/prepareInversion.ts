@@ -1,12 +1,14 @@
 import {
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IStanceKey } from "../human-stance/IStanceKey";
@@ -19,6 +21,7 @@ import { rigSite } from "../performance/retainedRigs";
 import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { prepareInversionFlight } from "./prepareInversionFlight";
 import type { supportPosture } from "./supportPosture";
 
 interface IKey {
@@ -30,6 +33,7 @@ interface IKey {
 /** Transfer support between the soles and palms without changing the entered heading reference. */
 export function prepareInversion(
   input: ISupportInput, bearings: readonly IBearing[], keys: readonly IKey[],
+  flights: readonly Reader.IAction["interval"][],
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, root, rig } = input;
   const { action, performer } = row;
@@ -51,25 +55,41 @@ export function prepareInversion(
   const span = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk());
   const spans: ((second: number) => ITravelPose)[] = [];
   const knots = keys.map((key) => key.second);
-  let previous: IStanceKey | undefined;
+  const apices: number[] = [];
+  const impacts = new Map<number, ITravelPose>();
+  let previous: (IStanceKey & { rotation: Frame["rotation"] }) | undefined;
   let prior: number[] | undefined;
   for (const { second, posture, time } of keys) {
     const active = tasks.filter(({ bearing: b }) => b.start <= second && second <= b.end);
     const held = active.filter(({ bearing: b }) => b.start < second);
     const { pitch, roll, yaw, joints } = posture;
-    const preferred = model.angles(pitch, roll, joints, true);
+    const preferred = model.angles(pitch, roll, joints, second !== start);
     const seed = preferred.slice();
     // The two planted palms admit several wrist branches. Carry the previous
-    // correction through a double hold while applying the authored change.
+    // forearm and wrist correction through a double hold. The shoulders
+    // must still follow the authored launch, not the previous fold.
     if (previous && prior && active.length === 2 && held.length === 2 &&
         held.every(({ bearing }) => bearing.part.endsWith("Hand")))
-      for (let i = 2; i < seed.length; i++) seed[i] = previous.x[i]! + seed[i]! - prior[i]!;
+      for (const link of model.links)
+        if (link.bone.endsWith("Hand") || link.bone.endsWith("LowerArm"))
+          for (let i = link.from; i < link.from + link.active.length; i++)
+            seed[i] = previous.x[i]! + seed[i]! - prior[i]!;
     const solved = fit(active, yaw, seed, seed, second === start, false);
     if (!solved.accepted)
       return motionFailure("motion.support", "service", time, "reachable palm and sole stations",
         "The constrained posture misses " + solved.where + " by " + solved.miss + " metres.", ["props", "keys"]);
-    const current = { second, position: solved.root.position, yaw, x: solved.x };
-    if (previous) {
+    const current = { second, ...solved.root, yaw, x: solved.x };
+    if (previous && !held.length) {
+      const flight = flights[apices.length];
+      const curve = flight && flight.start === previous.second && flight.end === second &&
+        prepareInversionFlight(input, model, previous, current);
+      if (!curve)
+        return motionFailure("motion.support", "service", time, "a ballistic transfer between supports",
+          "The release and arrival do not resolve a conserved flight.", ["props", "flights"]);
+      apices.push(curve.apex);
+      impacts.set(second, curve.at(second));
+      spans.push(curve.at);
+    } else if (previous) {
       const curve = span(previous, current, held);
       if (!curve)
         return motionFailure("motion.support", "service", time, "continuous planted contact",
@@ -90,10 +110,13 @@ export function prepareInversion(
       kind: foot ? "plant" : "bear",
       socket: foot ? { type: "point", point: rig.sites.get(bearing.site)!.frame.position } : undefined,
     });
-    if (foot && on > start && on <= row.interval.end)
+    if (foot && on > start && on <= row.interval.end) {
+      const pose = impacts.get(on);
       footfalls.push({ performer, foot: part, filmSecond: on, point: target.position,
         id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "support", part, on]),
-        velocity: { x: 0, y: 0, z: 0 } });
+        velocity: pose ? V.add(pose.velocity!, V.cross(pose.angularVelocity,
+          V.subtract(target.position, pose.root.position))) : { x: 0, y: 0, z: 0 } });
+    }
   }
   function at(second: number, left: boolean): ITravelPose {
     let lo = 0, hi = spans.length;
@@ -104,5 +127,6 @@ export function prepareInversion(
     }
     return spans[lo]!(second);
   }
-  return { success: true, value: { contacts, footfalls, knots, at } };
+  return { success: true, value: { contacts, footfalls, airborne: flights,
+    knots: apices.length ? [...knots, ...apices].sort((a, b) => a - b) : knots, at } };
 }

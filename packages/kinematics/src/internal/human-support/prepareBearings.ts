@@ -105,13 +105,13 @@ export function prepareBearings(
   const turns = sorted.some((key) => key.posture.pitch || key.posture.roll || key.posture.yaw);
   if (!authored.has(end)) sorted.push({ time: "end", second: end, stop: true,
     posture: { ...sorted[sorted.length - 1]!.posture }, position: root.position });
-  if (!rest && !flights.length && props.balance === "free" && props.ends === "standing" &&
+  if (!rest && props.balance === "free" && props.ends === "standing" &&
       sorted.some((key) => Math.abs(key.posture.pitch) >= 90) &&
       sorted.every((key) => !key.posture.root.y) && boundaries.every((t) => authored.has(t)) &&
       bearings.some((b) => b.part.endsWith("Hand")) && bearings.some((b) => b.part.endsWith("Foot")) &&
       bearings.every((b) => !b.lift && (b.frame || b.start === start) &&
         (b.site.startsWith("sole") || b.site.startsWith("palm"))))
-    return prepareInversion(input, bearings, sorted);
+    return prepareInversion(input, bearings, sorted, flights);
   const instants = [...row.instants, { name: "start", filmSecond: start }, { name: "end", filmSecond: end }];
   const selected = new Set<Bone>();
   for (const key of sorted) for (const bone of Object.keys(key.posture.joints) as Bone[]) selected.add(bone);

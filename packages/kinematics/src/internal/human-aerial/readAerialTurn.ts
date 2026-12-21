@@ -7,9 +7,11 @@ import type { IAutoMovieQuaternion as Rotation } from "@automovie/interface";
 import type { integrateAerialTurn } from "./integrateAerialTurn";
 
 /** Interpolate the solved orientation and its world derivative without replaying the flight. */
-export function readAerialTurn(records: ReturnType<typeof integrateAerialTurn>["records"], entry: Rotation) {
+export function readAerialTurn(
+  records: ReturnType<typeof integrateAerialTurn>["records"], entry: Rotation, arrival = entry,
+) {
   const initial = Q.rotateVector(entry, records[0]!.centre);
-  const final = Q.rotateVector(entry, records[records.length - 1]!.centre);
+  const final = Q.rotateVector(arrival, records[records.length - 1]!.centre);
   const start = records[0]!.time;
   // Shift the ballistic chord from root endpoints to centre-of-mass endpoints.
   const drift = V.scale(V.subtract(final, initial), 1 / (records[records.length - 1]!.time - start));

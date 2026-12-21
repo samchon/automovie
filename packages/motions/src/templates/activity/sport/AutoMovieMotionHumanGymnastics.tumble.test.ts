@@ -97,7 +97,7 @@ const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> =
       ...floor,
       kind: "roundOff",
       lead: "right",
-      feet: { left: mark(0.13, 2.2, 180), right: mark(-0.13, 2.2, 180) },
+      feet: { left: mark(-0.13, 2.2, 180), right: mark(0.13, 2.2, 180) },
       feetDown: { seconds: 0.52, posture: posture(0, 0, 180) },
       relax: { seconds: 0.36, posture: posture(0, 0, 180) },
       release,

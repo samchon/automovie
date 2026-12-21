@@ -46,7 +46,7 @@ export function floorTumble(
     : { left: mark(0.18, 0.95, heading), right: mark(-0.18, 0.95, heading) };
   const feet: IAutoMovieMotionHumanGymnastics.IContactCourse["feet"] = cartwheel
     ? { left: mark(side * 1.61 + 0.13, 0, heading), right: mark(side * 1.61 - 0.13, 0, heading) }
-    : { left: mark(0.13, 2.2, heading + turn), right: mark(-0.13, 2.2, heading + turn) };
+    : { left: mark(turn ? -0.13 : 0.13, 2.2, heading + turn), right: mark(turn ? 0.13 : -0.13, 2.2, heading + turn) };
   const common: IAutoMovieMotionHumanGymnastics.IContactCourse = {
     hands,
     feet,

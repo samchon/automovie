@@ -143,7 +143,9 @@ export function prepareSubject(
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
     (part.type === "flight" && part.props.turns &&
       (part.props.turns.somersaults !== 0 || (part.props.turns.twists ?? 0) !== 0)) ||
-    part.type === "bearPerson" || part.type === "support" && part.props.balance !== "free" && !!part.props.keys?.length));
+    part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
+      (part.props.balance !== "free" ||
+        (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);

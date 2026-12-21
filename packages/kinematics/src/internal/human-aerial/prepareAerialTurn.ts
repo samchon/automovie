@@ -23,15 +23,31 @@ import { readAerialTurn } from "./readAerialTurn";
  */
 export function prepareAerialTurn(
   history: NonNullable<ReturnType<typeof aerialMassHistory>>,
-  turns: Flight.ITurns,
+  turns: Flight.ITurns | { arrival: Rotation },
   entry: Rotation,
   boundaries: readonly number[],
 ) {
-  if (turns.somersaults === "hipFirst") return null;
   const tau = 2 * Math.PI;
-  const target: Triple = [turns.somersaults * tau, 0, (turns.twists ?? 0) * tau];
+  const target: Triple = [0, 0, 0];
+  const arrival = "arrival" in turns ? turns.arrival : entry;
+  const relative = Q.multiply(Q.inverse(entry), arrival);
+  if ("arrival" in turns) {
+    // Express a partial turn in the integrator's Rx Rz Ry chart. At an
+    // inversion the root and the centre of mass exchange vertical order.
+    const long = Q.rotateVector(relative, { x: 0, y: 1, z: 0 });
+    const lateral = Q.rotateVector(relative, { x: 1, y: 0, z: 0 });
+    const pitch = Math.atan2(long.z, long.y);
+    target[0] = pitch;
+    target[1] = -Math.asin(Math.max(-1, Math.min(1, long.x)));
+    target[2] = Math.atan2(Math.sin(pitch) * lateral.y - Math.cos(pitch) * lateral.z,
+      lateral.x / Math.cos(target[1]));
+  } else {
+    if (turns.somersaults === "hipFirst") return null;
+    target[0] = turns.somersaults * tau;
+    target[2] = (turns.twists ?? 0) * tau;
+  }
   if (!target.every(Number.isFinite)) return null;
-  const axes = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(turns.axis === "sagittal" ? 90 : 0);
+  const axes = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })("axis" in turns && turns.axis === "sagittal" ? 90 : 0);
   const directions = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
     .map((v) => Q.rotateVector(axes, v));
   const table: Parameters<typeof integrateAerialTurn>[0][number][] = [];
@@ -62,14 +78,15 @@ export function prepareAerialTurn(
     }
   }
   const triple = (v: Vector): Triple => [v.x, v.y, v.z];
-  const goal = V.addScaled(V.scale(directions[0]!, target[0]), directions[1]!, target[2]);
+  const goal = V.addScaled(V.addScaled(V.scale(directions[0]!, target[0]), directions[1]!, target[2]),
+    directions[2]!, target[1]);
   // Coordinate order of the terminal chart is pitch, tilt, twist.
   const seed = Solid.solve3(triple(sums[0]!), triple(sums[1]!), triple(sums[2]!), triple(V.add(goal, sums[3]!)));
   if (!seed || !(duration > 0)) return null;
   function trial(values: Triple) {
     const momentum = directions.reduce((v, axis, i) => V.addScaled(v, axis, values[i]!), zero);
     const result = integrateAerialTurn(table, axes, directions, momentum);
-    const residual: Triple = [result.pitch - target[0], result.tilt, result.twist - target[2]];
+    const residual: Triple = [result.pitch - target[0], result.tilt - target[1], result.twist - target[2]];
     return { ...result, values, residual, error: Math.hypot(...residual) };
   }
   let current = trial(seed);
@@ -77,8 +94,9 @@ export function prepareAerialTurn(
     if (!Number.isFinite(current.error)) return null;
     const terminal = current.records[current.records.length - 1]!;
     if (current.error <= Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD &&
-        V.distance(Q.rotateVector(terminal.q, terminal.centre), terminal.centre) <= Tolerance.FILM_REFINEMENT)
-      return readAerialTurn(current.records, entry);
+        V.distance(Q.rotateVector(terminal.q, terminal.centre),
+          Q.rotateVector(relative, terminal.centre)) <= Tolerance.FILM_REFINEMENT)
+      return readAerialTurn(current.records, entry, arrival);
     const [a, b, c] = current.jacobian;
     const change = Solid.solve3(a!, b!, c!, current.residual);
     if (!change || n === 12) return null;
