@@ -468,6 +468,16 @@ export function insphere(
   const errbound: number = ISP_ERR_BOUND_A * permanent;
   if (det > errbound || -det > errbound) return det;
 
+  // Coincident vertex makes the corresponding lifted row identically zero, so
+  // the exact determinant is zero without allocating expansion buffers.
+  if (
+    (aex === 0 && aey === 0 && aez === 0) ||
+    (bex === 0 && bey === 0 && bez === 0) ||
+    (cex === 0 && cey === 0 && cez === 0) ||
+    (dex === 0 && dey === 0 && dez === 0)
+  )
+    return 0;
+
   return insphereAdapt(
     ax,
     ay,

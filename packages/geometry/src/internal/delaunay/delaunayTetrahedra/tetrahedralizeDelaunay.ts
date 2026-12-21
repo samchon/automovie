@@ -3,28 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { insphere } from "../../binary64/insphere";
 import { orient3d } from "../../binary64/orient3d";
-import { add } from "../../vectors/vector3/add";
-import { length } from "../../vectors/vector3/length";
-import { scale } from "../../vectors/vector3/scale";
-import { subtract } from "../../vectors/vector3/subtract";
-import type { IDelaunayCell } from "./IDelaunayCell";
-import type { IDelaunayFace } from "./IDelaunayFace";
-import { delaunayFace } from "./delaunayFace";
-import { orientDelaunayTetrahedronImplementation } from "./orientDelaunayTetrahedronImplementation";
-import { prepareDelaunayCircumscribesImplementation } from "./prepareDelaunayCircumscribesImplementation";
-
-function sharesFace(
-  corners: readonly [number, number, number, number],
-  face: IDelaunayFace,
-): boolean {
-  let matches: number = 0;
-  for (let k: number = 0; k < 4; ++k) {
-    const v: number = corners[k]!;
-    if (v === face.low || v === face.middle || v === face.high) ++matches;
-  }
-  return matches === 3;
-}
 
 /**
  * The Delaunay tetrahedralization of points by Bowyer-Watson insertion in their
@@ -44,135 +24,398 @@ export function tetrahedralizeDelaunay(
   points: readonly IAutoMovieVector3[],
 ): IAutoMovieTetrahedralizedMesh {
   const n: number = points.length;
-  const exact: IAutoMovieVector3[] = points.map(
-    (p: IAutoMovieVector3): IAutoMovieVector3 => ({ x: p.x, y: p.y, z: p.z }),
-  );
+  const exact: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(n);
+  for (let i: number = 0; i < n; ++i) {
+    const p: IAutoMovieVector3 = points[i]!;
+    exact[i] = { x: p.x, y: p.y, z: p.z };
+  }
   if (n < 4) return { tetrahedra: [], points: exact };
 
-  const centre: IAutoMovieVector3 = scale(
-    exact.reduce(
-      (s: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-        add(s, p),
-      { x: 0, y: 0, z: 0 },
-    ),
-    1 / n,
-  );
-  const radius: number = Math.max(
-    ...exact.map((p: IAutoMovieVector3): number => length(subtract(p, centre))),
-    Number.MIN_VALUE,
-  );
+  const px: Float64Array = new Float64Array(n + 4);
+  const py: Float64Array = new Float64Array(n + 4);
+  const pz: Float64Array = new Float64Array(n + 4);
+  let cx: number = 0;
+  let cy: number = 0;
+  let cz: number = 0;
+  for (let i: number = 0; i < n; ++i) {
+    const p: IAutoMovieVector3 = exact[i]!;
+    px[i] = p.x;
+    py[i] = p.y;
+    pz[i] = p.z;
+    cx += p.x;
+    cy += p.y;
+    cz += p.z;
+  }
+  cx /= n;
+  cy /= n;
+  cz /= n;
+  let radius: number = Number.MIN_VALUE;
+  for (let i: number = 0; i < n; ++i) {
+    const dist: number = Math.hypot(px[i]! - cx, py[i]! - cy, pz[i]! - cz);
+    if (dist > radius) radius = dist;
+  }
 
   // A regular tetrahedron whose inscribed sphere, a third of its
   // circumradius, holds every point with room: circumradius 9 r gives an
   // insphere of 3 r.
-  const far: number = 9 * radius;
-  const all: IAutoMovieVector3[] = [
-    ...exact,
-    ...[
-      { x: 1, y: 1, z: 1 },
-      { x: 1, y: -1, z: -1 },
-      { x: -1, y: 1, z: -1 },
-      { x: -1, y: -1, z: 1 },
-    ].map(
-      (c: IAutoMovieVector3): IAutoMovieVector3 =>
-        add(centre, scale(c, far / Math.sqrt(3))),
-    ),
-  ];
+  const step: number = (9 * radius) / Math.sqrt(3);
+  px[n] = cx + step;
+  py[n] = cy + step;
+  pz[n] = cz + step;
+  px[n + 1] = cx + step;
+  py[n + 1] = cy - step;
+  pz[n + 1] = cz - step;
+  px[n + 2] = cx - step;
+  py[n + 2] = cy + step;
+  pz[n + 2] = cz - step;
+  px[n + 3] = cx - step;
+  py[n + 3] = cy - step;
+  pz[n + 3] = cz + step;
 
-  function cell(t: [number, number, number, number]): IDelaunayCell {
-    const corners: [number, number, number, number] =
-      orientDelaunayTetrahedronImplementation(all, t);
-    return {
-      corners,
-      circumscribes: prepareDelaunayCircumscribesImplementation(all, corners),
-    };
+  // Flat storage of active tetrahedra (4 oriented vertex indices per cell,
+  // guaranteed `orient3d(c0, c1, c2, c3) <= 0`). `cellNonFlat[c]` records
+  // whether `orient3d < 0` so flat cells never claim to circumscribe a point.
+  let cellCap: number = Math.max(64, n * 8);
+  let cells: Int32Array = new Int32Array(cellCap * 4);
+  let cellNonFlat: Uint8Array = new Uint8Array(cellCap);
+  let cellCount: number = 0;
+
+  let keptCap: number = cellCap;
+  let kept: Int32Array = new Int32Array(keptCap * 4);
+  let keptNonFlat: Uint8Array = new Uint8Array(keptCap);
+
+  let badCap: number = 64;
+  let bad: Int32Array = new Int32Array(badCap * 4);
+
+  // Reusable open-addressing hash table for O(F) interior cavity face cancellation.
+  let htSize: number = 128;
+  let htStamp: Int32Array = new Int32Array(htSize);
+  let htSlotEntry: Int32Array = new Int32Array(htSize);
+  let stamp: number = 0;
+
+  let faceCap: number = 128;
+  let faceLow: Int32Array = new Int32Array(faceCap);
+  let faceMid: Int32Array = new Int32Array(faceCap);
+  let faceHigh: Int32Array = new Int32Array(faceCap);
+  let faceC0: Int32Array = new Int32Array(faceCap);
+  let faceC1: Int32Array = new Int32Array(faceCap);
+  let faceC2: Int32Array = new Int32Array(faceCap);
+  let faceOpp: Int32Array = new Int32Array(faceCap);
+  let faceCount: Int32Array = new Int32Array(faceCap);
+
+  let boundaryCap: number = 128;
+  let boundary: Int32Array = new Int32Array(boundaryCap * 3);
+
+  function appendOriented(
+    target: Int32Array,
+    targetNonFlat: Uint8Array,
+    slot: number,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+  ): void {
+    const orient: number = orient3d(
+      px[a]!,
+      py[a]!,
+      pz[a]!,
+      px[b]!,
+      py[b]!,
+      pz[b]!,
+      px[c]!,
+      py[c]!,
+      pz[c]!,
+      px[d]!,
+      py[d]!,
+      pz[d]!,
+    );
+    const base: number = slot * 4;
+    if (orient <= 0) {
+      target[base] = a;
+      target[base + 1] = b;
+      target[base + 2] = c;
+      target[base + 3] = d;
+    } else {
+      target[base] = b;
+      target[base + 1] = a;
+      target[base + 2] = c;
+      target[base + 3] = d;
+    }
+    targetNonFlat[slot] = orient !== 0 ? 1 : 0;
   }
 
-  let cells: IDelaunayCell[] = [cell([n, n + 1, n + 2, n + 3])];
-  for (let i: number = 0; i < n; ++i) {
-    const p: IAutoMovieVector3 = all[i]!;
-    const bad: IDelaunayCell[] = [];
-    const kept: IDelaunayCell[] = [];
-    for (const one of cells) (one.circumscribes(p) ? bad : kept).push(one);
-    if (bad.length === 0) continue;
+  appendOriented(cells, cellNonFlat, 0, n, n + 1, n + 2, n + 3);
+  cellCount = 1;
 
-    // Extract boundary faces and expand across any cospherical/coplanar face
-    // that is not strictly visible from `p`, guaranteeing every new cell has
-    // strictly positive exact volume.
-    let boundary: IDelaunayFace[] = [];
-    for (;;) {
-      const faces: IDelaunayFace[] = [];
-      const opposites: number[] = [];
-      for (const { corners: t } of bad) {
-        faces.push(
-          delaunayFace(t[0], t[1], t[2]),
-          delaunayFace(t[0], t[1], t[3]),
-          delaunayFace(t[0], t[2], t[3]),
-          delaunayFace(t[1], t[2], t[3]),
-        );
-        opposites.push(t[3], t[2], t[1], t[0]);
+  for (let i: number = 0; i < n; ++i) {
+    const qx: number = px[i]!;
+    const qy: number = py[i]!;
+    const qz: number = pz[i]!;
+    let badCount: number = 0;
+    let keptCount: number = 0;
+
+    if (keptCap < cellCount) {
+      while (keptCap < cellCount) keptCap *= 2;
+      kept = new Int32Array(keptCap * 4);
+      keptNonFlat = new Uint8Array(keptCap);
+    }
+
+    for (let c: number = 0; c < cellCount; ++c) {
+      const base: number = c * 4;
+      const c0: number = cells[base]!;
+      const c1: number = cells[base + 1]!;
+      const c2: number = cells[base + 2]!;
+      const c3: number = cells[base + 3]!;
+      const inside: boolean =
+        cellNonFlat[c] === 1 &&
+        insphere(
+          px[c0]!,
+          py[c0]!,
+          pz[c0]!,
+          px[c1]!,
+          py[c1]!,
+          pz[c1]!,
+          px[c2]!,
+          py[c2]!,
+          pz[c2]!,
+          px[c3]!,
+          py[c3]!,
+          pz[c3]!,
+          qx,
+          qy,
+          qz,
+        ) < 0;
+      if (inside) {
+        if (badCount === badCap) {
+          badCap *= 2;
+          const grown: Int32Array = new Int32Array(badCap * 4);
+          grown.set(bad.subarray(0, badCount * 4));
+          bad = grown;
+        }
+        const bBase: number = badCount * 4;
+        bad[bBase] = c0;
+        bad[bBase + 1] = c1;
+        bad[bBase + 2] = c2;
+        bad[bBase + 3] = c3;
+        ++badCount;
+      } else {
+        const kBase: number = keptCount * 4;
+        kept[kBase] = c0;
+        kept[kBase + 1] = c1;
+        kept[kBase + 2] = c2;
+        kept[kBase + 3] = c3;
+        keptNonFlat[keptCount] = cellNonFlat[c]!;
+        ++keptCount;
       }
-      const inside: boolean[] = faces.map((): boolean => false);
-      for (let a: number = 0; a < faces.length; ++a)
-        for (let b: number = a + 1; b < faces.length; ++b)
-          if (
-            faces[a]!.low === faces[b]!.low &&
-            faces[a]!.middle === faces[b]!.middle &&
-            faces[a]!.high === faces[b]!.high
-          ) {
-            inside[a] = true;
-            inside[b] = true;
+    }
+    if (badCount === 0) continue;
+
+    // Extract boundary faces in O(F) and expand across any cospherical/coplanar
+    // face that is not strictly visible from `i`, guaranteeing every new cell
+    // has strictly positive exact volume.
+    let boundaryCount: number = 0;
+    for (;;) {
+      const maxFaces: number = badCount * 4;
+      if (faceCap < maxFaces) {
+        while (faceCap < maxFaces) faceCap *= 2;
+        faceLow = new Int32Array(faceCap);
+        faceMid = new Int32Array(faceCap);
+        faceHigh = new Int32Array(faceCap);
+        faceC0 = new Int32Array(faceCap);
+        faceC1 = new Int32Array(faceCap);
+        faceC2 = new Int32Array(faceCap);
+        faceOpp = new Int32Array(faceCap);
+        faceCount = new Int32Array(faceCap);
+      }
+      if (htSize < maxFaces * 2) {
+        while (htSize < maxFaces * 2) htSize *= 2;
+        htStamp = new Int32Array(htSize);
+        htSlotEntry = new Int32Array(htSize);
+        stamp = 0;
+      }
+      ++stamp;
+      if (stamp === 0x7fffffff) {
+        htStamp.fill(0);
+        stamp = 1;
+      }
+      const htMask: number = htSize - 1;
+      let uniqueFaces: number = 0;
+
+      for (let b: number = 0; b < badCount; ++b) {
+        const bBase: number = b * 4;
+        const t0: number = bad[bBase]!;
+        const t1: number = bad[bBase + 1]!;
+        const t2: number = bad[bBase + 2]!;
+        const t3: number = bad[bBase + 3]!;
+        for (let side: number = 0; side < 4; ++side) {
+          let fa: number;
+          let fb: number;
+          let fc: number;
+          let opp: number;
+          if (side === 0) {
+            fa = t0;
+            fb = t1;
+            fc = t2;
+            opp = t3;
+          } else if (side === 1) {
+            fa = t0;
+            fb = t1;
+            fc = t3;
+            opp = t2;
+          } else if (side === 2) {
+            fa = t0;
+            fb = t2;
+            fc = t3;
+            opp = t1;
+          } else {
+            fa = t1;
+            fb = t2;
+            fc = t3;
+            opp = t0;
           }
+          // Sort (fa, fb, fc) into (low, mid, high) without allocating arrays.
+          let low: number = fa;
+          let mid: number = fb;
+          let high: number = fc;
+          if (low > mid) {
+            const tmp: number = low;
+            low = mid;
+            mid = tmp;
+          }
+          if (mid > high) {
+            const tmp: number = mid;
+            mid = high;
+            high = tmp;
+          }
+          if (low > mid) {
+            const tmp: number = low;
+            low = mid;
+            mid = tmp;
+          }
+          let h: number =
+            Math.imul(low, 0x9e3779b1) ^
+            Math.imul(mid, 0x85ebca6b) ^
+            Math.imul(high, 0xc2b2ae35);
+          h ^= h >>> 16;
+          let slot: number = h & htMask;
+          while (htStamp[slot] === stamp) {
+            const e: number = htSlotEntry[slot]!;
+            if (
+              faceLow[e] === low &&
+              faceMid[e] === mid &&
+              faceHigh[e] === high
+            ) {
+              faceCount[e] = faceCount[e]! + 1;
+              slot = -1;
+              break;
+            }
+            slot = (slot + 1) & htMask;
+          }
+          if (slot !== -1) {
+            const e: number = uniqueFaces++;
+            htStamp[slot] = stamp;
+            htSlotEntry[slot] = e;
+            faceLow[e] = low;
+            faceMid[e] = mid;
+            faceHigh[e] = high;
+            faceC0[e] = fa;
+            faceC1[e] = fb;
+            faceC2[e] = fc;
+            faceOpp[e] = opp;
+            faceCount[e] = 1;
+          }
+        }
+      }
 
       let expanded: boolean = false;
-      boundary = [];
-      for (let index: number = 0; index < faces.length; ++index) {
-        if (inside[index]) continue;
-        const face: IDelaunayFace = faces[index]!;
-        const f0: IAutoMovieVector3 = all[face.corners[0]]!;
-        const f1: IAutoMovieVector3 = all[face.corners[1]]!;
-        const f2: IAutoMovieVector3 = all[face.corners[2]]!;
-        const opp: IAutoMovieVector3 = all[opposites[index]!]!;
+      boundaryCount = 0;
+      for (let e: number = 0; e < uniqueFaces; ++e) {
+        if (faceCount[e] !== 1) continue;
+        const c0: number = faceC0[e]!;
+        const c1: number = faceC1[e]!;
+        const c2: number = faceC2[e]!;
+        const opp: number = faceOpp[e]!;
         const oppSign: number = orient3d(
-          f0.x,
-          f0.y,
-          f0.z,
-          f1.x,
-          f1.y,
-          f1.z,
-          f2.x,
-          f2.y,
-          f2.z,
-          opp.x,
-          opp.y,
-          opp.z,
+          px[c0]!,
+          py[c0]!,
+          pz[c0]!,
+          px[c1]!,
+          py[c1]!,
+          pz[c1]!,
+          px[c2]!,
+          py[c2]!,
+          pz[c2]!,
+          px[opp]!,
+          py[opp]!,
+          pz[opp]!,
         );
         const pSign: number = orient3d(
-          f0.x,
-          f0.y,
-          f0.z,
-          f1.x,
-          f1.y,
-          f1.z,
-          f2.x,
-          f2.y,
-          f2.z,
-          p.x,
-          p.y,
-          p.z,
+          px[c0]!,
+          py[c0]!,
+          pz[c0]!,
+          px[c1]!,
+          py[c1]!,
+          pz[c1]!,
+          px[c2]!,
+          py[c2]!,
+          pz[c2]!,
+          qx,
+          qy,
+          qz,
         );
-        // `p` must lie strictly on the same side of the face as the removed
+        // `i` must lie strictly on the same side of the face as the removed
         // tetrahedron's opposite vertex (`pSign` same strict sign as `oppSign`).
         if ((oppSign < 0 && pSign < 0) || (oppSign > 0 && pSign > 0)) {
-          boundary.push(face);
+          if (boundaryCount === boundaryCap) {
+            boundaryCap *= 2;
+            const grown: Int32Array = new Int32Array(boundaryCap * 3);
+            grown.set(boundary.subarray(0, boundaryCount * 3));
+            boundary = grown;
+          }
+          const out: number = boundaryCount * 3;
+          boundary[out] = c0;
+          boundary[out + 1] = c1;
+          boundary[out + 2] = c2;
+          ++boundaryCount;
         } else {
-          // Pull the adjacent kept tetrahedron sharing this face into `bad`.
-          const adjIndex: number = kept.findIndex((c: IDelaunayCell): boolean =>
-            sharesFace(c.corners, face),
-          );
+          const low: number = faceLow[e]!;
+          const mid: number = faceMid[e]!;
+          const high: number = faceHigh[e]!;
+          let adjIndex: number = -1;
+          for (let k: number = 0; k < keptCount; ++k) {
+            const kBase: number = k * 4;
+            let matches: number = 0;
+            const v0: number = kept[kBase]!;
+            const v1: number = kept[kBase + 1]!;
+            const v2: number = kept[kBase + 2]!;
+            const v3: number = kept[kBase + 3]!;
+            if (v0 === low || v0 === mid || v0 === high) ++matches;
+            if (v1 === low || v1 === mid || v1 === high) ++matches;
+            if (v2 === low || v2 === mid || v2 === high) ++matches;
+            if (v3 === low || v3 === mid || v3 === high) ++matches;
+            if (matches === 3) {
+              adjIndex = k;
+              break;
+            }
+          }
           if (adjIndex >= 0) {
-            bad.push(kept[adjIndex]!);
-            kept.splice(adjIndex, 1);
+            if (badCount === badCap) {
+              badCap *= 2;
+              const grown: Int32Array = new Int32Array(badCap * 4);
+              grown.set(bad.subarray(0, badCount * 4));
+              bad = grown;
+            }
+            const aBase: number = adjIndex * 4;
+            const bBase: number = badCount * 4;
+            bad[bBase] = kept[aBase]!;
+            bad[bBase + 1] = kept[aBase + 1]!;
+            bad[bBase + 2] = kept[aBase + 2]!;
+            bad[bBase + 3] = kept[aBase + 3]!;
+            ++badCount;
+            // Shift kept left by 1 cell to preserve exact cell order.
+            kept.copyWithin(aBase, aBase + 4, keptCount * 4);
+            keptNonFlat.copyWithin(adjIndex, adjIndex + 1, keptCount);
+            --keptCount;
             expanded = true;
             break;
           }
@@ -181,20 +424,51 @@ export function tetrahedralizeDelaunay(
       if (!expanded) break;
     }
 
-    for (const { corners } of boundary)
-      kept.push(cell([corners[0], corners[1], corners[2], i]));
+    const nextCount: number = keptCount + boundaryCount;
+    if (keptCap < nextCount) {
+      while (keptCap < nextCount) keptCap *= 2;
+      const grownK: Int32Array = new Int32Array(keptCap * 4);
+      const grownF: Uint8Array = new Uint8Array(keptCap);
+      grownK.set(kept.subarray(0, keptCount * 4));
+      grownF.set(keptNonFlat.subarray(0, keptCount));
+      kept = grownK;
+      keptNonFlat = grownF;
+    }
+    for (let f: number = 0; f < boundaryCount; ++f) {
+      const fBase: number = f * 3;
+      appendOriented(
+        kept,
+        keptNonFlat,
+        keptCount + f,
+        boundary[fBase]!,
+        boundary[fBase + 1]!,
+        boundary[fBase + 2]!,
+        i,
+      );
+    }
+
+    // Swap active and kept buffers with zero array reallocation.
+    const tmpCells: Int32Array = cells;
     cells = kept;
+    kept = tmpCells;
+    const tmpNonFlat: Uint8Array = cellNonFlat;
+    cellNonFlat = keptNonFlat;
+    keptNonFlat = tmpNonFlat;
+    const tmpCap: number = cellCap;
+    cellCap = keptCap;
+    keptCap = tmpCap;
+    cellCount = nextCount;
   }
 
-  return {
-    tetrahedra: cells
-      .map(
-        ({ corners }: IDelaunayCell): [number, number, number, number] =>
-          corners,
-      )
-      .filter((t: readonly number[]): boolean =>
-        t.every((v: number): boolean => v < n),
-      ),
-    points: exact,
-  };
+  const tetrahedra: Array<[number, number, number, number]> = [];
+  for (let c: number = 0; c < cellCount; ++c) {
+    const base: number = c * 4;
+    const c0: number = cells[base]!;
+    const c1: number = cells[base + 1]!;
+    const c2: number = cells[base + 2]!;
+    const c3: number = cells[base + 3]!;
+    if (c0 < n && c1 < n && c2 < n && c3 < n)
+      tetrahedra.push([c0, c1, c2, c3]);
+  }
+  return { tetrahedra, points: exact };
 }

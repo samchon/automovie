@@ -98,4 +98,33 @@ describe("tetrahedralizeDelaunay", () => {
     assert.equal(invertedInside({ x: 2, y: 0, z: 0 }), false);
     assert.deepStrictEqual(tetrahedralizeDelaunay(cube), tetrahedralizeDelaunay(cube));
   });
+
+  test("tetrahedralizes a 64-point 3D point cloud with exact positive orientation and empty circumspheres", () => {
+    const cloud: IAutoMovieVector3[] = [];
+    for (let k: number = 0; k < 4; ++k)
+      for (let j: number = 0; j < 4; ++j)
+        for (let i: number = 0; i < 4; ++i) {
+          const idx: number = k * 16 + j * 4 + i;
+          cloud.push({
+            x: i + ((idx * 7) % 13) * 0.01,
+            y: j + ((idx * 11) % 17) * 0.01,
+            z: k + ((idx * 5) % 19) * 0.01,
+          });
+        }
+    const mesh = tetrahedralizeDelaunay(cloud);
+    assert.equal(mesh.points.length, 64);
+    assert.ok(mesh.tetrahedra.length > 100);
+    for (const t of mesh.tetrahedra) {
+      const a = mesh.points[t[0]]!;
+      const b = mesh.points[t[1]]!;
+      const c = mesh.points[t[2]]!;
+      const d = mesh.points[t[3]]!;
+      assert.ok(
+        orient3d(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z) < 0,
+      );
+      const inside = prepareDelaunayCircumscribesImplementation(mesh.points, t);
+      for (let i: number = 0; i < mesh.points.length; ++i)
+        assert.equal(inside(mesh.points[i]!), false);
+    }
+  });
 });
