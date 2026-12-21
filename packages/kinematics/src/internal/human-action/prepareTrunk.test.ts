@@ -254,6 +254,37 @@ test("a measured crouch drops the hips over planted feet and respects the ankle 
   }
 });
 
+test("a low take recruits planted legs during the grip only when lowering is available", () => {
+  const body: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
+    bone("rightUpperArm", "chest", 0.15, -0.15), bone("rightLowerArm", "rightUpperArm", 0, -0.32),
+    bone("rightHand", "rightLowerArm", 0, -0.31)] };
+  const solve = K.prepareResolvePose(body, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const hand = { bone: "rightHand" as const, frame: { ...actor.root, position: { x: -0.08, y: 0, z: 0 } } };
+  const person: IRig = { ...rig, skeleton: body, sites: new Map([["gripRight", hand]]),
+    resolve: (pose) => K.indexResolvedBones(solve(pose)) };
+  for (const [y, enabled] of [[0.2, true], [0.2, false], [1.25, true]] as const) {
+    const request = action({ type: "gripOn", props: {
+      target: { type: "site", entity: "p", site: "handle" }, time: "peak", take: true, side: "right",
+      recourse: enabled ? undefined : [], stages: ["release", "end"].map((start) => ({
+        type: "goal", start, goal: { effector: { type: "held", prop: "p" },
+          target: { type: "place", name: "carry", side: "right" } },
+      })),
+    } });
+    const target = { ...actor.root, position: { x: -0.15, y, z: 0.3 } };
+    const result = prepareHumanTracks(actor, person, [request], new Set(), undefined, () => target);
+    assert.ok(result.success);
+    for (const t of [1, 3, 2, 0.5, 1]) {
+      const state = result.value.at(t, false);
+      const world = Rigid.preparePoint(state.pose?.frame ?? actor.root);
+      const h = world(state.bones![Index.leftUpperLeg]!.worldPosition).y;
+      if (enabled && y === 0.2 && t !== 3) assert.ok(h < 0.9);
+      else assert.ok(nclose(h, 0.9, 1e-12));
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(world(state.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+    }
+  }
+});
+
 test("a standing shift and a knee crouch keep both ankles fixed throughout the descent", () => {
   const parts: IHumanAction.Part[] = [
     { type: "trunkLean", props: { ...span, toward: { type: "heading", azimuth: 180 }, angle: 15, shift: 0.08 } },

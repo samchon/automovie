@@ -41,6 +41,7 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareContactLean } from "./prepareContactLean";
+import { prepareGripLowering } from "./prepareGripLowering";
 import { prepareLeanSequence } from "./prepareLeanSequence";
 import { prepareReachLean } from "./prepareReachLean";
 import { prepareLimbFit } from "./prepareLimbFit";
@@ -109,7 +110,8 @@ export function prepareHumanTracks(
     const leans = rig && parts.length > 1 && parts.some((part) => part.type === "trunkLean")
       ? prepareLeanSequence(parts, times, placement, entered, rig) : undefined;
     if (leans && !leans.success) return leans;
-    const assistance = pending && rig && prepareReachLean(action, rig, placement, entered, fixed);
+    const assistance = pending && rig && (prepareReachLean(action, rig, placement, entered, fixed) ??
+      (frozen && prepareGripLowering(action, rig, placement, entered, frozen)));
     for (const part of assistance ? [assistance, ...parts] : parts) {
       if (part.type === "lie" && row.entryBase === "lying" &&
           parts.some((p) => p.type === "tumble" && p.props.axis === "long")) continue;
