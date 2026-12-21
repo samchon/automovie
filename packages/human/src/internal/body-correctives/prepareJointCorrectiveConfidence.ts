@@ -6,12 +6,16 @@ import { HUMAN_BODY_MATCH_COSINE } from "../body-weights/HUMAN_BODY_MATCH_COSINE
  * The donor displacement was trained with the donor's own deltoid weights.
  * Reduce its influence where the relaxed humerus and chest share the turn.
  * Four times the product of their masses peaks at one for an equal split.
- * Two e-folds at that split reduced normal reversals across the abduction
- * sweep while retaining a nonzero contribution.
+ * Both masses are dimensionless. Two e-folds at equal sharing give the
+ * exponent -2 * 4 * overlap. In the calibrated F1 right shoulder mixed
+ * region, reversed normals at 10/15/45/90/135 degrees fell from
+ * 1/0/0/33/672 without attenuation to 0/0/0/4/15 with it. This measures
+ * the shared band only. It does not establish clearance of the whole arm.
  *
  * At a folded shoulder or hip the closest triangle can lie on the opposing
  * wall. Preserve the weight transfer's accepted normal cone, then fade
- * smoothly to zero at grazing incidence. Only apply this directional
+ * with a cubic of zero endpoint slope in normalized cosine down to zero
+ * at grazing incidence. Only apply this directional
  * confidence to the mass carried by the trunk and proximal limbs.
  */
 export function prepareJointCorrectiveConfidence(

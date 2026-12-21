@@ -15,7 +15,7 @@ import { shareHumanTemplateTriangle } from "./shareHumanTemplateTriangle";
  * `src/utils.py`, MIT). The closest point of the surface interpolates its
  * triangle's three corners by barycentric coordinates, both their weights and
  * their area-weighted normals. The match holds within `limit` of the point
- * and within the paper's 35 degrees of its normal.
+ * and within the shared body transfer angle of its normal.
  *
  * @param registration The registered template.
  * @param limit Largest accepted distance, metres.
