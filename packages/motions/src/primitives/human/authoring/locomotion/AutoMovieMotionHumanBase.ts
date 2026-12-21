@@ -667,7 +667,6 @@ export namespace AutoMovieMotionHumanBase {
         : travelPace(pace) };
     if (!gap) return { type: "travel", props: route };
     // The named staging distances follow the bands documented by HumanProxemics.
-    // Handing directs a symmetric pose with a quarter-arm drop.
     function distance(value: IAutoMovieMotionHumanBase.IGap["distance"]): number | IAutoMovieMotionHumanBase.IArmReach {
       switch (value) {
         case "intimate": return 0.3;
@@ -675,7 +674,6 @@ export namespace AutoMovieMotionHumanBase {
         case "personal": return 1;
         case "fighting": return 1.5;
         case "social": return 1.6;
-        case "handing": return { type: "armReach", elbow: 35, dropShare: 0.25 };
         default: return value;
       }
     }
