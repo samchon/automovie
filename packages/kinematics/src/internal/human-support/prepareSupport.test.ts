@@ -478,6 +478,9 @@ test("a static key checks the fitted centre of mass against the actual bearings"
     return prepareSupport(action(part), part, body, root, [], []);
   }
   assert.ok(balance(0).success);
+  // This support segment is one quarter metre long. A full metre's
+  // binary64 spacing is already distinguishable on that line.
+  assert.ok(!balance(Number.EPSILON).success);
   assert.ok(!balance(0.125).success);
   assert.ok(balance(0.125, true).success);
   assert.ok(!balance(0.25, true).success);

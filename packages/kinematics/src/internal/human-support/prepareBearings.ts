@@ -305,7 +305,8 @@ export function prepareBearings(
       }
       const miss = supportBalance(rig, frame, bones, targets);
       if (miss === undefined) return fail("balance", "Missing segment masses at a static key.", name);
-      if (!(miss === 0)) return fail("balance", "The fitted centre lies outside the support hull.", miss, "balance");
+      if (!(miss === 0)) return fail("balance", `The fitted centre lies ${miss} m outside the support hull at ${name} ` +
+        `(support points ${targets.length}, contacts ${active.size}, material patches ${patches.size}).`, miss, "balance");
     }
     const posture = source ? { ...source.posture, joints: { ...source.posture.joints } } :
       { ...first, joints: { ...first.joints } };

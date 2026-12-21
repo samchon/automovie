@@ -199,9 +199,9 @@ export function prepareLieDown(
   );
 
   const profile = rig.segments ?? rig.profile;
-  function comZ(position: Vector, pelvisPitch: number, pose: IAutoMovieJointPose[]): number {
+  function comZ(position: Vector, pelvisPitch: number, pose: IAutoMovieJointPose[],
+    frames = solve({ skeleton, root: null, joints: pose })): number {
     if (!profile?.segments.length) return 0;
-    const frames = solve({ skeleton, root: null, joints: pose });
     const compose = Rigid.prepareCompose({ position, rotation: pitch(pelvisPitch) });
     let mass = 0, z = 0;
     for (const seg of profile.segments) {
@@ -259,7 +259,7 @@ export function prepareLieDown(
     }
     return Q.rotateVector(pitch(angle), hips).y - low;
   }
-  const finalAngle = sitting ? 0 : supine ? -90 : 90;
+  let finalAngle = sitting ? 0 : supine ? -90 : 90;
   const target = joints(sitting ? 90 : 0, 0, sitting ? 90 : 0, supine ? { spine: 0, chest: 0 } : undefined);
   if (destination === "sitCrossed" || destination === "sitSide") {
     // Open the knees by a hip width and stagger the shins by folding
@@ -280,7 +280,42 @@ export function prepareLieDown(
         abduction: 0, twist: 0 };
     }
   }
-  const finalHeight = height(finalAngle, target);
+  const finalBones = solve({ skeleton, root: null, joints: target });
+  if (supine && !sitting && profile?.segments.length) {
+    // A nominal right angle can balance the entire body on one vertex.
+    // Find the common tangent of the headward and footward solids on
+    // opposite sides of the mass centre. Box2D 8c661469c950,
+    // src/distance.c:148-166 and test/test_distance.c:35-52.
+    const centre = -comZ(zero, -90, target, finalBones);
+    const points = geometry.segments.flatMap((seg) => {
+      const link = finalBones[Index[seg.bone as Bone]];
+      if (!link) return [];
+      const place = Rigid.preparePoint(Rigid.bone(link));
+      return seg.shapes.flatMap((shape) => {
+        const core = Physics.modelSolidCore(shape);
+        return core.points.map((point) => {
+          const { y, z } = place(point);
+          return { y: y - centre, z, radius: core.radius };
+        });
+      });
+    });
+    let low = -180, high = 0;
+    while (low < finalAngle && finalAngle < high) {
+      const cos = Math.cos(finalAngle * Q.DEG2RAD), sin = Math.sin(finalAngle * Q.DEG2RAD);
+      let head = Infinity, feet = Infinity;
+      for (const p of points) {
+        const h = p.y * cos - p.z * sin - p.radius;
+        if (p.y > 0) head = Math.min(head, h);
+        else feet = Math.min(feet, h);
+      }
+      if (!Number.isFinite(head + feet)) return fail("The resting body lacks opposing bearing surfaces.");
+      if (Math.abs(head - feet) <= Film.FILM_REFINEMENT) break;
+      if (head < feet) low = finalAngle;
+      else high = finalAngle;
+      finalAngle = (low + high) / 2;
+    }
+  }
+  const finalHeight = height(finalAngle, target, finalBones);
   const kneeling = prone ? height(0, joints(0, 90, 0)) : 0;
   const hands = prone ? height(90, joints(90, 90, 90)) : 0;
   if (![finalHeight, kneeling, hands].every(Number.isFinite)) return fail("The body has no finite bearing surface.");
