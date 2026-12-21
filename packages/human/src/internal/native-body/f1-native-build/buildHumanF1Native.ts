@@ -55,6 +55,7 @@ import { measureHumanShoulderReach } from "../native-scaling/measureHumanShoulde
 import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttachments";
 import { prepareHumanWallPoint } from "../native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-scaling/reflectHumanViewAxis";
+import { resolveHumanArmSections } from "../native-scaling/resolveHumanArmSections";
 import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
 import { validateHumanNativeCalipers } from "../native-scaling/validateHumanNativeCalipers";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
@@ -341,6 +342,9 @@ export function buildHumanF1Native(
       trunkFeatures,
     ),
   );
+  const armSections = request.scope === "all" && request.fields.armSections !== undefined
+    ? resolveHumanArmSections(request.fields.armSections, original, originals, preset.armEndMm)
+    : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
   const {
     rootPorts,
     rootPrepared,
@@ -350,6 +354,7 @@ export function buildHumanF1Native(
   }: ReturnType<typeof buildHumanF1NativeRoots> =
     buildHumanF1NativeRoots(
       {
+        armSections,
         request,
         original,
         bone,
@@ -434,12 +439,12 @@ export function buildHumanF1Native(
     }
   }
   const fullFields: IFields = request.fields;
-  const handSites: ReturnType<typeof humanHandScaleSites> = humanHandScaleSites(
+  const handSites = [...humanHandScaleSites(
     fullFields,
     zero,
     preset.arm.find(([name]) => name === "wrist")![1],
     preset.extremities.hand,
-  );
+  ), ...(armSections.get(original.body.hand.name) ?? [])].sort(([a], [b]) => a - b);
   const handProfile: AutoMovieHumanNativeScaleProfile.IScale =
     humanNativeScaleProfileCreate(handSites);
   const handFeatures: IAutoMovieLoftRelief[] =
@@ -548,17 +553,27 @@ export function buildHumanF1Native(
           );
         }
       }
+      const prior = original.digits[k]!.family;
+      const axis = mapHumanMaterialAxis(prior, digit.family);
+      const extra = armSections.get(prior.name);
+      if (!extra)
+        return { ...digit, family: make(prior, digit.family, () => size, axis) };
+      // Keep the shared web at the base scale. A local phalanx edit must
+      // not resize the knuckle rail or change the adjacent finger.
+      const sites = [
+        [prior.knots[0]!, size] as const,
+        ...extra,
+        [prior.knots.at(-1)!, size] as const,
+      ].sort(([a], [b]) => a - b);
+      const profile = humanNativeScaleProfileCreate(sites);
+      const features = humanNativeFeatureLawResolve(
+        prior.reliefs ?? [], digit.family.reliefs ?? [],
+        (net) => profile((net.stations.start + net.stations.end) / 2), identity,
+      );
       return {
         ...digit,
-        family: make(
-          original.digits[k]!.family,
-          digit.family,
-          (): AutoMovieVector2Tuple => size,
-          mapHumanMaterialAxis(
-            original.digits[k]!.family,
-            digit.family,
-          ),
-        ),
+        family: make(prior, digit.family, profile, axis,
+          measured(prior, axis, features, extra), identity, undefined, features),
       };
     },
   );
