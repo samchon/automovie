@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
@@ -160,7 +161,10 @@ export function prepareMeetings(
       const rotation = frame.rotation;
       const collector = new AutoMovieGeometryViolationCollector();
       collector.unitQuaternion("rotation", rotation, "meeting frame");
-      if (collector.items.length || ![...Object.values(frame.position), ...Object.values(rotation)].every(Number.isFinite))
+      if (collector.items.length ||
+          Math3.overflowsBinary64(frame.position.x) ||
+          Math3.overflowsBinary64(frame.position.y) ||
+          Math3.overflowsBinary64(frame.position.z))
         return motionFailure("motion.meeting", "range", role, "a rigid meeting frame",
           "The meeting must have a finite position and unit rotation.", [row.action, role]);
       const at = frames.get(start) ?? new Map<Meeting, Frame>();
@@ -181,7 +185,7 @@ export function prepareMeetings(
           pump.effector?.type !== "hand" || (pump.effector.surface ?? "palm") !== "palm" ||
           pump.events !== undefined || pump.envelope === "sine2" ||
           !sameStructure(pump.stroke.meeting.frames[role], target) ||
-          !Number.isFinite(pump.stroke.amplitude) || !Number.isSafeInteger(pump.count) || pump.count <= 0 ||
+          !Number.isSafeInteger(pump.count) || pump.count <= 0 ||
           stop === undefined || stop <= start || stop > end))
         return motionFailure("motion.meeting", "conflict", role, "a palm pump within the clasp",
           "The stroke must follow the meeting on its contact window.", [row.action, role]);

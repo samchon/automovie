@@ -107,7 +107,7 @@ function counterpartAt(
   instant: Reader.IInstant,
 ): IArmSwivelKey["counterpart"] {
   const partnerRig = context.rigs.get(partnerId);
-  const partnerGeo: IBodyGeometry | undefined = partnerRig?.profile ?? partnerRig?.segments ?? partnerRig?.geometry;
+  const partnerGeo: IBodyGeometry | undefined = partnerRig?.geometry ?? partnerRig?.segments ?? partnerRig?.profile;
   const partnerActor = partnerGeo ? context.base(partnerId, instant) : undefined;
   if (!partnerGeo || !partnerActor?.bones) return undefined;
   const toWorld = Rigid.prepareCompose(partnerActor.root);
@@ -308,7 +308,7 @@ export function preparePartnerGrip(
       const opening = (baseThumb?.constraint ?? Range[thumb])?.flexion?.min;
       const tJoints = openPalmThumb(r, side) ?? (opening !== undefined ? [{ ...spread, flexion: opening }] : []);
       const managed = new Set<Bone>([collar, ...tJoints.map((j) => j.bone), "spine", "chest"]);
-      const geo = r.profile ?? r.segments ?? r.geometry;
+      const geo = r.geometry ?? r.segments ?? r.profile;
       const slots = geo ? geo.segments.filter((seg) => seg.shapes.length)
         .map(({ bone: b }) => ({ bone: b, index: Index[b as Bone] })) : [];
       const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
@@ -544,34 +544,38 @@ export function preparePartnerGrip(
               worstDetail = `${bad.id}@${instant.filmSecond.toFixed(3)}s(pos=${bad.k.posViol.toFixed(4)},rom=${bad.k.romViol.toFixed(4)},self=${bad.k.selfPen.toFixed(4)})`;
             }
           }
-          if ((pairCheckAB || pairCheckBA) && keyA.bones && keyB.bones && keyA.root && keyB.root) {
-            const worldA = Rigid.prepareCompose(keyA.root);
-            const worldB = Rigid.prepareCompose(keyB.root);
-            const fA = new Map<string, Frame>();
-            const fB = new Map<string, Frame>();
-            for (const { bone: b, index } of dataA!.slots) {
-              const r = keyA.bones[index];
-              if (r) fA.set(b, worldA(Rigid.bone(r)));
-            }
-            for (const { bone: b, index } of dataB!.slots) {
-              const r = keyB.bones[index];
-              if (r) fB.set(b, worldB(Rigid.bone(r)));
-            }
-            const resAB = pairCheckAB ? pairCheckAB(fA, fB) : null;
-            const resBA = pairCheckBA ? pairCheckBA(fB, fA) : null;
-            const depthAB = resAB?.depth ?? 0;
-            const depthBA = resBA?.depth ?? 0;
-            const depth = Math.max(depthAB, depthBA);
-            const pairViol = depth - clearanceLimit;
-            inequalities.push(pairViol);
-            if (depth > clearanceLimit) {
-              ok = false;
-              if (pairViol > worstExcess) {
-                worstExcess = pairViol;
-                worstTime = instant.filmSecond;
-                const where = depthAB >= depthBA ? (resAB?.where ?? "pairAB") : (resBA?.where ?? "pairBA");
-                worstDetail = `pair@${instant.filmSecond.toFixed(3)}s(${where}=${depth.toFixed(4)})`;
+          if (pairCheckAB || pairCheckBA) {
+            if (keyA.bones && keyB.bones && keyA.root && keyB.root) {
+              const worldA = Rigid.prepareCompose(keyA.root);
+              const worldB = Rigid.prepareCompose(keyB.root);
+              const fA = new Map<string, Frame>();
+              const fB = new Map<string, Frame>();
+              for (const { bone: b, index } of dataA!.slots) {
+                const r = keyA.bones[index];
+                if (r) fA.set(b, worldA(Rigid.bone(r)));
               }
+              for (const { bone: b, index } of dataB!.slots) {
+                const r = keyB.bones[index];
+                if (r) fB.set(b, worldB(Rigid.bone(r)));
+              }
+              const resAB = pairCheckAB ? pairCheckAB(fA, fB) : null;
+              const resBA = pairCheckBA ? pairCheckBA(fB, fA) : null;
+              const depthAB = resAB?.depth ?? 0;
+              const depthBA = resBA?.depth ?? 0;
+              const depth = Math.max(depthAB, depthBA);
+              const pairViol = depth - clearanceLimit;
+              inequalities.push(pairViol);
+              if (depth > clearanceLimit) {
+                ok = false;
+                if (pairViol > worstExcess) {
+                  worstExcess = pairViol;
+                  worstTime = instant.filmSecond;
+                  const where = depthAB >= depthBA ? (resAB?.where ?? "pairAB") : (resBA?.where ?? "pairBA");
+                  worstDetail = `pair@${instant.filmSecond.toFixed(3)}s(${where}=${depth.toFixed(4)})`;
+                }
+              }
+            } else {
+              inequalities.push(1);
             }
           }
         }

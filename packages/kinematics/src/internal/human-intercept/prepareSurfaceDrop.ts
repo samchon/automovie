@@ -39,7 +39,8 @@ export function prepareSurfaceDrop(
   const { timing } = snapshot;
   const call = timing.calls.find((row) => timing.performers[row.index] === performer && row.action === action);
   const event: Reader.IInteraction = {
-    id: JSON.stringify(["release", performer, prop, secured]), kind: "release", source: "scriptedCue",
+    id: `release:${performer.length}:${performer}:${prop.length}:${prop}:${secured === 0 ? 0 : secured}`,
+    kind: "release", source: "scriptedCue",
     filmSecond: secured, actor: performer, object: prop, target: null, actionIndex: call?.ordinal ?? null,
     occurrence, reaction: null, point: launch.point, velocity: launch.velocity,
     normal: null, impulse: null, force: null, exit: null,
