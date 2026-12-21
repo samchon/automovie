@@ -17,7 +17,7 @@ export function decodePhysicalArchive(
   identity: string,
   limits: Motion.IArchiveLimits,
 ): ReturnType<Motion["decodeSimulation"]> {
-  const { encoder, signature, digestLength, headerLength, recordLength } = archiveLayout;
+  const { signature, digestLength, headerLength, recordLength } = archiveLayout;
   function refuse(kind: IAutoMoviePhysicalPlaybackError["kind"], reason: string):
     IAutoMovieResult.IFailure<null, IAutoMoviePhysicalPlaybackError> {
     return { success: false, value: null, errors: [playbackError(kind, reason, input.byteLength)] };
@@ -30,12 +30,17 @@ export function decodePhysicalArchive(
   const view: DataView = new DataView(bytes.buffer);
   const endOffset: number = bytes.length - digestLength;
   if (!signature.every((n, i) => bytes[i] === n)) return refuse("format", "Unknown archive protocol.");
-  if (!/^sha256:[0-9a-f]{64}$/.test(identity) ||
-      !encoder.encode(identity).every((n, i) => bytes[signature.length + i] === n))
+  if (!/^sha256:[0-9a-f]{64}$/.test(identity))
     return refuse("identity", "The archive belongs to different simulation inputs.");
+  for (let i = 0; i < identity.length; ++i) {
+    if (bytes[signature.length + i] !== identity.charCodeAt(i))
+      return refuse("identity", "The archive belongs to different simulation inputs.");
+  }
   const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes.subarray(0, endOffset));
-  if (!encoder.encode(digest).every((n, i) => bytes[endOffset + i] === n))
-    return refuse("integrity", "The archive digest does not match its contents.");
+  for (let i = 0; i < digest.length; ++i) {
+    if (bytes[endOffset + i] !== digest.charCodeAt(i))
+      return refuse("integrity", "The archive digest does not match its contents.");
+  }
   const end: number = view.getFloat64(headerLength - 20);
   const rate: number = view.getFloat64(headerLength - 12);
   const count: number = view.getUint32(headerLength - 4);
@@ -61,6 +66,7 @@ export function decodePhysicalArchive(
       return null;
     }
   }
+  const rowBuf: number[] = new Array<number>(13);
   for (let i = 0; i < count; i++) {
     const body = name();
     const bone = name();
@@ -75,7 +81,8 @@ export function decodePhysicalArchive(
     if (rows > (endOffset - offset) / recordLength) return refuse("records", "Truncated segment.");
     records.push({ body, bone, held, start: offset });
     for (let j = 0; j < rows; j++) {
-      if (!validSegment(Array.from({ length: 13 }, (_, axis) => view.getFloat64(offset + 8 * axis)), collector))
+      for (let axis = 0; axis < 13; ++axis) rowBuf[axis] = view.getFloat64(offset + 8 * axis);
+      if (!validSegment(rowBuf, collector))
         return refuse("records", "Invalid segment state.");
       offset += recordLength;
     }
@@ -83,10 +90,29 @@ export function decodePhysicalArchive(
   const history = readHistory(bytes.subarray(offset, endOffset), records, end);
   if (!history) return refuse("metadata", "Invalid causal history.");
   function state(start: number): State {
-    const read = (i: number): number => view.getFloat64(start + i * 8);
-    const vector = (i: number) => ({ x: read(i), y: read(i + 1), z: read(i + 2) });
-    return { position: vector(0), rotation: { ...vector(3), w: read(6) },
-      velocity: vector(7), angularVelocity: vector(10) };
+    return {
+      position: {
+        x: view.getFloat64(start),
+        y: view.getFloat64(start + 8),
+        z: view.getFloat64(start + 16),
+      },
+      rotation: {
+        x: view.getFloat64(start + 24),
+        y: view.getFloat64(start + 32),
+        z: view.getFloat64(start + 40),
+        w: view.getFloat64(start + 48),
+      },
+      velocity: {
+        x: view.getFloat64(start + 56),
+        y: view.getFloat64(start + 64),
+        z: view.getFloat64(start + 72),
+      },
+      angularVelocity: {
+        x: view.getFloat64(start + 80),
+        y: view.getFloat64(start + 88),
+        z: view.getFloat64(start + 96),
+      },
+    };
   }
   return { success: true, value: playbackOf(identity, end, rate, history, records,
     (record, index) => state(record.start + index * recordLength)) };

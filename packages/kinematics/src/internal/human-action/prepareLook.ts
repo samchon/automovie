@@ -95,17 +95,22 @@ function interpolateJoints(a: readonly INumericJoint[], b: readonly INumericJoin
   return result;
 }
 
-function maxJointError(a: readonly INumericJoint[], b: readonly INumericJoint[]): number {
+function maxMidpointError(
+  a: readonly INumericJoint[],
+  b: readonly INumericJoint[],
+  actual: readonly INumericJoint[],
+): number {
   let max = 0;
   for (let i = 0; i < a.length; ++i) {
     const ja = a[i]!;
     const jb = b[i]!;
-    max = Math.max(
-      max,
-      Math.abs(ja.flexion - jb.flexion),
-      Math.abs(ja.abduction - jb.abduction),
-      Math.abs(ja.twist - jb.twist),
-    );
+    const jc = actual[i]!;
+    const df = Math.abs((ja.flexion + (jb.flexion - ja.flexion) * 0.5) - jc.flexion);
+    const da = Math.abs((ja.abduction + (jb.abduction - ja.abduction) * 0.5) - jc.abduction);
+    const dt = Math.abs((ja.twist + (jb.twist - ja.twist) * 0.5) - jc.twist);
+    if (df > max) max = df;
+    if (da > max) max = da;
+    if (dt > max) max = dt;
   }
   return max;
 }
@@ -160,8 +165,7 @@ function prepareKeyTable(
     const mid = 0.5 * (a.time + b.time);
     const actual = solve(mid, false);
     if (!actual.success) return actual;
-    const approx = interpolateJoints(a.right, b.left, 0.5);
-    if (maxJointError(approx, actual.value) <= Film.FILM_REFINEMENT_ANGLE) {
+    if (maxMidpointError(a.right, b.left, actual.value) <= Film.FILM_REFINEMENT_ANGLE) {
       output.push(b);
       return { success: true, value: true };
     }

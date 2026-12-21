@@ -5,7 +5,7 @@ import { releaseIntern } from "./releaseIntern";
 
 export function releaseHeader(store: IStore, memo: IMemo): void {
   store.bytes -= memo.bytes;
-  charge(store, memo.owners, -1);
+  if (memo.owners.size) charge(store, memo.owners, -1);
   if (memo.argument) releaseIntern(store, memo.argument);
   if (memo.arguments) for (const argument of memo.arguments) releaseIntern(store, argument);
   if (store.memos.get(memo.id) === memo) store.memos.delete(memo.id);
