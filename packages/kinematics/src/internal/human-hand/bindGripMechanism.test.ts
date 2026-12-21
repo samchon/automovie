@@ -68,6 +68,23 @@ test("cutting a turning page preserves its achieved angle and incoming rate", ()
   assert.equal(track.value.at(2), 85);
 });
 
+test("a handle riding a crank swings in both directions without adding a second offset", () => {
+  const model: IDriveModel = { ...book, joints: [{ ...hinge, kind: "crank" }] };
+  for (const angle of [150, -150]) {
+    const bound = bindGripMechanism(model, row, {
+      ...swing, mechanism: { ...swing.mechanism, angle },
+    }, []);
+    assert.ok(bound.success);
+    assert.equal(bound.value.articulation, "leaf");
+    assert.equal(bound.value.crankRadius, undefined);
+    const start = angle > 0 ? 0 : 150;
+    const track = prepareDriveTrack([bound.value.input], hinge.axes[0]!, start);
+    assert.ok(track.success);
+    assert.deepEqual([3, 1, 2].map(track.value.at), [start + angle, start, 75]);
+  }
+  assert.ok(!bindGripMechanism({ ...book, joints: [{ ...hinge, kind: "slider" }] }, row, swing, []).success);
+});
+
 test("a grip cannot operate an absent hinge or release before the motion ends", () => {
   assert.ok(!bindGripMechanism({ ...book, joints: [] }, row, swing, []).success);
   assert.ok(!bindGripMechanism(book, row, { ...swing, release: "middle" }, []).success);

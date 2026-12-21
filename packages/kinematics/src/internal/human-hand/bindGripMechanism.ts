@@ -42,7 +42,7 @@ export function bindGripMechanism(
       "The mechanism must move within the grip and finish before the hand returns.", path);
 
   // modelSite publishes the articulation carrying the site's physical part.
-  // Only a native hinge supplies a swing axis independently of handle facing.
+  // A handle riding the axle already carries its radial offset.
   let articulation: string = site.id;
   let travel: IDriveInput["keys"][number]["travel"];
   if (mechanism.type === "swing") {
@@ -50,10 +50,10 @@ export function bindGripMechanism(
       return motionFailure("motion.drive", "service", site.id, "an unloaded swing about the native axis",
         "This swing needs an independent axis, force or pull-direction solve.", [...path, "mechanism"]);
     const joint = model.joints.find((item) => item.id === site.rides);
-    if ((site.kind !== "handle" && site.kind !== "bar") || joint?.kind !== "hinge" ||
+    if ((site.kind !== "handle" && site.kind !== "bar") || (joint?.kind !== "hinge" && joint?.kind !== "crank") ||
         joint.axes.length !== 1 || joint.axes[0]!.unit !== "deg")
-      return motionFailure("motion.drive", "affordance", site.id, "a grip carried by a hinge",
-        "The operating site does not ride one angular hinge.", [...path, "target", "site"]);
+      return motionFailure("motion.drive", "affordance", site.id, "a grip carried by a hinge or crank",
+        "The operating site does not ride a single angular hinge or crank axis.", [...path, "target", "site"]);
     articulation = joint.id;
     travel = mechanism.angle;
   } else if (mechanism.type === "turn" && site.kind === "crank") {
