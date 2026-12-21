@@ -145,19 +145,22 @@ export function prepareComposition(
   if (receiving) {
     const selected = shared && interceptRequest(shared.call, request.start, context);
     if (selected && !selected.success) return selected;
-    if (!selected?.value)
+    // A fixed meeting is bound after phase placement and cue alignment.
+    // Only a solved approach needs a launch before we can place the action.
+    if (selected?.value) {
+      const { against, prop } = receiving.props;
+      const matches = facts?.releases?.filter(({ event, action }) =>
+        action === against.action && event.actor === against.performer && event.object === prop);
+      if (matches?.length !== 1)
+        return motionFailure("motion.intercept", "reference", prop, "a unique preceding release",
+          "The receiver has no independent launch for this prop.", ["against"]);
+      const { event, launch } = matches[0]!;
+      const duration = interceptClock(event, launch, selected.value);
+      if (!duration.success) return duration;
+      intercept = { ...selected.value, occurrence, release: matches[0]!, clock: duration.value };
+    } else if (typeof receiving.props.after !== "number")
       return motionFailure("motion.intercept", "service", input.performer, "a placed catch and timed give",
         "The receiving hands need a named release and an approach clock.");
-    const { against, prop } = receiving.props;
-    const matches = facts?.releases?.filter(({ event, action }) =>
-      action === against.action && event.actor === against.performer && event.object === prop);
-    if (matches?.length !== 1)
-      return motionFailure("motion.intercept", "reference", prop, "a unique preceding release",
-        "The receiver has no independent launch for this prop.", ["against"]);
-    const { event, launch } = matches[0]!;
-    const duration = interceptClock(event, launch, selected.value);
-    if (!duration.success) return duration;
-    intercept = { ...selected.value, occurrence, release: matches[0]!, clock: duration.value };
   }
   const station = (id: string, site?: string) =>
     facts?.stations.find((item) => item.id === id && item.site === site)?.frame;

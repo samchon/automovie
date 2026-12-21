@@ -335,7 +335,25 @@ export function placeAction(
     if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
       return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
-    if (human.intercept && row.interval.end !== human.intercept.clock.secured)
+    let intercept = human.intercept;
+    if (!intercept) {
+      const receive = parts.find((part) => part.type === "intercept");
+      if (receive && typeof receive.props.after === "number") {
+        // The stance owns this clock. Read its final pinned instants, so
+        // aliases inherit the exact same film time as the impact cue.
+        const caught = row.instants.find((item) => item.name === receive.props.time)?.filmSecond;
+        const secured = row.interval.end;
+        if (!(receive.props.after > 0 && receive.props.after < Infinity) || caught === undefined ||
+            !(row.entry < caught && caught < secured) || row.interval.end !== human.row.interval.end ||
+            (receive.props.start !== undefined && receive.props.start !== "start") ||
+            (receive.props.end !== undefined && receive.props.end !== "end"))
+          return motionFailure("motion.intercept", "timing", row.action, "a placed approach and complete give",
+            "The scheduled meeting must lie inside the uncut action.");
+        intercept = { performer, action: row.action, occurrence: row.occurrence, start: row.entry,
+          part: receive, give: secured - caught, clock: { approach: caught - row.entry, caught, secured } };
+      }
+    }
+    if (intercept && row.interval.end !== intercept.clock.secured)
       return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
         "An interrupted catch cannot claim the receiver's custody.");
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
@@ -400,7 +418,7 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ tumble: human.tumble, force: human.force, intercept: human.intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
+    humans.push({ tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
       row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
     base = exit;
   }

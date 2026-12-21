@@ -229,13 +229,16 @@ export namespace AutoMovieMotionHumanThrowing {
       partner: IAutoMovieMotionPerformance.IActionKey;
       ball: string;
       glove?: string;
+      /** Seconds from the hit to the scheduled meeting, including any bounce. */
+      after?: number;
     };
   }
 
   /** Receive the hit at the bottom of the crouch while the feet stay planted. */
   export function fieldGrounder(props: IGrounder): IPlay {
     const { grounder, side, knee, pitch, set, hold, relax } = props;
-    const reception = { prop: grounder.ball, against: grounder.partner, side, time: "ready" };
+    const reception = { prop: grounder.ball, against: grounder.partner, side, time: "ready",
+      ...(grounder.after === undefined ? {} : { after: grounder.after }) };
     return {
       name: "fieldGrounder",
       law: {

@@ -14,6 +14,8 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
+import { preparePaths } from "../projectile-flight/preparePaths";
+import type { IPreparedFlights } from "../projectile-flight/IPreparedFlights";
 import { prepareImpacts } from "./prepareImpacts";
 
 type Strike = Extract<IHumanAction.Part, { type: "custodyStrike" }>["props"];
@@ -43,11 +45,12 @@ interface ICase {
   readonly duplicate?: boolean;
   readonly second?: boolean;
   readonly taken?: true;
+  readonly incoming?: boolean;
 }
 
 function prepare({
   strikes = [kick], point = foot, contact = 3, cut = 4, rootZ = 0.5, fixed, measured = true, defaults = [],
-  struck = { type: "centre", entity: "ball" }, duplicate, second, taken,
+  struck = { type: "centre", entity: "ball" }, duplicate, second, taken, incoming,
 }: ICase = {}): { result: ReturnType<typeof prepareImpacts>; reads: () => number } {
   const row: Reader.IAction = {
     performer: "player", action: "hit", program: "hit", occurrence: { root: "hit", path: [], iterations: [] },
@@ -91,22 +94,37 @@ function prepare({
     limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
   };
   let reads: number = 0;
-  const reader: Reader = preparePerformanceReader({
-    actions, events: [], cues: [], interactions: [], simulations: [], contacts: [],
-    custody: point.effector.type === "held" ? [{
-      prop: point.effector.prop, carrier: row.performer, site: "gripRight", bone: "rightHand",
-      moving: false, frame: offset, interval: snapshot.timing.interval,
-    }] : [],
-  }, snapshot.timing.interval, ({ filmSecond }) => {
-    reads++;
-    return { success: true, value: {
-      filmSecond, performers: [actor], shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
-    } };
-  }, undefined, {
-    declarations: snapshot.props, sites: new Map(snapshot.props.map(({ id }) => [id, new Map([["face", offset]])])),
-    spheres: measured ? new Map(snapshot.props.map(({ id }) => [id, sphere])) : undefined,
-    bodies: measured ? new Map(snapshot.props.map(({ id }) => [id, { body: null, sphere }])) : undefined,
-  });
+  function bind(paths?: IPreparedFlights): Reader {
+    return preparePerformanceReader({
+      actions, events: [], cues: [], interactions: [], simulations: [], contacts: [],
+      custody: point.effector.type === "held" ? [{
+        prop: point.effector.prop, carrier: row.performer, site: "gripRight", bone: "rightHand",
+        moving: false, frame: offset, interval: snapshot.timing.interval,
+      }] : [],
+    }, snapshot.timing.interval, ({ filmSecond, side }) => {
+      reads++;
+      return { success: true, value: {
+        filmSecond, performers: [actor], shapes: [], flights: paths?.read({ filmSecond, side }) ?? [], inHand: [], effects: [], groupContacts: [],
+      } };
+    }, undefined, {
+      releases: paths?.releases,
+      declarations: snapshot.props, sites: new Map(snapshot.props.map(({ id }) => [id, new Map([["face", offset]])])),
+      spheres: measured ? new Map(snapshot.props.map(({ id }) => [id, sphere])) : undefined,
+      bodies: measured ? new Map(snapshot.props.map(({ id }) => [id, { body: null, sphere }])) : undefined,
+    });
+  }
+  let reader = bind();
+  if (incoming) {
+    const pitch = preparePaths(snapshot, reader, undefined, new Map([["ball", {
+      row: { ...row, action: "pitch", entry: 0 }, time: 2, prop: "ball",
+      frame: { ...ball, position: { x: 4, y: 1, z: 4 } },
+      props: { aim: { type: "velocity", velocity: { x: 0, y: Gravity.STANDARD / 2, z: -2 } } },
+    }]]));
+    assert.ok(pitch.success);
+    assert.equal(pitch.value.read({ filmSecond: 3 }).length, 0);
+    assert.equal(pitch.value.read({ filmSecond: 3, side: "left" })[0]!.state.position.z, 2);
+    reader = bind(pitch.value);
+  }
   const result: ReturnType<typeof prepareImpacts> = prepareImpacts(snapshot, reader, undefined, locators);
   return { result, reads: () => reads };
 }
@@ -132,6 +150,16 @@ test("a fitted instep sends the ball along its own axes at the stated outgoing s
   assert.ok(vclose(hit.state.velocity, { x: 0, y: 2, z: -6 }, 0));
   assert.ok(vclose(read({ filmSecond: 4 })[0]!.state.position, later.state.position, 0));
   assert.equal(reads(), prepared);
+});
+
+test("a strike uses the incoming sphere at the left limit and retires its flight", () => {
+  const { result } = prepare({ incoming: true, rootZ: 1.5 });
+  assert.ok(result.success);
+  assert.equal(result.value.read({ filmSecond: 3, side: "left" }).length, 0);
+  const launch = result.value.read({ filmSecond: 3 })[0]!;
+  assert.equal(launch.state.position.z, 2);
+  assert.equal(launch.state.velocity.z, -6);
+  assert.equal(prepare({ incoming: true }).result.success, false);
 });
 
 test("a timed return brings the offset sphere centre to the target", () => {

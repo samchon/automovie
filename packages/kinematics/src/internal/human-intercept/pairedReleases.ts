@@ -24,7 +24,7 @@ export function pairedReleases(
 ): IAutoMovieResult<Map<string, IPairedRelease>, IAutoMovieCompilerFinding, null> {
   const result = new Map<string, IPairedRelease>();
   for (const { intercept } of humans) {
-    if (!intercept || intercept.part.props.receiver.type !== "palms") continue;
+    if (!intercept?.release || intercept.part.props.receiver.type !== "palms") continue;
     const { performer, release, clock } = intercept;
     const { prop } = intercept.part.props;
     const next = humans.find(({ row }) => row.performer === performer && row.overlay === null &&

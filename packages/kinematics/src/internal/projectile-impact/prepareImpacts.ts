@@ -30,8 +30,9 @@ export function prepareImpacts(
   type Prop = IPerformanceSnapshot["props"][number];
   const props: Map<string, Prop> = new Map(snapshot.props.map((item) => [item.id, item]));
   const retained: ReturnType<typeof retainedPropsOf> = retainedPropsOf(reader);
-  const controlled: Set<string> = new Set(reader.custody.map((item) => item.prop));
-  for (const { launch } of retained?.releases?.values() ?? []) controlled.add(launch.prop);
+  const controlled: Set<string> = new Set();
+  const incoming = new Set<string>();
+  for (const { launch } of retained?.releases?.values() ?? []) incoming.add(launch.prop);
   for (const { parts } of humans) for (const part of parts)
     if (part.type === "drive") controlled.add(part.props.prop);
   // Strike and custody share the scheduled row, including its repeat occurrence.
@@ -52,9 +53,13 @@ export function prepareImpacts(
     const staged: Prop | undefined = props.get(prop);
     if (!staged) return motionFailure("motion.impact", "reference", prop, "a staged prop",
       "The strike names no declared object.", ["prop"]);
-    if (staged.fixed || staged.held || staged.worn || staged.mounted || staged.mate ||
-        controlled.has(prop) || releases.has(prop) || retained?.placed?.(prop, { filmSecond: time, side: "left" }))
-      return motionFailure("motion.impact", "conflict", prop, "an independently stationary prop",
+    const moving = incoming.has(prop);
+    const instant: Reader.IInstant = { filmSecond: time, side: "left" };
+    if (staged.fixed || (staged.held && !moving) || staged.worn || staged.mounted || staged.mate ||
+        controlled.has(prop) || releases.has(prop) || (moving && contact !== "sphere") ||
+        reader.custody.some((item) => item.prop === prop && (!moving || item.interval.end >= time)) ||
+        (!moving && retained?.placed?.(prop, instant)))
+      return motionFailure("motion.impact", "conflict", prop, "a free sphere or independently stationary prop",
         "An attachment, drive or other trajectory controls the struck prop.", ["prop"]);
     // The locator supplies a prescribed tangent before fitting. A deflection
     // needs the actual relative velocity at the displayed material point.
@@ -75,15 +80,26 @@ export function prepareImpacts(
     if (!targetsProp(landing.struck, prop, contact === "sphere"))
       return motionFailure("motion.impact", "conflict", prop, "the struck prop's site or a verified sphere contact",
         "The landing does not identify this prop's material.", ["prop"]);
+    let frame = staged.frame;
     if (contact === "sphere") {
       const sphere: Launch.ISphere | undefined = retained?.spheres?.get(prop);
       if (!sphere) return motionFailure("motion.impact", "reference", prop, "one measured spherical collider",
         "The ball has no unique sphere for contact.", ["contact"]);
-      const touch: ReturnType<typeof sphereTouch> = sphereTouch(reader, row, time, landing.point, staged.frame, sphere);
+      const sample = reader.read(instant);
+      if (!sample.success) return sample;
+      if (moving) {
+        const flights = sample.value.flights.filter((item) => item.prop === prop);
+        const state = flights[0]?.state;
+        if (flights.length !== 1 || !state?.rotation)
+          return motionFailure("motion.impact", "reference", prop, "one incoming sphere at impact",
+            "The strike has no unique incoming flight.", ["time"]);
+        frame = { position: state.position, rotation: state.rotation };
+      }
+      const touch: ReturnType<typeof sphereTouch> = sphereTouch(sample.value, row, landing.point, frame, sphere);
       if (!touch.success) return touch;
     }
     landings.set(row, null);
-    releases.set(prop, { row, time, prop, frame: structuredClone(staged.frame), props: { aim } });
+    releases.set(prop, { row, time, prop, frame: structuredClone(frame), props: { aim } });
     contacts.push({
       performer: row.performer, action: row.action, counterpart: prop, part, kind: "strike",
       start: time, end: time, support: { kind: "prop", subject: prop, carries: false },

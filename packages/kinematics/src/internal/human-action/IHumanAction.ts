@@ -19,7 +19,8 @@ import type { ITumbleClock } from "../human-tumble/ITumbleClock";
 export interface IHumanAction {
   readonly force?: IForceClock;
   readonly intercept?: Omit<IInterceptBinding, "terminal"> & {
-    readonly release: NonNullable<IClockFacts["releases"]>[number];
+    /** A solved approach depends on a prefix. A pinned one verifies the named flight at binding. */
+    readonly release?: NonNullable<IClockFacts["releases"]>[number];
   };
   readonly barEntry?: IAutoMovieRigidTransform;
   readonly standingEntry?: IAutoMovieRigidTransform;

@@ -66,7 +66,7 @@ const part: Intercept = { type: "intercept", props: {
   start: "start", time: "contact", end: "end", after: plane,
 } };
 
-function call(operand: Intercept, give: number = 0.125, name: string = "receive"): IPerformanceCall {
+function call(operand: Intercept, give: number = 0.125, name: string = "receive", approach?: number): IPerformanceCall {
   return {
     performer: "b", index: 1, ordinal: 0,
     program: {
@@ -81,7 +81,7 @@ function call(operand: Intercept, give: number = 0.125, name: string = "receive"
       type: "human", name: "actor", performer: "b", binding: {
         timing: { phases: [
           { name: "approach", fixed: true, event: false,
-            length: { type: "operation", operation: { type: "input", name }, end: "caught" } },
+            length: approach ?? { type: "operation", operation: { type: "input", name }, end: "caught" } },
           { name: "contact", fixed: true, length: give },
         ], names: { end: "held" } },
         operands: { receive: operand },
@@ -345,6 +345,23 @@ test("the actual release clocks one receiver and transfers the ball at the right
     timing: { ...snapshot.timing, actions: [row, catchRow.row, settled, { ...settled, overlay: "gesture" }], humans: [...declared.timing.humans!, catchRow] } };
   const ready = bindKinematicReader(full, { performers: ["b"], keypoints: ["b"] }, source);
   assert.ok(ready.success);
+  // A fielding stance already owns a contact phase. It can be placed
+  // without reading any flight, but must agree with the actual launch.
+  for (const after of [0.5, 0.625]) {
+    const fixed = call({ ...part, props: { ...part.props, after } }, 0.125, "receive", 0.75);
+    const placed = schedulePerformance(context, clock, ["a", "b"], [{
+      ...fixed, action: { ...fixed.action, at: 1.75 },
+    }], []);
+    assert.ok(placed.success);
+    const reception = placed.value.humans![0]!;
+    assert.equal(reception.intercept?.clock.caught, 2.5);
+    const result = bindKinematicReader({ ...full, timing: { ...full.timing,
+      humans: [...declared.timing.humans!, reception] } }, { performers: ["b"], keypoints: ["b"] }, source);
+    assert.equal(result.success, after === 0.5);
+    if (result.success) assert.deepEqual(result.value.prop("ball", { filmSecond: 2.5 }),
+      ready.value.prop("ball", { filmSecond: 2.5 }));
+    else assert.equal(result.errors[0]!.kind, "timing");
+  }
   const stop: Intercept = { type: "intercept", props: {
     ...part.props, receiver: { type: "surface", sides: ["left", "right"] },
   } };

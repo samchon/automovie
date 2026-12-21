@@ -421,7 +421,7 @@ export function bindKinematicReader(
   const occupied = mergeGrips(grips.value, arms);
   const drops: IPreparedFlights[] = [];
   for (const reception of requests) {
-    const relay = relays?.get(reception.release.event.id);
+    const relay = reception.release && relays?.get(reception.release.event.id);
     const binding = { ...reception, terminal: relay?.time ?? terminal };
     const plan = prepareIntercept(snapshot, incoming, binding, relay);
     if (!plan.success) return plan;
@@ -432,7 +432,6 @@ export function bindKinematicReader(
       drops.push(drop.value);
     }
     if ([...catches.values()].some(({ custody }) => custody?.prop === prop &&
-      custody.interval.end > reception.release.event.filmSecond &&
       reception.clock.caught < custody.interval.end && custody.interval.start < binding.terminal))
       return motionFailure("motion.intercept", "conflict", prop,
       "a unique receiving grip", "Another receiver already controls this prop.");
@@ -441,7 +440,7 @@ export function bindKinematicReader(
           other.start < (relay?.row.entry ?? arm.end) && arm.start < other.end))
         return motionFailure("motion.intercept", "conflict", arm.limb, "one active target per limb",
           "Another goal already controls the receiving arm.", [arm.performer, arm.action, arm.limb]);
-    catches.set(reception.release.event.id, plan.value);
+    catches.set(JSON.stringify([reception.performer, reception.action, reception.clock.caught]), plan.value);
     receiving.push(...plan.value.arms);
   }
   if (drops.length) {
