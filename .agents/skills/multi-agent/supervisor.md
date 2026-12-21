@@ -29,6 +29,7 @@ Check current orders, ownership and evidence. Send each owner one complete brief
 - Identify affected callers, shared files, pending edits, deferred checks and work awaiting another owner.
 - Assign all work in the [one main checkout](../pull-request/SKILL.md#commits).
 - List path owners and thread IDs for peers, the auditor and predecessors. Mark replaced IDs as historical.
+- Name where the owner keeps its [working record](../development/workflow.md#working-record) and where its predecessors kept theirs.
 
 Mark the methods that user orders, instructions or verified constraints require as binding. Present other proposed methods as options. Leave to the owner the design, implementation, checks and repairs those requirements leave open.
 

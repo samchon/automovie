@@ -10,7 +10,7 @@ Treat file lists as coordination information. Follow the cause through all neces
 
 When prescribed methods conflict and the brief names a design owner, ask it. Refer a conflict with a user order to the supervisor and continue independent work.
 
-Recover missing context from the brief, predecessors' final reports and the sources they name. Keep independent work moving.
+Recover missing context from the brief, your [working record](../development/workflow.md#working-record), predecessors' final reports and working records, and the sources they name. Keep independent work moving.
 
 Limit searches to the assignment, references and callers. Exclude dependency directories.
 
@@ -26,7 +26,7 @@ Send affected owners your findings directly, including failed attempts and evide
 
 Correct each audit warning at its cause and report the verified correction.
 
-When context runs low, compact it and recover the assignment from the brief and verified work.
+When context runs low, compact it and recover the assignment from the brief, your working record's summary and verified work.
 
 ## Verification
 
