@@ -275,7 +275,7 @@ export function prepareWindows(
         "A force has no simulated recipient at its starting instant.", ["forces", i]).errors);
     }
   }
-  function parentFrame(row: Reader.ISubject, rig: IRig | undefined, partId: string | undefined): Frame {
+  function parentFrame(row: Reader.ISubject, rig: IRig | undefined, partId: string | null | undefined): Frame {
     const anchor = rig && partId && row.bones && rigSite(rig, row.bones, partId);
     return anchor ? Rigid.prepareCompose(row.root)(anchor) : row.root;
   }
