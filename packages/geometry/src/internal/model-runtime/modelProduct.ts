@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerModel, IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareEntity } from "../entity-preparation/prepareEntity";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion";
@@ -26,6 +27,10 @@ export function modelProduct(
     case "affordances": return model.affordances;
     case "sites": return record.sites;
     case "entity": return model.entity;
+    case "restLinks": return model.entity ? prepareEntity(model.entity).pose({
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      links: {}, travels: {},
+    }).links : null;
     case "properties": return model.properties;
     case "masses": return model.masses;
     case "convexCells": return model.cells;
@@ -77,6 +82,8 @@ export function modelProduct(
     case "drag": return model.drag;
     case "outcome": return model.contact;
     case "anthropometry":
+    case "tailorMeasurements":
+    case "bodySections":
     case "appearance":
     case "bodyMeasure":
     case "control":

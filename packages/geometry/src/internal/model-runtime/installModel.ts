@@ -34,7 +34,7 @@ import { suppliedModel } from "./suppliedModel";
 export function installModel(
   registry: IAutoMovieCompilerRegistry,
   human: (request: IAutoMovieCompilerRequest) =>
-    Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts">,
+    Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites">,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel {
   type Finding = IAutoMovieModelReader.Finding;
   type Source = IAutoMovieCompilerModel.ISource;
@@ -210,6 +210,7 @@ export function installModel(
         return modelAttempt("model.prepare", () => modelReader(result.value, preparation));
       },
       product,
+      prepareSites: (source, sites) => people().prepareSites(source, sites),
       rings: (bones) => people().rings(bones),
       polygonContacts: (profile, partIds) => people().polygonContacts(profile, partIds),
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
@@ -228,7 +229,7 @@ export function installModel(
         const tag = "target" in source ? source.target : source.type;
         if (tag === "human" && demand.type === "solids") return people().product(...args);
         if ((tag === "human" || tag === "skin" || tag === "dressing") &&
-          ["scene", "anthropometry", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
+          ["scene", "anthropometry", "tailorMeasurements", "bodySections", "measure", "bodyMeasure", "skeleton", "jointTable", "kinematics", "control",
             "profile", "humanSegments", "polygon", "humanoid", "humanoidSite", "polygonBind", "polygonModules", "skin", "skinPreparation", "wearer", "garmentMeasurements",
             "section", "layers", "fit", "dressed", "appearance"]
             .includes(demand.type)) return people().product(...args);
@@ -239,7 +240,7 @@ export function installModel(
         // and key computed projections on its compact content digest rather than the full record.
         if ("lookup" in target)
           return projection(context, { type: "content", input: { target, demand } });
-        if (demand.type === "restExtent" || demand.type === "moment" ||
+        if (demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
           demand.type === "jointMoment" || demand.type === "jointResistance" ||
           demand.type === "drivenParts" || demand.type === "runningGear") {
           const previous: IModelRecord | undefined = activeRecord;

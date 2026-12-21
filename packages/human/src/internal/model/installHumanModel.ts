@@ -24,6 +24,9 @@ import type {
 } from "@automovie/interface";
 
 import { STATIONS } from "./STATIONS";
+import { prepareHumanSites } from "./prepareHumanSites";
+import { humanTailorMeasurements } from "./humanTailorMeasurements";
+import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
 import { bindDressingFit } from "./bindDressingFit";
@@ -78,7 +81,7 @@ import { suppliedWearer } from "./suppliedWearer";
 export function installHumanModel(
   registry: IAutoMovieCompilerRegistry,
   solver?: IAutoMovieGarmentSolver,
-): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> {
+): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> {
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(registry);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(registry);
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding, "content">({
@@ -87,6 +90,7 @@ export function installHumanModel(
       humanResult("human.anthropometry", humanAnthropometry(key.input.anatomy, key.input.prior)),
   });
   const calibration = installHumanParameters(registry, body);
+  let sections: ReturnType<typeof AutoMovieHumanBodyLaw.prepareSections> | undefined;
   const skeleton: IQuery<readonly IAutoMovieHumanInput.IObservation[], "skeleton"> = registry.register<readonly IAutoMovieHumanInput.IObservation[], IAutoMovieHumanSharedSkeleton, IAutoMovieModelReader.Finding, "content">({
     name: "human.skeleton", keying: "content",
     execute: (_context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>): IProjection<"skeleton"> =>
@@ -281,7 +285,7 @@ export function installHumanModel(
       return humanResult("human.kinematics", humanKinematics(rig, joints, demand));
     },
   });
-  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> => {
+  return (request: IAutoMovieCompilerRequest): Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> => {
     function product<const Request extends IAutoMovieCompilerModel.IProduct>(
       ...args: Request
     ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null> {
@@ -398,6 +402,25 @@ export function installHumanModel(
             return { rig, observations };
           }
           const results: IProjections = {
+            tailorMeasurements: () => {
+              const member = find(context, source);
+              if (!member) return unavailable("tailorMeasurements", "a registered Human");
+              const feet = member.child("parameters")?.child("extremities")?.child("feet")?.value;
+              if (!feet) return unavailable("tailorMeasurements", "both ankle heights");
+              const anatomy = results.anthropometry!();
+              if (!anatomy.success) return anatomy;
+              return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight);
+            },
+            bodySections: () => {
+              const member = find(context, source);
+              if (!member) return unavailable("bodySections", "a registered Human");
+              const admitted = calibration.admit(context, member);
+              if (!admitted.success) return admitted;
+              const result = (sections ??= AutoMovieHumanBodyLaw.prepareSections())(admitted.value);
+              if (result.success) return { success: true, value: result.value };
+              return { success: false, value: null, errors: result.errors.map((error) =>
+                humanFinding("human.bodySections", "unsupported", ["parameters"], error.expected, error.reason)) };
+            },
             skinPreparation: (): IProjection<"skinPreparation"> =>
               prepareModelSkin(context, source, calibration, skeleton),
             appearance: (): IProjection<"appearance"> => {
@@ -771,6 +794,11 @@ export function installHumanModel(
     }
     return {
       product,
+      prepareSites: (source, names) => {
+        const bound = "type" in source ? request.with(source).model.product : product;
+        const selection = "type" in source ? { target: "human" as const, id: source.id } : source;
+        return prepareHumanSites(names, (site) => bound(selection, { type: "humanoidSite", site }));
+      },
       polygonContacts: (profile, partIds) =>
         request.run<IAutoMovieCompilerModel.IPolygonContacts, IAutoMovieModelReader.Finding>(
           {}, (context) => contacts(context, { type: "content", input: humanPolygonContacts.input(profile, partIds) }),

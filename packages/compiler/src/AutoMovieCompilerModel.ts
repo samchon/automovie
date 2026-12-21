@@ -17,6 +17,10 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
     return this.services.model.product;
   }
 
+  public get prepareSites(): IAutoMovieCompilerModel["prepareSites"] {
+    return this.services.model.prepareSites;
+  }
+
   public get tangents(): IAutoMovieCompilerModel["tangents"] {
     return this.services.model.tangents;
   }

@@ -14,6 +14,8 @@ import type {
   IAutoMovieModelReader,
   IAutoMoviePhysicalProfile,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieResolveHumanoidRingModules,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -21,6 +23,12 @@ import type {
 
 /** Demand independent projections of a declared or supplied model. */
 export interface IAutoMovieCompilerModel {
+  /** Bind ordered Human surface frames once. A reader keeps its measurements across edits and close. */
+  prepareSites(
+    source: IAutoMovieCompilerModel.IInput<"human">,
+    sites: readonly IAutoMovieCompilerModel.IHumanoidSite["site"][],
+  ): IAutoMovieResult<IAutoMovieCompilerModel.ISites, IAutoMovieCompilerFinding, null>;
+
   /**
    * Compile a registered model or an independent declaration.
    *
@@ -80,6 +88,21 @@ export interface IAutoMovieCompilerModel {
 }
 
 export declare namespace IAutoMovieCompilerModel {
+  export interface ISites {
+    readonly sites: readonly IAutoMovieModelProducts.IHumanoidSite[];
+    /** Project onto world-space carrier bones in request order. Missing carriers refuse the batch. */
+    read(bones: IAutoMovieResolvedBones): IAutoMovieResult<readonly IAutoMovieCompilerModel.IPlacedSite[], IAutoMovieCompilerFinding, null>;
+  }
+
+  export interface IPlacedSite {
+    /** World position in metres. */
+    readonly point: IAutoMovieVector3;
+    /** Outward unit normal. */
+    readonly normal: IAutoMovieVector3;
+    /** Site to world, with +Y outward and +Z forward. */
+    readonly rotation: IAutoMovieQuaternion;
+  }
+
   /** Binary32 mesh attributes in shared vertex order before splitting the surface. */
   export interface ITangents {
     /** XYZ triples in metres. */
@@ -244,7 +267,7 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Only products with distinct source requirements narrow the common input. */
   export type ISubject<Name extends keyof IAutoMovieModelProducts> =
-    Name extends "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
+    Name extends "tailorMeasurements" | "bodySections" | "anthropometry" | "measure" | "bodyMeasure" | "skeleton" | "humanoid" | "humanoidSite" | "humanSegments" | "jointTable" | "polygon" | "polygonBind" | "polygonModules" | "kinematics" | "control"
       ? IAutoMovieCompilerModel.IInput<"human">
       : Name extends "skin" | "skinPreparation" | "appearance"
         ? IAutoMovieCompilerModel.IInput<"skin">

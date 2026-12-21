@@ -42,7 +42,7 @@ export namespace AutoMovieHumanModel {
   export function install(
     registry: IAutoMovieCompilerRegistry,
     solver?: IAutoMovieGarmentSolver,
-  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts"> {
+  ): (request: IAutoMovieCompilerRequest) => Pick<IAutoMovieCompilerModel, "product" | "encodeSkin" | "rings" | "polygonContacts" | "prepareSites"> {
     return installHumanModel(registry, solver);
   }
 }

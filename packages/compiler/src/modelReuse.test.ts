@@ -1,4 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { nclose, vclose } from "@automovie/config";
+import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieResolvedBone } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
 import { test } from "vitest";
@@ -356,5 +358,109 @@ test("publication products key compactly, reuse equal content, isolate sessions 
     session.database.close();
     foreign.close();
     uncached.close();
+  }
+});
+
+test("model.prepareSites and tailorMeasurements serve Human queries through the compiler without remeasuring on read", () => {
+  const executions: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  const location = { file: "human-model.test.ts", line: 1, column: 1 } as const;
+  const foot = (ankleHeight: number): NonNullable<IAutoMovieHumanInput["parameters"]>["extremities"] => ({
+    feet: {
+      left: { ankleHeight },
+      right: { ankleHeight: 85 },
+    },
+  } as NonNullable<IAutoMovieHumanInput["parameters"]>["extremities"]);
+  const tailorSubject = (inseam?: number, leftAnkle = 75): IAutoMovieHumanInput => ({
+    type: "human", id: "tailor", location,
+    parameters: {
+      head: {} as NonNullable<IAutoMovieHumanInput["parameters"]>["head"],
+      body: {
+        anatomy: {
+          ...(inseam === undefined ? {} : { inseam }),
+          cervicaleHeight: 1500, waistHeight: 1050, waistCircumference: 800,
+          hipCircumference: 950, crotchLength: 650, posteriorCrotchLength: 350,
+          glutealFurrowHeight: 760, thighCircumference: 550, kneeCircumference: 380,
+          midpatellaHeight: 460, heelAnkleCircumference: 330,
+        },
+      } as NonNullable<IAutoMovieHumanInput["parameters"]>["body"],
+      extremities: foot(leftAnkle),
+    },
+  });
+  const siteSubject: IAutoMovieHumanInput = {
+    type: "human", id: "walker", location,
+    parameters: {
+      head: {} as NonNullable<IAutoMovieHumanInput["parameters"]>["head"],
+      body: { anatomy: {} } as NonNullable<IAutoMovieHumanInput["parameters"]>["body"],
+    },
+    observations: [
+      {
+        joint: "leftFoot", source: "foot-survey", posture: "T", frame: "left-up-forward-m",
+        center: { x: 0, y: 0.1, z: 0 },
+        foot: {
+          heel: { x: 0, y: 0, z: -0.05 },
+          heelMiddle: { x: 0, y: 0, z: -0.05 },
+          heelBreadth: 0.06,
+          ballMiddle: { x: 0, y: 0, z: 0.2 },
+          ballBreadth: 0.09,
+        },
+      },
+      {
+        joint: "leftHalluxDistal", source: "foot-survey", posture: "T", frame: "left-up-forward-m",
+        center: { x: 0, y: 0.02, z: 0.23 },
+        toward: { x: 0, y: 0, z: 0.25 },
+      },
+    ],
+  };
+  try {
+    const tailor = compiler.model.product(tailorSubject(720), { type: "tailorMeasurements" });
+    if (!tailor.success) assert.fail(JSON.stringify(tailor.errors));
+    // A 700 mm trunk places the seat at 851.1 mm and the navel at 1022.6 mm.
+    assert.ok(nclose(tailor.value.waistToSeat, 0.1989, 1e-12));
+    assert.ok(nclose(tailor.value.crotchFront, 0.3274, 1e-12));
+    assert.ok(nclose(tailor.value.crotchBack, 0.3774, 1e-12));
+
+    const missingInseam = compiler.model.product(tailorSubject(undefined), { type: "tailorMeasurements" });
+    assert.equal(missingInseam.success, false);
+    assert.equal(missingInseam.errors[0]!.segments.at(-1), "inseam");
+
+    const invalidAnkle = compiler.model.product(tailorSubject(720, 0), { type: "tailorMeasurements" });
+    assert.equal(invalidAnkle.success, false);
+    assert.equal(invalidAnkle.errors[0]!.kind, "range");
+
+    const missingSections = compiler.model.product({ target: "human", id: "absent" }, { type: "bodySections" });
+    assert.equal(missingSections.success, false);
+    assert.equal(missingSections.errors[0]!.kind, "unsupported");
+
+    executions.length = 0;
+    const prepared = compiler.model.prepareSites(siteSubject, ["ballLeft", "heelLeft"]);
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    assert.equal(executions.filter((name) => name === "human.footSite").length, 2);
+
+    const reader = prepared.value;
+    compiler.close();
+    executions.length = 0;
+    const bones: IAutoMovieResolvedBone[] = [];
+    for (const x of [2, 0, 2]) {
+      assert.equal(reader.read([]).success, false);
+      bones[Index.leftFoot] = {
+        bone: "leftFoot", worldPosition: { x, y: 1, z: 0 }, localRotation: Q.identity(),
+        worldRotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+      };
+      const sample = reader.read(bones);
+      if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+      for (const [i, frame] of sample.value.entries()) {
+        assert.ok(vclose(frame.point, { x: x + (i ? -0.05 : 0.2), y: 0.9, z: 0 }, 1e-12));
+        assert.ok(vclose(frame.normal, { x: 0, y: -1, z: 0 }, 1e-12));
+        assert.ok(vclose(Q.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }), { x: 1, y: 0, z: 0 }, 1e-12));
+      }
+    }
+    assert.deepEqual(executions, []);
+  } finally {
+    compiler.close();
   }
 });
