@@ -173,7 +173,7 @@ export function installPerformance(
       const facts = products(scope, selection);
       if (!facts.success) return facts;
       return scope.run<Schedule, string, Schedule | null>({ selection }, (context) => {
-        if (facts.value === null) return readTiming(context, selection, clock);
+        if (facts.value === null) return readTiming(context, selection, clock, undefined, undefined, diagnose);
         const result = schedule(context, { type: "content", input: { selection, facts: facts.value, diagnose } });
         return result.success ? result.value : result;
       });
