@@ -34,9 +34,28 @@ export function playbackOf<Row extends { body: string; bone: string; held: boole
       const key = nearest / rate === time || time === end;
       const index = key ? nearest : Math.floor(time * rate);
       const t = time * rate - index;
-      const chord = history.contacts.some((c) => c.end > index / rate && c.start < (index + 1) / rate) ||
-        history.impulses.some((event) => event.time === index / rate);
-      for (const record of records) {
+      let chord = false;
+      if (!key) {
+        const stepStart = index / rate;
+        const stepEnd = (index + 1) / rate;
+        for (let i = 0; i < history.contacts.length; ++i) {
+          const c = history.contacts[i]!;
+          if (c.end > stepStart && c.start < stepEnd) {
+            chord = true;
+            break;
+          }
+        }
+        if (!chord) {
+          for (let i = 0; i < history.impulses.length; ++i) {
+            if (history.impulses[i]!.time === stepStart) {
+              chord = true;
+              break;
+            }
+          }
+        }
+      }
+      for (let i = 0; i < records.length; ++i) {
+        const record = records[i]!;
         const { body, bone, held } = record;
         const a = state(record, held ? 0 : index);
         if (!key && !held) {

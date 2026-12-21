@@ -43,7 +43,14 @@ export function encodePhysicalArchive(
       if (!validSegment(row, collector)) return { success: false, value: null, errors: [
         playbackError("records", "Missing or invalid segment pose.", body),
       ] };
-      if (held && row.some((value, i) => !Object.is(value, first[i]))) held = false;
+      if (held) {
+        for (let i = 0; i < row.length; ++i) {
+          if (!Object.is(row[i], first[i])) {
+            held = false;
+            break;
+          }
+        }
+      }
     }
     records.push({ name, link, body, bone, held });
     length += 9 + name.length + link.length + recordLength * (held ? 1 : frames.length);
@@ -80,11 +87,22 @@ export function encodePhysicalArchive(
       put(id);
     }
     bytes[offset++] = held ? 1 : 0;
-    for (const frame of frames) {
-      for (const value of segmentComponents(frame.bodies[body]![bone]!)) {
-        view.setFloat64(offset, value);
-        offset += 8;
-      }
+    for (let i = 0; i < frames.length; ++i) {
+      const { position: p, rotation: q, velocity: v, angularVelocity: w } = frames[i]!.bodies[body]![bone]!;
+      view.setFloat64(offset, p.x);
+      view.setFloat64(offset + 8, p.y);
+      view.setFloat64(offset + 16, p.z);
+      view.setFloat64(offset + 24, q.x);
+      view.setFloat64(offset + 32, q.y);
+      view.setFloat64(offset + 40, q.z);
+      view.setFloat64(offset + 48, q.w);
+      view.setFloat64(offset + 56, v.x);
+      view.setFloat64(offset + 64, v.y);
+      view.setFloat64(offset + 72, v.z);
+      view.setFloat64(offset + 80, w.x);
+      view.setFloat64(offset + 88, w.y);
+      view.setFloat64(offset + 96, w.z);
+      offset += 104;
       if (held) break;
     }
   }

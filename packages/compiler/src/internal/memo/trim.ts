@@ -8,14 +8,25 @@ import { sieve } from "./sieve";
 
 function ownBytes(memo: IMemo): number {
   let own: number = memo.bytes + (memo.value?.bytes ?? 0);
+  const valueOwners = memo.value?.owners;
+  if (!memo.owners.size && !valueOwners?.size && !memo.extras.size) return own;
   const seen: Set<object> = new Set();
-  for (const owners of [memo.owners, memo.value?.owners, memo.extras]) {
-    if (!owners) continue;
-    for (const [owner, size] of owners) {
+  for (const [owner, size] of memo.owners) {
+    seen.add(owner);
+    own += size;
+  }
+  if (valueOwners) {
+    for (const [owner, size] of valueOwners) {
       if (!seen.has(owner)) {
         seen.add(owner);
         own += size;
       }
+    }
+  }
+  for (const [owner, size] of memo.extras) {
+    if (!seen.has(owner)) {
+      seen.add(owner);
+      own += size;
     }
   }
   return own;
@@ -27,11 +38,11 @@ function ownBytes(memo: IMemo): number {
 // then admit the request's surviving memos at the newest end.
 export function trim(request: IRequest): void {
   const store: IStore = request.store;
-  const events: IAutoMovieCompilerExecution[] = [];
+  const events: IAutoMovieCompilerExecution[] | undefined = store.observe ? [] : undefined;
   function evict(memo: IMemo): void {
     releaseValue(store, memo);
     if (memo.references === 0) releaseHeader(store, memo);
-    if (store.observe) events.push({
+    if (events) events.push({
       type: "evict", name: memo.name, entry: memo.entry, revision: memo.verified,
       occurrence: memo.key.occurrence && structuredClone(memo.key.occurrence),
     });
@@ -72,5 +83,5 @@ export function trim(request: IRequest): void {
     evict(victim);
   }
   // Finish reclamation even if an observer cancels the request.
-  for (const event of events) store.observe?.(event);
+  if (events) for (const event of events) store.observe?.(event);
 }

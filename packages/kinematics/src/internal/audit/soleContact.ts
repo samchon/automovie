@@ -5,6 +5,8 @@ import type {
 
 import type { humanSignature } from "./humanSignature";
 
+const SOLE_NAMES = ["heel", "ball", "toe"] as const;
+
 export function soleContact(
   pose: ReturnType<typeof humanSignature>,
   side: "Left" | "Right",
@@ -17,12 +19,17 @@ export function soleContact(
   }
   const points = pose.sockets(side);
   if (!points) return null;
-  const names = ["heel", "ball", "toe"] as const;
   // Capture contract, FootSlip.ts:33-49 and FootSlip.test.ts:17-46.
   // Within one micrometre prefer heel, then ball, then toe.
   let index = 0;
-  const heights = points.map((p) => local ? local(p).y : p.y);
-  for (let i = 1; i < points.length; i++)
-    if (heights[i]! < heights[index]! - 1e-6) index = i;
-  return { socket: names[index]!, point: points[index]! };
+  let best = local ? local(points[0]!).y : points[0]!.y;
+  for (let i = 1; i < points.length; ++i) {
+    const p = points[i]!;
+    const height = local ? local(p).y : p.y;
+    if (height < best - 1e-6) {
+      index = i;
+      best = height;
+    }
+  }
+  return { socket: SOLE_NAMES[index]!, point: points[index]! };
 }
