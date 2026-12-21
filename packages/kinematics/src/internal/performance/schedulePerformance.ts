@@ -148,6 +148,11 @@ export function schedulePerformance(
           return;
         }
         const rows = lookup(length.against);
+        if (length.type === "until" && rows.length === 0) {
+          cycle = motionFailure("motion.schedule", "reference", action, "a placed action to wait for",
+            "The referenced action has not been placed.", [...path, "against"]);
+          return;
+        }
         if (length.type === "reaction" && rows.length !== 1) {
           cycle = motionFailure("motion.schedule", "reference", action, "one placed action to answer",
             "The reaction has no unique stimulus.", [...path, "against"]);

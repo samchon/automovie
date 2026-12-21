@@ -1,13 +1,12 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryHumanoidJointAxes as Axes,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Range, AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
+import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -16,7 +15,9 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { handSite } from "../human-goals/handSite";
+import { openPalmThumb } from "../human-hand/openPalmThumb";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
@@ -52,7 +53,7 @@ export function clampOfferedTracks(
       const start = times.get(part.props.start);
       const end = times.get(part.props.end);
       if (start === undefined || end === undefined || !(start < end)) continue;
-      const key = `${row.performer}:${part.props.limb}`;
+      const key = `${row.performer}:${row.action}:${part.props.limb}`;
       const list = windows.get(key) ?? [];
       list.push({ start, end });
       windows.set(key, list);
@@ -61,7 +62,7 @@ export function clampOfferedTracks(
   if (!windows.size) return tracks;
 
   return tracks.map((track) => {
-    const active = windows.get(`${track.performer}:${track.limb}`);
+    const active = windows.get(`${track.performer}:${track.action}:${track.limb}`);
     if (!active || !track.limb.endsWith("Arm")) return track;
     const rig = context.rigs.get(track.performer);
     const side: AutoMovieHumanSide = track.limb.startsWith("left") ? "left" : "right";
@@ -69,71 +70,20 @@ export function clampOfferedTracks(
     const lowerBone: AutoMovieHumanoidBone = `${side}LowerArm`;
     const collarBone: AutoMovieHumanoidBone = `${side}Shoulder`;
     const collarMax = (rig?.skeleton?.bones.find((item) => item.bone === collarBone)?.constraint ?? Range[collarBone])?.flexion?.max;
-    const collarAdvance = collarMax !== undefined && collarMax > 0 && rig?.resolve && rig?.skeleton ? collarMax * 0.5 : undefined;
-    const lowerFlexAxis = Axes[lowerBone]?.flexion
-      ? V.scale(Axes[lowerBone]!.flexion, Rest[lowerBone]?.flexion?.sign ?? 1) : undefined;
     const palmSite = rig?.sites.get(handSite(side, "palm"));
     const bodyGeom = rig?.geometry ?? rig?.segments ?? rig?.profile;
     if (!rig || !bodyGeom || !palmSite) return track;
     const palm = palmSite;
-    // Choose within-ROM open-palm digit angles that keep thumb and fingertips
-    // behind the palm surface plane so the palm itself makes first contact.
+    // Choose within-ROM open-palm digit angles via the shared open-palm helper.
     const openDigits: { bone: AutoMovieHumanoidBone; flexion: number; abduction: number; twist: number }[] = [];
-    if (rig.resolve && rig.skeleton) {
-      const thumbMeta: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
-      const thumbProx: AutoMovieHumanoidBone = `${side}ThumbProximal`;
-      const thumbDist: AutoMovieHumanoidBone = `${side}ThumbDistal`;
+    const clearedThumb = openPalmThumb(rig, side);
+    if (clearedThumb) {
+      for (const j of clearedThumb)
+        openDigits.push({ bone: j.bone, flexion: j.flexion ?? 0, abduction: j.abduction ?? 0, twist: j.twist ?? 0 });
+    }
+    if (rig.skeleton) {
       const limitOf = (bone: AutoMovieHumanoidBone) =>
         rig.skeleton!.bones.find((item) => item.bone === bone)?.constraint ?? Range[bone];
-      const metaLimit = limitOf(thumbMeta);
-      const proxLimit = limitOf(thumbProx);
-      const distLimit = limitOf(thumbDist);
-      const palmN = Q.rotateVector(palm.frame.rotation, up);
-      const thumbScore = (joints: typeof openDigits) => {
-        const bones = rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints });
-        const h = bones[Index[handBone]];
-        if (!h) return Infinity;
-        const inv = Rigid.prepareRelative(Rigid.bone(h));
-        let worst = -Infinity;
-        for (const b of [thumbMeta, thumbProx, thumbDist]) {
-          const resolved = bones[Index[b]];
-          if (!resolved) continue;
-          const rel = inv(Rigid.bone(resolved)).position;
-          const proj = V.dot(V.subtract(rel, palm.frame.position), palmN);
-          if (proj > worst) worst = proj;
-        }
-        return worst;
-      };
-      if (metaLimit?.flexion) {
-        const scanMeta = Rom.prepareScanJointRom(thumbMeta, metaLimit);
-        const admitMeta = (mf: number, ma: number) => {
-          let ok = true;
-          scanMeta({ bone: thumbMeta, flexion: mf, abduction: ma, twist: 0 }, (_a, _v, excess) => {
-            if (excess > 0) ok = false;
-          });
-          return ok;
-        };
-        let bestScore = thumbScore([]);
-        let bestJoints: typeof openDigits = [];
-        const flexOpts = [0, metaLimit.flexion.min, metaLimit.flexion.min * 0.8];
-        const abdOpts = metaLimit.abduction
-          ? [0, metaLimit.abduction.min * 0.5, metaLimit.abduction.max * 0.5, metaLimit.abduction.max * 0.75] : [0];
-        const proxOpts = proxLimit?.flexion ? [0, proxLimit.flexion.min] : [0];
-        const distOpts = distLimit?.flexion ? [0, distLimit.flexion.min] : [0];
-        for (const mf of flexOpts) for (const ma of abdOpts) {
-          if (!admitMeta(mf, ma)) continue;
-          for (const pf of proxOpts) for (const df of distOpts) {
-            const cand: typeof openDigits = [
-              { bone: thumbMeta, flexion: mf, abduction: ma, twist: 0 },
-              ...(pf !== 0 ? [{ bone: thumbProx, flexion: pf, abduction: 0, twist: 0 }] : []),
-              ...(df !== 0 ? [{ bone: thumbDist, flexion: df, abduction: 0, twist: 0 }] : []),
-            ];
-            const score = thumbScore(cand);
-            if (score < bestScore) { bestScore = score; bestJoints = cand; }
-          }
-        }
-        openDigits.push(...bestJoints);
-      }
       for (const name of ["Index", "Middle", "Ring", "Little"] as const) {
         const mcp: AutoMovieHumanoidBone = `${side}${name}Proximal`;
         const min = limitOf(mcp)?.flexion?.min;
@@ -185,22 +135,19 @@ export function clampOfferedTracks(
           const palmWorldRot = Q.multiply(wristRot, palm.frame.rotation);
           const palmNormal = Q.rotateVector(palmWorldRot, up);
           const palmForward = Q.rotateVector(palmWorldRot, { x: 0, y: 0, z: 1 });
-          let bend = sampleGoal.bend;
+          let bend = enteredLimbPole(sampleOwner, track.limb) ?? sampleGoal.bend;
           const ownerLower = sampleOwner.bones?.[Index[lowerBone]];
-          const ownerHandBase = sampleOwner.bones?.[Index[handBone]];
           const ownerShoulder = sampleOwner.bones?.[Index[`${side}UpperArm`]];
-          if (lowerFlexAxis && ownerLower && ownerHandBase) {
-            const lowerPos = Rigid.preparePoint(sampleOwner.root)(ownerLower.worldPosition);
-            const handPos = Rigid.preparePoint(sampleOwner.root)(ownerHandBase.worldPosition);
-            const axisWorld = Q.rotateVector(Q.multiply(sampleOwner.root.rotation, ownerLower.worldRotation), lowerFlexAxis);
-            const perp = V.cross(V.subtract(handPos, lowerPos), axisWorld);
-            if (V.length(perp) > 1e-6) bend = V.addScaled(lowerPos, V.normalize(perp), 0.15);
-          }
-          if (ownerShoulder && weight > 0) {
-            const shoulderPos = Rigid.preparePoint(sampleOwner.root)(ownerShoulder.worldPosition);
-            const lateral = Q.rotateVector(sampleOwner.root.rotation, { x: side === "left" ? 0.14 : -0.14, y: 0, z: 0 });
+          const ownerHips = sampleOwner.bones?.[Index.hips];
+          if (ownerShoulder && ownerLower && weight > 0) {
+            const world = Rigid.preparePoint(sampleOwner.root);
+            const shoulderPos = world(ownerShoulder.worldPosition);
+            const hipsPos = ownerHips ? world(ownerHips.worldPosition) : undefined;
+            const upperLen = V.distance(ownerShoulder.worldPosition, ownerLower.worldPosition);
+            const lateral = Q.rotateVector(sampleOwner.root.rotation, { x: (side === "left" ? 0.5 : -0.5) * upperLen, y: 0, z: 0 });
+            const elbowY = hipsPos ? 0.5 * (shoulderPos.y + hipsPos.y) : shoulderPos.y;
             const pressPole: Vector = V.add(
-              { x: shoulderPos.x, y: palmWorldPos.y - 0.02, z: (shoulderPos.z + palmWorldPos.z) * 0.5 },
+              { x: shoulderPos.x, y: elbowY, z: (shoulderPos.z + palmWorldPos.z) * 0.5 },
               lateral,
             );
             bend = V.prepareLerp(bend, pressPole)(weight);
@@ -219,27 +166,41 @@ export function clampOfferedTracks(
           }
           return { bend, alignedPoint, alignedRot };
         }
-        const rampIn = Math.min(0.2, Math.max(0.05, (track.end - track.start) * 0.2));
-        const rampOut = Math.min(0.2, Math.max(0.05, (track.end - track.start) * 0.2));
-        const rawW = t < track.start + rampIn
-          ? (t - track.start) / rampIn
-          : t > track.end - rampOut
-            ? (track.end - t) / rampOut
+        const ramp = (track.end - track.start) * 0.2;
+        const rawW = t < track.start + ramp
+          ? (t - track.start) / ramp
+          : t > track.end - ramp
+            ? (track.end - t) / ramp
             : 1;
         const clampedW = Math.min(1, Math.max(0, rawW));
         const rollWeight = clampedW * clampedW * (3 - 2 * clampedW);
         const { bend, alignedPoint, alignedRot } = alignGoal(owner, goal, rollWeight);
         // Open the thumb back into the palm plane during an offered palm press
         // so the thumb tip does not protrude ahead of the palm surface.
-        function spreadFor(sampleOwner: Reader.ISubject, weight: number) {
-          if ((!openDigits.length && collarAdvance === undefined) || !(weight > 0) || !rig?.resolve || !rig.skeleton) return undefined;
+        function spreadFor(sampleOwner: Reader.ISubject, targetWrist: Vector, weight: number) {
+          if ((!openDigits.length && !(collarMax && collarMax > 0)) || !(weight > 0) || !rig?.resolve || !rig.skeleton) return undefined;
           const basePose = sampleOwner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
           const extras: { bone: AutoMovieHumanoidBone; flexion: number; abduction: number; twist: number }[] = [];
           for (const d of openDigits)
             if (!basePose.joints.some((j) => j.bone === d.bone && ((j.flexion ?? 0) !== 0 || (j.abduction ?? 0) !== 0)))
               extras.push({ bone: d.bone, flexion: d.flexion * weight, abduction: d.abduction * weight, twist: d.twist * weight });
-          if (collarAdvance !== undefined && !basePose.joints.some((j) => j.bone === collarBone && (j.flexion ?? 0) !== 0))
-            extras.push({ bone: collarBone, flexion: collarAdvance * weight, abduction: 0, twist: 0 });
+          if (collarMax && collarMax > 0 && !basePose.joints.some((j) => j.bone === collarBone && (j.flexion ?? 0) !== 0)) {
+            const cBone = sampleOwner.bones?.[Index[collarBone]];
+            const sBone = sampleOwner.bones?.[Index[`${side}UpperArm`]];
+            const eBone = sampleOwner.bones?.[Index[lowerBone]];
+            const hBone = sampleOwner.bones?.[Index[handBone]];
+            if (cBone && sBone && eBone && hBone) {
+              const world = Rigid.preparePoint(sampleOwner.root);
+              const collarLen = V.distance(cBone.worldPosition, sBone.worldPosition);
+              const armSpan = V.distance(sBone.worldPosition, eBone.worldPosition) +
+                V.distance(eBone.worldPosition, hBone.worldPosition);
+              const deficit = V.distance(world(sBone.worldPosition), targetWrist) - armSpan;
+              if (deficit > 0 && collarLen > 1e-6) {
+                const need = Math.min(collarMax, 2 * Math.asin(Math.min(1, deficit / (2 * collarLen))) / Q.DEG2RAD);
+                extras.push({ bone: collarBone, flexion: need * weight, abduction: 0, twist: 0 });
+              }
+            }
+          }
           if (!extras.length) return undefined;
           const replaced = new Set(extras.map((j) => j.bone));
           const pose = {
@@ -248,7 +209,7 @@ export function clampOfferedTracks(
           };
           return { pose, bones: rig.resolve(pose) };
         }
-        const fitted = spreadFor(owner, rollWeight);
+        const fitted = spreadFor(owner, alignedPoint, rollWeight);
         const posedOwner: Reader.ISubject = fitted ? { ...owner, bones: fitted.bones } : owner;
 
         function computeClamp(sampleInstant: Reader.IInstant, sampleOwner: Reader.ISubject, basePoint: Vector, baseRot: Frame["rotation"]): Vector | null {
@@ -296,7 +257,7 @@ export function clampOfferedTracks(
             }
             return maxDepth;
           }
-          const stopDepth = 0.0095;
+          const stopDepth = Film.FILM_SELF - Film.FILM_REFINEMENT;
           const startDepth = depthAt({ x: 0, y: 0, z: 0 });
           if (!(startDepth > stopDepth)) return null;
           const palmOut = Q.rotateVector(Q.multiply(baseRot, palm.frame.rotation), up);
@@ -333,7 +294,7 @@ export function clampOfferedTracks(
             const atEnd = track.at({ filmSecond: ended.end, side: "left" }, owner);
             if (atEnd.success && atEnd.value) {
               const endAligned = alignGoal(owner, atEnd.value, 1);
-              const endSpread = spreadFor(owner, 1);
+              const endSpread = spreadFor(owner, endAligned.alignedPoint, 1);
               const endOwner: Reader.ISubject = endSpread ? { ...owner, bones: endSpread.bones } : owner;
               shift = computeClamp({ filmSecond: ended.end, side: "left" }, endOwner, endAligned.alignedPoint, endAligned.alignedRot)
                 ?? { x: 0, y: 0, z: 0 };

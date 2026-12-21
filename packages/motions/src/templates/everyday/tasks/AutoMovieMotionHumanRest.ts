@@ -96,7 +96,13 @@ export namespace AutoMovieMotionHumanRest {
           side, target: { type: "site", site: side === "left" ? "upperArmRight" : "upperArmLeft" },
           start: "wrapped", open: { start: "placed" },
         }));
-      return { side, stages, recourse: [] };
+      const elbow: Arm["elbow"] =
+        place === "hip"
+          ? { type: "preset", preset: "akimbo" }
+          : place === "chinRest"
+            ? { type: "preset", preset: "forward" }
+            : undefined;
+      return { side, stages, ...(elbow ? { elbow } : {}), recourse: [] };
     }
     const left = arm("left", p.left);
     const right = arm("right", p.right);

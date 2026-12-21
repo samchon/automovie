@@ -48,6 +48,31 @@ function targetOwner(target: Target): string | undefined {
   return undefined;
 }
 
+function segmentRadius(rig: IRig | undefined, bone: AutoMovieHumanoidBone): number | undefined {
+  const seg = (rig?.geometry ?? rig?.segments ?? rig?.profile)?.segments.find((s) => s.bone === bone);
+  if (!seg?.shapes.length) return undefined;
+  const child = rig?.skeleton?.bones.find((b) => b.parent === bone);
+  const axis = child && V.length(child.rest.translation) > 1e-6
+    ? V.normalize(child.rest.translation) : { x: 1, y: 0, z: 0 };
+  let radius = 0;
+  for (const shape of seg.shapes) {
+    if (shape.kind === "capsule" || shape.kind === "sphere") {
+      if (shape.radius > radius) radius = shape.radius;
+    } else if (shape.kind === "hull") {
+      const map = Rigid.preparePoint(shape.transform);
+      let r = 0;
+      for (const raw of shape.points) {
+        const pt = map(raw);
+        const along = V.dot(pt, axis);
+        const d = V.length(V.subtract(pt, V.scale(axis, along)));
+        if (d > r) r = d;
+      }
+      if (r > radius) radius = r;
+    }
+  }
+  return radius > 0 && Number.isFinite(radius) ? radius : undefined;
+}
+
 function solveForearmBlock(
   rig: IRig,
   side: AutoMovieHumanSide,
@@ -87,7 +112,7 @@ function solveForearmBlock(
   const flex = b.flexion;
   const local = Rigid.prepareRelative(actor.root)(targetWorld);
   const wantNormal = Q.rotateVector(local.rotation, up);
-  const wantTangent = V.normalize({ x: side === "left" ? -1 : 1, y: 0.45, z: 0 });
+  const wantTangent = V.normalize({ x: side === "left" ? -1 : 1, y: 1, z: 0 });
 
   function elbowPlane(twist: number) {
     const turn = (flexion: number) => Q.multiply(elbow!.rest.rotation, curl({ flexion, abduction: 0, twist }));
@@ -122,8 +147,8 @@ function solveForearmBlock(
     const first = Q.rotateVector(aim, outward);
     const second = Q.rotateVector(Q.multiply(aim, forearm), tangent);
     const cosine = V.dot(first, wantNormal) - V.dot(first, axis) * V.dot(axis, wantNormal)
-      + 0.4 * (V.dot(second, wantTangent) - V.dot(second, axis) * V.dot(axis, wantTangent));
-    const sine = V.dot(axis, V.add(V.cross(first, wantNormal), V.scale(V.cross(second, wantTangent), 0.4)));
+      + (V.dot(second, wantTangent) - V.dot(second, axis) * V.dot(axis, wantTangent));
+    const sine = V.dot(axis, V.add(V.cross(first, wantNormal), V.cross(second, wantTangent)));
     const swivel = Q.prepareAxisAngle(axis)(Math.atan2(sine, cosine) / Q.DEG2RAD);
     const rotation = Q.multiply(swivel, aim);
     const relative = Q.multiply(base.inverse, rotation);
@@ -134,10 +159,10 @@ function solveForearmBlock(
     const lowerRotation = Q.multiply(rotation, forearm);
     const align = V.dot(Q.rotateVector(lowerRotation, normal), wantNormal);
     const across = V.dot(Q.rotateVector(lowerRotation, tangent), wantTangent);
-    if (!(align > 0.7)) return;
+    if (!(align > 0)) return;
     const joints: IAutoMovieJointPose[] = [base.pose, { bone: upper, ...angles },
       { bone: lower, flexion, abduction: 0, twist: bend.twist }];
-    return { score: align * 2 + across, joints };
+    return { score: align + across, joints };
   }
 
   const bends = [b.twist.min, b.twist.min / 2, 0, b.twist.max / 2, b.twist.max].map(elbowPlane);
@@ -188,13 +213,16 @@ export function prepareOfferBlocks(
       // When the action already drives this arm, clampOfferedTracks stops it on contact.
       if (parts.some((other) => (other.type === "reachArm" && other.props.side === side) ||
           ((other.type === "strike" || other.type === "reachStrike") && other.props.limb === limb))) continue;
-      // Find an opposing stopped strike targeting this defender during the offer window.
+      // Find an opposing strike targeting this defender during the offer window.
+      // Match either an explicitly stopped strike or a landed strike answered by
+      // this defensive offer window (e.g. a cover answering a placed jab).
       let incoming: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "strike" }>; contact: number } | undefined;
       for (const other of humans) {
         if (other.row.performer === row.performer) continue;
         const otherTimes = new Map(other.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
         for (const candidate of other.parts) {
-          if (candidate.type !== "strike" || candidate.props.outcome.type !== "stop") continue;
+          if (candidate.type !== "strike" ||
+              (candidate.props.outcome.type !== "stop" && candidate.props.outcome.type !== "land")) continue;
           if (targetOwner(candidate.props.target) !== row.performer) continue;
           const contact = otherTimes.get(candidate.props.time);
           if (contact !== undefined && start <= contact && contact <= end) {
@@ -212,15 +240,20 @@ export function prepareOfferBlocks(
       if (!target.success) return target;
       const normal = Q.rotateVector(target.value.rotation, up);
       const attacker = context.base(incoming.row.performer, { filmSecond: incoming.contact, side: "left" });
+      const attackerRig = context.rigs.get(incoming.row.performer);
       const strikeSide: AutoMovieHumanSide = incoming.part.props.limb?.startsWith("left") ? "left" : "right";
       const attackerShoulder = attacker?.bones?.[Index[`${strikeSide}UpperArm`]];
       const incomingOrigin = attacker && attackerShoulder
-        ? V.add(Rigid.preparePoint(attacker.root)(attackerShoulder.worldPosition), { x: 0, y: -0.06, z: 0 })
+        ? Rigid.preparePoint(attacker.root)(attackerShoulder.worldPosition)
         : undefined;
       const incomingDir = incomingOrigin
         ? V.normalize(V.subtract(incomingOrigin, target.value.position))
         : normal;
-      const blockPos = V.addScaled(target.value.position, incomingDir, 0.125);
+      const forearmR = segmentRadius(rig, `${side}LowerArm`);
+      const handR = segmentRadius(attackerRig, `${strikeSide}Hand`) ?? forearmR;
+      const standoff = forearmR && handR ? 2 * forearmR + handR : undefined;
+      if (!standoff) continue;
+      const blockPos = V.addScaled(target.value.position, incomingDir, standoff);
       const blockGoal: Frame = {
         position: blockPos,
         rotation: Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, incomingDir, up, 0),
@@ -228,11 +261,7 @@ export function prepareOfferBlocks(
       const solved = solveForearmBlock(rig, side, actor, blockGoal);
       if (!solved) return motionFailure("motion.strike", "reach", limb, "a reachable defensive forearm guard",
         "The offered forearm cannot cover the incoming line within joint range.", [row.action, limb]);
-      const siteNormal = Q.rotateVector(solved.site.rotation, up);
-      const contactFrame: Frame = {
-        position: V.addScaled(solved.site.position, siteNormal, 0.0045),
-        rotation: solved.site.rotation,
-      };
+      const contactFrame: Frame = solved.site;
       const readAt = times.get("read");
       const raiseStart = readAt !== undefined && readAt < start ? readAt : row.entry;
       const returnEnd = row.interval.end;
