@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -73,6 +74,9 @@ export function prepareReachFace(
     return motionFailure("motion.reach", "reference", performer, "measured entry and return wrists",
       "The reaching arm has no posed entry or return wrist.", [action, side]);
 
+  const freeArm: IGoalTrack["freeArm"] = {
+    arrival, release, base: (instant) => context.base(performer, instant),
+  };
   const fit = rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
   const arrivalMiddle = arrivalOwner.bones[elbowIndex];
   const arrivalShoulder = arrivalOwner.bones[shoulderIndex];
@@ -185,7 +189,7 @@ export function prepareReachFace(
         "The held prop cannot meet the face region within arm range.", [action, side]);
     const finalDelta = chosenDelta;
     const arm: IGoalTrack = {
-      performer, action, held: prop, limb: `${side}Arm`, start, end,
+      performer, action, freeArm, held: prop, limb: `${side}Arm`, start, end,
       at(instant, owner) {
         const t = instant.filmSecond;
         if (t < start || t > end) return { success: true, value: null };
@@ -239,7 +243,21 @@ export function prepareReachFace(
   };
   const defaultSpin = { x: 0, y: 0, z: 1, w: 0 };
   if (fitsSpin(defaultSpin)) spin = defaultSpin;
-  else for (const anchor of [arrivalBend, arrivalShoulderWorld]) {
+  if (!spin) {
+    // The opposed normal leaves one spin. Project the entering and returning
+    // hand attitudes onto that circle before trying the measured tangents.
+    const twist = Geometry.prepareSwingTwistComponent({ x: 0, y: 1, z: 0 });
+    const regionInverse = Q.inverse(regionAtArrival.rotation);
+    for (const wrist of [fromWrist, toWrist]) {
+      const surface = Q.multiply(wrist.rotation, material.rotation);
+      const delta = Q.multiply(Q.multiply(regionInverse, surface), Q.inverse(defaultSpin));
+      const turn = twist(delta);
+      if (!turn) continue;
+      const candidate = Q.multiply(turn, defaultSpin);
+      if (fitsSpin(candidate)) { spin = candidate; break; }
+    }
+  }
+  for (const anchor of [arrivalBend, arrivalShoulderWorld]) {
     if (!anchor || spin) continue;
     const ray = V.subtract(regionAtArrival.position, anchor);
     const localRay = Q.rotateVector(Q.inverse(regionAtArrival.rotation), ray);
@@ -251,7 +269,7 @@ export function prepareReachFace(
       const distal = { x: local.x, y: 0, z: local.z };
       const axes = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
       if (V.length(distal) > 0) axes.unshift(V.normalize(distal));
-      for (const axis of axes) {
+      for (const axis of [...axes, ...axes.map((axis) => V.scale(axis, -1))]) {
         const aligned = Rotation.aimPlane(
           { x: 0, y: 1, z: 0 }, axis, { x: 0, y: -1, z: 0 }, V.normalize(planar), 0,
         );
@@ -267,7 +285,7 @@ export function prepareReachFace(
       "The hand surface cannot meet the face region within arm range.", [action, side]);
   const finalSpin = spin;
   const arm: IGoalTrack = {
-    performer, action, limb: `${side}Arm`, start, end,
+    performer, action, freeArm, limb: `${side}Arm`, start, end,
     at(instant, owner) {
       const t = instant.filmSecond;
       if (t < start || t > end) return { success: true, value: null };
