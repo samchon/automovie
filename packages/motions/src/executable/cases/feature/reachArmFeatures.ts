@@ -796,7 +796,7 @@ function hangStage(margin: IAutoMovieMotionHumanEffectorGoal["margin"]): IAutoMo
     type: "goal",
     goal: {
       effector: { type: "hand", side: "right", surface: "grip" },
-      target: { type: "place", name: "hang", side: "right" },
+      target: { type: "place", name: "restSite", site: "gripRight", carrier: "rightShoulder" },
       ...(margin === undefined ? {} : { margin }),
     },
     start: "hold",
