@@ -20,6 +20,7 @@ import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { followTravelClock } from "../human-travel/followTravelClock";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
+import { prepareWindowTravel } from "../human-travel/prepareWindowTravel";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStanceClock } from "../human-stance/IStanceClock";
@@ -98,6 +99,9 @@ export function prepareComposition(
   const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
   const follow = followers[0];
   let route = parts.find((item) => item.type === "travel");
+  const turn = route && "type" in route.props.target && route.props.target.type === "root" &&
+    route.props.target.entity === undefined && !route.props.steps && !route.props.via?.length &&
+    !route.props.pace && sequence.phases.every((phase) => typeof phase.length === "number") ? route : undefined;
   let leadStart: number | undefined;
   let travel: ITravelClock | undefined;
   let agreedTravel: ReturnType<typeof clock> | undefined;
@@ -109,7 +113,7 @@ export function prepareComposition(
     if (!sharedRoute.success) return sharedRoute;
     ({ route, travel, start: leadStart } = sharedRoute.value);
     parts.push(route);
-  } else if (route) {
+  } else if (route && !turn) {
     const frame = entry?.();
     if (!frame) return motionFailure("motion.travel", "reference", input.performer,
       "a resolved entry placement", "The route has no placed origin.");
@@ -168,7 +172,7 @@ export function prepareComposition(
   if (answer && intercept)
     return motionFailure("motion.phase", "conflict", input.performer, "one response clock",
       "The catch and force response both set the recovery instants.");
-  if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepOver" ||
+  if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepLocomote" || item.type === "stepOver" ||
       item.type === "stepClimb" || item.type === "stepShuffle" || item.type === "answerForce" ||
       item.type === "stanceSupport").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
@@ -256,7 +260,7 @@ export function prepareComposition(
     aerial = planned.value;
   }
   let resolved: readonly IHumanAction.Part[] = parts;
-  const travelAnchors = travel && {
+  let travelAnchors = travel && {
     lastFootfall: travel.footfalls.at(-1)!.time, arrive: travel.seconds,
   };
   let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation ? sequence : { ...sequence,
@@ -317,6 +321,18 @@ export function prepareComposition(
     if (force.refusal && (!command.law.onBaseFailure || answer !== parts[0]))
       return { success: false, value: null, errors: [force.refusal] };
     operation = force;
+  }
+  const timed = turn ?? resolved.find((part) => part.type === "stepLocomote");
+  if (timed) {
+    const bound = prepareWindowTravel(timed, phases.value, entry?.(), {
+      hipHeight: measure("hipHeight"), thigh: measure("thigh"), shank: measure("shank"),
+    });
+    if (!bound.success) return bound;
+    const replacement = bound.value.route;
+    resolved = resolved.map((part) => part === timed ? replacement : part);
+    route = replacement;
+    travel = bound.value.clock;
+    travelAnchors = { lastFootfall: travel.footfalls.at(-1)!.time, arrive: travel.seconds };
   }
   const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
   if (route && travelAnchors) {

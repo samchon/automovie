@@ -22,6 +22,7 @@ import type { ITravelClock } from "./ITravelClock";
 import type { ITravelPose } from "./ITravelPose";
 import { prepareTravelClock } from "./prepareTravelClock";
 import { prepareTravelTrack } from "./prepareTravelTrack";
+import { prepareWindowTravel } from "./prepareWindowTravel";
 
 const entry: IAutoMovieRigidTransform = {
   position: { x: 2, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -65,6 +66,36 @@ function rig(measure: () => void): IRig {
     },
   };
 }
+
+test("a delayed route and in-place turn bind one rest pose apiece for arbitrary seeks", () => {
+  const measure = { hipHeight: 0.9, thigh: 0.4, shank: 0.4 };
+  const phases = (seconds: number) => ({ seconds: 2 + seconds, spans: [2, seconds], events: [],
+    instants: [{ name: "move", filmSecond: 2 }, { name: "hold", filmSecond: 2 + seconds }] });
+  const walk = { type: "stepLocomote", props: { mode: "walk", start: "move", end: "hold",
+    path: [{ x: 2.762, y: 1, z: 1.524 }] } } as const;
+  const turn = { type: "travel", props: { target: { type: "root" }, arrivalFacing: { type: "yaw", yaw: 90 },
+    start: "move", end: "hold" } } as const;
+  let reads = 0;
+  for (const [part, seconds] of [[walk, 10], [turn, 0.8]] as const) {
+    const plan = prepareWindowTravel(part, phases(seconds), entry, measure);
+    assert.ok(plan.success);
+    const { clock } = plan.value;
+    assert.equal(clock.seconds, (2 + seconds) - 2);
+    assert.equal(clock.footfalls.at(-1)?.time, clock.seconds);
+    assert.deepEqual(clock.exit.position, part === walk ? walk.props.path[0] : entry.position);
+    const bound = prepareTravelTrack(clock, rig(() => ++reads));
+    assert.ok(bound.success);
+    for (let i = 128; i >= 0; --i) {
+      const pose = bound.value.at(i * clock.seconds / 128);
+      assert.equal(pose.root.position.x, bound.value.at(i * clock.seconds / 128).root.position.x);
+    }
+  }
+  assert.equal(reads, 2);
+  assert.equal(prepareWindowTravel(walk, phases(0.05), entry, measure).success, false);
+  assert.equal(prepareWindowTravel(turn, phases(0), entry, measure).success, false);
+  assert.equal(prepareWindowTravel({ ...walk, props: { ...walk.props, mode: "hop" } },
+    phases(10), entry, measure).success, false);
+});
 
 test("seek order preserves measured planted ankles and the closing footfall", () => {
   let reads: number = 0;

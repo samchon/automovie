@@ -64,6 +64,13 @@ test("an upright landing projects both measured soles once and never borrows a c
   } }), facts: { measures: [], stations: [{ id: "mat", site: "surface",
     frame: { ...frame, position: { x: 1, y: 0.25, z: 4 } } }] } };
   assert.equal(standingExit({ ...item, row: { ...item.row, interval: { start: 0, end: 1 } } }, input), undefined);
+  const caught: IHumanAction = { ...item, parts: [{ type: "support", props: {
+    keys: [{ time: "end", posture: { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} } }],
+    contacts: [{ effector: { type: "foot", side: "left" } },
+      { effector: { type: "foot", side: "right" }, end: "lift" },
+      { effector: { type: "foot", side: "right" }, start: "settle", target: { type: "site", site: "soleRight" } }],
+  } }] };
+  assert.equal(standingExit(caught, input), frame);
   assert.equal(reads, 0);
   assert.deepEqual(standingExit(item, input)?.position, { x: 1, y: 0.25, z: 3.875 });
   assert.equal(reads, 1);

@@ -25,7 +25,12 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
     !c.end || (c.end === "end" && c.effector.type === "foot"));
   if (final?.length !== 2 || !["left", "right"].every((side) => final.some(({ effector }) =>
     effector.type === "foot" && effector.side === side && (!effector.point || effector.point === "sole")))) return;
-  if (final.every((c) => !c.target)) return standingEntry;
+  // Returning a lifted foot to its own entered sole and retaining the
+  // opposite plant is an identity translation. No new FK is needed.
+  if (final.every(({ effector, target }) => !target ||
+      (effector.type === "foot" && "type" in target && target.type === "site" &&
+        (target.entity ?? row.performer) === row.performer &&
+        target.site === (effector.side === "left" ? "soleLeft" : "soleRight")))) return standingEntry;
   const entry = call.bar?.();
   const bones = entry?.bones;
   if (!entry || !bones) return;

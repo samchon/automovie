@@ -116,6 +116,8 @@ export function prepareTravelClock(
       if (rotation.x !== 0 || rotation.z !== 0) unsupported("target", rotation, "Arrival must be upright.");
       arrival = V.heading(Q.rotateVector(rotation, { x: 0, y: 0, z: 1 }));
     }
+  } else if ("type" in target && target.type === "root" && target.entity === undefined) {
+    goal = entry.position;
   } else if ("kind" in target && target.kind === "point" && !target.normal && arrivalFacing !== undefined) {
     if (target.frame === "world") goal = target.at;
     else if (target.frame === "performer") goal = Rigid.preparePoint(entry)(target.at);

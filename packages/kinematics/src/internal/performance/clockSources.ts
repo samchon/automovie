@@ -79,6 +79,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       external ||= !part.props.push && !part.props.impulse;
       for (const name of ["stature", "footLength", "heel", "footBreadth"] as const) need(name);
     }
+    if (part.type === "stepLocomote") {
+      travelers.add(actor);
+      need("hipHeight");
+      need("legLength");
+    }
     if (part.type === "travel") {
       travelers.add(actor);
       if (!part.props.steps) {
