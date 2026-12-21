@@ -11,6 +11,7 @@ import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
 
 const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
+const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
 
 /**
  * Bind numeric data to one ordered KKT sparsity pattern.
@@ -274,7 +275,7 @@ export function prepareKktFactor(
    * above tolerance due to extreme conditioning or cancellation.
    */
   function residualCompensated(
-    { av }: IKktNumericFactor,
+    { av, avSmall }: IKktNumericFactor,
     rhs: Float64Array,
     x: Float64Array,
     error: Float64Array,
@@ -284,10 +285,26 @@ export function prepareKktFactor(
   ): number {
     sumsHigh.set(rhs);
     sumsLow.fill(0);
-    if (strictUpper) {
+    let xSmall: boolean = avSmall;
+    for (let at: number = 0; at < size; at++) {
+      const v: number = x[at]!;
+      if (v === Infinity || v === -Infinity) return Infinity;
+      if (xSmall && Math.abs(v) > SAFE_OPERAND_BOUND) xSmall = false;
+    }
+    if (strictUpper && xSmall) {
+      accumulateCompensatedFast(
+        size,
+        ap,
+        diagonal,
+        ai,
+        av,
+        x,
+        sumsHigh,
+        sumsLow,
+      );
+    } else if (strictUpper) {
       for (let column: number = 0; column < size; column++) {
         const value: number = x[column]!;
-        if (value === Infinity || value === -Infinity) return Infinity;
         const start: number = ap[column]!;
         const diag: number = diagonal[column]!;
         for (let at: number = start; at < diag; at++) {
@@ -301,7 +318,6 @@ export function prepareKktFactor(
     } else {
       for (let column: number = 0; column < size; column++) {
         const value: number = x[column]!;
-        if (overflowsBinary64(value)) return Infinity;
         const end: number = ap[column + 1]!;
         for (let at: number = ap[column]!; at < end; at++) {
           const row: number = ai[at]!;
@@ -425,15 +441,19 @@ export function prepareKktFactor(
           const row: number = updateRows[entry]!;
           const value: number = y[row]!;
           y[row] = 0;
-          const lStart: number = lp[row]!;
           const end: number = updateSlots[entry]!;
-          for (let at: number = lStart; at < end; at++) {
-            const targetRow: number = li[at]!;
-            y[targetRow] = y[targetRow]! - lx[at]! * value;
+          if (value !== 0) {
+            const lStart: number = lp[row]!;
+            for (let at: number = lStart; at < end; at++) {
+              const targetRow: number = li[at]!;
+              y[targetRow] = y[targetRow]! - lx[at]! * value;
+            }
+            const factorValue: number = value / pivots[row]!;
+            pivot -= value * factorValue;
+            lx[end] = factorValue;
+          } else {
+            lx[end] = value / pivots[row]!;
           }
-          const factorValue: number = value / pivots[row]!;
-          pivot -= value * factorValue;
-          lx[end] = factorValue;
         }
         if (pivot * sign < 1e-13) pivot = sign * 2e-7;
         // Accumulated products of finite entries can overflow the pivot.
@@ -593,6 +613,79 @@ export function prepareKktFactor(
       },
     };
   };
+}
+
+/**
+ * Fast compensated residual accumulation for strict-upper CSC KKT matrices
+ * whose operands all lie within `SAFE_OPERAND_BOUND` (`2^500`), eliminating
+ * exponent-scaling branches, per-entry pair copies, and repeated Veltkamp
+ * splits of `x[column]` and `-av[at]` at bitwise parity with
+ * `addCompensatedProduct`.
+ */
+function accumulateCompensatedFast(
+  size: number,
+  ap: Int32Array,
+  diagonal: Int32Array,
+  ai: Int32Array,
+  av: Float64Array,
+  x: Float64Array,
+  sumsHigh: Float64Array,
+  sumsLow: Float64Array,
+): void {
+  for (let column: number = 0; column < size; column++) {
+    const value: number = x[column]!;
+    const splitVal: number = SPLIT_FACTOR * value;
+    const valHigh: number = splitVal - (splitVal - value);
+    const valLow: number = value - valHigh;
+    let colHigh: number = sumsHigh[column]!;
+    let colLow: number = sumsLow[column]!;
+    const start: number = ap[column]!;
+    const diag: number = diagonal[column]!;
+    for (let at: number = start; at < diag; at++) {
+      const row: number = ai[at]!;
+      const left: number = -av[at]!;
+      const splitLeft: number = SPLIT_FACTOR * left;
+      const leftHigh: number = splitLeft - (splitLeft - left);
+      const leftLow: number = left - leftHigh;
+
+      const prodR: number = left * value;
+      const errR: number =
+        leftLow * valLow -
+        (prodR - leftHigh * valHigh - leftLow * valHigh - leftHigh * valLow);
+      const highR: number = sumsHigh[row]!;
+      const sumR: number = highR + prodR;
+      const virtR: number = sumR - highR;
+      sumsHigh[row] = sumR;
+      sumsLow[row] =
+        sumsLow[row]! + (highR - (sumR - virtR) + (prodR - virtR) + errR);
+
+      const xr: number = x[row]!;
+      const splitXr: number = SPLIT_FACTOR * xr;
+      const xrHigh: number = splitXr - (splitXr - xr);
+      const xrLow: number = xr - xrHigh;
+      const prodC: number = left * xr;
+      const errC: number =
+        leftLow * xrLow -
+        (prodC - leftHigh * xrHigh - leftLow * xrHigh - leftHigh * xrLow);
+      const sumC: number = colHigh + prodC;
+      const virtC: number = sumC - colHigh;
+      colLow += colHigh - (sumC - virtC) + (prodC - virtC) + errC;
+      colHigh = sumC;
+    }
+    const diagLeft: number = -av[diag]!;
+    const splitDiag: number = SPLIT_FACTOR * diagLeft;
+    const diagHigh: number = splitDiag - (splitDiag - diagLeft);
+    const diagLow: number = diagLeft - diagHigh;
+    const prodD: number = diagLeft * value;
+    const errD: number =
+      diagLow * valLow -
+      (prodD - diagHigh * valHigh - diagLow * valHigh - diagHigh * valLow);
+    const sumD: number = colHigh + prodD;
+    const virtD: number = sumD - colHigh;
+    sumsHigh[column] = sumD;
+    sumsLow[column] =
+      colLow + (colHigh - (sumD - virtD) + (prodD - virtD) + errD);
+  }
 }
 
 /**

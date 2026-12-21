@@ -260,6 +260,81 @@ describe("quadratic factor", () => {
       iterC.release();
     }
   });
+
+  test("factors and solves 75 right-hand sides on a 30x30 2-ring biharmonic SPD grid", () => {
+    const rows: number = 30;
+    const cols: number = 30;
+    const n: number = rows * cols;
+    // Build a symmetric 2-ring biharmonic-like SPD matrix Q = L + L^2 + 1e-4*I
+    // matching the Human bodyTransfer.inpaint sparsity pattern and multi-RHS load.
+    const diag: Float64Array = new Float64Array(n);
+    const edges: { row: number; column: number; value: number }[] = [];
+    for (let r: number = 0; r < rows; ++r) {
+      for (let c: number = 0; c < cols; ++c) {
+        const u: number = r * cols + c;
+        let sumAbs: number = 0;
+        for (let dr: number = -2; dr <= 2; ++dr) {
+          for (let dc: number = -2; dc <= 2; ++dc) {
+            if (dr === 0 && dc === 0) continue;
+            const manhattan: number = Math.abs(dr) + Math.abs(dc);
+            if (manhattan > 2 && (Math.abs(dr) > 1 || Math.abs(dc) > 1)) continue;
+            const nr: number = r + dr;
+            const nc: number = c + dc;
+            if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+            const v: number = nr * cols + nc;
+            const coeff: number = manhattan === 1 ? -8 : manhattan === 2 && dr !== 0 && dc !== 0 ? 2 : 1;
+            sumAbs += Math.abs(coeff);
+            if (u < v) edges.push({ row: u, column: v, value: coeff });
+          }
+        }
+        diag[u] = sumAbs + 1e-4;
+      }
+    }
+    const empty: Float64Array = new Float64Array(0);
+    const data: IQuadraticData = {
+      n,
+      m: 0,
+      equalities: 0,
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      p: diag,
+      edges,
+      q: new Float64Array(n),
+      b: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const solve = prepareKktFactor(data)(data).update(empty);
+    assert.ok(solve);
+    const rhs: Float64Array = new Float64Array(n);
+    let firstOut: Float64Array | undefined;
+    for (let s: number = 0; s < 75; ++s) {
+      for (let i: number = 0; i < n; ++i)
+        rhs[i] = Math.sin((i + 1) * 0.17 + s * 0.31);
+      const x: Float64Array | undefined = solve(rhs);
+      assert.ok(x !== undefined);
+      if (s === 0) firstOut = x.slice();
+    }
+    // Check exact residual on the first RHS against Q * x = rhs.
+    for (let i: number = 0; i < n; ++i) rhs[i] = Math.sin((i + 1) * 0.17);
+    const residual: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i)
+      residual[i] = diag[i]! * firstOut![i]! - rhs[i]!;
+    for (const edge of edges) {
+      residual[edge.row]! += edge.value * firstOut![edge.column]!;
+      residual[edge.column]! += edge.value * firstOut![edge.row]!;
+    }
+    let maxRes: number = 0;
+    for (let i: number = 0; i < n; ++i)
+      maxRes = Math.max(maxRes, Math.abs(residual[i]!));
+    assert.ok(maxRes < 1e-10, `max residual ${maxRes}`);
+  });
 });
 
 function factorFixture(): { pattern: IQuadraticData; data: IQuadraticData } {
