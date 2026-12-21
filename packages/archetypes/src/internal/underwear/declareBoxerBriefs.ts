@@ -99,10 +99,16 @@ export function declareBoxerBriefs(
       ),
       {
         path: "measures.waistToUpperLeg",
-        value: of({ height: 1 }),
+        value: of({ hipLevel: 1 }, measures.waistToUpperLeg),
         above: 0,
         reason: "the thigh begins below the hips",
       },
+      ...(params.fit === "close" ? [{
+        path: "measures.crossSeam",
+        value: of({ height: 1 }),
+        above: 0,
+        reason: "the cross seam extends below the hips",
+      }] : []),
       {
         path: "allowance",
         value: params.allowance,
@@ -143,13 +149,22 @@ function figures(
     },
     {
       id: "height",
-      // Bruce init.mjs 7-12 measures a vertical interval, even for knit.
-      value: {
-        type: "sum", values: [
-          measures.waistToUpperLeg,
-          "hipLevel",
-        ],
-      },
+      value: fit === "close"
+        ? {
+            type: "product",
+            values: [
+              // Divide the waist-to-waist tape between the two rises.
+              // A vertical thigh level omits the turn under the seat.
+              { type: "sum", values: [measures.crossSeam / 2, "hipLevel"] },
+              BRUCE_BLOCK.close.height,
+            ],
+          }
+        : {
+            type: "sum", values: [
+              measures.waistToUpperLeg,
+              "hipLevel",
+            ],
+          },
     },
     {
       id: "gusset",
@@ -183,7 +198,7 @@ function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
   // `front.mjs` 45-46: the split stands below the top by the inset's rest of the
   // whole height, and the front flares over that rest.
   const split: Coordinate = of({ height: rise - (1 + rise) * (1 - inset) });
-  const flare: number = (1 + rise) * (1 - inset) * BRUCE_BLOCK.flare;
+  const flare: number = params.fit === "close" ? 0 : (1 + rise) * (1 - inset) * BRUCE_BLOCK.flare;
   // `front.mjs` 53-57.
   const tusk: number = scale.hips * BRUCE_BLOCK.tusk;
   const halfGusset: Coordinate = of({ gusset: scale.hips / 2 });

@@ -15,10 +15,10 @@ export const HUMAN_CAPTURE_KNIT: Omit<AutoMovieArchetypeUnderwear.IParams, "meas
       id: "knit", density: 0.2, thickness: 0.001, warp: 80, weft: 40,
       shear: 5, bending: 0.002, damping: 0,
     },
-    clearance: 0.002,
+    clearance: 0.0008,
     stretch: 0.5,
   },
   segments: 8,
   allowance: 0,
-  spacing: 0.03,
+  spacing: 0.02,
 };

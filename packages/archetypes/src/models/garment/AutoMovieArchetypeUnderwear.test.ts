@@ -196,9 +196,9 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         const fitted = set === close;
         assert.equal(lower.value.solution.girth, 0.96 * (1 / (fitted ? 1.25 : 1.15)));
         assert.equal(lower.value.solution.thigh, 0.55 * (1 / (fitted ? 1.25 : 1.4)));
-        assert.equal(lower.value.solution.height, 0.3 - 0.2);
-        assert.equal(upper.value.solution.chestWidth, (fitted ? 0.95 : 1.02) / 4);
-        assert.equal(upper.value.solution.shoulder, 0.42 * 0.5);
+        assert.equal(lower.value.solution.height, fitted ? (0.35 - 0.2) * (1 / 1.18) : 0.3 - 0.2);
+        assert.equal(upper.value.solution.chestWidth, (fitted ? 1 / 1.3 : 1.02) / 4);
+        assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * (fitted ? 1 / 1.3 : 1));
         assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * (fitted ? 0.15 : 0.1));
         assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * (fitted ? 1.1 : 0.955));
       }
