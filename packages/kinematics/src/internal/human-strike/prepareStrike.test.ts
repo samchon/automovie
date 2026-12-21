@@ -215,6 +215,21 @@ test("a reached heel uses its ankle offset and a feint never publishes a hit", (
   assert.equal(shown.value.locators.length, 0);
 });
 
+test("a heel opposes the target normal while retaining its authored tangent and entered knee", () => {
+  const rotation = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const part: IHumanAction.Part = { type: "reachStrike", props: {
+    limb: "leftLeg", side: "left", drive: { type: "speed", speed: 2 }, start: "wind", time: "hit",
+    end: "back", through: down, follow: 0, goal: { effector: { type: "foot", side: "left", point: "heel" },
+      target: { type: "world", transform: { ...mark, rotation } }, align: "contact" },
+  } };
+  const result = prepareStrike(snapshot({ row, parts: [part] }), context());
+  assert.ok(result.success);
+  const goal = read(result.value.arms[0]!, 2);
+  assert.ok(vclose(Q.rotateVector(goal.rotation!, up), down, precision));
+  assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), Q.rotateVector(rotation, forward), precision));
+  assert.ok(vclose(goal.bend, up, precision));
+});
+
 test("a long swing follows the signed turn instead of reversing at a half revolution", () => {
   const cut = blow({ start: "start", windupTime: "wind", swing: 270,
     windup: { target: { type: "world", transform: origin } },

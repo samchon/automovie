@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { goalFrame } from "../human-goals/goalFrame";
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -78,30 +77,16 @@ export function strikeTrack(
   const turnLocal: Quaternion = alignment === "edge" ? Rotation.aimPlane(forward, up, forward, direction, 0)
     : alignment === "shaft" ? Rotation.shortestArcBetween(forward, direction)
     : alignment === "contact" ? { x: 0, y: 0, z: 1, w: 0 } : Q.identity();
-  const entryActor = context.base(performer, { filmSecond: start });
   const impact = { filmSecond: contact, side: "left" } as const;
   const actor = plan.feint === undefined && contact <= end && goal.effector.type !== "held"
     ? context.base(performer, impact) : undefined;
-  function footContactRotation(targetRotation: Quaternion): Quaternion {
-    const plantarNormal = V.scale(Q.rotateVector(targetRotation, up), -1);
-    const rootRot = actor?.root.rotation ?? entryActor?.root.rotation ?? Q.identity();
-    const horizontal = Math.hypot(plantarNormal.x, plantarNormal.z) > Math.abs(plantarNormal.y);
-    const dorsal = Q.rotateVector(frame.rotation, up).y > 0;
-    const guide = horizontal ? (dorsal ? V.scale(up, -1) : up) : Q.rotateVector(rootRot, forward);
-    const projected = V.subtract(guide, V.scale(plantarNormal, V.dot(guide, plantarNormal)));
-    const tangent = V.length(projected) > 1e-6 ? V.normalize(projected)
-      : V.normalize(V.subtract(Q.rotateVector(rootRot, forward),
-          V.scale(plantarNormal, V.dot(Q.rotateVector(rootRot, forward), plantarNormal))));
-    return Rotation.aimPlane(up, forward, plantarNormal, tangent, 0);
-  }
   function landing(target: Frame): Frame {
     const placed: Frame = goal.offset ? Rigid.prepareCompose(target)(goal.offset) : target;
     const position: Vector = plan.clearance === undefined ? placed.position
       : V.addScaled(placed.position, Q.rotateVector(placed.rotation, up), plan.clearance);
-    const rotation: Quaternion = !arm && alignment === "contact"
-      ? footContactRotation(placed.rotation)
-      : Q.multiply(placed.rotation, turnLocal);
-    const pose: Frame = { position, rotation };
+    // The target frame already carries its tangent. Oppose the normal
+    // without replacing that tangent with a body heading.
+    const pose: Frame = { position, rotation: Q.multiply(placed.rotation, turnLocal) };
     return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
   }
   const target = block ? { success: true as const, value: block.frame }
@@ -269,9 +254,7 @@ export function strikeTrack(
         // ozz-animation 744eb9d src/animation/runtime/ik_two_bone_job.cc:231-279
         // and test/animation/runtime/ik_two_bone_job_tests.cc:264-338.
         // Preserve the entered bend plane unless the author supplies a pole.
-        const bend = pole ? pole.value.position : enteredLimbPole(owner, limb);
-        if (!bend) return motionFailure("motion.strike", "reference", lower, "a resolved bend plane",
-          "The entered limb has no measurable pole.", path);
+        const bend = pole ? pole.value.position : Rigid.preparePoint(owner.root)(middle.worldPosition);
         let pose: Frame;
         let advance = 0;
         let poleWeight = 0;
