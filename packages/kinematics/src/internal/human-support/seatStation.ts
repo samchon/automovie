@@ -23,8 +23,9 @@ export function seatStation(
   retained?: IRetainedProps,
 ): ReturnType<ISupportInput["station"]> {
   const { carrier, point, at, yaw } = seat;
-  const choices = carrier === undefined ? undefined : retained?.participants?.get(carrier)?.affordances
-    ?.filter((item) => item.kind === "seat" && (point === undefined || item.id === point));
+  const affordances = carrier === undefined ? undefined :
+    retained?.actorAffordances?.get(carrier) ?? retained?.participants?.get(carrier)?.affordances;
+  const choices = affordances?.filter((item) => item.kind === "seat" && (point === undefined || item.id === point));
   if (choices && choices.length !== 1) return undefined;
   const selected = choices?.[0];
   const name = selected?.id ?? point;
@@ -51,6 +52,11 @@ export function seatStation(
   if (!(setback > 0 && Number.isFinite(setback))) return undefined;
   const frame = { rotation, position: Rigid.preparePoint({ rotation, position })({ x: 0, y: 0, z: -setback }) };
   if (!Number.isFinite(V.length(frame.position))) return undefined;
-  return { frame, support: carrier === undefined ? { kind: "ground", frame } :
+  // Carry the material point in the seat frame across the transition to
+  // live motion. Pinocchio b4a22836a550 frames.hxx:29-34 and unittest/frames.cpp:79-88.
+  const bone = rig.sites.get("seat")?.bone;
+  const material = surface && bone ? { bone, point: Rigid.prepareLocalPoint(surface)(frame.position),
+    normal: { x: 0, y: 1, z: 0 }, clearance: 0 } : undefined;
+  return { frame, seat: selected, material, support: carrier === undefined ? { kind: "ground", frame } :
     { kind: "prop", subject: carrier, point: name } };
 }

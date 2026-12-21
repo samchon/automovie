@@ -91,6 +91,30 @@ test("the lying footprint excludes elevated points and a moving leg's descendant
   assert.equal(lyingPatch({ ...input, rig }, new Set(["hips"]), 0), undefined);
 });
 
+test("a seat schedules only its declared linked stations and rejects missing targets", () => {
+  const { input, rig, root } = hinge(() => assert.fail("window validation does not solve bones"));
+  const sites = new Map(rig.sites);
+  sites.set("ballRight", { bone: "rightFoot", frame: root });
+  const windows = (present: boolean) => supportWindows({ ...input, rig: { ...rig, sites },
+    times: new Map([["load", 0.5]]), station(target) {
+      if (!("type" in target)) return undefined;
+      if (target.type === "seat") return { frame: root, support: { kind: "prop", subject: "body", point: "seat" },
+        seat: { kind: "seat", id: "seat", extent: null, frame: Transform.identity(), footrests: { right: "rest" } } };
+      if (target.type === "site" && target.site === "rest" && present)
+        return { frame: root, support: { kind: "prop", subject: "body", point: target.site } };
+      return undefined;
+    } }, { contacts: [{ effector: { type: "pelvis" }, target: {
+      type: "seat", seat: { carrier: "body", point: "seat" }, contacts: [
+        { type: "footrest", side: "right", start: "load" },
+        { type: "handhold", side: "left", start: "load" },
+      ],
+    } }] }, true);
+  const placed = windows(true);
+  assert.ok(placed.success);
+  assert.deepEqual(placed.value.bearings.map((b) => [b.site, b.start]), [["seat", 0], ["ballRight", 0.5]]);
+  assert.equal(windows(false).success, false);
+});
+
 test("a heel and ball can share an instant but cannot overlap during a pivot", () => {
   const { input, rig, root } = hinge(() => assert.fail("window validation does not solve bones"));
   const sites = new Map(rig.sites);

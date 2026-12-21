@@ -169,7 +169,7 @@ export function prepareSupport(
   let result = floorRise
     ? prepareFloorRise(input, part.props, action.standingEntry!)
     : part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
-      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat"))
+      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length))
     ? prepareSeating(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)

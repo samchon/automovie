@@ -91,6 +91,30 @@ export function supportWindows(
     };
     first = Math.min(first, a);
     bearings.push(item);
+    if (target && "type" in target && target.type === "seat" && target.contacts?.length) {
+      const { carrier, footrestPoints, handholdPoints } = target.seat;
+      if (!carrier || !placed || !coupled)
+        return fail("contacts", "Linked supports need a measured seat on a carrier.", i, "reference");
+      for (const link of target.contacts) {
+        const { side } = link;
+        const grip = link.type === "handhold";
+        const point = grip ? handholdPoints?.[side] ?? placed.seat?.handholds?.[side]
+          : footrestPoints?.[side] ?? placed.seat?.footrests?.[side];
+        if (point === undefined) {
+          if (!placed.seat) return fail("contacts", "Missing seat links on the carrier.", i, "reference");
+          continue;
+        }
+        const station = input.station({ type: "site", entity: carrier, site: point });
+        const site = (grip ? "grip" : "ball") + (side === "left" ? "Left" : "Right");
+        if (!station || !input.rig.sites.has(site))
+          return fail("contacts", "Missing linked station " + point + " or " + site + ".", i, "reference");
+        const on = times.get(link.start), off = link.end === undefined ? b : times.get(link.end);
+        if (on === undefined || off === undefined || !(start <= on && on < off && off <= b))
+          return fail("contacts", "The linked support must end within the seat window.", i);
+        bearings.push({ site, start: on, end: off, grip, frame: station.frame, support: station.support,
+          part: grip ? `${side}Hand` : `${side}Foot`, limb: grip ? `${side}Arm` : `${side}Leg` });
+      }
+    }
   }
   if (first > start) {
     const inherited: Reader.IContact[] = [];

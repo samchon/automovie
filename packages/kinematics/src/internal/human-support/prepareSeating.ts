@@ -80,7 +80,7 @@ export function prepareSeating(
     to = pelvis.start === undefined ? start : times.get(pelvis.start) ?? NaN;
     destination = station.frame.position;
     contacts.push({ performer, action, start: to, end, part: "seat", kind: "seat",
-      counterpart: null, support: station.support });
+      counterpart: null, support: station.support, material: station.material });
     for (const key of part.props.keys ?? []) {
       const second = times.get(key.time);
       const p = key.posture;

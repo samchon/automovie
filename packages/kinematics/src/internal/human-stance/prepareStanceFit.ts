@@ -164,7 +164,7 @@ export function prepareStanceFit(
         if (!moving || task.tangent) {
           const normal = Q.rotateVector(actual.rotation, up);
           const face = target ? Q.rotateVector(target.rotation, up) : up;
-          const angle = V.scale(V.add(normal, face), lever);
+          const angle = V.scale(bearing.grip ? V.subtract(normal, face) : V.add(normal, face), lever);
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
           if (task.tangent) {
@@ -174,7 +174,7 @@ export function prepareStanceFit(
             primary.push(drift.x, drift.y, drift.z);
             error = Math.max(error, V.length(drift));
           }
-          if (!relative && !moving) points.push(goal);
+          if (!relative && !moving && !bearing.grip) points.push(goal);
           if (equilibrium && !relative && !moving && !bracing && !crossing && bearing.site.startsWith("palm"))
             for (const p of palmPatch(bearing.site)) points.push(V.add(goal, Q.rotateVector(actual.rotation, p)));
           if (shin) {

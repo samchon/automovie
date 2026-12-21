@@ -172,6 +172,8 @@ export function prepareStanceTrack(
     if (toe.end > knee.end) lunges.set(toe.end, step.step);
   }
   for (const [i, item] of bearings.entries()) {
+    if (item.grip && item.frame)
+      tangents.set(item, Q.rotateVector(item.frame.rotation, { x: 0, y: 0, z: 1 }));
     const site = rig.sites.get(item.site);
     if (!site || !bones[Index[site.bone]] || (item.part.endsWith("LowerLeg") && site.bone !== item.part))
       return fail("reference", item.site, "The measured surface is not on its articulated carrier.", i);
@@ -321,12 +323,17 @@ export function prepareStanceTrack(
   const spans: ((second: number) => ITravelPose)[] = [];
   const footfalls: Reader.IFootfall[] = [];
   const neutral: Joints.Angles = {};
+  const seat = bearings.find((item) => item.part === "seat" && item.frame);
+  const seatedHeading = seat?.frame && V.heading(Rigid.prepareLocalDirection(root)(
+    Q.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 })));
   let previous: IStanceKey | undefined;
   let lastFit: { desired: number[]; tasks: IStanceTask[]; solved: ReturnType<typeof fit> } | undefined;
   for (const second of knots) {
     const held = bearings.filter((item) => item.start <= second && second <= item.end);
     const posture = keys.get(second);
-    const heading = posture?.yaw ?? previous?.yaw ?? 0;
+    // A seated turn finishes once the outgoing floor pivot releases.
+    const aligned = seat && held.includes(seat) && !held.some((item) => item.pivot);
+    const heading = posture?.yaw ?? (aligned ? seatedHeading : undefined) ?? previous?.yaw ?? 0;
     const standing = second === input.end && props.ends === "standing" && held.every((b) => b.part.endsWith("Foot"));
     const preferred = model.angles(posture?.pitch ?? 0, posture?.roll ?? 0,
       posture?.joints ?? lunges.get(second) ?? neutral, standing && !tucked.size);
@@ -485,14 +492,14 @@ export function prepareStanceTrack(
     const foot = part === "leftFoot" || part === "rightFoot";
     const inherited = on === start ? input.entry.find((c) => c.part === part && c.region === region) : undefined;
     contacts.push({ performer, action, part, region, start: on, end, support: item.support!, counterpart: null,
-      kind: item.pivot ? "pivot" : foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
+      kind: item.grip ? "grip" : item.pivot ? "pivot" : foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
       socket: foot ? (item.site.startsWith("sole") && rig.sites.get(item.site)?.bone === part
         ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
         : item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
         : item.site.startsWith("toe") ? "toe" : undefined)
         : item.site.startsWith("palmBearing") ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
           : undefined,
-      material: materials.get(item), load: inherited?.load });
+      material: item.material ?? materials.get(item), load: inherited?.load });
     const continuous = foot && bearings.some((prior) => prior !== item && prior.part === part &&
       prior.end === on && (prior.pivot || item.pivot));
     if (foot && !continuous && on > start && on <= row.interval.end)

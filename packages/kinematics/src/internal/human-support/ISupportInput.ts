@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAffordance,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBase as Base,
   IAutoMovieMotionHumanProp,
@@ -20,6 +21,8 @@ export interface ISupportInput {
   readonly times: ReadonlyMap<string, number>;
   readonly end: number;
   station(target: NonNullable<Base.ISupportContact<string>["target"]>): {
+    seat?: IAutoMovieAffordance;
+    material?: Reader.IContact["material"];
     frame: Frame;
     support: Reader.IContact["support"];
   } | undefined;
