@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionHumanSoftCord,
@@ -31,9 +32,9 @@ export function measuredLattice({
   const colliders = source.colliders ?? [];
   if (colliders.length > SOFT_MAX_COLLIDERS)
     errors.push(placementError("colliders", colliders.length, `at most ${SOFT_MAX_COLLIDERS} colliders`));
-  if (!Number.isFinite(radius) || radius <= 0)
+  if (radius <= 0)
     errors.push(placementError("contact.thickness", radius, "a positive finite particle radius"));
-  if (!Number.isFinite(source.friction) || source.friction < 0)
+  if (source.friction < 0)
     errors.push(placementError("friction", source.friction, "a nonnegative finite friction coefficient"));
   if (errors.length) return { success: false, errors, value: null };
   const rest: number[] = [];
@@ -42,9 +43,14 @@ export function measuredLattice({
     for (let column = 0; column < columns; ++column) {
       const point: Point = place(local(row, column));
       const kg: number = mass(row, column);
-      if (!(kg > 0 && Number.isFinite(kg)))
+      // Computed per-particle mass and transformed coordinates can overflow binary64.
+      if (kg <= 0 || AutoMovieGeometryMath.overflowsBinary64(kg))
         errors.push(placementError(`mass[${masses.length}]`, kg, "positive finite particle mass in kg"));
-      if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z))
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(point.x) ||
+        AutoMovieGeometryMath.overflowsBinary64(point.y) ||
+        AutoMovieGeometryMath.overflowsBinary64(point.z)
+      )
         errors.push(placementError(`rest[${rest.length}]`, point, "a finite world point in metres"));
       if (errors.length) return { success: false, errors, value: null };
       rest.push(point.x, point.y, point.z);

@@ -54,7 +54,7 @@ export function prepareTextile({
 
   function measure(name: string): number {
     const value: number | undefined = dimensions[name];
-    if (value === undefined || !Number.isFinite(value) || value <= 0)
+    if (value === undefined || value <= 0)
       errors.push(placementError("dimensions." + name, value, "a positive finite model measurement"));
     return value!;
   }

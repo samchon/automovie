@@ -37,17 +37,17 @@ export function prepareResolveBalanceOutcome(
 ) => IAutoMovieResult<IAutoMovieResolveBalanceOutcome.IOutcome, IAutoMovieConstraintError, null> {
   const { mass, length, reach, step } = props;
   const invalid = (["mass", "length", "reach", "step"] as const)
-    .find((axis): boolean => !Number.isFinite(props[axis]) || props[axis] <= 0);
+    .find((axis): boolean => props[axis] <= 0);
   if (invalid !== undefined) {
     const refused = refusePositive(invalid, props[invalid]);
     return () => refused;
   }
-  if (!Number.isFinite(props.margin) || props.margin < 0) {
+  if (props.margin < 0) {
     const refused = refuseValue("margin", props.margin, "A finite nonnegative foot margin in metres.");
     return () => refused;
   }
   const gravity: number = props.gravity ?? STANDARD_GRAVITY;
-  if (!Number.isFinite(gravity) || gravity <= 0) {
+  if (gravity <= 0) {
     const refused = refusePositive("gravity", gravity);
     return (moment) => refuseMoment(moment) ?? refused;
   }
@@ -156,7 +156,7 @@ export function prepareResolveBalanceOutcome(
       // Below the fixed point the distance shrinks. Rounding can leave
       // the distance unchanged, making further steps ineffective.
       const next: number = (left - caught) * a;
-      if (!(next < left))
+      if (next >= left)
         return { success: true, value: { ...base, outcome: "fall", steps: [] } };
       steps.push(add(from, scale(along, reach)));
       from = add(from, scale(along, caught));
@@ -168,17 +168,8 @@ export function prepareResolveBalanceOutcome(
 function refuseMoment(
   moment: IAutoMovieResolveBalanceOutcome.IMoment,
 ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> | null {
-  if (moment.first !== undefined && (!Number.isFinite(moment.first) || moment.first <= 0))
+  if (moment.first !== undefined && moment.first <= 0)
     return refusePositive("first", moment.first);
-  const finite = (p: IAutoMovieVector3): boolean =>
-    Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
-  for (const axis of ["centre", "velocity", "impulse", "at"] as const) {
-    const point = moment[axis];
-    if (point !== undefined && !finite(point))
-      return refuseValue(axis, point, "A finite vector.");
-  }
-  if (!moment.support.every(finite))
-    return refuseValue("support", moment.support, "Finite support points.");
   if (moment.support.length !== 0) return null;
   return {
     success: false,
