@@ -340,6 +340,27 @@ test("a joint release closes the incoming grip exactly once and leaves no restin
   assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
 });
 
+test("successive rebounds leave both flight intervals free of grip and arm ownership", () => {
+  const retained: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } }],
+  };
+  const launch = (time: string, caught: string, start?: string): IHumanAction.Part => ({
+    type: "custodyLaunch", props: { prop: "box", time, start, sides: ["right"], aim: { type: "rebound", time: caught } },
+  });
+  const send = (parts: IHumanAction.Part[]) => prepare([action("bounce", 0, 6, parts,
+    { first: 1, catch: 2, second: 3, last: 4 })], retained);
+  const first = launch("first", "catch");
+  const plan = send([first, launch("second", "last", "catch")]);
+  assert.ok(plan.success);
+  assert.deepEqual(plan.value.custody.map(({ interval }) => interval),
+    [{ start: 0, end: 1 }, { start: 2, end: 3 }, { start: 4, end: 8 }]);
+  assert.deepEqual(plan.value.contacts.map(({ start, end }) => [start, end]), [[0, 1], [2, 3], [4, 6]]);
+  assert.equal(plan.value.arms.length, 0);
+  assert.equal(send([first, launch("second", "last", "first")]).success, false);
+  assert.equal(send([launch("first", "first")]).success, false);
+  assert.equal(send([launch("first", "missing")]).success, false);
+});
+
 test("an initial grip follows a root-relative move with a key named in world space", () => {
   const retained: IRetainedProps = {
     ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } }],

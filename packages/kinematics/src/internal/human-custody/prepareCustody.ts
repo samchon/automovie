@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
@@ -288,9 +289,20 @@ export function prepareCustody(
       return done;
     }
     if (part.type === "custodyLaunch") {
-      return prepareLaunchRelease(context, part.props, held, (hold, time) => {
+      return prepareLaunchRelease(context, part.props, held, (hold, time, caught) => {
+        // Snapshot the registration before close shortens the incoming
+        // windows. No grip, load or arm path spans the free flight.
+        const prior = custody[hold.index]!;
+        const grips = caught === undefined ? [] : hold.grips.map((grip) => ({ ...grip, start: caught }));
         close(hold, time);
-        launched.add(hold.prop);
+        if (caught === undefined) launched.add(hold.prop);
+        else {
+          const next: IHold = { index: custody.length, performer: hold.performer, prop: hold.prop,
+            round: hold.round, requiredUntil: caught, grips, paths: [] };
+          custody.push({ ...prior, interval: { start: caught, end: prior.interval.end } });
+          history.push(next);
+          held.set(next.prop, next);
+        }
       });
     }
     if (part.type === "gripOn") {
@@ -650,7 +662,23 @@ export function prepareCustody(
                     }
                     const face: Frame = align === "frame" ? placed
                       : { position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
-                    out.push({ time: t, pose: Rigid.prepareParent(tipSite)(face) });
+                    const parent = Rigid.prepareParent(tipSite);
+                    const freedom = first.goal.freedom;
+                    if (freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0 &&
+                        second?.type === "stroke" && second.stroke.type === "twist" && Number.isFinite(second.stroke.angle)) {
+                      const from = freedom.turn?.from ?? -180, to = freedom.turn?.to ?? 180;
+                      const bias = freedom.bias ?? Math.min(to, Math.max(from, 0));
+                      const spin = Q.prepareAxisAngle(V.normalize(freedom.normal));
+                      const angle = second.stroke.angle;
+                      const sweep = [0, angle / 2, angle].map(Q.prepareAxisAngle({ x: 0, y: 1, z: 0 }));
+                      const poses = (degrees: number) => {
+                        const rotation = Q.multiply(face.rotation, spin(-degrees));
+                        return sweep.map((turn) => parent({ position: face.position, rotation: Q.multiply(rotation, turn) }));
+                      };
+                      out.push({ time: t, pose: parent(face), spin: { from, to, bias, poses } });
+                      continue;
+                    }
+                    out.push({ time: t, pose: parent(face) });
                     if (second?.type === "stroke" && second.stroke.type === "twist" && Number.isFinite(second.stroke.angle)) {
                       const normal = Q.rotateVector(face.rotation, { x: 0, y: 1, z: 0 });
                       const half = Q.prepareAxisAngle(normal)(second.stroke.angle);
