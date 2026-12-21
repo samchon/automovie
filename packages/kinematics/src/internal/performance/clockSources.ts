@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { handSite } from "../human-goals/handSite";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -92,6 +93,15 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   }
   function visitRule(rule: Context.IData<IAutoMovieMotionHumanSideRule>, actor: string): void {
     if (rule.type === "toward") station(rule.target, actor, true);
+    if (rule.type === "strain") {
+      const { goal, leftTarget } = rule.goal;
+      station(goal.target, actor, true);
+      station(leftTarget, actor, true);
+      if (goal.effector.type === "hand") {
+        needSocket(actor, handSite("left", goal.effector.surface));
+        needSocket(actor, handSite("right", goal.effector.surface));
+      }
+    }
     if ("otherwise" in rule && rule.otherwise) visitRule(rule.otherwise, actor);
   }
   function visitBinding(binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>, actor: string): void {
@@ -254,7 +264,9 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       const { timing } = command.law;
       const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
         ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
-      if (sequence) visitPhaseSizes(sequence, binding?.lengths, dimensionsOf(performer));
+      if (sequence) visitPhaseSizes(sequence, binding?.lengths, {
+        need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
+      });
       if (sequence && (ordinal === 0 || (ordinal === 1 && list.performers.length === 1)) &&
           timing.type !== "agreed") for (const { name, length } of sequence.phases) {
         if (typeof length === "number" || binding?.lengths?.[name] !== undefined ||

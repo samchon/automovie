@@ -32,7 +32,7 @@ function callDependencies(call: IPerformanceCall, emit: (performer: string, acti
   function binding(input: Context.IData<IAutoMovieMotionHumanInput["binding"]>): void {
     if (!input) return;
     input.partners?.forEach(key);
-    if (input.timing) visitPhaseSizes(input.timing, input.lengths, undefined, key);
+    if (input.timing) visitPhaseSizes(input.timing, input.lengths, { reference: key });
     if (input.against) {
       key(input.against.when.against);
       binding(input.against.then);
@@ -51,7 +51,7 @@ function callDependencies(call: IPerformanceCall, emit: (performer: string, acti
     const sequence = timing.type === "sequence" ? timing.props :
       timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
     const input = action.bindings.find((item) => item.name === command.input);
-    if (sequence) visitPhaseSizes(sequence, input?.type === "human" ? input.binding?.lengths : undefined, undefined, key);
+    if (sequence) visitPhaseSizes(sequence, input?.type === "human" ? input.binding?.lengths : undefined, { reference: key });
   }
 }
 

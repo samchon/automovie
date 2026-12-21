@@ -1,12 +1,18 @@
-import type { AutoMovieHumanSide as Side } from "@automovie/interface";
-
 import type { IHumanSelection } from "./IHumanSelection";
 import { enteredHands } from "./enteredHands";
 import { enteredStance } from "./enteredStance";
 
 export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "stance">): IHumanSelection {
   const hands: Map<string, ReturnType<typeof enteredHands>> = new Map();
-  const stances: Map<string, Side | undefined> = new Map();
+  const stances = new Map<string, ReturnType<typeof enteredStance>>();
+  function footing(performer: string): ReturnType<typeof enteredStance> {
+    const cached = stances.get(performer);
+    if (cached) return cached;
+    if (performer !== input.performer) input.beforeHands?.(performer, input.start);
+    const value = enteredStance(input, performer);
+    stances.set(performer, value);
+    return value;
+  }
   return {
     performer: input.performer,
     action: input.action,
@@ -20,6 +26,7 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "st
     siteBone: input.siteBone,
     spawn: input.spawn,
     entry: input.entry,
+    body: input.body,
     station: input.station,
     get previous() { return input.previous; },
     hands(performer: string): ReturnType<typeof enteredHands> {
@@ -31,12 +38,7 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "st
       }
       return value;
     },
-    stance(performer: string): Side | undefined {
-      if (!stances.has(performer)) {
-        if (performer !== input.performer) input.beforeHands?.(performer, input.start);
-        stances.set(performer, enteredStance(input, performer));
-      }
-      return stances.get(performer);
-    },
+    stance: (performer) => footing(performer).lead,
+    oneFooted: (performer) => footing(performer).oneFooted,
   };
 }

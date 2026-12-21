@@ -15,7 +15,7 @@ export function phaseSizes(
   const measure = (name: keyof IAutoMovieBodyMeasure) =>
     measures.find((item) => item.actor === call?.performer && item.name === name)?.value;
   const sizes: Partial<Record<IAutoMovieMotionHumanPhasesScaled["by"], number>> = {};
-  visitPhaseSizes(sequence, lengths, (by) => {
+  visitPhaseSizes(sequence, lengths, { need(by) {
     if (sizes[by] !== undefined) return;
     if (by === "legLength") {
       const thigh = measure("thigh"), shank = measure("shank");
@@ -24,6 +24,6 @@ export function phaseSizes(
       const value = measure(by);
       if (value !== undefined) sizes[by] = value;
     }
-  });
+  } });
   return Object.keys(sizes).length ? { sizes } : {};
 }

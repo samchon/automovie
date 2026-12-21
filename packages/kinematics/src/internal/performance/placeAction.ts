@@ -180,6 +180,7 @@ export function placeAction(
           get props() { return selection.props; },
           against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
           spawn: (id) => id === performer ? call.entry?.() : call.performerEntry?.(id),
+          body: call.bar,
           entry: (id) => {
             if (id === performer) return travelEntry();
             selection.beforeHands?.(id, cursor);

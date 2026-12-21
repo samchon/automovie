@@ -2,20 +2,34 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanPhases as Phases,
   IAutoMovieMotionHumanPhasesScaled,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
 import type { IPhaseRequest } from "./IPhaseRequest";
 
-/** Visit dimensions and action references of phases without a bound replacement. */
+type Length = Context.IData<Phases.Length>;
+
+interface IVisitors {
+  need?(by: IAutoMovieMotionHumanPhasesScaled["by"]): void;
+  reference?(key: Performance.IActionKey): void;
+  side?(rule: Context.IData<IAutoMovieMotionHumanSideRule>): void;
+  operation?(length: Extract<Length, { type: "operation" }>): void;
+  choose?(length: Extract<Length, { type: "sided" | "oneFooted" }>): Length | undefined;
+}
+
+/** Visit the inputs of phases without a bound replacement. */
 export function visitPhaseSizes(
   sequence: IPhaseRequest["sequence"],
   lengths: Readonly<Partial<Record<string, number>>> | undefined,
-  need?: (by: IAutoMovieMotionHumanPhasesScaled["by"]) => void,
-  reference?: (key: Performance.IActionKey) => void,
+  { need, reference, side, operation, choose }: IVisitors,
 ): void {
   function visit(length?: Context.IData<Phases.Length>): void {
     if (!length || typeof length === "number") return;
+    if (choose && (length.type === "sided" || length.type === "oneFooted")) {
+      visit(choose(length));
+      return;
+    }
     switch (length.type) {
       case "action-tempo":
       case "aimed":
@@ -28,17 +42,18 @@ export function visitPhaseSizes(
       case "default":
       case "fault":
       case "latency":
-      case "operation":
       case "paced":
       case "parameter":
       case "range":
       case "scattered":
       case "transport": return;
+      case "operation": operation?.(length); break;
       case "scaled": if (length.duration > 0) need?.(length.by); break;
       case "longest": length.of.forEach(visit); break;
       case "part": visit(length.of); visit(length.share); break;
       case "split": visit(length.of); visit(length.lead); break;
       case "sided":
+        side?.(length.by);
         if (length.by.type === "incoming") reference?.(length.by.against);
         visit(length.left);
         visit(length.right);
@@ -51,6 +66,7 @@ export function visitPhaseSizes(
         visit(length.otherwise);
         const { interval } = length;
         if (typeof interval === "object" && "limb" in interval) {
+          side?.(interval.side);
           if (interval.side.type === "incoming") reference?.(interval.side.against);
           visit(interval.same);
           visit(interval.alternating);

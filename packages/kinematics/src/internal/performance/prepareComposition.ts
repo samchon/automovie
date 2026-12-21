@@ -44,6 +44,7 @@ import type { ITravelClock } from "../human-travel/ITravelClock";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { selectHumanBinding } from "../human-selection/selectHumanBinding";
 import { selectHumanPart } from "../human-selection/selectHumanPart";
+import { selectHumanSide } from "../human-selection/selectHumanSide";
 import { resolveFrame } from "../human-action/resolveFrame";
 import { humanParts } from "../human-action/humanParts";
 import { motionFailure } from "../motion/motionFailure";
@@ -51,6 +52,7 @@ import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { phaseSizes } from "./phaseSizes";
+import { visitPhaseSizes } from "./visitPhaseSizes";
 import { measureAimedSites } from "./measureAimedSites";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
@@ -129,15 +131,40 @@ export function prepareComposition(
   const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
   const follow = followers[0];
   let route = parts.find((item) => item.type === "travel");
-  const drivesTravel = !!route && sequence.phases.some((phase) => {
-    if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined) return false;
-    const { length } = phase;
-    if (typeof length === "number" || length.type !== "operation") return false;
+  // Resolve each unbound operation once, including operations inside a
+  // fraction, conditional or split. A named input keeps its part identity.
+  const owners = new Map<Context.IData<Phases.Length>, IHumanAction.Part>();
+  const timedParts = new Set<IHumanAction.Part>();
+  const choices = new Map<Context.IData<Phases.Length>, Context.IData<Phases.Length>>();
+  const selectionErrors: Registry.IRelative<string>[] = [];
+  visitPhaseSizes(sequence, lengths, { operation(length) {
     const op = length.operation;
     const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
     const active = operand && branches.has(operand) ? branches.get(operand) : operand;
-    return active === route || (!!active && active.type === "travel" && context.digest(route) === context.digest(active));
-  });
+    if (!active) return;
+    const owner = parts.find((part) => part === active) ?? parts.find((part) =>
+      part.type === active.type && context.digest(part) === context.digest(active));
+    if (!owner) return;
+    owners.set(length, owner);
+    timedParts.add(owner);
+  }, choose: selection ? (length) => {
+    let selected: Context.IData<Phases.Length>;
+    if (length.type === "oneFooted") {
+      if (!selection.oneFooted) return undefined;
+      selected = selection.oneFooted(input.performer) ? length.then : length.otherwise;
+    } else {
+      const side = selectHumanSide(length.by, selection, ["timing", "phases", "length", "by"]);
+      if (!side.success) {
+        selectionErrors.push(...side.errors);
+        return undefined;
+      }
+      selected = length[side.value];
+    }
+    choices.set(length, selected);
+    return selected;
+  } : undefined });
+  if (selectionErrors.length) return { success: false, value: null, errors: selectionErrors };
+  const drivesTravel = route && timedParts.has(route);
   const windowed = route && !route.props.steps && timing.type !== "agreed" && !drivesTravel ? route : undefined;
   let leadStart: number | undefined;
   let travel: ITravelClock | undefined;
@@ -259,16 +286,7 @@ export function prepareComposition(
   const stairs = parts.find((item) => item.type === "stepClimb");
   const passage = parts.find((item): item is Extract<IHumanAction.Part, { type: "typing" | "voice" | "pressSites" }> =>
     item.type === "typing" || item.type === "voice" || (item.type === "pressSites" && item.props.arms !== "kept"));
-  const scoresClock = !!passage && sequence.phases.some((phase) => {
-    if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined) return false;
-    const { length } = phase;
-    if (typeof length === "number" || length.type !== "operation") return false;
-    const op = length.operation;
-    const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
-    const active = operand && branches.has(operand) ? branches.get(operand) : operand;
-    return !!active && active.type === passage.type &&
-      (passage === active || context.digest(passage) === context.digest(active));
-  });
+  const scoresClock = passage && timedParts.has(passage);
   const typingReach = (props: Extract<IHumanAction.Part, { type: "typing" | "pressSites" }>["props"]): number | undefined => {
     const target = "contacts" in props ? props.contacts[0]?.target : undefined;
     const keyboard = "text" in props ? props.keyboard :
@@ -333,9 +351,7 @@ export function prepareComposition(
   // A free response determines the sequence. A fixed recovery instead has to
   // fit the measured disturbance and recovery boundaries of that sequence.
   let force: IHumanAction["force"];
-  const needsTiming: boolean = !!(answer || stepOver) && sequence.phases.some(({ length, name }) =>
-    typeof length !== "number" && length.type === "operation" &&
-    (!lengths || !Object.hasOwn(lengths, name) || lengths[name] === undefined));
+  const needsTiming = !!((answer && timedParts.has(answer)) || (stepOver && timedParts.has(stepOver)));
   if (answer && needsTiming) {
     const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start);
     if (!response.success) return response;
@@ -416,32 +432,40 @@ export function prepareComposition(
     lastFootfall: travel.footfalls.at(-1)?.time ?? 0, arrive: travel.seconds,
   };
   function bindLength(length: Context.IData<Phases.Length>): Context.IData<Phases.Length> {
-      if (typeof length === "number") return length;
-      if (length.type === "part") return { ...length, of: bindLength(length.of) };
-      if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
-      if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
-      if (length.type === "reaction") return { ...length, movement: bindLength(length.movement) };
-      if (length.type === "until" || length.type === "film") return {
-        ...length, before: length.before === undefined ? undefined : bindLength(length.before),
-        ...(length.type === "until" && length.after !== undefined ? { after: bindLength(length.after) } : {}),
-      };
-      if (length.type !== "operation") return length;
-      const op = length.operation;
-      const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
-      const active = operand && branches.has(operand) ? branches.get(operand) : operand;
-      if (intercept && active?.type === "intercept" && length.end === "caught")
-        return intercept.clock.approach;
-      const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer ?? passage;
-      if (!owner || !active || owner.type !== active.type ||
-          (owner !== active && context.digest(owner) !== context.digest(active))) return length;
-      const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds ?? score?.seconds;
-      const anchors: Readonly<Record<string, number>> | undefined =
-        travelAnchors ?? step?.anchors ?? aerial?.anchors ?? operation?.anchors ?? score?.anchors;
-      const from = length.start === undefined ? 0 : anchors?.[length.start];
-      const until = length.end === undefined ? seconds : anchors?.[length.end];
-      return typeof from === "number" && typeof until === "number" ? until - from : length;
+    if (typeof length === "number") return length;
+    if (length.type === "part") return { ...length, of: bindLength(length.of) };
+    if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
+    if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
+    if (length.type === "reaction") return { ...length, movement: bindLength(length.movement) };
+    if (length.type === "sided" || length.type === "oneFooted") {
+      const selected = choices.get(length);
+      return selected === undefined ? length : bindLength(selected);
+    }
+    if (length.type === "entered") {
+      const { interval } = length;
+      return { ...length, otherwise: bindLength(length.otherwise), interval: interval === undefined ? undefined
+        : typeof interval === "object" && "limb" in interval
+          ? { ...interval, same: bindLength(interval.same), alternating: bindLength(interval.alternating) }
+          : bindLength(interval) };
+    }
+    if (length.type === "until" || length.type === "film") return {
+      ...length, before: length.before === undefined ? undefined : bindLength(length.before),
+      ...(length.type === "until" && length.after !== undefined ? { after: bindLength(length.after) } : {}),
+    };
+    if (length.type !== "operation") return length;
+    const owner = owners.get(length);
+    if (!owner) return length;
+    const measured = owner === route ? travel && { seconds: travel.seconds, anchors: travelAnchors }
+      : owner === stepOver ? step : owner === flight ? aerial : owner === passage ? score
+      : owner === stairs || owner === transition || owner === answer || owner.type === "intercept" ? operation
+      : undefined;
+    if (!measured) return length;
+    const anchors: Readonly<Record<string, number>> | undefined = measured.anchors;
+    const from = length.start === undefined ? 0 : anchors?.[length.start];
+    const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
+    return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
-  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };

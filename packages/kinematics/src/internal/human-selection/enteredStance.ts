@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -17,7 +18,6 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
 const IDENTITY: Frame = { position: ZERO, rotation: Q.identity() };
 const FORWARD: Vector = { x: 0, y: 0, z: 1 };
 const UP: Vector = { x: 0, y: 1, z: 0 };
-const LEVEL_EPSILON: number = 1e-3;
 
 function instantOf(action: IHumanAction, name: string | undefined, fallback: number): number {
   if (name === undefined) return fallback;
@@ -62,11 +62,11 @@ function resolveFootTarget(
   return undefined;
 }
 
-/** Determine the leading foot ("left" | "right") of `performer` at `state.start`, or `undefined` when level. */
+/** Resolve footing and lead together from the same entered support contacts. */
 export function enteredStance(
   state: Pick<IHumanSelection, "previous" | "start" | "spawn">,
   performer: string,
-): Side | undefined {
+): { readonly lead?: Side; readonly oneFooted: boolean } {
   let root: Frame = state.spawn?.(performer) ?? IDENTITY;
   const sole: Record<Side, Vector> = { left: root.position, right: root.position };
   const bearing: Record<Side, boolean> = { left: true, right: true };
@@ -185,10 +185,9 @@ export function enteredStance(
     }
   }
 
-  if (bearing.left !== bearing.right) return bearing.left ? "right" : "left";
+  if (bearing.left !== bearing.right) return { lead: bearing.left ? "right" : "left", oneFooted: true };
   const heading = Q.rotateVector(root.rotation, FORWARD);
   const delta = V.dot(V.subtract(sole.left, sole.right), heading);
-  if (delta > LEVEL_EPSILON) return "left";
-  if (delta < -LEVEL_EPSILON) return "right";
-  return undefined;
+  return { lead: delta > Film.FILM_REFINEMENT ? "left" : delta < -Film.FILM_REFINEMENT ? "right" : undefined,
+    oneFooted: false };
 }

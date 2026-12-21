@@ -122,11 +122,14 @@ test("travel publishes the closing step on the placed clock without hashing the 
     ++digests;
     return context.digest(value);
   } };
-  function prepare(first: string) {
+  function prepare(first: string, nested = false) {
+    const duration = { type: "operation", operation: { type: "input", name: "route" } } as const;
     const a = call("a", {
       timing: { phases: [
         { name: first, length: 1 },
-        { name: "move", length: { type: "operation", operation: { type: "input", name: "route" } } },
+        { name: "move", length: nested
+          ? { type: "entered", family: "earlier", event: "arrival", otherwise: duration }
+          : duration },
         { name: "rest", length: 2 },
       ] },
       decisive: "arrive", omitPhaseEvents: true, operands: { route },
@@ -146,6 +149,9 @@ test("travel publishes the closing step on the placed clock without hashing the 
   assert.deepEqual(result.value.clock.events, [
     { name: "lastFootfall", filmSecond: 2.5 }, { name: "arrive", filmSecond: 2.5 },
   ]);
+  const nested = prepare("wait", true);
+  assert.ok(nested.success);
+  assert.deepEqual(nested.value.clock, result.value.clock);
   const conflict = prepare("arrive");
   assert.ok(!conflict.success && conflict.errors[0]!.kind === "conflict");
   assert.equal(digests, 0);
@@ -349,6 +355,21 @@ test("shuffle steps close after both feet land and stay inside the action", () =
   }
   for (const result of [shuffle(3, "step", false), shuffle(1, "step", true), shuffle(0, "drag", false)])
     assert.ok(!result.success && result.errors[0]!.kind === "timing");
+});
+
+test("phase selection times only the branch of the entered hand", () => {
+  const action = call("a", {
+    timing: { phases: [{ name: "hold", length: {
+      type: "sided", by: { type: "dominant", limb: "hand" }, left: 2, right: 3,
+    } }] }, groups: { parts: [] },
+  }, 1);
+  for (const hand of ["left", "right"] as const) {
+    const result = schedulePerformance(context, clock, ["a"], [action], [], {
+      performers: [{ id: "a", profile: { proficiency: { type: "level", level: "trained" }, dominance: { hand } } }], props: [],
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.actions[0]!.interval.end, hand === "left" ? 3 : 4);
+  }
 });
 
 test("holder selection sees a later-listed performer's closure at the entry seam", () => {

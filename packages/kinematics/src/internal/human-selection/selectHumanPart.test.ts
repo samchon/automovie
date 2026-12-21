@@ -6,6 +6,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IHumanSelection } from "./IHumanSelection";
 import { prepareHumanSelection } from "./prepareHumanSelection";
 import { selectHumanPart } from "./selectHumanPart";
+import { selectHumanBinding } from "./selectHumanBinding";
 
 const occurrence = { root: "care", path: ["work"], iterations: [] };
 const left: Operand = { type: "custodyCradle", props: { prop: "load", crook: "left", time: "held" } };
@@ -152,4 +153,14 @@ test("stance side selection resolves lead and rear feet from staggered, rotated,
   ] } };
   assert.equal(selectHumanPart(lead, entry(2, [action([liftedRight])])).value, right);
   assert.equal(selectHumanPart(rear, entry(2, [action([liftedRight])])).value, left);
+  assert.equal(entry(2, [action([liftedRight])]).oneFooted?.("actor"), true);
+  assert.equal(entry(3, [action([southpaw])]).oneFooted?.("actor"), false);
+  const lifted: Operand = { type: "sided", by: {
+    type: "lifted", otherwise: { type: "dominant", limb: "foot", other: true },
+  }, left, right };
+  assert.equal(selectHumanPart(lifted, entry(2, [action([liftedRight])])).value, right);
+  assert.equal(selectHumanPart(lifted, entry(3, [action([southpaw])])).value, left);
+  const choice = { instead: { when: { type: "oneFooted" }, play: { decisive: "recover" } } } as const;
+  assert.equal(selectHumanBinding(choice, entry(2, [action([liftedRight])])).value?.decisive, "recover");
+  assert.equal(selectHumanBinding(choice, entry(3, [action([southpaw])])).value?.decisive, undefined);
 });
