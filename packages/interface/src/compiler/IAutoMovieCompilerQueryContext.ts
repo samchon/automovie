@@ -33,6 +33,12 @@ export interface IAutoMovieCompilerQueryContext {
 
   /** Record a non-memoized service invocation without changing the query key. */
   service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output;
+
+  /** Time a named stage through the session's observer without changing the query key. */
+  observe?<T>(name: string, operation: () => T): T;
+
+  /** Intern an immutable object under its stable digest so composite query keys hash it in O(1). */
+  intern?<T extends object>(key: string, value: T): T;
 }
 
 export namespace IAutoMovieCompilerQueryContext {

@@ -77,6 +77,7 @@ export function executeProgram(
           value: value.value, axis: name, expected: "a value in the declared range",
           feasible: { kind: "range", minimum: param.minimum ?? null, maximum: param.maximum ?? null,
             unit: param.type === "seconds" ? "s" : "" },
+          termination: "infeasible",
           reason: "The bound argument is outside its declared range.", fix: "Correct the value of " + name + ".",
           segments: index < 0 ? [...prefix, "parameters", program.parameters.indexOf(param)] : ["bindings", index, "value"],
           sources: [], iterations: parent.iterations,

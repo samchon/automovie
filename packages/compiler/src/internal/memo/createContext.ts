@@ -75,6 +75,27 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
         complete?.();
       }
     },
+    observe<T>(name: string, operation: () => T): T {
+      check();
+      if (!request.store.observe) return operation();
+      let complete: (() => void) | undefined;
+      request.store.observe({ type: "service", name, entry: request.entry, revision: request.forest.revision },
+        (close) => { complete = close; });
+      try {
+        return operation();
+      } finally {
+        complete?.();
+      }
+    },
+    intern<T extends object>(key: string, value: T): T {
+      check();
+      if (request.store.values.has(value)) return value;
+      request.store.values.set(value, {
+        digest: key, inputDigest: key, result: { success: true, value },
+        bytes: 0, owners: new Map(), references: 1, durability: 2,
+      });
+      return value;
+    },
   };
   request.store.handles.add(context);
   return context;

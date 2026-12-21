@@ -82,7 +82,8 @@ test("refuse invalid input and child output, stop on close and discard stale wor
     const result: Awaited<ReturnType<typeof enqueue>> = await enqueue("", {
       identity: "one", sdkIdentity: "sdk", maximumBytes: condition === "limit" ? 0 : 1,
       verifyInput: (): boolean => condition !== "input",
-      verifyOutput: (): boolean => assert.fail("oversized or mismatched data reached the decoder"),
+      verifyOutput: (bytes: Uint8Array): boolean => condition === "edit"
+        ? bytes.length === 1 : assert.fail("oversized or mismatched data reached the decoder"),
       storage: {
         async read(): Promise<null> { return null; },
         async store(): Promise<boolean> { ++writes; return true; },
@@ -100,8 +101,16 @@ test("refuse invalid input and child output, stop on close and discard stale wor
         return { identity: condition === "child" ? "other" : "one", archive: new Uint8Array([1]) };
       },
     });
+    if (condition === "edit") {
+      // Unrelated entry edits never invalidate a content-addressed skin job.
+      assert.ok(result.success);
+      assert.equal(result.value.archive[0], 1);
+      assert.equal(runs, 1);
+      assert.equal(writes, 1);
+      continue;
+    }
     assert.ok(!result.success);
-    assert.equal(result.errors[0].kind, condition === "edit" || condition === "close" ? "stale"
+    assert.equal(result.errors[0].kind, condition === "close" ? "stale"
       : condition === "input" || condition === "limit" || condition === "child" ? "archive" : condition);
     assert.equal(runs, condition === "input" ? 0 : 1);
     assert.equal(writes, 0);

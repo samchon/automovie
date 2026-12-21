@@ -15,6 +15,7 @@ import { prepareClip } from "../internal/clip/prepareClip";
 import { presentation } from "../internal/effect-runtime/presentation";
 import { pinStance } from "../internal/motion-planting/pinStance";
 import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
+import { certifyTrackClearance } from "../internal/track-clearance/certifyTrackClearance";
 import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
@@ -58,6 +59,7 @@ export namespace AutoMovieKinematicsMotion {
         ballistic,
         harmonicRelease,
         prepareEntityDraw,
+        certifyTrackClearance,
         freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
         pinStance,
         garment,

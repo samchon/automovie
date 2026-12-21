@@ -48,9 +48,10 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     let normalize: (() => IAutoMovieCompilerRegistry.IKey<unknown>) | undefined;
     if (argument) input = argument.inputDigest ??= digest(key.input);
     else {
-      const encoded: IEncoding = encode(key.input, store.handles);
+      const encoded: IEncoding = encode(key.input, store.handles, store.values);
       input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
-      if (encoded.shared) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
+      if (encoded.shared && !encoded.interns)
+        normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
       else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
     }
     const content: string = digest([query.name, key.type, input, key.occurrence]);

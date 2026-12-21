@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
   IAutoMovieCompilerSelection,
+  IAutoMovieCompilerTrackClearance,
   IAutoMovieCompilerVerdict,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
@@ -73,7 +74,8 @@ import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
-export interface IAutoMovieCompilerMotion extends IAutoMovieCompilerHarmonicRelease, IAutoMovieCompilerEntityDraw {
+export interface IAutoMovieCompilerMotion
+  extends IAutoMovieCompilerHarmonicRelease, IAutoMovieCompilerEntityDraw, IAutoMovieCompilerTrackClearance {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
 

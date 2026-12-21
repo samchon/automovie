@@ -57,6 +57,10 @@ export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements 
     return this.services.motion.prepareEntityDraw;
   }
 
+  public get certifyTrackClearance(): IAutoMovieCompilerMotion["certifyTrackClearance"] {
+    return this.services.motion.certifyTrackClearance;
+  }
+
   public get freeFallTime(): IAutoMovieCompilerMotion["freeFallTime"] {
     return this.services.motion.freeFallTime;
   }

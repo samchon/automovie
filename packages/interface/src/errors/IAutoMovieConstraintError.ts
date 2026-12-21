@@ -1,4 +1,5 @@
 import type { AutoMovieViolationKind } from "../validation/AutoMovieViolationKind";
+import type { AutoMovieSolverTermination } from "./AutoMovieSolverTermination";
 import type { IAutoMovieErrorBase } from "./IAutoMovieErrorBase";
 import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
@@ -25,6 +26,12 @@ export interface IAutoMovieConstraintError extends IAutoMovieErrorBase<
 
   /** Why a quadratic program produced no minimizer. */
   readonly quadraticStatus?: IAutoMovieConstraintError.QuadraticStatus;
+
+  /** Typed solver stop class. Only `infeasible` proves no solution exists. */
+  readonly termination?: AutoMovieSolverTermination;
+
+  /** Measured residual, constraint slack and solver counts at the stop. */
+  readonly solverWitness?: IAutoMovieSolverWitness;
 }
 
 /** The numerical outcome of a quadratic solver that returned no step. */
@@ -43,8 +50,5 @@ export namespace IAutoMovieConstraintError {
 
     /** The numerical solver's own code when it attempted the program. */
     readonly solverStatus?: number;
-
-    /** Measured residual, constraint slack and solver counts at the stop. */
-    readonly witness?: IAutoMovieSolverWitness;
   }
 }

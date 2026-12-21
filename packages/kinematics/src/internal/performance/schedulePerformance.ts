@@ -4,7 +4,6 @@ import type {
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionPerformance as Performance,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMoviePreparationHost,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -36,8 +35,6 @@ export function schedulePerformance(
   selection?: Pick<IHumanSelection, "performers" | "props" | "siteBone">,
   diagnose = false,
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
-  const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
-  const progress = host.__automovieMotionProgress;
   const errors: IScheduleFinding[] = [];
   const humans: IHumanAction[] = [];
   const entities: IPerformanceTiming.IEntity[] = [];
@@ -285,8 +282,13 @@ export function schedulePerformance(
     const path: (string | number)[] = ["performers", call.index, "actions", call.ordinal];
     function refuse(kind: string, reason: string, field: string, dropped?: string): readonly Reader.IAction[] {
       if (diagnose && done.has(call)) return [];
-      const error: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
+      const base: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
         action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.");
+      const filmTime = starts.get(call);
+      const error: IScheduleFinding = {
+        ...base, performer, act: call.program.id, instance: instances.get(call)!,
+        ...(filmTime === undefined ? {} : { filmTime }),
+      };
       const cause = blocked?.get(call)?.action.id ?? dropped;
       errors.push(cause === undefined ? error : { ...error, kind: "dependency", firstDroppedAction: cause });
       active.delete(call);
@@ -329,21 +331,21 @@ export function schedulePerformance(
     const alignment = targets && action.at === undefined && !targets.has("start")
       ? { targets, leads: new Map<string, number>(), bind: false } : undefined;
     function attempt(entry: number): ReturnType<typeof placeAction> {
-      progress?.({ type: "action", performer, act: action.id });
-      const began = progress ? performance.now() : 0;
-      const savedPerformer = activePerformer;
-      const savedCall = measuring;
-      measuring = call;
-      activePerformer = performer;
-      try {
-        return placeAction(context, measure, call, entry,
-          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state,
-          alignment, skipped && (() => depend(call, skipped)));
-      } finally {
-        activePerformer = savedPerformer;
-        measuring = savedCall;
-        progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
-      }
+      const run = (): ReturnType<typeof placeAction> => {
+        const savedPerformer = activePerformer;
+        const savedCall = measuring;
+        measuring = call;
+        activePerformer = performer;
+        try {
+          return placeAction(context, measure, call, entry,
+            { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state,
+            alignment, skipped && (() => depend(call, skipped)));
+        } finally {
+          activePerformer = savedPerformer;
+          measuring = savedCall;
+        }
+      };
+      return context.observe ? context.observe(`motion.action.${performer}.${action.id}`, run) : run();
     }
     // AutoMovie c86e551ac2^ prepareHumanScheduleAlignment. The lead to a
     // named instant determines departure. Rebind at that departure so that
@@ -375,9 +377,11 @@ export function schedulePerformance(
     if (!placed.success) {
       errors.push(...placed.errors.map((e): IScheduleFinding => {
         const tail = e.segments.at(-1);
+        const filmTime = starts.get(call);
         return {
           ...e, segments: [...path, ...e.segments],
-          performer, act: call.program.id, instance: instances.get(call)!, filmTime: starts.get(call),
+          performer, act: call.program.id, instance: instances.get(call)!,
+          ...(filmTime === undefined ? {} : { filmTime }),
           ...(e.kind === "parameter" && typeof tail === "string" && !("axis" in e) ? { axis: tail } : {}),
         };
       }));

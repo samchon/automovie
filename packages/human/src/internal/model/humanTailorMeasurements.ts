@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieModelProducts as Products,
   IAutoMovieModelReader,
   IAutoMovieResult,
@@ -11,7 +12,10 @@ import { humanFinding } from "./humanFinding";
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
 export function humanTailorMeasurements(
-  anatomy: Products.IAnthropometry, left: number, right: number,
+  anatomy: Products.IAnthropometry,
+  left: number,
+  right: number,
+  resolved?: IAutoMovieHumanBodyMeasures,
 ): IAutoMovieResult<Products.ITailorMeasurements, Finding, null> {
   // FreeSewing 8a8de5a271 markdown/org/docs/measurements. The inseam
   // stops at the ankle. ANSUR II measures the crotch from the navel,
@@ -23,9 +27,11 @@ export function humanTailorMeasurements(
   const tape = new Map<typeof fields[number], number>();
   for (const name of fields) {
     const item = anatomy[name];
-    if (item.type === "missing") errors.push(humanFinding("human.tailorMeasurements", "unsupported",
-      ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));
-    else tape.set(name, item.value);
+    if (item.type === "missing") {
+      if (resolved !== undefined) tape.set(name, resolved[name]);
+      else errors.push(humanFinding("human.tailorMeasurements", "unsupported",
+        ["parameters", "body", "anatomy", name], "a measured or estimated " + name, item.reason));
+    } else tape.set(name, item.value);
   }
   for (const [side, height] of [["left", left], ["right", right]] as const) {
     if (height > 0) continue;

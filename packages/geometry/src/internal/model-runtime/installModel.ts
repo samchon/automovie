@@ -1,12 +1,13 @@
 import type {
   IAutoMovieBodyMeasure, IAutoMovieCompilerFinding, IAutoMovieCompilerModel, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
-  IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieModel, IAutoMovieModelDraw,
+  IAutoMovieCompilerRegistry, IAutoMovieCompilerRequest, IAutoMovieFormCheck, IAutoMovieFormExpectation, IAutoMovieModel, IAutoMovieModelDraw,
   IAutoMovieModelProducts, IAutoMovieModelPublication, IAutoMovieModelReader, IAutoMovieResult,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { finiteInputs } from "../family/finiteInputs";
+import { checkFormExpectation } from "../form-check/checkFormExpectation";
 import { installCut } from "../garment-cut/installCut";
 import type { IModelDraw } from "../model-draw/IModelDraw";
 import { drawModel } from "../model-draw/drawModel";
@@ -49,24 +50,31 @@ export function installModel(
     fallback: boolean; seed?: number; mount?: IModelMount;
   };
   type Target = { record: IModelRecord } | { lookup: Lookup };
-  type ProjectionTarget = { publication: string } | { lookup: Lookup };
-  let activeRecord: IModelRecord | undefined;
   const projection = registry.register<{
-    target: ProjectionTarget; demand: Product[1];
+    target: Target; demand: Product[1];
   }, ReturnType<typeof modelProduct>, Finding, "content">({
     name: "model.product", keying: "content",
     execute(context, { input: { target, demand } }) {
-      const result: Relative<IModelRecord> = "publication" in target
-        ? (activeRecord && activeRecord.key === target.publication
-          ? { success: true, value: activeRecord }
-          : { success: false, value: null, errors: [
-            familyFinding("model.publication", "reference", [], target.publication,
-              "Unknown model publication.", "Use the publication returned by this compiler."),
-          ] })
+      const result: Relative<IModelRecord> = "record" in target
+        ? { success: true, value: target.record }
         : binding(context, { type: "content", input: target.lookup });
       if (!result.success) return result;
       return modelAttempt("model.product", () =>
         context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value));
+    },
+  });
+  const formCheck = registry.register<{
+    target: Target; expectation: IAutoMovieFormExpectation;
+  }, IAutoMovieFormCheck, Finding, "content">({
+    name: "model.formCheck", keying: "content",
+    execute(context, { input: { target, expectation } }) {
+      const result: Relative<IModelRecord> = "record" in target
+        ? { success: true, value: target.record }
+        : binding(context, { type: "content", input: target.lookup });
+      if (!result.success) return result;
+      return modelAttempt("model.formCheck", () =>
+        context.service("model.formCheck", (record: IModelRecord) =>
+          checkFormExpectation(record.scene, expectation), result.value));
     },
   });
   const draw = registry.register<{
@@ -210,6 +218,13 @@ export function installModel(
         return modelAttempt("model.prepare", () => modelReader(result.value, preparation));
       },
       product,
+      checkForm(source, expectation) {
+        return read(source, (context, target) => {
+          const bound: Target = "record" in target
+            ? { record: context.intern ? context.intern(target.record.key, target.record) : target.record } : target;
+          return formCheck(context, { type: "content", input: { target: bound, expectation } });
+        });
+      },
       prepareSites: (source, sites) => people().prepareSites(source, sites),
       rings: (bones) => people().rings(bones),
       polygonContacts: (profile, partIds) => people().polygonContacts(profile, partIds),
@@ -243,16 +258,12 @@ export function installModel(
         if (demand.type === "restExtent" || demand.type === "restLinks" || demand.type === "moment" ||
           demand.type === "jointMoment" || demand.type === "jointResistance" ||
           demand.type === "drivenParts" || demand.type === "runningGear") {
-          const previous: IModelRecord | undefined = activeRecord;
-          activeRecord = target.record;
-          try {
-            return projection(context, {
-              type: "content",
-              input: { target: { publication: target.record.key }, demand },
-            });
-          } finally {
-            activeRecord = previous;
-          }
+          const interned: IModelRecord = context.intern
+            ? context.intern(target.record.key, target.record) : target.record;
+          return projection(context, {
+            type: "content",
+            input: { target: { record: interned }, demand },
+          });
         }
         return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
       });

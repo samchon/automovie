@@ -4,7 +4,11 @@ import { compareKeys } from "./compareKeys";
 // LLVM 7d9aa87dfaff llvm/include/llvm/Support/HashBuilder.h:146–201 and
 // llvm/unittests/Support/HashBuilderTest.cpp:216–266. Frame variable-length
 // data before concatenating. This format uses little-endian words throughout.
-export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
+export function encode(
+  value: unknown,
+  handles?: WeakSet<object>,
+  interns?: WeakMap<object, { readonly digest: string; readonly inputDigest?: string }>,
+): IEncoding {
   let bytes: Uint8Array = new Uint8Array(128);
   let view: DataView = new DataView(bytes.buffer);
   let offset: number = 0;
@@ -13,6 +17,7 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
   let shared: boolean = false;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
+  let referenced: Set<object> | undefined;
 
   function reserve(count: number): number {
     const start: number = offset;
@@ -97,6 +102,13 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
         throw new TypeError("A compiler value cannot retain a function or symbol");
     }
     if (handles?.has(item)) throw new Error("A query handle escaped its request");
+    const interned = interns?.get(item);
+    if (interned) {
+      tag(12);
+      string(interned.inputDigest ?? interned.digest);
+      (referenced ??= new Set()).add(item);
+      return;
+    }
     if (active.has(item)) throw new TypeError("Recursive compiler data");
     active.add(item);
     if (Array.isArray(item)) {
@@ -135,5 +147,8 @@ export function encode(value: unknown, handles?: WeakSet<object>): IEncoding {
     active.delete(item);
   }
   write(value);
-  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload, unordered, shared };
+  return {
+    bytes: bytes.subarray(0, offset), owners, overhead: offset - payload, unordered, shared,
+    ...(referenced ? { interns: [...referenced] } : {}),
+  };
 }

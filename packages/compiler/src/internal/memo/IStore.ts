@@ -16,6 +16,7 @@ export interface IStore {
   bytes: number;
   peak: number;
   revision: number;
+  accessClock: number;
   insertions: number;
   enabled: boolean;
   capture?: Map<string, ReturnType<IQuery["execute"]>>;

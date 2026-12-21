@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerMotion, IAutoMovieMotionPerformance as Performance, IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMovieCompilerMotion, IAutoMovieMotionPerformance as Performance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -152,14 +152,14 @@ test("report duplicate action anchors alongside structural errors and reject neg
 });
 
 test("reuse a refused schedule and publish current evidence until the clock changes", () => {
-  const compiler = new AutoMovieCompiler();
-  const host = globalThis as IAutoMoviePreparationHost;
-  const previous = host.__automovieMotionProgress;
   const placed: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "service" && event.name.startsWith("motion.action."))
+        placed.push(event.name.split(".").at(-1)!);
+    },
+  });
   try {
-    host.__automovieMotionProgress = (event) => {
-      if (event.type === "action" && event.milliseconds === undefined) placed.push(event.act);
-    };
     const invalid = rest("middle", 3);
     const performance = scene(rest("before", 1), invalid, rest("after", 1));
     assert.ok(compiler.add(performance).success);
@@ -184,8 +184,6 @@ test("reuse a refused schedule and publish current evidence until the clock chan
     assert.ok(compiler.motion.eventWindow("scene", { start: 0, end: 4 }).success);
     assert.deepEqual(placed, []);
   } finally {
-    if (previous) host.__automovieMotionProgress = previous;
-    else delete host.__automovieMotionProgress;
     compiler.close();
   }
 });

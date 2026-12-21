@@ -170,6 +170,18 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       extend(local: IAutoMovieDeclaration): IBinding {
         return bind(source, [local], bound, [...admission]);
       },
+      observe<T>(name: string, operation: () => T): T {
+        if (!store.observe) return operation();
+        const current: IForest | undefined = typeof source === "string" ? entries.get(entry) : pins.get(source);
+        const revision: number = current?.revision ?? store.revision;
+        let complete: (() => void) | undefined;
+        store.observe({ type: "service", name, entry, revision }, (close) => { complete = close; });
+        try {
+          return operation();
+        } finally {
+          complete?.();
+        }
+      },
     });
   }
   function close(): void {

@@ -8,6 +8,8 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerSelection,
   IAutoMovieDeclaration,
+  IAutoMovieFormCheck,
+  IAutoMovieFormExpectation,
   IAutoMovieHumanInput,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
@@ -48,6 +50,12 @@ export interface IAutoMovieCompilerModel {
   product<const Request extends IAutoMovieCompilerModel.IProduct>(
     ...request: Request
   ): IAutoMovieResult<IAutoMovieModelProducts[Request[1]["type"]], IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Check a compiled or declared model against a geometric form expectation. */
+  checkForm(
+    model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
+    expectation: IAutoMovieFormExpectation,
+  ): IAutoMovieResult<IAutoMovieFormCheck, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
 
   /**
    * Derive a four-component tangent and handedness per vertex.

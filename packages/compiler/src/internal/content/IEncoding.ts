@@ -4,4 +4,5 @@ export interface IEncoding {
   readonly overhead: number;
   readonly unordered: boolean;
   readonly shared: boolean;
+  readonly interns?: readonly object[];
 }

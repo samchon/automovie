@@ -29,6 +29,13 @@ export interface IAutoMovieCompilerRequest {
   with(local: IAutoMovieDeclaration): IAutoMovieCompilerRequest;
 
   /**
+   * Time a named request-scoped stage through the session's observer.
+   *
+   * Closes the span in `finally` even when `operation` throws.
+   */
+  observe?<T>(name: string, operation: () => T): T;
+
+  /**
    * Read one revision and report each finding at the current use.
    *
    * The context expires on return. Build reader views over the returned

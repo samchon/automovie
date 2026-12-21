@@ -26,6 +26,7 @@ import type {
 import { STATIONS } from "./STATIONS";
 import { prepareHumanSites } from "./prepareHumanSites";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
+import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { AutoMovieHumanBodyLaw } from "../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { TAPES } from "./TAPES";
 import { humanStandingPositions } from "./humanStandingPositions";
@@ -409,7 +410,15 @@ export function installHumanModel(
               if (!feet) return unavailable("tailorMeasurements", "both ankle heights");
               const anatomy = results.anthropometry!();
               if (!anatomy.success) return anatomy;
-              return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight);
+              const direct = humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight);
+              if (direct.success || member.child("prior") || !direct.errors.every((e) => e.kind === "unsupported"))
+                return direct;
+              // A fully parameterized Human without a survey prior resolves omitted
+              // tapes through the same body-anatomy law as skeleton and bodySections.
+              const admitted = calibration.admit(context, member);
+              if (!admitted.success) return direct;
+              return humanTailorMeasurements(anatomy.value, feet.left.ankleHeight, feet.right.ankleHeight,
+                AutoMovieHumanBodyAnatomy.resolve(admitted.value));
             },
             bodySections: () => {
               const member = find(context, source);

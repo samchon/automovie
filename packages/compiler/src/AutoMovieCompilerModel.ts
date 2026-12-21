@@ -17,6 +17,10 @@ export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements I
     return this.services.model.product;
   }
 
+  public get checkForm(): IAutoMovieCompilerModel["checkForm"] {
+    return this.services.model.checkForm;
+  }
+
   public get prepareSites(): IAutoMovieCompilerModel["prepareSites"] {
     return this.services.model.prepareSites;
   }

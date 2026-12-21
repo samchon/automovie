@@ -139,7 +139,7 @@ test("header verification preserves the retained parent but direct fetch recompu
     assert.ok(db.store.bytes <= db.store.capacity);
   }
   assert.ok(db.store.memos.size < 64);
-  assert.throws(() => backdate(4, 3, 0, 1), /Backdate/);
+  assert.throws(() => backdate(4, 3), /Backdate/);
 });
 
 test("direct fetch of an evicted child header backdates equal output without invalidating its parent", (): void => {
@@ -203,13 +203,11 @@ test("LRU eviction of a fitting child header still backdates equal output on dir
   try {
     assert.ok(db.submit("", [program("x", "abc")]).success);
     assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
-    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
-    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
-    // Two filler entries exceed capacity and evict child (count 1) while parent (count 3) stays hottest.
+    // Two filler entries evict child under monotonic LRU while parent stays more recent than both fillers.
     read(db, (ctx) => filler(ctx, "a"));
-    read(db, (ctx) => filler(ctx, "a"));
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
     read(db, (ctx) => filler(ctx, "b"));
-    read(db, (ctx) => filler(ctx, "b"));
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
     calls.length = 0;
 
     assert.ok(db.submit("", { update: [program("x", "def")] }).success);
@@ -249,7 +247,7 @@ test("zero capacity shares work within each request and releases after every exi
   assert.equal(count, 3);
 });
 
-test("intern equal values and break same-revision eviction ties by usage then age", (): void => {
+test("intern equal values and evict least recently accessed entries within a revision", (): void => {
   const db: IDatabase = createDatabase({ capacity: 30000 });
   const runs: string[] = [];
   const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "bytes", (_ctx, id) => {
@@ -262,8 +260,9 @@ test("intern equal values and break same-revision eviction ties by usage then ag
     read(db, (ctx) => fetch(ctx, id));
   }
   call("a");
-  call("a");
   call("b");
+  call("a");
+  // "a" was accessed more recently than "b", so inserting "c" evicts "b" under monotonic LRU.
   call("c");
   call("a");
   call("c");

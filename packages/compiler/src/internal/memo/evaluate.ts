@@ -1,12 +1,24 @@
 import type { IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry } from "@automovie/interface";
 
 import type { IFrame } from "./IFrame";
+import type { IIntern } from "./IIntern";
 import type { IMemo } from "./IMemo";
 import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
 import { createContext } from "./createContext";
 import { inputChanged } from "./inputChanged";
 import { saveMemo } from "./saveMemo";
+
+function cloneKey<T>(value: T, values: WeakMap<object, IIntern>): T {
+  if (value === null || typeof value !== "object") return value;
+  if (values.has(value)) return value;
+  if (Array.isArray(value)) return value.map((item) => cloneKey(item, values)) as T;
+  if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer || value instanceof Map)
+    return structuredClone(value);
+  const copy: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value)) copy[k] = cloneKey(v, values);
+  return copy as T;
+}
 
 // Salsa 72657530fc98 src/function/maybe_changed_after.rs:363–398,595–619
 // and src/function/fetch.rs:136–172. Verification alone never counts as a use.
@@ -60,17 +72,14 @@ export function evaluate(
       old.verified = forest.revision;
       if (fetch) {
         ++old.count;
-        old.access = store.revision;
+        old.access = ++store.accessClock;
         observe("reuse");
       }
       return old;
     }
     const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
     const resolved: IAutoMovieCompilerRegistry.IKey<unknown> = old ? old.key : normalize ? normalize() : key;
-    const shared: boolean = resolved.input !== null && typeof resolved.input === "object" && store.values.has(resolved.input);
-    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? (shared
-      ? { ...structuredClone({ ...resolved, input: null }), input: resolved.input }
-      : structuredClone(resolved));
+    const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? cloneKey(resolved, store.values);
     const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
     if (restored && store.enabled) {
       observe("reuse");

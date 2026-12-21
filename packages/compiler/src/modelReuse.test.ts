@@ -464,3 +464,28 @@ test("model.prepareSites and tailorMeasurements serve Human queries through the 
     compiler.close();
   }
 });
+
+test("model.checkForm validates a compiled box against its geometric form expectation", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    assert.ok(compiler.add(box(2)).success);
+    const checked = compiler.model.checkForm("box", {
+      size: { x: { min: 1.9, max: 2.1 }, y: { min: 1.9, max: 2.1 }, z: { min: 2.9, max: 3.1 } },
+      matches: ["box", "hull"],
+    });
+    if (!checked.success) assert.fail(JSON.stringify(checked.errors));
+    assert.deepEqual(checked.value.findings, []);
+    assert.deepEqual(checked.value.loose, []);
+
+    const compiled = compiler.model.compile("box");
+    if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
+    const viaPub = compiler.model.checkForm(compiled.value, {
+      size: { x: { min: 1.9, max: 2.1 } },
+      matches: ["box", "hull"],
+    });
+    if (!viaPub.success) assert.fail(JSON.stringify(viaPub.errors));
+    assert.deepEqual(viaPub.value.findings, []);
+  } finally {
+    compiler.close();
+  }
+});

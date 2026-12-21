@@ -33,7 +33,7 @@ export function saveMemo(
   const verified: number = request.forest.revision;
   const changed: number = old?.digest === hash && !frame.untracked && !old.untracked && !old.restored
     && frame.durability >= old.durability
-    ? backdate(old.changed, frame.changed, old.durability, frame.durability)
+    ? backdate(old.changed, frame.changed)
     : old ? verified : frame.changed;
   let value: IIntern | undefined = store.interned.get(hash);
   const retained: ReturnType<IQuery["execute"]> = value?.result ?? result;
@@ -49,7 +49,7 @@ export function saveMemo(
   const entry: string = request.entry;
   const name: string = query.name;
   const inserted: number = old?.inserted ?? ++store.insertions;
-  const access: number = fetch ? store.revision : old?.access ?? 0;
+  const access: number = fetch ? ++store.accessClock : old?.access ?? 0;
   const count: number = (old?.count ?? 0) + Number(fetch);
   const references: number = old?.references ?? 0;
   const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
@@ -58,7 +58,9 @@ export function saveMemo(
     id, entry, name, digest: hash, key: argument ? { ...key, input: argument.digest } : key,
     ...frame, inserted, access, count, references, changed, verified, bytes: 0,
     extras: [...extras.values()],
-  });
+  }, undefined, argument ? undefined : store.values);
+  const nested: readonly IIntern[] | undefined = !argument && header.interns
+    ? header.interns.map((item) => store.values.get(item)!) : undefined;
   if (!value) {
     const bytes: number = encoded.overhead + encode({
       digest: hash, inputDigest: hash, references: 0, durability: frame.durability, bytes: 0,
@@ -73,9 +75,11 @@ export function saveMemo(
   }
   ++value.references;
   if (argument) ++argument.references;
+  if (nested) for (const item of nested) ++item.references;
   value.durability = Math.min(value.durability, frame.durability);
   const memo: IMemo = {
-    ...frame, id, entry, name, digest: hash, key, argument, changed, verified, value, inserted, count, references, access, extras,
+    ...frame, id, entry, name, digest: hash, key, argument, ...(nested ? { arguments: nested } : {}),
+    changed, verified, value, inserted, count, references, access, extras,
     bytes: header.overhead, owners: header.owners,
   };
   store.memos.set(id, memo);

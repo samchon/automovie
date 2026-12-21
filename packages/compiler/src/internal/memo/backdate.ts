@@ -2,10 +2,7 @@
 export function backdate(
   previous: number,
   changed: number,
-  oldDurability: number,
-  durability: number,
 ): number {
-  if (durability < oldDurability) return changed;
   if (previous > changed) throw new Error("Backdate violation: an input was not tracked");
   return previous;
 }
