@@ -16,5 +16,18 @@ export function movementEntity(
   if (!joints.success) return joints;
   const sites = request.model.product(ref, { type: "sites" });
   if (!sites.success) return sites;
-  return AutoMovieGeometryModel.movementRig(ref.id, joints.value, sites.value);
+  const rig = AutoMovieGeometryModel.movementRig(ref.id, joints.value, sites.value);
+  if (!rig.success || rig.value.bodies.length > 0 || joints.value.length > 0) return rig;
+  const solids = request.model.product(ref, { type: "solids" });
+  if (!solids.success) return rig;
+  const parts = Object.keys(solids.value);
+  const shapes = Object.values(solids.value).flat();
+  if (!shapes.length) return rig;
+  return {
+    success: true,
+    value: {
+      ...rig.value,
+      bodies: [{ link: "root", body: null, parts, shapes }],
+    },
+  };
 }

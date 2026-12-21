@@ -679,9 +679,10 @@ export function prepareLadderClimbTrack(
         reason: `Unloaded ankle dorsiflexion on ${side}Foot still exceeds limit by ${eHi} deg at max foot pitch ${maxPitch} deg (localT=${localT} s, excess0=${e0} deg).`,
       };
     }
+    const pitchTolerance: number = Rom.ROM_TOLERANCE / 4;
     let lo = 0;
     let hi = maxPitch;
-    while (hi - lo > Rom.ROM_TOLERANCE) {
+    while (hi - lo > pitchTolerance) {
       const mid = (lo + hi) / 2;
       if (excess(mid) > 0) lo = mid;
       else hi = mid;
@@ -707,7 +708,27 @@ export function prepareLadderClimbTrack(
           continue;
         }
         // Sample inside span endpoints to keep span-local planted/onLadder state exact.
-        const seedTimes = new Set<number>([aTime, aTime + 0.5 * (bTime - aTime), bTime]);
+        const seedTimes = new Set<number>([aTime, bTime]);
+        if (span.moving) {
+          const spanLen = span.end - span.start;
+          const pullback = span.from.onLadder ? rungRadius + Math.max(0, clock.forefoot - legs[side].ballLocal.z) : 0;
+          const peakY = Math.max(span.from.position.y, span.to.position.y) + 2 * rungRadius;
+          const lift = peakY - span.from.position.y;
+          const drop = peakY - span.to.position.y;
+          const across = V.horizontalDistance(span.from.position, span.to.position) + 2 * pullback;
+          const length = lift + drop + across;
+          if (length > 0 && spanLen > 0) {
+            for (const u of [lift / length, (lift + across) / length]) {
+              const tPhase = span.start + u * spanLen;
+              if (tPhase > aTime && tPhase < bTime) seedTimes.add(tPhase);
+            }
+          }
+          for (let k = 1; k < 8; ++k) {
+            seedTimes.add(aTime + ((bTime - aTime) * k) / 8);
+          }
+        } else {
+          seedTimes.add(aTime + 0.5 * (bTime - aTime));
+        }
         for (const pk of pelvisKeys) {
           if (pk.time > aTime && pk.time < bTime) seedTimes.add(pk.time);
         }
@@ -735,7 +756,7 @@ export function prepareLadderClimbTrack(
               if (!solvedMid.ok)
                 return motionFailure(owner, "range", `${side}Foot`, "an unloaded ankle pitch within clinical dorsiflexion", solvedMid.reason).errors[0]!;
               const interp = 0.5 * (ka.pitch + kb.pitch);
-              if (Math.abs(interp - solvedMid.pitch) > Rom.ROM_TOLERANCE) {
+              if (Math.abs(interp - solvedMid.pitch) > Rom.ROM_TOLERANCE / 4) {
                 next.push({ time: mid, pitch: solvedMid.pitch });
                 split = true;
               }

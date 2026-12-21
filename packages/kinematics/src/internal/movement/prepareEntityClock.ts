@@ -167,7 +167,9 @@ export function prepareEntityClock(
       include(run[0]!.time, run[run.length - 1]!.time);
       if (!cue("depart", first) || !cue("arrive", last)) return null;
     }
-  } else if (course && course.type !== "translation" && (course.type !== "placement" || course.carrier)) return null;
+  } else if (course?.type === "translation") {
+    include(0, Infinity);
+  } else if (course && (course.type !== "placement" || course.carrier)) return null;
   if (source.loads?.length) return null;
   for (const [index, travel] of (source.travels ?? []).entries()) {
     switch (travel.type) {

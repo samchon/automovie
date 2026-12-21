@@ -238,7 +238,7 @@ export function prepareStandingBody(
     for (const window of attention) window.apply(t, root, links);
     return { root, links: { ...links }, travels: {} };
   }
-  const flights = prepareLeggedAir(keys, planted);
+  const flights = prepareLeggedAir(keys, planted, bones);
   if (!flights) return null;
   const flight = (time: number) => airborne && time >= start && time < end
     ? flights.get(routeIndex(keys, time, (key) => key.time)) : undefined;
@@ -246,7 +246,14 @@ export function prepareStandingBody(
     return flight(time)?.pose(time) ?? planted(time);
   }
   const validate = rig.prepared.links!(entity.effectors.flatMap((effector) => effector.chain));
-  for (const key of keys) validate(pose(key.time));
+  for (let i = 0; i < keys.length; ++i) {
+    validate(pose(keys[i]!.time));
+    if (i + 1 < keys.length) {
+      const a = keys[i]!.time;
+      const b = keys[i + 1]!.time;
+      for (const frac of [0.25, 0.5, 0.75]) validate(pose(a + (b - a) * frac));
+    }
+  }
   for (const window of attention) validate(pose(window.peak));
   const root = (t: number) => flight(t)?.root(t) ?? state(t).root;
   const skin = prepareLeggedSkin(source, start, end, root, performance);

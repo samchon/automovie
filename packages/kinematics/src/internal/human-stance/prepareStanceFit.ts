@@ -62,6 +62,29 @@ export function prepareStanceFit(
   const { rig, root } = input;
   const balance = prepareSupportBalanceModel(rig);
   const crossing = input.crossing && prepareCrossingClearance(input);
+  // Measured shortest distal limb segment (forearm/shin) in metres. Its
+  // squared per-degree displacement `(span * DEG2RAD)^2` sets the physical
+  // Marquardt diagonal floor for zero-curvature nullspace joints during
+  // Phase 1, preventing 180-deg branch flips without over-damping active limbs.
+  const distalSegments: readonly (readonly [Bone, Bone])[] = [
+    ["leftLowerArm", "leftHand"],
+    ["rightLowerArm", "rightHand"],
+    ["leftLowerLeg", "leftFoot"],
+    ["rightLowerLeg", "rightFoot"],
+  ];
+  let distalSpan: number = 0;
+  for (const [proximalName, distalName] of distalSegments) {
+    const proximalBone = input.bones[Index[proximalName]];
+    const distalBone = input.bones[Index[distalName]];
+    if (!proximalBone || !distalBone) continue;
+    const span: number = V.distance(
+      proximalBone.worldPosition,
+      distalBone.worldPosition,
+    );
+    if (span > 0 && (distalSpan === 0 || span < distalSpan)) distalSpan = span;
+  }
+  const distalDiagonalFloor: number =
+    ((distalSpan > 0 ? distalSpan : lever) * Q.DEG2RAD) ** 2;
   // A centreline alone discards the lateral extent of a loaded sole
   // or palm. Keep only supporting vertices on the measured contact plane.
   const patches = new Map<string, readonly Vector[]>();
@@ -565,10 +588,16 @@ export function prepareStanceFit(
             );
             primarySpecs.push({ kind: "comXZ" });
           }
+          // Continuous C^0 balance inequality inset by cbrt(EPSILON) * precision
+          // (~6 nm) so damped LM + Ceres parameterTolerance (1e-8) strictly clear
+          // the unchanged `enclosure[0] >= -precision` admission gate in `valid()`
+          // without creating a merit discontinuity or pulling supported boundary poses.
+          const balanceBound: number =
+            precision * (1 - Math.cbrt(Number.EPSILON));
           const violation: number =
             evaluation.status === "supported"
-              ? Math.min(0, -evaluation.margin - precision)
-              : Math.max(0, -evaluation.enclosure[0] - precision);
+              ? Math.min(0, -evaluation.margin - balanceBound)
+              : Math.max(0, -evaluation.enclosure[0] - balanceBound);
           inequalities.push(violation);
           ineqSpecs.push({
             kind: "comNormal",
@@ -880,7 +909,9 @@ export function prepareStanceFit(
           secondaryAfterPrimary: true,
           stopAtTolerance: !atKey || transfer,
           tolerance: () => tolerance,
-          maxIterations: 50,
+          initialRadius: 100,
+          minDiagonal: distalDiagonalFloor,
+          maxIterations: 150,
           skipFinalJacobian: true,
         });
         const candidate =
@@ -1004,7 +1035,9 @@ export function prepareStanceFit(
               : read(v, undefined, false),
           stopAtTolerance: true,
           tolerance: () => precision / 2,
-          maxIterations: 50,
+          initialRadius: 100,
+          minDiagonal: distalDiagonalFloor,
+          maxIterations: 150,
           skipFinalJacobian: true,
         });
         x = correction.values;

@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryKinematicsJointRotation as JointRot,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieArticulatedRig,
   IAutoMovieMotionLegged as Legged,
   IAutoMovieMotionPose as Pose,
   IAutoMovieQuaternion,
@@ -23,10 +25,42 @@ interface IFlight {
 export function prepareLeggedAir(
   keys: readonly Legged.IPoseKey[],
   planted: (time: number) => Pose,
+  bones?: ReadonlyMap<string, IAutoMovieArticulatedRig.IBone>,
 ): ReadonlyMap<number, IFlight> | null {
   const flights = new Map<number, IFlight>();
   const euler = Q.prepareFromEuler();
   const jerk = Sampling.prepareMinimumJerk();
+  function prepareLinkBlend(
+    id: string,
+    fromRot: IAutoMovieQuaternion,
+    toRot: IAutoMovieQuaternion,
+  ): (u: number) => IAutoMovieQuaternion {
+    const bone = bones?.get(id);
+    if (bone?.joint.type === "spherical" && bone.joint.limit.type === "clinical") {
+      const { axes, limit, locked } = bone.joint;
+      const c = limit.constraint;
+      const lockVal = (axis: "flexion" | "abduction" | "twist"): number | null => {
+        const b = c[axis];
+        if (!b || locked?.includes(axis)) return 0;
+        if (b.min === b.max) return b.min;
+        return null;
+      };
+      const decompose = JointRot.prepareDecomposeJointRotation(axes);
+      const compose = JointRot.prepareJointToQuaternionOnBasis(axes);
+      const a = decompose(fromRot);
+      const b = decompose(toRot);
+      const lockF = lockVal("flexion");
+      const lockA = lockVal("abduction");
+      const lockT = lockVal("twist");
+      return (u: number) =>
+        compose({
+          flexion: lockF ?? a.flexion + (b.flexion - a.flexion) * u,
+          abduction: lockA ?? a.abduction + (b.abduction - a.abduction) * u,
+          twist: lockT ?? a.twist + (b.twist - a.twist) * u,
+        });
+    }
+    return Q.prepareSlerp(fromRot, toRot);
+  }
   for (const [i, key] of keys.entries()) {
     if (key.planted?.length !== 0) continue;
     const a = keys[i - 1];
@@ -52,8 +86,8 @@ export function prepareLeggedAir(
       const last = to.links[id] ?? Q.identity();
       const turn = key.turns?.[id];
       const middle = turn ? euler({ x: turn[0], y: turn[1], z: turn[2], order: "XYZ" })
-        : Q.prepareSlerp(first, last)((key.time - start) / dt);
-      return { id, lift: Q.prepareSlerp(first, middle), land: Q.prepareSlerp(middle, last) };
+        : prepareLinkBlend(id, first, last)((key.time - start) / dt);
+      return { id, lift: prepareLinkBlend(id, first, middle), land: prepareLinkBlend(id, middle, last) };
     });
     const root = (t: number): Frame => ({
       position: arc.at(t).position, rotation: rotate((t - start) / dt),

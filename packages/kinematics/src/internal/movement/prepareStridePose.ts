@@ -216,6 +216,7 @@ export function prepareStridePose(
   // infeasibility without throwing RangeError.
   function solveAt(
     t: number,
+    warmAngles?: Readonly<Partial<Record<string, readonly number[]>>>,
   ): IAutoMovieResult<
     { readonly key: IPreparedKey; readonly fitted: Pose },
     IAutoMovieCompilerFinding,
@@ -233,7 +234,7 @@ export function prepareStridePose(
       ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 })
       : undefined;
     const local = steady ? undefined : Rigid.prepareLocalPoint(frame);
-    const targets = limbs.map((read) => read(t, toBody, up, local));
+    const targets = limbs.map((read) => read(t, toBody, up, local, warmAngles));
     let drop: number = 0;
     let upperDrop: number = Infinity;
     for (let idx = 0; idx < targets.length; ++idx) {
@@ -372,8 +373,17 @@ export function prepareStridePose(
       }
     }
     // Ensure at least 16 uniform phase samples across one cycle to capture
-    // smooth swing-apex curvature before adaptive refinement.
-    for (let k = 1; k < 16; ++k) seedTimes.add(domainStart + (period * k) / 16);
+    // smooth swing-apex curvature before adaptive refinement, skipping points
+    // within half a subdivision step of an existing decisive footfall mark so
+    // near-coincident keys do not create artificial micro-interval rate spikes.
+    const existing = [...seedTimes];
+    const minGap: number = MAX_KEY_SUBDIVISION * 0.5;
+    for (let k = 1; k < 16; ++k) {
+      const candidate = domainStart + (period * k) / 16;
+      if (!existing.some((t) => Math.abs(t - candidate) < minGap)) {
+        seedTimes.add(candidate);
+      }
+    }
   } else {
     for (const leg of clock.route.legs) {
       if (leg.start >= domainStart && leg.start <= domainEnd)
@@ -488,7 +498,10 @@ export function prepareStridePose(
   const orderedTimes = [...seedTimes].sort((a, b) => a - b);
   const solvedKeys: IPreparedKey[] = [];
   for (const t of orderedTimes) {
-    const solved = solveAt(t);
+    const prevAngles = solvedKeys.length
+      ? solvedKeys[solvedKeys.length - 1]!.clinicalAngles
+      : undefined;
+    const solved = solveAt(t, prevAngles);
     if (!solved.success) return solved;
     solvedKeys.push(solved.value.key);
   }
@@ -578,7 +591,17 @@ export function prepareStridePose(
       if (dt > MAX_KEY_SUBDIVISION) {
         const mid = a.time + dt * 0.5;
         const interp = interpolateFittedPair(a, b, 0.5, mid);
-        const solvedMid = solveAt(mid);
+        const midAngles: Record<string, readonly number[]> = Object.create(null);
+        for (const id of orderedLinks) {
+          const angA = a.clinicalAngles[id];
+          const angB = b.clinicalAngles[id];
+          if (angA && angB && angA.length === angB.length) {
+            midAngles[id] = angA.map((val, k) => 0.5 * (val + angB[k]!));
+          } else if (angA) {
+            midAngles[id] = angA;
+          }
+        }
+        const solvedMid = solveAt(mid, midAngles);
         if (!solvedMid.success) return solvedMid;
         const posedInterp = rig.pose(interp);
         const posedSolved = rig.pose(solvedMid.value.fitted);

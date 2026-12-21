@@ -160,6 +160,7 @@ export function prepareStrideLimb(
       toBody?: (point: IAutoMovieVector3) => IAutoMovieVector3,
       up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
       localPoint?: (point: IAutoMovieVector3) => IAutoMovieVector3,
+      initialClinicalAngles?: Readonly<Partial<Record<string, readonly number[]>>>,
     ) {
     const index = changes
       ? routeIndex(changes, t, (row) => row.start)
@@ -232,9 +233,22 @@ export function prepareStrideLimb(
     const depth: number = Math.sqrt((maximum - lateral) * (maximum + lateral));
     const sink: number = Math.max(0, -vertical - depth);
     const maxDrop: number = Math.max(0, -vertical);
-    // Keep the branch found at the previous shared height for this
-    // target only. Independent seeks always start from the rest chain.
+    // Warm-start from the preceding solved stride key when available so
+    // adjacent keys stay on the same continuous limb branch without jitter.
     const seed: number[] = [];
+    if (clinical && initialClinicalAngles) {
+      let hasSeed = false;
+      for (const spec of clinical.chainSpec) {
+        const prev = initialClinicalAngles[spec.id];
+        if (prev && prev.length === spec.turns.length) {
+          for (const val of prev) seed.push(val);
+          hasSeed = true;
+        } else {
+          for (let k = 0; k < spec.turns.length; ++k) seed.push(0);
+        }
+      }
+      if (!hasSeed) seed.length = 0;
+    }
     function apply(
       drop: number,
       rotations: Record<string, IAutoMovieQuaternion>,
@@ -245,13 +259,24 @@ export function prepareStrideLimb(
         const fixed: Record<string, IAutoMovieQuaternion> = {};
         if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
         if (angle) fixed[chain[foldIndex]!] = angle;
-        const error = clinical(
+        const hadWarmSeed = seed.length > 0;
+        let error = clinical(
           V.addScaled(tip, up, drop),
           rotations,
           fixed,
           seed,
           clinicalAngles,
         );
+        if (error && hadWarmSeed) {
+          seed.length = 0;
+          error = clinical(
+            V.addScaled(tip, up, drop),
+            rotations,
+            fixed,
+            seed,
+            clinicalAngles,
+          );
+        }
         if (!error) return { ok: true, correction: 0 };
         // Intersect the reachable set's tangent at the closest point with
         // the vertical through the target. A compensating root drop can

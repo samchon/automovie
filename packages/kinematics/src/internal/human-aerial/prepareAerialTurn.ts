@@ -179,7 +179,9 @@ export function prepareAerialTurn(
         return lastTrial !== undefined && admits(lastTrial);
       },
       tolerance: () => angleTol,
-      maxIterations: 50,
+      initialRadius: 100,
+      minDiagonal: 1e-12,
+      maxIterations: 150,
       skipFinalJacobian: true,
     });
     const terminal = matchesLast(solved.values)
