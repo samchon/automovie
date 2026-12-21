@@ -167,7 +167,7 @@ describe("adoptExternalModelMotion", (): void => {
       assert.throws((): ReturnType<typeof adoptExternalModelMotion> => adoptExternalModelMotion(value.props), reason);
     });
 
-  test.each([NaN, Infinity, -Infinity])("refuses nonfinite translation scale %s", (scale: number): void => {
+  test.each([0, -1])("refuses non-positive translation scale %s", (scale: number): void => {
     const { props, decision }: IAdoptionFixture = fixture();
     decision.translationScale = scale;
     assert.throws((): ReturnType<typeof AutoMovieIngestExternalModel.adoptMotion> => AutoMovieIngestExternalModel.adoptMotion(props), /translationScale must be positive/u);

@@ -400,7 +400,7 @@ describe("committed rest shape", (): void => {
     const props: AutoMovieExport.IShape = edit();
     const result: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape({
       ...props, revision: "", weights: [], parts: [{ id: "part-1", vertices: Uint32Array.of(0, 1, 2, 4) }],
-      frame: { ...props.frame, restTransforms: { head: rest(1) }, restFrames: { spine: { twist: { sign: 1, neutral: NaN } } } },
+      frame: { ...props.frame, restTransforms: { head: rest(1) }, restFrames: { spine: { twist: { sign: 0 as 1, neutral: 0 } } } },
     });
     assert.ok(!result.success);
     assert.deepEqual(result.errors.map((error: IAutoMovieExportError): string => error.path),

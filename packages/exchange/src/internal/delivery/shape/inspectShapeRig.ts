@@ -36,7 +36,7 @@ export function inspectShapeRig(
         invalid("restTransforms", bone);
         continue;
       }
-      const { translation: p, rotation: q, scale: s }: IAutoMovieTransform = rest;
+      const { translation: p, rotation: q }: IAutoMovieTransform = rest;
       const before: number = collector.items.length;
       AutoMovieGeometryModelValidationOperations.validateTransformScalars({
         transform: rest,
@@ -46,8 +46,7 @@ export function inspectShapeRig(
       });
       // Detect binary32 conversion overflow of rest transform components.
       if (collector.items.length !== before ||
-          [p.x, p.y, p.z, q.x, q.y, q.z, q.w].some((value: number): boolean => Math.abs(Math.fround(value)) === Infinity) ||
-          [s.x, s.y, s.z].some((value: number): boolean => Math.abs(value) === Infinity))
+          [p.x, p.y, p.z, q.x, q.y, q.z, q.w].some((value: number): boolean => Math.abs(Math.fround(value)) === Infinity))
         invalid("restTransforms", bone);
       bytes += 80;
     }
@@ -61,13 +60,7 @@ export function inspectShapeRig(
       for (const key of ["flexion", "abduction", "twist"] as const) {
         const axis: IAutoMovieAxisFrame | undefined = rest[key];
         if (!axis) continue;
-        const validNeutral: boolean =
-          axis.neutral > -Infinity && axis.neutral < Infinity;
-        if (
-          (axis.sign !== 1 &&
-          axis.sign !== -1) ||
-          !validNeutral
-        )
+        if (axis.sign !== 1 && axis.sign !== -1)
           invalid("restFrames", bone);
         bytes += 16;
       }

@@ -33,10 +33,8 @@ export function checkExportPolicy(
       const validMeasured: boolean =
         entry.type !== "measured" ||
         (entry.maximum >= 0 &&
-          entry.maximum < Infinity &&
           entry.witness.length > 0 &&
-          (entry.bound === null ||
-            (entry.bound >= entry.maximum && entry.bound < Infinity)));
+          (entry.bound === null || entry.bound >= entry.maximum));
       if (seen.has(entry.metric) || !validMeasured) {
         errors.push(
           exportError(

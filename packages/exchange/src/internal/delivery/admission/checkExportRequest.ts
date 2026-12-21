@@ -69,8 +69,7 @@ export function checkExportRequest(
   const evaluation: typeof request.evaluation = request.evaluation;
   if (evaluation.type === "snapshot") {
     identity(evaluation.clip, "evaluation.clip");
-    const validSeconds: boolean =
-      evaluation.seconds >= 0 && evaluation.seconds < Infinity;
+    const validSeconds: boolean = evaluation.seconds >= 0;
     if (!validSeconds)
       interval("evaluation.seconds", evaluation.seconds);
   } else if (evaluation.type === "clips") {
@@ -84,8 +83,7 @@ export function checkExportRequest(
     for (const [index, clip] of evaluation.clips.entries()) {
       const path: string = `evaluation.clips[${index}]`;
       if (clip.name !== undefined) identity(clip.id, path + ".id");
-      const validSpan: boolean =
-        clip.start >= 0 && clip.start < clip.end && clip.end < Infinity;
+      const validSpan: boolean = clip.start >= 0 && clip.start < clip.end;
       if (!validSpan)
         interval(path, clip.id);
     }
