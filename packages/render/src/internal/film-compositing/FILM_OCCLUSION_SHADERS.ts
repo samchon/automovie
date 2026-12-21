@@ -8,7 +8,7 @@ export const FILM_OCCLUSION_SHADERS: AutoMovieRenderFilmOcclusionShaders.ISource
   {
     occlusion: /* glsl */ `precision highp float;
 precision highp int;
-uniform sampler2D tDepth;
+uniform highp sampler2D tDepth;
 uniform sampler2D tNormal;
 uniform mat4 uProjection;
 uniform mat4 uInverseProjection;
@@ -18,6 +18,9 @@ uniform float uSample;
 in vec2 vUv;
 out vec4 outColor;
 const float PI = 3.141592653589793;
+bool onScreen( vec2 uv ) {
+	return all( greaterThanEqual( uv, vec2( 0.0 ) ) ) && all( lessThan( uv, vec2( 1.0 ) ) );
+}
 vec3 viewAt( vec2 uv ) {
 	float depth = texture( tDepth, uv ).r;
 	vec4 p = uInverseProjection * vec4( uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0 );
@@ -54,12 +57,14 @@ void main() {
 		for ( int step_ = 0; step_ < 8; ++ step_ ) {
 			float share = ( float( step_ ) + 0.5 ) / 8.0;
 			vec2 offset = round( direction * ( pixels * share * share + 1.3 ) ) / uResolution;
+			// postprocessing a1f1035 src/materials/glsl/ssao.frag:150-156.
+			// A clamped edge depth cannot locate a point on an off-screen ray.
 			vec3 d0 = viewAt( vUv + offset ) - p;
 			vec3 d1 = viewAt( vUv - offset ) - p;
 			float l0 = length( d0 );
 			float l1 = length( d1 );
-			if ( l0 > 1e-6 && l0 < uRadius ) high = max( high, dot( d0, v ) / l0 );
-			if ( l1 > 1e-6 && l1 < uRadius ) low = max( low, dot( d1, v ) / l1 );
+			if ( onScreen( vUv + offset ) && l0 > 1e-6 && l0 < uRadius ) high = max( high, dot( d0, v ) / l0 );
+			if ( onScreen( vUv - offset ) && l1 > 1e-6 && l1 < uRadius ) low = max( low, dot( d1, v ) / l1 );
 		}
 		float h0 = - acos( clamp( low, -1.0, 1.0 ) );
 		float h1 = acos( clamp( high, -1.0, 1.0 ) );
@@ -75,7 +80,7 @@ void main() {
     blur: /* glsl */ `precision highp float;
 precision highp int;
 uniform sampler2D tVisibility;
-uniform sampler2D tDepth;
+uniform highp sampler2D tDepth;
 uniform mat4 uInverseProjection;
 uniform vec2 uResolution;
 in vec2 vUv;
