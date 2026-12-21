@@ -76,14 +76,10 @@ export function prepareLeafFlutter(
       });
 
       mesh.updateWorldMatrix(true, false);
-      const placements: THREE.Matrix4[] = placementsOf(mesh);
       if (geometry.boundingBox === null) geometry.computeBoundingBox();
-      let top: number = -Infinity;
-      for (const place of placements)
-        top = Math.max(top, geometry.boundingBox!.clone().applyMatrix4(place).max.y);
+      const { top, maxSpread } = measurePlacements(mesh, geometry.boundingBox!);
       const peak: number = (leaves.peak(top) * Math.PI) / 180;
-      const reach: number =
-        2 * Math.sin(peak / 2) * blades.reach * Math.max(...placements.map(spread));
+      const reach: number = 2 * Math.sin(peak / 2) * blades.reach * maxSpread;
 
       const flutter: ILeafFlutter = {
         uniforms: {
@@ -171,23 +167,38 @@ export function prepareLeafFlutter(
   };
 }
 
-/** Every placement of the mesh's geometry, model matrix times instance matrix. */
-function placementsOf(mesh: THREE.Mesh): THREE.Matrix4[] {
-  if (!isInstancedMesh(mesh)) return [mesh.matrixWorld.clone()];
+/** Measure highest world Y and maximum scale anisotropy across all placements. */
+function measurePlacements(
+  mesh: THREE.Mesh,
+  baseBox: THREE.Box3,
+): { top: number; maxSpread: number } {
+  const transformed: THREE.Box3 = new THREE.Box3();
+  if (!isInstancedMesh(mesh)) {
+    transformed.copy(baseBox).applyMatrix4(mesh.matrixWorld);
+    return { top: transformed.max.y, maxSpread: spread(mesh.matrixWorld) };
+  }
   const own: THREE.Matrix4 = new THREE.Matrix4();
-  return Array.from({ length: mesh.count }, (_: unknown, i: number): THREE.Matrix4 => {
+  const world: THREE.Matrix4 = new THREE.Matrix4();
+  let top: number = -Infinity;
+  let maxSpread: number = -Infinity;
+  for (let i: number = 0; i < mesh.count; ++i) {
     mesh.getMatrixAt(i, own);
-    return mesh.matrixWorld.clone().multiply(own);
-  });
+    world.multiplyMatrices(mesh.matrixWorld, own);
+    transformed.copy(baseBox).applyMatrix4(world);
+    if (transformed.max.y > top) top = transformed.max.y;
+    const s: number = spread(world);
+    if (s > maxSpread) maxSpread = s;
+  }
+  return { top, maxSpread };
 }
 
 /** The greatest over the least scale of a placement without shear. */
 function spread(place: THREE.Matrix4): number {
   const e: number[] = place.elements;
-  const scales: number[] = [0, 4, 8].map((k: number): number =>
-    Math.hypot(e[k]!, e[k + 1]!, e[k + 2]!),
-  );
-  return Math.max(...scales) / Math.min(...scales);
+  const s0: number = Math.hypot(e[0]!, e[1]!, e[2]!);
+  const s1: number = Math.hypot(e[4]!, e[5]!, e[6]!);
+  const s2: number = Math.hypot(e[8]!, e[9]!, e[10]!);
+  return Math.max(s0, s1, s2) / Math.min(s0, s1, s2);
 }
 
 function vector({ x, y, z }: { x: number; y: number; z: number }): THREE.Vector3 {

@@ -167,45 +167,64 @@ export async function decodeRasterPng(
     }
     return { width, height, pixels };
   }
+  if (depth === 8 && colour === 0) {
+    const targetRowBytes: number = width * 4;
+    for (let y: number = 0; y < height; y++) {
+      const start: number = y * rowSpan + 1;
+      let target: number = y * targetRowBytes;
+      for (let x: number = 0; x < width; x++) {
+        const grey: number = rows[start + x]!;
+        pixels[target] = grey;
+        pixels[target + 1] = grey;
+        pixels[target + 2] = grey;
+        pixels[target + 3] = 255;
+        target += 4;
+      }
+    }
+    return { width, height, pixels };
+  }
 
   const colours: Uint8Array = palette ?? new Uint8Array(0);
   const top: number = (1 << Math.min(depth, 8)) - 1;
+  const channels: number = form.channels;
+  function sample(start: number, index: number): number {
+    if (depth === 16) return rows[start + index * 2]!;
+    if (depth === 8) return rows[start + index]!;
+    const bit: number = index * depth;
+    return (rows[start + (bit >> 3)]! >> (8 - depth - (bit & 7))) & top;
+  }
+  function scale(value: number): number {
+    return depth < 8 ? Math.round((value * 255) / top) : value;
+  }
   for (let y: number = 0; y < height; y++) {
     const start: number = y * rowSpan + 1;
-    function sample(index: number): number {
-      if (depth === 16) return rows[start + index * 2]!;
-      if (depth === 8) return rows[start + index]!;
-      const bit: number = index * depth;
-      return (rows[start + (bit >> 3)]! >> (8 - depth - (bit & 7))) & top;
-    }
+    let target: number = y * width * 4;
     for (let x: number = 0; x < width; x++) {
-      const target: number = (y * width + x) * 4;
-      const first: number = x * form.channels;
+      const first: number = x * channels;
       if (colour === 3) {
-        const entry: number = sample(first) * 3;
+        const entry: number = sample(start, first) * 3;
         if (entry + 3 > colours.length)
           throw new Error(`PNG palette index ${entry / 3} is out of range`);
         pixels[target] = colours[entry]!;
         pixels[target + 1] = colours[entry + 1]!;
         pixels[target + 2] = colours[entry + 2]!;
         pixels[target + 3] = 255;
+        target += 4;
         continue;
       }
-      function scale(value: number): number {
-        return depth < 8 ? Math.round((value * 255) / top) : value;
-      }
-      if (form.channels <= 2) {
-        const grey: number = scale(sample(first));
+      if (channels <= 2) {
+        const grey: number = scale(sample(start, first));
         pixels[target] = grey;
         pixels[target + 1] = grey;
         pixels[target + 2] = grey;
-        pixels[target + 3] = form.channels === 2 ? sample(first + 1) : 255;
+        pixels[target + 3] = channels === 2 ? sample(start, first + 1) : 255;
       } else {
-        pixels[target] = sample(first);
-        pixels[target + 1] = sample(first + 1);
-        pixels[target + 2] = sample(first + 2);
-        pixels[target + 3] = form.channels === 4 ? sample(first + 3) : 255;
+        pixels[target] = sample(start, first);
+        pixels[target + 1] = sample(start, first + 1);
+        pixels[target + 2] = sample(start, first + 2);
+        pixels[target + 3] = channels === 4 ? sample(start, first + 3) : 255;
       }
+      target += 4;
     }
   }
   return { width, height, pixels };

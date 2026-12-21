@@ -30,6 +30,29 @@ const CIRCLE_SEGMENTS: number = 24;
 /** Vertex capacity the scratch's attributes are grown to at the first draw. */
 const INITIAL_CAPACITY: number = 1 << 16;
 
+/** Precomputed unit-circle tables for constant-segment sticks and circles. */
+const STICK_COS: Float64Array = new Float64Array(STICK_SEGMENTS);
+const STICK_SIN: Float64Array = new Float64Array(STICK_SEGMENTS);
+for (let i: number = 0; i < STICK_SEGMENTS; ++i) {
+  const angle: number = ((i + 1) / STICK_SEGMENTS) * Math.PI * 2;
+  STICK_COS[i] = Math.cos(angle);
+  STICK_SIN[i] = Math.sin(angle);
+}
+const CIRCLE_COS: Float64Array = new Float64Array(CIRCLE_SEGMENTS);
+const CIRCLE_SIN: Float64Array = new Float64Array(CIRCLE_SEGMENTS);
+for (let i: number = 0; i < CIRCLE_SEGMENTS; ++i) {
+  const angle: number = ((i + 1) / CIRCLE_SEGMENTS) * Math.PI * 2;
+  CIRCLE_COS[i] = Math.cos(angle);
+  CIRCLE_SIN[i] = Math.sin(angle);
+}
+const HAND_EDGE_COLORS: readonly (readonly [number, number, number])[] =
+  POSE_COCO18_HAND_EDGES.map(
+    (
+      _: readonly [number, number],
+      edge: number,
+    ): readonly [number, number, number] => handEdgeColor(edge),
+  );
+
 /** The most vertices one posed skeleton's overlay can emit. */
 const VERTICES_PER_POSE: number =
   (POSE_COCO18_LIMBS.length + POSE_WHOLEBODY_TOES.length) *
@@ -148,23 +171,40 @@ export function drawPoseCoco18Pass(
       ),
       ndc: new THREE.Vector4(),
     };
-    for (const [figure, pose] of poses.entries()) {
-      for (const [limb, [a, b]] of POSE_COCO18_LIMBS.entries()) {
-        const pa: IPixel | null = project(pose.body[a] ?? null, builder);
-        const pb: IPixel | null = project(pose.body[b] ?? null, builder);
+    const projectedBodies: (IPixel | null)[][] = poses.map(
+      (pose: IPoseCoco18Pose): (IPixel | null)[] => {
+        const body: (IPixel | null)[] = new Array<IPixel | null>(
+          pose.body.length,
+        );
+        for (let joint: number = 0; joint < pose.body.length; ++joint)
+          body[joint] = project(pose.body[joint] ?? null, builder);
+        return body;
+      },
+    );
+    for (let figure: number = 0; figure < poses.length; ++figure) {
+      const body: (IPixel | null)[] = projectedBodies[figure]!;
+      for (let limb: number = 0; limb < POSE_COCO18_LIMBS.length; ++limb) {
+        const pair: readonly [number, number] = POSE_COCO18_LIMBS[limb]!;
+        const pa: IPixel | null = body[pair[0]] ?? null;
+        const pb: IPixel | null = body[pair[1]] ?? null;
         if (pa !== null && pb !== null)
           stick(builder, pa, pb, POSE_COCO18_COLORS[limb]!);
       }
       // Wan2.2-Animate appends the ankle-to-toe limbs after BODY_18's.
-      for (const [foot, { ankle, limb }] of POSE_WHOLEBODY_TOES.entries()) {
-        const toe: IPixel | null = placed[figure]?.toes[foot] ?? null;
-        const pa: IPixel | null = project(pose.body[ankle] ?? null, builder);
-        if (toe !== null && pa !== null) stick(builder, pa, toe, limb);
+      const figurePlaced: IPoseLandmarks | null = placed[figure] ?? null;
+      if (figurePlaced !== null) {
+        for (let foot: number = 0; foot < POSE_WHOLEBODY_TOES.length; ++foot) {
+          const entry = POSE_WHOLEBODY_TOES[foot]!;
+          const toe: IPixel | null = figurePlaced.toes[foot] ?? null;
+          const pa: IPixel | null = body[entry.ankle] ?? null;
+          if (toe !== null && pa !== null) stick(builder, pa, toe, entry.limb);
+        }
       }
     }
-    for (const [figure, pose] of poses.entries()) {
-      for (const [joint, point] of pose.body.entries()) {
-        const p: IPixel | null = project(point, builder);
+    for (let figure: number = 0; figure < poses.length; ++figure) {
+      const body: (IPixel | null)[] = projectedBodies[figure]!;
+      for (let joint: number = 0; joint < body.length; ++joint) {
+        const p: IPixel | null = body[joint]!;
         if (p !== null)
           circle(
             builder,
@@ -173,27 +213,37 @@ export function drawPoseCoco18Pass(
             POSE_COCO18_COLORS[joint]!,
           );
       }
-      for (const [foot, { keypoint }] of POSE_WHOLEBODY_TOES.entries()) {
-        const toe: IPixel | null = placed[figure]?.toes[foot] ?? null;
-        if (toe !== null)
-          circle(builder, toe, POSE_COCO18_KEYPOINT_RADIUS, keypoint);
+      const figurePlaced: IPoseLandmarks | null = placed[figure] ?? null;
+      if (figurePlaced !== null) {
+        for (let foot: number = 0; foot < POSE_WHOLEBODY_TOES.length; ++foot) {
+          const toe: IPixel | null = figurePlaced.toes[foot] ?? null;
+          if (toe !== null)
+            circle(
+              builder,
+              toe,
+              POSE_COCO18_KEYPOINT_RADIUS,
+              POSE_WHOLEBODY_TOES[foot]!.keypoint,
+            );
+        }
       }
     }
     for (const pose of poses)
       for (const hand of [pose.leftHand, pose.rightHand]) {
         if (hand === null) continue;
-        const pixels: (IPixel | null)[] = hand.map(
-          (point: THREE.Vector3 | null): IPixel | null =>
-            project(point, builder),
-        );
-        for (const [edge, [a, b]] of POSE_COCO18_HAND_EDGES.entries()) {
-          const pa: IPixel | null = pixels[a]!;
-          const pb: IPixel | null = pixels[b]!;
+        const pixels: (IPixel | null)[] = new Array<IPixel | null>(hand.length);
+        for (let i: number = 0; i < hand.length; ++i)
+          pixels[i] = project(hand[i]!, builder);
+        for (let edge: number = 0; edge < POSE_COCO18_HAND_EDGES.length; ++edge) {
+          const pair: readonly [number, number] = POSE_COCO18_HAND_EDGES[edge]!;
+          const pa: IPixel | null = pixels[pair[0]]!;
+          const pb: IPixel | null = pixels[pair[1]]!;
           if (pa !== null && pb !== null)
-            stroke(builder, pa, pb, handEdgeColor(edge));
+            stroke(builder, pa, pb, HAND_EDGE_COLORS[edge]!);
         }
-        for (const p of pixels)
+        for (let i: number = 0; i < pixels.length; ++i) {
+          const p: IPixel | null = pixels[i]!;
           if (p !== null) circle(builder, p, POSE_COCO18_KEYPOINT_RADIUS, RED);
+        }
       }
     // DWPose draws the face after the body and hands.
     for (const landmark of placed)
@@ -261,20 +311,33 @@ function triangle(
   cy: number,
   color: readonly [number, number, number],
 ): void {
-  const capacity: number = builder.xy.length / 2;
-  if (builder.count + 3 > capacity) return;
-  const { width, height } = builder;
+  const xy: Float32Array = builder.xy;
+  const capacity: number = xy.length / 2;
   const base: number = builder.count;
-  const xs: readonly number[] = [ax, bx, cx];
-  const ys: readonly number[] = [ay, by, cy];
-  for (let i = 0; i < 3; i++) {
-    builder.xy[(base + i) * 2] = (xs[i]! / width) * 2 - 1;
-    builder.xy[(base + i) * 2 + 1] = 1 - (ys[i]! / height) * 2;
-    builder.rgb[(base + i) * 3] = color[0];
-    builder.rgb[(base + i) * 3 + 1] = color[1];
-    builder.rgb[(base + i) * 3 + 2] = color[2];
-  }
-  builder.count += 3;
+  if (base + 3 > capacity) return;
+  const rgb: Float32Array = builder.rgb;
+  const { width, height } = builder;
+  const o2: number = base * 2;
+  const o3: number = base * 3;
+  const r: number = color[0];
+  const g: number = color[1];
+  const b: number = color[2];
+  xy[o2] = (ax / width) * 2 - 1;
+  xy[o2 + 1] = 1 - (ay / height) * 2;
+  xy[o2 + 2] = (bx / width) * 2 - 1;
+  xy[o2 + 3] = 1 - (by / height) * 2;
+  xy[o2 + 4] = (cx / width) * 2 - 1;
+  xy[o2 + 5] = 1 - (cy / height) * 2;
+  rgb[o3] = r;
+  rgb[o3 + 1] = g;
+  rgb[o3 + 2] = b;
+  rgb[o3 + 3] = r;
+  rgb[o3 + 4] = g;
+  rgb[o3 + 5] = b;
+  rgb[o3 + 6] = r;
+  rgb[o3 + 7] = g;
+  rgb[o3 + 8] = b;
+  builder.count = base + 3;
 }
 
 /** The limb stick: the filled ellipse DWPose's `ellipse2Poly` approximates. */
@@ -296,10 +359,9 @@ function stick(
   const vy: number = ux;
   let px: number = mx + ux * half;
   let py: number = my + uy * half;
-  for (let i = 1; i <= STICK_SEGMENTS; i++) {
-    const angle: number = (i / STICK_SEGMENTS) * Math.PI * 2;
-    const cos: number = Math.cos(angle);
-    const sin: number = Math.sin(angle);
+  for (let i: number = 0; i < STICK_SEGMENTS; ++i) {
+    const cos: number = STICK_COS[i]!;
+    const sin: number = STICK_SIN[i]!;
     const qx: number = mx +
       ux * cos * half +
       vx * sin * POSE_COCO18_STICK_WIDTH;
@@ -321,10 +383,9 @@ function circle(
 ): void {
   let px: number = center.x + radius;
   let py: number = center.y;
-  for (let i = 1; i <= CIRCLE_SEGMENTS; i++) {
-    const angle: number = (i / CIRCLE_SEGMENTS) * Math.PI * 2;
-    const qx: number = center.x + Math.cos(angle) * radius;
-    const qy: number = center.y + Math.sin(angle) * radius;
+  for (let i: number = 0; i < CIRCLE_SEGMENTS; ++i) {
+    const qx: number = center.x + CIRCLE_COS[i]! * radius;
+    const qy: number = center.y + CIRCLE_SIN[i]! * radius;
     triangle(builder, center.x, center.y, px, py, qx, qy, color);
     px = qx;
     py = qy;
