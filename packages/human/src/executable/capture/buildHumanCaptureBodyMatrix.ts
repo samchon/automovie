@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { prepareArmCrossingInspection } from "../../internal/self-contact/prepareArmCrossingInspection";
 import { prepareHipCrossingInspection } from "../../internal/self-contact/prepareHipCrossingInspection";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
@@ -89,8 +90,10 @@ export function buildHumanCaptureBodyMatrix(
   );
   let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
-  let hip: ReturnType<typeof prepareHipCrossingInspection> | undefined;
-  let findings: ReturnType<NonNullable<typeof hip>["inspect"]> | undefined;
+  const inspect = kind === "hip-flexion" ? prepareHipCrossingInspection :
+    kind === "abduction" || kind === "arm-closeups" ? prepareArmCrossingInspection : undefined;
+  let regionProbe: ReturnType<typeof prepareHipCrossingInspection> | undefined;
+  let findings: ReturnType<NonNullable<typeof regionProbe>["inspect"]> | undefined;
   return {
     frames,
     samples,
@@ -110,16 +113,17 @@ export function buildHumanCaptureBodyMatrix(
     width: input.raster,
     height: input.raster,
     marks: (): readonly IAutoMovieMark[] => [],
-    ...(kind === "hip-flexion" ? {
+    ...(inspect ? {
       inspectPlaced: ({ time }) => {
-        if (!placed) throw new Error("Hip pose has not been placed.");
-        hip ??= prepareHipCrossingInspection(prepared);
-        findings ??= hip.inspect(placed.sample.pose, placed.name);
+        if (!placed) throw new Error("Regional pose has not been placed.");
+        regionProbe ??= inspect(prepared);
+        findings ??= regionProbe.inspect(placed.sample.pose, placed.name);
         return {
-          scope: `${input.person}@hip-flexion`, time, findings,
-          coverage: [{
-            check: "human.hip-crossings", key: placed.name, required: false, success: true,
-          }],
+          scope: `${input.person}@${kind}`, time, findings,
+          coverage: (kind === "hip-flexion" ? ["human.hip-crossings"] :
+            ["human.arm-crossings", "human.arm-compression"]).map((check) => ({
+              check, key: placed.name, required: false, success: true,
+            })),
         };
       },
     } : {}),
@@ -155,7 +159,7 @@ export function buildHumanCaptureBodyMatrix(
       place(aim, distance, view, region === null ? undefined : fullDistance);
     },
     dispose: () => {
-      hip?.dispose();
+      regionProbe?.dispose();
       input.dispose();
     },
   };
