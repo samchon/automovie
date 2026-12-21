@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import type { ISupportInput } from "../human-support/ISupportInput";
+import { supportWindows } from "../human-support/supportWindows";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
 import { prepareCrossingClearance } from "./prepareCrossingClearance";
@@ -73,6 +74,22 @@ function hinge(observe: () => void) {
   const folded = model.angles(0, 0, { rightLowerLeg: [90, 0, 0] }, false);
   return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
+
+test("a heel and ball can share an instant but cannot overlap during a pivot", () => {
+  const { input, rig, root } = hinge(() => assert.fail("window validation does not solve bones"));
+  const sites = new Map(rig.sites);
+  for (const name of ["heelRight", "ballRight"]) sites.set(name, { bone: "rightFoot", frame: root });
+  const windows = (start: number) => supportWindows({ ...input, rig: { ...rig, sites },
+    times: new Map([["release", 0.5], ["land", start]]) }, { contacts: [
+      { effector: { type: "foot", side: "right", point: "heel" }, kind: "pivot", end: "release" },
+      { effector: { type: "foot", side: "right", point: "ball" }, kind: "pivot", start: "land" },
+    ] }, true);
+  const joined = windows(0.5);
+  assert.ok(joined.success);
+  assert.deepEqual(joined.value.bearings.map((b) => b.site), ["heelRight", "ballRight"]);
+  assert.equal(windows(0.25).success, false);
+  assert.equal(windows(0.75).success, false);
+});
 
 test("an included angle uses the mean landmark and cannot move a pinned entry", () => {
   const { fit, seated, folded } = hinge(() => assert.fail("a fixed entry must use the supplied bones"));

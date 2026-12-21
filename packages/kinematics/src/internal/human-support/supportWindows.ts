@@ -70,14 +70,17 @@ export function supportWindows(
     if (lift !== undefined && !(lift >= 0 && lift <= Number.MAX_VALUE))
       return fail("contacts", "Invalid transfer height.", i, "range");
     const site = supportSite(effector, !!input.crossing);
+    const pivot = coupled && contact.kind === "pivot" && effector.type === "foot" &&
+      (effector.point === "heel" || effector.point === "ball");
     if (!site || (effector.type === "knee" && !coupled) ||
         contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
-        (contact.kind && contact.kind !== "bear"))
+        (contact.kind && contact.kind !== "bear" && !pivot))
       return fail("contacts", "The requested effector or physical constraint needs another support law.", i, "service");
     if (!input.rig.sites.has(site)) return fail("contacts", "Missing measured site " + site + ".", i, "reference");
     const placed = target && input.station(target);
     if (target && !placed) return fail("contacts", "Missing stationary target for " + site + ".", i, "service");
     const item: IBearing = { site, start: a, end: b, lift, ...placed,
+      ...(pivot ? { pivot: true } : {}),
       ...(effector.type === "foot" ? { part: `${effector.side}Foot` as const, limb: `${effector.side}Leg` as const }
         : effector.type === "hand" ? { part: `${effector.side}Hand` as const, limb: `${effector.side}Arm` as const,
           region: effector.side === "left" ? "palmLeft" as const : "palmRight" as const }
@@ -114,12 +117,15 @@ export function supportWindows(
   const last = new Map<string, IBearing>();
   for (const item of bearings.sort((a, b) => a.start - b.start)) {
     const prior = last.get(item.part);
-    if (prior && prior.end >= item.start) {
+    // Both points constrain the handoff pose. Only the new point stays
+    // pinned throughout the following rotation.
+    const handoff = prior && prior.end === item.start && prior.site !== item.site && (prior.pivot || item.pivot);
+    if (prior && prior.end >= item.start && !handoff) {
       const a = prior.frame, b = item.frame;
       const match = a && b ? V.distance(a.position, b.position) === 0 &&
         sameAttitude(a.rotation, b.rotation) : a === b;
       const p = prior.support, q = item.support;
-      if (!match || prior.site !== item.site || p?.kind !== q?.kind ||
+      if (!match || prior.site !== item.site || prior.pivot !== item.pivot || p?.kind !== q?.kind ||
           (p?.kind === "prop" && q?.kind === "prop" && (p.subject !== q.subject || p.point !== q.point)) ||
           (item.lift !== undefined && prior.lift !== undefined && item.lift !== prior.lift))
         return fail("contacts", "Conflicting targets or lifts for " + item.part + ".", undefined, "parameter");

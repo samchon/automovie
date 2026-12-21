@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 export interface IBearing {
+  readonly pivot?: boolean;
   readonly site: string;
   readonly part: Reader.IContact["part"];
   readonly limb?: AutoMovieHumanLimb;

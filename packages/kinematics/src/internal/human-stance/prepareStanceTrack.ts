@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { thighSocket } from "../human-goals/thighSocket";
+import { segmentSocket } from "../human-goals/segmentSocket";
 import { digitChains } from "../human-hand/digitChains";
 import { handPreset } from "../human-hand/handPreset";
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
@@ -99,11 +99,11 @@ export function prepareStanceTrack(
     if (a === undefined || b === undefined || !(start <= a && a <= b && b <= input.end) ||
         !site || "point" in effector && effector.point === "wrist" ||
         !("type" in on) || !(on.type === "site" && (on.entity ?? performer) === performer ||
-          on.type === "place" && on.name === "aboveKnee" && on.normal !== "up" &&
-          effector.type === "hand" && effector.side === on.side))
+          on.type === "place" && on.name === "segmentSkin" && (on.entity ?? performer) === performer &&
+          effector.type === "hand"))
       return motionFailure("motion.stanceSupport", "service", i, "a timed contact with a measured body site",
         "The relative limb goal cannot be resolved.", ["props", "selfContacts", i]);
-    const brace = on.type === "place" ? thighSocket(rig, on.side!, action) : undefined;
+    const brace = on.type === "place" ? segmentSocket(rig, on, action) : undefined;
     if (brace && !brace.success) return brace;
     const target = on.type === "site" ? rig.sites.get(on.site) : brace?.value;
     const source = rig.sites.get(site);
@@ -493,7 +493,9 @@ export function prepareStanceTrack(
         : item.site.startsWith("palmBearing") ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
           : undefined,
       material: materials.get(item), load: inherited?.load });
-    if (foot && on > start && on <= row.interval.end)
+    const continuous = foot && bearings.some((prior) => prior !== item && prior.part === part &&
+      prior.end === on && (prior.pivot || item.pivot));
+    if (foot && !continuous && on > start && on <= row.interval.end)
       footfalls.push({ performer, foot: part, filmSecond: on, point: item.frame!.position,
         id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "support", part, on]),
         velocity: { x: 0, y: 0, z: 0 } });
