@@ -1,6 +1,6 @@
 /**
- * Geometry-revision and fixed-clock authority for camera clearance, which the
- * caller of `AutoMovieCoreShot.performShot` supplies as `cameraClearance`.
+ * Geometry-revision and fixed-clock authority for camera clearance, supplied as
+ * `cameraClearance` during shot clearance evaluation.
  *
  * `compileCameraClearanceReports` reads it only when a hero or coverage camera
  * declares a clearance envelope. It then records a violation and emits no
