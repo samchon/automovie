@@ -1,0 +1,333 @@
+import type { IIncrementalLdlAddResult } from "./IIncrementalLdlAddResult";
+import type { IIncrementalLdlFactor } from "./IIncrementalLdlFactor";
+import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
+
+const DAQP_DEFAULT_SING_TOL: number = 3.7e-11;
+const DAQP_PIVOT_REFINE_GAIN: number = 1e2;
+const DAQP_PIVOT_REFINE_DECREASE: number = 0.1;
+
+function arsum(x: number): number {
+  return (x * (x + 1)) >> 1;
+}
+
+function dotRows(
+  rows: Float64Array,
+  offsetA: number,
+  offsetB: number,
+  n: number,
+): number {
+  let s0: number = 0;
+  let s1: number = 0;
+  let s2: number = 0;
+  let s3: number = 0;
+  let i: number = 0;
+  for (; i + 3 < n; i += 4) {
+    s0 += rows[offsetA + i]! * rows[offsetB + i]!;
+    s1 += rows[offsetA + i + 1]! * rows[offsetB + i + 1]!;
+    s2 += rows[offsetA + i + 2]! * rows[offsetB + i + 2]!;
+    s3 += rows[offsetA + i + 3]! * rows[offsetB + i + 3]!;
+  }
+  for (; i < n; ++i) s0 += rows[offsetA + i]! * rows[offsetB + i]!;
+  return s0 + s1 + (s2 + s3);
+}
+
+function solveLt(
+  L: Float64Array,
+  x: Float64Array,
+  xOffset: number,
+  n: number,
+): void {
+  for (let i: number = n - 1; i > 0; --i) {
+    const xi: number = x[xOffset + i]!;
+    const liOffset: number = arsum(i);
+    for (let j: number = 0; j < i; ++j)
+      x[xOffset + j] = x[xOffset + j]! - L[liOffset + j]! * xi;
+  }
+}
+
+/**
+ * Prepare a caller-owned incremental `L D L^T` active-set Gram factorization
+ * workspace with zero module-level state and zero per-pivot heap allocations.
+ *
+ * Implements `daqp_update_LDL_add` (forward substitution, soft diagonal `rho`,
+ * and `daqp_refine_pivot` when `sum * minD < GAIN * Number.EPSILON`) and
+ * `daqp_update_LDL_remove` (Gill 1974 Algorithm C1 rank-1 downdate).
+ *
+ * Source: `darnstrom/daqp@23adf78c95` (MIT),
+ * `src/factorization.c:19-159`, `src/auxiliary.c:477-490,810-852`,
+ * `include/constants.h:34,63-66`.
+ */
+export function prepareIncrementalLdl(
+  options: IIncrementalLdlOptions,
+): IIncrementalLdlFactor {
+  const n: number = options.maxDimension;
+  if (!Number.isSafeInteger(n) || n < 1)
+    throw new RangeError("maxDimension must be a positive integer.");
+  const maxActive: number = options.maxActive ?? n + 1;
+  if (!Number.isSafeInteger(maxActive) || maxActive < 1)
+    throw new RangeError("maxActive must be a positive integer.");
+  const singTol: number = options.singularTolerance ?? DAQP_DEFAULT_SING_TOL;
+  const pivotRefineGain: number =
+    options.pivotRefineGain ?? DAQP_PIVOT_REFINE_GAIN;
+  const pivotRefineDecrease: number =
+    options.pivotRefineDecrease ?? DAQP_PIVOT_REFINE_DECREASE;
+  if (singTol < 0 || pivotRefineGain < 0 || pivotRefineDecrease < 0)
+    throw new RangeError("Incremental LDL tolerances must be nonnegative.");
+
+  const L: Float64Array = new Float64Array(arsum(maxActive));
+  const D: Float64Array = new Float64Array(maxActive);
+  const rows: Float64Array = new Float64Array(maxActive * n);
+  const rhos: Float64Array = new Float64Array(maxActive);
+  const xldl: Float64Array = new Float64Array(maxActive);
+  const zldl: Float64Array = new Float64Array(Math.max(maxActive, n));
+  const savedL: Float64Array = new Float64Array(maxActive);
+
+  let activeCount: number = 0;
+  let singularIndex: number = -1;
+
+  function solveLeading(k: number): void {
+    for (let i: number = 0, disp: number = 0; i < k; ++i) {
+      let s: number = xldl[i]!;
+      for (let j: number = 0; j < i; ++j) s -= L[disp++]! * xldl[j]!;
+      ++disp;
+      xldl[i] = s;
+    }
+    for (let i: number = 0; i < k; ++i) xldl[i] = xldl[i]! / D[i]!;
+    solveLt(L, xldl, 0, k);
+  }
+
+  function refinePivot(k: number, newLStart: number): void {
+    if (k < n) {
+      for (let i: number = 0; i < k; ++i) savedL[i] = L[newLStart + i]!;
+    }
+    solveLt(L, L, newLStart, k);
+
+    let rr0: number = 0;
+    let rr1: number = 0;
+    const rowKOff: number = k * n;
+    for (let it: number = 0; it < 2; ++it) {
+      for (let j: number = 0; j < n; ++j) zldl[j] = rows[rowKOff + j]!;
+      for (let i: number = 0; i < k; ++i) {
+        const ci: number = L[newLStart + i]!;
+        const rowIOff: number = i * n;
+        for (let j: number = 0; j < n; ++j)
+          zldl[j] = zldl[j]! - rows[rowIOff + j]! * ci;
+      }
+      let rr: number = 0;
+      for (let j: number = 0; j < n; ++j) {
+        const rj: number = zldl[j]!;
+        rr += rj * rj;
+      }
+      if (it === 0) rr0 = rr;
+      else {
+        rr1 = rr;
+        break;
+      }
+      for (let i: number = 0; i < k; ++i) {
+        const rowIOff: number = i * n;
+        let dot: number = 0;
+        for (let j: number = 0; j < n; ++j) dot += rows[rowIOff + j]! * zldl[j]!;
+        xldl[i] = -dot;
+      }
+      solveLeading(k);
+      for (let i: number = 0; i < k; ++i)
+        L[newLStart + i] = L[newLStart + i]! - xldl[i]!;
+    }
+
+    if (k < n && rr1 >= pivotRefineDecrease * rr0) {
+      for (let i: number = 0; i < k; ++i) L[newLStart + i] = savedL[i]!;
+      return;
+    }
+
+    D[k] = 0;
+    for (let j: number = 0; j < k; ++j) {
+      let s: number = L[newLStart + j]!;
+      for (let i: number = j + 1; i < k; ++i)
+        s += L[arsum(i) + j]! * L[newLStart + i]!;
+      L[newLStart + j] = s;
+    }
+  }
+
+  function reset(): void {
+    activeCount = 0;
+    singularIndex = -1;
+  }
+
+  function addRow(
+    row: readonly number[] | Float64Array,
+    rho: number = 0,
+  ): IIncrementalLdlAddResult {
+    if (activeCount >= maxActive)
+      throw new RangeError("Incremental LDL workspace capacity exceeded.");
+    if (row.length !== n)
+      throw new RangeError("Constraint row length must match maxDimension.");
+    if (rho < 0)
+      throw new RangeError("Soft-constraint slack rho must be nonnegative.");
+
+    singularIndex = -1;
+    const k: number = activeCount;
+    const newLStart: number = arsum(k);
+    const rowKOff: number = k * n;
+    for (let j: number = 0; j < n; ++j) rows[rowKOff + j] = row[j]!;
+    rhos[k] = rho;
+
+    let nsActive: number = 0;
+    let sum: number = dotRows(rows, rowKOff, rowKOff, n);
+    if (rho > 0) {
+      sum += rho;
+      ++nsActive;
+    }
+    D[k] = sum;
+
+    if (k === 0) {
+      activeCount = 1;
+      if (sum < singTol || n + nsActive <= 0) singularIndex = 0;
+      return { index: 0, pivot: D[0]!, singular: singularIndex === 0 };
+    }
+
+    for (let i: number = 0; i < k; ++i) {
+      if (rhos[i]! > 0) ++nsActive;
+      L[newLStart + i] = dotRows(rows, i * n, rowKOff, n);
+    }
+
+    // Forward substitution: l <- L \ (M_W m).
+    for (let i: number = 0, disp: number = 0; i < k; ++i) {
+      let s: number = L[newLStart + i]!;
+      for (let j: number = 0; j < i; ++j) s -= L[disp++]! * L[newLStart + j]!;
+      L[newLStart + i] = s;
+      ++disp;
+    }
+
+    // Scale l_i <- l_i / d_i and update Schur complement pivot d_new -= l^T D l.
+    sum = D[k]!;
+    for (let i: number = 0, disp: number = newLStart; i < k; ++i, ++disp) {
+      const tmp: number = L[disp]!;
+      const scaled: number = tmp / D[i]!;
+      L[disp] = scaled;
+      sum -= tmp * scaled;
+    }
+    D[k] = sum;
+
+    if (rho === 0 && nsActive === 0 && sum >= singTol) {
+      let minD: number = 1;
+      for (let i: number = 0; i < k; ++i) {
+        if (D[i]! < minD) minD = D[i]!;
+      }
+      if (k >= n || sum * minD < pivotRefineGain * Number.EPSILON)
+        refinePivot(k, newLStart);
+    }
+
+    if (D[k]! < singTol || k >= n + nsActive) singularIndex = k;
+    activeCount = k + 1;
+    return { index: k, pivot: D[k]!, singular: singularIndex === k };
+  }
+
+  function removeRow(rmInd: number): void {
+    if (!Number.isSafeInteger(rmInd) || rmInd < 0 || rmInd >= activeCount)
+      throw new RangeError("Row index out of active range.");
+    if (rmInd === activeCount - 1) {
+      --activeCount;
+      if (singularIndex === activeCount) singularIndex = -1;
+      return;
+    }
+
+    const nUpdate: number = activeCount - rmInd - 1;
+    let newDisp: number = arsum(rmInd);
+    let oldDisp: number = newDisp + (rmInd + 1);
+    let wCount: number = 0;
+
+    // Remove column rmInd and shift rows rmInd+1..activeCount-1 up by one.
+    for (
+      let i: number = rmInd + 1;
+      i < activeCount;
+      ++oldDisp, ++newDisp, ++i
+    ) {
+      for (let j: number = 0; j < i; ++j) {
+        if (j !== rmInd) L[newDisp++] = L[oldDisp++]!;
+        else zldl[wCount++] = L[oldDisp++]!;
+      }
+    }
+
+    // Gill (1974) Algorithm C1 low-rank update of L D L^T.
+    let alpha: number = D[rmInd]!;
+    let blockDisp: number = arsum(rmInd) + rmInd;
+    for (let j: number = 0, i: number = rmInd + 1; j < nUpdate; ++j, ++i) {
+      const p: number = zldl[j]!;
+      const di: number = D[i]!;
+      const dbar: number = di + alpha * p * p;
+      D[i - 1] = dbar;
+      const beta: number = (p * alpha) / dbar;
+      alpha = (di * alpha) / dbar;
+
+      blockDisp += i;
+      for (
+        let r: number = j + 1, colDisp: number = blockDisp + j;
+        r < nUpdate;
+        ++r
+      ) {
+        const wr: number = zldl[r]! - p * L[colDisp]!;
+        zldl[r] = wr;
+        L[colDisp] = L[colDisp]! + beta * wr;
+        colDisp += rmInd + r + 1;
+      }
+    }
+
+    // Shift stored constraint rows and soft slacks.
+    for (let i: number = rmInd; i < activeCount - 1; ++i) {
+      rhos[i] = rhos[i + 1]!;
+      const dstOff: number = i * n;
+      const srcOff: number = (i + 1) * n;
+      for (let j: number = 0; j < n; ++j) rows[dstOff + j] = rows[srcOff + j]!;
+    }
+
+    --activeCount;
+    singularIndex = -1;
+    for (let i: number = 0; i < activeCount; ++i) {
+      if (D[i]! < singTol) {
+        singularIndex = i;
+        break;
+      }
+    }
+  }
+
+  function solve(
+    rhs: readonly number[] | Float64Array,
+    out?: Float64Array,
+  ): Float64Array | null {
+    if (singularIndex >= 0) return null;
+    if (rhs.length !== activeCount)
+      throw new RangeError("Right-hand side length must match activeCount.");
+    const target: Float64Array = out ?? new Float64Array(activeCount);
+    for (let i: number = 0; i < activeCount; ++i) xldl[i] = rhs[i]!;
+    solveLeading(activeCount);
+    for (let i: number = 0; i < activeCount; ++i) target[i] = xldl[i]!;
+    return target;
+  }
+
+  function singularDirection(out?: Float64Array): Float64Array | null {
+    if (singularIndex < 0) return null;
+    const s: number = singularIndex;
+    const target: Float64Array = out ?? new Float64Array(s + 1);
+    const offsetL: number = arsum(s);
+    for (let i: number = 0; i < s; ++i) target[i] = -L[offsetL + i]!;
+    solveLt(L, target, 0, s);
+    target[s] = 1;
+    return target;
+  }
+
+  return {
+    get activeCount(): number {
+      return activeCount;
+    },
+    get singularIndex(): number {
+      return singularIndex;
+    },
+    L,
+    D,
+    reset,
+    addRow,
+    removeRow,
+    solve,
+    singularDirection,
+  };
+}

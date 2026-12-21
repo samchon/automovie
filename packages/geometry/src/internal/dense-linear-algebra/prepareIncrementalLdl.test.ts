@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { prepareIncrementalLdl } from "./prepareIncrementalLdl";
+
+function reconstructLdl(
+  L: Float64Array,
+  D: Float64Array,
+  k: number,
+): number[][] {
+  const mat: number[][] = Array.from({ length: k }, () =>
+    new Array<number>(k).fill(0),
+  );
+  const entry = (row: number, col: number): number =>
+    col === row ? 1 : col < row ? L[((row * (row + 1)) >> 1) + col]! : 0;
+  for (let i: number = 0; i < k; ++i) {
+    for (let j: number = 0; j < k; ++j) {
+      let s: number = 0;
+      const limit: number = Math.min(i, j);
+      for (let m: number = 0; m <= limit; ++m)
+        s += entry(i, m) * D[m]! * entry(j, m);
+      mat[i]![j] = s;
+    }
+  }
+  return mat;
+}
+
+function gramMatrix(
+  rows: readonly (readonly number[])[],
+  rhos: readonly number[],
+): number[][] {
+  const k: number = rows.length;
+  return Array.from({ length: k }, (_, i) =>
+    Array.from({ length: k }, (_, j) => {
+      let s: number = 0;
+      for (let c: number = 0; c < rows[i]!.length; ++c)
+        s += rows[i]![c]! * rows[j]![c]!;
+      if (i === j) s += rhos[i]!;
+      return s;
+    }),
+  );
+}
+
+describe("prepareIncrementalLdl", (): void => {
+  test("matches full Gram matrix M_W M_W^T across add, middle-remove, front-remove and re-add sequences", (): void => {
+    const allRows: readonly (readonly number[])[] = [
+      [1.2, -0.4, 0.7, 0.2, -0.5],
+      [-0.3, 1.5, 0.1, -0.8, 0.4],
+      [0.5, 0.6, -1.1, 0.3, 0.9],
+      [-0.9, 0.2, 0.4, 1.4, -0.1],
+      [0.2, -0.7, -0.6, 0.5, 1.3],
+    ];
+    const factor = prepareIncrementalLdl({ maxDimension: 5, maxActive: 6 });
+    const active: (readonly number[])[] = [];
+    const rhos: number[] = [];
+
+    const verify = (): void => {
+      assert.equal(factor.activeCount, active.length);
+      assert.equal(factor.singularIndex, -1);
+      const got = reconstructLdl(factor.L, factor.D, active.length);
+      const expected = gramMatrix(active, rhos);
+      for (let i: number = 0; i < active.length; ++i)
+        for (let j: number = 0; j < active.length; ++j)
+          assert.ok(
+            Math.abs(got[i]![j]! - expected[i]![j]!) <= 1e-12,
+            `mismatch at (${i},${j}): got=${got[i]![j]} expected=${expected[i]![j]}`,
+          );
+
+      // Verify L D L^T solve accuracy.
+      const rhs: number[] = active.map((_, i) => i * 0.7 - 1.1);
+      const x = factor.solve(rhs);
+      assert.notEqual(x, null);
+      for (let i: number = 0; i < active.length; ++i) {
+        let ax: number = 0;
+        for (let j: number = 0; j < active.length; ++j)
+          ax += expected[i]![j]! * x![j]!;
+        assert.ok(Math.abs(ax - rhs[i]!) <= 1e-12);
+      }
+    };
+
+    for (const row of allRows) {
+      const res = factor.addRow(row);
+      assert.equal(res.singular, false);
+      active.push(row);
+      rhos.push(0);
+      verify();
+    }
+
+    // Remove middle row (index 2) — exercises Gill Algorithm C1.
+    factor.removeRow(2);
+    active.splice(2, 1);
+    rhos.splice(2, 1);
+    verify();
+
+    // Remove first row (index 0).
+    factor.removeRow(0);
+    active.splice(0, 1);
+    rhos.splice(0, 1);
+    verify();
+
+    // Remove last row (O(1) fast path).
+    factor.removeRow(active.length - 1);
+    active.pop();
+    rhos.pop();
+    verify();
+
+    // Re-add removed rows cleanly.
+    factor.addRow(allRows[2]!);
+    active.push(allRows[2]!);
+    rhos.push(0);
+    factor.addRow(allRows[0]!);
+    active.push(allRows[0]!);
+    rhos.push(0);
+    verify();
+  });
+
+  test("detects dependent rows via pivot refinement and returns exact singular direction", (): void => {
+    const r0: readonly number[] = [1, 2, -1, 0.5];
+    const r1: readonly number[] = [-0.5, 1, 3, -1];
+    // Exact linear combination 2*r0 - 3*r1.
+    const rDep: readonly number[] = r0.map((v, i) => 2 * v - 3 * r1[i]!);
+
+    const factor = prepareIncrementalLdl({ maxDimension: 4, maxActive: 5 });
+    assert.equal(factor.addRow(r0).singular, false);
+    assert.equal(factor.addRow(r1).singular, false);
+    const dep = factor.addRow(rDep);
+    assert.equal(dep.singular, true);
+    assert.equal(factor.singularIndex, 2);
+    assert.equal(factor.solve([1, 1, 1]), null);
+
+    const p = factor.singularDirection();
+    assert.notEqual(p, null);
+    assert.equal(p![2], 1);
+    // Verify M_W^T p = 0.
+    for (let c: number = 0; c < 4; ++c) {
+      const residual: number =
+        p![0]! * r0[c]! + p![1]! * r1[c]! + p![2]! * rDep[c]!;
+      assert.ok(Math.abs(residual) <= 1e-12, `col ${c} residual=${residual}`);
+    }
+
+    // Removing the singular row restores nonsingularity.
+    factor.removeRow(2);
+    assert.equal(factor.singularIndex, -1);
+    assert.notEqual(factor.solve([1, -1]), null);
+  });
+
+  test("supports soft-slack diagonal rho > 0 beyond primal dimension and reset reuse", (): void => {
+    const factor = prepareIncrementalLdl({ maxDimension: 2, maxActive: 4 });
+    const rows: readonly (readonly number[])[] = [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ];
+    const rhos: readonly number[] = [0.1, 0.2, 0.5];
+    for (let i: number = 0; i < rows.length; ++i) {
+      const res = factor.addRow(rows[i]!, rhos[i]!);
+      assert.equal(res.singular, false);
+    }
+    const expected = gramMatrix(rows, rhos);
+    const out: Float64Array = new Float64Array(3);
+    const sol = factor.solve([1, 2, 3], out);
+    assert.equal(sol, out);
+    for (let i: number = 0; i < 3; ++i) {
+      let ax: number = 0;
+      for (let j: number = 0; j < 3; ++j) ax += expected[i]![j]! * out[j]!;
+      assert.ok(Math.abs(ax - (i + 1)) <= 1e-12);
+    }
+
+    factor.reset();
+    assert.equal(factor.activeCount, 0);
+    assert.equal(factor.singularIndex, -1);
+    assert.equal(factor.addRow([2, 0]).pivot, 4);
+  });
+});

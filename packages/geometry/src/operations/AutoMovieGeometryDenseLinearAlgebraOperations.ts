@@ -1,10 +1,17 @@
+import type { IIncrementalLdlAddResult as internalIIncrementalLdlAddResult } from "../internal/dense-linear-algebra/IIncrementalLdlAddResult";
+import type { IIncrementalLdlFactor as internalIIncrementalLdlFactor } from "../internal/dense-linear-algebra/IIncrementalLdlFactor";
+import type { IIncrementalLdlOptions as internalIIncrementalLdlOptions } from "../internal/dense-linear-algebra/IIncrementalLdlOptions";
 import { prepareBasisGramFactor as internalPrepareBasisGramFactor } from "../internal/dense-linear-algebra/prepareBasisGramFactor";
 import { prepareDenseSolver as internalPrepareDenseSolver } from "../internal/dense-linear-algebra/prepareDenseSolver";
+import { prepareIncrementalLdl as internalPrepareIncrementalLdl } from "../internal/dense-linear-algebra/prepareIncrementalLdl";
 import { solveDenseSystem as internalSolveDenseSystem } from "../internal/dense-linear-algebra/solveDenseSystem";
 import { solveRidgeCrossBasisTransfer as internalSolveRidgeCrossBasisTransfer } from "../internal/dense-linear-algebra/solveRidgeCrossBasisTransfer";
 
 /** Shared dense linear algebra operations. */
 export namespace AutoMovieGeometryDenseLinearAlgebraOperations {
+  export type IIncrementalLdlAddResult = internalIIncrementalLdlAddResult;
+  export type IIncrementalLdlFactor = internalIIncrementalLdlFactor;
+  export type IIncrementalLdlOptions = internalIIncrementalLdlOptions;
   /**
    * Compute the upper-triangular `cols x cols` Gram factor `R` satisfying
    * `R^T R = B^T B` via thin Householder QR in float64.
@@ -14,6 +21,15 @@ export namespace AutoMovieGeometryDenseLinearAlgebraOperations {
    */
   export const prepareBasisGramFactor = internalPrepareBasisGramFactor;
   export const prepareDenseSolver = internalPrepareDenseSolver;
+  /**
+   * Prepare a caller-owned incremental `L D L^T` active-set Gram factorization
+   * supporting O(k^2) row addition with pivot refinement and O(k^2) Gill (1974)
+   * Algorithm C1 rank-1 row removal.
+   *
+   * Source: `darnstrom/daqp@23adf78c95` (MIT),
+   * `src/factorization.c:19-159`, `src/auxiliary.c:477-490,810-852`.
+   */
+  export const prepareIncrementalLdl = internalPrepareIncrementalLdl;
   export const solveDenseSystem = internalSolveDenseSystem;
   /**
    * Solve the ridge-regularized cross-basis transfer
