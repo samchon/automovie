@@ -73,6 +73,27 @@ test("neck attachment preserves the metre partition and physical derivatives", (
   assert.ok(Math.abs(jet.second.origin[0] + 0.002) < 1e-15);
   assert.equal(result.part.axis.jet!(900)!.value.origin[0], 0);
 
+  // Recenter the neck inside its unchanged 100 mm depth. A posterior
+  // landmark midway up the last span must remain at world X = -50 mm.
+  const back = curve(-50);
+  back.knots.splice(2, 0, { site: "back", station: 950.75, value: -50 });
+  const split = humanTrunkAxisCreate(back, curve(50), {});
+  assert.ok(split.success);
+  const shifted = structuredClone(connection);
+  shifted.boundary.frame.origin[0] = -20;
+  shifted.boundary.frameSlopes.origin[0] = 0;
+  shifted.boundary.frameCurvatures.origin[0] = 0;
+  shifted.field.inputs.extents[0] = [70, 0, 0];
+  shifted.field.inputs.extents[2] = [30, 0, 0];
+  const joined = humanTrunkConnectionApply(
+    { ...definition, view: humanConstructionViewOf(part, split.value.axis) },
+    shifted,
+  );
+  assert.ok(joined.part, JSON.stringify(joined.diagnostics));
+  // A quintic with zero endpoint slopes and curvatures reaches half
+  // its change at the midpoint. Its posterior extent there is 40 mm.
+  assert.ok(Math.abs(joined.part.axis.at(950.75).origin[0] + 10) < 1e-10);
+
   // Neither a different metre partition nor a different mm source that
   // rounds to the same metre station can substitute for the named knot.
   const knot: typeof axisX.knots[number] = axis.origin.x.knots.at(-1)!;
