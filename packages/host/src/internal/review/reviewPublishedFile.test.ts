@@ -288,6 +288,32 @@ describe("reviewPublishedFile", () => {
         crossing.cut.success ? "resolved" : crossing.cut.type,
         "ambiguous",
       );
+      // A transition whose active span extends into Frame 5 must remain ambiguous.
+      await writeReport({
+        ...report,
+        cut: [
+          row(0, "repeat", 0, 2 * frame, [0, 2]),
+          {
+            ...row(1, "middle", 2 * frame, 4 * frame, [2, 4]),
+            activeEnd: 5.5 * frame,
+          },
+          {
+            ...row(2, "repeat", 4 * frame, 6 * frame, [4, 6]),
+            activeStart: 3.5 * frame,
+          },
+        ],
+      });
+      const transition: IAutoMovieHostReviewObservation = await review([
+        ["file", "film.mp4"],
+        ["from", "0.22"],
+        ["to", "0.24"],
+        ["note", "Inspect the overlapping transition"],
+        ["out", "transition"],
+      ]);
+      assert.equal(
+        transition.cut.success ? "resolved" : transition.cut.type,
+        "ambiguous",
+      );
       await writeReport({ ...report, cut: [] });
       const noCut: IAutoMovieHostReviewObservation = await review([
         ...before.filter(([key]): boolean => key !== "out"),

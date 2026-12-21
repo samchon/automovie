@@ -510,7 +510,19 @@ function resolveCut(
         reason: "The published cut is incomplete",
       };
     nextFrame = entry.liveFrames[1];
-    if (entry.activeStart < end && start < entry.activeEnd) touching++;
+    // Compare plain edit boundaries on exact integer frames so rational frame
+    // rates (such as 24000/1001) cannot bleed 1 ULP into an adjacent cut entry,
+    // while keeping seconds comparison whenever a transition extends activeStart
+    // or activeEnd past the entry's own edit span.
+    const startsBeforeEnd: boolean =
+      entry.activeStart === entry.start
+        ? entry.liveFrames[0] < observed.endFrame
+        : entry.activeStart < end;
+    const endsAfterStart: boolean =
+      entry.activeEnd === entry.end
+        ? observed.firstFrame < entry.liveFrames[1]
+        : start < entry.activeEnd;
+    if (startsBeforeEnd && endsAfterStart) touching++;
     if (
       record(entry.play) && typeof entry.play.shotId === "string" &&
       entry.liveFrames[0] <= observed.firstFrame &&

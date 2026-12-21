@@ -138,6 +138,7 @@ describe("serveProductionDrawPage", () => {
         ["127.0.0.1", true, false, null],
       );
       assert.deepEqual(routes, [
+        "/__automovie/skin/prepare",
         "/__automovie/human-skin/prepare",
         "/__automovie/human-skin",
         "/__automovie/motion",
