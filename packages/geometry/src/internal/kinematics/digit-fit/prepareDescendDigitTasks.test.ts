@@ -477,7 +477,7 @@ describe("prepareDescendDigitTasks", () => {
       tolerance: () => 1e-6,
       maxIterations: 30,
     });
-    assert.notEqual(pureRes.metrics.termination, "singular");
+    assert.notEqual(pureRes.termination, "singular");
     assert.ok(
       pureRes.metrics.maxInequalityViolation <= 1e-6,
       `ineq=${pureRes.metrics.maxInequalityViolation}`,
