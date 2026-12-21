@@ -23,22 +23,15 @@ export function measureMetaballDeviation(
   // One stable ordering of sample ordinals preserves ties and the order of
   // weighted additions without allocating a [distance, weight] pair per probe.
   const surface: Pick<IMetaballSurface, "distance"> = target;
-  const distances: Float64Array = new Float64Array(6 * source.faces.length);
+  const faceCount: number = source.faces.length;
+  const distances: Float64Array = new Float64Array(6 * faceCount);
   const order: Uint32Array = new Uint32Array(distances.length);
-  const weights: Float64Array = new Float64Array(source.faces.length);
+  const weights: Float64Array = new Float64Array(faceCount);
   const point: Point = [0, 0, 0];
   let squared: number = 0;
   let uncoveredMm2: number = 0;
   let index: number = 0;
-  function measure(weight: number): void {
-    const mm: number = 1000 * surface.distance(point);
-    distances[index] = mm;
-    order[index] = index;
-    ++index;
-    squared += weight * mm * mm;
-    if (mm > toleranceMm) uncoveredMm2 += weight;
-  }
-  for (let i: number = 0; i < source.faces.length; ++i) {
+  for (let i: number = 0; i < faceCount; ++i) {
     const { a, b, c, area, centroid }: IMetaballFace = source.faces[i]!;
     const weight: number = area * 1e6 / 6;
     weights[i] = weight;
@@ -56,11 +49,21 @@ export function measureMetaballDeviation(
       point[0] = x + dx;
       point[1] = y + dy;
       point[2] = z + dz;
-      measure(weight);
+      const mm0: number = 1000 * surface.distance(point);
+      distances[index] = mm0;
+      order[index] = index;
+      ++index;
+      squared += weight * mm0 * mm0;
+      if (mm0 > toleranceMm) uncoveredMm2 += weight;
       point[0] = u - dx;
       point[1] = v - dy;
       point[2] = w - dz;
-      measure(weight);
+      const mm1: number = 1000 * surface.distance(point);
+      distances[index] = mm1;
+      order[index] = index;
+      ++index;
+      squared += weight * mm1 * mm1;
+      if (mm1 > toleranceMm) uncoveredMm2 += weight;
     }
   }
   order.sort((a: number, b: number): number => distances[a]! - distances[b]!);
