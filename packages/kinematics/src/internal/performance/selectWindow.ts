@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { cloneSubjectSample } from "./cloneSubjectSample";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { rigsOf, rigSite } from "./retainedRigs";
 import { retainedMotion } from "./retainedMotion";
@@ -17,7 +18,9 @@ function sameFrame(
   a: Pick<Reader.ISubject["frames"][number], "type" | "path">,
   b: Pick<Reader.IFrameRequest, "type" | "path">,
 ): boolean {
-  return a.type === b.type && a.path.length === b.path.length && a.path.every((step: string, i: number) => step === b.path[i]);
+  if (a.type !== b.type || a.path.length !== b.path.length) return false;
+  for (let i = 0; i < a.path.length; ++i) if (a.path[i] !== b.path[i]) return false;
+  return true;
 }
 
 /** Restrict retained playback without consulting a newer declaration. */
@@ -53,24 +56,33 @@ export function selectWindow(
   if (!ids && !demand.interval && !projectBones && !projectShapes && !requestedFrames)
     return { success: true, value: reader };
   const selected = new Set(ids);
+  const keypointsSet = projectBones && demand.keypoints?.length ? new Set(demand.keypoints) : undefined;
+  const shapesSet = projectShapes && demand.shapes?.length ? new Set(demand.shapes) : undefined;
   const limited: Reader = preparePerformanceReader({
     ...reader,
-    actions: reader.actions.filter((row) => (!ids || ids.includes(row.performer)) &&
+    actions: reader.actions.filter((row) => (!ids || selected.has(row.performer)) &&
       row.interval.end >= interval.start && row.interval.start <= interval.end),
     footfalls: reader.footfalls.filter((event) => !ids || selected.has(event.performer)),
-    events: reader.events.filter((event) => !ids || ids.includes(event.performer)),
+    events: reader.events.filter((event) => !ids || selected.has(event.performer)),
   }, interval, (instant) => {
     const result: ReturnType<Reader["read"]> = reader.read(instant);
     if (!result.success || (!ids && !projectBones && !projectShapes && !requestedFrames)) return result;
-    const actors = new Map<string, Reader.ISubject>();
-    for (const row of result.value.performers) actors.set(row.id, row);
-    const missing = ids?.find((id) => !actors.has(id));
-    if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
-      "an active performer", "The requested performer is absent at this instant.");
-    const performers: Reader.ISubject[] = [];
-    for (const id of ids ?? [...actors.keys()]) {
-      const actor = actors.get(id)!;
-      const keep = !projectBones || demand.keypoints?.includes(id);
+    const rawPerformers = result.value.performers;
+    let actors: Map<string, Reader.ISubject> | undefined;
+    if (ids && rawPerformers.length > 1) {
+      actors = new Map<string, Reader.ISubject>();
+      for (let i = 0; i < rawPerformers.length; ++i) actors.set(rawPerformers[i]!.id, rawPerformers[i]!);
+    }
+    const count = ids ? ids.length : rawPerformers.length;
+    const performers: Reader.ISubject[] = new Array(count);
+    for (let idx = 0; idx < count; ++idx) {
+      const id = ids ? ids[idx]! : rawPerformers[idx]!.id;
+      const actor = ids
+        ? (actors ? actors.get(id) : rawPerformers[0]?.id === id ? rawPerformers[0] : undefined)
+        : rawPerformers[idx]!;
+      if (!actor) return motionFailure("motion.window", "reference", id,
+        "an active performer", "The requested performer is absent at this instant.");
+      const keep = !projectBones || (keypointsSet?.has(id) ?? false);
       let frames = actor.frames;
       const asked = framesByPerformer?.get(id);
       if (asked?.length) {
@@ -80,11 +92,18 @@ export function selectWindow(
             ? rig.resolve(actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] })
             : null);
         const world = Rigid.prepareCompose(actor.root);
-        const projected: Reader.ISubject["frames"][number][] = [];
-        for (const frame of asked) {
-          const existing = actor.frames.find((row) => sameFrame(row, frame));
+        const projected: Reader.ISubject["frames"][number][] = new Array(asked.length);
+        for (let f = 0; f < asked.length; ++f) {
+          const frame = asked[f]!;
+          let existing: Reader.ISubject["frames"][number] | undefined;
+          for (let e = 0; e < actor.frames.length; ++e) {
+            if (sameFrame(actor.frames[e]!, frame)) {
+              existing = actor.frames[e]!;
+              break;
+            }
+          }
           if (existing) {
-            projected.push(existing);
+            projected[f] = existing;
             continue;
           }
           const name = frame.path.length === 1 ? frame.path[0]! : undefined;
@@ -95,22 +114,39 @@ export function selectWindow(
             return motionFailure("motion.frame", "reference", frame.path.at(-1) ?? id,
               "a unique requested frame", "No frame belongs to that subject and path.");
           const posed = world(local);
-          projected.push({
+          projected[f] = {
             ...frame,
             world: Transform.of(posed.position, posed.rotation),
-          });
+          };
         }
         frames = projected;
       }
-      performers.push(structuredClone(
-        keep && frames === actor.frames ? actor : { ...actor, bones: keep ? actor.bones : null, frames },
-      ));
+      performers[idx] = cloneSubjectSample(
+        actor,
+        keep && frames === actor.frames ? undefined : { bones: keep ? actor.bones : null, frames },
+      );
+    }
+    let shapes: readonly Reader.ISample["shapes"][number][] = result.value.shapes;
+    if (projectShapes) {
+      if (!shapesSet) shapes = [];
+      else {
+        const filtered: Reader.ISample["shapes"][number][] = [];
+        for (let i = 0; i < shapes.length; ++i) {
+          if (shapesSet.has(shapes[i]!.entryId)) filtered.push(shapes[i]!);
+        }
+        shapes = filtered;
+      }
+    } else if (ids) {
+      const filtered: Reader.ISample["shapes"][number][] = [];
+      for (let i = 0; i < shapes.length; ++i) {
+        if (selected.has(shapes[i]!.entryId)) filtered.push(shapes[i]!);
+      }
+      shapes = filtered;
     }
     return { success: true, value: {
       ...result.value,
       performers,
-      shapes: projectShapes ? result.value.shapes.filter((row) => demand.shapes?.includes(row.entryId))
-        : ids ? result.value.shapes.filter((row) => selected.has(row.entryId)) : result.value.shapes,
+      shapes,
     } };
   }, reader, undefined, undefined, undefined, ids ? selected : undefined);
   if (retainedMotion in reader) Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });

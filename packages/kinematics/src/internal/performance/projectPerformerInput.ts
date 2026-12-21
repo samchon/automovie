@@ -5,11 +5,13 @@ function referencesPerformer(value: unknown, performerId: string): boolean {
   if (typeof value === "string") return value === performerId;
   if (value === null || typeof value !== "object") return false;
   if (Array.isArray(value)) {
-    for (const item of value) if (referencesPerformer(item, performerId)) return true;
+    for (let i = 0; i < value.length; ++i)
+      if (referencesPerformer(value[i], performerId)) return true;
     return false;
   }
-  for (const item of Object.values(value))
-    if (referencesPerformer(item, performerId)) return true;
+  const record = value as Record<string, unknown>;
+  for (const key in record)
+    if (Object.hasOwn(record, key) && referencesPerformer(record[key], performerId)) return true;
   return false;
 }
 

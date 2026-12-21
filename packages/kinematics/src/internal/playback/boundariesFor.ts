@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";
@@ -46,13 +47,25 @@ export function boundariesFor(
     }
     const result = needsPose ? step === 0 && entry ? entry : reader.read({ filmSecond }) : undefined;
     if (result && !result.success) return result;
-    const actors = new Map(result?.value.performers.map((row) => [row.id, row]));
+    const stepPerformers = result?.value.performers;
+    let actorsMap: Map<string, Reader.ISubject> | undefined;
+    if (stepPerformers && stepPerformers.length > 1) {
+      actorsMap = new Map<string, Reader.ISubject>();
+      for (let i = 0; i < stepPerformers.length; ++i) actorsMap.set(stepPerformers[i]!.id, stepPerformers[i]!);
+    }
+    function actorOf(id: string): Reader.ISubject | undefined {
+      if (!stepPerformers?.length) return undefined;
+      if (actorsMap) return actorsMap.get(id);
+      return stepPerformers[0]!.id === id ? stepPerformers[0] : undefined;
+    }
     function bone(id: string, name: AutoMovieHumanoidBone): Frame | undefined {
-      const actor = actors.get(id);
+      const actor = actorOf(id);
       const local = actor?.bones?.[Index[name]];
-      return actor && local ? Rigid.prepareCompose(actor.root)({
-        position: local.worldPosition, rotation: local.worldRotation,
-      }) : undefined;
+      if (!actor || !local) return undefined;
+      return {
+        position: Vector.add(actor.root.position, Q.rotateVector(actor.root.rotation, local.worldPosition)),
+        rotation: Q.normalize(Q.multiply(actor.root.rotation, local.worldRotation)),
+      };
     }
     function missing(subject: string): IAutoMovieResult.IFailure<null, Finding> {
       const failure = motionFailure("motion.soft", "reference", subject, "an available material boundary",
@@ -61,8 +74,9 @@ export function boundariesFor(
         ...row, location: { subject, filmTime: filmSecond },
       })) };
     }
-    const propFrames = new Map<string, ReturnType<Reader["prop"]>>();
-    for (const { particle, binding } of moving) {
+    let propFrames: Map<string, ReturnType<Reader["prop"]>> | undefined;
+    for (let i = 0; i < moving.length; ++i) {
+      const { particle, binding } = moving[i]!;
       if (!binding) continue;
       const owner = binding.kind === "node" ? binding.node : binding.actor;
       const site = span?.sites.get(particle);
@@ -76,8 +90,9 @@ export function boundariesFor(
         anchors.push({ particle, position: endFrame.value.position });
         continue;
       }
-      let frame = binding.kind === "node" ? actors.get(owner)?.root : bone(owner, binding.bone);
+      let frame = binding.kind === "node" ? actorOf(owner)?.root : bone(owner, binding.bone);
       if (!frame && binding.kind === "node") {
+        propFrames ??= new Map();
         let prop = propFrames.get(owner);
         if (!prop) {
           prop = reader.prop(owner, { filmSecond });
@@ -90,7 +105,10 @@ export function boundariesFor(
         }
       }
       if (!frame) return missing(owner);
-      anchors.push({ particle, position: Rigid.preparePoint(frame)(binding.offset) });
+      anchors.push({
+        particle,
+        position: Vector.add(frame.position, Q.rotateVector(frame.rotation, binding.offset)),
+      });
     }
     if (span) {
       const from = anchors.find((row) => row.particle === 0);
@@ -101,19 +119,28 @@ export function boundariesFor(
         return motionFailure("motion.soft", "constraint", distance, "endpoint distance within the cord length",
           "The moving span exceeds the cord length.", [...path, "boundaries", step]);
     }
-    for (const { id, actor, capsule } of colliders) {
+    for (let i = 0; i < colliders.length; ++i) {
+      const { id, actor, capsule } = colliders[i]!;
       const from = bone(actor, capsule.from);
       const to = bone(actor, capsule.to);
       if (!from || !to) return missing(actor);
       capsules.push({ id, from: from.position, to: to.position, radius: capsule.radius });
     }
     if (skin) {
-      const actor = actors.get(skin.actor);
+      const actor = actorOf(skin.actor);
       if (!actor?.bones) return missing(skin.actor);
       const place = Rigid.prepareCompose(actor.root);
       const bones: IAutoMovieResolvedBone[] = [];
-      for (const row of actor.bones) if (row) {
-        const world = place({ position: row.worldPosition, rotation: row.worldRotation });
+      const localFrame: { position: Frame["position"]; rotation: Frame["rotation"] } = {
+        position: actor.root.position,
+        rotation: actor.root.rotation,
+      };
+      for (let i = 0; i < actor.bones.length; ++i) {
+        const row = actor.bones[i];
+        if (!row) continue;
+        localFrame.position = row.worldPosition;
+        localFrame.rotation = row.worldRotation;
+        const world = place(localFrame);
         bones.push({ ...row, worldPosition: world.position, worldRotation: world.rotation });
       }
       boundaries.push({ step, anchors, capsules, bones });
