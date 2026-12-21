@@ -64,6 +64,9 @@ export namespace IWoodStudy {
     /** Its producer in `ArchetypeRegistry`. */
     producer: "createFlower" | "createGrass" | "createShrub";
 
+    /** Authored mass in kilograms when the plant requires one. */
+    mass?: number;
+
     /** The seed its free dimensions are drawn with. */
     seed: number;
   }
