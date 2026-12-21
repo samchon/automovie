@@ -127,7 +127,13 @@ export namespace AutoMovieMotionHumanTasks {
       : AutoMovieMotionHumanBase.travel({ ...p.route, armSwing: 0, start: "carry", end: "carried" });
     return action("carryWorkLoad", {
       phases: [
-        { name: "carry", length: p.travelSeconds, fixed: true },
+        {
+          name: "carry",
+          length: p.route === undefined
+            ? p.travelSeconds
+            : { type: "operation", operation: { type: "input", name: "support" } },
+          fixed: true,
+        },
         { name: "carried", length: p.settleSeconds, fixed: true },
       ],
     }, [
@@ -354,7 +360,7 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** One carry of a rigid shared load over a fixed course. */
-  export interface ICarryWorkLoad {
+  export type ICarryWorkLoad = {
     /** Free rigid prop with a named site for each grip. */
     load: string;
     /** World frame or the root of a stationary fixture framing both keys. */
@@ -365,13 +371,20 @@ export namespace AutoMovieMotionHumanTasks {
     arrival: IAutoMovieRigidTransform;
     /** Ordered grips shared by all actors, with subjects when there is a partner. */
     holders: readonly IAutoMovieMotionHumanCustody.IHolder<WorkCarryInstant>[];
-    /** This performer's floor route. Absent for a carry between planted marks. */
-    route?: Omit<IAutoMovieMotionHumanBase.IRoute, "armSwing">;
-    /** Seconds from departure to arrival, enough for each performer's route. */
-    travelSeconds: number;
     /** Seconds holding the arrival mark before the action ends. */
     settleSeconds: number;
-  }
+  } & (
+    | {
+        /** This performer's floor route; its step sequence sets the carry duration. */
+        route: Omit<IAutoMovieMotionHumanBase.IRoute, "armSwing">;
+        travelSeconds?: never;
+      }
+    | {
+        route?: never;
+        /** Seconds from departure to arrival for a carry between planted marks. */
+        travelSeconds: number;
+      }
+  );
 
   /** Instants on every performer's copy of the common carry clock. */
   export type WorkCarryInstant = "start" | "carry" | "carried" | "end";
