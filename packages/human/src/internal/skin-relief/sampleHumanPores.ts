@@ -41,10 +41,14 @@ export function sampleHumanPores(
   for (let cz: number = Math.floor(pz - RADIUS); cz <= z1; ++cz)
     for (let cy: number = Math.floor(py - RADIUS); cy <= y1; ++cy)
       for (let cx: number = Math.floor(px - RADIUS); cx <= x1; ++cx) {
-        const squared: number =
-          (cx + hash(cx, cy, cz, seed) - px) ** 2 +
-          (cy + hash(cx, cy, cz, seed + 17) - py) ** 2 +
-          (cz + hash(cx, cy, cz, seed + 31) - pz) ** 2;
+        const dx: number = cx + hash(cx, cy, cz, seed) - px;
+        const dx2: number = dx * dx;
+        if (dx2 >= best) continue;
+        const dy: number = cy + hash(cx, cy, cz, seed + 17) - py;
+        const dxy2: number = dx2 + dy * dy;
+        if (dxy2 >= best) continue;
+        const dz: number = cz + hash(cx, cy, cz, seed + 31) - pz;
+        const squared: number = dxy2 + dz * dz;
         if (squared >= best) continue;
         best = squared;
         depth = smoothHumanRelief(0, 1, hash(cx, cy, cz, seed + 67));

@@ -18,7 +18,7 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
 export function bakeHumanSkinMarks(
   unwrap: IHumanSkinUnwrap,
   owners: Int32Array,
-  marks: Pick<IHumanSkinMarks, "sample">,
+  marks: Pick<IHumanSkinMarks, "sample" | "hasMarks">,
 ): Uint8Array {
   const { size }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
@@ -30,10 +30,11 @@ export function bakeHumanSkinMarks(
   const inflamed0: number = 1 - HUMAN_SKIN_MARK_COLOR.inflamed[0]!;
   const inflamed1: number = 1 - HUMAN_SKIN_MARK_COLOR.inflamed[1]!;
   const inflamed2: number = 1 - HUMAN_SKIN_MARK_COLOR.inflamed[2]!;
+  const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   for (let y: number = 0, i: number = 0; y < size; ++y) {
     for (let x: number = 0; x < size; ++x, ++i) {
       const t: number = owners[i]!;
-      if (t < 0) continue;
+      if (t < 0 || (hasMarks !== undefined && !hasMarks(t))) continue;
       weighHumanSkinTexel(unwrap, t, x, y, weights);
       marks.sample(t, weights[0], weights[1], weights[2], cover);
       if (cover[0] === 0 && cover[1] === 0 && cover[2] === 0) continue;

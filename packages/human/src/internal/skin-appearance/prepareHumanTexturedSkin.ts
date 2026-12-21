@@ -178,7 +178,7 @@ export function prepareHumanTexturedSkin(
 interface IDrawn {
   readonly mesh: IAutoMovieMesh;
   readonly sources: Int32Array;
-  readonly skin: Partial<Pick<IAutoMovieMaterial, "baseColorTexture" | "normalTexture">>;
+  readonly skin: Partial<Pick<IAutoMovieMaterial, "baseColorTexture" | "normalScale" | "normalTexture">>;
 }
 
 /** A material base and the factors over it, every factor at most one. */
@@ -328,7 +328,11 @@ function drawSkin(
     (UMA_TEXEL * UMA_SIZE) / size,
   );
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
-  const skin: { baseColorTexture?: IAutoMovieTextureReference; normalTexture?: IAutoMovieTextureReference } = {};
+  const skin: {
+    baseColorTexture?: IAutoMovieTextureReference;
+    normalScale?: number;
+    normalTexture?: IAutoMovieTextureReference;
+  } = {};
 
   if (face !== null) {
     const height: ReturnType<typeof prepareHumanSkinRelief> =
@@ -342,6 +346,9 @@ function drawSkin(
         return height(point[0]!, point[1]!, point[2]!, normal[0]!, Math.min(1, lip));
       },
     ), size, "linear", [String(seed), String(finish.wrinkles)]);
+    // Attenuate young-skin micro-relief normal scale smoothly by wrinkle depth
+    // so 0.1 mm primary lines stay delicate while old skin keeps full relief.
+    skin.normalScale = 0.42 + 0.58 * finish.wrinkles;
   }
 
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({

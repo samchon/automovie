@@ -50,6 +50,8 @@ export function segmentHumanSkinCharts(
   const { count, offsets, triangles, area, normals, centroids, opposite, lengths, facet, faces }: IHumanSkinFacets = facets;
   const owner: Int32Array = new Int32Array(count).fill(-1);
   const trialMoments: Float64Array = new Float64Array(10);
+  const seenStamp: Int32Array = new Int32Array(count);
+  let stampId: number = 0;
   let charts: (IChart | null)[] = [];
   let left: number = count;
 
@@ -195,15 +197,15 @@ export function segmentHumanSkinCharts(
   }
 
   function refresh(chart: IChart): void {
-    const seen: Set<number> = new Set();
+    const stamp: number = ++stampId;
     chart.candidates.length = 0;
     for (const edge of chart.boundary) {
       const pair: number = opposite[edge]!;
       if (pair < 0) continue;
       const other: number = facet[(pair / 3) | 0]!;
-      if (owner[other] !== -1 || chart.refused.has(other) || seen.has(other))
+      if (owner[other] !== -1 || chart.refused.has(other) || seenStamp[other] === stamp)
         continue;
-      seen.add(other);
+      seenStamp[other] = stamp;
       const value: number = cost(chart, other);
       if (value < Infinity) chart.candidates.push([value, other]);
     }

@@ -7,17 +7,13 @@ import type {
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 
 /**
- * Cutout surface of one brow's strips.
+ * Alpha-blended surface of one brow's strips.
  *
  * Source: `_make_card_material` and its brow call in CharBaby's
  * blender/build_lashes_brows.py at 047e164d (MIT, Copyright (c) 2026 charbaby
- * contributors): roughness 0.46 and Blender's Specular IOR Level 0.38, which
- * scales the reflection at normal incidence so that 0.5 leaves it alone. Its
- * anisotropy names no tangent direction and is left out.
- *
- * The source dithers the image's alpha. This contract has no dithering, so the
- * strip is cut at glTF's default of one half. The image holds the colour, and
- * its name everything that changes it.
+ * contributors): Blender Specular IOR Level scaling reflection at normal
+ * incidence. Using `alphaMode: "blend"` preserves the anti-aliased subpixel
+ * coverage of individual tapered brow hairs instead of hard binary cutouts.
  *
  * @param side The wearer's side.
  * @param color Authored colour.
@@ -35,13 +31,12 @@ export function humanBrowMaterial(
     name: null,
     baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null },
     metallic: 0,
-    roughness: 0.46,
-    specularIntensity: 2 * 0.38,
+    roughness: 0.54,
+    specularIntensity: 2 * 0.35,
     emissive: null,
     opacity: 1,
     doubleSided: true,
-    alphaMode: "mask",
-    alphaCutoff: 0.5,
+    alphaMode: "blend",
     baseColorTexture: {
       asset: [
         "brow", side, color, density,

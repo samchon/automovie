@@ -197,7 +197,13 @@ export function prepareHumanLashRow(
       length: 0,
       lift: rule.lift + rule.liftSpread * (2 * h2 - 1),
       curl: rule.curl + rule.curlSpread * (2 * h3 - 1),
-      fan: rule.fan * (2 * u - 1) + rule.fanSpread * (2 * h4 - 1),
+      // Subtle high-frequency micro-clumping ripple (SamG-Coder/HumanGenProc@63a1591eea,
+      // crates/procedural/src/brows.rs:106-112, MIT) breaks picket-fence uniformity
+      // while staying exact zero whenever rule.fan === 0.
+      fan:
+        rule.fan * (2 * u - 1) +
+        rule.fanSpread * (2 * h4 - 1) +
+        (rule.fan > 0 ? 0.08 * Math.sin(51 * u) : 0),
       radius: rule.diameter / 2,
     });
   }

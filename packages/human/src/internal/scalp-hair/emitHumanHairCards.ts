@@ -29,18 +29,26 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  * @param width Full width of a card, metres.
  * @param hem Hem of a straight bob in figure metres.
  * @param indexed Whether these cards will meet triangulated skin.
+ * @param volumeCentre Optional cranial centre for volumetric normal transfer
+ *   and 40-bucket inner-to-outer height layering
+ *   (`SamG-Coder/HumanGenProc@63a1591eea`, `pages/head_hair.rs:236-243,474-478`, MIT).
  */
 export function emitHumanHairCards(
   strands: IHumanHairStrands,
   width: number,
   hem: number | null = null,
   indexed: boolean = false,
+  volumeCentre?: AutoMovieVector3Tuple,
 ): IAutoMovieMesh {
   const { points, starts, normals: roots }: IHumanHairStrands = strands;
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const buckets: number[][] | null = volumeCentre === undefined
+    ? null
+    : Array.from({ length: LAYERS }, (): number[] => []);
+  const rootStart: number = hem === null ? ROOT : BOB_ROOT;
   function at(index: number): AutoMovieVector3Tuple {
     return [points[3 * index]!, points[3 * index + 1]!, points[3 * index + 2]!];
   }
@@ -65,6 +73,10 @@ export function emitHumanHairCards(
       roots[3 * guide]!, roots[3 * guide + 1]!, roots[3 * guide + 2]!,
     ];
     let facing: AutoMovieVector3Tuple = normal;
+    const rootRadius: number = volumeCentre === undefined
+      ? 0
+      : Vector.distance(at(first), volumeCentre);
+    let previousHeight: number = 0;
     for (let k: number = 0; k < count; ++k) {
       const point: AutoMovieVector3Tuple = at(first + k);
       // Keep the guide rooted on the skin while leaving enough outward margin
@@ -102,21 +114,49 @@ export function emitHumanHairCards(
           facing = direct(Vector.cross(lateral, along));
         }
       }
+      let shaded: AutoMovieVector3Tuple = facing;
+      let height: number = 0;
+      if (volumeCentre !== undefined) {
+        const radial: AutoMovieVector3Tuple = Vector.sub(point, volumeCentre);
+        const distance: number = Vector.norm(radial);
+        height = Math.max(0, distance - rootRadius);
+        const outward: AutoMovieVector3Tuple =
+          Vector.unit(radial) ?? facing;
+        const aligned: AutoMovieVector3Tuple =
+          Vector.dot(facing, outward) < 0 ? Vector.scale(facing, -1) : facing;
+        shaded =
+          Vector.unit(Vector.combine([[0.35, aligned], [0.65, outward]])) ??
+          outward;
+      }
       for (const side of [0, 1]) {
         positions.push(
           ...Vector.combine([[1, point], [(side - 0.5) * across, lateral]]),
         );
-        normals.push(...facing);
+        normals.push(...shaded);
         uvs.push(
           texel(0.03 + 0.94 * side, HUMAN_HAIR_CARD.width),
-          texel(ROOT + ((hem === null ? 1 : HEM) - ROOT) * v, HUMAN_HAIR_CARD.height),
+          texel(rootStart + ((hem === null ? 1 : HEM) - rootStart) * v, HUMAN_HAIR_CARD.height),
         );
       }
       if (k > 0) {
         const low: number = base + 2 * k - 2;
-        indices.push(low, low + 1, low + 3, low, low + 3, low + 2);
+        if (buckets !== null) {
+          const layer: number = Math.min(
+            LAYERS - 1,
+            Math.max(0, Math.floor((height + previousHeight) * 500)),
+          );
+          buckets[layer]!.push(low, low + 1, low + 3, low, low + 3, low + 2);
+        } else {
+          indices.push(low, low + 1, low + 3, low, low + 3, low + 2);
+        }
       }
+      previousHeight = height;
     }
+  }
+  if (buckets !== null) {
+    for (const bucket of buckets)
+      for (let i: number = 0; i < bucket.length; ++i)
+        indices.push(bucket[i]!);
   }
   if (!positions.every(Number.isFinite))
     throw new RangeError("A hair card left the representable range.");
@@ -124,9 +164,14 @@ export function emitHumanHairCards(
 }
 
 // Retain the last third of the staggered starts for a feathered hairline.
-// Showing their whole range opens a bare part along a long bob.
+// A level bob starts past every staggered root fade so the centre part stays filled.
 const FIBRES: ReturnType<typeof listHumanCardStrands> = listHumanCardStrands();
-const ROOT: number = 2 / 3 * Math.max(...FIBRES.map(({ root }): number => root));
+const MAX_ROOT: number = Math.max(...FIBRES.map(({ root }): number => root));
+const ROOT: number = (2 / 3) * MAX_ROOT;
+const BOB_ROOT: number = MAX_ROOT;
+
+/** Height-layered emission buckets (`SamG-Coder/HumanGenProc@63a1591eea`, `head_hair.rs:236`, MIT). */
+const LAYERS: number = 40;
 
 /** First taper of an uncut fibre, in tile coordinates. */
 const HEM: number = Math.min(...FIBRES.map(({ root, tip }): number =>

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IHumanLashMesh } from "./IHumanLashMesh";
 import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSet } from "./IHumanLashSet";
@@ -70,14 +71,21 @@ export function prepareHumanLashMesh(
   const turns: Float64Array = new Float64Array(set.count * rings);
   let lash: number = 0;
   for (const row of set.rows) {
-    const { taper, taperStart, curvatureRatio }: IHumanLashRow["law"] = row.law;
+    const { taper, curvatureRatio }: IHumanLashRow["law"] = row.law;
     for (const root of row.roots) {
       for (let k: number = 0; k < rings; ++k) {
         const x: number = k / segments;
-        const fall: number = x <= taperStart
-          ? 0
-          : (x - taperStart) / (1 - taperStart);
-        radii[lash * rings + k] = root.radius * (1 - (1 - taper) * fall);
+        // Proximal-full distal-sharp taper (SamG-Coder/HumanGenProc@63a1591eea,
+        // crates/procedural/src/brows.rs:124, MIT): exact 1 at root, exact
+        // `taper` at tip, monotonically non-increasing along the shaft.
+        const shape: number =
+          k === segments
+            ? 0
+            : AutoMovieGeometryMath.pow(
+                Math.max(0, 1 - AutoMovieGeometryMath.pow(x, 2.25)),
+                0.82,
+              );
+        radii[lash * rings + k] = root.radius * (taper + (1 - taper) * shape);
         turns[lash * rings +
           k] =
           turnHumanLash(root.lift, root.curl, curvatureRatio, x);

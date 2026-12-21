@@ -168,34 +168,45 @@ export function prepareHumanWrinkles(
         continue;
       let best: number = Infinity;
       let signed: number = 0;
+      let bestAlong: number = 0;
       for (let e: number = start; e < end; e += 2) {
         const squared: number = measure(c, list[e + 1]!, across, up, place);
         if (squared >= best) continue;
         best = squared;
         signed = place.signed;
+        bestAlong = place.along;
       }
       const nearest: number = Math.abs(signed);
       if (nearest > c.reach) continue;
       let shown: number = 0;
-      for (const zone of [c.zone, c.pairZone]) {
-        if (zone === 0) continue;
-        if (masks[zone]! < 0) masks[zone] = mask(zone, across, up) * front;
-        shown += masks[zone]!;
+      const z0: number = c.zone;
+      if (z0 !== 0) {
+        if (masks[z0]! < 0) masks[z0] = mask(z0, across, up) * front;
+        shown += masks[z0]!;
+      }
+      const z1: number = c.pairZone;
+      if (z1 !== 0) {
+        if (masks[z1]! < 0) masks[z1] = mask(z1, across, up) * front;
+        shown += masks[z1]!;
       }
       if (shown <= 0) continue;
-      // The nearest point of a wavy line can jump between distant parts, so
-      // candidates blend their place along the line.
-      let sum: number = 0;
-      let weighted: number = 0;
-      for (let e: number = start; e < end; e += 2) {
-        measure(c, list[e + 1]!, across, up, place);
-        const x: number = (Math.abs(place.signed) - nearest) / SOFT_NEAREST;
-        if (x > 3) continue;
-        const w: number = Math.exp(-x * x);
-        sum += w;
-        weighted += w * place.along;
+      let along: number = bestAlong;
+      if (end - start > 2) {
+        // The nearest point of a wavy line can jump between distant parts, so
+        // candidates blend their place along the line.
+        let sum: number = 0;
+        let weighted: number = 0;
+        for (let e: number = start; e < end; e += 2) {
+          measure(c, list[e + 1]!, across, up, place);
+          const x: number = (Math.abs(place.signed) - nearest) / SOFT_NEAREST;
+          if (x > 3) continue;
+          const w: number = Math.exp(-x * x);
+          sum += w;
+          weighted += w * place.along;
+        }
+        along = weighted / sum;
       }
-      height += section(c, signed, weighted / sum, shown);
+      height += section(c, signed, along, shown);
     }
     return height;
   };
@@ -238,10 +249,12 @@ function measure(
   const t: number = square > 0
     ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / square))
     : 0;
-  const squared: number = (x - ax - bx * t) ** 2 + (y - ay - by * t) ** 2;
+  const dx: number = x - ax - bx * t;
+  const dy: number = y - ay - by * t;
+  const squared: number = dx * dx + dy * dy;
   out.signed =
     Math.sqrt(squared) * (bx * (y - ay) - by * (x - ax) >= 0 ? 1 : -1);
-  out.along = c.along[k]! + Math.sqrt(square) * t;
+  out.along = c.along[k]! + (c.along[k + 1]! - c.along[k]!) * t;
   return squared;
 }
 

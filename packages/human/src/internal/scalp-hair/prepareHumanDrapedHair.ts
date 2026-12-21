@@ -160,7 +160,7 @@ export function prepareHumanDrapedHair(
     normals: Float64Array.from(roots.flatMap((root: IRoot): AutoMovieVector3Tuple => root.normal)),
   };
   const cards: () => IAutoMovieMesh = prepareHumanHairCards(
-    strands, layout.width, helix === null ? hem : null, cranium.surface,
+    strands, layout.width, helix === null ? hem : null, cranium.surface, cranium.centre,
   );
   return {
     generation,

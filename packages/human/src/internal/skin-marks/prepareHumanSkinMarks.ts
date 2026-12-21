@@ -427,12 +427,19 @@ export function prepareHumanSkinMarks(
           const dx: number = px - centres[3 * m]!;
           const dy: number = py - centres[3 * m + 1]!;
           const dz: number = pz - centres[3 * m + 2]!;
-          const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz) * MM_PER_M;
+          const rMm: number = radii[m]!;
+          const limitM: number = (rMm + kernel) / MM_PER_M;
+          const d2: number = dx * dx + dy * dy + dz * dz;
+          if (d2 >= limitM * limitM) continue;
+          const distance: number = Math.sqrt(d2) * MM_PER_M;
           const f: number = field[m]!;
-          out[f] = out[f]! * (1 - contrasts[f]! * coverHumanSkinMark(radii[m]!, kernel, distance));
+          out[f] = out[f]! * (1 - contrasts[f]! * coverHumanSkinMark(rMm, kernel, distance));
         }
       }
       for (let f: number = 0; f < 3; ++f) out[f] = 1 - out[f]!;
+    },
+    hasMarks(triangle: number): boolean {
+      return offsets[triangle]! < offsets[triangle + 1]!;
     },
   };
 }
@@ -517,6 +524,9 @@ function emptyMarks(
     acne: table(emptyColumns(), contrasts[2], none),
     filterRadiusMm: filter,
     retainedBytes: 0,
+    hasMarks(): boolean {
+      return false;
+    },
     sample(
       triangle: number,
       _w0: number,

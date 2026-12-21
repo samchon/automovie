@@ -41,9 +41,10 @@ export function humanHairMaterial(
       ? { r: 1, g: 1, b: 1, a: 1, hex: null }
       : humanHairTint(color),
     metallic: 0,
-    // A shared satin finish keeps the source gloss from forming mirror
-    // stripes across flat bundles when switching representations.
-    roughness: 0.56,
+    // A shared satin finish with controlled dielectric specular keeps flat
+    // bundles from flashing chalky silver-white under direct lighting.
+    roughness: 0.6,
+    specularIntensity: 0.42,
     emissive: null,
     ior: 1.55,
     opacity: 1,
@@ -53,7 +54,7 @@ export function humanHairMaterial(
       ? {
           alphaCutoff: 0.42,
           normalTexture: image("hair.normal", "linear"),
-          normalScale: 0.65,
+          normalScale: 0.45,
         }
       : {}),
     baseColorTexture: card

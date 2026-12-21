@@ -46,7 +46,7 @@ export function launchHumanHair(
   const whorl: number = 0.35 * Math.exp(-(away / 0.22) * (away / 0.22));
   const side: number = flow.part === null
     ? 0
-    : Math.tanh((-z - part * cranium.breadth) / 0.014);
+    : Math.tanh((-z - part * cranium.breadth) / 0.024);
   const front: number = clamp((0.025 + x) / cranium.depth);
   const crown: number = clamp((sz - 0.35) / 0.6);
   const { spike, sweep }: typeof flow = flow;
@@ -54,7 +54,7 @@ export function launchHumanHair(
   const back: number = -normal[0];
   const up: number = normal[1];
   const raw: AutoMovieVector3Tuple = [
-    0.75 * sweep * side * front + whorl * (0.7 * du - 0.3 * dv) / away +
+    0.45 * sweep * side * front + whorl * (0.7 * du - 0.3 * dv) / away +
     (0.45 + 0.35 * spike) * left,
     0.3 * front + whorl * (0.7 * dv + 0.3 * du) / away +
     (0.4 + 0.3 * spike) * back,

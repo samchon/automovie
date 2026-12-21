@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "@automovie/geometry";
-import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+  IAutoMovieMeshCrossing,
+} from "@automovie/interface";
 
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { emitHumanHairCards } from "./emitHumanHairCards";
@@ -13,18 +17,22 @@ import { readHumanHairDetail } from "./readHumanHairDetail";
  * @param width Full nominal card width in metres.
  * @param hem Level of a straight bob, in figure metres.
  * @param skin Triangulated head and ears, when present.
+ * @param volumeCentre Optional cranial centre for volumetric normal transfer
+ *   and height-layered card emission.
  */
 export function prepareHumanHairCards(
   strands: IHumanHairStrands,
   width: number,
   hem: number | null,
   skin: IAutoMovieMesh | undefined,
+  volumeCentre?: AutoMovieVector3Tuple,
 ): () => IAutoMovieMesh {
-  if (skin === undefined) return (): IAutoMovieMesh => emitHumanHairCards(strands, width, hem);
-  let first: IAutoMovieMesh | undefined = emitHumanHairCards(strands, width, hem, true);
+  if (skin === undefined)
+    return (): IAutoMovieMesh => emitHumanHairCards(strands, width, hem, false, volumeCentre);
+  let first: IAutoMovieMesh | undefined = emitHumanHairCards(strands, width, hem, true, volumeCentre);
   const scales: Float64Array = fit(first.positions, first.indices!, Crossing.prepare(skin));
   return (): IAutoMovieMesh => {
-    const mesh: IAutoMovieMesh = first ?? emitHumanHairCards(strands, width, hem, true);
+    const mesh: IAutoMovieMesh = first ?? emitHumanHairCards(strands, width, hem, true, volumeCentre);
     first = undefined;
     const p: number[] = mesh.positions;
     for (let row: number = 0; row < scales.length; ++row) {

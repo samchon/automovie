@@ -47,22 +47,36 @@ export function combHumanHair(
     normal,
   );
   // A standing lock needs a footprint even when the launch points straight
-  // out. Carry the crown whorl forward and down the sides. The tangent
-  // around +Z points forward at the vertex and down on the forehead.
-  // Vary the bearing within the launch cone independently of root placement.
+  // out. Project the symmetric crown whorl and gravity onto the local tangent
+  // plane so crown hair radiates cleanly without a lateral bald channel.
   if (flow.spike > 0) {
-    const front: number = Math.max(0, normal[0]);
-    const fall: AutoMovieVector3Tuple = [normal[1] * front, -1, normal[1] * (1 - front)];
-    const aim: AutoMovieVector3Tuple = Vector.combine([[1, fall], [1 - front, heading]]);
-    const tangent: AutoMovieVector3Tuple = Vector.unit(
-      Vector.sub(aim, Vector.scale(normal, Vector.dot(aim, normal))),
-    ) ?? heading;
-    const yaw: number = Math.atan(flow.spike) * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
+    const aim: AutoMovieVector3Tuple = Vector.combine([
+      [0.65, [0, -1, 0]],
+      [1, heading],
+    ]);
+    const projected: AutoMovieVector3Tuple = Vector.sub(
+      aim,
+      Vector.scale(normal, Vector.dot(aim, normal)),
+    );
+    const tangent: AutoMovieVector3Tuple =
+      Vector.unit(projected) ??
+      Vector.unit(Vector.sub([1, 0, 0], Vector.scale(normal, normal[0]))) ??
+      heading;
+    const yaw: number = 0.22 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
     heading = Vector.combine([
       [Math.cos(yaw), tangent],
       [Math.sin(yaw), Vector.cross(normal, tangent)],
     ]);
   }
+  // Tangent-projected spatial-hash lock clumping
+  // (SamG-Coder/HumanGenProc@63a1591eea, crates/body-render/src/pages/head_hair.rs:253-267, 421, MIT):
+  // group nearby roots into coherent locks while keeping every root fixed on the scalp.
+  const lockGather: AutoMovieVector3Tuple = clumpTangent(
+    position,
+    normal,
+    centre,
+    flow.spike > 0 ? 0.16 : 0.34,
+  );
   for (let k: number = 1; k <= comb.extent; ++k) {
     const incoming: AutoMovieVector3Tuple | undefined = k === 1 ? undefined : heading;
     const share: number = k / steps;
@@ -70,9 +84,11 @@ export function combHumanHair(
       (0.18 + 0.62 * Math.min(1, 1.5 * share));
     const loft: number = flow.loft / Math.max(0.04, mean) *
       Math.max(0, 1 - 2.2 * share);
+    const clumpWeight: number = smooth(share / 0.7);
     const bent: AutoMovieVector3Tuple = Vector.combine([
       [1 - 0.35 * fall, heading],
       [loft, normal],
+      [clumpWeight, lockGather],
     ]);
     bent[1] -= fall;
     if (flow.spike === 0 && last[0] > centre[0] + 0.55 * depth &&
@@ -113,4 +129,57 @@ export function combHumanHair(
     last = next;
   }
   return points;
+}
+
+/**
+ * Tangent-projected spatial-hash lock clumping vector
+ * (`SamG-Coder/HumanGenProc@63a1591eea`, `pages/head_hair.rs:253-267`, MIT).
+ */
+function clumpTangent(
+  position: AutoMovieVector3Tuple,
+  normal: AutoMovieVector3Tuple,
+  centre: AutoMovieVector3Tuple,
+  gain: number,
+): AutoMovieVector3Tuple {
+  const size: number = 0.011;
+  const rx: number = (position[0] - centre[0]) / size;
+  const ry: number = (position[1] - centre[1]) / size;
+  const rz: number = (position[2] - centre[2]) / size;
+  const wx: number = 0.14 * Math.sin(0.9 * ry + 0.7 * rz);
+  const wy: number = 0.14 * Math.sin(0.9 * rz + 0.7 * rx);
+  const wz: number = 0.14 * Math.sin(0.9 * rx + 0.7 * ry);
+  const ix: number = Math.round(rx + wx);
+  const iy: number = Math.round(ry + wy);
+  const iz: number = Math.round(rz + wz);
+  const tx: number =
+    centre[0] + (ix + 0.17 * (2 * cellHash(ix, iy, iz, 11) - 1)) * size;
+  const ty: number =
+    centre[1] + (iy + 0.17 * (2 * cellHash(ix, iy, iz, 23) - 1)) * size;
+  const tz: number =
+    centre[2] + (iz + 0.17 * (2 * cellHash(ix, iy, iz, 37) - 1)) * size;
+  const dx: number = (tx - position[0]) / size;
+  const dy: number = (ty - position[1]) / size;
+  const dz: number = (tz - position[2]) / size;
+  const dot: number = dx * normal[0] + dy * normal[1] + dz * normal[2];
+  return [
+    (dx - dot * normal[0]) * gain,
+    (dy - dot * normal[1]) * gain,
+    (dz - dot * normal[2]) * gain,
+  ];
+}
+
+function cellHash(x: number, y: number, z: number, seed: number): number {
+  let h: number =
+    (Math.imul(x, 374761393) +
+      Math.imul(y, 668265263) +
+      Math.imul(z, 1442695041) +
+      Math.imul(seed, 69069)) >>>
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function smooth(value: number): number {
+  const t: number = Math.min(1, Math.max(0, value));
+  return t * t * (3 - 2 * t);
 }
