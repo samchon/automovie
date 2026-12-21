@@ -619,6 +619,7 @@ function stepParams(
   return {
     timing: { phases },
     feet: { steps: footfalls, lift: 0.05 },
+    lead: "left",
     gloves: STEP_GLOVES,
   };
 }
