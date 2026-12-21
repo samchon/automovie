@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
+import { partitionHumanEyeGlobeCharts } from "../skin-charts/partitionHumanEyeGlobeCharts";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
@@ -81,10 +82,10 @@ export function prepareHumanTexturedSkin(
    * images share an id and no authored value or shape shows in a published file.
    */
   function carry(
-    kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", inputs: unknown,
+    kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", tokens: readonly string[],
   ): IAutoMovieTextureReference {
     const id: string = `human.${kind}.${AutoMovieGeometryRandom.deriveSeed(
-      prepared.revision, kind, String(edge), JSON.stringify(inputs),
+      prepared.revision, kind, String(edge), ...tokens,
     )}`;
     images.push({
       id,
@@ -126,7 +127,7 @@ export function prepareHumanTexturedSkin(
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     iris = carry(
       "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE), IRIS_SIZE, "srgb",
-      [author.pigmentation.iris, sclera],
+      [author.pigmentation.iris, String(sclera[0]), String(sclera[1]), String(sclera[2])],
     );
   }
   return {
@@ -145,7 +146,7 @@ export function prepareHumanTexturedSkin(
             );
         return eye === undefined
           ? part
-          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye.mesh) } };
+          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye) } };
       }),
       materials: model.materials.map((
         entry: IAutoMovieMaterial,
@@ -234,11 +235,19 @@ function copyMesh(mesh: IAutoMovieMesh): IAutoMovieMesh {
 }
 
 /** A globe laid on the iris image, its own vertex colours left out. */
-function layGlobe(mesh: IAutoMovieMesh): IAutoMovieMesh {
-  const uvs: Float32Array = unwrapHumanGlobe(
-    readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions,
-  );
-  const out: IAutoMovieMesh = copyMesh(mesh);
+function layGlobe(eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh {
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(eye.mesh);
+  const positions: ArrayLike<number> = buffers?.positions ?? eye.mesh.positions;
+  const indices: ArrayLike<number> | null = buffers?.indices ?? eye.mesh.indices;
+  if (indices !== null) {
+    partitionHumanEyeGlobeCharts(
+      eye.bone === "leftEye" ? "left" : "right",
+      positions,
+      indices,
+    );
+  }
+  const uvs: Float32Array = unwrapHumanGlobe(positions);
+  const out: IAutoMovieMesh = copyMesh(eye.mesh);
   out.uvs = Array.from(uvs);
   return out;
 }
@@ -284,7 +293,7 @@ function drawSkin(
   tone: ITone,
   size: number,
   carry: (
-    kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", inputs: unknown,
+    kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", tokens: readonly string[],
   ) => IAutoMovieTextureReference,
 ): IDrawn {
   const mesh: IAutoMovieMesh = prepared.bodyMesh;
@@ -332,7 +341,7 @@ function drawSkin(
           lip += Math.max(0, weights[k]!) * sites.lip[corners[3 * triangle + k]!]!;
         return height(point[0]!, point[1]!, point[2]!, normal[0]!, Math.min(1, lip));
       },
-    ), size, "linear", [seed, finish.wrinkles]);
+    ), size, "linear", [String(seed), String(finish.wrinkles)]);
   }
 
   const marks: IHumanSkinMarks = prepareHumanSkinMarks({
@@ -355,7 +364,18 @@ function drawSkin(
   if (marks.freckles.count + marks.moles.count + marks.acne.count > 0)
     skin.baseColorTexture = carry(
       "marks", bakeHumanSkinMarks(unwrap, owners, marks), size, "srgb",
-      [seed, finish.freckles, finish.moles, finish.acne],
+      [
+        String(seed),
+        finish.freckles === undefined
+          ? "none"
+          : `f:${finish.freckles.density}:${finish.freckles.diameterMm}:${finish.freckles.contrast}`,
+        finish.moles === undefined
+          ? "none"
+          : `m:${finish.moles.count}:${finish.moles.diameterMm}:${finish.moles.contrast}`,
+        finish.acne === undefined
+          ? "none"
+          : `a:${finish.acne.density}:${finish.acne.diameterMm}:${finish.acne.severity}`,
+      ],
     );
   return {
     mesh: splitHumanSkinMesh(mesh, unwrap, tone.factors),

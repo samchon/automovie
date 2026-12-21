@@ -49,6 +49,7 @@ export function segmentHumanSkinCharts(
   );
   const { count, offsets, triangles, area, normals, centroids, opposite, lengths, facet, faces }: IHumanSkinFacets = facets;
   const owner: Int32Array = new Int32Array(count).fill(-1);
+  const trialMoments: Float64Array = new Float64Array(10);
   let charts: (IChart | null)[] = [];
   let left: number = count;
 
@@ -87,9 +88,13 @@ export function segmentHumanSkinCharts(
     // The bound is inconclusive, so measure every triangle and restart it.
     reach = 0;
     const normal: readonly number[] = plane.slice(6, 9);
-    for (const f of [...chart.facets, added])
+    for (let fi: number = 0; fi < chart.facets.length; ++fi) {
+      const f: number = chart.facets[fi]!;
       for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
         reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    }
+    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i)
+      reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
     if (reach >= GROWTH_ANGLE) return false;
     chart.axis = normal;
     chart.reach = reach;
@@ -143,9 +148,8 @@ export function segmentHumanSkinCharts(
   }
 
   function add(chart: IChart, f: number): boolean {
-    const moments: Float64Array = chart.moments.map(
-      (value: number, k: number): number => value + facets.moments[10 * f + k]!,
-    );
+    for (let k: number = 0; k < 10; ++k)
+      trialMoments[k] = chart.moments[k]! + facets.moments[10 * f + k]!;
     let plane: number[];
     let boundary: number[];
     if (chart.facets.length === 0) {
@@ -159,7 +163,7 @@ export function segmentHumanSkinCharts(
       boundary = join(chart, f);
     } else {
       const normal: number[] | null = fitHumanSkinPlane(
-        moments,
+        trialMoments,
         normals.subarray(3 * f, 3 * f + 3),
       );
       if (normal === null) return false;
@@ -175,7 +179,7 @@ export function segmentHumanSkinCharts(
     chart.area += area[f]!;
     chart.plane = plane;
     chart.boundary = boundary;
-    chart.moments.set(moments);
+    chart.moments.set(trialMoments);
     for (let k: number = 0; k < 3; ++k)
       chart.centroid[k]! +=
         centroids[3 * f +
@@ -321,20 +325,26 @@ export function segmentHumanSkinCharts(
   }
 
   function absorb(chart: IChart, other: IChart, shared: number): boolean {
-    const moments: Float64Array = chart.moments.map(
-      (value: number, k: number): number => value + other.moments[k]!,
-    );
+    for (let k: number = 0; k < 10; ++k)
+      trialMoments[k] = chart.moments[k]! + other.moments[k]!;
     const first: number = chart.facets[0]!;
     const normal: number[] | null = fitHumanSkinPlane(
-      moments,
+      trialMoments,
       normals.subarray(3 * first, 3 * first + 3),
     );
     if (normal === null) return false;
     const plane: number[] = frame(normal);
     let reach: number = 0;
-    for (const f of [...chart.facets, ...other.facets])
+    for (let fi: number = 0; fi < chart.facets.length; ++fi) {
+      const f: number = chart.facets[fi]!;
       for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
         reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    }
+    for (let fi: number = 0; fi < other.facets.length; ++fi) {
+      const f: number = other.facets[fi]!;
+      for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
+        reach = Math.max(reach, angle(faces, 3 * triangles[i]!, normal));
+    }
     if (reach >= GROWTH_ANGLE) return false;
     const boundary: number[] = [...chart.boundary, ...other.boundary].filter(
       (edge: number): boolean => {
@@ -348,7 +358,7 @@ export function segmentHumanSkinCharts(
       return false;
     for (const f of other.facets) owner[f] = chart.id;
     chart.facets.push(...other.facets);
-    chart.moments.set(moments);
+    chart.moments.set(trialMoments);
     chart.plane = plane;
     chart.axis = normal;
     chart.reach = reach;

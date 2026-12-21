@@ -57,6 +57,7 @@ export function bakeHumanHairCard(
   const normal: Uint8Array = new Uint8Array(3 * width * height);
   // Alpha, cover, the dyed shade and the unit normal of each sample in a row.
   const samples: Float64Array = new Float64Array(FIELDS * across * ALONG);
+  const sum: Float64Array = new Float64Array(FIELDS);
   for (let y: number = 0; y < rows; ++y) {
     samples.fill(0);
     for (let k: number = 0; k < ALONG; ++k) {
@@ -102,7 +103,7 @@ export function bakeHumanHairCard(
       }
     }
     for (let x: number = 0; x < columns; ++x) {
-      const sum: number[] = new Array<number>(FIELDS).fill(0);
+      sum.fill(0);
       for (let k: number = 0; k < ALONG; ++k)
         for (let j: number = 0; j < ACROSS; ++j) {
           const at: number = FIELDS * (k * across + ACROSS * x + j);
@@ -114,7 +115,7 @@ export function bakeHumanHairCard(
         }
       const pixel: number = (y + gutter) * width + x + gutter;
       paint[4 * pixel + 3] = byte(sum[0]! / (ACROSS * ALONG));
-      if (!(sum[1]! > 0)) continue;
+      if (sum[1]! <= 0) continue;
       for (let c: number = 0; c < 3; ++c)
         paint[4 * pixel + c] = byte(encodeLinearChannel(sum[2 + c]! / sum[1]!));
       const size: number = Math.hypot(sum[5]!, sum[6]!, sum[7]!);
@@ -143,25 +144,36 @@ function dilate(
   width: number,
   height: number,
 ): void {
-  const source: Int32Array = new Int32Array(width * height).fill(-1);
-  const queue: number[] = [];
-  for (let i: number = 0; i < source.length; ++i)
+  const total: number = width * height;
+  const source: Int32Array = new Int32Array(total).fill(-1);
+  const queue: Int32Array = new Int32Array(total);
+  let tail: number = 0;
+  for (let i: number = 0; i < total; ++i)
     if (color[4 * i + 3]! >= 12) {
       source[i] = i;
-      queue.push(i);
+      queue[tail++] = i;
     }
-  for (let head: number = 0; head < queue.length; ++head) {
+  for (let head: number = 0; head < tail; ++head) {
     const i: number = queue[head]!;
     const x: number = i % width;
-    for (const [inside, next] of [
-      [x > 0, i - 1], [x + 1 < width, i + 1], [i >= width, i - width], [i + width < source.length, i + width],
-    ] as const)
-      if (inside && source[next] === -1) {
-        source[next] = source[i]!;
-        queue.push(next);
-      }
+    if (x > 0 && source[i - 1] === -1) {
+      source[i - 1] = source[i]!;
+      queue[tail++] = i - 1;
+    }
+    if (x + 1 < width && source[i + 1] === -1) {
+      source[i + 1] = source[i]!;
+      queue[tail++] = i + 1;
+    }
+    if (i >= width && source[i - width] === -1) {
+      source[i - width] = source[i]!;
+      queue[tail++] = i - width;
+    }
+    if (i + width < total && source[i + width] === -1) {
+      source[i + width] = source[i]!;
+      queue[tail++] = i + width;
+    }
   }
-  for (let i: number = 0; i < source.length; ++i) {
+  for (let i: number = 0; i < total; ++i) {
     if (color[4 * i + 3]! >= 12) continue;
     const donor: number = source[i]!;
     for (let c: number = 0; c < 3; ++c) {

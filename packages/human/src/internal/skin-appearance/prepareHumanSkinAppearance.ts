@@ -145,7 +145,9 @@ interface IRows {
   readonly palm: Float32Array;
   /** Prepared factor per row, three channels. */
   readonly prepared: Float32Array;
-  /** Prepared drawn lining colour per row, three channels, or NaN off the lining. */
+  /** One for oral lining rows, zero otherwise. */
+  readonly isLining: Uint8Array;
+  /** Prepared drawn lining colour per row, three channels, valid when `isLining[row] === 1`. */
   readonly lining: Float32Array;
 }
 
@@ -208,15 +210,18 @@ function prepareRows(
     lip: new Float32Array(vertices.length),
     palm: new Float32Array(vertices.length),
     prepared: new Float32Array(3 * vertices.length),
-    lining: new Float32Array(3 * vertices.length).fill(Number.NaN),
+    isLining: new Uint8Array(vertices.length),
+    lining: new Float32Array(3 * vertices.length),
   };
   vertices.forEach((v: number, row: number): void => {
     rows.lip[row] = lip[v]!;
     rows.palm[row] = palm[v]!;
+    const liningVertex: boolean = inLining[v] === 1;
+    rows.isLining[row] = liningVertex ? 1 : 0;
     for (let k: number = 0; k < 3; ++k) {
       const factor: number = prepared === undefined ? 1 : prepared[3 * v + k]!;
       rows.prepared[3 * row + k] = factor;
-      if (inLining[v] === 1) rows.lining[3 * row + k] = base[k]! * factor;
+      if (liningVertex) rows.lining[3 * row + k] = base[k]! * factor;
     }
   });
   return rows;
@@ -227,15 +232,16 @@ function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
   if (!(skin[0] > 0 && skin[1] > 0 && skin[2] > 0))
     throw new RangeError("Skin albedo must be positive to carry regional factors");
   const factors: Float32Array = new Float32Array(rows.prepared.length);
-  for (let row: number = 0; row < rows.vertices.length; ++row)
+  for (let row: number = 0; row < rows.vertices.length; ++row) {
+    const liningRow: boolean = rows.isLining[row] === 1;
     for (let k: number = 0; k < 3; ++k) {
-      const lining: number = rows.lining[3 * row + k]!;
-      factors[3 * row + k] = Number.isNaN(lining)
-        ? rows.prepared[3 * row + k]! * (
+      factors[3 * row + k] = liningRow
+        ? rows.lining[3 * row + k]! / skin[k]!
+        : rows.prepared[3 * row + k]! * (
           1 +
           rows.lip[row]! * (tone.lip.rgb[k]! / skin[k]! - 1) +
-          rows.palm[row]! * (tone.palm.rgb[k]! / skin[k]! - 1))
-        : lining / skin[k]!;
+          rows.palm[row]! * (tone.palm.rgb[k]! / skin[k]! - 1));
     }
+  }
   return factors;
 }

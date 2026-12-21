@@ -2,6 +2,7 @@ import type { IHumanSkinCharts } from "./IHumanSkinCharts";
 import type { IHumanSkinUnwrap } from "./IHumanSkinUnwrap";
 import { packHumanSkinBoxes } from "./packHumanSkinBoxes";
 import { segmentHumanSkinCharts } from "./segmentHumanSkinCharts";
+import { validateHumanSkinChartPartition } from "./validateHumanSkinChartPartition";
 
 /**
  * Chart a rest surface and lay the charts out on one square image.
@@ -37,6 +38,7 @@ export function unwrapHumanSkin(
     physical,
     groups,
   );
+  validateHumanSkinChartPartition(corners.length / 3, charts);
   const { count, chart, frames }: IHumanSkinCharts = charts;
   const fine: Uint8Array = new Uint8Array(count);
   const low: Float64Array = new Float64Array(2 * count).fill(Infinity);

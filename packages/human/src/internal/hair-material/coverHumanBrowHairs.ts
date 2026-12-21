@@ -20,12 +20,15 @@ export function coverHumanBrowHairs(
   hairs: readonly IHumanBrowHair[],
 ): void {
   const height: number = canvas.length / (4 * width);
+  const totalPixels: number = width * height;
   const sums: Float64Array = new Float64Array(canvas.length);
-  const clear: Float64Array = new Float64Array(width * height).fill(1);
+  const clear: Float64Array = new Float64Array(totalPixels).fill(1);
+  const bestAlpha: Float64Array = new Float64Array(totalPixels);
+  const touched: Int32Array = new Int32Array(totalPixels);
   for (const hair of hairs) {
     const { points, width: thick, color, opacity }: IHumanBrowHair = hair;
-    if (!(opacity > 0)) continue;
-    const best: Map<number, number> = new Map();
+    if (opacity <= 0) continue;
+    let touchedCount: number = 0;
     const segments: number = points.length - 1;
     for (let segment: number = 0; segment < segments; ++segment) {
       const [ax, ay]: readonly [number, number] = points[segment]!;
@@ -48,19 +51,28 @@ export function coverHumanBrowHairs(
           const alpha: number = clamp(radius + 0.5 - away) * clamp(2 * radius) *
             clamp(0.45 + 9 * s) * Math.min(1, 14 * (1 - s)) * opacity;
           const pixel: number = y * width + x;
-          if (alpha > (best.get(pixel) ?? 0)) best.set(pixel, alpha);
+          const prior: number = bestAlpha[pixel]!;
+          if (alpha > prior) {
+            if (prior === 0) touched[touchedCount++] = pixel;
+            bestAlpha[pixel] = alpha;
+          }
         }
     }
-    for (const [pixel, alpha] of best) {
-      for (let c: number = 0; c < 3; ++c)
-        sums[4 * pixel + c]! += alpha * color[c]!;
-      sums[4 * pixel + 3]! += alpha;
+    for (let i: number = 0; i < touchedCount; ++i) {
+      const pixel: number = touched[i]!;
+      const alpha: number = bestAlpha[pixel]!;
+      bestAlpha[pixel] = 0;
+      const base: number = 4 * pixel;
+      sums[base]! += alpha * color[0]!;
+      sums[base + 1]! += alpha * color[1]!;
+      sums[base + 2]! += alpha * color[2]!;
+      sums[base + 3]! += alpha;
       clear[pixel]! *= 1 - alpha;
     }
   }
   for (let pixel: number = 0; pixel < clear.length; ++pixel) {
     const total: number = sums[4 * pixel + 3]!;
-    if (!(total > 0)) continue;
+    if (total <= 0) continue;
     for (let c: number = 0; c < 3; ++c)
       canvas[4 * pixel + c] = sums[4 * pixel + c]! / total;
     canvas[4 * pixel + 3] = 1 - clear[pixel]!;

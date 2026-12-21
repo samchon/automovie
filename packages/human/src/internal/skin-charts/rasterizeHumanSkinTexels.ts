@@ -39,13 +39,18 @@ export function rasterizeHumanSkinTexels(unwrap: IHumanSkinUnwrap): Int32Array {
   }
 
   let edge: number[] = [];
-  for (let i: number = 0; i < owners.length; ++i) {
-    if (owners[i]! < 0) continue;
-    for (let k: number = 0; k < 8; ++k)
-      if (owners[i + STEPS[2 * k]! + STEPS[2 * k + 1]! * size]! < 0) {
-        edge.push(i);
-        break;
+  for (let y: number = 0, i: number = 0; y < size; ++y) {
+    for (let x: number = 0; x < size; ++x, ++i) {
+      if (owners[i]! < 0) continue;
+      for (let k: number = 0; k < 8; ++k) {
+        const nx: number = x + STEPS[2 * k]!;
+        const ny: number = y + STEPS[2 * k + 1]!;
+        if (nx >= 0 && ny >= 0 && nx < size && ny < size && owners[ny * size + nx]! < 0) {
+          edge.push(i);
+          break;
+        }
       }
+    }
   }
   for (let ring: number = 0; ring < RINGS; ++ring) {
     const next: number[] = [];

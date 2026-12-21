@@ -39,37 +39,58 @@ export function bakeHumanSkinRelief(
 ): Uint8Array {
   const { size, sources, indices, charts, density }: IHumanSkinUnwrap = unwrap;
   const heights: Float32Array = new Float32Array(owners.length);
+  const gradients: Float32Array = new Float32Array(owners.length);
   const weights: [number, number, number] = [0, 0, 0];
   const point: [number, number, number] = [0, 0, 0];
   const normal: [number, number, number] = [0, 0, 0];
 
   /** Interpolate the texel's normal, which the gutter must not extrapolate. */
   function face(triangle: number): void {
-    normal.fill(0);
+    normal[0] = 0;
+    normal[1] = 0;
+    normal[2] = 0;
     for (let k: number = 0; k < 3; ++k) {
       const v: number = 3 * sources[indices[3 * triangle + k]!]!;
-      const w: number = Math.max(0, weights[k]!);
-      for (let c: number = 0; c < 3; ++c)
-        normal[c] = normal[c]! + w * normals[v +
-        c]!;
+      const w: number = weights[k]! > 0 ? weights[k]! : 0;
+      normal[0] += w * normals[v]!;
+      normal[1] += w * normals[v + 1]!;
+      normal[2] += w * normals[v + 2]!;
     }
     const length: number = Math.hypot(normal[0], normal[1], normal[2]);
-    for (let c: number = 0; c < 3; ++c) normal[c] = normal[c]! / length;
+    normal[0] /= length;
+    normal[1] /= length;
+    normal[2] /= length;
   }
 
-  for (let i: number = 0; i < owners.length; ++i) {
-    const t: number = owners[i]!;
-    if (t < 0 || active[t] === 0) continue;
-    weighHumanSkinTexel(unwrap, t, i % size, Math.floor(i / size), weights);
-    point.fill(0);
-    for (let k: number = 0; k < 3; ++k) {
-      const v: number = 3 * sources[indices[3 * t + k]!]!;
-      for (let c: number = 0; c < 3; ++c)
-        point[c] = point[c]! + weights[k]! * positions[v +
-        c]!;
+  for (let y: number = 0, i: number = 0; y < size; ++y) {
+    for (let x: number = 0; x < size; ++x, ++i) {
+      const t: number = owners[i]!;
+      if (t < 0 || active[t] === 0) continue;
+      weighHumanSkinTexel(unwrap, t, x, y, weights);
+      point[0] = 0;
+      point[1] = 0;
+      point[2] = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const v: number = 3 * sources[indices[3 * t + k]!]!;
+        const w: number = weights[k]!;
+        point[0] += w * positions[v]!;
+        point[1] += w * positions[v + 1]!;
+        point[2] += w * positions[v + 2]!;
+      }
+      face(t);
+      heights[i] = height(point, normal, t, weights);
+      const chartBase: number = 9 * charts.chart[t]!;
+      const dot0: number =
+        normal[0] * charts.frames[chartBase]! +
+        normal[1] * charts.frames[chartBase + 1]! +
+        normal[2] * charts.frames[chartBase + 2]!;
+      const dot1: number =
+        normal[0] * charts.frames[chartBase + 3]! +
+        normal[1] * charts.frames[chartBase + 4]! +
+        normal[2] * charts.frames[chartBase + 5]!;
+      const tilt: number = Math.min(1, dot0 * dot0, dot1 * dot1);
+      gradients[i] = Math.sqrt(1 - tilt);
     }
-    face(t);
-    heights[i] = height(point, normal, t, weights);
   }
 
   const pixels: Uint8Array = new Uint8Array(3 * owners.length);
@@ -78,44 +99,36 @@ export function bakeHumanSkinRelief(
     pixels[3 * i + 1] = 128;
     pixels[3 * i + 2] = 255;
   }
-  for (let i: number = 0; i < owners.length; ++i) {
-    const t: number = owners[i]!;
-    if (t < 0 || active[t] === 0) continue;
-    const x: number = i % size;
-    const chart: number = charts.chart[t]!;
+  for (let y: number = 0, i: number = 0; y < size; ++y) {
+    for (let x: number = 0; x < size; ++x, ++i) {
+      const t: number = owners[i]!;
+      if (t < 0 || active[t] === 0) continue;
+      const chart: number = charts.chart[t]!;
+      const chartDensity: number = density[chart]!;
 
-    function slope(before: boolean, after: boolean, step: number): number {
-      const a: number = before && same(i - step, chart) ? i - step : i;
-      const b: number = after && same(i + step, chart) ? i + step : i;
-      if (a === b) return 0;
-      const rise: number = ((heights[b]! -
-        heights[a]!) *
-        density[chart]! *
-        step) /
-        (b -
-        a);
-      return Math.max(-SLOPE, Math.min(SLOPE, rise));
-    }
+      const aX: number = x > 0 && same(i - 1, chart) ? i - 1 : i;
+      const bX: number = x + 1 < size && same(i + 1, chart) ? i + 1 : i;
+      const along: number =
+        aX === bX
+          ? 0
+          : Math.max(-SLOPE, Math.min(SLOPE, ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX)));
 
-    const along: number = slope(x > 0, x + 1 < size, 1);
-    const down: number = slope(i >= size, i + size < owners.length, size);
-    if (along === 0 && down === 0) continue;
-    weighHumanSkinTexel(unwrap, t, x, (i - x) / size, weights);
-    face(t);
-    let tilt: number = 1;
-    for (let axis: number = 0; axis < 2; ++axis) {
-      let dot: number = 0;
-      for (let c: number = 0; c < 3; ++c)
-        dot += normal[c]! * charts.frames[9 * chart + 3 * axis + c]!;
-      tilt = Math.min(tilt, dot * dot);
+      const aY: number = y > 0 && same(i - size, chart) ? i - size : i;
+      const bY: number = y + 1 < size && same(i + size, chart) ? i + size : i;
+      const down: number =
+        aY === bY
+          ? 0
+          : Math.max(-SLOPE, Math.min(SLOPE, ((heights[bY]! - heights[aY]!) * chartDensity * size) / (bY - aY)));
+
+      if (along === 0 && down === 0) continue;
+      const gradient: number = gradients[i]!;
+      const nx: number = -along * gradient;
+      const ny: number = -down * gradient;
+      const length: number = Math.sqrt(nx * nx + ny * ny + 1);
+      pixels[3 * i] = Math.round((nx / length + 1) * 127.5);
+      pixels[3 * i + 1] = Math.round((ny / length + 1) * 127.5);
+      pixels[3 * i + 2] = Math.round((1 / length + 1) * 127.5);
     }
-    const gradient: number = Math.sqrt(1 - tilt);
-    const nx: number = -along * gradient;
-    const ny: number = -down * gradient;
-    const length: number = Math.sqrt(nx * nx + ny * ny + 1);
-    pixels[3 * i] = Math.round((nx / length + 1) * 127.5);
-    pixels[3 * i + 1] = Math.round((ny / length + 1) * 127.5);
-    pixels[3 * i + 2] = Math.round((1 / length + 1) * 127.5);
   }
   return pixels;
 
