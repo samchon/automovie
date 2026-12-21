@@ -46,17 +46,27 @@ export function weighHumanSkinSites(
   const count: number = positions.length / 3;
   const bare: Float32Array = new Float32Array(count).fill(1);
   const lip: Float32Array = new Float32Array(count);
-  regions.lip.vertices.forEach((v: number, i: number): void => {
-    lip[v] = regions.lip.weights[i]!;
-    bare[v] = bare[v]! * (1 - lip[v]!);
-  });
-  regions.palm.vertices.forEach((v: number, i: number): void => {
-    bare[v] = bare[v]! * (1 - regions.palm.weights[i]!);
-  });
-  for (const v of regions.lining) bare[v] = 0;
+  const lipVertices: Uint32Array = regions.lip.vertices;
+  const lipWeights: Float32Array = regions.lip.weights;
+  for (let i: number = 0; i < lipVertices.length; ++i) {
+    const v: number = lipVertices[i]!;
+    const w: number = lipWeights[i]!;
+    lip[v] = w;
+    bare[v] = bare[v]! * (1 - w);
+  }
+  const palmVertices: Uint32Array = regions.palm.vertices;
+  const palmWeights: Float32Array = regions.palm.weights;
+  for (let i: number = 0; i < palmVertices.length; ++i) {
+    const v: number = palmVertices[i]!;
+    bare[v] = bare[v]! * (1 - palmWeights[i]!);
+  }
+  for (let i: number = 0; i < regions.lining.length; ++i)
+    bare[regions.lining[i]!] = 0;
 
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   const influences: number = binding?.influences ?? 4;
+  const boneIndices: ArrayLike<number> | undefined = binding?.boneIndices;
+  const boneWeights: ArrayLike<number> | undefined = binding?.weights;
   // One for the upper chest, two for a shoulder.
   const groups: Int8Array = Int8Array.from(
     binding?.joints ?? [],
@@ -75,29 +85,30 @@ export function weighHumanSkinSites(
     face: new Float32Array(count),
   };
   for (let v: number = 0; v < count; ++v) {
-    if (bare[v] === 0 && lip[v] === 0) continue;
+    const bareWeight: number = bare[v]!;
+    if (bareWeight === 0 && lip[v] === 0) continue;
     let chest: number = 0;
     let shoulder: number = 0;
-    if (binding)
-      for (let s: number = influences * v; s < influences * (v + 1); ++s) {
-        const group: number = groups[binding.boneIndices[s]!]!;
-        if (group === 1) chest += binding.weights[s]!;
-        else if (group === 2) shoulder += binding.weights[s]!;
+    if (boneIndices !== undefined && boneWeights !== undefined) {
+      const start: number = influences * v;
+      const end: number = start + influences;
+      for (let s: number = start; s < end; ++s) {
+        const group: number = groups[boneIndices[s]!]!;
+        if (group === 1) chest += boneWeights[s]!;
+        else if (group === 2) shoulder += boneWeights[s]!;
       }
+    }
+    const v3: number = 3 * v;
+    const nx: number = normals[v3]!;
     const facial: number = face === null
       ? 0
-      : weighHumanFaceSkin(face, 1000 * positions[3 * v + 1]!, normals[3 * v]!);
+      : weighHumanFaceSkin(face, 1000 * positions[v3 + 1]!, nx);
     sites.face[v] = facial;
     const named: number = Math.min(1, facial + chest + shoulder);
     sites.freckle[v] =
-      bare[v]! * (named +
-      ((1 -
-      named) *
-      (1 +
-      normals[3 * v +
-      1]!)) / 2);
-    sites.acne[v] = bare[v]! *
-      Math.min(1, facial + (chest * (normals[3 * v]! < 0 ? BACK : CHEST)) / FACE);
+      bareWeight * (named + ((1 - named) * (1 + normals[v3 + 1]!)) / 2);
+    sites.acne[v] = bareWeight *
+      Math.min(1, facial + (chest * (nx < 0 ? BACK : CHEST)) / FACE);
   }
   return sites;
 }

@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMeshRayQueryOperations as Ray,
-  AutoMovieGeometrySolidVector as Vector,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMeshRayQueryOperations as Ray } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -57,21 +54,26 @@ export function prepareHumanHairCranium(
   const faces: number[] = [];
   let crown: number = -Infinity;
   for (let i: number = 0; i < indices.length; i += 3) {
-    const corners: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-    if (!corners.some((raw: number): boolean => positions[3 * raw + 1]! > neck))
+    const a: number = indices[i]!;
+    const b: number = indices[i + 1]!;
+    const c: number = indices[i + 2]!;
+    if (
+      positions[3 * a + 1]! <= neck &&
+      positions[3 * b + 1]! <= neck &&
+      positions[3 * c + 1]! <= neck
+    )
       continue;
-    for (const raw of corners) {
+    for (let k: number = 0; k < 3; ++k) {
+      const raw: number = k === 0 ? a : k === 1 ? b : c;
       let id: number | undefined = compact.get(raw);
       if (id === undefined) {
         id = compact.size;
         compact.set(raw, id);
-        xyz.push(
-          positions[3 * raw]!,
-          positions[3 * raw + 1]!,
-          positions[3 * raw + 2]!,
-        );
-        if (charts.has(skin.coordinates[3 * raw]!))
-          crown = Math.max(crown, positions[3 * raw + 1]!);
+        const r3: number = 3 * raw;
+        const py: number = positions[r3 + 1]!;
+        xyz.push(positions[r3]!, py, positions[r3 + 2]!);
+        if (charts.has(skin.coordinates[r3]!) && py > crown)
+          crown = py;
       }
       faces.push(id);
     }
@@ -119,25 +121,42 @@ export function prepareHumanHairCranium(
       from: AutoMovieVector3Tuple,
       to: AutoMovieVector3Tuple,
     ): AutoMovieVector3Tuple | null {
-      const step: AutoMovieVector3Tuple = Vector.sub(to, from);
-      const length: number = Vector.norm(step);
-      const along: AutoMovieVector3Tuple | null = Vector.unit(step);
-      if (along === null) return null;
+      const dx: number = to[0] - from[0];
+      const dy: number = to[1] - from[1];
+      const dz: number = to[2] - from[2];
+      const length: number = Math.hypot(dx, dy, dz);
+      if (length === 0) return null;
+      const along: AutoMovieVector3Tuple = [dx / length, dy / length, dz / length];
       // A step leaving the skin crosses the back of its own root triangle.
       const entry: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(
-        from, along, length, 0,
-        { acceptTriangle: (_: number, front: boolean): boolean => front },
+        from, along, length, 0, FRONT_ONLY,
       );
       if (entry === null) return null;
-      const point: AutoMovieVector3Tuple = Vector.combine([[1, from], [entry.distance, along]]);
-      const outward: AutoMovieVector3Tuple | null = Vector.unit(Vector.sub(point, centre));
-      if (outward === null) return point;
+      const px: number = from[0] + entry.distance * along[0];
+      const py: number = from[1] + entry.distance * along[1];
+      const pz: number = from[2] + entry.distance * along[2];
+      const rx: number = px - centre[0];
+      const ry: number = py - centre[1];
+      const rz: number = pz - centre[2];
+      const rLen: number = Math.hypot(rx, ry, rz);
+      if (rLen === 0) return [px, py, pz];
+      const outward: AutoMovieVector3Tuple = [rx / rLen, ry / rLen, rz / rLen];
+      const point: AutoMovieVector3Tuple = [px, py, pz];
       // The nearest back face outward is where the entered solid ends.
       const exit: IAutoMovieDetailedMeshRayHit | null = caster.nearestDetailed(
-        point, outward, Infinity, 0,
-        { acceptTriangle: (_: number, front: boolean): boolean => !front },
+        point, outward, Infinity, 0, BACK_ONLY,
       );
-      return exit === null ? point : Vector.combine([[1, point], [exit.distance, outward]]);
+      return exit === null
+        ? point
+        : [px + exit.distance * outward[0], py + exit.distance * outward[1], pz + exit.distance * outward[2]];
     },
   };
 }
+
+const FRONT_ONLY: { readonly acceptTriangle: (_: number, front: boolean) => boolean } = {
+  acceptTriangle: (_: number, front: boolean): boolean => front,
+};
+
+const BACK_ONLY: { readonly acceptTriangle: (_: number, front: boolean) => boolean } = {
+  acceptTriangle: (_: number, front: boolean): boolean => !front,
+};

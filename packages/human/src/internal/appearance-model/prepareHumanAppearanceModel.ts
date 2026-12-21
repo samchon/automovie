@@ -77,6 +77,11 @@ export function prepareHumanAppearanceModel(
   } | undefined;
   const bindings: Map<string, IBoundHair> = new Map();
   const paintings: Map<string, IAutoMovieImage> = new Map();
+  let hairCards: {
+    readonly colorId: string;
+    readonly normalId: string;
+    readonly images: readonly [IAutoMovieImage, IAutoMovieImage];
+  } | undefined;
 
   return (appearance: IHumanAppearanceSource): IHumanAppearanceModel => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
@@ -105,7 +110,21 @@ export function prepareHumanAppearanceModel(
       const material: IAutoMovieMaterial = humanHairMaterial(color, true, seed);
       parts.push(hair);
       materials.push(material);
-      images.push(...strands(color, seed, material));
+      const colorId: string = assetOf(material.baseColorTexture);
+      const normalId: string = assetOf(material.normalTexture);
+      if (
+        hairCards === undefined ||
+        hairCards.colorId !== colorId ||
+        hairCards.normalId !== normalId
+      ) {
+        const baked: ReturnType<typeof bakeHumanHairCard> = bakeHumanHairCard(color, seed);
+        hairCards = {
+          colorId,
+          normalId,
+          images: [encode(colorId, baked.color), encode(normalId, baked.normal)],
+        };
+      }
+      images.push(hairCards.images[0], hairCards.images[1]);
       losses.push(fibre(hair.id), {
         part: hair.id,
         feature: "physics",
@@ -243,19 +262,6 @@ interface IBoundHair {
   readonly sample: unknown;
   readonly bound: IHumanAttachmentPart;
   readonly part: IAutoMovieModelPart;
-}
-
-/** Encode the images a card material binds. Equal ids always hold equal bytes. */
-function strands(
-  color: AutoMovieHumanHairColor,
-  seed: number,
-  material: IAutoMovieMaterial,
-): IAutoMovieImage[] {
-  const baked: ReturnType<typeof bakeHumanHairCard> = bakeHumanHairCard(color, seed);
-  return [
-    encode(assetOf(material.baseColorTexture), baked.color),
-    encode(assetOf(material.normalTexture), baked.normal),
-  ];
 }
 
 function encode(id: string, image: IAutoMovieEncodePng.IProps): IAutoMovieImage {

@@ -41,22 +41,30 @@ export function coverHumanBrowHairs(
       const right: number = Math.min(width - 1, Math.ceil(Math.max(ax, bx) + 2));
       const bottom: number = Math.max(0, Math.floor(Math.min(ay, by) - 2));
       const top: number = Math.min(height - 1, Math.ceil(Math.max(ay, by) + 2));
-      for (let y: number = bottom; y <= top; ++y)
+      const maxRadiusSq: number = (0.5 * thick + 0.5) * (0.5 * thick + 0.5);
+      for (let y: number = bottom; y <= top; ++y) {
+        const row: number = y * width;
+        const dyA: number = y - ay;
         for (let x: number = left; x <= right; ++x) {
-          const t: number = clamp(((x - ax) * dx + (y - ay) * dy) / size);
+          const dxA: number = x - ax;
+          const t: number = clamp((dxA * dx + dyA * dy) / size);
+          const rx: number = dxA - t * dx;
+          const ry: number = dyA - t * dy;
+          if (rx * rx + ry * ry >= maxRadiusSq) continue;
           const s: number = (segment + t) / segments;
           const radius: number =
             0.5 * thick * (1 - 0.91 * AutoMovieGeometryMath.pow(s, 1.65));
-          const away: number = Math.hypot(x - ax - t * dx, y - ay - t * dy);
+          const away: number = Math.hypot(rx, ry);
           const alpha: number = clamp(radius + 0.5 - away) * clamp(2 * radius) *
             clamp(0.45 + 9 * s) * Math.min(1, 14 * (1 - s)) * opacity;
-          const pixel: number = y * width + x;
+          const pixel: number = row + x;
           const prior: number = bestAlpha[pixel]!;
           if (alpha > prior) {
             if (prior === 0) touched[touchedCount++] = pixel;
             bestAlpha[pixel] = alpha;
           }
         }
+      }
     }
     for (let i: number = 0; i < touchedCount; ++i) {
       const pixel: number = touched[i]!;

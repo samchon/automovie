@@ -69,14 +69,30 @@ export function locateHumanFaceLandmarks(
       const a: number = 3 * corners[i]!;
       const b: number = 3 * corners[i + 1]!;
       const c: number = 3 * corners[i + 2]!;
-      const uz: number = positions[b + 2]! - positions[a + 2]!;
-      const uy: number = positions[b + 1]! - positions[a + 1]!;
-      const vz: number = positions[c + 2]! - positions[a + 2]!;
-      const vy: number = positions[c + 1]! - positions[a + 1]!;
+      const ay: number = positions[a + 1]!;
+      const by: number = positions[b + 1]!;
+      const cy: number = positions[c + 1]!;
+      if (
+        (ay > y && by > y && cy > y) ||
+        (ay < y && by < y && cy < y)
+      )
+        continue;
+      const az: number = positions[a + 2]!;
+      const bz: number = positions[b + 2]!;
+      const cz: number = positions[c + 2]!;
+      if (
+        (az > z && bz > z && cz > z) ||
+        (az < z && bz < z && cz < z)
+      )
+        continue;
+      const uz: number = bz - az;
+      const uy: number = by - ay;
+      const vz: number = cz - az;
+      const vy: number = cy - ay;
       const area: number = uz * vy - uy * vz;
       if (area === 0) continue;
-      const pz: number = z - positions[a + 2]!;
-      const py: number = y - positions[a + 1]!;
+      const pz: number = z - az;
+      const py: number = y - ay;
       const s: number = (pz * vy - py * vz) / area;
       const t: number = (uz * py - uy * pz) / area;
       if (s < 0 || t < 0 || s + t > 1) continue;

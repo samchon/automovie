@@ -55,8 +55,14 @@ export function bakeHumanBrowHair(
 
   const image: Float64Array = new Float64Array(8 * width * height);
   const ground: Rgb = linear(pigment);
-  for (let pixel: number = 0; pixel < 2 * width * height; ++pixel)
-    image.set(ground, 4 * pixel);
+  const g0: number = ground[0];
+  const g1: number = ground[1];
+  const g2: number = ground[2];
+  for (let p: number = 0; p < image.length; p += 4) {
+    image[p] = g0;
+    image[p + 1] = g1;
+    image[p + 2] = g2;
+  }
   const rows: number = band - 2 * pad;
   for (let layer: number = 0; layer < layers; ++layer) {
     const draws: IHumanHairDraws = createHumanHairDraws(
@@ -102,21 +108,34 @@ export function bakeHumanBrowHair(
 
   // Two drawn rows make one, averaged by what each covers.
   const pixels: Uint8Array = new Uint8Array(4 * width * height);
-  for (let y: number = 0; y < height; ++y)
+  const groundR: number = byte(encodeLinearChannel(g0));
+  const groundG: number = byte(encodeLinearChannel(g1));
+  const groundB: number = byte(encodeLinearChannel(g2));
+  const rowStride: number = 4 * width;
+  for (let y: number = 0; y < height; ++y) {
+    const outRow: number = y * rowStride;
+    const inRow: number = 2 * y * rowStride;
     for (let x: number = 0; x < width; ++x) {
-      const out: number = 4 * (y * width + x);
-      const a: number = 4 * (2 * y * width + x);
-      const b: number = a + 4 * width;
+      const x4: number = 4 * x;
+      const out: number = outRow + x4;
+      const a: number = inRow + x4;
+      const b: number = a + rowStride;
       const p: number = image[a + 3]!;
       const q: number = image[b + 3]!;
-      for (let c: number = 0; c < 3; ++c)
-        pixels[out + c] = byte(encodeLinearChannel(
-          p + q > 0
-            ? (p * image[a + c]! + q * image[b + c]!) / (p + q)
-            : (image[a + c]! + image[b + c]!) / 2,
-        ));
-      pixels[out + 3] = byte((p + q) / 2);
+      const total: number = p + q;
+      if (total > 0) {
+        pixels[out] = byte(encodeLinearChannel((p * image[a]! + q * image[b]!) / total));
+        pixels[out + 1] = byte(encodeLinearChannel((p * image[a + 1]! + q * image[b + 1]!) / total));
+        pixels[out + 2] = byte(encodeLinearChannel((p * image[a + 2]! + q * image[b + 2]!) / total));
+        pixels[out + 3] = byte(total / 2);
+      } else {
+        pixels[out] = groundR;
+        pixels[out + 1] = groundG;
+        pixels[out + 2] = groundB;
+        pixels[out + 3] = 0;
+      }
     }
+  }
   return { width, height, channels: 4, pixels };
 }
 
