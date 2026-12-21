@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryCounterRandomOperations as CounterRandom,
   AutoMovieGeometryMath,
   AutoMovieGeometryRandom as Random,
   AutoMovieGeometryUnitStepOperations as Unit,
@@ -55,8 +56,8 @@ export function readDefence(
   if (mean <= 0 || deviation < 0 || tail < 0 || least < 0 || most < least) return null;
   // Hohle (1965) ex-Gaussian response draw (reproducible counter order).
   const random = Random.createRandom(Random.deriveSeed(seed, "defence"));
-  const normal = Math.sqrt(-2 * Math.log(Math.max(1e-12, random.float(0)))) * Math.cos(2 * Math.PI * random.float(1));
-  const latency = mean + deviation * normal - tail * Math.log(Math.max(1e-12, 1 - random.float(2)));
+  const [normal] = CounterRandom.drawNormal(random.float(0), random.float(1));
+  const latency = mean + deviation * normal + tail * CounterRandom.drawExponential(random.float(2), 1);
   const answer = launch + latency - telegraph * mix(least, most, random.float(3));
   // Detect this operation's own arithmetic overflow.
   return latency >= 0 && !AutoMovieGeometryMath.overflowsBinary64(answer) ? answer : null;
