@@ -3,6 +3,7 @@ import type { AutoMovieCompiler } from "@automovie/compiler";
 import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieArchetypeCannon,
+  AutoMovieArchetypeRowboat,
   AutoMovieArchetypeStageRoundProp,
   AutoMovieArchetypeStageStoneProp,
   AutoMovieArchetypeTrebuchet,
@@ -21,6 +22,7 @@ import {
   AutoMovieMotionMachine,
   AutoMovieMotionRail,
   AutoMovieMotionRotorcraft,
+  AutoMovieMotionRowing,
   AutoMovieMotionSiege,
 } from "@automovie/motions";
 import {
@@ -291,7 +293,16 @@ function siegeRig(): {
   mechanics: AutoMovieMotionSiege.ITrebuchetMechanics;
 } {
   const model = AutoMovieArchetypeTrebuchet.create(
-    { location: profileEntityLocation, id: "siege-trebuchet" },
+    {
+      location: profileEntityLocation,
+      id: "siege-trebuchet",
+      release: 70,
+      armMass: 450,
+      frameWidth: 2,
+      winchRadius: 0.4,
+      winchRatio: 15,
+      mass: 6000,
+    },
     5,
   );
   const stoneModel = AutoMovieArchetypeStageStoneProp.create(
@@ -614,6 +625,33 @@ export const machineFixtures: Record<string, ProfileEntityFactory> = {
     );
   },
   "AutoMovieMotionRotorcraft.flight": flight,
+  "AutoMovieMotionRowing.pull": () => {
+    const boat = AutoMovieArchetypeRowboat.create({
+      location: profileEntityLocation,
+      id: "rowboat",
+    });
+    return posed(
+      AutoMovieMotionRowing.pull({
+        model: modelRef("rowboat", "model"),
+        trajectory: {
+          kind: "timed",
+          samples: [
+            { time: 0, x: 0, z: 0 },
+            { time: 10, x: 0, z: 10 },
+          ],
+        },
+        stroke: {
+          stroke: 2,
+          catch: 40,
+          finish: 25,
+          clearance: 0.08,
+          slip: { catch: 5, finish: 5 },
+          rhythm: { slope: 0, intercept: 0.5, minimum: 20, maximum: 40 },
+        },
+      }),
+      [boat],
+    );
+  },
   "AutoMovieMotionSiege.trebuchet": trebuchetLaunch,
   "AutoMovieMotionSiege.wallBreak": wallBreakStudy,
 };

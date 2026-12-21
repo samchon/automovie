@@ -159,7 +159,7 @@ const material = {
   repose: 45,
 };
 
-/** A grid-aligned four-by-six-cell contact around the displayed sole or tread. */
+/** A grid-aligned four-by-six-cell contact outline in local offsets around the press. */
 function patch(point: IAutoMovieVector3) {
   const step = material.spacing;
   const x = Math.round(point.x / step) * step;
@@ -168,10 +168,10 @@ function patch(point: IAutoMovieVector3) {
     x,
     z,
     outline: [
-      { x: x - 2 * step, y: 0, z: z - 3 * step },
-      { x: x + 2 * step, y: 0, z: z - 3 * step },
-      { x: x + 2 * step, y: 0, z: z + 3 * step },
-      { x: x - 2 * step, y: 0, z: z + 3 * step },
+      { x: -2 * step, y: 0, z: -3 * step },
+      { x: 2 * step, y: 0, z: -3 * step },
+      { x: 2 * step, y: 0, z: 3 * step },
+      { x: -2 * step, y: 0, z: 3 * step },
     ],
   };
 }
@@ -199,21 +199,21 @@ function hoof(): IProfileEntityPlan {
     trajectory: straight(),
   });
   const body = compileMovement(movement, [horse]).bodies[0]!;
-  const strideCycle = body.cycles[0];
-  if (strideCycle === undefined) throw new Error("No hoof stride cycle");
-  const mid = body.start + (body.end - body.start) / 2;
-  const sample = strideCycle.footfalls(mid);
-  const phase = strideCycle.phase(mid);
-  const planted = sample.find((foot) => ((phase - foot.touchdown + 1) % 1) < foot.duty) ?? sample[0];
-  if (planted === undefined) throw new Error("No complete hoof contact");
-  const sole = body.frame("effector", planted.effector, body.start + 0.5);
+  const touchdowns = body.instants.filter(
+    ({ name }) => /On\d+$/u.test(name) && !/(Diagonal|Lateral)On\d+$/u.test(name),
+  );
+  const stanceIndex = touchdowns.findIndex(({ time }) => time > body.start);
+  const touchdown = touchdowns[stanceIndex];
+  if (touchdown === undefined) throw new Error("No hoof touchdown after start");
+  const effector = touchdown.name.replace(/On\d+$/u, "");
+  const sole = body.frame("effector", effector, touchdown.time);
   if (sole === null) throw new Error("Missing hoof effector frame");
   const { x, z, outline } = patch(sole.position);
   const imprinted = compileMovement(
     AutoMovieMotionLegged.imprint({
       source: movement,
       material,
-      contacts: [{ stance: 0, load: 120, outline }],
+      contacts: [{ stance: stanceIndex, load: 120, outline }],
     }),
     [horse],
   );
@@ -226,11 +226,32 @@ function hoof(): IProfileEntityPlan {
 
 /** One section under each wheel after the sedan has started moving. */
 function tyres(): IProfileEntityPlan {
-  const car = AutoMovieArchetypeCar.create({
-    location: profileEntityLocation,
-    id: "car",
-    kind: "sedan",
-  });
+  const car = AutoMovieArchetypeCar.create(
+    {
+      location: profileEntityLocation,
+      id: "car",
+      kind: "sedan",
+      model: "corolla",
+      steeringDiameter: 0.37,
+      steeringAngle: 22,
+      pedalTravel: 0.05,
+      bonnetSwing: 52,
+      recline: 28,
+      bumpTravel: 0.075,
+      droopTravel: 0.08,
+      seatHeight: 0.28,
+      pedalPlane: 60,
+      seatAft: 0.85,
+      frontOverhang: 0.9,
+      steeringRatio: 16,
+      lockTurns: 2.4,
+      bootSwing: 90,
+      wheelDiameter: 0.632,
+      height: 1.445,
+      mass: 1360,
+    },
+    1,
+  );
   const compiler: AutoMovieCompiler = createProfileCompiler();
   let wheelLinks: readonly string[];
   try {

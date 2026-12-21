@@ -66,7 +66,9 @@ export function music(cases: HumanCases): void {
   stage(cases, act("turnPage", {
     book: "book", side: "right", angle: 180, approach: 0.5, turn: 0.625, recover: 0.375,
   }), () => [{
-    ...stock("book", "createBook", pose(-0.28, 1.02, 0.3)),
+    ...stock("book", "createBook", pose(-0.28, 1.02, 0.3), {
+      length: 0.206, width: 0.133, thickness: 0.024, leaf: 0.0001, mass: 0.25,
+    }),
     travels: { hinge: 180 },
   }]);
   stage(cases, act("coinVanishReveal", {

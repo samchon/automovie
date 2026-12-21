@@ -56,12 +56,15 @@ function blockSource() {
 
 /** Aim a real pass through a fixed aperture, then score the released sphere. */
 function goals() {
-  const ball = AutoMovieArchetypeSphericalBall.create({
-    location: profileEntityLocation,
-    id: "ball",
-    kind: "basketball",
-    grip: "two-hand",
-  });
+  const ball = AutoMovieArchetypeSphericalBall.create(
+    {
+      location: profileEntityLocation,
+      id: "ball",
+      kind: "basketball",
+      grip: "two-hand",
+    },
+    1,
+  );
   const compiler: AutoMovieCompiler = createProfileCompiler();
   let diameter: number;
   try {
@@ -183,11 +186,16 @@ function goals() {
 /** Include each reader's real simulation or launch in its preparation cost. */
 export const propFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionArcheryFlight.prepare": () => {
-    const arrow = AutoMovieArchetypeArrow.create({
-      location: profileEntityLocation,
-      id: "arrow",
-      model: "westminster",
-    });
+    const arrow = AutoMovieArchetypeArrow.create(
+      {
+        location: profileEntityLocation,
+        id: "arrow",
+        model: "westminster",
+        pinch: 0.03,
+        dragCoefficient: 1.5,
+      },
+      1,
+    );
     const compiler: AutoMovieCompiler = createProfileCompiler();
     let length: number;
     try {
