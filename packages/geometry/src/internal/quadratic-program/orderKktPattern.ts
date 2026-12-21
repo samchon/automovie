@@ -1,17 +1,18 @@
-import type { IDegreeHeap } from "./IDegreeHeap";
 import type { IQuadraticData } from "./IQuadraticData";
 import type { IQuadraticEdge } from "./IQuadraticEdge";
-import { repairDegreeHeap } from "./repairDegreeHeap";
+
+const PAIR_CACHE_MASK: number = 63;
 
 /**
  * Deterministic minimum-degree elimination of the sparse symmetric KKT graph.
  *
  * Uses George & Liu's quotient-graph representation (1989, "The Evolution of
  * the Minimum Degree Ordering Algorithm", SIAM Review 31(1):1-19) with element
- * absorption, indistinguishable simplicial mass elimination, and cached
- * two-element external degree counts while computing exact live degrees and
- * breaking ties by original ordinal so the returned elimination permutation is
- * bit-for-bit identical to explicit-clique minimum degree.
+ * absorption, indistinguishable simplicial mass elimination, cached external
+ * degree counts, and an inlined flat `Int32Array` binary heap while computing
+ * exact live degrees and breaking ties by original ordinal so the returned
+ * elimination permutation is bit-for-bit identical to explicit-clique minimum
+ * degree.
  */
 export function orderKktPattern(data: IQuadraticData): Int32Array {
   const n: number = data.n;
@@ -67,13 +68,54 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     }
   }
 
-  const heap: number[] = new Array<number>(size);
+  const heap: Int32Array = new Int32Array(size);
   const degrees: Int32Array = new Int32Array(size);
   const positions: Int32Array = new Int32Array(size);
   for (let i: number = 0; i < size; i++) {
     heap[i] = i;
     degrees[i] = adj[i]!.length;
     positions[i] = i;
+  }
+  let heapLen: number = size;
+
+  /** Restore min-heap order at `start`, rising only when `rise` is true. */
+  function repairHeap(start: number, rise: boolean): void {
+    let at: number = start;
+    const id: number = heap[at]!;
+    const degId: number = degrees[id]!;
+    if (rise) {
+      while (at > 0) {
+        const parent: number = (at - 1) >>> 1;
+        const pid: number = heap[parent]!;
+        const pdeg: number = degrees[pid]!;
+        if (pdeg < degId || (pdeg === degId && pid < id)) break;
+        heap[at] = pid;
+        positions[pid] = at;
+        at = parent;
+      }
+    }
+    while (true) {
+      let child: number = (at << 1) + 1;
+      if (child >= heapLen) break;
+      let cid: number = heap[child]!;
+      let cdeg: number = degrees[cid]!;
+      const right: number = child + 1;
+      if (right < heapLen) {
+        const rid: number = heap[right]!;
+        const rdeg: number = degrees[rid]!;
+        if (rdeg < cdeg || (rdeg === cdeg && rid < cid)) {
+          child = right;
+          cid = rid;
+          cdeg = rdeg;
+        }
+      }
+      if (degId < cdeg || (degId === cdeg && id < cid)) break;
+      heap[at] = cid;
+      positions[cid] = at;
+      at = child;
+    }
+    heap[at] = id;
+    positions[id] = at;
   }
 
   const order: Int32Array = new Int32Array(size);
@@ -83,21 +125,25 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
   const extSeen: Int32Array = new Int32Array(size);
   const elExtStamp: Int32Array = new Int32Array(size);
   const elExtCount: Int32Array = new Int32Array(size);
+  const pairE0: Int32Array = new Int32Array(PAIR_CACHE_MASK + 1);
+  const pairE1: Int32Array = new Int32Array(PAIR_CACHE_MASK + 1);
+  const pairStamp: Int32Array = new Int32Array(PAIR_CACHE_MASK + 1);
+  const pairExt: Int32Array = new Int32Array(PAIR_CACHE_MASK + 1);
   const batch: number[] = [];
   let walk: number = 0;
   let extWalk: number = 0;
 
-  const queue: IDegreeHeap = { heap, degrees, positions };
   for (let at: number = (size >>> 1) - 1; at >= 0; at--)
-    repairDegreeHeap(queue, at, false);
+    repairHeap(at, false);
 
   for (let step: number = 0; step < size; step++) {
     const id: number = heap[0]!;
-    const last: number = heap.pop()!;
-    if (heap.length !== 0) {
+    heapLen--;
+    if (heapLen !== 0) {
+      const last: number = heap[heapLen]!;
       heap[0] = last;
       positions[last] = 0;
-      repairDegreeHeap(queue, 0, false);
+      repairHeap(0, false);
     }
     positions[id] = -1;
     eliminated[id] = 1;
@@ -144,11 +190,12 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           elems[u]!.length = 0;
           const pos: number = positions[u]!;
           positions[u] = -1;
-          const tail: number = heap.pop()!;
-          if (pos < heap.length) {
+          heapLen--;
+          if (pos < heapLen) {
+            const tail: number = heap[heapLen]!;
             heap[pos] = tail;
             positions[tail] = pos;
-            repairDegreeHeap(queue, pos, true);
+            repairHeap(pos, true);
           }
           batch.push(u);
         } else {
@@ -168,7 +215,7 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         for (let i: number = 0; i < kept; i++) {
           const u: number = list[i]!;
           degrees[u] = degrees[u]! - drop;
-          repairDegreeHeap(queue, positions[u]!, true);
+          repairHeap(positions[u]!, true);
         }
       }
       continue;
@@ -206,11 +253,6 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     if (lpCount === 0) continue;
     elList[id] = lp;
     const baseDegree: number = lpCount - 1;
-    // Cache the external-union count for the most recent 2-element pair (e0, e1)
-    // since vertices sharing a 2-element boundary appear consecutively in `lp`.
-    let lastPairE0: number = -1;
-    let lastPairE1: number = -1;
-    let lastPairExt: number = 0;
 
     for (let i: number = 0; i < lpCount; i++) {
       const u: number = lp[i]!;
@@ -261,40 +303,66 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
           elExtStamp[e2] = lpMark;
         }
         deg = baseDegree + uAdjCount + elExtCount[e2]!;
-      } else if (
-        !mayHaveDuplicateEdges &&
-        uElemCount === 3 &&
-        uElems[0] === lastPairE0 &&
-        uElems[1] === lastPairE1
-      ) {
-        deg = baseDegree + uAdjCount + lastPairExt;
       } else if (!mayHaveDuplicateEdges) {
-        // General exact external union across `uElems[0 .. uElemCount - 2]`,
-        // disjoint from `adj[u]`.
-        let extCount: number = 0;
-        extWalk++;
-        const mark: number = extWalk;
-        const otherElems: number = uElemCount - 1;
-        for (let j: number = 0; j < otherElems; j++) {
-          const members: number[] = elList[uElems[j]!]!;
-          for (let k: number = 0; k < members.length; k++) {
-            const x: number = members[k]!;
-            if (
-              eliminated[x] === 0 &&
-              seen[x] !== lpMark &&
-              extSeen[x] !== mark
-            ) {
-              extSeen[x] = mark;
-              extCount++;
-            }
-          }
-        }
         if (uElemCount === 3) {
-          lastPairE0 = uElems[0]!;
-          lastPairE1 = uElems[1]!;
-          lastPairExt = extCount;
+          const e0: number = uElems[0]!;
+          const e1: number = uElems[1]!;
+          const slot: number = ((e0 * 31) ^ e1) & PAIR_CACHE_MASK;
+          if (
+            pairStamp[slot] === lpMark &&
+            pairE0[slot] === e0 &&
+            pairE1[slot] === e1
+          ) {
+            deg = baseDegree + uAdjCount + pairExt[slot]!;
+          } else {
+            let extCount: number = 0;
+            extWalk++;
+            const mark: number = extWalk;
+            for (let j: number = 0; j < 2; j++) {
+              const members: number[] = elList[uElems[j]!]!;
+              let kept: number = 0;
+              for (let k: number = 0; k < members.length; k++) {
+                const x: number = members[k]!;
+                if (eliminated[x] === 0) {
+                  members[kept++] = x;
+                  if (seen[x] !== lpMark && extSeen[x] !== mark) {
+                    extSeen[x] = mark;
+                    extCount++;
+                  }
+                }
+              }
+              members.length = kept;
+            }
+            pairStamp[slot] = lpMark;
+            pairE0[slot] = e0;
+            pairE1[slot] = e1;
+            pairExt[slot] = extCount;
+            deg = baseDegree + uAdjCount + extCount;
+          }
+        } else {
+          // General exact external union across `uElems[0 .. uElemCount - 2]`,
+          // disjoint from `adj[u]`, compacting dead entries in place.
+          let extCount: number = 0;
+          extWalk++;
+          const mark: number = extWalk;
+          const otherElems: number = uElemCount - 1;
+          for (let j: number = 0; j < otherElems; j++) {
+            const members: number[] = elList[uElems[j]!]!;
+            let kept: number = 0;
+            for (let k: number = 0; k < members.length; k++) {
+              const x: number = members[k]!;
+              if (eliminated[x] === 0) {
+                members[kept++] = x;
+                if (seen[x] !== lpMark && extSeen[x] !== mark) {
+                  extSeen[x] = mark;
+                  extCount++;
+                }
+              }
+            }
+            members.length = kept;
+          }
+          deg = baseDegree + uAdjCount + extCount;
         }
-        deg = baseDegree + uAdjCount + extCount;
       } else {
         // Fallback when input edges contained duplicate entries.
         deg = baseDegree;
@@ -311,24 +379,25 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
         const otherElems: number = uElemCount - 1;
         for (let j: number = 0; j < otherElems; j++) {
           const members: number[] = elList[uElems[j]!]!;
+          let kept: number = 0;
           for (let k: number = 0; k < members.length; k++) {
             const x: number = members[k]!;
-            if (
-              eliminated[x] === 0 &&
-              seen[x] !== lpMark &&
-              extSeen[x] !== mark
-            ) {
-              extSeen[x] = mark;
-              deg++;
+            if (eliminated[x] === 0) {
+              members[kept++] = x;
+              if (seen[x] !== lpMark && extSeen[x] !== mark) {
+                extSeen[x] = mark;
+                deg++;
+              }
             }
           }
+          members.length = kept;
         }
       }
 
       const prev: number = degrees[u]!;
       if (prev !== deg) {
         degrees[u] = deg;
-        repairDegreeHeap(queue, positions[u]!, deg < prev);
+        repairHeap(positions[u]!, deg < prev);
       }
     }
   }
