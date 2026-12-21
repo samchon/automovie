@@ -27,7 +27,7 @@ Run these checks every 10 minutes on the schedule the supervisor starts.
 
 ## Warnings
 
-Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, hardcoding, monkey patches, [patches around defective logic](../development/repair.md#the-fix) and missed warnings.
+Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, [hardcoding](../development/convention.md#design-and-implementation), [monkey patches](../development/convention.md#design-and-implementation), [patches around defective logic](../development/repair.md#the-fix) and missed warnings.
 
 - Send one warning per cause with the rule, evidence, location and correction.
 - Contact agents other than the supervisor only to warn them.
@@ -42,6 +42,7 @@ Report findings to the supervisor after the inspection. For recurring audits, re
 
 - Give the revision, checks, findings and warnings. Mark each violation that recurs after its correction.
 - Count each active agent once by thread ID, whichever tool started it. Give each agent's name and assignment on one line, including your own.
+- Count product development and production separately. Count every agent that works in a production, such as its director, authors and reviewers, in production.
 - Separate active assignments from queued work.
 - Report all roster changes. For each stop, give the reason or mark it unknown. Include the recovery outcome even if the agent resumed.
 - State when no agent stopped.

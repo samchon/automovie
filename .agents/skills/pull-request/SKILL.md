@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Commits work, publishes issues and comments, and opens, updates and merges automovie pull requests when authorized.
+description: Commits work, publishes issues and comments, and opens, updates and merges AutoMovie pull requests when authorized.
 ---
 
 # Pull request
