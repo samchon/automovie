@@ -70,6 +70,36 @@ function admit<P extends string>(
 }
 
 describe("AutoMovieMotionHumanReach", () => {
+  test("two instantaneous goals cannot occupy the same cue even when their frames agree", () => {
+    const arm = palmArm("right", RIGHT_POINT);
+    const stage = { type: "goal", start: "hold", goal: arm.stages[0]!.goal } as const;
+    assert.deepEqual(playHumanOperand({
+      name: "coincident-arm-goals",
+      location,
+      phases: REACH_PHASES,
+      declare: () => [Reach.arm<string>({ ...arm, stages: [stage, stage] })],
+      promises: [{ type: "refuse", axis: "stages" }],
+    }), []);
+  });
+
+  test("a lean preserves the requested arm reserve at a reachable palm target", () => {
+    const arm = palmArm("right", RIGHT_POINT);
+    const stage = arm.stages[0]!;
+    const goal = { ...stage.goal, margin: { type: "share", share: 0.8 } as const };
+    assert.deepEqual(playHumanOperand({
+      name: "lean-with-reserve",
+      location,
+      phases: REACH_PHASES,
+      declare: () => [Reach.arm<string>({ ...arm, recourse: ["lean"], stages: [{ ...stage, goal }] })],
+      promises: [{
+        type: "meet",
+        a: { type: "socket", socket: "palmRight" },
+        b: { type: "world", point: RIGHT_POINT },
+        during: { type: "at", instants: [{ type: "event", subject: "a", event: "hold", action: "act" }] },
+      }],
+    }), []);
+  });
+
   test("arm lays the palm on its world target through the hold and returns to entry on both bodies", () => {
     const cases = BODIES.map((body) => ({
       name: `reach-arm-${body}`,

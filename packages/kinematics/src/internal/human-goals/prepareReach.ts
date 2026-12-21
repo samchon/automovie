@@ -1,11 +1,13 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget,
   IAutoMoviePerformanceReader as Reader,
@@ -13,7 +15,12 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { armReachRadius } from "../human-action/armReachRadius";
+import { enteredLimbPole } from "../human-action/enteredLimbPole";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { openPalmThumb } from "../human-hand/openPalmThumb";
 import { prepareHeldAim } from "../human-held-reach/prepareHeldAim";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
@@ -53,17 +60,14 @@ export function prepareReach(
       second.stroke.type === "pivot") && first.start === second.start
     ? first : undefined;
   const stages = setup ? props.stages.slice(1) : props.stages;
-  // Fixed goals may already have recruited a planted lean on the base
-  // track. The same exact wrist and range tests still apply at contact.
-  const lean = props.recourse?.length === 1 && props.recourse[0] === "lean" &&
-    (first?.type === "trace" || (first?.type === "goal" && !second &&
-      (first.goal.target.type === "world" || (first.goal.target.type === "site" && first.goal.target.entity &&
-        context.declarations.get(first.goal.target.entity)?.fixed))));
-  if (props.beneath !== undefined || (props.recourse?.length && !lean) || props.carrierRecourse?.length ||
+  const hasRecourse = !!props.recourse?.length;
+  const leanOnly = props.recourse?.length === 1 && props.recourse[0] === "lean";
+  const lowerOnly = props.recourse?.length === 1 && props.recourse[0] === "lower";
+  if (props.beneath !== undefined || props.carrierRecourse?.length ||
       (props.shape && props.shape !== "flat" && props.shape !== "point" && props.shape !== "fist") ||
       props.keep || props.rests?.length || props.brace ||
       (elbow && elbow.type !== "pole" && !(elbow.type === "preset" &&
-        (elbow.preset === "akimbo" || elbow.preset === "forward"))))
+        (elbow.preset === "akimbo" || elbow.preset === "forward" || elbow.preset === "raised"))))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
@@ -74,9 +78,12 @@ export function prepareReach(
       "The return to the base has no declared instant.", [action, side, "upright"]);
   const start = props.start === undefined ? row.entry : times.get(props.start);
   const back = props.back === undefined ? undefined : times.get(props.back);
-  if (!stages.length || start === undefined || (props.back !== undefined && back === undefined))
+  if (!stages.length)
+    return motionFailure("motion.reach", "range", action, "at least one reach stage",
+      "The arm is missing a stage.", [action, side, "stages"]);
+  if (start === undefined || (props.back !== undefined && back === undefined))
     return motionFailure("motion.reach", "timing", action, "stages on a bound reach clock",
-      "The arm is missing a stage or boundary instant.", [action, side]);
+      "The arm is missing a boundary instant.", [action, side]);
   const end = Math.min(back ?? row.interval.end, row.interval.end);
   const opening = stages[0]!;
   const effector = setup ? setup.goal.effector : opening.type === "goal" ? opening.goal.effector :
@@ -97,19 +104,133 @@ export function prepareReach(
   }
   let traceBase: Reader.ISubject | undefined;
   let carry: Reader.ISubject | undefined;
+  function elbowAt(owner: Reader.ISubject, instant: Reader.IInstant): Frame["position"] | undefined {
+    const middle = owner.bones?.[lower];
+    if (!middle) return undefined;
+    if (elbow?.type === "preset") {
+      const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
+      const waist = owner.bones?.[Index.hips];
+      if (!shoulder || !waist) return undefined;
+      const width = V.distance(shoulder.worldPosition, middle.worldPosition);
+      const forward = elbow.preset === "forward";
+      const raised = elbow.preset === "raised";
+      return Rigid.preparePoint(owner.root)({
+        x: shoulder.worldPosition.x + (forward ? 0 : side === "left" ? width : -width),
+        y: raised ? shoulder.worldPosition.y : waist.worldPosition.y,
+        z: shoulder.worldPosition.z + (forward ? width : 0),
+      });
+    }
+    if (elbow?.type === "pole") {
+      const pole = goalFrame(context, elbow.target, instant, owner);
+      return pole.success ? pole.value.position : undefined;
+    }
+    return enteredLimbPole(owner, `${side}Arm`) ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
+  }
+  let sharedSpin: number | undefined;
+  const freedomTouchStages = stages.filter((s): s is Extract<typeof s, { type: "goal" }> =>
+    s.type === "goal" && !!s.touch && !!s.goal.freedom &&
+    ((s.goal.freedom.type === "sphere" && !s.goal.freedom.round) ||
+      (s.goal.freedom.type === "slab" && !s.goal.freedom.of)));
+  if (freedomTouchStages.length > 1 && !repeat) {
+    const rig = context.rigs.get(performer);
+    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
+    if (rig?.skeleton && fit) {
+      const probe = (deg: number): boolean => {
+        for (const s of freedomTouchStages) {
+          const t = times.get(s.start);
+          if (t === undefined || t > row.interval.end) continue;
+          const instant = { filmSecond: t };
+          const actor = context.base(performer, instant);
+          if (!actor?.bones) return false;
+          const stageBound = prepareHandStage(context, meetings, row, side, s, t, t, t, undefined,
+            props.shape === "point", undefined, undefined, elbowAt, deg);
+          if (!stageBound.success) return false;
+          const w = stageBound.value.wrist(instant, actor);
+          if (!w.success) return false;
+          const bend = elbowAt(actor, instant);
+          if (!bend) return false;
+          const pose = actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+          const fitted = fit(actor.root, pose, actor.bones, {
+            point: w.value.position, rotation: w.value.rotation, bend, reach: "exact",
+            contact: stageBound.value.contact, limits: stageBound.value.limits,
+          }, action);
+          if (!fitted.success) return false;
+        }
+        return true;
+      };
+      if (probe(0)) sharedSpin = 0;
+      else {
+        for (let step = 5; step <= 180; step += 5) {
+          if (probe(step)) { sharedSpin = step; break; }
+          if (probe(-step)) { sharedSpin = -step; break; }
+        }
+      }
+    }
+  }
   const approaches = new Map<number, (second: number) => Frame>();
   const departures: Frame[] = [];
   let departure = start;
+  const upperIdx = Index[`${side}UpperArm`];
+  const ankleIdx = Index[`${side}Foot`];
+  function checkWristReach(
+    wristPos: Frame["position"],
+    instant: Reader.IInstant,
+    margin: { type: "share"; share: number } | { type: "bend"; least: number } | undefined,
+    ridesBody: boolean,
+  ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+    const actor = context.base(performer, instant);
+    const sh = actor?.bones?.[upperIdx];
+    const el = actor?.bones?.[lower];
+    const wr = actor?.bones?.[hand];
+    if (!actor || !sh || !el || !wr) return { success: true, value: null };
+    const a = V.distance(sh.worldPosition, el.worldPosition);
+    const b = V.distance(el.worldPosition, wr.worldPosition);
+    const maxReach = armReachRadius(a, b, margin);
+    const world = Rigid.preparePoint(actor.root);
+    const shWorld = world(sh.worldPosition);
+    const dist = V.distance(shWorld, wristPos);
+    if (dist <= maxReach + Film.FILM_REFINEMENT) return { success: true, value: null };
+    // Even if body lowering is requested without lean, an upright crouch over
+    // planted ankles lowers the shoulder vertically at most down to trunk
+    // height above the ankle; a target riding the own shoulder never closes.
+    if (!hasRecourse || leanOnly || ridesBody)
+      return motionFailure("motion.reach", "reach", dist, `a wrist target within ${maxReach} metres of the shoulder`,
+        "Even the extended arm cannot reach the target within its margin.", [action, side, "target"]);
+    if (lowerOnly) {
+      const hips = actor.bones?.[Index.hips];
+      const ankle = actor.bones?.[ankleIdx];
+      if (hips && ankle) {
+        const trunkH = sh.worldPosition.y - hips.worldPosition.y;
+        const minShY = world(ankle.worldPosition).y + trunkH;
+        const horiz = Math.hypot(wristPos.x - shWorld.x, wristPos.z - shWorld.z);
+        const minDist = Math.hypot(horiz, Math.max(0, minShY - wristPos.y));
+        if (minDist > maxReach + Film.FILM_REFINEMENT)
+          return motionFailure("motion.reach", "reach", minDist, `a wrist target within ${maxReach} metres of the lowered shoulder`,
+            "A vertical crouch alone cannot bring the arm to the target.", [action, side, "target"]);
+      }
+    }
+    return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
+      "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
+  }
   for (const [i, stage] of stages.entries()) {
     if (stage.type === "course") return motionFailure("motion.reach", "service", stage.type,
       "a held goal stage", "The requested continuous stroke or trace has no bound path.", [action, side, i]);
     const arrival = times.get(stage.start);
-    const leave = stage.end ?? stages[i + 1]?.start;
+    const nextStage = stages[i + 1];
+    const leave = stage.end ?? (stage.type === "goal" && (nextStage?.type === "goal" || (!nextStage && back !== undefined))
+      ? stage.start : nextStage?.start);
     const stop = leave === undefined ? back ?? row.interval.end : times.get(leave);
     if (arrival === undefined || stop === undefined || arrival < departure || stop < arrival ||
         (back !== undefined && stop > back))
-      return motionFailure("motion.reach", "timing", stage.start, "ordered reach and hold instants",
-        "A stage overlaps another stage or lies outside the reach.", [action, side, i]);
+      return motionFailure("motion.reach", "range", stage.start, "ordered reach and hold instants",
+        "A stage overlaps another stage or lies outside the reach.", [action, side, "stages"]);
+    if (i > 0 && stages[i - 1]!.type === "goal" && stage.type === "goal" &&
+        arrival === departure)
+      return motionFailure("motion.reach", "range", stage.start, "distinct instants for consecutive goals",
+        "Two goal stages cannot share an instant.", [action, side, "stages"]);
+    if (stage.type === "goal" && stage.fixedWrist && arrival === start)
+      return motionFailure("motion.reach", "range", stage.start, "a fixed contact after entry",
+        "A fixed contact cannot replace the entry pose at the act's own start.", [action, side, "stages"]);
     let previous: Frame | undefined = i ? released[i - 1] : enteredWrist;
     if (stage.type !== "goal" && !traceBase) {
       const sampled = (context.traceEntry ?? context.base)(performer, { filmSecond: row.entry });
@@ -117,8 +238,10 @@ export function prepareReach(
       if (!sampled) return motionFailure("motion.reach", "reference", performer,
         "the entered performer", "The trace has no measured opening pose.", [action, side, i]);
       traceBase = sampled;
-      if (!i && !previous && start === row.entry && (!held || start === 0))
-        previous = wristOf(sampled);
+      if (!i && start === row.entry && (!held || start === 0)) {
+        if (held && !carry) carry = sampled;
+        if (!previous) previous = wristOf(sampled);
+      }
     }
     if (stage.type !== "goal" && !i && !previous && held) {
       const incoming = (context.traceEntry ?? context.base)(performer, { filmSecond: start,
@@ -130,7 +253,7 @@ export function prepareReach(
         "the incoming wrist", "The held trace has no measured entry.", [action, side, i]);
     }
     let bound = stage.type === "goal"
-      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat)
+      ? prepareHandStage(context, meetings, row, side, stage, arrival, stop, departure, previous, props.shape === "point", repeat, undefined, elbowAt, stage.touch ? sharedSpin : undefined)
       : prepareTraceStage(context, meetings, row, side, stage, arrival, stop, departure, previous,
           props.shape === "point", traceBase!, i === 0 ? setup : undefined);
     if (!bound.success) return bound;
@@ -142,6 +265,56 @@ export function prepareReach(
       if (!bound.success) return bound;
     }
     prepared.push(bound.value);
+    if (i > 0 && arrival === departure && released[i - 1]) {
+      const joinInstant: Reader.IInstant = { filmSecond: arrival, side: "right" };
+      const joined = bound.value.independent
+        ? bound.value.independent(joinInstant)
+        : (() => {
+            const actor = context.base(performer, joinInstant);
+            return actor ? bound.value.wrist(joinInstant, actor) : undefined;
+          })();
+      if (joined && joined.success) {
+        const prev = released[i - 1]!;
+        if (!(V.distance(prev.position, joined.value.position) <= Film.FILM_SITE &&
+            Q.angle(prev.rotation, joined.value.rotation) <= Film.FILM_SITE_ATTITUDE * Q.DEG2RAD))
+          return motionFailure("motion.reach", "range", stage.start,
+            "matching frames where adjacent stages share an instant",
+            "Adjacent stages sharing an instant do not match in position and orientation.", [action, side, "stages"]);
+      }
+    }
+    if (stage.type === "goal" && arrival <= end) {
+      const gt = stage.goal.target;
+      const ridesOwnBody = gt.type === "place" && (!gt.entity || gt.entity === performer) ||
+        (gt.type === "offset" && gt.of.type === "link" && (!gt.of.entity || gt.of.entity === performer) &&
+          stage.goal.track !== "frozen");
+      const staticOrOwn = bound.value.independent !== undefined || gt.type === "world" || gt.type === "place" ||
+        (gt.type === "offset" && gt.of.type === "link" && (!gt.of.entity || gt.of.entity === performer));
+      if (staticOrOwn) {
+        const checkInstant: Reader.IInstant = { filmSecond: arrival };
+        const sampled = bound.value.independent
+          ? bound.value.independent(checkInstant)
+          : (() => {
+              const actor = context.base(performer, checkInstant);
+              return actor ? bound.value.wrist(checkInstant, actor) : undefined;
+            })();
+        if (sampled && sampled.success) {
+          const checked = checkWristReach(sampled.value.position, checkInstant, stage.goal.margin, ridesOwnBody);
+          if (!checked.success) return checked;
+        }
+      }
+    } else if (stage.type === "stroke" && stage.stroke.type === "between" && arrival < stop && arrival <= end) {
+      if (bound.value.independent !== undefined) {
+        const peak = arrival + (stop - arrival) / (2 * stage.count);
+        for (const sampleTime of [arrival, peak]) {
+          const checkInstant: Reader.IInstant = { filmSecond: sampleTime };
+          const sampled = bound.value.independent(checkInstant);
+          if (sampled && sampled.success) {
+            const checked = checkWristReach(sampled.value.position, checkInstant, undefined, false);
+            if (!checked.success) return checked;
+          }
+        }
+      }
+    }
     if (stage.type === "goal" && stage.touch && arrival <= end) {
       const { effector, target, offset } = stage.goal;
       if (effector.type === "hand" && effector.surface === "grip" && target.type === "site" &&
@@ -159,8 +332,14 @@ export function prepareReach(
       support: { kind: "person", subject: performer, type: "region", region: "headBack" },
     });
     if (arrival > departure && (departure < end || (i === 0 && start === end))) {
-      const from = previous ?? rest({ filmSecond: start,
-        side: held && start > 0 ? "left" : "right" });
+      let from: Frame | undefined = previous;
+      if (!from) {
+        const sampled = (context.traceEntry ?? context.base)(performer, {
+          filmSecond: start, side: held && start > 0 ? "left" : "right",
+        });
+        if (sampled && "success" in sampled) return sampled;
+        from = wristOf(sampled);
+      }
       if (!from) return motionFailure("motion.reach", "reference", performer, "the wrist at departure",
         "The arm cannot approach without an entered wrist.", [action, side, i]);
       if (bound.value.fixed) {
@@ -210,7 +389,7 @@ export function prepareReach(
     (target.of.entity === undefined || target.of.entity === performer) &&
     !target.toward && !target.x?.from && !target.y?.from && !target.z?.from;
   const offer = opening.type === "goal" && !opening.touch && target?.type === "meeting" &&
-    target.meeting.kind === "handshake" && target.meeting.at?.type === "world" &&
+    (!("at" in target.meeting) || target.meeting.at?.type === "world") &&
     prepared[0]!.start < release;
   // A world hold prescribes the palm only from arrival through release.
   // Interpolating the wrist in space before contact can force a straight
@@ -220,23 +399,111 @@ export function prepareReach(
   }
   const aimed = props.shape === "flat" && target?.type === "aimed" &&
     absolute(target.at) && absolute(target.toward) && absolute(target.roll);
+  const driven = opening.type === "goal" && opening.touch && effector?.type === "hand" &&
+    target?.type === "site" && target.entity !== undefined && context.props.drives?.has(target.entity);
   const world = opening.type === "goal" && !opening.touch && effector?.type === "hand" &&
     ((aimed && effector.surface === "palm") || (!props.shape && (
     (target?.type === "world" && (effector.surface ?? "palm") === "palm") ||
     (target?.type === "site" && target.entity !== undefined && effector.surface === "grip" &&
       context.declarations.get(target.entity)?.fixed && !context.props.drives?.has(target.entity)))));
-  const keyed = elbow?.type === "preset" && !repeat && !enteredWrist && !held &&
-    stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand") &&
+  const keyed = (!elbow || elbow.type === "preset") && !repeat && !enteredWrist && !held &&
+    (elbow?.type === "preset" || stages.length > 1) &&
+    stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand" &&
+      !(stage.goal.target.type === "site" && stage.goal.target.entity && stage.goal.target.entity !== performer)) &&
     prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&
     back === end && release < end;
-  const closing = props.shape === "fist" && effector?.type === "hand" && effector.surface === "fist" &&
-    target?.type === "offset" && target.of.type === "root" && target.of.entity === undefined &&
-    release === end && back === undefined;
-  // A reaction that begins at contact leaves the partner stationary for
-  // every delayed approach read. Fit the arm at the two boundaries and
-  // blend its joints outside the stroke. The held stroke still tracks
-  // every live displacement, including the partner's lean.
+  const selfHold = !repeat && (back === end || (back === undefined && release === end)) && effector?.type === "hand" && (
+    (target?.type === "offset" && target.of.type === "root" && target.of.entity === undefined) ||
+    (target?.type === "site" && (target.entity === undefined || target.entity === performer)) ||
+    (target?.type === "place" && (target.entity === undefined || target.entity === performer))
+  );
+  // Open the thumb away from the palm contact plane when a flat palm rests on
+  // a body surface so the neutral thumb does not penetrate the contacted limb.
+  const palmBodyContact = stages.length === 1 && opening.type === "goal" &&
+    opening.goal.effector.type === "hand" && (opening.goal.effector.surface ?? "palm") === "palm" &&
+    (opening.goal.align ?? (target?.type === "site" ? "contact" : "frame")) === "contact" &&
+    !props.shape && (
+      (target?.type === "site" && (target.entity === undefined || target.entity === performer)) ||
+      (target?.type === "place" && (target.entity === undefined || target.entity === performer))
+    );
+  const rig = context.rigs.get(performer);
+  const clearedThumb = palmBodyContact && rig ? openPalmThumb(rig, side) : undefined;
+  const thumbBones = clearedThumb ? new Set(clearedThumb.map((j) => j.bone)) : undefined;
   const ready = prepared[0]!.start;
+  // When a palm rests on the performer's own body with no explicit elbow pole,
+  // measure whether the entered posterior bend grazes the torso/hips and
+  // bisect the minimal lateral outward elbow offset that clears self-contact.
+  let lateralElbowClear = 0;
+  let poleWeight = 0;
+  const meetingClear = stages.length === 1 && opening.type === "goal" &&
+    target?.type === "meeting" && opening.goal.effector.type === "hand" && !repeat;
+  if ((palmBodyContact || meetingClear) && !elbow && rig?.skeleton && rig.resolve) {
+    const geometry = rig.geometry ?? rig.segments ?? rig.profile;
+    const fit = geometry ? prepareLimbFit(rig, `${side}Arm`) : null;
+    const actor = fit ? context.base(performer, { filmSecond: ready }) : undefined;
+    const stage0 = prepared[0]!;
+    const wristRes = actor?.bones ? (stage0.independent ? stage0.independent({ filmSecond: ready })
+      : stage0.wrist({ filmSecond: ready }, actor)) : undefined;
+    if (geometry && fit && actor?.bones && wristRes?.success) {
+      const sh = actor.bones[Index[`${side}UpperArm`]];
+      const el = actor.bones[lower];
+      const basePole = enteredLimbPole(actor, `${side}Arm`) ?? (el ? Rigid.preparePoint(actor.root)(el.worldPosition) : undefined);
+      if (sh && el && basePole) {
+        const shWorld = Rigid.preparePoint(actor.root)(sh.worldPosition);
+        const upperLen = V.distance(sh.worldPosition, el.worldPosition);
+        const outDir = Q.rotateVector(actor.root.rotation, { x: side === "left" ? 1 : -1, y: 0, z: 0 });
+        const selfPairs = preparePairs(geometry, null);
+        const slots = geometry.segments.filter((s) => s.shapes.length)
+          .map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
+        const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+        const prePose = clearedThumb && thumbBones
+          ? { ...basePose, joints: [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb] }
+          : basePose;
+        const preBones = clearedThumb ? rig.resolve(prePose) : actor.bones;
+        const limit = Film.FILM_SELF - Film.FILM_REFINEMENT;
+        const poleAt = (w: number) => {
+          const latPole = V.addScaled(shWorld, outDir, upperLen);
+          return V.prepareLerp(basePole, latPole)(w);
+        };
+        const selfDepthAt = (w: number): number => {
+          const fitted = fit(actor.root, prePose, preBones, {
+            point: wristRes.value.position, rotation: wristRes.value.rotation,
+            bend: poleAt(w), reach: "exact", contact: stage0.contact, limits: stage0.limits,
+          }, action);
+          if (!fitted.success) return Infinity;
+          const frames = new Map<string, Frame>();
+          for (const { bone, index } of slots) {
+            const b = fitted.value.bones[index];
+            if (b) frames.set(bone, Rigid.bone(b));
+          }
+          return selfPairs(frames, frames)?.depth ?? 0;
+        };
+        const d0 = selfDepthAt(0);
+        if (d0 > limit && upperLen > 0) {
+          let lo = 0, hi = 1;
+          let bestW = 0, bestDepth = d0;
+          for (let step = 1; step <= 10; ++step) {
+            const w = step / 10;
+            const d = selfDepthAt(w);
+            if (d < bestDepth) { bestDepth = d; bestW = w; }
+            if (d <= limit) { hi = w; break; }
+            lo = w;
+          }
+          if (bestDepth <= limit) {
+            for (let it = 0; it < 8; ++it) {
+              const mid = (lo + hi) / 2;
+              if (selfDepthAt(mid) <= limit) hi = mid;
+              else lo = mid;
+            }
+            poleWeight = hi;
+          } else {
+            poleWeight = bestW;
+          }
+          lateralElbowClear = upperLen;
+        }
+      }
+    }
+  }
   const answering = repeat?.stroke.type === "between" && partnerEntry === ready &&
     opening.type === "goal" && opening.touch;
   // Extend the stated return half-stroke backwards from first contact.
@@ -245,16 +512,22 @@ export function prepareReach(
   const away = answering ? ready - (release - ready) / (2 * repeat.count) : ready;
   // The paired pump prescribes both wrists only while the palms meet.
   // Withdraw in joint space so a straight arm retains its terminal twist.
-  const clasp = repeat?.stroke.type === "meeting";
-  const free = stages.length === 1 && !elbow && !enteredWrist && !held && start < away &&
-    ((closing && !repeat) || ((answering || clasp || (!repeat && (local || offer || world))) && back === end && release < end));
-  // Outside a single circular stroke the tool leaves and returns to the
+  const meetingHold = opening.type === "goal" && opening.touch && target?.type === "meeting" && !repeat &&
+    prepared[0]!.fixed !== undefined;
+  const clasp = repeat?.stroke.type === "meeting" || meetingHold;
+  const free = stages.length === 1 && !enteredWrist && !held && start < away &&
+    ((selfHold && (!elbow || elbow.type === "preset")) ||
+      (!elbow && (answering || clasp || meetingHold || (!repeat && (local || offer || world || driven))) && back === end && release < end));
+  const aimedHeld = !!aim && stages.length === 1 && !elbow && !enteredWrist && held !== undefined &&
+    start < away && back === end && release < end;
+  // Outside a single trace stroke the tool leaves and returns to the
   // measured carry. Its path within the stroke remains fully constrained.
-  const returning = carry && setup && !elbow && stages.length === 1 &&
-    back === end && start < prepared[0]!.start && release < end;
+  const returning = carry && (setup || opening.type === "trace") && !elbow && stages.length === 1 &&
+    (back === end || release === end) && start < prepared[0]!.start && release <= end;
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free || keyed || returning ? { arrival: away, release, clasp, fixed: !keyed && (offer || world),
+    freeArm: free || aimedHeld || keyed || returning ? { arrival: away, release, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
+      digits: thumbBones,
       stages: keyed ? prepared : undefined,
       base: (instant) => returning && (instant.filmSecond === start || instant.filmSecond === end)
         ? carry : context.base(performer, instant) } : undefined,
@@ -265,20 +538,21 @@ export function prepareReach(
       const middle = owner.bones?.[lower];
       if (!wrist || !middle) return motionFailure("motion.reach", "reference", performer,
         "an entered wrist and elbow", "The arm has no posed base.", [action, side]);
-      let bend = Rigid.preparePoint(owner.root)(middle.worldPosition);
+      let bend = enteredLimbPole(owner, `${side}Arm`) ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
+      if (poleWeight > 0) {
+        const sh = owner.bones?.[Index[`${side}UpperArm`]];
+        if (sh) {
+          const shWorld = Rigid.preparePoint(owner.root)(sh.worldPosition);
+          const outDir = Q.rotateVector(owner.root.rotation, { x: side === "left" ? 1 : -1, y: 0, z: 0 });
+          const latPole = V.addScaled(shWorld, outDir, lateralElbowClear);
+          bend = V.prepareLerp(bend, latPole)(poleWeight);
+        }
+      }
       if (elbow?.type === "preset") {
-        const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
-        const waist = owner.bones?.[Index.hips];
-        if (!shoulder || !waist) return motionFailure("motion.reach", "reference", performer,
+        const presetBend = elbowAt(owner, instant);
+        if (!presetBend) return motionFailure("motion.reach", "reference", performer,
           "a shoulder and pelvis", "The wide elbow needs a waist-height pole.", [action, side]);
-        const width = V.distance(shoulder.worldPosition, middle.worldPosition);
-        // Both poles lie below the shoulder. The forward preset uses
-        // the sagittal plane instead of the lateral plane of an akimbo arm.
-        const forward = elbow.preset === "forward";
-        bend = Rigid.preparePoint(owner.root)({
-          x: shoulder.worldPosition.x + (forward ? 0 : side === "left" ? width : -width),
-          y: waist.worldPosition.y, z: shoulder.worldPosition.z + (forward ? width : 0),
-        });
+        bend = presetBend;
       } else if (elbow) {
         const pole = goalFrame(context, elbow.target, instant, owner);
         if (!pole.success) return pole;
@@ -319,8 +593,16 @@ export function prepareReach(
           held = stage;
         }
       }
+      let fitted: { pose: NonNullable<Reader.ISubject["motion"]>["pose"]; bones: NonNullable<Reader.ISubject["bones"]> } | undefined;
+      if (clearedThumb && thumbBones && rig?.resolve && rig.skeleton && t >= ready) {
+        const basePose = owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+        const joints = [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb];
+        const nextPose = { ...basePose, joints };
+        fitted = { pose: nextPose, bones: rig.resolve(nextPose) };
+      }
       return { success: true, value: {
         point: pose.position, rotation: pose.rotation, bend, reach: "exact",
+        ...(fitted ? { fitted } : {}),
         ...(held ? { contact: held.contact, limits: held.limits, touch: held.touch } : {}),
       } };
     },
