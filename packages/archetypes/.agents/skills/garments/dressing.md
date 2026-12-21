@@ -17,5 +17,3 @@ Verify that the grip bears the item without the hanger. Verify that the wearer a
 ## Test wear
 
 Repeat on a second wearer with the same cut. Report where passage, fastening or [fit](fit.md) fails.
-
-A settled pose establishes only static fit.

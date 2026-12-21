@@ -9,11 +9,11 @@ A converged fit proves only that the solver stopped. Every claim needs its own e
 
 ## Report what was established
 
-Return one of three outcomes: refused with located reasons, partial with the established part and named omissions, or complete. Report a cancelled or failed run as such, even when it returns usable output. Never fill a missing domain with a default or a neighbour's value.
+Return the coverage or the termination that the result contract defines. Coverage is `complete`, or `partial` with the established part and named omissions. Termination is `refused` with located reasons, `failed` or `cancelled`, even when the run returns usable output. Refuse only under [accept](../../../../../.agents/skills/optimization/solving.md#accept). Report an exhausted budget or a failed start, which that rule leaves undecided, never as `refused`. When part of the output is established, return `partial` and name the undecided domains with their residual or bound. Otherwise return `failed` with the residual or bound, and with the last attempt as its value only when one exists. Never fill a missing domain with a default or a neighbour's value.
 
 Qualify coverage, fit and continuity separately. A complete coverage report says nothing about tolerance, and a met tolerance says nothing about smoothness across a shared boundary. Keep the plane allowance, the observation fit error and the approximation error as separate quantities.
 
-A sampled maximum is not a continuous bound. Name the samples behind every maximum, and claim a bound between samples only with an interval argument.
+Name the samples behind every maximum. Claim a bound between samples only under [interval checks](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval).
 
 ## Hold out before fitting
 
@@ -31,17 +31,15 @@ Return no correction outside the loss range seen in training. Charge the uncorre
 
 A field change is detectable when no admitted nuisance change can hide it. Use only the robust weighted two-sided measurement rows. Exclude priors, damping and every one-sided constraint, active or not. A garment envelope supplies an upper bound only, reported separately and never as two-sided support.
 
-Let j be the target column in physical increments and B the nuisance columns, each with a physical radius rₖ. The question is minᵧ ‖j + By‖ over |yₖ| ≤ rₖ.
+Bound the smallest residual that nuisance changes, each within its physical radius, can leave on the target column. Take the lower bound from a dual projection under [Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf), keeping the best floor over the free residual, the feasible faces and the final feasible point. Take the upper bound at a feasible point of the bounded least-squares fit after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf).
 
-- Lower bound: for any nonzero u, ‖j + By‖ ≥ (uᵀj − Σ rₖ|uᵀBₖ|)/‖u‖ by Cauchy–Schwarz ([Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf)). Keep the best floor over the free residual, feasible faces and the final feasible point.
-- Upper bound: evaluate ‖j + By‖ at a feasible point of the box fit, an active-set solve after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf).
-- Decide: a lower bound above the detection threshold certifies separation; an upper bound at or below it proves that an admitted compensation suffices; overlapping bounds are inconclusive.
+A lower bound above the detection threshold certifies separation. An upper bound at or below it proves that an admitted compensation suffices. Overlapping bounds are undecided.
 
 Round every product, sum and division outward. When a dot-product interval contains zero, test exact cancellation on the binary64 product grid. A coordinate with an unknown or unbounded radius admits every finite change, so any direction that uses it needs exact orthogonality. Refuse the screen on overflow.
 
-Rank and condition numbers are diagnostics, not sensitivity. A vanishing free residual can still be unreachable inside the box, and a full-rank design can still hide the target inside it. No screen outcome proves calibration, nonlinear observability or uniqueness; confirm a decision with recomputed finite profiles on both sides of the change.
+Rank and condition numbers are diagnostics, not sensitivity. A vanishing free residual can still be unreachable inside the box, and a full-rank design can still hide the target inside it. No screen outcome proves calibration, nonlinear observability or uniqueness. Confirm a decision with recomputed finite profiles on both sides of the change.
 
-For a ratio a/b, use the chart da = b δ + a s, db = b s. Its nuisance column a Jₐ + b Jᵦ is the common scale, and the admitted reference interval must contain every permitted scale change.
+For a ratio, carry the common scale of its numerator and denominator as a nuisance column, and require the admitted reference interval to contain every permitted scale change.
 
 ## Require native resolution
 
@@ -49,7 +47,7 @@ Endpoint errors of at most e pixels give a span error of at most 2e, so two cand
 
 ## Compare in both directions
 
-Compare a reconstruction with its retained source by ID in both directions. Source samples reveal a lost branch; replay samples reveal a bridge across a gap. Check component topology and uncovered area as well as distance.
+Compare every reconstruction with its retained source under [comparison and correction](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#comparison-and-correction).
 
 Regenerate accepted parameters through the public path and measure them again independently. Edit a parameter, restore it and compare the result with the original, so that an edit leaves no residue.
 
@@ -61,4 +59,4 @@ Cut the regenerated surface at each marked height instead of trusting a matching
 
 ## Test against known truth
 
-Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or inconclusive result as strictly as a success. Limit each conclusion to the stated inputs.
+Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or undecided result as strictly as a success.

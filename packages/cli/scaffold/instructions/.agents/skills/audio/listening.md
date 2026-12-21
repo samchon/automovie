@@ -2,9 +2,7 @@
 
 ## Measurements and tool observations
 
-<!-- @reference The [Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) and [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) model cards list input modalities. The [Codex input protocol](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/protocol/src/user_input.rs) describes attachment transport. -->
-
-Check the model’s input modalities and audio tools before claiming to have heard a take. Measure duration, silence, clipping and loudness from decoded audio as applicable. Log decoding, playback commands and transcripts as tool operations.
+Check the model’s input modalities and audio tools before claiming to have heard a take. Measure duration, silence, clipping and loudness from decoded audio. Log decoding, playback commands and transcripts as tool operations.
 
 For a script comparison, report the recognized words, recognizer and uncertainty.
 

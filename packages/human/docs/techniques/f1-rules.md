@@ -1,15 +1,10 @@
 # f1's rules
 
-This records the basis of F1's construction and identifies the controls that still come from one person. `FamilyConicInventory` lists each group of retained controls with its generating owner, meaning, unit, frame, segment and anatomical role. Run `FamilyConicCount` before the inventory and supply its output directory with `--count` to include the stored shape constants and the source locations of their declarations.
+This records the basis of F1's construction and identifies the controls that still come from one person.
 
-F1 is an experimental specimen only. Under [parameterization and formulas](../../.agents/skills/construction/SKILL.md#parameterization-and-formulas) and [formula maturity](../../.agents/skills/research/SKILL.md#formula-maturity), F1 constants belong only in injected parameter presets and provenance comments, never in general generation logic or automated tests. Treat every `Own` and `ESTIMATE` rule below as an immature, single-specimen starting point rather than population ground truth.
+F1 is an experimental specimen only. F1's values follow [parameterization and formulas](../../.agents/skills/construction/SKILL.md#parameterization-and-formulas) and [formula maturity](../../.agents/skills/research/SKILL.md#formula-maturity).
 
-| Basis | Meaning |
-| --- | --- |
-| Source | A publication, or an open model whose own file was read |
-| Own | Read on f1 by a stated definition. One person's reading: provisional until other people's are read (#3175) |
-| Derived | Follows from other fields by geometry, with no coefficient of its own |
-| ESTIMATE | Set on views beside the reference; no source was found |
+Each rule's basis follows the [provenance classes](../../.agents/skills/research/SKILL.md#principled-formulas-and-provenance).
 
 ## Skeleton and pose
 
@@ -32,7 +27,7 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 | --- | --- | --- |
 | A digit and an arm run into their parent and merge where they cross | `AutoMovieHumanRootMerge` | Source: HM08's arrangement of a limb's lines and a web's |
 | The crossing marched by arclength where a child lies along its parent | `AutoMovieCoreSolidIntersectionWalk` | Source: OpenCascade's walking intersection |
-| Chords that give way where they do not fit | `AutoMovieCoreSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are ESTIMATES, checked on 23 changed persons |
+| Chords that give way where they do not fit | `AutoMovieCoreSolidJoinClamp` | Source: Blender's clamped bevel overlap. The shrink, spread and lean shares are `ESTIMATE`, checked on 23 changed persons |
 | Each child's chords, reaches and places | `buildHumanArmRootChords` with `HUMAN_F1_ARM_ROOT_CHORDS_PARAMS`, `buildHumanDigits` and `scaleHumanDigitRootChords` with `HUMAN_F1_DIGIT_ROOTS` | `ESTIMATE`, within what the surfaces' curvatures admit |
 | Proximal arm curvature at the shoulder's split quarter | `blendHumanCurvatureMatch`, `humanCurvatureMatchSpec`, `AutoMovieHumanConicSection.matchShoulders` (preset in [HUMAN_F1_ARM](../../src/internal/arm/f1-arm/HUMAN_F1_ARM.ts)) | `Derived` geometric-mean conic law. The station window at 24, 36, 42 and 65 mm is an `ESTIMATE`. |
 | Axillary floor between the arm and trunk rails | `AutoMovieHumanRootMerge`, `createHumanArmscyeContact`, `createHumanArmscyeSurface` (preset: `HUMAN_F1_ARMSCYE_PARAMS`) | `Derived` from the retained trunk and arm surfaces and their receiving rails; landmarks `Own`, fairing and enclosure `ESTIMATE` |
@@ -44,11 +39,11 @@ F1 is an experimental specimen only. Under [parameterization and formulas](../..
 | The breast's port, rail, attachment sharing and fan fill | `prepareHumanBreastProjection`, `planHumanBreastAttachment`, `carryHumanBreastMound`, `buildHumanBreastFanFill`, `createHumanBreastFootprint`, `createHumanBreastFrame` (preset: `HUMAN_F1_BREAST_PROJECTION_PARAMS`) | F1 port and fan address `Own` / `ESTIMATE`, projection scaled by the person's fields (`Derived` affine scaling + MPFB2 superior chest-wall reference) |
 | The ear as one loft of rings | `buildHumanAuricleFamily`, `synthesizeHumanAuricleConchaPole`, `remapHumanAuricleRadiusRelief`, `clampHumanAuricleReliefAtPole` (preset: `HUMAN_F1_AURICLE_PARAMS`, wrapper: `AutoMovieHumanF1Auricle`) | Source: HM08's rings; radii, concha-floor pole, and heights `Own` / `ESTIMATE` |
 
-At 40.3 mm of proximal arm station, circumferential curvature at the affected median changes from about -0.01247 to -0.06052 per mm across the two observed rays. The existing conic rule takes both endpoint curvatures toward their geometric mean, changing the positive rational weights while keeping the endpoints, tangents and control triangles. The full correction covers stations 36 through 42 mm and fades to zero at 24 and 65 mm. The measured neutral tape change stays below 0.21 mm at the tested stations. The thin upper shelf clears in a matched neutral oblique crop. [Historical neutral inspection](https://github.com/samchon/automovie/issues/3171#issuecomment-6876575198).
+At 40.3 mm of proximal arm station, circumferential curvature at the affected median changes from about -0.01247 to -0.06052 per mm across the two observed rays. The existing conic rule takes both endpoint curvatures toward their geometric mean, changing the positive rational weights while keeping the endpoints, tangents and control triangles. The full correction covers stations 36 through 42 mm and fades to zero at 24 and 65 mm. The measured neutral tape change stays below 0.21 mm at the tested stations. The thin upper shelf clears in a matched neutral oblique crop.
 
 The upper thigh boundary follows the trunk's actual surface. Its station rise uses the fourth power of the sine from the front fork to the back. The 18 mm peak is close to the original split's 16.56 mm mean cross span and smooths the former level line in matched F1 views. In neutral, the measured outward support changes by at most 0.0043 mm at the receiving rail station and is equal at the tested stations from 116 through 124 mm. The thigh keeps its original receiving rail and its source calipers. Along the host arc, each turned ribbon reads the trunk's curvature in its new direction. At each fork, the band rounds the clock derivative jumps where the host arc and median seam enter from different directions. The seam matches the trunk's normal curvature at each fork. A continuation of the trunk carries both bands through the junction, using the same seam height as a function of trunk station. The continuation fades through second order inside the band. [HM08 base](https://github.com/makehumancommunity/mpfb2/blob/650c5c53bd6989a8ac264f31fa1d11d4a0c7bd8a/src/mpfb/data/3dobjs/base.obj).
 
-The trunk continuation uses the edge and two kept-side samples at one and two station offsets. Their weights of 3, −3 and 1 reproduce the value, slope and curvature of any quadratic through the edge. The junction window is a numerical ESTIMATE. It reaches one thirty-second of the shared seam's arclength in the fork plane, with a constant core of 30 percent of that radius. Along the band, the window ends by 1.65 times the radius or the receiving rail, whichever comes first. These proportions localize the continuation to the measured F1 junction. Check the two joined surface jets and clearances in the realized split, including the variation in thigh length.
+The trunk continuation uses the edge and two kept-side samples at one and two station offsets. Their weights of 3, −3 and 1 reproduce the value, slope and curvature of any quadratic through the edge. The junction window is a numerical `ESTIMATE`. It reaches one thirty-second of the shared seam's arclength in the fork plane, with a constant core of 30 percent of that radius. Along the band, the window ends by 1.65 times the radius or the receiving rail, whichever comes first. These proportions localize the continuation to the measured F1 junction. Check the two joined surface jets and clearances in the realized split, including the variation in thigh length.
 
 The mammary band uses a 4 mm thin-plate fill over the original fan of crossing columns. The baseline band's closest point to the F1 fan datum was about 0.23 mm away at 0.287 of the span and phase 1.9574 rad. A native construction evaluates that same address on the realized band as the band moves with the tissue. This location and the radius are provisional F1 controls.
 
@@ -61,6 +56,20 @@ The native shoulder port finds a radial enclosure on the trunk chart and a child
 The anterior axillary fold follows the pectoralis major margin and the posterior fold follows the latissimus dorsi margin. Dissection and ultrasound show the superficial fascia passing between those margins and into the upper arm. The front and back fold landmarks locate different parts of the floor. The anterior low point has a surface landmark definition in the 3D torso survey. The F1 rail chords are provisional estimates. Raising the centre to a single height introduced a sharp step at the edge of the raised span. The blend now reads both shaped rails across the recess. [Pirri et al., Axillary Fascia and Figure 2](https://doi.org/10.1002/jum.70292) · [3D torso surface landmarks, Table 2](https://doi.org/10.1515/aut-2025-0104).
 
 The native thigh separation reads the source surface up to its knee site. It translates the complete section controls along their breadth axis wherever the medial clearance is below the target. A cubic through the required offsets fades through a twice-differentiable transition. Translation keeps each section's width, depth and perimeter and leaves the placed course fixed. The split still reads the two owners' actual rails.
+
+### Root merges on f1
+
+- The end of the hand's path belongs to the middle finger's first phalanx. On the hand it stayed flexed by 24 degrees at the neutral and stood out of the straight fingers' palmar side.
+- The wrist has no axial turn. Its 19 degrees at the neutral are spread along the forearm, which pronates, and the hand holds one angle (`AutoMovieHumanConicPose.twist`). Spread along the hand, they wrung the palm by 5 mm against the thumb's bone.
+- The shoulder, the hip, the ankle and the thumb are bound by MPFB2's weights. The share keeps its own form, a contest of capsules and a step along the bone, and takes each joint's middles and widths from a least-squares fit to the weights of MPFB2's default rig on HM08 (`AutoMovieHumanF1Bind`). The joints' own widths before that were sized by a stretch bound and creased the inside of the arm.
+
+f1 realizes with no diagnostics at the neutral and at the reference pose, and no edge of a hand or a foot folds by 60 degrees or more. Read the folds on the bound skin as well as on the built one: the thumb's bind turned the first web inside out on a hand that was built without a fold.
+
+The crotch is a split. HM08 draws the same arrangement: the pubis runs on between the thighs to the gluteal cleft as a strip, and each leg's ring leaves the trunk's lower edge and one side of that strip. The split's seam is the strip's middle line. Its front fork stands on the reference's midline (`trunk.fork`). Fourteen millimetres farther forward, the two bands left it in a pale facet each.
+
+### Ear rings on f1
+
+The nets stand 0.02 mm from the cut curves on average. No edge of the auricle or its band folds by more than 61 degrees, where the pieces it replaced had 132 edges of 60 degrees or more on one ear. The pole shows as a soft spot a millimetre wide on the concha's floor.
 
 ## Head and walls
 
@@ -76,7 +85,7 @@ The native thigh separation reads the source surface up to its knee site. It tra
 | Face targets from HM08 | `prepareHumanFaceUnitTargets` (wrapper: `AutoMovieHumanF1.faceLandmarks`) | Source: MakeHuman's CC0 face units and visemes, subdivided (Catmull-Clark 1978) and carried through a thin-plate spline (Bookstein 1989) by degree-one moving least squares with modified Shepard weights (Levin 1998, Renka 1988) as MPFB2's transfer carries shape keys; F1's 13 landmarks read from her construction's points and the oral anatomy's menton, `Own`. [Face targets](face-units.md) |
 | Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
 
-With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. With the `HUMAN_F1_NOSTRIL_DRAW_IN_MM` (0.45 mm) bore and injected `HUMAN_F1_NOSTRIL_ADVANCE_PARAMS`, the native cutter advances along the head frame by `coupledMm` (6.5 mm) times the positive coupled caliper growth (`min(depth, breadth) - 1`) plus `excessMm` (8 mm) times any positive depth-minus-breadth ratio excess. These F1 ESTIMATES give 1.30 mm at coupled 20 percent growth, 1.60 mm at depth-only 20 percent growth, 0.80 mm at 10 percent breadth narrowing, and 2.40 mm at depth +20 percent / breadth -10 percent. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
+With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. With the `HUMAN_F1_NOSTRIL_DRAW_IN_MM` (0.45 mm) bore and injected `HUMAN_F1_NOSTRIL_ADVANCE_PARAMS`, the native cutter advances along the head frame by `coupledMm` (6.5 mm) times the positive coupled caliper growth (`min(depth, breadth) - 1`) plus `excessMm` (8 mm) times any positive depth-minus-breadth ratio excess. These F1 `ESTIMATE` values give 1.30 mm at coupled 20 percent growth, 1.60 mm at depth-only 20 percent growth, 0.80 mm at 10 percent breadth narrowing, and 2.40 mm at depth +20 percent / breadth -10 percent. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).
 
 When depth grows 20 percent and breadth shrinks 10 percent, the port also folds against the retained nose wall before the nostrils are cut. Moving the receiving rail 0.5 mm toward the face clears the folds and preserves both cuts. This provisional retreat rises smoothly as the difference between the depth and breadth scale ratios grows from 0.2 to 0.3. The retreat is capped at the tested 0.5 mm and applies when the entire rail remains inside the nose source.
 
@@ -117,11 +126,11 @@ Use `buildHumanDistalWall` with material stations in mm. Transverse dimensions d
 | The trunk's breadth at the shoulder's joint follows the joints, not the chest's tissue | `buildHumanWallScaleProfile` (called by `buildHumanF1Native`) | Source: MakeHuman's weight targets, 0.3 to 0.8 % there against 4.5 to 6 % at the chest. No coefficient of its own |
 | Trunk centre-line, neck source, and stations following the bones | `AutoMovieHumanConicPose`, `buildHumanTrunkCentreLine`, `recentreHumanTrunkFamily` (preset: `HUMAN_F1_TRUNK_CENTRE_PARAMS`), `buildHumanTrunkLengthMap`, `buildHumanNeckLengthReliefs`, `solveHumanTrunkSegmentOffset` (preset: `HUMAN_F1_TRUNK_LENGTH_PARAMS`), `buildHumanNeckSource` | `Derived` |
 | Native bare-source anatomical tape measurement and bust projection inversion | `readHumanNativeTapes` (preset: `HUMAN_F1_NATIVE_TAPE_PARAMS`), `solveHumanProjectionConstraint` (preset: `HUMAN_F1_PROJECTION_CONSTRAINT_PARAMS`) | Source: ISO 8559-1 taut convex-hull perimeter (`Derived` root inversion; bracket grid & site heights `Own` / `ESTIMATE`) |
-| Survey endpoint drivers and engineering perturbation cases | `resolveHumanEngineeringCases` (preset: `HUMAN_F1_ENGINEERING_PARAMS`, wrapper: `AutoMovieHumanF1Engineering`) | Source: ANSUR II / ANSUR 1988 mixed-protocol survey CVs and conditional regression (`ESTIMATE` / provisional `P`) |
+| Survey endpoint drivers and engineering perturbation cases | `resolveHumanEngineeringCases` (preset: `HUMAN_F1_ENGINEERING_PARAMS`, wrapper: `AutoMovieHumanF1Engineering`) | Source: ANSUR II / ANSUR 1988 mixed-protocol survey CVs and conditional regression (`ESTIMATE`) |
 | How weight changes each site | `FamilyConicBodyCaseResolve` | Source: MakeHuman's weight targets. The skull, neck, hands and feet do not move; the breast was not read; the forearm's least, 1.017, is held at 1 |
 | The length cases' ratios | `FamilyConicBodyCases` | The native round's own, 0.9 and 1.1 |
 
-### Calibration cases for #3205
+### Calibration cases
 
 Collect the following paired measurements and same-pose surface captures in measured neutral. Include the subject's measurement definitions, registration landmarks and capture uncertainty. Fit with one group of people and reserve separate people for validation, including single-field bounds and combinations of bounds.
 
@@ -133,11 +142,11 @@ Collect the following paired measurements and same-pose surface captures in meas
 | Eye and face | Inner and outer canthi, lid margins in plane, globe position and gaze from independent anatomical measurements | Frontal and side comparisons check that lid shape, globe seat and orbital depth can vary independently. |
 | Digits and nails | Distal phalanx frames, digit pad calipers, plate width and length, and thickness at the published measurement site | Compare individual fingers and toes in dorsal and oblique views. |
 
-One surface supplies a total reach from the segment course. Bone breadth, muscle and fat contributions need separate measurements to be identifiable. A tape supplies one perimeter and leaves its directional calipers and the chest wall and mound split underdetermined. Skin landmarks supply only a proxy for hip joint centres. Carry these qualifications into coefficient fitting under #3175. [Caliper definitions](../testing/consistency.md).
+One surface supplies a total reach from the segment course. Bone breadth, muscle and fat contributions need separate measurements to be identifiable. A tape supplies one perimeter and leaves its directional calipers and the chest wall and mound split underdetermined. Skin landmarks supply only a proxy for hip joint centres. [Caliper definitions](../testing/consistency.md).
 
 ## Disposition of the original 2D priors
 
-The original 2D audit records the historical constants and their source quality. The current F1 construction reads the generating inputs below. Readings from F1 describe one person and remain provisional for use across people. The same measurement definitions apply to the independent calibration cases in #3205. [Archived sourcing list](https://github.com/samchon/automovie/blob/4325313d9863cd62abccd40dd82343a586745317/packages/human/docs/work/prior-sourcing.md) · [Caliper definitions](../testing/consistency.md).
+The original 2D audit records the historical constants and their source quality. The current F1 construction reads the generating inputs below. Readings from F1 describe one person and remain provisional for use across people. The same measurement definitions apply to the [calibration cases](#calibration-cases). [Archived sourcing list](https://github.com/samchon/automovie/blob/4325313d9863cd62abccd40dd82343a586745317/packages/human/docs/work/prior-sourcing.md) · [Caliper definitions](../testing/consistency.md).
 
 | Original control | Current F1 authority and measurement | Independent validation |
 | --- | --- | --- |

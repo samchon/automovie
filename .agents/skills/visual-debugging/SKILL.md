@@ -7,9 +7,11 @@ description: Captures, compares and corrects pictures.
 
 Judge appearance from captured stills. The subject skill defines what to inspect.
 
-Plan each capture as one request text that both the inspector and the capture host take.
+Plan each capture as [one request](../../../packages/render/docs/instrument.md#one-request-one-picture).
 
 Find the owner of display, capture and each measurement in the [package boundaries](../project/SKILL.md#packages).
+
+The scaffold ships every page here except this portal to productions. Edit a shipped page under [scaffold prompting](../scaffold-prompting/SKILL.md).
 
 | Read | For |
 | --- | --- |

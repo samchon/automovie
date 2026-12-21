@@ -20,7 +20,7 @@ Check media permissions, content policy and cost. For local models and adapters,
 
 [Gemini Omni](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/edit-videos) edits a source video from a prompt. Select a version that accepts any image references your edit needs. For [extension](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/extend-videos), check how much of the source appears in the returned clip.
 
-[Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) derives edit controls from the source clip. For manual overrides, depth blur and pose strength are different settings. For example, the schema exposes coarse or precise pose, a depth blur value and a face-identity toggle. These signals can independently affect pose, proportions and identity.
+[Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) derives edit controls from the source clip. For manual overrides, the schema exposes pose precision, depth blur and a face-identity toggle, which independently affect pose, proportions and identity.
 
 ### Layout and structural control
 

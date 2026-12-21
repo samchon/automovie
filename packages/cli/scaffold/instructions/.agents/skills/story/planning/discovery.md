@@ -1,12 +1,12 @@
 # Discovery
 
-Before drafting the brief or settings, define what the chosen form reveals or withholds. Assign each consequential instruction, reference, finding and delegated choice to its layer.
+Define what the chosen form reveals or withholds. Assign each consequential instruction, reference, finding and delegated choice to its layer.
 
 Keep language, register and factual constraints with requirements. Put facts in settings or within the [brief's scope](../layers/brief.md#what-it-holds). Assign events to treatments and release boundaries to scripts on the long route. The short screenplay decides events.
 
 ## Checkpoints
 
-Repeat discovery only on the long route with narrative passes. Inspect the available material at each applicable checkpoint.
+Repeat discovery only on the long route with narrative passes. Inspect the available material at each checkpoint below that the commission reaches.
 
 | Checkpoint, in order | What it looks for |
 | --- | --- |

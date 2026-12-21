@@ -1,8 +1,8 @@
 # Production workflow
 
-## Director
+## Production checks
 
-The [director](director.md) makes delegated creative decisions and judges each handoff. Set the [production checks](#production-checks) before starting the chosen route.
+[Define production checks](checks.md) for commissioned source or media before starting the chosen route. Apply the adopted screenplay route's checks to a text-only commission. The [director](director.md) judges each handoff.
 
 ## Commissioned outputs
 
@@ -28,7 +28,7 @@ Follow [endpoint and input planning](../video/diffusion/workflow.md#model-and-in
 
 ### Standalone asset
 
-Set the asset and its use at [intake](project-context.md#intake). For a motion case use [standalone performance](../motion/playback.md#separate-cases). For other assets use the applicable skill in `AGENTS.md`. Complete [asset review](../review/delivery-review.md#assets).
+Set the asset and its use at [intake](project-context.md#intake). For a motion case use [standalone performance](../motion/playback.md#separate-cases). Complete [asset review](../review/delivery-review.md#assets).
 
 ## Programmed performance
 
@@ -39,10 +39,6 @@ Run the [pre-composition discovery checkpoint](../story/planning/discovery.md#ch
 Start with the director's [first programming assignment](director.md#first-programming-assignment). Resolve findings under [upstream repairs from production](director.md#upstream-repairs-from-production).
 
 A motion hint or direct 3D film is silent by default. Follow the [soundtrack route](../audio/soundtrack.md) when the commission includes sound.
-
-## Production checks
-
-[Define production checks](checks.md) for commissioned source or media. Apply the adopted screenplay route's checks to a text-only commission.
 
 ## Completion
 

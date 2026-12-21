@@ -49,7 +49,7 @@ Choose a repair that preserves the accepted shape and the parts the consumer use
 | Mesh script | Duplicate vertices, tiny pieces, excess triangles, unused data |
 | A repair tool | Holes, inner surfaces and irregular triangles |
 
-Use a [generator](diffusion/models.md) that remeshes, converts or segments. A mesh script can use [glTF Transform](https://gltf-transform.dev/functions) with [meshoptimizer](https://github.com/zeux/meshoptimizer). A repair tool can run [Blender's CLI](https://docs.blender.org/manual/en/latest/advanced/command_line/index.html).
+Use a [generator](diffusion/models.md) that remeshes, converts or segments. A mesh script can use [glTF Transform](https://gltf-transform.dev/functions) with [meshoptimizer](https://github.com/zeux/meshoptimizer). Run a repair tool the project's tooling allows.
 
 Distinguish splits at texture seams from open geometry. Identify intended separate sheets before welding nearby surfaces.
 
@@ -70,7 +70,7 @@ Reduce any other cost only when [measurement](../visual-debugging/rendering-cost
 | File size and load time | Quantized vertices and a compressed mesh |
 | Triangles no view reaches | Their removal |
 
-Use a flat card if distant views need neither depth nor contact. Instance repeats that share geometry and material. Keep textures clear in their closest views. Measure a reduced skin under [rigging](rigging.md#binding).
+Use a flat card if distant views need neither depth nor contact. Keep textures clear in their closest views. Measure a reduced skin under [rigging](rigging.md#binding).
 
 ## Variation
 
@@ -79,16 +79,16 @@ What the parameter changes decides whether the mesh can stay:
 | The parameter changes | Do |
 | --- | --- |
 | The size or placement of the whole or of one part | Transform that part |
-| Rigged proportions | Change bone lengths and let the skin follow |
+| Rigged proportions | Change bone lengths under [rig choice](rigging.md#rig-choice) and let the skin follow |
 | Smooth bulk or bend | Deform with a coarse lattice driven by the parameter |
 | Count, structure or one independent dimension | A generating definition |
 | A person's build | Use the parametric figure the installed packages provide |
 
-Hand a change of bone lengths to the motion owner, which retargets. The generating definition comes from [Crafting](crafting/SKILL.md), or from [mesh recovery](crafting/recovery.md) with the mesh as its source.
+The generating definition comes from [Crafting](crafting/SKILL.md), or from [mesh recovery](crafting/recovery.md) with the mesh as its source.
 
 A few fixed variants need no parameter: generate or fetch each as its own frozen source, accepting that their shared features will not match exactly.
 
-Test a form that varies through bands at their ends, as [construction tests](crafting/construction.md#tests) set.
+Test a form that varies under [construction tests](crafting/construction.md#tests).
 
 ## Final check
 

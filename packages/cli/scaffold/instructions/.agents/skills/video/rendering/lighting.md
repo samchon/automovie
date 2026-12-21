@@ -10,7 +10,7 @@ Stage a light if a [flame or screen](../../development/entities.md#flames-screen
 
 Light a representative shot first. Match its neighbors in cut order, checking where the eye lands and how faces, materials and backgrounds read. Motivate changes through action or look.
 
-Trace unclear losses by comparing [clay and beauty](../../3d-modeling/inspection.md#light-and-material) from one camera. Adjust contrast for competing areas and check exposure for overall brightness.
+Trace unclear losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera. Adjust contrast for competing areas and check exposure for overall brightness.
 
 ## Shadows
 
@@ -28,6 +28,6 @@ For diffuse bounce, put static geometry and lights on the probes' layer. Exclude
 
 ## Visible atmosphere
 
-<!-- @reference `IAutoMovieMedium` in `@automovie/interface` fills the scene's air. `collectMediumLights` in `@automovie/render` admits visible sources and their supported shadow maps. -->
+<!-- @reference `IAutoMovieMedium` in `@automovie/interface` fills the scene's air. -->
 
 Use the scene's `medium` when haze should reveal a light or attenuate distant shapes. In beauty, check what the medium hides, how blockers shape a shaft, and what remains visible through the camera move.

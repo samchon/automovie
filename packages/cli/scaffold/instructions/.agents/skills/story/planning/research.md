@@ -20,7 +20,7 @@ Study a complete passage at the depicted skill level and in its cultural, histor
 
 ## Sources
 
-Use original rulebooks, teaching texts, measurements, practitioner footage or production accounts. Verify consequential claims in context and cross-check disputes. [Index](../document-layout.md#documents) creator, URL, date, locator, rights and use. Retain permitted originals at indexed paths. Keep footage in ignored `media/acquired/videos/`.
+Use original rulebooks, teaching texts, measurements, practitioner footage or production accounts. Verify consequential claims in context and cross-check disputes. [Index](../document-layout.md#documents) creator, URL, date, locator, rights and use. Retain permitted originals at indexed paths. Keep footage under [acquired media](../../production/media-records.md#acquired-media).
 
 ## Use
 

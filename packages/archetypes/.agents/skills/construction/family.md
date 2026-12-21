@@ -3,7 +3,7 @@
 ## Write the declarations
 
 1. State what every variant must fit, bear or let turn.
-2. Declare the [dimensions](dimensions.md) that decide it. Keep specimen measurements in presets. The declarations must work without any one preset.
+2. Declare the [dimensions](dimensions.md) that decide it. The declarations must work without any one preset.
 3. Declare the parts each variant has.
 4. Declare the [connections](assembly.md) between the parts.
 5. Declare the joints at rest.

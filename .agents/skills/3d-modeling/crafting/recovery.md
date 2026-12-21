@@ -13,7 +13,7 @@ Recovery costs the most of any route and discards a usable rig. Nearness to the 
 
 ## Observation and fitting
 
-The recovery package's public types and JSDoc own its inputs, operations, saved formats and diagnostics. Call its public API, and leave file publication and command dispatch to the project's recovery tool.
+The recovery package's public types and JSDoc own its inputs, operations, saved formats and diagnostics. Call its public API from the project's own code, and save and publish its artifacts as the project publishes its other files.
 
 Use a frozen, normalized mesh segmented by part. Evaluate triangles under the package's unit, frame, pose and orientation contracts. Record source, components, pose and transform. Convert conventions once and keep registration fixed.
 
@@ -27,18 +27,18 @@ Fit [metaballs](construction.md#metaballs) with `AutoMovieRecoveryObservation.ob
 
 Inspect fit termination and unresolved IDs before saving the artifact as JSON. Replay it with `AutoMovieRecoveryReconstruction.reconstructMetaballs` at the requested spacing in metres. After editing a centre or radius, replay the updated JSON. Report errors on refusal. Inspect each part's extraction diagnostics and name any missing parts in a partial replay.
 
-Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay. Check component topology and uncovered area in both directions. Source samples can reveal a lost branch and replay samples a bridge across a gap. A sampled maximum cannot certify continuous clearance.
+Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay.
 
 For a separate curve deliverable, pass each regenerated surface through `AutoMovieRecoveryObservation.metaballComponent` to obtain registered millimetre triples, then `prepareInput` and `observeMesh`. Recompute loop correspondence from the new cuts after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
 
 ## Independent generation
 
-Reconstruct the surface and displayed construction from the saved coefficients through the recovery API and the compiler and interface model path. Keep the original mesh for comparison.
+Reconstruct the surface and displayed construction from the saved coefficients through the recovery API and the compiler's model SDK. Keep the original mesh for comparison.
 
-Recovered coefficients reproduce one shape. An asset that must vary derives shared [dimensions](construction.md#dimensions) and formulas instead.
+Recovered coefficients reproduce one shape. To vary it, derive shared [dimensions](construction.md#dimensions) and formulas from them.
 
 ## Comparison and correction
 
 In the viewer, compare the reconstruction and its construction with the fixed source under matching conditions, deriving each mesh's normals from its own geometry.
 
-Trace deviations from preparation through display under [form inspection](../inspection.md) and [correction rounds](../../visual-debugging/correction-rounds.md). Check coverage, defects and diagnostics. Limit claims to observed shapes and views.
+Compare by ID in both directions, checking component topology and uncovered area as well as distance. Source samples reveal a lost branch and replay samples a bridge across a gap. Trace deviations from preparation through display under [form inspection](../inspection.md) and [correction rounds](../../visual-debugging/correction-rounds.md). Check coverage, defects and diagnostics. Limit claims to observed shapes and views.

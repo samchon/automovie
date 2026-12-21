@@ -16,6 +16,7 @@ Commit images and generation requests where redistribution is allowed. Keep audi
 | `media/acquired/models/`, `media/diffusion/models/` | 3D and motion sources |
 | Ignored `media/capture/<film>/` | Stills, sheets and record until recaptured |
 | Ignored `media/automovie/<film>/` | The pipeline's files for one film |
+| Ignored `media/automovie/review/` | Review recordings and marks |
 | `media/manifest.json` | One record for every media file Git does not hold |
 
 Keep frozen 3D form and motion clip sources with their sidecars.
@@ -28,7 +29,7 @@ For generated references, take the domain from the settings or brief record. Whe
 
 ### Acquired media
 
-Keep third-party assets and study footage in the acquired folders above. Research owns other study originals.
+The acquired folders hold third-party assets and study footage. Research owns other study originals.
 
 ### Pipeline files
 
@@ -37,16 +38,15 @@ The pipeline keeps one film's files in these folders of `media/automovie/<film>/
 | Folder | Holds |
 | --- | --- |
 | `frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
+| `previews/` | Draft clips from `render --draft` |
 | `videos/` | Renders and their reports |
 | `videos/controls/` | Render guide passes from `--passes` and `record.json` |
 | `transparent/` | Straight-alpha backgroundless `film.mov` and report |
 | `audios/` | Audio made for the user to hear |
 
-The film's acceptance record holds its current verdict.
-
 ### Render reports
 
-<!-- @reference `renderVideoImplementation` in `@automovie/host` defines publication, blocked candidates and guide passes. -->
+<!-- @reference The `automovie render` command help defines publication, blocked candidates and guide passes. -->
 
 Check `render-report.json` before using an output. A failed or blocked attempt can leave the previous video and guide passes in place. A blocked report names its refused `candidate`, either `film.blocked.mp4` or the transparent layer `film.blocked.mov`. Inspect it before another attempt replaces or removes it. Never deliver it.
 
@@ -61,6 +61,7 @@ Include these fields in each manifest entry or generation request.
 - Source URL and creator, or the generation request
 - License, attribution and usage terms
 - Content digest
+- Content credentials and watermarks, if present
 
 For guide passes, record the SHA-256 of `videos/controls/record.json`. It seals every frame digest in that record.
 

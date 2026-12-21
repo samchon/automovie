@@ -1,33 +1,29 @@
 # Pattern
 
-These checks apply to the compiler's wearer and cut queries. Check the source and assumptions of each drafting relation before applying it to a cut. A garment references measurements without copying or estimating them.
+A garment references wearer measurements without copying or estimating them. The compiler resolves them on the wearer and drafts the pieces from the declared relations.
 
 ## Size
 
 ### Measure the body
 
-At each level in the [measurement pose](../construction/dimensions.md), mark centre front, centre back and both sides. Measure the four skin arcs independently. Dividing girth into quarters loses front fullness and left–right differences.
+At each level in the [reference pose](../construction/dimensions.md), reference the four skin arcs between centre front, centre back and both sides. Dividing girth into quarters loses front fullness and left–right differences.
 
-For each skin arc record the corresponding path along the worn cloth and the relaxed sewn length. A panel can bridge a hollow. State whether ease is relative to skin or cloth. Subtract that reference length from the relaxed length to get signed ease.
+For each arc, state whether its ease is relative to the skin or to the path along the worn cloth, since a panel can bridge a hollow. Signed ease is the relaxed sewn length minus that reference length.
 
-Measure intermediate levels and continue below the widest named landmark to the hem. Check each arc independently. Spare width on the back can hide a short front panel in the total girth. Around both legs, distinguish the outer envelope from the two separate skin loops.
+Reference intermediate levels and continue below the widest named landmark to the hem. Around both legs, distinguish the outer envelope from the two separate skin loops.
 
 ### Draft the cut
 
-Draft the stitch line to the relaxed length after closing darts and folds. Add each dart's intake back to the open run between its legs. Offset the cut line separately for seam and hem allowances. Mark the outer face and grain on each piece and check both after mirroring.
+Relate each stitch line to the arcs and ease with darts and folds closed. Add each dart's intake back to the open run between its legs. Declare seam and hem allowances separately from the stitch line. Mark the outer face and grain on each piece and check both after mirroring.
 
-When an arc falls short at a measured level, widen only its quarter to the least width that meets every level. Above a dart apex, check the drafted dart against the arc instead of deriving the hip width from it. The small drop there magnifies measurement error.
+When an arc falls short at a measured level, widen only its quarter, to the least width that meets every level. Above a dart apex, check the drafted dart against the arc instead of deriving the width there from the dart.
 
-If the front and back runs to the seat differ at a level, shift the side seam by half the difference so both outseams keep equal length. Refuse a shift that consumes a quarter.
+When the front and back runs from the reference level differ, move both faces by half the difference so that the side seams are equal. Refuse a shift that leaves no width in a quarter.
 
 Redraft from new measurements when proportions change. Grade by uniform scaling only if widths, rises and seam runs share one scale factor. Reapply fixed allowances and verify the joins.
 
 ## Seams
 
-Orient each pair in sewing order. Split both stitch lines at corresponding notches. Integrate arc length along each curve between marks and compare the runs against the sewing tolerance. Refine the length bounds if uncertainty could change the result.
+Declare each seam's runs in sewing order, with corresponding notches on both stitch lines.
 
-Match ordinary runs by fraction of arc length from each notch. Invert each arc length function to locate the stitch. Equal curve parameters can give different distances.
-
-For gathers, map each run monotonically onto the sewn length. Keep both flat lengths.
-
-Check finished dimensions on independent sections of the [fitted garment](fit.md), including levels between draft measurements.
+Check finished dimensions arc by arc on independent sections of the [fitted garment](fit.md), including levels between draft measurements. Spare width on the back can hide a short front panel in the total girth.

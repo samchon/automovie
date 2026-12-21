@@ -15,7 +15,7 @@ For long work with passes, draft from notes and verify against both parents.
 3. Preserve event order. Compose pictures and sound afresh. Write dialogue from each exchange's intent, information and outcome.
 4. Check the draft against the treatments and scripts.
 
-For a short with passes, derive events, consequences, setups, payoffs and ending from instructions. Decide when the audience and characters learn dangers and secrets. Cite the [brief](brief.md) and complete assigned [research](../planning/research.md#when-to-study).
+For a short with passes, derive events, consequences, setups, payoffs and ending from instructions. Decide when the audience and characters learn dangers and secrets. Cite the [brief](brief.md).
 
 For direct writing, base creative decisions on adopted instructions and assigned research.
 
@@ -29,4 +29,4 @@ Show movement, circumstances and atmosphere through action and sound. Specify a 
 
 For skilled practice, use the [performance study](../planning/research.md#performance-study) for the cues, pace and reactions the outcome depends on. Cite the observation and put its consequence in the action.
 
-Reread in viewing order. Compare voices, rhythms and recurring forms across the film. Repair gaps before any required independent review.
+Reread in viewing order under [expression](../../review/independent-reading.md#expression), including rhythm. Repair gaps before any required independent review.

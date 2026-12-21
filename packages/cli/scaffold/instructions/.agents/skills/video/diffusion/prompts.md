@@ -1,6 +1,6 @@
 # Video prompts
 
-Take action and framing from the staged scene and appearance from adopted references. Describe what the inputs establish and what the model must supply.
+Describe what the inputs establish and what the model must supply.
 
 ## Prompt parts
 
@@ -10,7 +10,7 @@ Use the endpoint's field names, reference IDs and numbering. If it reads roles f
 
 ### Shared description
 
-Describe recurring appearance and the film's look from adopted records. Save the description with [generation requests](../../production/media-records.md#generated-media). Reuse relevant details until the story changes a costume, prop or place.
+Describe recurring appearance and the film's look from adopted records. Save the description with [generation requests](../../production/media-records.md#generated-media). Reuse its details until the story changes a costume, prop or place.
 
 ### Request paragraph
 
@@ -36,4 +36,4 @@ Describe motion between poses, the camera throughout and the required end state.
 
 ## Pre-submission check
 
-Inspect submitted frames around every required change. Match subjects, action, camera, reference roles, prompt and timing to the recorded cues.
+Inspect submitted frames around every required change and transition. Match subjects, action, camera, reference roles, prompt and timing to the recorded cues.

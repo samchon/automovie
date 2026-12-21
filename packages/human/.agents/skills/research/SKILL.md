@@ -9,34 +9,34 @@ Establish the anatomical cause, owning builder and mathematical or geometric met
 
 ## Establishing the case
 
-For a defect, reproduce the first failed invariant or visible symptom. Record inputs, contributing factors and affected neighbours.
+For a defect, establish the cause under [repair](../../../../../.agents/skills/development/repair.md#before-editing) and record the affected neighbouring regions.
 
 For new anatomy, identify measurable controls and the surface or connection that can carry them.
 
 ## Basis and sources
 
-Use primary anthropometry and anatomy references for measurements and frames. Check the population, posture and units before transferring a relation.
+When a measurement or frame comes from a reference, use a primary anthropometry or anatomy reference. Check its population, posture and units before transferring a relation.
 
-Use licensed public geometry (such as pinned HM08) to observe and check form. Measurements from an experimental specimen inform observations and pure parameter presets, never universal acceptance.
+Use licensed public geometry, such as the [public reference](../../../docs/testing/consistency.md#public-reference), to observe and check form.
 
 ## Principled formulas and provenance
 
-Classify every rule and parameter preset honestly by its basis:
+Classify every rule and parameter preset by its basis:
 
 | Basis | Meaning |
 | --- | --- |
-| `Source` | Published measurement, equation or inspected open-source model; cite section, table, commit or DOI |
+| `Source` | Published measurement, equation or inspected open-source model. Cite its section, table, commit or DOI. |
 | `Derived` | Follows from inputs or neighbouring surfaces by closed-form geometry with no free coefficient |
-| `Own` | Measured on one experimental specimen under a stated anatomical definition; provisional until multi-subject calibration replaces it |
-| `ESTIMATE` | Engineering or geometric parameter chosen from inspection or bounded trials when no primary source gives the value; state its formula, role, bounds and limitation |
+| `Own` | Measured in-house under a stated anatomical definition, with the measurement sweep recorded |
+| `ESTIMATE` | Engineering or geometric parameter chosen from inspection or bounded trials when no primary source gives the value. State its formula, role, bounds and limitation. |
 
-Record the classification and calculation beside each formula and preset. A visual improvement alone cannot justify a coefficient.
+Record the classification and calculation beside each formula and preset. An `ESTIMATE` coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
 
 ## Formula maturity
 
-Keep single-specimen measurements and estimates in research evidence or explicitly supplied individual observations. Neither establishes a population law. Never execute an estimate, provisional coefficient or specimen value as a general rule.
+Before adopting a formula, check its assumptions, derivation and range under [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). Use an open-source implementation and its tests as a check where one exists.
 
-Before adopting a formula, audit its assumptions, derivation and range under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Check an open-source implementation and its tests against the anatomical definition. If no supported relation covers the request, record the gap, leave that capability unavailable and continue independent work.
+Bound extrema over feasible inputs under [interval checks](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval) before claiming clearance or fit.
 
 ## Missing observations
 
@@ -46,8 +46,6 @@ A population correlation can guide a missing dimension. Require independent anat
 
 Carry measurement error and prediction uncertainty separately. Preserve dependencies between estimates when propagating ranges.
 
-Bound extrema over feasible inputs before claiming clearance or fit. Report the bound as unknown when only samples or point estimates exist.
-
 ## Removing failed trials
 
-Remove any trial path or special case that lacks a geometric or anatomical cause or degrades unaffected regions. Leave no superseded fallback branch or dead trial code in source.
+Remove a trial path when a measurement shows that it degrades the result or unaffected regions, or that a measured replacement is better. Leave no dead trial code in source.

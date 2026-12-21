@@ -2,13 +2,17 @@
 
 ## Shared operations
 
-Declare dimensions, curves, parts, joints and densities through the modeling SDK. Simple arithmetic may express authored relationships, such as half a declared width. The compiler's shared operations own the algorithms, physical calculations, optimization and checks described here and in lofting and rigging. Ask for the missing operation if the SDK cannot express a requirement.
+Declare dimensions, curves, parts, joints and densities through the modeling SDK, and leave their algorithms, physical calculations, optimization and checks to the compiler's shared operations. This page and the lofting and rigging pages state what to declare and what to verify on the results. If the SDK cannot express a requirement, report the missing operation to the owner of its SDK service.
+
+## Order of work
+
+Build from whole form to local detail, attaching details to the coarser form.
 
 ## Representation
 
 <!-- @reference IAutoMovieRevolveProfile and revolveProfile. -->
 
-Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Optimize each part within that representation. Before adding a control, identify the required degree of freedom missing under the existing constraints.
+Craft a form in code when controlled dimensions, functional parts or a designed silhouette guide it. Choose the simplest representation that preserves each part's required dimensions, motion and silhouette exactly. Before adding a control, identify the required degree of freedom missing under the existing constraints.
 
 | Representation | The form |
 | --- | --- |
@@ -18,23 +22,9 @@ Craft a form in code when controlled dimensions, functional parts or a designed 
 | Implicit surfaces such as [metaballs](#metaballs) | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
-Dimension a car door's opening, hinge and latch in the body frame. Loft the panel to the rim and attach trim in the door frame. Check grip access and panel and trim clearance throughout travel.
-
-Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
-
 Build dimensioned primitives, extrusions and sweeps. For rotational symmetry, revolve a radius profile about its axis. Use rational quadratic arcs for exact conics.
 
-Use an established kernel for Booleans and offsets. Generate faces from the dimensioned formulas. Display the construction alongside the result to trace defects.
-
-## Mass properties
-
-<!-- @reference The parallel-axis theorem. -->
-
-Identify which geometry supplies mass, collision and contact sites. The compiler integrates density over the occupied volume, excluding cavities and counting shared material once. For a thin shell it uses mass per area over its surface.
-
-The mass service divides the first mass moment by positive mass to find the centre and derives inertia there from second mass moments.
-
-For assemblies the service weights placed centres by mass and rotates and shifts inertia tensors to a common frame and origin before adding them.
+Request Booleans and offsets from the shared operation. Display the construction alongside the result to trace defects.
 
 ## Metaballs
 
@@ -42,15 +32,19 @@ For assemblies the service weights placed centres by mass and rotates and shifts
 
 Choose metaballs when moving a rounded mass should reshape its neighbours. Loft the part when a section or guide must keep its profile. Keep a fixed mesh when deformation needs stable vertex identities.
 
-Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing. Verify the field operation on an isolated ball of strength 8 whose support radius is `Math.SQRT2 * surfaceRadius`.
+Group only masses that may fuse in one field. Give a removable cap its own field. Use metres for local centres, support radii and grid spacing.
 
 After each edit, request the prepared field through the SDK. Overlapping supports add density. Sample the intended boundary points on the prepared field. The surface lies where density equals one.
 
 Extract each resolution from the same prepared field. Use a failed mesh only for diagnosis. Report the errors.
 
-For missing gaps or branches, refine spacing within budget. Mark features unresolved when the budget runs out.
+For missing gaps or branches, refine spacing within budget. Mark features undecided when the budget runs out.
 
 Check for missing branches and unintended bridges at each delivery resolution. Compare the mesh with the field at the narrowest gaps. Apply [form inspection](../inspection.md#measures) to the assembled parts.
+
+## Mass properties
+
+Identify which geometry supplies mass, collision and contact sites.
 
 ## Definition and dimensions
 
@@ -62,11 +56,11 @@ Measure the triangles themselves where no generating definition exists. That cov
 
 ### Dimensions
 
-Prefer labelled dimensions to conflicting pixel distances. Calibrate each axis separately using available scale bars. Overlay a metric grid to check detected openings and furniture against the source.
+Prefer labelled dimensions to conflicting pixel distances. Calibrate each axis separately using available scale bars. Overlay a metric grid to check detected features against the source.
 
 Derive positions in local frames from named dimensions and dimensionless ratios. Give related curves shared axes, parameters and constraints. Keep independently measured dimensions independent and cite calibration inputs.
 
-Construct and check published measurements at their defined sites. Correct a misdefined input at its source.
+Construct and check published measurements at their defined sites.
 
 Size a feature on a surface in physical units through the surface's metric. A feature sized in chart parameters changes size whenever the surface or its layout changes.
 
@@ -100,7 +94,7 @@ For a perspective camera with image height $H$ pixels and vertical field of view
 p=\frac{H}{2d\tan(\theta/2)}.
 ```
 
-Use the nearest relevant depth when the part spans several depths.
+When the part spans several depths, use the depth of its nearest point visible in the shot.
 
 ### Segment budget
 
@@ -116,17 +110,11 @@ The cap keeps at least three sides. Respect the builder's minimum and retain req
 
 For example, with `H` 1080, `θ` 50 degrees and `r` 0.25 m, the budget is 17 segments at 5 m and 9 at 20 m.
 
-Before generating geometry, bound the output from the selected resolution, repeats and vertex splits. Reject counts beyond the consumer's limits before allocation. Compare emitted counts with the bound at the limits.
+Before generating geometry, bound the triangle count from the selected resolution, repeats and vertex splits, and keep it within the consumer's limits.
 
 Measure cost at this resolution. Preserve the error budget and functional constraints when simplifying.
 
-## Evaluation
-
-Precompute each section or segment's coefficients and derivatives for constant-time evaluation. Invert parameters by lookup or an analytic step. Solve dimensions on the controlled part alone.
-
 ## Tests
-
-Test each operator against an analytic oracle, including its declared continuity at joins.
 
 Audit these invariants over every section and join of the finished form:
 
@@ -140,14 +128,10 @@ A band is the range a seeded form draws one free dimension from. Accept every ba
 
 Test the centre and both ends of each band, varying one dimension at a time. Check admission, positive area, attachment and movement. Verify that each control changes its intended feature.
 
+Compare placement bounds and support surfaces with detail off and on. A decorative mesh without mass can still extend the bounds, so check that supported objects still rest on their surfaces and that the form fits its space.
+
 Record with its reason a dimension that moves no rest geometry by design, such as an articulation's limit or a mass property.
 
 ## Stylization
 
 Apply stylization as separate transforms over the generating curves and parts, and record it as a project decision.
-
-## Order of work
-
-Build from whole form to local detail, attaching details to the coarser form. Cover the whole form and finer regions in every correction round.
-
-Regenerate dependent outputs when their inputs change. Correct faulty representations at their source.

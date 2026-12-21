@@ -6,7 +6,7 @@ Use the same part and group structure for every source.
 
 Name parts by how the object is assembled and moves. Let each part own its shape and each group reference its members.
 
-A group's frame is its subtree's physical pivot, and its rotation limit the subtree's range of motion. Link branches with a driver. Transform rigid members and [rig](rigging.md) deforming members.
+A group's frame is its subtree's physical pivot, and its rotation limit the subtree's range of motion. Drive linked branches from one declared parameter. Transform rigid members and [rig](rigging.md) deforming members.
 
 ## Frames and connections
 
@@ -31,5 +31,3 @@ Give each part or group one generating definition, including its dimensions, fra
 Map logical parts to source controls, generating subdomains and charts without duplicating geometry. Use one binding and material coordinate field across sewn boundaries. Touching parts may keep separate sheets.
 
 Propagate each edit to everything that depends on it and to nothing else. Regenerate affected bindings on shape or chart edits, and inverse binds on joint or rest-frame edits. Keep unaffected bone identities on repartition.
-
-Explain non-obvious calculation premises in comments under the project's development and [writing](../prompting/documentation.md) rules.

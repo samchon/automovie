@@ -6,6 +6,6 @@ Turn completed settings into events the script writer can stage without inventin
 
 Use [post-settings discovery](../planning/discovery.md#checkpoints) and [repair inherited facts](../correction/repair.md#upstream-defects) first. Design the opening promise, causes, consequences, setups, payoffs and ending. Track parallel events and when the audience learns each fact relative to the characters.
 
-Give each event file one H1 and anchored H2s for decisions. Cite settings and complete assigned [research](../planning/research.md#when-to-study). Leave scene and release boundaries to [scripts](scripts.md) and final dialogue and action to the [screenplay](screenplay.md).
+Give each event file one H1 and anchored H2s for decisions. Cite settings. Leave scene and release boundaries to [scripts](scripts.md) and final dialogue and action to the [screenplay](screenplay.md).
 
 Read the whole sequence in screen order to check causes, setups and payoffs.

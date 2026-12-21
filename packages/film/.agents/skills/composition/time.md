@@ -1,9 +1,9 @@
 # Time and continuity
 
-Distinguish the instant in the source action, the instant in the edited film and the rational frame sample presented to the audience. Compute frame clocks in exact rational arithmetic before rounding to display seconds so integer and NTSC rates never drift across long timelines. Repeating a source range creates another occurrence; keep its cues and findings distinct.
+Distinguish local seconds in the source action, film seconds in the edit and the output frame index with its rational presentation time. Compute frame clocks in exact rational arithmetic and round to display seconds last.
 
-At a cut, identify which side owns each event and which sound or movement continues across it. Preserve intentional delays between a visible cause and its audible effect, and map audio starts and phoneme boundaries from their source rates without adding undocumented latency. Changing delivery rate must preserve the event time within the declared sampling tolerance.
+At a cut, identify which side owns each event and which sound or movement continues across it. A cut removes the unplayed effects of an action. Preserve intentional delays between a visible cause and its audible effect. Map audio starts and phoneme boundaries from their source rates without adding undocumented latency. When the delivery rate changes, keep each event time within the declared sampling tolerance.
 
-Compare an isolated shot with the same interval in context. Keep the surrounding keys, incoming state and sound tails that affect the interval. Reuse only the parts whose source and presentation dependencies still agree.
+Compare an isolated shot with the same interval in context, including the incoming state and the sound tails that reach into it.
 
-Keep take admission, refusal preservation and delivery planning exact. Report every unsupported feature, clipped range or incompatible duration as typed findings rather than substituting a uniform grid or silent trim.
+Admit a take only when its bytes, anchor and replay inputs match the saved original. Pass upstream refusals through unchanged. Report every unsupported feature, clipped range or incompatible duration as a typed finding instead of substituting a uniform grid or silent trim.

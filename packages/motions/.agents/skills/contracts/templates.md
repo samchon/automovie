@@ -2,11 +2,11 @@
 
 ## Primitive composition
 
-A template combines primitives into a distinct observable action. Its roles, order, contacts and changes of control meet the promise under [Write a template](../action-design/templates.md) and [Combine movements](../action-design/composition.md).
+The template combines primitives into one action under [Write a template](../action-design/templates.md) and [Combine movements](../action-design/composition.md).
 
 ## No hidden calculation
 
-The entire call path satisfies the [arithmetic and ownership test](../action-design/principle.md#recognize-a-hidden-calculation). The template returns data without compiling or binding an occurrence.
+Its entire call path passes the [hidden calculation test](../action-design/principle.md#recognize-a-hidden-calculation).
 
 ## Feature promise test
 

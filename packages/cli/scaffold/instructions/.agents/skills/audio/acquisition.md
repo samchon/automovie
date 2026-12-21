@@ -12,13 +12,7 @@ Check [all rights layers](../production/media-records.md#records) for commercial
 
 Clone or design a voice after a real person only with that person's recorded consent. Use the provider's own voice verification where it has one.
 
-## Speech
-
-### Generating speech
-
-Use audio prompts for text and voice design, reference-conditioned synthesis for new lines in an accepted voice, or performance conversion to retain an existing delivery.
-
-### Voice preview
+## Voice preview
 
 Generate a voice preview only when the user requests one before video generation. Include effects only on request.
 

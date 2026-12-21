@@ -6,9 +6,9 @@ Keep turnarounds separate from canon references. Follow [image hints](../3d-mode
 
 ## Making the views
 
-Pose the coarse form under [image hints](../3d-modeling/diffusion/image-hints.md#pose). Render the required views with matched framing and even light, then restyle them from the same canon references through [conditioning](diffusion/conditioning.md#routes).
+Pose the coarse form under [image hints](../3d-modeling/diffusion/image-hints.md#pose). Render the required views with matched framing and even light, then restyle them from the same canon references through [render control](diffusion/conditioning.md#routes).
 
-Generate views together when supported, assigning the accepted front view and mesh their documented roles. Otherwise supply the front view and canon references for each additional angle.
+Give the accepted front view and the coarse mesh their documented input roles for the other views.
 
 Lay the views side by side and check that they agree on proportions, parts and colors before handing them on.
 

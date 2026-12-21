@@ -25,7 +25,7 @@ Name the source of every scale:
 | Reference | A known length between registered sites in the measured plane | Metric lengths in that plane |
 | Stature | Supplied stature, or the mean that referenced views measure | Lengths relative to that stature |
 | Assumed | An author's explicit baseline width or seed | A preview labelled with that assumption, without metric evidence |
-| Relative | The model's own height | Ratios; no metric evidence |
+| Relative | The model's own height | Ratios only, without metric evidence |
 
 Refuse an invalid explicit reference instead of falling back to another scale. A span never measures the scale it establishes.
 
@@ -33,7 +33,7 @@ A ruler at unknown depth fixes no scale. Without a metric anchor, hold stature a
 
 ## Provenance
 
-Keep two axes for every field. The value source is given, fit, default or manual. The evidence is supported, ambiguous, excluded, unsupported or inconsistent. A missing optional field stays absent in the editable record. The resolver derives defaulted fields, and their dependence on other controls is tracked.
+Record two properties for every field: where its value came from, such as a given, fitted, defaulted or manually edited value, and whether the evidence supports it or leaves it ambiguous, excluded, unsupported or inconsistent. A missing optional field stays absent in the editable record. Let the resolver derive defaulted fields and record their dependence on other controls.
 
 A detector score is a relative weight, never an error bound. Mark an absent score as absent.
 
@@ -47,7 +47,7 @@ Each silhouette edge bounds the section along that view's own direction. Never m
 
 A frontal chord measures a dimension only when its endpoints share a depth. Never estimate a foreshortened dimension from its chord without a [qualified correction](../qualification/SKILL.md#learned-corrections).
 
-When a field fails a check, keep its baseline value and record the first failed check. Never clip a value into range. The detector cannot reveal a closed-lip smile or a mirrored photo, so confirm a neutral, unmirrored portrait with the user.
+When a field fails a check, keep its baseline value and record the first failed check. Never clip a value into range. The detector cannot reveal a closed-lip smile or a mirrored photo, so require the end user's confirmation of a neutral, unmirrored portrait.
 
 Take each field of several neutral portraits from the first selected view that supplies it. Never average them. Refuse the joint fit when a field's spread exceeds the declared tolerance.
 
@@ -59,4 +59,4 @@ Across an edit, keep evidence only for unchanged fields. A manual edit invalidat
 
 ## Private inputs
 
-Keep photographs, marks and inference on the user's device. Saved documents exclude images, marks, cameras, poses, filenames, EXIF and detector data. Identify no person across photographs.
+Keep photographs, marks and inference on the end user's device. Saved documents exclude images, marks, cameras, poses, filenames, EXIF and detector data. Identify no person across photographs.

@@ -23,13 +23,9 @@ The seed draws the dimensions the parameters leave free, so the same parameters 
 
 ## Garments
 
-Keep a cut independent of its wearer. Work in metres with +Y up. On the neutral individual, +X points to the wearer's left and +Z to the front.
+Garments are drafted from a wearer's measured arcs. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. `AutoMovieArchetypePattern.draft` drafts an individual block. `AutoMovieArchetypeUnderwear.draft` declares a sports set from the wearer's measures and knitted cloth, a bra and boxer briefs by default.
 
-Use measured arcs before ease. Declare ease separately for each quarter and include the levels between the named sections. `AutoMovieArchetypeSkirt.fromSections` takes waist and hip sections and a style. `AutoMovieArchetypeTrousers.draft` and `AutoMovieArchetypeShirt.draft` take the arcs of each level. Use `AutoMovieArchetypePattern.draft` for individual blocks.
-
-These functions return garment declarations. The compiler owns the cut, placement, fit and coverage checks. A skirt and trousers hang from the waist centre. A shirt hangs from the midpoint between the shoulder tips.
-
-Use `AutoMovieArchetypeUnderwear.draft` with the wearer's measures and knitted cloth to declare a sports set. The default choice is a bra and boxer briefs. Show fitted layers only when coverage succeeds for the displayed pose. Elastic retention, full-body collisions and motion between poses require separate evidence.
+These functions return garment declarations. The compiler cuts, places and fits them on the wearer and checks coverage. A skirt and trousers hang from the waist centre. A shirt hangs from the midpoint between the shoulder tips.
 
 ## Learn more
 

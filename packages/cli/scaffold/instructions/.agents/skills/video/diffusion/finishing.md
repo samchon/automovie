@@ -1,6 +1,6 @@
 # Finishing
 
-Before assembly, repair flaws, conform formats and match neighboring takes as needed. Keep derivatives beside originals under [media records](../../production/media-records.md#records). Follow [film sound](../../audio/film-sound.md) for sound.
+Before assembly, repair flaws, conform formats and match neighboring takes. Keep derivatives beside originals under [media records](../../production/media-records.md#records). Follow [film sound](../../audio/film-sound.md) for sound.
 
 ## Finishing steps
 
@@ -47,6 +47,6 @@ For a commissioned 3D element over a generated take, render that layer with `--b
 
 ## Provenance and disclosure
 
-Record credentials and watermarks under [media records](../../production/media-records.md#records). Preserve signed originals and required markers and include them at handoff.
+Preserve signed originals and required markers and include them at handoff.
 
 Confirm the release's required disclosures and record them in the [delivery profile](../../production/project-context.md#the-delivery-profile). Ask the user when the release destination or reserved choices remain open.

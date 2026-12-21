@@ -10,7 +10,7 @@ Check the approach, closest overlap and separation in the delivery crop. For a h
 
 <!-- @reference Production diffusion hints and request inputs. -->
 
-Choose the lightest control the receiver supports that preserves the cue. Use tracks for travel, pose for articulation and depth for ordering. Compare a short take with and without dense guidance if it copies the coarse silhouette into the result.
+Choose the lightest control the receiver supports that preserves the cue. Use tracks for travel, pose for articulation and depth for ordering. Compare a short take with and without dense control channels if it copies the coarse silhouette into the result.
 
 ## Align the controls
 

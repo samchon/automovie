@@ -6,7 +6,7 @@ Control pigment absorption, blood contribution, surface roughness and microstruc
 
 Vary one contribution at a time under fixed light. At zero melanin, changing its mixture must leave the result unchanged.
 
-Prepare skin appearance separately from geometry and binding. On a colour edit, verify that the visible colour changes and count geometry and rig builds to confirm neither repeats.
+Prepare skin appearance separately from geometry and binding. On a colour edit, verify that the visible colour changes.
 
 ## Surface features
 
@@ -16,7 +16,7 @@ Locate marks and masks in stable skin coordinates relative to named landmarks. A
 
 Anchor scalp hair, brows and lashes to their respective surfaces. Place lashes on the lid margins. Carry scalp hair as a [rigid attachment](../../../../../.agents/skills/3d-modeling/rigging.md#attachments) of the head. Transport brow and lash growth with the deformed frame.
 
-Test scalp and brow roots on both head charts. The native head lies on `trunk` and the generated head on `head.mass`.
+Test scalp and brow roots on every head chart.
 
 Register scalp hair with the head's inverse bind and the body's bind matrix. Mount it on a turned head and check that the roots stay on the skinned scalp after another turn.
 
@@ -28,6 +28,6 @@ Drape long guides over the rest head's own skin, including the ears. Solve each 
 
 End every guide above the neck's base joint. Refuse a longer cut, because the shoulders move apart from the head that carries the hair.
 
-Reuse the guides when only the dye, the card representation or the camera distance changes. Cut again after an edit to the hairline, style, length or curl. After a rest shape edit, mount the hair again.
+Reuse the guides when only the dye, the card representation or the camera distance changes. Cut again after an edit to the hairline, style, length or curl.
 
 Where distance reduces the number of guides, shuffle them once with a fixed seed and draw a leading share. Roots are laid out in order across the scalp, so an unshuffled share leaves a region bare. Check that each smaller share is contained in every larger one and that the widened guides keep their centre lines.

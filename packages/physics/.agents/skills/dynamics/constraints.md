@@ -1,12 +1,10 @@
 # Constrained solves
 
-Start, stop and accept a solve under the root `optimization` skill.
+Start, stop and accept a solve under [Solve and search](../../../../../.agents/skills/optimization/solving.md). Factor its linear systems under [numerics](../../../../geometry/.agents/skills/numerics/SKILL.md#solve-a-linear-system).
 
 ## Iterate
 
-Factor a symmetric positive-definite normal system with Cholesky decomposition, gated on a scaled Schur pivot, before falling back to general elimination.
-
-Express every solver setting in the units of its variables and rows. Rescaling a trust region to other units is not a unit conversion: it changes how far one step can move a lever's end. Bound a step's largest displacement by the contact window the rows can see, or a step can jump past the contact the rows guard.
+Express every solver setting in the units of its variables and rows. Bound a step's largest displacement by the contact window the rows can see, or a step can jump past the contact the rows guard.
 
 Check each trial step before committing it. When an accelerated step fails, return to the last accepted state and drop the momentum. Shorten the step only when the step without momentum fails too.
 
@@ -18,7 +16,7 @@ Restart each enlarged solve from the unprojected input. Projecting an already co
 
 Check a row with no free coordinate directly and refuse it if violated.
 
-Reuse an earlier solution only while its rows, bounds and metric are all unchanged. A new metric redistributes the correction even when every slack stays the same.
+Reuse an earlier solution only while its rows, bounds and metric are all unchanged.
 
 ## Project curved constraints
 

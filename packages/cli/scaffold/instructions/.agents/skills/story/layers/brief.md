@@ -1,6 +1,6 @@
 # Brief
 
-Write the brief after discovery and [research](../planning/research.md#when-to-study). One brief can serve several shorts.
+One brief can serve several shorts.
 
 ## What it holds
 

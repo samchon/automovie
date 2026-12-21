@@ -6,11 +6,11 @@ Let one operation control each constrained quantity over its interval. Let a req
 
 Put requirements that must hold together in one operation, so the compiler solves them together or reports the conflict. Two operations blended over the same joints can break both contacts.
 
+Declare a pause on a moving platform as a hold in the platform's frame.
+
 ## Hold a prop
 
 Declare the grip, the interval it holds and the prop's path. Never declare a separate path for the hand.
-
-Declare a pause on a moving platform as a hold in the platform's frame.
 
 ## Coordinate participants
 
@@ -22,7 +22,7 @@ During a handover both participants may touch the prop. Declare one trajectory f
 
 Declare each shared instant once, on the clock that owns it. Refer to it by name everywhere else.
 
-Keep required events independent of chance and display detail.
+Never make a required event depend on a seeded draw or on the displayed level of detail.
 
 At each cut, declare the contacts and held props that continue into the next action.
 

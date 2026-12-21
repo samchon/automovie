@@ -22,7 +22,7 @@ Keep recipient losses even when upstream knowledge explains them. Send defects i
 
 After locking the first reading, compare decisions, names, notation, quotations, action, picture and sound with parent documents and requirements. Follow [factual basis](../story/planning/requirements.md#factual-basis) for fiction's quantities.
 
-Where the route runs [independent classification](../story/correction/inspection.md#independent-classification), lock it as that section sets, and compare each disputed passage with a version that preserves the same information, timing and pressure. Keep a disputed form only when its effect is visible in context.
+Where the route runs [independent classification](../story/correction/inspection.md#independent-classification), lock the classification findings as that section sets. Compare each disputed passage with a version that preserves the same information, timing and pressure. Keep a disputed form only when its effect is visible in context.
 
 ## Expression
 

@@ -2,7 +2,7 @@
 
 ## Joint frames
 
-Derive centres and rotation axes from landmarks in the parent's anatomical frame. Reject degenerate landmark planes. After reflection, check handedness and positive flexion on both sides.
+Derive centres and rotation axes from landmarks in the parent's anatomical frame. Reject degenerate landmark planes. After reflection, check handedness and positive flexion on both sides. Finish the anatomical neutral and bind before posing.
 
 Give motion the same joint identities, axes, neutral transforms and limits used to bind the body.
 
@@ -14,9 +14,7 @@ Define each region's binding during construction. Distinguish the source surface
 
 Evaluate weights only for surviving rows at their original station and phase. Follow the final remap even when a copy survives without its source.
 
-Give display copies of one physical point identical weights and corrective displacement. Verify coincidence after deformation.
-
-Require finite, nonnegative weights summing to one at storage precision. Check joint indices and pose combinations under [rigging](../../../../../.agents/skills/3d-modeling/rigging.md).
+Require nonnegative weights summing to one at storage precision. Check joint indices and pose combinations under [rigging](../../../../../.agents/skills/3d-modeling/rigging.md).
 
 ## Joint deformation
 
@@ -32,4 +30,4 @@ Remeasure gap, slip and penetration on the final posed skin in the contact frame
 
 ## Garment wearer and follow
 
-Read wearer sections and bind posed garment-follow anchors against the same shared skeleton and rest-to-posed surface correspondence. Keep garment binding separate from neutral skin construction, rebind after any skin topology change and never derive a second skeleton for clothing.
+Read wearer sections and bind posed garment-follow anchors against the same shared skeleton and rest-to-posed surface correspondence. Keep garment binding separate from neutral skin construction. Check the fitting services under [garment fitting](fitting.md).

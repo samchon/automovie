@@ -1,41 +1,40 @@
 ---
 name: reuse
-description: Supplies identity evidence to the compiler and transfers authorized artifacts and frames.
+description: Supplies identity inputs to the compiler and transfers stored artifacts and frames.
 ---
 
 # Reuse prepared work
 
-The [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) owns identity, invalidation, admission, scheduling and reuse. The host supplies observations, performs storage and process operations and returns their outcomes. Never implement a second lookup policy behind an SDK wrapper.
+Under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership), the host supplies observations, performs storage and process operations and returns their outcomes.
 
-## Supply identity evidence
+## Supply identity inputs
 
 | Result | Inputs beyond the authored data |
 | --- | --- |
 | Output of a bundle run in Node | Bundle text, resolved entry path, Node version, platform, architecture and archive format |
 | Drawn frame or still | Module, props, passes, output profile, backend, browser, supersampling and SDK identity |
 
-Include the resolved path because identical bundles can read different `__filename` values.
-
 A linked SDK can change without a version or lockfile change. Take its identity from [readProductionSdkIdentity](../../../src/internal/production/imports/readProductionSdkIdentity.ts). Use the `process` scope for a draw and the `production` scope for a validation receipt.
 
-Report unavailable source evidence outside a git checkout. Require the compiler to decline reuse and withhold a resume key when identity is unverified.
+Report an unavailable source identity outside a git checkout. Require the compiler to decline reuse and withhold a resume key when identity is unverified.
 
 ## Accept a stored result
 
-Provide the observed digest, stored identity and requested scope to the compiler before decoding. Size alone cannot authorize a read. Check both compiler decisions.
+Provide the observed digest, stored identity and requested scope to the compiler before decoding. Then follow the compiler's decision:
 
 - For a missing or damaged private entry, execute the issued preparation plan.
 - For a damaged or mismatched checkpoint in a user directory, surface the refusal and preserve its files.
 
-Write an entry in place only when its reader turns a torn file into a miss. Otherwise stage and rename it.
+Write an entry in place only when its reader turns a torn file into a miss. Otherwise publish it as [Publish a result](../commands/SKILL.md#publish-a-result) describes.
 
 ## Share work in one host
 
-Open one compiler database per host and release it on close. Supply byte limits and forced rebuild requests to its owner. A path-only bundle identity expires when the host closes or a rebuild is forced. Verify the compiler's behavior through host operations.
+Open one compiler database per host and release it on close. Supply byte limits and forced rebuild requests to its owner. A bundle identity keyed by its path without the bundle text expires when the host closes or a rebuild is forced.
+
+Verify through host operations that the compiler follows the [store rules](../../../../../.agents/skills/optimization/reuse.md#change-an-input) and that:
 
 - Identical requests share preparation. A forced replacement never joins a request that may return the stored entry.
 - Under a single preparation slot, queued preparations recheck availability when they start.
-- An invalidated result cannot populate a newer revision.
 - A disconnected client never cancels a shared run. Closing the host does, and waits for the run to settle.
 
 When resuming a checkpoint, open the draw session only for the first frame the compiler requests.

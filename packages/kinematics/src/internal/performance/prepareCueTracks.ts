@@ -19,7 +19,7 @@ export function prepareCueTracks(
   for (const [track, source] of Object.entries(tracks ?? {})) {
     const counts: Map<string, number> = new Map();
     function add(event: string, filmSecond: number): void {
-      if (!Number.isFinite(filmSecond)) {
+      if (!(Math.abs(filmSecond) <= Number.MAX_VALUE)) {
         errors.push(motionFinding("motion.cues", "timing", ["cues", track], event,
           "a finite cue", "The event cannot be placed.", "Check the track time and rate."));
         return;
@@ -39,7 +39,7 @@ export function prepareCueTracks(
     switch (source.type) {
       case "sectionWave": {
         const { wave } = source;
-        if (wave.distances !== undefined && (!(wave.speed > 0) || !Number.isFinite(wave.speed))) {
+        if (wave.distances !== undefined && !(wave.speed > 0 && wave.speed <= Number.MAX_VALUE)) {
           reject(["wave", "speed"], wave.speed, "The wave must move forward.");
           break;
         }
@@ -47,7 +47,7 @@ export function prepareCueTracks(
         const list = wave.distances ?? wave.times;
         if (!list.length) reject(["wave", name], null, "A wave needs at least one section.");
         for (const [i, value] of list.entries()) {
-          if (!(value >= 0 && Number.isFinite(value) && (!i || value >= list[i - 1]!))) {
+          if (!(value >= 0 && value <= Number.MAX_VALUE && (!i || value >= list[i - 1]!))) {
             reject(["wave", name, i], value, "A section cannot precede its predecessor.");
             break;
           }
@@ -61,9 +61,9 @@ export function prepareCueTracks(
           reject(["beats", "count"], count, "The grid has more cues than an array can hold.");
           break;
         }
-        if (!(Number.isSafeInteger(count) && count > 0 && bpm > 0 && Number.isFinite(bpm) &&
+        if (!(Number.isSafeInteger(count) && count > 0 && bpm > 0 && bpm <= Number.MAX_VALUE &&
             Number.isSafeInteger(meter) && meter > 0 && count + Math.ceil(count / meter) < 0x1_0000_0000 &&
-            Number.isFinite(start + 60 * (count - 1) / bpm))) {
+            Math.abs(start + 60 * (count - 1) / bpm) <= Number.MAX_VALUE)) {
           errors.push(motionFinding("motion.cues", "timing", ["cues", track], track, "a positive tempo and count",
             "The beat grid is not finite and increasing.", "Check bpm, count and meter."));
           break;
@@ -90,7 +90,7 @@ export function prepareCueTracks(
         const ids: Set<string> = new Set();
         lines: for (const [i, line] of source.lines.entries()) {
           const marks: Set<string> = new Set();
-          if (!(line.end >= line.start && Number.isFinite(line.start) && Number.isFinite(line.end))) {
+          if (!(line.end >= line.start && line.start >= -Number.MAX_VALUE && line.end <= Number.MAX_VALUE)) {
             reject(["lines", i, "end"], line.end, "A dialogue line requires an ordered interval.");
             break;
           }
@@ -162,11 +162,11 @@ export function prepareCueTracks(
             "The passing front needs a performer with an opening position or a world point.");
           break;
         }
-        if (!(speed > 0 && Number.isFinite(speed))) {
+        if (!(speed > 0 && speed <= Number.MAX_VALUE)) {
           reject(["speed"], speed, "The front must travel at a positive finite speed.");
           break;
         }
-        if (!(width > 0 && Number.isFinite(width))) {
+        if (!(width > 0 && width <= Number.MAX_VALUE)) {
           reject(["width"], width, "The front needs a positive finite width.");
           break;
         }
@@ -175,7 +175,7 @@ export function prepareCueTracks(
         const duration = width / speed;
         const peak = rise + duration / 2;
         const down = rise + duration;
-        if (!(rise < peak && peak < down && Number.isFinite(down))) {
+        if (!(rise < peak && peak < down && down <= Number.MAX_VALUE)) {
           reject(["time"], time, "The passing front needs three distinct finite instants.");
           break;
         }
@@ -186,7 +186,7 @@ export function prepareCueTracks(
       }
       case "pulse": {
         const { start, end, shared, own, seed, key } = source;
-        if (!(Number.isFinite(start) && Number.isFinite(end) && end > start)) {
+        if (!(start >= -Number.MAX_VALUE && end <= Number.MAX_VALUE && end > start)) {
           reject(["end"], end, "The pulse window needs a finite end after its start.");
           break;
         }
@@ -194,11 +194,11 @@ export function prepareCueTracks(
           reject(["shared", "chance"], shared.chance, "A probability must lie between zero and one.");
           break;
         }
-        if (!(shared.rate > 0 && Number.isFinite(shared.rate))) {
+        if (!(shared.rate > 0 && shared.rate <= Number.MAX_VALUE)) {
           reject(["shared", "rate"], shared.rate, "The shared rate must be positive and finite.");
           break;
         }
-        if (!(own.minimum > 0 && own.minimum <= own.maximum && Number.isFinite(own.maximum))) {
+        if (!(own.minimum > 0 && own.minimum <= own.maximum && own.maximum <= Number.MAX_VALUE)) {
           const field = own.minimum > 0 ? "maximum" : "minimum";
           reject(["own", field], own[field], "The personal rates must be positive, finite and ordered.");
           break;

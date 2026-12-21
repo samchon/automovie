@@ -1,12 +1,12 @@
 # Write a garment
 
-A garment is a [family](../construction/principle.md) whose parts are pieces of cloth.
+A garment is a [family](../construction/family.md) whose parts are pieces of cloth.
 
-Give each garment its own identity, including when two items share a cut. Keep the cut, grain, seams and material with the item. Fitting changes its placement and deformation on a support. Resizing creates a new cut.
+Give each garment its own identity, including when two items share a cut. Keep the cut, grain, seams and material with the item, independent of its wearer. Fitting changes its placement and deformation on a support. Resizing creates a new cut.
 
 ## Write the declarations
 
-1. Name the required [wearer measurements](pattern.md#measure-the-body) by reference and state the style's signed ease.
+1. Name the required [wearer measurements](pattern.md#measure-the-body) by reference and state the style's signed ease for each quarter at every measured level.
 2. Declare the [pieces](pattern.md#draft-the-cut).
 3. Declare the [seams](pattern.md#seams).
 4. Declare the fabric.
@@ -21,8 +21,6 @@ Give each garment its own identity, including when two items share a cut. Keep t
 | Seam | Paired runs, direction and notches | Matched stitches and sewn mesh |
 | Fabric | Measured stiffness, density, thickness and limits with their sources | Strain and forces |
 | Support | Load-bearing regions and required clearance | Settled shape and support loads |
-| Coverage | Required skin patches and opening margins | Covered, uncovered and unresolved areas |
-
-The Human compiler queries read the wearer's sections at the anatomical bind, draft the cut and fit it at rest. They check contact with skin, self and other layers. The motion compiler owns deformation over time.
+| Coverage | Required skin patches and opening margins | Covered, uncovered and undecided areas |
 
 Place the files [as for any family](../construction/family.md#place-the-files).

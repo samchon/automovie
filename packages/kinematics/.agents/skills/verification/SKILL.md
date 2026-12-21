@@ -1,11 +1,11 @@
 ---
 name: verification
-description: Verifies kinematic laws, execution decisions, coordination and measured cost independently.
+description: Verifies compiled motion, execution decisions, coordination and measured cost independently.
 ---
 
-# Motion verification
+# Kinematic verification
 
-Verify every kinematic solver, clock coordinator, path fitter and playback reader against independent movement laws and measured performance, never by identity with an earlier output or a single sample alone. Judge composed actions in the final composition: agreement on a sampled pose establishes neither continuity between samples nor the cost of producing them.
+Agreement on a sampled pose establishes neither continuity between samples nor the cost of producing them.
 
 | Task | Read |
 | --- | --- |
@@ -15,7 +15,9 @@ Verify every kinematic solver, clock coordinator, path fitter and playback reade
 
 ## Independent correctness
 
-- Derive expected poses, velocities, accelerations, shared-clock instants, stability margins and retargeted trajectories independently from closed forms, chain-rule rates and posed geometry, without reusing the solver under test.
+- Record declarations, bindings, seeds, ordered state reads, requested channels and times, events and outputs.
+- Derive expected poses, velocities, accelerations, shared-clock instants, stability margins and retargeted trajectories under [expectations](../../../../../.agents/skills/development/testing/unit.md#expectations), from chain-rule rates and posed geometry.
 - Check joint limits, contact gap, slip, penetration, clearance intervals and ownership handoffs on the final composed pose and between stored samples, including on both sides of cuts and rate seams.
-- Exercise boundary cases, infeasible targets, unsettled groups, intended misses and contrasting body proportions, verifying located refusals and preserved accepted revisions.
-- Compare forward, reverse, repeated and shuffled seeks against fresh cold reads at matching film times and rates to prove order independence and zero sample-time solving.
+- Compare values, rates, contact intervals, event order, warnings, refusal order and usable prefixes separately.
+- Exercise boundary cases, infeasible targets, undecided groups, intended misses and contrasting body proportions. Require located refusals and preserved accepted revisions.
+- Exercise a branch whose execution would fail but is never selected.

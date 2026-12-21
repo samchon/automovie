@@ -63,7 +63,12 @@ test("keep reached parameter evidence and independent diagnostics after a droppe
     assert.ok(reason.sources.length);
     const dependent = report.value[3]!.outcome;
     assert.ok(!dependent.success && dependent.errors[0]!.firstDroppedAction === "middle");
-    assert.ok(!compiler.motion.prepare(invalid).success);
+    const failed = compiler.motion.prepare(invalid);
+    assert.ok(!failed.success);
+    const issue = failed.errors[0]!;
+    assert.deepEqual(issue.location, { subject: "actor", act: "pause", instance: 2, filmTime: 1 });
+    assert.deepEqual(issue.segments.slice(0, 4), ["performers", 0, "actions", 1]);
+    assert.ok(issue.fix.length);
     assert.ok(compiler.motion.diagnose(scene(rest("fixed", 2))).success);
   } finally {
     compiler.close();

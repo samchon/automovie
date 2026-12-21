@@ -53,6 +53,10 @@ export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements 
     return this.services.motion.harmonicRelease;
   }
 
+  public get prepareEntityDraw(): IAutoMovieCompilerMotion["prepareEntityDraw"] {
+    return this.services.motion.prepareEntityDraw;
+  }
+
   public get freeFallTime(): IAutoMovieCompilerMotion["freeFallTime"] {
     return this.services.motion.freeFallTime;
   }

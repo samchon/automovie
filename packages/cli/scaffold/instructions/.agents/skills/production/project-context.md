@@ -6,7 +6,7 @@ Keep current production choices in `PROJECT.md` and earlier decisions in Git.
 
 Read the request, instructions and existing work. Confirm the [commissioned scope](#commissioned-scope) and [authority](#authority-and-open-choices). Reuse settled decisions and ask about reserved choices when they first affect the work.
 
-For a screenplay, confirm the creative requirements and writing choice before assigning work. For an asset, confirm its use and required views, movement or controls.
+For a screenplay, confirm the creative requirements. For an asset, confirm its use and required views, movement or controls.
 
 ## What to record
 
@@ -58,12 +58,8 @@ For films with sound, specify audio tracks, sample rate, loudness target, measur
 
 For standalone audio, record the promised format, sample rate and any required loudness targets.
 
-The delivered render follows this profile. Channel renders for generation may use the model's format. Match long-form settings to the profile's runtime and frame conditions. Resolve conflicts from the user's commission through the profile.
+The delivered render follows this profile, and a channel render follows its receiver's input contract. When the profile conflicts with the commission, the commission decides and the profile is corrected.
 
 ## When to read and update it
 
-Read `PROJECT.md` on start or resumption. Record changes before use. Update affected owners together and follow [repair](../story/correction/repair.md) for closed narrative work.
-
-## How it controls the work
-
-Judge acceptance against the recorded scope, decisions and exclusions. Continue independent work while choices remain open.
+Read `PROJECT.md` on start or resumption. Record changes before use. Update affected owners together and follow [narrative repair](../story/correction/repair.md) for closed narrative work.

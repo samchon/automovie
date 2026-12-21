@@ -10,15 +10,19 @@ Verify the look in the decisive passage before detailing the rest. Finish [mater
 
 ## Moving parts
 
-<!-- @reference `AutoMovieHumanParametricShape` in `@automovie/human` binds edits to a fixed master. `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with the garment steps in its README, `AutoMovieMotionGarmentPose` in `@automovie/motions` and `AutoMovieRenderGarment` in `@automovie/render` fit, admit and draw clothing. -->
+<!-- @reference `IAutoMovieModel.imported` in `@automovie/interface` and `AutoMovieRenderImportedModel.create` in `@automovie/render` distinguish imported appearance from proxy controls and native parts. -->
 
-Keep the accepted skeleton and proportions. Use Human detail or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. Check fit and deformation at the poses the film uses.
+Keep the shared Human skeleton and accepted proportions. Use Human detail or [bind](../../3d-modeling/rigging.md#binding) the new skin to the commissioned controls. Check fit and deformation at the poses the film uses.
 
-For a fixed Human skin with editable native fields, pass the master's shape provider to `AutoMovieHumanParametricShape.prepare(input, provider)`. Reuse that provider for `extractSkeleton(fields, reference, provider)`. Supply the matching neutral reference for eye and ear placement. After an edit, recheck the grip, gaze and foot contacts on the deformed skin.
+After a Human edit, recheck the grip, gaze and foot contacts on the deformed skin.
 
 Measure imported models and locate affordances on their registered proxy. Imported appearance supplies no native part handles. Use a supported attachment or native part for a moving panel or wheel. Play its drive channel to verify pivot and contact.
 
-Dress a person with the garment steps in the installed `@automovie/archetypes` README. When no installed garment fits the costume, [write one](../../3d-modeling/custom-models.md). Draw each garment only through the intervals its garment pose admits. Prepare a supported motion or [simulated response](../../motion/passage.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
+## Clothing and hair
+
+<!-- @reference `AutoMovieArchetypeShirt`, `AutoMovieArchetypeSkirt`, `AutoMovieArchetypeTrousers` and `AutoMovieArchetypeUnderwear` in `@automovie/archetypes`, with its garments skill, `AutoMovieMotionGarmentPose` in `@automovie/motions` and `AutoMovieRenderGarment` in `@automovie/render` fit, admit and draw clothing. -->
+
+Dress a person under the garment instructions of the model guide at `node_modules/@automovie/archetypes/AGENTS.md`. When no installed garment fits the costume, [write one](../../3d-modeling/custom-models.md). Draw each garment only through the intervals its garment pose admits. Prepare a supported motion or [simulated response](../../motion/passage.md#physical-response) for loose cloth or hair the action depends on. Play through its contact, release and cuts. Report any required effect the representation cannot provide.
 
 ## Set dressing
 

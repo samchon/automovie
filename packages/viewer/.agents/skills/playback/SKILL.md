@@ -5,11 +5,11 @@ description: Connects viewer clocks and audio output to compiler playback plans 
 
 # Playback
 
-Send elapsed wall time, the selected interval, speed and user actions to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Display the second the producer actually placed. The rules below describe observable behavior. Keep frame selection, cut mapping and cue arithmetic inside the SDK.
+Send the transport's and the inspector playhead's elapsed wall time, selected interval, speed and play state to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership).
 
 ## Choose the clock
 
-Three clocks map wall time under different rules. Apply only the section of the clock you change.
+Apply only the section of the clock you change.
 
 | Clock | Plays | Seconds placed | Out-of-range seek |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Read wall time through the host's clock or frame callback, so a test sets every 
 
 ### Transport
 
-- Send the play origin and elapsed time to the transport reader. Check that its sample rounds down to the presentation grid without preceding the origin. Show the interval end exactly, then pause.
+- Send the play origin and elapsed time to the SDK's film playback reader. Show the interval end exactly, then pause.
 - Start sound first and anchor the origin once it sounds. Drop a start that a later action superseded, including its failure.
 - Commit a second only after the producer has placed it. When placement throws, keep the previous second, record the message, stay paused and rethrow.
 - Refuse an unlisted speed or an out-of-range second or interval before pausing. Pause before applying an accepted one.
@@ -31,7 +31,7 @@ Read wall time through the host's clock or frame callback, so a test sets every 
 - Request continuous time with the current rate. A seek or rate change leaves playback running.
 - Count every seek to another second and every restart in `jump`. The diagnostic log joins samples with equal counts into one span, so an uncounted move reports frames that were never played.
 - The playhead holds the requested second, and placement is asynchronous. Keep one placement pending, then place the newest second. Draw and report with the second that was placed, never the playhead's current one.
-- When placement or drawing fails, pause and report the error. The playhead keeps the requested second.
+- When placement or drawing fails, pause and report the error.
 
 ### Canvas mount
 
@@ -42,11 +42,7 @@ Read wall time through the host's clock or frame callback, so a test sets every 
 
 ## Schedule audio from the same instant
 
-Use the audio plan published for the displayed instant and transport rate. Verify these relationships at the Web Audio boundary.
-
-- A future cue's delay equals its distance over the transport rate.
-- A sounding cue starts at its offset plus elapsed film time times its own rate. Its remaining wall duration equals remaining film duration divided by transport rate. Ended cues produce no start.
-- The source rate equals cue rate times transport rate. Web Audio's `start` receives duration in source seconds, equal to wall duration times that product.
+- Use the audio plan published for the displayed instant and transport rate. Pass each planned delay, offset, duration and rate to Web Audio unchanged.
 - Report a cue whose asset has no decoded length, and still play the admitted cues.
 
 ## Release once
@@ -57,9 +53,9 @@ Use the audio plan published for the displayed instant and transport rate. Verif
 
 ## Verify
 
-Drive the changed clock through its injected time:
+Drive the changed clock through its injected time. Cover at least these cases:
 
-- Transport: start, mid-frame, an origin off the grid, the exact interval end, a failed placement, a superseded start and seeks at both range ends.
+- Transport: start, mid-frame, an origin off the grid whose sample rounds down to the presentation grid without preceding the origin, the exact interval end, a failed placement, a superseded start and seeks at both range ends.
 - Inspector playhead: elapsed frames, the exact end, a restart, clamped seeks, a seek during a pending placement and a release during one.
 - Canvas mount: completion, a refused or failed restore, nested freezes and release while frozen.
 

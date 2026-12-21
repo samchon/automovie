@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieClip,
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerEntityDraw,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerHarmonicRelease,
   IAutoMovieCompilerInspection,
@@ -72,7 +73,7 @@ import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
-export interface IAutoMovieCompilerMotion extends IAutoMovieCompilerHarmonicRelease {
+export interface IAutoMovieCompilerMotion extends IAutoMovieCompilerHarmonicRelease, IAutoMovieCompilerEntityDraw {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
 

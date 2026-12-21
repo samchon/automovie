@@ -36,6 +36,6 @@ Derive each story day’s wardrobe, makeup or wound state from the base referenc
 
 Keep each accepted original with its content credentials under [media records](../production/media-records.md).
 
-Start derivative views, shot frames and variants from the accepted references for the applicable state.
+Start derivative views, shot frames and variants from the accepted references for the depicted state.
 
-Compare each still with its record and relevant canon. Check identity, wardrobe, hands, scale against a door or figure, light direction, lettering, blur and oversharpened edges.
+Compare each still with its record and the canon it depicts. Check identity, wardrobe, hands, scale against a door or figure, light direction, lettering, blur and oversharpened edges.

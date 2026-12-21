@@ -73,13 +73,13 @@ export function scheduleGazes(
         "at least one target", "An empty gaze span cannot open on a target.", [...path, "dwells"]);
       const weights: number[] = [];
       for (const [k, { target, mean }] of span.dwells.entries()) {
-        if (!(mean > 0 && Number.isFinite(mean))) return motionFailure("motion.gaze", "parameter", mean,
+        if (!(mean > 0 && mean <= Number.MAX_VALUE)) return motionFailure("motion.gaze", "parameter", mean,
           "a positive finite dwell mean", "The dwell distribution is undefined.", [...path, "dwells", k, "mean"]);
         if (target.kind !== "aside") continue;
         const values = directions.map((key) => target.directions[key] ?? 0);
         const sum = values.reduce((a, b) => a + b, 0);
         if ((!k && !dwells.length) || values.some((v) => v < 0) ||
-            !(sum > 0 && Number.isFinite(sum))) return motionFailure("motion.gaze", "parameter", k,
+            !(sum > 0 && sum <= Number.MAX_VALUE)) return motionFailure("motion.gaze", "parameter", k,
           "a preceding target and positive direction mass", "The aside has no usable distribution or origin.",
           [...path, "dwells", k, "target"]);
         weights[k] = sum;

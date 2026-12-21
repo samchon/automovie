@@ -5,7 +5,7 @@ description: Writes motion primitives and templates as declarations the compiler
 
 # Action design
 
-Give the director control over what happens and what may vary. A handoff promises a change of possession. The position of either wrist alone cannot establish that change. Preserve the promise when the actors, prop or surrounding actions change.
+Give the director control over what happens and what may vary. Preserve each promise, such as a handoff's change of possession, when the actors, prop or surrounding actions change.
 
 | Task | Read |
 | --- | --- |

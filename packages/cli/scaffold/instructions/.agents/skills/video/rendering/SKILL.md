@@ -5,7 +5,7 @@ description: Finishes a programmed 3D scene and renders it as the delivered film
 
 # Rendering
 
-Approve timing, staging and camera on coarse forms. Finish the scene for the adopted look, retaining simple forms where they fit.
+After coarse-form [approval](../../development/entities.md#detail), finish the scene for the adopted look.
 
 Check the rendered picture in delivery views before [assembly](../../production/assembly.md#render).
 

@@ -6,9 +6,9 @@ Give each module explicit inputs and outputs, and any state outside motion an ex
 
 Name each entity capability for what it does and to whom. For people, combine the prepared body, recorded proficiency and scene targets.
 
-Scenes, films and catalog cases compose SDK declarations. Simple arithmetic may relate authored parameters. Leave algorithms, physical results, runtime selection and reuse to the compiler. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
+Scenes, films and catalog cases compose SDK declarations. Simple arithmetic may relate authored parameters. Leave algorithms, physical calculations, optimization and reuse to the compiler, including inside helpers and callbacks. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 
-Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Supply the film's seed to the compiler. Start a continuation from the prior film's final state snapshots.
+Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Start a continuation from the prior film's final state snapshots.
 
 Use one definition per subject or action, and vary it through parameters or a seed. Extend the definition when it lacks a parameter a use needs.
 
@@ -22,9 +22,9 @@ Actors who use overlapping floors or cross between supports cite the walkable su
 
 <!-- @reference Production subject registration and the installed film, motion and render declarations. -->
 
-Expose the compiled performance and each performer's scene path through the mounted film's installed readers in `src/subjects.ts`. Check prepared findings in the inspector and verdicts in capture.
+Return the compiled performance as `humanPerformance` and each performer's scene path in `inspectionPerformance` from the film's `create`. When a film returns `humanPerformance`, pass `AutoMovieRenderFilm.subjects` in `src/subjects.ts` the reader that turns it into verdicts. Check prepared findings in the inspector and verdicts in capture.
 
-Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the installed SDK and use the published camera and timeline for playback.
+Declare each shot with its stage, camera intent, frame rate, width and height. Compile the film through the [compiler](sdk.md#compiler)'s `film` facade and use the published camera and timeline for playback.
 
 Mount a shot's flames with `AutoMovieRenderFlame.prepare` and its surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`. Call the graphics' `renderFeeds` with the film's `optics` from the film's `beforeDraw`, or its feed layers stay empty.
 
@@ -34,7 +34,7 @@ Implement `seekShot` for transitions in `playback`.
 
 Move modules that workspace productions share to `packages/<name>`, and import them from there. A standalone production keeps its modules in `src`.
 
-Pass facts that vary by production as constructor inputs or parameters. Each consumer supplies and cites facts from its own [subject record](../story/document-layout.md#canon-records) in settings, the brief or, without either, `docs/instructions/`. Keep unit tests with the shared module.
+Pass facts that vary by production as constructor inputs or parameters. Each consumer supplies and cites facts from its own [subject record](../story/document-layout.md#canon-records). Keep unit tests with the shared module.
 
 ## Documenting source
 

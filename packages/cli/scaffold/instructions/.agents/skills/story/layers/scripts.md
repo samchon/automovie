@@ -1,6 +1,6 @@
 # Scripts
 
-Turn treatments into a scene-by-scene first draft. Group scenes into episodes and parts at turns that serve the release. Complete [research](../planning/research.md#when-to-study) for each scene's decisions.
+Turn treatments into a scene-by-scene first draft. Group scenes into episodes and parts at turns that serve the release.
 
 Establish where and when each scene happens, who participates and what changes. Draft exchanges that carry choices, reveals or reversals. Incidental exchanges may be summarized. Mark fixed wording and leave final dialogue and action to the screenplay writer.
 

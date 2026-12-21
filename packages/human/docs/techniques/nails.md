@@ -2,7 +2,7 @@
 
 The original investigations below use historical test and wiring names, including the retired `AutoMovieHumanF1Nails` adapter. For current skin checks, see [Verification](../../.agents/skills/verification/SKILL.md).
 
-For each requested digit, `resolveHumanDigitNailParams` selects one row by digit name. Its distal frame, the digit wall and that row with its solver and sampling settings determine cache identity. A miss calls `buildHumanDigitNail` and applies the result with `applyHumanNailBed`. The full set of rows lives in `HUMAN_F1_NAILS_PARAMS`.
+For each requested digit, `resolveHumanDigitNailParams` selects one row by digit name. Its distal frame, the digit wall and that row with its solver and sampling settings determine its store key. A miss calls `buildHumanDigitNail` and applies the result with `applyHumanNailBed`. The full set of rows lives in `HUMAN_F1_NAILS_PARAMS`.
 
 The plan for the twenty nails of the f1 figure: what stands on the figure and on the reference today, what the literature and other parametric bodies give, the construction chosen and why, the law, the premises of the operators with today's values, and the one test round. [Every joint in one shot](joints-one-shot.md) lists the nail folds as outside its inventory; this note owns them.
 

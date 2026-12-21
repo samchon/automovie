@@ -6,13 +6,13 @@ A pass specifies what a still draws.
 
 | Pass | Answers |
 | --- | --- |
-| Finished picture from the delivery renderer | Audience view |
+| Beauty pass of the delivery renderer | Audience view |
 | The construction that generated a surface | Why the surface has its shape |
 | Structural pass such as depth, normals or a mask | One quantity across frame |
 | An overlay on the picture | Where joints, contacts, targets and paths are |
-| Guide channel read through its receiver | The input a receiver sees |
+| Control channel read through its receiver | The input a receiver sees |
 
-Verify a structural quantity's range and convention. Inspect optional fields only for their required uses.
+Verify a structural quantity's range and convention.
 
 ## Matched passes
 

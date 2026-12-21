@@ -1,12 +1,12 @@
 # Generation
 
-Before short screenplay acceptance, limit [requests](requests.md) to the shortest trial needed to test each uncertain essential cue in a commissioned performance. Respect the authorized budget, media rights and submission permissions.
+Respect the authorized budget, media rights and submission permissions.
 
 ## Requests
 
 ### First path
 
-For an unproven cue, try the planned inputs on one representative request within the authorized budget. Decode the take and compare cue, identity and action. For native sound, [listen](../../audio/listening.md#listening-and-acceptance) with picture.
+For a required cue the endpoint has yet to demonstrate, try the planned inputs on one representative [request](requests.md). Decode the take and compare cue, identity and action. For native sound, [listen](../../audio/listening.md#listening-and-acceptance) with picture.
 
 Correct source, input or model failures before preparing further requests. Reuse a trial take only after checking it against the accepted screenplay and reviewed hint and passing [adoption checks](#inspection-and-choice).
 

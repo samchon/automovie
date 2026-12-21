@@ -4,19 +4,17 @@
 
 | Task | Skill |
 | --- | --- |
-| Decode media observations, interpret source conventions or prepare audio cues | [Ingest](.agents/skills/ingest/SKILL.md) |
+| Decode media observations, interpret source conventions or map audio time | [Ingest](.agents/skills/ingest/SKILL.md) |
 | Hold a generation, convert representations or clocks, report loss or qualify a recipient | [Export](.agents/skills/export/SKILL.md) |
 
 ## Decoding
 
-Keep public decoders under `AutoMovieIngest<Format>`. Read bytes or parsed documents deterministically. Bound sizes before allocation and give a clear reason for rejecting unsupported or malformed input, as in [P6 PPM](src/image/AutoMovieIngestPpmImage.ts). Build test inputs directly from the format specification.
+Name public decoders `AutoMovieIngest<Format>`. Bound sizes before allocation and state the failed condition when rejecting unsupported or malformed input, as in [P6 PPM](src/image/AutoMovieIngestPpmImage.ts). Build test inputs directly from the format specification.
 
 ## Conversion
 
-Expose `AutoMovieExport` from the package root. Keep the implementation usable in browsers and Node. Use public compiler readers for prepared values and pass decoded observations to the compiler for comparison. Keep independent readers and validators in tests.
-
-Keep admission, preparation and writing separate. [Delivery guide](docs/export.md) · [Numeric domains](../../.agents/skills/development/convention.md#inputs)
+Name the export namespace `AutoMovieExport`. Keep admission, preparation and writing separate. Keep independent readers and validators in tests. [Delivery guide](docs/export.md) · [Inputs](../../.agents/skills/development/convention.md#inputs)
 
 ## Verify
 
-Run affected tests with `pnpm --filter @automovie/exchange test <path>`. Check both containers, independent reimport, resource identity, loss budgets and cleanup. Render owns the [Three.js reimport tests](../render/src/internal/export-gltf) for normals, materials, cameras and lights. Run them with `pnpm --filter @automovie/render test src/internal/export-gltf`. Verify the browser, installed package and native importers in the [E2E jobs](../../.agents/skills/development/testing/running.md#ci). Record the reader versions, supported features and any unverified paths.
+Test both the glTF and GLB containers and resource identity. Run the render package's [`src/internal/export-gltf`](../render/src/internal/export-gltf) suites, which reimport normals, materials, cameras and lights through Three.js. Verify the browser, installed package and native importers in the [E2E jobs](../../.agents/skills/development/testing/running.md#ci). Record the reader versions, supported features and unverified paths in the [recipient comparison](docs/export.md#compare-recipient-formats).

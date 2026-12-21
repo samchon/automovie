@@ -6,7 +6,7 @@ Create only the locations used. Commit instructions, manuscripts and acceptance 
 
 | Location | Contents |
 | --- | --- |
-| `docs/instructions/*.md` | Requirements, discovery findings, source limits and delegated choices |
+| `docs/instructions/*.md` | Requirements, discovery findings, source limits, delegated choices and subject records without settings or a brief |
 | `docs/body/settings/<domain>/<subject>.md` | One subject's facts per file |
 | `docs/body/settings/outline/index.md` | Domain and file links, no facts |
 | `docs/body/brief/<domain>/<subject>.md` | Short brief, one subject per file |
@@ -32,7 +32,7 @@ A part can be an act, a release block or another division suited to the format. 
 
 Give each settings or brief subject one file in its domain. Its production-relative path identifies the subject across scenes and films. Use H1 for the subject, H2 for facets and anchored H3s for facts and decisions. Cite the fact by path and [anchor](layers/notation.md#identities).
 
-Without settings or a brief, use `docs/instructions/appearance-<subject>.md` for commissioned appearances. Preserve user-fixed interpretations. Embed commissioned canon references from `media/diffusion/images/<domain>/`. Report conflicts and resolve them at their owner.
+Without settings or a brief, keep each subject record, including commissioned appearance, in `docs/instructions/subject-<subject>.md`. Preserve user-fixed interpretations. Embed commissioned canon references from `media/diffusion/images/<domain>/`. Report conflicts and resolve them at their owner.
 
 ### Scene elements
 

@@ -14,13 +14,13 @@ Photo guides and body regeneration run on the visitor's data. The site owns work
 
 ## Keep the worker alive
 
-- Keep the SDK session in the worker. Let the compiler prepare body data and the recovery package load detector graphs. Never key or cache their results in the page or worker adapter.
+- Keep the SDK session in the worker. Prepare no body data or detector graph in site code.
 - Keep the worker for repeated reads. A repeat fetches no model data and replaces no worker.
 - Close the worker when the page clears its inputs.
 
-## Draw the boundary
+## Fix results in their package
 
-Fix a refused, slow or wrong result in the package that computes it, and verify it there first, with the visitor's input unchanged. The site then rechecks only what it adds: bundling, export, worker wiring and the page.
+Fix a refused, slow or wrong result in the package that computes it, verified there on the visitor's unchanged input. The site then rechecks only what it adds: bundling, export, worker wiring and the page.
 
 ## Measure the exported page
 

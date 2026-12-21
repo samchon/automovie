@@ -9,7 +9,9 @@ A scenario proves what an in-memory unit test cannot: that behavior survives a r
 
 ## Cross the boundary as a user does
 
-Reach the code through its published entry points, a separate process or the installed packages, never through workspace internals. Give the far side only what a real caller would have. Keep reference data on the near side. For example, a child process that regenerates a person receives only the public proposals, while the original mesh stays in the parent for comparison.
+Reach the code under test through its published entry points, a separate process or the installed packages, never through workspace internals. A probe that runs across the boundary, such as in a browser or a child process, may bundle a test module from the owning package's `src/internal/test/`.
+
+Give the far side only what a real caller would have. Keep reference data on the near side. For example, a child process that regenerates a person receives only the public proposals, while the original mesh stays in the parent for comparison.
 
 ## Check an installation
 
@@ -22,12 +24,12 @@ Cover what only packing and installation can break:
 
 ## Judge from independent evidence
 
-Derive expected bytes and values without the code path under test, such as encoding the expected wire format directly from its specification. Read results through the boundary's own outputs: files, exit status, JSON reports, decoded media or pixels.
+Derive expected bytes and values as [unit tests](../../../../.agents/skills/development/testing/unit.md#expectations) derive expectations, such as encoding the expected wire format directly from its specification. Read results through the boundary's own outputs: files, exit status, JSON reports, decoded media or pixels.
 
 Assert the observable contract, including refusals and partial results, rather than an internal intermediate the boundary does not publish.
 
-For a [declaration](../../../../.agents/skills/project/SKILL.md#compiler-ownership) exercised through an installed SDK, check the intended action, shape or spatial relation on the compiled result. Choose an input variation that would expose a mistaken unit, frame or contact. Successful loading alone verifies only packaging.
+Loading a [declaration](../../../../.agents/skills/project/SKILL.md#compiler-ownership) through an installed SDK verifies only its packaging. Verify its compiled result as compiler ownership directs.
 
 ## Leave nothing behind
 
-Release every process, server, browser and temporary path the scenario created in `finally`, so a failing assertion still cleans up. Stop only processes the scenario itself started.
+Release every process, server, browser and temporary path the scenario created in `finally`. Stop only processes the scenario itself started.

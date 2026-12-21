@@ -4,18 +4,18 @@
 
 | Task | Skill |
 | --- | --- |
-| Change the transport, the inspector playhead, the display clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
+| Change the transport, the inspector playhead, the canvas mount clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
 
 ## Code
 
-Mount the same subject record and request in the inspector as in capture, and add a missing view, pass or selection in `render` first. Keep the cleanup of `AutoMovieViewer.release` and a mount handle's `stop()` identical.
+Mount the same subject record and request in the inspector as in capture.
 
-Use the public reader supplied with the subject. Keep the same `three` version as `render` and keep React and React DOM as peers.
+Route `AutoMovieViewer.release` and a mount handle's `stop()` through the same release steps.
+
+Declare `three` from the workspace catalog, as `render` does. Keep React and React DOM as peers.
 
 ## Verify
 
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/viewer test <path>` from the root. Test the inspector's scene mount with the recording host, subject and report in `src/internal/test/viewer/`.
+Test the inspector's scene mount with the recording host, subject and report in `src/internal/test/viewer/`.
 
-Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing in a production's inspector page, or report it as unverified.
-
-[Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing under [visual debugging](../../.agents/skills/visual-debugging/SKILL.md) in an inspector page that a production or a workspace package's `inspect` script serves. Report a change you did not inspect there as unverified.

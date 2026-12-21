@@ -8,19 +8,19 @@ A workspace member receives only its production layer. It reads instructions and
 
 ## A closed set of tokens
 
-Normalize line endings to LF, then replace only the tokens the scaffold defines. Resolve each token from the installation kind and the name, never from the installing machine.
+Replace CRLF line endings with LF, then replace only the tokens the scaffold defines.
 
-A path token is spelled from the production root. A workspace member sits three folders below the workspace root, so its skills path climbs three levels. Use a path token only in a file at the production root.
+A path token is spelled from the production root, so use one only in a file at the production root.
 
 Admit the name before substituting it. It becomes a folder segment, so trim it and refuse a segment that a supported file system rejects.
 
 ## Shared skills from a rebuilt copy
 
-A placeholder names a repository skill item at the same path. The build copies every named item into the generated folder and rebuilds that folder whole on each run, so an item no placeholder names any longer cannot ship. Installation reads only the copy, so rebuild after changing a shared skill.
+A [placeholder](../../../../../.agents/skills/scaffold-prompting/SKILL.md#shared-skills) names a repository skill item. The build copies every named item into the generated folder and rebuilds that folder whole on each run, so an item no placeholder names any longer cannot ship. Installation reads only the copy.
 
 ## Source notes, not samples
 
-Remove authored source notes from instruction Markdown only outside fenced code. Track fences as CommonMark does: a fence closes only on a marker of the same character that is at least as long. A sample that shows a note keeps it.
+Remove authored source notes from instruction Markdown only outside fenced code. Track fences as CommonMark does: a fence closes only on a marker of the same character that is at least as long.
 
 Keep one blank line where a removed note stood between blank lines, so the paragraphs around it stay separate.
 

@@ -14,7 +14,7 @@ L\le m_0+m_1.
 - Add the motion of both sides and the rounding error. Count each cause once, with its own lever arm.
 - Split only the spans whose bound fails. If the bounds of the two halves add up to more than the bound of the whole, tighten the bound before splitting again.
 - Split where a value jumps or its rule changes.
-- Refuse a span that stays unresolved at the finest split. Never widen the limit to pass it.
+- Report a span that no bound decides at the finest split as undecided, with its interval and bound. Refuse only a proven violation. Never widen the limit to pass it.
 - Check after the last step that changes the motion, such as composition, retiming or resampling.
 
 ## Approximate
