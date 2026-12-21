@@ -856,7 +856,8 @@ export function prepareComposition(
       accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
       physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields }),
     events: failure?.events === "none" || (!operation && !shuffle && !closure && binding?.omitPhaseEvents) ? [] :
-      phases.value.events.filter((row) =>
+      // Plan events exclude the clock boundaries. Keep their aliases and all timing anchors.
+      phases.value.events.filter((row) => row.name !== "start" && row.name !== "end" &&
         (failure?.events !== "throughEnd" || row.filmSecond <= force!.push) &&
         (blockedTravelEnd === undefined || (row.filmSecond <= blockedTravelEnd && row.name !== "arrive")))
         .map((row) => ({ name: row.name, time: row.filmSecond })),
