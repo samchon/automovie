@@ -81,7 +81,7 @@ export function modelAnchor(
         base[axis] /= total;
       } else {
         const t: number = select === "min" ? 0 : select === "max" ? 1 : select === "center" ? 0.5 : select.share;
-        if (!(t >= 0 && t <= 1)) throw new RangeError("Alignment share outside the part");
+        if (t < 0 || t > 1) throw new RangeError("Alignment share outside the part");
         base[axis] = min[axis] + t * (max[axis] - min[axis]);
       }
     }
@@ -91,7 +91,7 @@ export function modelAnchor(
     frame = modelSurfaceFrame(forms, frame, resolve(anchor.nearest).translation);
   } else if (anchor.farthest) {
     const direction = rotateVector(inverse(frame.rotation), anchor.farthest);
-    if (!(dot(direction, direction) > 0)) throw new RangeError("A farthest point needs a nonzero direction");
+    if (dot(direction, direction) <= 0) throw new RangeError("A farthest point needs a nonzero direction");
     let best: number = -Infinity;
     for (const form of forms) {
       if (!form.solid) continue;
@@ -104,7 +104,8 @@ export function modelAnchor(
         Object.assign(base, point);
       }
     }
-    if (!Number.isFinite(best)) throw new RangeError("A farthest point needs a support shape");
+    // Missing support shapes leave the initial -Infinity sentinel unchanged.
+    if (best === -Infinity) throw new RangeError("A farthest point needs a support shape");
   } else if (anchor.limb) {
     if (placed?.element.shape.type !== "extrusion" || feature !== undefined)
       throw new RangeError("A limb requires the original extrusion");
@@ -114,7 +115,7 @@ export function modelAnchor(
   } else if (anchor.station && "distance" in anchor.station) {
     const track = forms.length === 1 ? forms[0]!.track : undefined;
     const { distance } = anchor.station;
-    if (!track || !(distance >= 0 && distance <= track.length)) throw new RangeError("Missing or out-of-range track");
+    if (!track || distance < 0 || distance > track.length) throw new RangeError("Missing or out-of-range track");
     const { position, rotation } = spatialFrame(track, distance);
     frame = compose(frame, facing(position, rotateVector(rotation, { x: 0, y: 1, z: 0 }),
       rotateVector(rotation, { x: 0, y: 0, z: 1 })));

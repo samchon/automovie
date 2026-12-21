@@ -1,12 +1,9 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   IAutoMovieHelperDriverPose,
   IAutoMovieHelperPose,
   IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
-
-const CLINICAL_AXES = AutoMovieGeometryKinematicsOperations.CLINICAL_AXES;
 
 /**
  * Admit one driver example's helper articulations: each of a declared helper,
@@ -42,34 +39,14 @@ export function validateHelperDriverExample(
         helper.bone,
       );
     named.add(helper.bone);
-    for (const axis of CLINICAL_AXES) {
-      const angle: number | null = helper[axis];
-      if (angle !== null && !Number.isFinite(angle))
-        collector.push(
-          "range",
-          `${hp}.${axis}`,
-          "driver example helper angle must be finite degrees or null",
-          angle,
-        );
-    }
-    const slide: IAutoMovieVector3 | null | undefined = helper.translation;
-    if (slide !== undefined && slide !== null)
-      for (const key of ["x", "y", "z"] as const)
-        if (!Number.isFinite(slide[key]))
-          collector.push(
-            "range",
-            `${hp}.translation.${key}`,
-            "driver example helper slide must be finite metres",
-            slide[key],
-          );
     const scale: IAutoMovieVector3 | null | undefined = helper.scale;
     if (scale !== undefined && scale !== null)
       for (const key of ["x", "y", "z"] as const)
-        if (!(Number.isFinite(scale[key]) && scale[key] > 0))
+        if (scale[key] <= 0)
           collector.push(
             "range",
             `${hp}.scale.${key}`,
-            "driver example helper scale must be finite and above zero",
+            "driver example helper scale must be above zero",
             scale[key],
           );
   });

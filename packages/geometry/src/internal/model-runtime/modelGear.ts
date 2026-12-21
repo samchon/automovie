@@ -37,7 +37,7 @@ export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runnin
     case "two-wheel": {
       const { caster, ...rest } = spec;
       const angle: number | undefined = caster === undefined ? undefined : read(caster);
-      if (angle === undefined ? spec.fork !== undefined : !(angle >= 0 && angle < 90))
+      if (angle === undefined ? spec.fork !== undefined : angle < 0 || angle >= 90)
         return issues.fail("model.runningGear", "range", ["runningGear", "caster"],
           "A turning fork requires a rake from vertical in [0,90).");
       return { ...rest, ...(angle === undefined ? {} : { caster: angle }),
@@ -66,7 +66,7 @@ export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runnin
       };
       if (front && turn) {
         const pivot: IAutoMovieVector3 = turn.frame.translation;
-        if (!(pivot.z > back.center.z && pivot.y > 0)) throw new RangeError("Invalid steering pivot");
+        if (pivot.z <= back.center.z || pivot.y <= 0) throw new RangeError("Invalid steering pivot");
         base.front = { pivot, turn: steered.turn, lock: positive(turn.travel), wheels: front.wheels,
           ...(sites.has(steered.pitch) ? { pitch: steered.pitch } : {}) };
       }
@@ -75,7 +75,7 @@ export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runnin
   }
 
   function positive(value?: number): number {
-    if (value === undefined || !(value > 0 && Number.isFinite(value))) throw new RangeError("Missing positive gear measurement");
+    if (value === undefined || value <= 0) throw new RangeError("Missing positive gear measurement");
     return value;
   }
 
@@ -93,7 +93,8 @@ export function modelGear(record: IModelRecord): IAutoMovieModelProducts["runnin
     }).value;
     const coordinate = (id?: string): number => id === undefined ? 0 : site(id).frame.translation[value.along];
     const length: number = coordinate(value.to) - coordinate(value.from);
-    if (!Number.isFinite(length)) throw new RangeError("Invalid separation of gear frames");
+    // Own coordinate difference can overflow binary64 on wide spans.
+    if (Math.abs(length) === Infinity) throw new RangeError("Invalid separation of gear frames");
     return length;
   }
 

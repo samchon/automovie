@@ -14,19 +14,19 @@ import { netBed } from "./netBed";
 export function netForm(shape: IAutoMovieModelShapeNet): IModelForm {
   type Point = IAutoMovieProfilePoint;
   const { width, depth, lap = 0 } = shape;
-  if (!(width > 0 && depth > 0)) throw new RangeError("A net needs positive thread dimensions");
+  if (width <= 0 || depth <= 0) throw new RangeError("A net needs positive thread dimensions");
   const mesh: IAutoMovieMeshTarget = emptyMeshTarget();
   if ("corners" in shape) {
     const { corners, pitch } = shape;
-    if (corners.length !== 4 || !(pitch > 0 && Number.isFinite(pitch)))
-      throw new RangeError("Supply four corners and finite positive pitch");
+    if (corners.length !== 4 || pitch <= 0)
+      throw new RangeError("Supply four corners and positive pitch");
     const [a, b, c, d] = [corners[0]!, corners[1]!, corners[2]!, corners[3]!] as const;
     const sign = Math.sign(planarCross(a, b, c));
     if (!sign || corners.some((p, i) => sign * planarCross(p, corners[(i + 1) % 4]!, corners[(i + 2) % 4]!) <= 0))
       throw new RangeError("The four net corners must enclose a convex panel");
     const columns = Math.ceil(Math.max(edge(a, b), edge(d, c)) / pitch);
     const rows = Math.ceil(Math.max(edge(a, d), edge(b, c)) / pitch);
-    if (!(columns > 0 && rows > 0 && Number.isSafeInteger(columns) && Number.isSafeInteger(rows)))
+    if (columns <= 0 || rows <= 0 || !Number.isSafeInteger(columns) || !Number.isSafeInteger(rows))
       throw new RangeError("The net pitch must give representable positive interval counts");
     capacity(columns + rows + 2, 0);
     for (let i = 0; i <= columns; ++i) draw(lerp(a, b, i / columns), lerp(d, c, i / columns), true);
@@ -39,7 +39,7 @@ export function netForm(shape: IAutoMovieModelShapeNet): IModelForm {
 
   function capacity(threads: number, seated: number): void {
     // Six quads per string, eight more for the two changes of slope.
-    if (!((6 * threads + 8 * seated) * 18 <= 0xffffffff))
+    if ((6 * threads + 8 * seated) * 18 > 0xffffffff)
       throw new RangeError("The net positions exceed array capacity");
   }
 
@@ -54,9 +54,10 @@ export function netForm(shape: IAutoMovieModelShapeNet): IModelForm {
 
   function draw(a: Point, b: Point, column: boolean): void {
     const span = edge(a, b);
-    if (!(span > 0 && Number.isFinite(span))) throw new RangeError("Collapsed net string");
+    // Own thread endpoint distance can overflow binary64.
+    if (span <= 0 || span === Infinity) throw new RangeError("Collapsed net string");
     const seat = !column && "outline" in shape ? shape.seat : undefined;
-    if (seat && !(seat.length > 0 && 2 * seat.length < span)) throw new RangeError("The two string seats overlap");
+    if (seat && (seat.length <= 0 || 2 * seat.length >= span)) throw new RangeError("The two string seats overlap");
     const z = (column ? lap : -lap) / 2;
     const dx = (a.y - b.y) / span * width / 2;
     const dy = (b.x - a.x) / span * width / 2;

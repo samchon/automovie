@@ -44,11 +44,11 @@ export function validateHelperClosures(
         `closure opposite "${closure.opposite}" declares a closure of its own; declare each pair once`,
         closure.opposite,
       );
-    if (!(Number.isFinite(closure.contact) && closure.contact > 0))
+    if (closure.contact <= 0)
       collector.push(
         "range",
         `${cp}.contact`,
-        "closure contact must be finite positive degrees",
+        "closure contact must be positive degrees",
         closure.contact,
       );
   });

@@ -3,7 +3,6 @@ import type {
   AutoMovieClinicalAxis,
   IAutoMovieBone,
   IAutoMovieHelperBone,
-  IAutoMovieHelperFollowTerm,
   IAutoMovieHelperSegmentTwist,
   IAutoMovieSkeleton,
   IAutoMovieViolationAppendRotationSink,
@@ -75,32 +74,24 @@ export function validateSkeletonHelpers(
       for (const axis of AXES) {
         const range = helper.constraint[axis];
         if (range === null) continue;
-        for (const bound of ["min", "max"] as const)
-          if (!Number.isFinite(range[bound]))
-            collector.push(
-              "range",
-              `${hp}.constraint.${axis}.${bound}`,
-              "helper angle bound must be finite degrees",
-              range[bound],
-            );
         validateAngleRange(range, `${hp}.constraint.${axis}`, collector);
       }
       if (helper.slide !== undefined && helper.slide !== null)
         for (const key of ["x", "y", "z"] as const) {
           const min: number = helper.slide.min[key];
           const max: number = helper.slide.max[key];
-          if (!(Number.isFinite(min) && min <= 0))
+          if (min > 0)
             collector.push(
               "range",
               `${hp}.slide.min.${key}`,
-              "helper slide minimum must be finite metres at most zero",
+              "helper slide minimum must be metres at most zero",
               min,
             );
-          if (!(Number.isFinite(max) && max >= 0))
+          if (max < 0)
             collector.push(
               "range",
               `${hp}.slide.max.${key}`,
-              "helper slide maximum must be finite metres at least zero",
+              "helper slide maximum must be metres at least zero",
               max,
             );
         }
@@ -135,11 +126,11 @@ export function validateSkeletonHelpers(
             "a segment that carries its end's twist needs the bone to measure it from",
             twist.parent,
           );
-        if (!(twist.fraction >= 0 && twist.fraction <= 1))
+        if (twist.fraction < 0 || twist.fraction > 1)
           collector.push(
             "range",
             `${hp}.segmentTwist.fraction`,
-            "segment fraction must be finite in [0, 1]",
+            "segment fraction must be in [0, 1]",
             twist.fraction,
           );
       }
@@ -151,18 +142,6 @@ export function validateSkeletonHelpers(
           `follow source "${helper.follow.source}" is not a bone of the skeleton`,
           helper.follow.source,
         );
-      helper.follow.terms.forEach(
-        (term: IAutoMovieHelperFollowTerm, t: number): void => {
-          for (const sign of ["positive", "negative"] as const)
-            if (!Number.isFinite(term[sign]))
-              collector.push(
-                "range",
-                `${hp}.follow.terms[${t}].${sign}`,
-                "follow share must be finite",
-                term[sign],
-              );
-        },
-      );
     },
   );
   validateHelperClosures(skeleton, path, collector);

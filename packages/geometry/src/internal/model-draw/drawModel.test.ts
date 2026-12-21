@@ -183,7 +183,7 @@ test("constraints on arithmetic results are checked after resolving their inputs
 test("lesser spans retain units and both operands must be valid", (): void => {
   assert.deepEqual(modelArithmetic({ operator: "min", left: 3, right: { dimension: "depth" } },
     () => ({ value: 2, unit: "m" })), { value: 2, unit: "m" });
-  assert.throws(() => modelArithmetic({ operator: "min", left: 3, right: Infinity },
+  assert.throws(() => modelArithmetic({ operator: "min", left: 3, right: { operator: "*", left: 1e308, right: 10 } },
     () => ({ value: 1 })), RangeError);
 });
 

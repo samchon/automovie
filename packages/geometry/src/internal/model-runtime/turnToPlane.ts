@@ -12,14 +12,15 @@ export function turnToPlane(
   const normal = axis(plane, "y");
   const min = within?.min ?? (shortest ? -180 : 0);
   const max = within?.max ?? (shortest ? 180 : 360);
-  if (!length(direction) || !(min >= -360 && min <= max && max <= 360) || (within && shortest))
+  if (!length(direction) || min < -360 || min > max || max > 360 || (within && shortest))
     throw new RangeError("Invalid turn axis or limits");
   const axial = dot(normal, direction) * dot(direction, arm);
   const a = dot(normal, arm) - axial;
   const b = dot(normal, cross(direction, arm));
   const c = dot(normal, subtract(plane.translation, origin)) - axial;
   const radius = Math.hypot(a, b);
-  if (!Number.isFinite(radius) || !Number.isFinite(c)) throw new RangeError("Unrepresentable plane turn");
+  // Projected plane-turn radius or offset can overflow to Infinity.
+  if (radius === Infinity || Math.abs(c) === Infinity) throw new RangeError("Unrepresentable plane turn");
   const start = Math.max(min, Math.min(0, max));
   if (start === 0 && a === c) return 0;
   if (!radius) {
@@ -33,7 +34,7 @@ export function turnToPlane(
     for (const root of [phase - offset, phase + offset])
       for (const angle of [root, root - 360, root + 360])
         if (angle >= min && angle <= max && Math.abs(angle) < Math.abs(best)) best = angle;
-    if (Number.isFinite(best)) return best;
+    if (best !== Infinity) return best;
   }
   if (!within) throw new RangeError("The point's circle misses the plane");
   let distance = Infinity;

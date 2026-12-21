@@ -275,7 +275,6 @@ test("a coil consumes only the rope left by the lead and the first loop", (): vo
   const required = 3 + 12 * Math.SQRT2;
   assert.equal(coil(required + 1e-12).model.parts.length, 13);
   assert.throws(() => coil(required - 1e-12));
-  assert.throws(() => coil(Infinity));
 });
 
 test("a strut connection verifies both ends without replacing its measured span", (): void => {

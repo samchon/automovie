@@ -60,8 +60,8 @@ export function insertSolidMeshPointsDescribe(
         ),
       },
       (_key: string, value: unknown): unknown =>
-        // JSON.stringify turns nonfinite diagnostic numbers into null; spell them out.
-        typeof value === "number" && (Math.abs(value) === Infinity || value !== value)
+        // JSON.stringify turns overflowed Infinity diagnostic numbers into null; spell them out.
+        typeof value === "number" && Math.abs(value) === Infinity
           ? String(value)
           : value,
     )

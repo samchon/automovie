@@ -31,13 +31,13 @@ export function mechanismRows(
       // PhysX f87feb8a733d VhSteeringFunctions.cpp. Measure signed offset from
       // the axle centre and eliminate the division by tan at straight ahead.
       const { wheelbase, offset, ratio, step } = spec;
-      if (leader.kind !== "wheel" || !(ratio > 0 && wheelbase > 0 && step > 0 &&
-        leader.travel !== undefined && leader.travel / ratio < 90))
+      if (leader.kind !== "wheel" || ratio <= 0 || wheelbase <= 0 || step <= 0 ||
+        leader.travel === undefined || leader.travel / ratio >= 90)
         throw new RangeError("Invalid steering wheel range or axle geometry");
       return samples(leader, step * ratio).map((value) => {
         const a = value / ratio * (Math.PI / 180);
         const dx = wheelbase * Math.cos(a) - offset * Math.sin(a);
-        if (!(dx > 0)) throw new RangeError("The steering centre would cross a road wheel");
+        if (dx <= 0) throw new RangeError("The steering centre would cross a road wheel");
         return { leader: value, follower: Math.atan2(wheelbase * Math.sin(a), dx) * (180 / Math.PI) };
       });
     }
@@ -45,7 +45,7 @@ export function mechanismRows(
       // MuJoCo 8de9b4e4e3 engine_core_smooth.c slidercrank transmission.
       // Rationalize both displacements near zero to preserve small opening steps.
       const { crank, rod } = spec;
-      if (!(crank > 0 && rod > 0 && !follower.reverse && follower.travel && follower.travel <= 180) ||
+      if (crank <= 0 || rod <= 0 || follower.reverse || !follower.travel || follower.travel > 180 ||
         (follower.travel >= 90 && crank >= rod)) throw new RangeError("Invalid crank or rod travel");
       const slide = prepareCrankSliderTravel(crank, rod, 0);
       return samples(follower, spec.step).map((angle) => ({
@@ -79,7 +79,7 @@ export function mechanismRows(
       const start = dot(normal, subtract(plane.translation, point)) / dot(normal, direction);
       const end = leader.travel;
       const full = follower.travel;
-      if (!(spec.over > 0 && end && full && full > 0 && start >= 0 && start < end) ||
+      if (spec.over <= 0 || !end || !full || full <= 0 || start < 0 || start >= end ||
         leader.reverse || follower.reverse) throw new RangeError("A passing drive must cross the plane within its stroke");
       const finish = Math.min(end, start + spec.over);
       const rows = [{ leader: 0, follower: 0 }];
@@ -90,7 +90,7 @@ export function mechanismRows(
     }
     case "line": {
       const line = layout.input.lines.find((x) => x.id === spec.line);
-      if (!line || leader.reverse || !leader.travel || !(line.radius > 0))
+      if (!line || leader.reverse || !leader.travel || line.radius <= 0)
         throw new RangeError(`Missing line or incompatible stroke at ${spec.line}`);
       const tips = [line.from, line.to];
       const { rows, drive } = lineTransmission(hinge, subtract(end(follower.id), pivot), subtract(end(leader.id), pivot),
@@ -110,8 +110,8 @@ export function mechanismRows(
   function samples(joint: IAutoMovieAffordance, step: number): number[] {
     const end = joint.travel;
     const reverse = joint.kind === "wheel" ? end : joint.reverse ?? 0;
-    if (end === undefined || reverse === undefined || !(step > 0 && Number.isFinite(step)) ||
-      !(Math.ceil(end / step) + Math.ceil(reverse / step) + 1 <= 0xffffffff))
+    if (end === undefined || reverse === undefined || step <= 0 ||
+      Math.ceil(end / step) + Math.ceil(reverse / step) + 1 > 0xffffffff)
       throw new RangeError(`Missing or unrepresentable steps at ${joint.id}`);
     const values: number[] = [];
     if (reverse > 0) values.push(-reverse);

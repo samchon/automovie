@@ -25,14 +25,14 @@ export function primitiveForm(
   let unit: IAutoMovieVector3;
   if (shape.type === "box") {
     const { width: x, height: y, depth: z } = shape;
-    if (!(x > 0 && y > 0 && z > 0)) throw new RangeError("A box needs three positive dimensions");
+    if (x <= 0 || y <= 0 || z <= 0) throw new RangeError("A box needs three positive dimensions");
     solid = { ...base, kind: "box", halfExtents: { x: x / 2, y: y / 2, z: z / 2 } };
     volume = x * y * z;
     unit = { x: (y * y + z * z) / 12, y: (x * x + z * z) / 12, z: (x * x + y * y) / 12 };
   } else {
     const r: number = shape.radius;
     const h: number = shape.type === "sphere" ? 0 : shape.height;
-    if (!(r > 0 && (shape.type === "sphere" || h > 0))) throw new RangeError("Invalid radius or height");
+    if (r <= 0 || (shape.type !== "sphere" && h <= 0)) throw new RangeError("Invalid radius or height");
     if (shape.type === "sphere" || shape.type === "capsule") {
       const halfLength: number = h / 2;
       if (shape.type === "capsule" && halfLength === 0)
@@ -64,8 +64,14 @@ export function primitiveForm(
       unit = { x: radial, y: axial, z: radial };
     }
   }
-  if (!(volume > 0 && Number.isFinite(volume) && Math.min(unit.x, unit.y, unit.z) > 0 &&
-    Number.isFinite(Math.max(unit.x, unit.y, unit.z)))) throw new RangeError("Primitive moments out of range");
+  // Own volume and inertia products can overflow binary64 on huge primitives.
+  if (
+    volume <= 0 ||
+    volume === Infinity ||
+    Math.min(unit.x, unit.y, unit.z) <= 0 ||
+    Math.max(unit.x, unit.y, unit.z) === Infinity
+  )
+    throw new RangeError("Primitive moments out of range");
   return { geometry: { type: "primitive", shape }, frame, solid, centroid, unit, volume,
     inertiaRotation: local.rotation };
 }

@@ -56,7 +56,8 @@ export function siteAperture(
         cuts.push(add(a, scale(subtract(b, a), a.y / (a.y - b.y))));
     }
   }
-  if (!(radius > 0 && Number.isFinite(radius))) throw new RangeError("No finite positive circular opening");
+  // Unobstructed openings leave radius at the Infinity sentinel.
+  if (radius <= 0 || radius === Infinity) throw new RangeError("No finite positive circular opening");
   return radius;
 
   // A capsule is the union of balls along its spine. Each cuts out a disc.

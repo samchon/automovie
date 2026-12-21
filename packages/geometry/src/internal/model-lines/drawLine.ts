@@ -18,8 +18,14 @@ export function drawLine(
   const center: IAutoMovieVector3 = {
     x: midpoint(from.x, to.x), y: midpoint(from.y, to.y), z: midpoint(from.z, to.z),
   };
-  if (equals(center, from) || equals(center, to) ||
-    ![center.x, center.y, center.z].every(Number.isFinite))
+  // Own midpoint calculation can overflow binary64 on extreme endpoints.
+  if (
+    equals(center, from) ||
+    equals(center, to) ||
+    Math.abs(center.x) === Infinity ||
+    Math.abs(center.y) === Infinity ||
+    Math.abs(center.z) === Infinity
+  )
     throw new RangeError(`Line ${line.id} has no representable midpoint`);
   return {
     ...part,

@@ -44,7 +44,8 @@ export function prepareStrutMass(
       left -= volume * (element.density ?? 1) * weight.density;
     }
     const amount = left / count;
-    if (!(amount > 0 && Number.isFinite(amount))) throw new RangeError("No positive mass remains for the struts");
+    // Remaining mass share can overflow to Infinity.
+    if (amount <= 0 || Math.abs(amount) === Infinity) throw new RangeError("No positive mass remains for the struts");
     share = amount;
     return share;
   };

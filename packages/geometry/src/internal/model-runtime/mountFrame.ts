@@ -41,7 +41,11 @@ export function mountFrame(
   return rigid(result);
 
   function rigid(value: IAutoMovieTransform): IAutoMovieTransform {
-    if (![...Object.values(value.translation), ...Object.values(value.rotation)].every(Number.isFinite))
+    // Composed bone chain translations can overflow to Infinity.
+    if (Math.abs(value.translation.x) === Infinity || Math.abs(value.translation.y) === Infinity ||
+      Math.abs(value.translation.z) === Infinity || Math.abs(value.rotation.x) === Infinity ||
+      Math.abs(value.rotation.y) === Infinity || Math.abs(value.rotation.z) === Infinity ||
+      Math.abs(value.rotation.w) === Infinity)
       throw new RangeError("A rigid attachment needs finite coordinates");
     return admitRigidTransform(value);
   }

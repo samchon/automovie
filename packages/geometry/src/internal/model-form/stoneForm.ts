@@ -13,7 +13,7 @@ import { convexForm } from "./convexForm";
  * test/unit/src/geometries/IcosahedronGeometry.tests.js:19-21,57-59.
  */
 export function stoneForm({ seed, diameter }: IAutoMovieModelShapeStone): IModelForm {
-  if (!/^[0-9a-fA-F]{16}$/.test(seed) || !(diameter > 0 && Number.isFinite(diameter)))
+  if (!/^[0-9a-fA-F]{16}$/.test(seed) || diameter <= 0)
     throw new RangeError("A stone needs a positive diameter and a sixteen-digit hexadecimal seed");
   const random = createRandom(seed);
   const points: IAutoMovieVector3[] = [];

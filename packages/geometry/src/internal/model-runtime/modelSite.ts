@@ -44,7 +44,8 @@ export function modelSite(
   if (width !== undefined) result.width = size(width, "x");
   if (height !== undefined) {
     result.height = size(height, "y");
-    if (!(result.height > 0 && Number.isFinite(result.height)))
+    // Computed site height can overflow to Infinity.
+    if (result.height <= 0 || Math.abs(result.height) === Infinity)
       throw new RangeError("Specify a finite positive site height in metres");
   }
   if (depth !== undefined) result.depth = size(depth, "z");
@@ -73,7 +74,8 @@ export function modelSite(
     const arm = Math.abs(dot(axis, subtract(frame.translation, layout.anchor(bears.root).translation)));
     // M = force * arm = rupture * I / r. Integrating y² over the disc gives I = πr⁴/4.
     const load = bears.rupture * Math.PI * powBinary64(bar.geometry.shape.radius, 3) / (4 * arm);
-    if (!(load > 0 && Number.isFinite(load))) throw new RangeError("Invalid rupture stress or lever arm");
+    // Dividing bending moment by a tiny or zero lever arm can overflow to Infinity.
+    if (load <= 0 || Math.abs(load) === Infinity) throw new RangeError("Invalid rupture stress or lever arm");
     result.load = load;
   }
   if (cover || outline === "face" || (site.kind === "stack-top" && !extent)) {

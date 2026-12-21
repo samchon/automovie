@@ -38,7 +38,8 @@ export function modelSurfaceFrame(
     if (!exit && hit.enter < 0 && hit.exit > 0)
       throw new RangeError("A ray starting inside the selected material requires an exit");
     const t = exit ? hit.exit : hit.enter;
-    if (t < 0 || !Number.isFinite(t) || (exit ? t <= best : t >= best)) continue;
+    // Ray exit on an unbounded half-space or division can be Infinity.
+    if (t < 0 || Math.abs(t) === Infinity || (exit ? t <= best : t >= best)) continue;
     best = t;
     point = add(start, scale(direction, t));
     normal = rotateVector(placed.rotation, exit ? hit.exitNormal : hit.entryNormal);

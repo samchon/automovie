@@ -69,7 +69,6 @@ export function prepareBoxProjections(
   // Bullet d3afe761 LinearMath/btMatrix3x3.h:215-220, setRotation.
   // Dividing by q.q preserves orthogonality even for a rounded unit q.
   function rotation(q: IAutoMovieQuaternion, inverse: boolean): (v: V) => V {
-    if (!Number.isFinite(q.w)) throw new RangeError("Unrepresentable box rotation");
     const u: V = vector(q);
     const w: F = fraction(inverse ? -q.w : q.w);
     const norm: F = add(dot(u, u), mul(w, w));
@@ -79,7 +78,6 @@ export function prepareBoxProjections(
   }
 
   function vector(v: IAutoMovieVector3): V {
-    if (![v.x, v.y, v.z].every(Number.isFinite)) throw new RangeError("Unrepresentable sweep frame");
     return [fraction(v.x), fraction(v.y), fraction(v.z)];
   }
 

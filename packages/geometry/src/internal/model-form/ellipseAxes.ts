@@ -5,13 +5,13 @@ import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 /** Invert the strictly increasing perimeter for a known horizontal radius. */
 export function ellipseAxes({ radii }: Pick<IAutoMovieModelEllipticArc, "radii">): IAutoMovieProfilePoint {
   const x: number = radii.x;
-  if (!(x > 0 && Number.isFinite(x))) throw new RangeError("Expected a positive X radius");
+  if (x <= 0) throw new RangeError("Expected a positive X radius");
   if ("y" in radii) {
-    if (!(radii.y > 0 && Number.isFinite(radii.y))) throw new RangeError("Expected a positive Y radius");
+    if (radii.y <= 0) throw new RangeError("Expected a positive Y radius");
     return radii;
   }
   const quarter: number = radii.perimeter / 4;
-  if (!(quarter > x && Number.isFinite(quarter)))
+  if (quarter <= x)
     throw new RangeError("The perimeter must exceed twice the horizontal diameter");
   if (quarter === Math.PI / 2 * x) return { x, y: x };
   // The quarter length bounds either radius. Bisect until no distinct

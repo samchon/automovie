@@ -24,7 +24,7 @@ export function modelCouplings(
     const follower = byId.get(source.id)!;
     if (!leader) throw new RangeError(`Missing leader ${spec.id} of ${source.id}`);
     if (spec.type === "ratio") {
-      if (!Number.isFinite(spec.ratio) || (!spec.ratio && spec.reversible))
+      if (!spec.ratio && spec.reversible)
         throw new RangeError(`Invalid transmission ratio at ${source.id}`);
       follower.follows = spec;
       connect(leader, follower, spec.ratio, false);
@@ -40,8 +40,7 @@ export function modelCouplings(
     let resting = false;
     for (const [i, row] of table.entries()) {
       const last = table[i - 1];
-      if (!Number.isFinite(row.leader) || !Number.isFinite(row.follower) || (last &&
-        (last.leader >= row.leader || (spec.reversible && !(sign * (row.follower - last.follower) > 0)))))
+      if (last && (last.leader >= row.leader || (spec.reversible && sign * (row.follower - last.follower) <= 0)))
         throw new RangeError(`Invalid transmission interval at ${source.id} row ${i}`);
       if (!row.leader && !row.follower) resting = true;
       if (last && last.leader < 0 && row.leader > 0 &&
@@ -96,7 +95,8 @@ export function modelCouplings(
   function driverLimit(stop: number, ratio: number): number {
     if (stop === 0) return 0;
     let driver = stop / ratio;
-    if (!Number.isFinite(driver))
+    // Own inverse ratio division can overflow binary64.
+    if (Math.abs(driver) === Infinity)
       throw new RangeError("Unrepresentable inverse transmission stop");
     if (Math.abs(driver * ratio) > Math.abs(stop))
       driver = adjacentFloat64(driver, driver < 0);
@@ -116,7 +116,8 @@ export function modelCouplings(
   }
 
   function assign(site: IAutoMovieAffordance, min: number, max: number, entire: boolean): void {
-    if (!(Number.isFinite(min) && Number.isFinite(max) && min <= 0 && max >= 0))
+    // Own ratio multiplication can overflow binary64.
+    if (Math.abs(min) === Infinity || Math.abs(max) === Infinity || min > 0 || max < 0)
       throw new RangeError(`Invalid derived range of ${site.id}`);
     if (site.travel !== undefined) {
       if (entire ? min !== low(site) || max !== site.travel : min < low(site) || max > site.travel)

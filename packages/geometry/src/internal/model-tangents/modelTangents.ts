@@ -17,15 +17,11 @@ export function modelTangents(
   for (let v: number = 0; v < count; ++v) {
     const len: number = Math.hypot(normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!);
     // Each rounded normal component has relative error at most 2^-24.
-    if (!(Math.abs(len - 1) <= 1 / 0x100_0000))
+    if (Math.abs(len - 1) > 1 / 0x100_0000)
       return refuse("normals", v * 3, "Supply a binary32 unit normal.");
-    if (!Number.isFinite(uv[v * 2]) || !Number.isFinite(uv[v * 2 + 1]))
-      return refuse("uvs", v * 2, "Supply finite texture coordinates.");
-    for (let k: number = 3 * v; k < 3 * v + 3; ++k)
-      if (!Number.isFinite(positions[k])) return refuse("positions", k, "Supply finite positions.");
   }
   for (const [i, index] of (indices ?? []).entries())
-    if (!(Number.isInteger(index) && index >= 0 && index < count))
+    if (!Number.isInteger(index) || index < 0 || index >= count)
       return refuse("indices", i, "A triangle references a missing vertex.");
   const tangents: Float32Array = new Float32Array(4 * (positions.length / 3));
   const elements: number = indices?.length ?? positions.length / 3;
@@ -49,8 +45,13 @@ export function modelTangents(
     // Compare the encoded chart scales. A 30-degree rotation has columns
     // (sqrt(3)/2, 0, 1/2) and (0, 1, 0) with unequal binary64 squared
     // lengths after packing positions, yet identical binary32 lengths.
-    if (!(Math.fround(length) > 0 && Number.isFinite(Math.fround(length))
-      && Math.fround(length) === Math.fround(opposite)))
+    const froundLength: number = Math.fround(length);
+    // Own tangent length can overflow binary32.
+    if (
+      froundLength <= 0 ||
+      froundLength === Infinity ||
+      froundLength !== Math.fround(opposite)
+    )
       return refuse("uvs", a * 2, "The chart scales disagree at binary32 precision.");
     const unit: IAutoMovieVector3 = scale(tangent, Math.sign(det) / length);
     const x: number = Math.fround(unit.x);

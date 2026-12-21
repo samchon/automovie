@@ -25,6 +25,7 @@ export function siteThickness(frame: IAutoMovieTransform, piece: IModelPlacement
     total += b - Math.max(last, a);
     last = b;
   }
-  if (!(total > 0 && Number.isFinite(total))) throw new RangeError("No material along the site ray");
+  // Sum of ray intervals can overflow to Infinity.
+  if (total <= 0 || total === Infinity) throw new RangeError("No material along the site ray");
   return total;
 }

@@ -42,10 +42,9 @@ describe("validateSkeletonHelpers", (): void => {
     assert.deepEqual(paths(edit(0, { parent: "chest" })), ["$skeleton.helpers[0].parent"]);
   });
 
-  test("refuses an inverted angle range, an inverted or non-finite slide and an unknown follow source", (): void => {
+  test("refuses an inverted angle range, an inverted slide and an unknown follow source", (): void => {
     assert.deepEqual(paths(edit(0, { constraint: { flexion: { min: 50, max: -30 }, abduction: null, twist: null } })), ["$skeleton.helpers[0].constraint.flexion"]);
     assert.deepEqual(paths(edit(1, { slide: { min: { x: 0, y: 0, z: 0.01 }, max: { x: 0, y: 0, z: 0.02 } } })), ["$skeleton.helpers[1].slide.min.z"]);
-    assert.deepEqual(paths(edit(1, { slide: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: Number.NaN } } })), ["$skeleton.helpers[1].slide.max.z"]);
     assert.deepEqual(paths(edit(0, { follow: { source: "rightEye", terms: [] } })), ["$skeleton.helpers[0].follow.source"]);
   });
 

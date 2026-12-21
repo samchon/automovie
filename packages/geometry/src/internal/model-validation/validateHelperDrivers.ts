@@ -14,7 +14,6 @@ import { prepareHelperDriverWeights } from "../helper-joints/prepareHelperDriver
 
 import { validateHelperDriverExample } from "./validateHelperDriverExample";
 
-const CLINICAL_AXES = AutoMovieGeometryKinematicsOperations.CLINICAL_AXES;
 const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 const validateClinicalJointAxesBasis = AutoMovieGeometryKinematicsOperations.validateClinicalJointAxesBasis;
 
@@ -83,20 +82,20 @@ export function validateHelperDrivers(
           sound = false;
         }
       }
-      if (!(Number.isFinite(driver.radius) && driver.radius > 0)) {
+      if (driver.radius <= 0) {
         collector.push(
           "range",
           `${dp}.radius`,
-          "driver radius must be finite degrees above zero",
+          "driver radius must be degrees above zero",
           driver.radius,
         );
         sound = false;
       }
-      if (!(driver.threshold >= 0 && driver.threshold < 1))
+      if (driver.threshold < 0 || driver.threshold >= 1)
         collector.push(
           "range",
           `${dp}.threshold`,
-          "driver threshold must be finite in [0, 1)",
+          "driver threshold must be in [0, 1)",
           driver.threshold,
         );
       if (driver.poses.length < 2) {
@@ -120,16 +119,6 @@ export function validateHelperDrivers(
               pose.name,
             );
           examples.add(pose.name);
-          for (const axis of CLINICAL_AXES)
-            if (!Number.isFinite(pose[axis])) {
-              collector.push(
-                "range",
-                `${pp}.${axis}`,
-                "driver example angle must be finite degrees",
-                pose[axis],
-              );
-              sound = false;
-            }
           validateHelperDriverExample(pose, pp, helpers, collector);
         },
       );

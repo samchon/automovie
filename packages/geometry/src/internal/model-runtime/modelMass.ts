@@ -24,7 +24,7 @@ export function modelMass(
   const physics: IAutoMovieModelPhysics | null = input.physics;
   const empty = { masses: {}, properties: null, moments: {} };
   if (!physics) return empty;
-  if (input.correction && (!(input.correction.minimum > 0) || !input.correction.source))
+  if (input.correction && (input.correction.minimum <= 0 || !input.correction.source))
     throw new RangeError("A mass correction requires a positive bound and a source");
   const volumes: Map<string, number> = new Map();
   const weights: Map<string, number> = new Map();
@@ -40,7 +40,7 @@ export function modelMass(
     centers.set(piece.part.id, center);
   }
   const piecesPerUnit: number = physics.pieces ?? 1;
-  if (!(piecesPerUnit >= 1 && Number.isSafeInteger(piecesPerUnit)) ||
+  if (piecesPerUnit < 1 || !Number.isSafeInteger(piecesPerUnit) ||
     [physics.mass, physics.massPer, physics.density].filter((v) => v !== undefined).length > 1)
     throw new RangeError("Choose one measured mass basis and a whole number of pieces");
   let total: number | undefined = physics.mass === undefined ? undefined : physics.mass / piecesPerUnit;
@@ -63,7 +63,8 @@ export function modelMass(
       continue;
     }
     const weight: number = volume * (density ?? 1);
-    if (!(weight >= 0 && Number.isFinite(weight))) throw new RangeError(`Invalid material density on ${id}`);
+    // Own density-volume product can overflow binary64.
+    if (weight < 0 || weight === Infinity) throw new RangeError(`Invalid material density on ${id}`);
     weights.set(id, weight);
     if (mass !== undefined) masses.set(id, mass);
     else if (share !== undefined && !physics.balance) {
@@ -91,7 +92,8 @@ export function modelMass(
   const remaining: string[] = [...volumes.keys()].filter((id: string): boolean => !masses.has(id));
   let allocated: number = 0;
   for (const value of masses.values()) allocated += value;
-  if (!Number.isFinite(allocated) || (total !== undefined && !(Number.isFinite(total) && total >= 0)))
+  // Own aggregate mass sum or massPer derivation can overflow binary64.
+  if (Math.abs(allocated) === Infinity || (total !== undefined && (Math.abs(total) === Infinity || total < 0)))
     throw new RangeError("Invalid aggregate mass");
   if (total === undefined && remaining.length)
     throw new RangeError(`No mass source for ${remaining.join(", ")}`);
@@ -133,7 +135,8 @@ export function modelMass(
     }
     if (!centers.has(part.id)) continue;
     const value: number = masses.get(element.id)! * (form.volume / volumes.get(element.id)!);
-    if (!(value >= 0 && Number.isFinite(value))) throw new RangeError(`Invalid mass of ${part.id}`);
+    // Own part mass scaling can overflow binary64.
+    if (value < 0 || value === Infinity) throw new RangeError(`Invalid mass of ${part.id}`);
     const m: number = Math.max(value, input.correction?.minimum ?? 0);
     byPart.set(part.id, m);
     if (!m) continue;
@@ -143,14 +146,17 @@ export function modelMass(
     moments.set(part.id, { mass: m, centerOfMass, inertia: scale(form.unit, m),
       inertiaRotation: multiply(frame.rotation, form.inertiaRotation) });
   }
-  if (![mass, first.x, first.y, first.z].every(Number.isFinite))
+  // Own total mass or first moment sum can overflow binary64.
+  if (mass === Infinity || Math.abs(first.x) === Infinity || Math.abs(first.y) === Infinity || Math.abs(first.z) === Infinity)
     throw new RangeError("Nonfinite mass or first moment");
   if (!mass) return { ...empty, masses: Object.fromEntries(byPart) };
   const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [...moments.values()];
   // One centred sphere must remain exactly concentric with its collision shape.
   const centerOfMass: IAutoMovieVector3 = rows.length === 1 ? { ...rows[0]!.centerOfMass } : scale(first, 1 / mass);
   const tensor: number[][] = preparePhysicalInertiaTensor(rows)(rows, centerOfMass);
-  if (!tensor.every((row: number[]): boolean => row.every(Number.isFinite))) throw new RangeError("Invalid mass tensor");
+  // Own inertia tensor assembly can overflow binary64.
+  if (tensor.some((row: number[]): boolean => row.some((v: number): boolean => Math.abs(v) === Infinity)))
+    throw new RangeError("Invalid mass tensor");
   return { masses: Object.fromEntries(byPart), moments: Object.fromEntries(moments),
     properties: { mass, centerOfMass, inertia: {
       xx: tensor[0]![0]!, yy: tensor[1]![1]!, zz: tensor[2]![2]!,
@@ -159,7 +165,8 @@ export function modelMass(
 
   function distribute(ids: readonly string[], amount: number): void {
     const sum: number = ids.reduce((s: number, id: string): number => s + weights.get(id)!, 0);
-    if (!(amount >= 0 && Number.isFinite(amount) && Number.isFinite(sum)) || (!sum && amount))
+    // Own weight sum or amount multiplication can overflow binary64.
+    if (amount < 0 || amount === Infinity || sum === Infinity || (!sum && amount))
       throw new RangeError("No mass-bearing material");
     for (const id of ids) {
       if (masses.has(id)) throw new RangeError(`Overlapping mass groups for ${id}`);
@@ -176,7 +183,7 @@ export function modelMass(
       moment += weight * dot(subtract(centers.get(part.id)!, origin), normal);
       sum += weight;
     }
-    if (!(sum > 0)) throw new RangeError("Balance group has no weight");
+    if (sum <= 0) throw new RangeError("Balance group has no weight");
     return moment / sum;
   }
 }

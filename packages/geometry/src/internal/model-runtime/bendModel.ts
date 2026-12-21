@@ -19,10 +19,11 @@ export function bendModel(spec: IAutoMovieModelBend, bar: IModelForm): {
     throw new RangeError("Only a straight bar with flat ends can bend");
   const { height } = geometry.shape;
   const { about, length, longest, shortest, halvings } = spec;
-  if (!(Math.hypot(about.x, about.z) > 0 && Number.isFinite(Math.hypot(about.x, about.y, about.z))))
+  // Own bend axis norm can overflow binary64 on huge components.
+  if (Math.hypot(about.x, about.z) <= 0 || Math.hypot(about.x, about.y, about.z) === Infinity)
     throw new RangeError("The bend axis must be independent of the bar");
-  if (!spec.id || !(length > 0 && length <= height && longest > 0 && Number.isFinite(longest) &&
-    shortest > 0 && shortest < 1 && halvings >= 0 && halvings <= 0xffffffff && Number.isInteger(halvings)))
+  if (!spec.id || length <= 0 || length > height || longest <= 0 ||
+    shortest <= 0 || shortest >= 1 || halvings < 0 || halvings > 0xffffffff || !Number.isInteger(halvings))
     throw new RangeError("Invalid bending length, shortening or subdivision");
   const pivot = facing({ x: 0, y: 0, z: 0 }, about, { x: 0, y: 1, z: 0 });
   let count: number = 1;
@@ -34,7 +35,8 @@ export function bendModel(spec: IAutoMovieModelBend, bar: IModelForm): {
   const parameter: number = preparePinnedElasticaParameter()(shortest);
   // Turning angle is integrated curvature. Each pin represents one equal interval of the bend.
   const travel: number = pinnedElasticaCurvature(parameter, length) * step * (180 / Math.PI);
-  if (!(travel > 0 && Number.isFinite(travel))) throw new RangeError("Unrepresentable hinge travel");
+  // Own curvature integration product can overflow binary64.
+  if (travel <= 0 || travel === Infinity) throw new RangeError("Unrepresentable hinge travel");
   const forms: IModelForm[] = [];
   const link = count === 1 ? bar : primitiveForm({ ...geometry.shape, height: step });
   for (let i: number = 0; i < count; ++i) {

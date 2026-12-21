@@ -22,7 +22,8 @@ export function partSpan(
       low = Math.min(low, value);
       high = Math.max(high, value);
     }
-    if (!Number.isFinite(low) || !Number.isFinite(high)) throw new RangeError("No finite mesh extent");
+    // Empty meshes leave +/-Infinity sentinels; large scaled coordinates can overflow.
+    if (Math.abs(low) === Infinity || Math.abs(high) === Infinity) throw new RangeError("No finite mesh extent");
     return [origin + low, origin + high];
   }
   if (geometry.type !== "primitive") throw new RangeError("A patch extent requires a realized atlas");

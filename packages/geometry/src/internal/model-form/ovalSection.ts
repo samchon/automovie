@@ -14,7 +14,8 @@ export function ovalSection(input: IAutoMovieModelOvalSection): { across: number
     across = ratio >= 1 ? major : major * ratio;
     along = ratio >= 1 ? major / ratio : major;
   }
-  if (!across || !along || !(Math.min(across, along) > 0 && Number.isFinite(Math.max(across, along))))
-    throw new RangeError("An oval needs two finite positive semi-axes");
+  // Own semi-axis ratio division can overflow binary64.
+  if (!across || !along || Math.min(across, along) <= 0 || Math.max(across, along) === Infinity)
+    throw new RangeError("An oval needs two representable positive semi-axes");
   return { across, along };
 }
