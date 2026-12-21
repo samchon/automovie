@@ -153,6 +153,11 @@ export namespace AutoMovieMotionHumanBase {
       readonly at: Instant;
       readonly target: NonNullable<IAutoMovieMotionHumanBase.ISupportContact<Instant>["target"]>;
     };
+    /** Transfer both soles off the floor onto the seat's declared footrests. */
+    readonly footrests?: Readonly<Record<AutoMovieHumanSide, {
+      readonly leave: Instant;
+      readonly land: Instant;
+    }>>;
   }
 
   /**
@@ -163,16 +168,32 @@ export namespace AutoMovieMotionHumanBase {
   export function sitDown<Instant extends string>(
     props: ISeating<Instant>,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
-    const { seat, times, cross, posture } = props;
+    const { seat, times, cross, posture, footrests } = props;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] = [
-      { effector: { type: "foot", side: "right" } },
+      {
+        effector: { type: "foot", side: "right" },
+        ...(footrests === undefined ? {} : { end: footrests.right.leave }),
+      },
       {
         effector: { type: "foot", side: "left" },
-        ...(cross === undefined ? {} : { end: times.seated }),
+        ...(footrests !== undefined
+          ? { end: footrests.left.leave }
+          : cross === undefined ? {} : { end: times.seated }),
       },
       {
         effector: { type: "pelvis" },
-        target: "type" in seat ? seat : { type: "seat", seat },
+        target: "type" in seat
+          ? seat
+          : {
+            type: "seat",
+            seat,
+            ...(footrests === undefined ? {} : {
+              contacts: [
+                { type: "footrest", side: "left", start: footrests.left.land },
+                { type: "footrest", side: "right", start: footrests.right.land },
+              ],
+            }),
+          },
         start: times.contact,
       },
     ];
@@ -216,12 +237,13 @@ export namespace AutoMovieMotionHumanBase {
         duration: number;
         target: NonNullable<ISeating<"forward" | "seatContact" | "seated" | "crossed">["cross"]>["target"];
       };
+      footrests?: boolean;
     },
   ): IAutoMovieMotionHumanTimedOperation<
     "descent" | "forward" | "seatContact" | "seated" | "crossed",
     IAutoMovieMotionHumanPartSupport<"forward" | "seatContact" | "seated" | "crossed">
   > {
-    const { cross, manner, posture } = props;
+    const { cross, manner, posture, footrests } = props;
     return {
       clock: {
         phases: [
@@ -238,6 +260,12 @@ export namespace AutoMovieMotionHumanBase {
         seat: props.seat,
         ...(posture === undefined ? {} : { posture }),
         ...(cross === undefined ? {} : { cross: { at: "crossed", target: cross.target } }),
+        ...(footrests ? {
+          footrests: {
+            left: { leave: "seatContact", land: "seated" },
+            right: { leave: "seatContact", land: "seated" },
+          },
+        } : {}),
       }),
     };
   }

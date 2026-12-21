@@ -17,6 +17,7 @@ import {
 } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { placedRig } from "../../../internal/test/motions/placedRig";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSeatedTransitions as Seated } from "./AutoMovieMotionHumanSeatedTransitions";
 
@@ -269,4 +270,55 @@ test("fixed and moving seats bear from first contact and a distant seat refuses"
   if (!second.success) assert.fail(JSON.stringify(second.errors));
   assert.equal(work.filter(({ type, name }) => type === "execute" && name === "motion.performance").length, 0);
   assert.ok(work.some(({ type, name }) => type === "reuse" && name === "motion.performance"));
+});
+
+test("sitCarried transfers both feet from the floor onto linked carrier footrests when requested", () => {
+  const p = fixture();
+  const { seat, compiler } = p;
+  const foot = (side: number) => ({
+    translation: { x: side * 0.12, y: 0.08, z: seat.at.z + 0.35 },
+    rotation: movementRig.ORIGIN.rotation,
+    scale: { x: 1, y: 1, z: 1 },
+  });
+  const boatModel = movementModel(movementRig.entity("boat-model", [
+    movementRig.bone("hull", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ], {
+    sites: [
+      { id: "seat", link: "hull", affordance: {
+        id: "seat", kind: "seat", depth: seat.depth, extent: null,
+        footrests: { left: "leftFoot", right: "rightFoot" },
+        frame: { translation: seat.at, rotation: movementRig.ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 } },
+      } },
+      { id: "leftFoot", link: "hull", affordance: { id: "leftFoot", kind: "surface", extent: null, frame: foot(1) } },
+      { id: "rightFoot", link: "hull", affordance: { id: "rightFoot", kind: "surface", extent: null, frame: foot(-1) } },
+    ],
+  }));
+  const registered = compiler.replace([boatModel.declaration]);
+  if (!registered.success) assert.fail(JSON.stringify(registered.errors));
+  const result = success(compiler.motion.prepare({
+    type: "performance",
+    id: "seating-footrests",
+    location,
+    props: [AutoMovieMotionHumanObject.prop({
+      id: "boat", location, subject: boatModel.declaration, frame: movementRig.ORIGIN, fixed: true,
+    })],
+    performers: [humanPerformer(location, "a", [Seated.sitCarried({
+      ...timing,
+      footrests: true,
+      seat: AutoMovieMotionHumanObject.prepareSeat("boat", "seat"),
+    })])],
+  }));
+  const sit = result.actions.find((row) => row.performer === "a")!;
+  const seatContact = cue(sit, "seatContact");
+  const seated = cue(sit, "seated");
+  assert.ok(result.contacts.some((c) => c.part === "seat" && c.kind === "seat" &&
+    c.support.kind === "prop" && c.support.subject === "boat" &&
+    nclose(c.start, seatContact, 1e-6) && c.end === sit.interval.end));
+  for (const part of ["leftFoot", "rightFoot"] as const) {
+    assert.ok(result.contacts.some((c) => c.part === part && c.support.kind === "ground" &&
+      nclose(c.end, seatContact, 1e-6)));
+    assert.ok(result.contacts.some((c) => c.part === part && c.support.kind === "prop" &&
+      c.support.subject === "boat" &&
+      nclose(c.start, seated, 1e-6) && c.end === sit.interval.end));
+  }
 });

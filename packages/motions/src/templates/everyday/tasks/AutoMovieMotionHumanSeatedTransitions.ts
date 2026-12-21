@@ -73,7 +73,7 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     return seat("sit", props);
   }
 
-  /** Follow the seat's named carrier from first contact. */
+  /** Follow the seat's named carrier from first contact, transferring feet to its footrests when requested. */
   export function sitCarried(props: Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0]): Play {
     return seat("sitCarried", props);
   }
