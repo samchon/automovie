@@ -58,20 +58,17 @@ export function radius(
     const g: IAutoMoviePolarSector.IGuide = guide(first, second, r, 0);
     return [g.value, reverse ? -g.slope : g.slope, g.curvature];
   }
-  const scale: number = Math.max(first, second);
+  const scale: number = first > second ? first : second;
   const x: number = first / scale;
   const y: number = second / scale;
-  const pGauge: number = Math.max(Math.abs(x), Math.abs(y));
-  const bx: number = x / pGauge;
-  const by: number = y / pGauge;
   const s: number = 1 - t;
   const twoW: number = 2 * w;
   const middle: number = twoW * t * s;
   const left: number = s * s + middle;
   const right: number = middle + t * t;
   const D: number = left + t * t;
-  const c0: number = ((bx * left) / D) * pGauge;
-  const c1: number = ((by * right) / D) * pGauge;
+  const c0: number = (x * left) / D;
+  const c1: number = (y * right) / D;
   const oneMinus2t: number = 1 - 2 * t;
   const D1: number = -2 * s + twoW * oneMinus2t + 2 * t;
   const D2: number = 4 - 4 * w;
@@ -83,7 +80,13 @@ export function radius(
   const c1y: number = (n1y - c1 * D1) / D;
   const c2x: number = (n2x - 2 * c1x * D1 - c0 * D2) / D;
   const c2y: number = (n2y - 2 * c1y * D1 - c1 * D2) / D;
-  const rho: number = Math.hypot(c0, c1);
+  const absC0: number = c0 < 0 ? -c0 : c0;
+  const absC1: number = c1 < 0 ? -c1 : c1;
+  const maxC: number = absC0 > absC1 ? absC0 : absC1;
+  const rho: number =
+    maxC > 1e-150 && maxC < 1e150
+      ? Math.sqrt(c0 * c0 + c1 * c1)
+      : Math.hypot(c0, c1);
   const rho2: number = rho * rho;
   const rt: number = (c0 * c1x + c1 * c1y) / rho;
   const pt: number = (c0 * c1y - c1 * c1x) / rho2;

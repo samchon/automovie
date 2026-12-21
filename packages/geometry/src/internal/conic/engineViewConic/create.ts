@@ -29,23 +29,48 @@ export function create(
     // End patches and guide curvatures do not enter the native turn.
     for (let i: number = 0; i < q; ++i) {
       const previous: IAutoMovieViewConic.IQuarter = curve.quarters[i]!;
-      if (previous.shoulder === arc.shoulder &&
-          previous.extents[0] === arc.extents[0] &&
-          previous.extents[1] === arc.extents[1]) {
+      if (previous.shoulder !== arc.shoulder) continue;
+      if (
+        previous.extents[0] === arc.extents[0] &&
+        previous.extents[1] === arc.extents[1]
+      ) {
         arc.parameters = [...previous.parameters];
+        break;
+      }
+      if (
+        previous.extents[0] === arc.extents[1] &&
+        previous.extents[1] === arc.extents[0]
+      ) {
+        const prev: readonly number[] = previous.parameters;
+        const mirrored: number[] = new Array<number>(17);
+        mirrored[0] = 0;
+        for (let k: number = 1; k < 16; ++k) mirrored[k] = 1 - prev[16 - k]!;
+        mirrored[16] = 1;
+        arc.parameters = mirrored;
         break;
       }
     }
     if (arc.parameters.length > 0) continue;
-    arc.parameters = Array.from(
-      { length: 17 },
-      (_: unknown, i: number): number =>
-        i === 0
-          ? 0
-          : i === 16
-            ? 1
-            : turned(arc.extents[0], arc.extents[1], arc.shoulder, i / 16),
-    );
+    const params: number[] = new Array<number>(17);
+    params[0] = 0;
+    params[16] = 1;
+    if (arc.extents[0] === arc.extents[1]) {
+      for (let i: number = 1; i < 8; ++i) {
+        const value: number = turned(
+          arc.extents[0],
+          arc.extents[1],
+          arc.shoulder,
+          i / 16,
+        );
+        params[i] = value;
+        params[16 - i] = 1 - value;
+      }
+      params[8] = 0.5;
+    } else {
+      for (let i: number = 1; i < 16; ++i)
+        params[i] = turned(arc.extents[0], arc.extents[1], arc.shoulder, i / 16);
+    }
+    arc.parameters = params;
   }
   return curve;
 }

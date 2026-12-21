@@ -172,7 +172,7 @@ export function length(
   return total > 0 ? total : null;
 }
 
-/** Evaluate one 8-point Gauss-Legendre panel directly on scalar conic velocity (0-ULP identical to `panel(speed, a, b)`). */
+/** Evaluate one 8-point Gauss-Legendre panel directly on scalar conic velocity. */
 function conicSpeedPanel(
   aCoeff: number,
   bCoeff: number,
@@ -182,17 +182,26 @@ function conicSpeedPanel(
 ): number {
   const half: number = (b - a) / 2;
   const middle: number = (a + b) / 2;
+  const twoA: number = 2 * aCoeff;
+  const twoB: number = 2 * bCoeff;
+  const twoW: number = 2 * w;
   let sum: number = 0;
   for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
     const t: number = middle + GAUSS_LEGENDRE_8_NODES[i]! * half;
     const s: number = 1 - t;
-    const mid: number = 2 * w * t * s;
-    const denominator: number = s * s + mid + t * t;
+    const denominator: number = s * s + twoW * t * s + t * t;
     const vx: number =
-      ((2 * aCoeff * t * (s + w * t)) / denominator) / denominator;
+      ((twoA * t * (s + w * t)) / denominator) / denominator;
     const vy: number =
-      ((2 * bCoeff * s * (t + w * s)) / denominator) / denominator;
-    sum += GAUSS_LEGENDRE_8_WEIGHTS[i]! * Math.hypot(vx, vy);
+      ((twoB * s * (t + w * s)) / denominator) / denominator;
+    const absVx: number = vx < 0 ? -vx : vx;
+    const absVy: number = vy < 0 ? -vy : vy;
+    const maxV: number = absVx > absVy ? absVx : absVy;
+    const speed: number =
+      maxV > 1e-150 && maxV < 1e150
+        ? Math.sqrt(vx * vx + vy * vy)
+        : Math.hypot(vx, vy);
+    sum += GAUSS_LEGENDRE_8_WEIGHTS[i]! * speed;
   }
   return half * sum;
 }
