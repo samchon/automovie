@@ -376,7 +376,7 @@ const DIVE_TOP: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
  */
 function armoured(knight: string): IPlaygroundComposition.IObject[] {
   return [
-    fitted(`${knight}-helmet`, "closedHelmet", knight),
+    fitted(`${knight}-helmet`, "closedHelmet", knight, undefined, { thickness: 0.002, pad: 0.015 }),
     fitted(`${knight}-cuirass`, "cuirass", knight),
   ];
 }

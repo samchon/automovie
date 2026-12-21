@@ -222,12 +222,12 @@ function sailingStudy(
   summary: string,
   law: Extract<LawInput, ISailLawName>,
   end: number,
+  options?: {
+    readonly poolZ?: number;
+    readonly water?: readonly IPlaygroundWaterLaw[];
+  },
 ): IScene {
-  const water: IPlaygroundWaterLaw[] | undefined = law.name === "AutoMovieMotionSail.plane"
-    ? [{ name: "AutoMovieMotionSail.prepareWake", subject: "water", params: {
-        hull: "dinghy", speed: law.params.speed, height: 0.08,
-      } }]
-    : undefined;
+  const water: readonly IPlaygroundWaterLaw[] | undefined = options?.water;
   return {
     id: `entity-${id}`,
     title, summary, setting: "entity", cast: [],
@@ -235,11 +235,11 @@ function sailingStudy(
       version: 3, seed: id, performers: [], mutuals: [],
       objects: [
         SceneBuild.object("dinghy", "createDinghy", undefined, 0, 0, 0, 0, { mass: 82 }),
-        SceneBuild.object("water", "createPoolWater", undefined, 0, water === undefined ? 0 : 6, 0, 0, {
+        SceneBuild.object("water", "createPoolWater", undefined, 0, options?.poolZ ?? 0, 0, 0, {
           width: 10, length: 21,
         }),
       ],
-      entityMotion: { end, laws: [{ ...law, subject: "dinghy" }], ...(water === undefined ? {} : { water }) },
+      entityMotion: { end, laws: [{ ...law, subject: "dinghy" }], ...(water === undefined ? {} : { water: [...water] }) },
     },
     takes: [{ label: "Staged take" }],
     camera: { view: "three-quarter" },
@@ -303,7 +303,14 @@ export const SCENES_ENTITY: readonly IScene[] = [
   }, 4),
   sailingStudy("sailing-wake", "Planing hull and wake", "The dinghy rises onto its planing trim and leaves a wake behind the moving hull.", {
     name: "AutoMovieMotionSail.plane", params: { payload: SAIL.payload, deadrise: 12, draft: 0.2, centre: 1.65, speed: 4.8, end: 3 },
-  }, 3),
+  }, 3, {
+    poolZ: 6,
+    water: [{
+      name: "AutoMovieMotionSail.prepareWake",
+      subject: "water",
+      params: { hull: "dinghy", speed: 4.8, height: 0.08 },
+    }],
+  }),
   {
     id: "entity-ox-cart",
     title: "Ox draws a cart",

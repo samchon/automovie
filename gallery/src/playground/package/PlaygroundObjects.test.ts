@@ -70,7 +70,7 @@ describe("PlaygroundObjects", (): void => {
       SceneBuild.person("ada", "f1", 0, 2, 180, []),
     ];
     const objects: IPlaygroundComposition.IObject[] = [
-      SceneBuild.fitted("ser-helmet", "closedHelmet", "ser"),
+      SceneBuild.fitted("ser-helmet", "closedHelmet", "ser", undefined, { thickness: 0.002, pad: 0.015 }),
       SceneBuild.fitted("ser-cuirass", "cuirass", "ser"),
       SceneBuild.fitted("ada-cuirass", "cuirass", "ada"),
     ];
@@ -157,6 +157,8 @@ describe("PlaygroundObjects", (): void => {
       "ser-helmet",
       "closedHelmet",
       "ser",
+      undefined,
+      { thickness: 0.002, pad: 0.015 },
     );
     const compiler = new AutoMovieCompiler();
     const [larger, smaller] = (() => {
@@ -222,7 +224,10 @@ describe("PlaygroundObjects", (): void => {
     assert.equal(unknown.refusal.value, "retiredCuirass");
     assert.ok(unknown.refusal.alternatives.includes("cuirass"));
 
-    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser");
+    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser", undefined, {
+      thickness: 0.002,
+      pad: 0.015,
+    });
     const partial = PlaygroundObjects.props(
       [{ ...cuirass, kind: "retiredCuirass" }, helmet],
       composition.performers,

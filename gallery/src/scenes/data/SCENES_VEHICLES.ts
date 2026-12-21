@@ -58,6 +58,15 @@ interface ICarRider {
 
   /** The hand that opens the door. */
   hand: "left" | "right";
+
+  /** Optional hands placed on vehicle controls while seated. */
+  hands?: { readonly left?: string; readonly right?: string };
+
+  /** Approach duration to vehicle controls when hands are placed, seconds. */
+  controlApproach?: number;
+
+  /** Named foot supports inside the cabin. */
+  feet: ISceneRideFeet;
 }
 
 /**
@@ -163,6 +172,9 @@ function carRide(): IScene {
       enter: 90,
       open: DOOR_OPEN,
       hand: "right",
+      hands: { right: "rightSteeringGrip" },
+      controlApproach: 0.4,
+      feet: { left: "driverLeftRest", right: "accelerator" },
     },
     {
       subject: "pas",
@@ -180,6 +192,7 @@ function carRide(): IScene {
       enter: 270,
       open: DOOR_OPEN,
       hand: "left",
+      feet: { left: "passengerLeftRest", right: "passengerRightRest" },
     },
   ];
   return scene(
@@ -204,6 +217,9 @@ function carRide(): IScene {
         enter,
         open,
         hand,
+        hands,
+        controlApproach,
+        feet,
       }: ICarRider): SceneBuild.Performer => {
         const ride = (duration: number) =>
           ({
@@ -212,18 +228,9 @@ function carRide(): IScene {
             seat: role + "Seat",
             posture: "seat",
             share: 0,
-            ...(role === "driver"
-              ? {
-                  hands: { right: "rightSteeringGrip" },
-                  approach: 0.4,
-                  feet: { left: "driverLeftRest", right: "accelerator" },
-                }
-              : {
-                  feet: {
-                    left: "passengerLeftRest",
-                    right: "passengerRightRest",
-                  },
-                }),
+            ...(hands === undefined ? {} : { hands }),
+            ...(controlApproach === undefined ? {} : { approach: controlApproach }),
+            feet,
           }) as const;
         return person(subject, body, start.x, start.z, approach, [
           act(
