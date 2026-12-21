@@ -239,9 +239,7 @@ export namespace SceneTrack {
                 location: {
                   subject: address?.subjects[group],
                   filmTime: address?.time(frame),
-                  ...(placement.bone === "frame" &&
-                      Number.isFinite(position.x) && Number.isFinite(position.y) && Number.isFinite(position.z)
-                    ? { point: position } : {}),
+                  ...(placement.bone === "frame" ? { point: position } : {}),
                 },
               }],
             };
