@@ -9,6 +9,7 @@ import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
 import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
 import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
+import { orderSpdNestedDissection } from "./orderSpdNestedDissection";
 
 const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
 const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
@@ -38,11 +39,100 @@ export function prepareKktFactor(
     edgeColumns[at] = edge.column;
   }
   const size: number = n + m;
-  const order: Int32Array = orderKktPattern(data);
+  let order: Int32Array =
+    m === 0 && n >= 512
+      ? orderSpdNestedDissection(n, edgeRows, edgeColumns, edgeCount)
+      : orderKktPattern(data);
   const inverse: Int32Array = new Int32Array(size);
   for (let at: number = 0; at < size; at++) inverse[order[at]!] = at;
 
   const tempInt: Int32Array = new Int32Array(5 * size);
+  const ap: Int32Array = new Int32Array(size + 1);
+  const ai: Int32Array = new Int32Array(size + rows.length + edgeCount);
+  const sources: Int32Array = new Int32Array(ai.length);
+  const diagonal: Int32Array = new Int32Array(size);
+
+  // Postorder the elimination tree (Liu 1990, SIAM J. Matrix Anal. Appl.
+  // 11(1):134-172) before binding slots: preserves exact fill `nnz(L)` while
+  // grouping single-child chains into contiguous fundamental supernodes and
+  // improving subtree cache locality during factorization and triangular solves.
+  if (size > 2) {
+    const preCounts: Int32Array = tempInt.subarray(0, size);
+    for (let column: number = 0; column < n; column++) {
+      const a: number = inverse[column]!;
+      const end: number = columns[column + 1]!;
+      for (let at: number = columns[column]!; at < end; at++) {
+        const b: number = inverse[n + rows[at]!]!;
+        preCounts[a > b ? a : b]++;
+      }
+    }
+    for (let at: number = 0; at < edgeCount; at++) {
+      const a: number = inverse[edgeColumns[at]!]!;
+      const b: number = inverse[edgeRows[at]!]!;
+      preCounts[a > b ? a : b]++;
+    }
+    const preCursor: Int32Array = tempInt.subarray(size, 2 * size);
+    let preOffset: number = 0;
+    for (let column: number = 0; column < size; column++) {
+      ap[column] = preOffset;
+      preCursor[column] = preOffset;
+      preOffset += preCounts[column]!;
+      ai[preOffset] = column;
+      preOffset++;
+    }
+    ap[size] = preOffset;
+    for (let column: number = 0; column < n; column++) {
+      const a: number = inverse[column]!;
+      const end: number = columns[column + 1]!;
+      for (let at: number = columns[column]!; at < end; at++) {
+        const b: number = inverse[n + rows[at]!]!;
+        const targetColumn: number = a > b ? a : b;
+        const targetRow: number = a > b ? b : a;
+        ai[preCursor[targetColumn]++] = targetRow;
+      }
+    }
+    for (let at: number = 0; at < edgeCount; at++) {
+      const a: number = inverse[edgeColumns[at]!]!;
+      const b: number = inverse[edgeRows[at]!]!;
+      const targetColumn: number = a > b ? a : b;
+      const targetRow: number = a > b ? b : a;
+      ai[preCursor[targetColumn]++] = targetRow;
+    }
+    const preParent: Int32Array = tempInt.subarray(0, size).fill(-1);
+    const preMarks: Int32Array = tempInt.subarray(size, 2 * size).fill(-1);
+    for (let column: number = 0; column < size; column++) {
+      preMarks[column] = column;
+      const end: number = ap[column + 1]!;
+      for (let at: number = ap[column]!; at < end; at++) {
+        let row: number = ai[at]!;
+        while (preMarks[row] !== column) {
+          if (preParent[row] === -1) preParent[row] = column;
+          preMarks[row] = column;
+          row = preParent[row]!;
+        }
+      }
+    }
+    const post: Int32Array = tempInt.subarray(2 * size, 3 * size);
+    const changed: boolean = postorderEliminationTree(
+      size,
+      preParent,
+      post,
+      tempInt.subarray(size, 2 * size),
+      tempInt.subarray(3 * size, 4 * size),
+      tempInt.subarray(4 * size, 5 * size),
+    );
+    if (changed) {
+      const reordered: Int32Array = new Int32Array(size);
+      for (let at: number = 0; at < size; at++) {
+        const orig: number = order[post[at]!]!;
+        reordered[at] = orig;
+        inverse[orig] = at;
+      }
+      order = reordered;
+    }
+    tempInt.fill(0);
+  }
+
   const counts: Int32Array = tempInt.subarray(0, size);
   for (let column: number = 0; column < n; column++) {
     const a: number = inverse[column]!;
@@ -58,10 +148,6 @@ export function prepareKktFactor(
     counts[a > b ? a : b]++;
   }
 
-  const ap: Int32Array = new Int32Array(size + 1);
-  const ai: Int32Array = new Int32Array(size + rows.length + edgeCount);
-  const sources: Int32Array = new Int32Array(ai.length);
-  const diagonal: Int32Array = new Int32Array(size);
   const cursor: Int32Array = tempInt.subarray(size, 2 * size);
   let offset: number = 0;
   let maxColumnEntries: number = 0;
@@ -189,86 +275,71 @@ export function prepareKktFactor(
     updateStarts[column + 1] = scheduled;
   }
 
+  // Detect fundamental supernodes directly from `(lp, li)` with zero extra fill:
+  // by Liu's elimination-tree theorem, `li[lp[c - 1]] === c` and
+  // `len(c - 1) === len(c) + 1` guarantees identical tail row indices across
+  // all columns in the supernode.
+  const superEnd: Int32Array = new Int32Array(size);
+  const superStartsScratch: Int32Array = new Int32Array(size + 1);
+  let superCount: number = 0;
+  let sCol: number = 0;
+  while (sCol < size) {
+    superStartsScratch[superCount++] = sCol;
+    let endCol: number = sCol + 1;
+    while (endCol < size) {
+      const prevStart: number = lp[endCol - 1]!;
+      const prevEnd: number = lp[endCol]!;
+      const curEnd: number = lp[endCol + 1]!;
+      if (
+        prevStart < prevEnd &&
+        li[prevStart] === endCol &&
+        prevEnd - prevStart === curEnd - prevEnd + 1
+      ) {
+        endCol++;
+      } else {
+        break;
+      }
+    }
+    for (let c: number = sCol; c < endCol; c++) superEnd[c] = endCol;
+    sCol = endCol;
+  }
+  superStartsScratch[superCount] = size;
+  const superStarts: Int32Array = superStartsScratch.subarray(
+    0,
+    superCount + 1,
+  );
+
+  // Precompute 4-column supernode panel layout (populated lazily on multi-RHS solves).
+  let panelLength: number = 0;
+  let panelBlockOffsets: Int32Array | undefined;
+  for (let s: number = 0; s < superCount; s++) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    for (let c: number = c0; c + 4 <= cEnd; c += 4) {
+      const tailLen: number = lp[c + 4]! - lp[c + 3]!;
+      if (tailLen > 0) panelLength += 4 * tailLen;
+    }
+  }
+  if (panelLength > 0) {
+    panelBlockOffsets = new Int32Array(size).fill(-1);
+    let pOff: number = 0;
+    for (let s: number = 0; s < superCount; s++) {
+      const c0: number = superStarts[s]!;
+      const cEnd: number = superStarts[s + 1]!;
+      for (let c: number = c0; c + 4 <= cEnd; c += 4) {
+        const tailLen: number = lp[c + 4]! - lp[c + 3]!;
+        if (tailLen > 0) {
+          panelBlockOffsets[c] = pOff;
+          pOff += 4 * tailLen;
+        }
+      }
+    }
+  }
+
   // Factor solves and one-shot update refactors are synchronous and return owned vectors.
   let solveWorkspace: IKktSolveWorkspace | undefined;
   let updateY: Float64Array | undefined;
-
-  /**
-   * Solve stabilized factors in permuted coordinates using standard binary64
-   * QDLDL forward/diagonal/backward substitution (Clarabel.rs b6aa042,
-   * `src/qdldl/qdldl.rs`).
-   */
-  function substitute(
-    { lx, pivots }: IKktNumericFactor,
-    rhs: Float64Array,
-    target: Float64Array,
-  ): void {
-    target.set(rhs);
-    for (let column: number = 0; column < size; column++) {
-      const value: number = target[column]!;
-      if (value === 0) continue;
-      const start: number = lp[column]!;
-      const end: number = lp[column + 1]!;
-      for (let at: number = start; at < end; at++) {
-        const row: number = li[at]!;
-        target[row] = target[row]! - lx[at]! * value;
-      }
-    }
-    for (let column: number = size - 1; column >= 0; column--) {
-      let sum: number = target[column]! / pivots[column]!;
-      const start: number = lp[column]!;
-      const end: number = lp[column + 1]!;
-      for (let at: number = start; at < end; at++)
-        sum -= lx[at]! * target[li[at]!]!;
-      target[column] = sum;
-    }
-  }
-
-  /**
-   * Fast binary64 residual against the unregularized KKT matrix
-   * (Clarabel.rs b6aa042, `src/solver/implementations/default/kktsolver.rs`).
-   */
-  function residualFast(
-    { av }: IKktNumericFactor,
-    rhs: Float64Array,
-    x: Float64Array,
-    error: Float64Array,
-  ): number {
-    error.set(rhs);
-    if (strictUpper) {
-      for (let column: number = 0; column < size; column++) {
-        const value: number = x[column]!;
-        // Refuse overflow before it can become NaN in a residual product.
-        if (value === Infinity || value === -Infinity) return Infinity;
-        const start: number = ap[column]!;
-        const diag: number = diagonal[column]!;
-        let colSum: number = error[column]! - av[diag]! * value;
-        for (let at: number = start; at < diag; at++) {
-          const row: number = ai[at]!;
-          const coeff: number = av[at]!;
-          error[row] = error[row]! - coeff * value;
-          colSum -= coeff * x[row]!;
-        }
-        error[column] = colSum;
-      }
-    } else {
-      for (let column: number = 0; column < size; column++) {
-        const value: number = x[column]!;
-        if (overflowsBinary64(value)) return Infinity;
-        const end: number = ap[column + 1]!;
-        for (let at: number = ap[column]!; at < end; at++) {
-          const row: number = ai[at]!;
-          const coeff: number = av[at]!;
-          error[row] = error[row]! - coeff * value;
-          if (row !== column) error[column] = error[column]! - coeff * x[row]!;
-        }
-      }
-    }
-    let norm: number = 0;
-    for (let at: number = 0; at < size; at++)
-      norm = Math.max(norm, Math.abs(error[at]!));
-    return norm;
-  }
+  let updateBuf: Float64Array | undefined;
 
   /**
    * Compensated fallback residual used only when binary64 refinement stalls
@@ -410,60 +481,31 @@ export function prepareKktFactor(
       factor: IKktNumericFactor,
       h: Float64Array,
       y: Float64Array,
+      buf: Float64Array,
     ): boolean {
-      const { av, lx, pivots } = factor;
-      let maxDiagonal: number = factor.maxPrimalDiagonal;
-      for (let row: number = 0; row < m; row++) {
-        const value: number = -h[row]!;
-        av[coneDiagonal[row]!] = value;
-        maxDiagonal = Math.max(maxDiagonal, Math.abs(value));
-      }
-      factor.avSmall = authoredSmall && maxDiagonal <= SAFE_OPERAND_BOUND;
-      const shift: number =
-        1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
-      if (!strictUpper) y.fill(0);
-      for (let column: number = 0; column < size; column++) {
-        const sign: number = order[column]! < n ? 1 : -1;
-        const diag: number = diagonal[column]!;
-        let pivot: number = av[diag]! + sign * shift;
-        const aStart: number = ap[column]!;
-        if (!hasDuplicateA) {
-          for (let at: number = aStart; at < diag; at++) y[ai[at]!] = av[at]!;
-        } else {
-          for (let at: number = aStart; at < diag; at++) {
-            const target: number = ai[at]!;
-            y[target] = y[target]! + av[at]!;
-          }
-        }
-        const uStart: number = updateStarts[column]!;
-        const uEnd: number = updateStarts[column + 1]!;
-        for (let entry: number = uStart; entry < uEnd; entry++) {
-          const row: number = updateRows[entry]!;
-          const value: number = y[row]!;
-          y[row] = 0;
-          const end: number = updateSlots[entry]!;
-          if (value !== 0) {
-            const lStart: number = lp[row]!;
-            for (let at: number = lStart; at < end; at++) {
-              const targetRow: number = li[at]!;
-              y[targetRow] = y[targetRow]! - lx[at]! * value;
-            }
-            const factorValue: number = value / pivots[row]!;
-            pivot -= value * factorValue;
-            lx[end] = factorValue;
-          } else {
-            lx[end] = value / pivots[row]!;
-          }
-        }
-        if (pivot * sign < 1e-13) pivot = sign * 2e-7;
-        // Accumulated products of finite entries can overflow the pivot.
-        if (pivot === 0 || pivot === Infinity || pivot === -Infinity) {
-          y.fill(0);
-          return false;
-        }
-        pivots[column] = pivot;
-      }
-      return true;
+      return refactorNumeric(
+        size,
+        n,
+        m,
+        strictUpper,
+        hasDuplicateA,
+        authoredSmall,
+        order,
+        coneDiagonal,
+        ap,
+        ai,
+        diagonal,
+        lp,
+        li,
+        updateStarts,
+        updateRows,
+        updateSlots,
+        superEnd,
+        factor,
+        h,
+        y,
+        buf,
+      );
     }
 
     /** Solve and refine against the unregularized matrix. */
@@ -471,6 +513,7 @@ export function prepareKktFactor(
       factor: IKktNumericFactor,
       rhs: Float64Array,
       destination?: Float64Array,
+      panel?: Float64Array,
     ): Float64Array | undefined {
       if (rhs.length !== size) return undefined;
       if (solveWorkspace === undefined) {
@@ -495,15 +538,59 @@ export function prepareKktFactor(
       }
       let solution: Float64Array = first;
       let trial: Float64Array = second;
-      substitute(factor, permuted, solution);
-      let norm: number = residualFast(factor, permuted, solution, error);
+      substituteSupernodal(
+        superStarts,
+        superCount,
+        lp,
+        li,
+        factor.lx,
+        factor.pivots,
+        permuted,
+        solution,
+        sumsHigh,
+        panel,
+        panelBlockOffsets,
+      );
+      let norm: number = residualFastTop(
+        size,
+        strictUpper,
+        ap,
+        diagonal,
+        ai,
+        factor.av,
+        permuted,
+        solution,
+        error,
+      );
       if (norm === Infinity || norm === -Infinity) return undefined;
       const tolerance: number = 1e-12 + 1e-13 * normb;
       for (let pass: number = 0; pass < 10 && norm > tolerance; pass++) {
-        substitute(factor, error, trial);
+        substituteSupernodal(
+          superStarts,
+          superCount,
+          lp,
+          li,
+          factor.lx,
+          factor.pivots,
+          error,
+          trial,
+          sumsHigh,
+          panel,
+          panelBlockOffsets,
+        );
         for (let at: number = 0; at < size; at++)
           trial[at] = solution[at]! + trial[at]!;
-        const nextNorm: number = residualFast(factor, permuted, trial, error);
+        const nextNorm: number = residualFastTop(
+          size,
+          strictUpper,
+          ap,
+          diagonal,
+          ai,
+          factor.av,
+          permuted,
+          trial,
+          error,
+        );
         if (nextNorm === Infinity || nextNorm === -Infinity) return undefined;
         if (nextNorm < norm) {
           const previous: Float64Array = solution;
@@ -526,7 +613,19 @@ export function prepareKktFactor(
         );
         if (norm === Infinity || norm === -Infinity) return undefined;
         for (let pass: number = 0; pass < 4 && norm > tolerance; pass++) {
-          substitute(factor, error, trial);
+          substituteSupernodal(
+            superStarts,
+            superCount,
+            lp,
+            li,
+            factor.lx,
+            factor.pivots,
+            error,
+            trial,
+            sumsHigh,
+            panel,
+            panelBlockOffsets,
+          );
           for (let at: number = 0; at < size; at++)
             trial[at] = solution[at]! + trial[at]!;
           const nextNorm: number = residualCompensated(
@@ -564,7 +663,7 @@ export function prepareKktFactor(
       // numeric storage and solve into the caller's destination.
       // The constant direction stays live through both Newton steps.
       const slab: Float64Array = new Float64Array(
-        totalEntries + fill + 4 * size,
+        totalEntries + fill + 5 * size,
       );
       let at: number = 0;
       const av: Float64Array = slab.subarray(at, (at += totalEntries));
@@ -572,6 +671,7 @@ export function prepareKktFactor(
       const lx: Float64Array = slab.subarray(at, (at += fill));
       const pivots: Float64Array = slab.subarray(at, (at += size));
       const y: Float64Array = slab.subarray(at, (at += size));
+      const buf: Float64Array = slab.subarray(at, (at += size));
       const constant: Float64Array = slab.subarray(at, (at += size));
       const direction: Float64Array = slab.subarray(at, at + size);
       const factor: IKktNumericFactor = {
@@ -583,7 +683,7 @@ export function prepareKktFactor(
         lxSmall: true,
       };
       return {
-        refactor: (h: Float64Array): boolean => refactor(factor, h, y),
+        refactor: (h: Float64Array): boolean => refactor(factor, h, y, buf),
         solveConstant: (rhs: Float64Array): Float64Array | undefined =>
           solveFactor(factor, rhs, constant),
         solve: (rhs: Float64Array): Float64Array | undefined =>
@@ -599,10 +699,27 @@ export function prepareKktFactor(
       update: (h: Float64Array): QuadraticFactorSolve | null => {
         const factor: IKktNumericFactor = createNumericFactor();
         updateY ??= new Float64Array(size);
-        return refactor(factor, h, updateY)
-          ? (rhs: Float64Array): Float64Array | undefined =>
-              solveFactor(factor, rhs)
-          : null;
+        updateBuf ??= new Float64Array(size);
+        if (!refactor(factor, h, updateY, updateBuf)) return null;
+        let solveCalls: number = 0;
+        let packedPanel: Float64Array | undefined;
+        return (rhs: Float64Array): Float64Array | undefined => {
+          solveCalls++;
+          if (
+            solveCalls === 3 &&
+            panelLength > 0 &&
+            panelBlockOffsets !== undefined
+          ) {
+            packedPanel = packSupernodePanels(
+              superStarts,
+              superCount,
+              lp,
+              factor.lx,
+              panelLength,
+            );
+          }
+          return solveFactor(factor, rhs, undefined, packedPanel);
+        };
       },
       prepareIteration: (): IQuadraticIterationFactor => {
         if (!cachedIterationInUse) {
@@ -613,6 +730,1103 @@ export function prepareKktFactor(
       },
     };
   };
+}
+
+/**
+ * Iterative DFS postordering of the elimination-tree forest (Liu 1990).
+ * Returns true if the postordering differs from the identity permutation.
+ */
+function postorderEliminationTree(
+  size: number,
+  parent: Int32Array,
+  post: Int32Array,
+  head: Int32Array,
+  next: Int32Array,
+  stack: Int32Array,
+): boolean {
+  head.fill(-1);
+  next.fill(-1);
+  for (let v: number = size - 1; v >= 0; v--) {
+    const p: number = parent[v]!;
+    if (p !== -1) {
+      next[v] = head[p]!;
+      head[p] = v;
+    }
+  }
+  let k: number = 0;
+  for (let root: number = 0; root < size; root++) {
+    if (parent[root] !== -1) continue;
+    let top: number = 0;
+    stack[top++] = root;
+    while (top > 0) {
+      const u: number = stack[top - 1]!;
+      const child: number = head[u]!;
+      if (child !== -1) {
+        head[u] = next[child]!;
+        stack[top++] = child;
+      } else {
+        top--;
+        post[k++] = u;
+      }
+    }
+  }
+  let changed: boolean = false;
+  for (let i: number = 0; i < size; i++) {
+    if (post[i] !== i) {
+      changed = true;
+      break;
+    }
+  }
+  return changed;
+}
+
+/**
+ * Top-level QDLDL numeric factorization with 4-column fundamental-supernode
+ * panel scatter updates (Clarabel.rs b6aa042, `src/qdldl/qdldl.rs`).
+ */
+function refactorNumeric(
+  size: number,
+  n: number,
+  m: number,
+  strictUpper: boolean,
+  hasDuplicateA: boolean,
+  authoredSmall: boolean,
+  order: Int32Array,
+  coneDiagonal: Int32Array,
+  ap: Int32Array,
+  ai: Int32Array,
+  diagonal: Int32Array,
+  lp: Int32Array,
+  li: Int32Array,
+  updateStarts: Int32Array,
+  updateRows: Int32Array,
+  updateSlots: Int32Array,
+  superEnd: Int32Array,
+  factor: IKktNumericFactor,
+  h: Float64Array,
+  y: Float64Array,
+  buf: Float64Array,
+): boolean {
+  const { av, lx, pivots } = factor;
+  let maxDiagonal: number = factor.maxPrimalDiagonal;
+  for (let row: number = 0; row < m; row++) {
+    const value: number = -h[row]!;
+    av[coneDiagonal[row]!] = value;
+    maxDiagonal = Math.max(maxDiagonal, Math.abs(value));
+  }
+  factor.avSmall = authoredSmall && maxDiagonal <= SAFE_OPERAND_BOUND;
+  const shift: number = 1e-8 + Number.EPSILON * Number.EPSILON * maxDiagonal;
+  if (!strictUpper) y.fill(0);
+  for (let column: number = 0; column < size; column++) {
+    const sign: number = order[column]! < n ? 1 : -1;
+    const diag: number = diagonal[column]!;
+    let pivot: number = av[diag]! + sign * shift;
+    const aStart: number = ap[column]!;
+    if (!hasDuplicateA) {
+      for (let at: number = aStart; at < diag; at++) y[ai[at]!] = av[at]!;
+    } else {
+      for (let at: number = aStart; at < diag; at++) {
+        const target: number = ai[at]!;
+        y[target] = y[target]! + av[at]!;
+      }
+    }
+    const uStart: number = updateStarts[column]!;
+    const uEnd: number = updateStarts[column + 1]!;
+    let entry: number = uStart;
+    while (entry < uEnd) {
+      const row: number = updateRows[entry]!;
+      const sEnd: number = superEnd[row]!;
+      // Check if a contiguous run of >= 4 columns from this fundamental
+      // supernode appears in `updateRows[entry ..]`.
+      const maxRun: number =
+        sEnd - row < uEnd - entry ? sEnd - row : uEnd - entry;
+      if (maxRun >= 4 && updateRows[entry + 3] === row + 3) {
+        // Find exact contiguous supernode run length in `updateRows`.
+        let runLen: number = 4;
+        while (runLen < maxRun && updateRows[entry + runLen] === row + runLen) {
+          runLen++;
+        }
+        const runEndCol: number = row + runLen;
+        const lastCol: number = runEndCol - 1;
+        const lastEnd: number = updateSlots[entry + runLen - 1]!;
+        const lastStart: number = lp[lastCol]!;
+        const extLen: number = lastEnd - lastStart;
+
+        // If `extLen > 0` and `runLen >= 8`, accumulate external tail once into
+        // contiguous `buf[0 .. extLen - 1]` to replace `runLen / 4` indirect
+        // `li` + `y` scatters with a single scatter pass.
+        const useBuf: boolean = extLen > 0 && runLen >= 8;
+        if (useBuf) buf.fill(0, 0, extLen);
+
+        let rOff: number = 0;
+        while (rOff + 4 <= runLen) {
+          const c0: number = row + rOff;
+          const c1: number = c0 + 1;
+          const c2: number = c0 + 2;
+          const c3: number = c0 + 3;
+          const lp0: number = lp[c0]!;
+          const lp1: number = lp[c1]!;
+          const lp2: number = lp[c2]!;
+          const lp3: number = lp[c3]!;
+          const end0: number = updateSlots[entry + rOff]!;
+          const end1: number = updateSlots[entry + rOff + 1]!;
+          const end2: number = updateSlots[entry + rOff + 2]!;
+          const end3: number = updateSlots[entry + rOff + 3]!;
+          const v0: number = y[c0]!;
+          y[c0] = 0;
+          if (v0 !== 0) {
+            y[c1] = y[c1]! - lx[lp0]! * v0;
+            y[c2] = y[c2]! - lx[lp0 + 1]! * v0;
+            y[c3] = y[c3]! - lx[lp0 + 2]! * v0;
+            const f0: number = v0 / pivots[c0]!;
+            pivot -= v0 * f0;
+            lx[end0] = f0;
+          } else {
+            lx[end0] = v0 / pivots[c0]!;
+          }
+          const v1: number = y[c1]!;
+          y[c1] = 0;
+          if (v1 !== 0) {
+            y[c2] = y[c2]! - lx[lp1]! * v1;
+            y[c3] = y[c3]! - lx[lp1 + 1]! * v1;
+            const f1: number = v1 / pivots[c1]!;
+            pivot -= v1 * f1;
+            lx[end1] = f1;
+          } else {
+            lx[end1] = v1 / pivots[c1]!;
+          }
+          const v2: number = y[c2]!;
+          y[c2] = 0;
+          if (v2 !== 0) {
+            y[c3] = y[c3]! - lx[lp2]! * v2;
+            const f2: number = v2 / pivots[c2]!;
+            pivot -= v2 * f2;
+            lx[end2] = f2;
+          } else {
+            lx[end2] = v2 / pivots[c2]!;
+          }
+          const v3: number = y[c3]!;
+          y[c3] = 0;
+          if (v3 !== 0) {
+            const f3: number = v3 / pivots[c3]!;
+            pivot -= v3 * f3;
+            lx[end3] = f3;
+          } else {
+            lx[end3] = v3 / pivots[c3]!;
+          }
+          // Contiguous intra-run rows `c0 + 4 .. runEndCol - 1` (zero `li` reads!).
+          const innerLen: number = runEndCol - (c0 + 4);
+          const p0: number = lp0 + 3;
+          const p1: number = lp1 + 2;
+          const p2: number = lp2 + 1;
+          const p3: number = lp3;
+          if (innerLen > 0) {
+            const baseRow: number = c0 + 4;
+            if (v0 !== 0 && v1 !== 0 && v2 !== 0 && v3 !== 0) {
+              for (let k: number = 0; k < innerLen; k++) {
+                const r: number = baseRow + k;
+                y[r] =
+                  y[r]! -
+                  lx[p0 + k]! * v0 -
+                  lx[p1 + k]! * v1 -
+                  lx[p2 + k]! * v2 -
+                  lx[p3 + k]! * v3;
+              }
+            } else if (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0) {
+              for (let k: number = 0; k < innerLen; k++) {
+                const r: number = baseRow + k;
+                let acc: number = y[r]!;
+                if (v0 !== 0) acc -= lx[p0 + k]! * v0;
+                if (v1 !== 0) acc -= lx[p1 + k]! * v1;
+                if (v2 !== 0) acc -= lx[p2 + k]! * v2;
+                if (v3 !== 0) acc -= lx[p3 + k]! * v3;
+                y[r] = acc;
+              }
+            }
+          }
+          // External tail rows `lastStart .. lastEnd - 1`.
+          if (extLen > 0) {
+            const e0: number = p0 + innerLen;
+            const e1: number = p1 + innerLen;
+            const e2: number = p2 + innerLen;
+            const e3: number = p3 + innerLen;
+            if (useBuf) {
+              if (v0 !== 0 && v1 !== 0 && v2 !== 0 && v3 !== 0) {
+                for (let k: number = 0; k < extLen; k++) {
+                  buf[k] =
+                    buf[k]! +
+                    lx[e0 + k]! * v0 +
+                    lx[e1 + k]! * v1 +
+                    lx[e2 + k]! * v2 +
+                    lx[e3 + k]! * v3;
+                }
+              } else if (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0) {
+                for (let k: number = 0; k < extLen; k++) {
+                  let acc: number = buf[k]!;
+                  if (v0 !== 0) acc += lx[e0 + k]! * v0;
+                  if (v1 !== 0) acc += lx[e1 + k]! * v1;
+                  if (v2 !== 0) acc += lx[e2 + k]! * v2;
+                  if (v3 !== 0) acc += lx[e3 + k]! * v3;
+                  buf[k] = acc;
+                }
+              }
+            } else if (v0 !== 0 && v1 !== 0 && v2 !== 0 && v3 !== 0) {
+              for (let k: number = 0; k < extLen; k++) {
+                const targetRow: number = li[lastStart + k]!;
+                y[targetRow] =
+                  y[targetRow]! -
+                  lx[e0 + k]! * v0 -
+                  lx[e1 + k]! * v1 -
+                  lx[e2 + k]! * v2 -
+                  lx[e3 + k]! * v3;
+              }
+            } else if (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0) {
+              for (let k: number = 0; k < extLen; k++) {
+                const targetRow: number = li[lastStart + k]!;
+                let acc: number = y[targetRow]!;
+                if (v0 !== 0) acc -= lx[e0 + k]! * v0;
+                if (v1 !== 0) acc -= lx[e1 + k]! * v1;
+                if (v2 !== 0) acc -= lx[e2 + k]! * v2;
+                if (v3 !== 0) acc -= lx[e3 + k]! * v3;
+                y[targetRow] = acc;
+              }
+            }
+          }
+          rOff += 4;
+        }
+        // Finish remaining `< 4` columns in this supernode run.
+        for (; rOff < runLen; rOff++) {
+          const c: number = row + rOff;
+          const val: number = y[c]!;
+          y[c] = 0;
+          const endC: number = updateSlots[entry + rOff]!;
+          if (val !== 0) {
+            const lpC: number = lp[c]!;
+            const innerLen: number = runEndCol - (c + 1);
+            for (let k: number = 0; k < innerLen; k++) {
+              y[c + 1 + k] = y[c + 1 + k]! - lx[lpC + k]! * val;
+            }
+            if (extLen > 0) {
+              const eC: number = lpC + innerLen;
+              if (useBuf) {
+                for (let k: number = 0; k < extLen; k++) {
+                  buf[k] = buf[k]! + lx[eC + k]! * val;
+                }
+              } else {
+                for (let k: number = 0; k < extLen; k++) {
+                  const targetRow: number = li[lastStart + k]!;
+                  y[targetRow] = y[targetRow]! - lx[eC + k]! * val;
+                }
+              }
+            }
+            const factorValue: number = val / pivots[c]!;
+            pivot -= val * factorValue;
+            lx[endC] = factorValue;
+          } else {
+            lx[endC] = val / pivots[c]!;
+          }
+        }
+        if (useBuf) {
+          for (let k: number = 0; k < extLen; k++) {
+            const targetRow: number = li[lastStart + k]!;
+            y[targetRow] = y[targetRow]! - buf[k]!;
+          }
+        }
+        entry += runLen;
+        continue;
+      }
+      const value: number = y[row]!;
+      y[row] = 0;
+      const end: number = updateSlots[entry]!;
+      if (value !== 0) {
+        const lStart: number = lp[row]!;
+        for (let at: number = lStart; at < end; at++) {
+          const targetRow: number = li[at]!;
+          y[targetRow] = y[targetRow]! - lx[at]! * value;
+        }
+        const factorValue: number = value / pivots[row]!;
+        pivot -= value * factorValue;
+        lx[end] = factorValue;
+      } else {
+        lx[end] = value / pivots[row]!;
+      }
+      entry++;
+    }
+    if (pivot * sign < 1e-13) pivot = sign * 2e-7;
+    // Accumulated products of finite entries can overflow the pivot.
+    if (pivot === 0 || pivot === Infinity || pivot === -Infinity) {
+      y.fill(0);
+      return false;
+    }
+    pivots[column] = pivot;
+  }
+  return true;
+}
+
+/**
+ * Pack 4-column fundamental supernode tails into row-interleaved 4-wide panels
+ * so multi-RHS solves stream a single contiguous Float64Array instead of four
+ * strided columns.
+ */
+function packSupernodePanels(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  lx: Float64Array,
+  panelLength: number,
+): Float64Array {
+  const panel: Float64Array = new Float64Array(panelLength);
+  let out: number = 0;
+  for (let s: number = 0; s < superCount; s++) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    for (let c: number = c0; c + 4 <= cEnd; c += 4) {
+      const p0: number = lp[c]! + 3;
+      const p1: number = lp[c + 1]! + 2;
+      const p2: number = lp[c + 2]! + 1;
+      const p3: number = lp[c + 3]!;
+      const tailLen: number = lp[c + 4]! - p3;
+      for (let k: number = 0; k < tailLen; k++) {
+        panel[out] = lx[p0 + k]!;
+        panel[out + 1] = lx[p1 + k]!;
+        panel[out + 2] = lx[p2 + k]!;
+        panel[out + 3] = lx[p3 + k]!;
+        out += 4;
+      }
+    }
+  }
+  return panel;
+}
+
+/**
+ * Top-level QDLDL forward/diagonal/backward triangular solve delegating to
+ * compact V8-friendly forward and backward supernodal sweeps.
+ */
+function substituteSupernodal(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  pivots: Float64Array,
+  rhs: Float64Array,
+  target: Float64Array,
+  buf: Float64Array,
+  panel?: Float64Array,
+  panelBlockOffsets?: Int32Array,
+): void {
+  target.set(rhs);
+  if (panel !== undefined && panelBlockOffsets !== undefined) {
+    substituteForwardPacked(
+      superStarts,
+      superCount,
+      lp,
+      li,
+      lx,
+      panel,
+      panelBlockOffsets,
+      target,
+      buf,
+    );
+    substituteBackwardPacked(
+      superStarts,
+      superCount,
+      lp,
+      li,
+      lx,
+      panel,
+      panelBlockOffsets,
+      pivots,
+      target,
+      buf,
+    );
+    return;
+  }
+  substituteForward(superStarts, superCount, lp, li, lx, target, buf);
+  substituteBackward(superStarts, superCount, lp, li, lx, pivots, target, buf);
+}
+
+/** Forward substitution using 4-wide row-interleaved supernode panels. */
+function substituteForwardPacked(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  panel: Float64Array,
+  panelBlockOffsets: Int32Array,
+  target: Float64Array,
+  buf: Float64Array,
+): void {
+  for (let s: number = 0; s < superCount; s++) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    const w: number = cEnd - c0;
+    if (w === 1) {
+      const value: number = target[c0]!;
+      if (value === 0) continue;
+      const start: number = lp[c0]!;
+      const end: number = lp[cEnd]!;
+      for (let at: number = start; at < end; at++) {
+        const row: number = li[at]!;
+        target[row] = target[row]! - lx[at]! * value;
+      }
+      continue;
+    }
+    let c: number = c0;
+    while (c + 4 <= cEnd) {
+      const lp0: number = lp[c]!;
+      const lp1: number = lp[c + 1]!;
+      const lp2: number = lp[c + 2]!;
+      const v0: number = target[c]!;
+      if (v0 !== 0) {
+        target[c + 1] = target[c + 1]! - lx[lp0]! * v0;
+        target[c + 2] = target[c + 2]! - lx[lp0 + 1]! * v0;
+        target[c + 3] = target[c + 3]! - lx[lp0 + 2]! * v0;
+      }
+      const v1: number = target[c + 1]!;
+      if (v1 !== 0) {
+        target[c + 2] = target[c + 2]! - lx[lp1]! * v1;
+        target[c + 3] = target[c + 3]! - lx[lp1 + 1]! * v1;
+      }
+      const v2: number = target[c + 2]!;
+      if (v2 !== 0) {
+        target[c + 3] = target[c + 3]! - lx[lp2]! * v2;
+      }
+      const v3: number = target[c + 3]!;
+      const innerLen: number = cEnd - (c + 4);
+      if (innerLen > 0 && (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0)) {
+        subAxpy4Packed(
+          target,
+          c + 4,
+          panel,
+          panelBlockOffsets[c]!,
+          v0,
+          v1,
+          v2,
+          v3,
+          innerLen,
+        );
+      }
+      c += 4;
+    }
+    for (; c < cEnd; c++) {
+      const value: number = target[c]!;
+      if (value === 0) continue;
+      const lpC: number = lp[c]!;
+      const innerLen: number = cEnd - (c + 1);
+      for (let k: number = 0; k < innerLen; k++) {
+        target[c + 1 + k] = target[c + 1 + k]! - lx[lpC + k]! * value;
+      }
+    }
+    const extBase: number = lp[cEnd - 1]!;
+    const extLen: number = lp[cEnd]! - extBase;
+    if (extLen === 0) continue;
+    if (w >= 4) {
+      buf.fill(0, 0, extLen);
+      let col: number = c0;
+      while (col + 4 <= cEnd) {
+        const v0: number = target[col]!;
+        const v1: number = target[col + 1]!;
+        const v2: number = target[col + 2]!;
+        const v3: number = target[col + 3]!;
+        if (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0) {
+          const innerLen: number = cEnd - (col + 4);
+          addAxpy4Packed(
+            buf,
+            panel,
+            panelBlockOffsets[col]! + innerLen * 4,
+            v0,
+            v1,
+            v2,
+            v3,
+            extLen,
+          );
+        }
+        col += 4;
+      }
+      for (; col < cEnd; col++) {
+        const value: number = target[col]!;
+        if (value === 0) continue;
+        const eC: number = lp[col + 1]! - extLen;
+        for (let k: number = 0; k < extLen; k++) {
+          buf[k] = buf[k]! + lx[eC + k]! * value;
+        }
+      }
+      for (let k: number = 0; k < extLen; k++) {
+        const row: number = li[extBase + k]!;
+        target[row] = target[row]! - buf[k]!;
+      }
+    } else {
+      for (let col: number = c0; col < cEnd; col++) {
+        const value: number = target[col]!;
+        if (value === 0) continue;
+        const eC: number = lp[col + 1]! - extLen;
+        for (let k: number = 0; k < extLen; k++) {
+          const row: number = li[extBase + k]!;
+          target[row] = target[row]! - lx[eC + k]! * value;
+        }
+      }
+    }
+  }
+}
+
+/** Backward substitution using 4-wide row-interleaved supernode panels. */
+function substituteBackwardPacked(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  panel: Float64Array,
+  panelBlockOffsets: Int32Array,
+  pivots: Float64Array,
+  target: Float64Array,
+  buf: Float64Array,
+): void {
+  for (let s: number = superCount - 1; s >= 0; s--) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    const w: number = cEnd - c0;
+    if (w === 1) {
+      let sum: number = target[c0]! / pivots[c0]!;
+      const start: number = lp[c0]!;
+      const end: number = lp[cEnd]!;
+      for (let at: number = start; at < end; at++)
+        sum -= lx[at]! * target[li[at]!]!;
+      target[c0] = sum;
+      continue;
+    }
+    for (let col: number = c0; col < cEnd; col++) {
+      target[col] = target[col]! / pivots[col]!;
+    }
+    const extBase: number = lp[cEnd - 1]!;
+    const extLen: number = lp[cEnd]! - extBase;
+    if (extLen > 0) {
+      if (w >= 4) {
+        for (let k: number = 0; k < extLen; k++) {
+          buf[k] = target[li[extBase + k]!]!;
+        }
+        let col: number = c0;
+        while (col + 4 <= cEnd) {
+          const innerLen: number = cEnd - (col + 4);
+          subDot4Packed(
+            target,
+            col,
+            buf,
+            0,
+            panel,
+            panelBlockOffsets[col]! + innerLen * 4,
+            extLen,
+          );
+          col += 4;
+        }
+        for (; col < cEnd; col++) {
+          let sum: number = target[col]!;
+          const eC: number = lp[col + 1]! - extLen;
+          for (let k: number = 0; k < extLen; k++) {
+            sum -= lx[eC + k]! * buf[k]!;
+          }
+          target[col] = sum;
+        }
+      } else {
+        for (let col: number = c0; col < cEnd; col++) {
+          let sum: number = target[col]!;
+          const eC: number = lp[col + 1]! - extLen;
+          for (let k: number = 0; k < extLen; k++) {
+            sum -= lx[eC + k]! * target[li[extBase + k]!]!;
+          }
+          target[col] = sum;
+        }
+      }
+    }
+    // Finish trailing `< 4` columns first so 4-column blocks align with `c0 + 4*k`.
+    const cRem: number = c0 + ((w >> 2) << 2);
+    for (let column: number = cEnd - 1; column >= cRem; column--) {
+      let sum: number = target[column]!;
+      const lpC: number = lp[column]!;
+      const innerLen: number = cEnd - (column + 1);
+      for (let k: number = 0; k < innerLen; k++) {
+        sum -= lx[lpC + k]! * target[column + 1 + k]!;
+      }
+      target[column] = sum;
+    }
+    for (let c: number = cRem - 4; c >= c0; c -= 4) {
+      const lp0: number = lp[c]!;
+      const lp1: number = lp[c + 1]!;
+      const lp2: number = lp[c + 2]!;
+      const innerLen: number = cEnd - (c + 4);
+      if (innerLen > 0) {
+        subDot4Packed(
+          target,
+          c,
+          target,
+          c + 4,
+          panel,
+          panelBlockOffsets[c]!,
+          innerLen,
+        );
+      }
+      const s3: number = target[c + 3]!;
+      const s2: number = target[c + 2]! - lx[lp2]! * s3;
+      target[c + 2] = s2;
+      const s1: number = target[c + 1]! - lx[lp1]! * s2 - lx[lp1 + 1]! * s3;
+      target[c + 1] = s1;
+      target[c] =
+        target[c]! - lx[lp0]! * s1 - lx[lp0 + 1]! * s2 - lx[lp0 + 2]! * s3;
+    }
+  }
+}
+
+/** Single-stream 4-wide packed subtract-AXPY kernel. */
+function subAxpy4Packed(
+  dst: Float64Array,
+  dstOff: number,
+  panel: Float64Array,
+  pBase: number,
+  v0: number,
+  v1: number,
+  v2: number,
+  v3: number,
+  len: number,
+): void {
+  let p: number = pBase;
+  for (let k: number = 0; k < len; k++) {
+    dst[dstOff + k] =
+      dst[dstOff + k]! -
+      panel[p]! * v0 -
+      panel[p + 1]! * v1 -
+      panel[p + 2]! * v2 -
+      panel[p + 3]! * v3;
+    p += 4;
+  }
+}
+
+/** Single-stream 4-wide packed add-AXPY kernel. */
+function addAxpy4Packed(
+  dst: Float64Array,
+  panel: Float64Array,
+  pBase: number,
+  v0: number,
+  v1: number,
+  v2: number,
+  v3: number,
+  len: number,
+): void {
+  let p: number = pBase;
+  for (let k: number = 0; k < len; k++) {
+    dst[k] =
+      dst[k]! +
+      panel[p]! * v0 +
+      panel[p + 1]! * v1 +
+      panel[p + 2]! * v2 +
+      panel[p + 3]! * v3;
+    p += 4;
+  }
+}
+
+/** Single-stream 4-wide packed dot-product subtract kernel. */
+function subDot4Packed(
+  target: Float64Array,
+  col: number,
+  src: Float64Array,
+  srcOff: number,
+  panel: Float64Array,
+  pBase: number,
+  len: number,
+): void {
+  let s0: number = target[col]!;
+  let s1: number = target[col + 1]!;
+  let s2: number = target[col + 2]!;
+  let s3: number = target[col + 3]!;
+  let p: number = pBase;
+  for (let k: number = 0; k < len; k++) {
+    const v: number = src[srcOff + k]!;
+    s0 -= panel[p]! * v;
+    s1 -= panel[p + 1]! * v;
+    s2 -= panel[p + 2]! * v;
+    s3 -= panel[p + 3]! * v;
+    p += 4;
+  }
+  target[col] = s0;
+  target[col + 1] = s1;
+  target[col + 2] = s2;
+  target[col + 3] = s3;
+}
+
+/** Forward substitution `L y = b` with supernodal contiguous triangles and single-scatter tails. */
+function substituteForward(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  target: Float64Array,
+  buf: Float64Array,
+): void {
+  for (let s: number = 0; s < superCount; s++) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    const w: number = cEnd - c0;
+    if (w === 1) {
+      const value: number = target[c0]!;
+      if (value === 0) continue;
+      const start: number = lp[c0]!;
+      const end: number = lp[cEnd]!;
+      for (let at: number = start; at < end; at++) {
+        const row: number = li[at]!;
+        target[row] = target[row]! - lx[at]! * value;
+      }
+      continue;
+    }
+    // 1. Dense w x w unit-lower triangle directly on contiguous `target[c0..cEnd-1]`.
+    let c: number = c0;
+    while (c + 4 <= cEnd) {
+      const lp0: number = lp[c]!;
+      const lp1: number = lp[c + 1]!;
+      const lp2: number = lp[c + 2]!;
+      const lp3: number = lp[c + 3]!;
+      const v0: number = target[c]!;
+      if (v0 !== 0) {
+        target[c + 1] = target[c + 1]! - lx[lp0]! * v0;
+        target[c + 2] = target[c + 2]! - lx[lp0 + 1]! * v0;
+        target[c + 3] = target[c + 3]! - lx[lp0 + 2]! * v0;
+      }
+      const v1: number = target[c + 1]!;
+      if (v1 !== 0) {
+        target[c + 2] = target[c + 2]! - lx[lp1]! * v1;
+        target[c + 3] = target[c + 3]! - lx[lp1 + 1]! * v1;
+      }
+      const v2: number = target[c + 2]!;
+      if (v2 !== 0) {
+        target[c + 3] = target[c + 3]! - lx[lp2]! * v2;
+      }
+      const v3: number = target[c + 3]!;
+      const innerLen: number = cEnd - (c + 4);
+      if (innerLen > 0 && (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0)) {
+        subAxpy4(
+          target,
+          c + 4,
+          lx,
+          lp0 + 3,
+          lp1 + 2,
+          lp2 + 1,
+          lp3,
+          v0,
+          v1,
+          v2,
+          v3,
+          innerLen,
+        );
+      }
+      c += 4;
+    }
+    for (; c < cEnd; c++) {
+      const value: number = target[c]!;
+      if (value === 0) continue;
+      const lpC: number = lp[c]!;
+      const innerLen: number = cEnd - (c + 1);
+      for (let k: number = 0; k < innerLen; k++) {
+        target[c + 1 + k] = target[c + 1 + k]! - lx[lpC + k]! * value;
+      }
+    }
+    // 2. External tail: accumulate into contiguous `buf`, scatter once into `target`.
+    const extBase: number = lp[cEnd - 1]!;
+    const extLen: number = lp[cEnd]! - extBase;
+    if (extLen === 0) continue;
+    if (w >= 4) {
+      buf.fill(0, 0, extLen);
+      let col: number = c0;
+      while (col + 4 <= cEnd) {
+        const v0: number = target[col]!;
+        const v1: number = target[col + 1]!;
+        const v2: number = target[col + 2]!;
+        const v3: number = target[col + 3]!;
+        if (v0 !== 0 || v1 !== 0 || v2 !== 0 || v3 !== 0) {
+          addAxpy4(
+            buf,
+            lx,
+            lp[col + 1]! - extLen,
+            lp[col + 2]! - extLen,
+            lp[col + 3]! - extLen,
+            lp[col + 4]! - extLen,
+            v0,
+            v1,
+            v2,
+            v3,
+            extLen,
+          );
+        }
+        col += 4;
+      }
+      for (; col < cEnd; col++) {
+        const value: number = target[col]!;
+        if (value === 0) continue;
+        const eC: number = lp[col + 1]! - extLen;
+        for (let k: number = 0; k < extLen; k++) {
+          buf[k] = buf[k]! + lx[eC + k]! * value;
+        }
+      }
+      for (let k: number = 0; k < extLen; k++) {
+        const row: number = li[extBase + k]!;
+        target[row] = target[row]! - buf[k]!;
+      }
+    } else {
+      for (let col: number = c0; col < cEnd; col++) {
+        const value: number = target[col]!;
+        if (value === 0) continue;
+        const eC: number = lp[col + 1]! - extLen;
+        for (let k: number = 0; k < extLen; k++) {
+          const row: number = li[extBase + k]!;
+          target[row] = target[row]! - lx[eC + k]! * value;
+        }
+      }
+    }
+  }
+}
+
+/** Diagonal scaling and backward substitution `L^T x = D^{-1} y` with supernodal blocks. */
+function substituteBackward(
+  superStarts: Int32Array,
+  superCount: number,
+  lp: Int32Array,
+  li: Int32Array,
+  lx: Float64Array,
+  pivots: Float64Array,
+  target: Float64Array,
+  buf: Float64Array,
+): void {
+  for (let s: number = superCount - 1; s >= 0; s--) {
+    const c0: number = superStarts[s]!;
+    const cEnd: number = superStarts[s + 1]!;
+    const w: number = cEnd - c0;
+    if (w === 1) {
+      let sum: number = target[c0]! / pivots[c0]!;
+      const start: number = lp[c0]!;
+      const end: number = lp[cEnd]!;
+      for (let at: number = start; at < end; at++)
+        sum -= lx[at]! * target[li[at]!]!;
+      target[c0] = sum;
+      continue;
+    }
+    for (let col: number = c0; col < cEnd; col++) {
+      target[col] = target[col]! / pivots[col]!;
+    }
+    // 1. External tail: gather once into contiguous `buf`, 4-column dot products.
+    const extBase: number = lp[cEnd - 1]!;
+    const extLen: number = lp[cEnd]! - extBase;
+    if (extLen > 0) {
+      if (w >= 4) {
+        for (let k: number = 0; k < extLen; k++) {
+          buf[k] = target[li[extBase + k]!]!;
+        }
+        let col: number = c0;
+        while (col + 4 <= cEnd) {
+          subDot4(
+            target,
+            col,
+            buf,
+            0,
+            lx,
+            lp[col + 1]! - extLen,
+            lp[col + 2]! - extLen,
+            lp[col + 3]! - extLen,
+            lp[col + 4]! - extLen,
+            extLen,
+          );
+          col += 4;
+        }
+        for (; col < cEnd; col++) {
+          let sum: number = target[col]!;
+          const eC: number = lp[col + 1]! - extLen;
+          for (let k: number = 0; k < extLen; k++) {
+            sum -= lx[eC + k]! * buf[k]!;
+          }
+          target[col] = sum;
+        }
+      } else {
+        for (let col: number = c0; col < cEnd; col++) {
+          let sum: number = target[col]!;
+          const eC: number = lp[col + 1]! - extLen;
+          for (let k: number = 0; k < extLen; k++) {
+            sum -= lx[eC + k]! * target[li[extBase + k]!]!;
+          }
+          target[col] = sum;
+        }
+      }
+    }
+    // 2. Dense w x w unit-upper triangle directly on contiguous `target[c0..cEnd-1]`,
+    // aligned to `c0 + 4*k` blocks so unpacked and packed paths match bit for bit.
+    const cRem: number = c0 + ((w >> 2) << 2);
+    for (let column: number = cEnd - 1; column >= cRem; column--) {
+      let sum: number = target[column]!;
+      const lpC: number = lp[column]!;
+      const innerLen: number = cEnd - (column + 1);
+      for (let k: number = 0; k < innerLen; k++) {
+        sum -= lx[lpC + k]! * target[column + 1 + k]!;
+      }
+      target[column] = sum;
+    }
+    for (let c: number = cRem - 4; c >= c0; c -= 4) {
+      const lp0: number = lp[c]!;
+      const lp1: number = lp[c + 1]!;
+      const lp2: number = lp[c + 2]!;
+      const lp3: number = lp[c + 3]!;
+      const innerLen: number = cEnd - (c + 4);
+      if (innerLen > 0) {
+        subDot4(
+          target,
+          c,
+          target,
+          c + 4,
+          lx,
+          lp0 + 3,
+          lp1 + 2,
+          lp2 + 1,
+          lp3,
+          innerLen,
+        );
+      }
+      const s3: number = target[c + 3]!;
+      const s2: number = target[c + 2]! - lx[lp2]! * s3;
+      target[c + 2] = s2;
+      const s1: number =
+        target[c + 1]! - lx[lp1]! * s2 - lx[lp1 + 1]! * s3;
+      target[c + 1] = s1;
+      target[c] =
+        target[c]! - lx[lp0]! * s1 - lx[lp0 + 1]! * s2 - lx[lp0 + 2]! * s3;
+    }
+  }
+}
+
+/** Compact monomorphic 4-column contiguous subtract-AXPY kernel. */
+function subAxpy4(
+  dst: Float64Array,
+  dstOff: number,
+  lx: Float64Array,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  v0: number,
+  v1: number,
+  v2: number,
+  v3: number,
+  len: number,
+): void {
+  for (let k: number = 0; k < len; k++) {
+    dst[dstOff + k] =
+      dst[dstOff + k]! -
+      lx[p0 + k]! * v0 -
+      lx[p1 + k]! * v1 -
+      lx[p2 + k]! * v2 -
+      lx[p3 + k]! * v3;
+  }
+}
+
+/** Compact monomorphic 4-column contiguous add-AXPY kernel. */
+function addAxpy4(
+  dst: Float64Array,
+  lx: Float64Array,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  v0: number,
+  v1: number,
+  v2: number,
+  v3: number,
+  len: number,
+): void {
+  for (let k: number = 0; k < len; k++) {
+    dst[k] =
+      dst[k]! +
+      lx[p0 + k]! * v0 +
+      lx[p1 + k]! * v1 +
+      lx[p2 + k]! * v2 +
+      lx[p3 + k]! * v3;
+  }
+}
+
+/** Compact monomorphic 4-column contiguous dot-product subtract kernel. */
+function subDot4(
+  target: Float64Array,
+  col: number,
+  src: Float64Array,
+  srcOff: number,
+  lx: Float64Array,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+  len: number,
+): void {
+  let s0: number = target[col]!;
+  let s1: number = target[col + 1]!;
+  let s2: number = target[col + 2]!;
+  let s3: number = target[col + 3]!;
+  for (let k: number = 0; k < len; k++) {
+    const v: number = src[srcOff + k]!;
+    s0 -= lx[p0 + k]! * v;
+    s1 -= lx[p1 + k]! * v;
+    s2 -= lx[p2 + k]! * v;
+    s3 -= lx[p3 + k]! * v;
+  }
+  target[col] = s0;
+  target[col + 1] = s1;
+  target[col + 2] = s2;
+  target[col + 3] = s3;
+}
+
+/**
+ * Top-level fast binary64 residual against the unregularized KKT matrix
+ * (Clarabel.rs b6aa042, `src/solver/implementations/default/kktsolver.rs`).
+ */
+function residualFastTop(
+  size: number,
+  strictUpper: boolean,
+  ap: Int32Array,
+  diagonal: Int32Array,
+  ai: Int32Array,
+  av: Float64Array,
+  rhs: Float64Array,
+  x: Float64Array,
+  error: Float64Array,
+): number {
+  error.set(rhs);
+  if (strictUpper) {
+    for (let column: number = 0; column < size; column++) {
+      const value: number = x[column]!;
+      // Refuse overflow before it can become NaN in a residual product.
+      if (value === Infinity || value === -Infinity) return Infinity;
+      const start: number = ap[column]!;
+      const diag: number = diagonal[column]!;
+      let colSum: number = error[column]! - av[diag]! * value;
+      for (let at: number = start; at < diag; at++) {
+        const row: number = ai[at]!;
+        const coeff: number = av[at]!;
+        error[row] = error[row]! - coeff * value;
+        colSum -= coeff * x[row]!;
+      }
+      error[column] = colSum;
+    }
+  } else {
+    for (let column: number = 0; column < size; column++) {
+      const value: number = x[column]!;
+      if (overflowsBinary64(value)) return Infinity;
+      const end: number = ap[column + 1]!;
+      for (let at: number = ap[column]!; at < end; at++) {
+        const row: number = ai[at]!;
+        const coeff: number = av[at]!;
+        error[row] = error[row]! - coeff * value;
+        if (row !== column) error[column] = error[column]! - coeff * x[row]!;
+      }
+    }
+  }
+  let norm: number = 0;
+  for (let at: number = 0; at < size; at++)
+    norm = Math.max(norm, Math.abs(error[at]!));
+  return norm;
 }
 
 /**
