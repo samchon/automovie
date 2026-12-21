@@ -23,7 +23,7 @@ Before each commit, check that it resolves at HEAD:
 
 Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). In PowerShell, set `$OutputEncoding` to UTF-8 without a byte order mark, such as `[System.Text.UTF8Encoding]::new($false)`, before piping. Pass text through a single-quoted here-string (`@' ... '@`) piped to `--body-file -` so backticks are not parsed as escape characters. Read back the published text.
 
-Never name a path, tool or page of the user's gitignored [working record](../development/workflow.md#working-record) in a commit, issue, pull request or comment. State only the result of the check it holds.
+Never name a path, tool or page of the user's gitignored working record in a commit, issue, pull request or comment. State only the result of the check it holds.
 
 Never name a third-party digital-human product in a commit, issue, pull request or comment, in any spelling. Delete and recreate an issue or comment that does. This rule is the user's authorization for that deletion.
 

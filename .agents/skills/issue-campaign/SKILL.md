@@ -60,7 +60,7 @@ Close and reopen issues under [closing issues](../pull-request/SKILL.md#closing-
 When the user ends a campaign, hand off unfinished work and its checks as they stand:
 
 1. Relay the end order to every subagent. Each commits its changes, then sends its [final report](../multi-agent/worker.md#final-report) and stops.
-2. Publish one handoff issue with the general overview under the [published text](../pull-request/SKILL.md#published-text) rules. Keep everything else a fresh session needs in the user's gitignored [working record](../development/workflow.md#working-record).
+2. Publish one handoff issue with the general overview under the [published text](../pull-request/SKILL.md#published-text) rules. Keep everything else a fresh session needs in the user's gitignored working record.
 3. Comment on each open issue with its progress and the handoff.
 4. State met and unmet criteria in the pull request body. Merge as the user directs.
 

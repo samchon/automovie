@@ -4,7 +4,7 @@ Keep one run record for sustained work or requested observation.
 
 ## Actual state
 
-Before dispatch or resumption, inspect the current inputs, outputs and run record. Record scope, roles, runtime, model, effort, session and process IDs. Keep findings and the next action in each assignment's [working record](../development/workflow.md#working-record). Link the inspected artifacts and omit secrets. Keep production decisions in their existing records.
+Before dispatch or resumption, inspect the current inputs, outputs and run record. Record scope, roles, runtime, model, effort, session and process IDs, findings and next action. Link the inspected artifacts and omit secrets. Keep production decisions in their existing records.
 
 ## Execution
 
