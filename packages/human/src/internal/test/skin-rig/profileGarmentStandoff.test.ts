@@ -6,7 +6,7 @@ import { profileGarmentStandoff } from "./profileGarmentStandoff";
 
 test("separate an obstructed normal from a missed panel and a distant panel", () => {
   const sheet = (z: number) => [0, 0, z, 1, 0, z, 0, 1, z];
-  const read = (gap: number, depth?: number) => {
+  const read = (gap: number, depth?: number, lower = 0) => {
     const wearer: IAutoMovieGarmentWearer = {
       positions: [...sheet(0), ...sheet(gap)], indices: [0, 1, 2, 3, 5, 4],
       accepts: (i) => i < 3,
@@ -20,7 +20,7 @@ test("separate an obstructed normal from a missed panel and a distant panel", ()
       standoff: { minimum: 0.0005, maximum: 0.005 },
       regions: [{ name: "front", by: ["panel"], parts: [{
         frame: { axis: "hips", unit: "hips", midline: "torso" },
-        bounds: [{ type: "above", height: { torso: 0 } }],
+        bounds: [{ type: "above", height: { torso: lower } }],
       }] }],
     }, 0.002));
   };
@@ -29,4 +29,9 @@ test("separate an obstructed normal from a missed panel and a distant panel", ()
   assert.equal(read(0.02).missed, 1);
   assert.equal(read(0.02, 0.008).far, 1);
   assert.equal(read(0.02, 0.004).within, 1);
+  // Only the upper quarter of the height is required. The original
+  // centroid lies outside, but the clipped triangle still needs cloth.
+  const clipped = read(0.02, undefined, 0.75);
+  assert.equal(clipped.missed, 1);
+  assert.ok(Math.abs(clipped.low - 5 / 6) < Number.EPSILON);
 });
