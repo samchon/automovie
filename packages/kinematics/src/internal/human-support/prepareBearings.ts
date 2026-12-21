@@ -28,6 +28,7 @@ import { FOOT_BEARING } from "./FOOT_BEARING";
 import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { prepareInversion } from "./prepareInversion";
 import { sameAttitude } from "./sameAttitude";
 import { supportBalance } from "./supportBalance";
 import { supportFootSpeed } from "./supportFootSpeed";
@@ -104,6 +105,13 @@ export function prepareBearings(
   const turns = sorted.some((key) => key.posture.pitch || key.posture.roll || key.posture.yaw);
   if (!authored.has(end)) sorted.push({ time: "end", second: end, stop: true,
     posture: { ...sorted[sorted.length - 1]!.posture }, position: root.position });
+  if (!rest && !flights.length && props.balance === "free" && props.ends === "standing" &&
+      sorted.some((key) => Math.abs(key.posture.pitch) >= 90) &&
+      sorted.every((key) => !key.posture.root.y) && boundaries.every((t) => authored.has(t)) &&
+      bearings.some((b) => b.part.endsWith("Hand")) && bearings.some((b) => b.part.endsWith("Foot")) &&
+      bearings.every((b) => !b.lift && (b.frame || b.start === start) &&
+        (b.site.startsWith("sole") || b.site.startsWith("palm"))))
+    return prepareInversion(input, bearings, sorted);
   const instants = [...row.instants, { name: "start", filmSecond: start }, { name: "end", filmSecond: end }];
   const selected = new Set<Bone>();
   for (const key of sorted) for (const bone of Object.keys(key.posture.joints) as Bone[]) selected.add(bone);

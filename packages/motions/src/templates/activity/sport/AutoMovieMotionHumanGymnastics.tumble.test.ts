@@ -67,13 +67,13 @@ const floor: IAutoMovieMotionHumanGymnastics.IContactCourse = {
 };
 const release: IAutoMovieMotionHumanGymnastics.IBeat = { seconds: 0.16, posture: posture(225, 0, 0, 155) };
 const level: IAutoMovieMotionHumanGymnastics.IContactCourse = {
-  hands: { left: mark(0.2, 1), right: mark(-0.2, 1) },
-  feet: { left: mark(0.2, 2), right: mark(-0.2, 2) },
-  kick: { seconds: 0.25, posture: straight },
-  handsDown: { seconds: 0.25, posture: straight },
-  inverted: { seconds: 0.25, posture: posture(180, 0, 0) },
-  feetDown: { seconds: 0.25, posture: straight },
-  relax: { seconds: 0.25, posture: straight },
+  hands: { left: mark(-1.02, 0), right: mark(-0.68, 0) },
+  feet: { left: mark(-1.48, 0), right: mark(-1.74, 0) },
+  kick: { seconds: 0.25, posture: posture(35, 35, 0, 80) },
+  handsDown: { seconds: 0.25, posture: folded("rightUpperLeg", -90) },
+  inverted: { seconds: 0.25, posture: posture(180, 0, -180, 180) },
+  feetDown: { seconds: 0.25, posture: posture(0, 0, -360) },
+  relax: { seconds: 0.25, posture: posture(0, 0, -360) },
 };
 
 const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> = {
@@ -82,8 +82,8 @@ const courses: Record<IAutoMovieMotionHumanGymnastics.Tumble["kind"], ICourse> =
       ...level,
       kind: "cartwheel",
       lead: "right",
-      firstHandUp: level.kick,
-      firstFootDown: level.kick,
+      firstHandUp: { seconds: 0.25, posture: posture(180, 58, -180, 142) },
+      firstFootDown: { seconds: 0.25, posture: folded("leftUpperLeg", -270) },
     },
     end: 1.75,
     decisive: "inverted",
