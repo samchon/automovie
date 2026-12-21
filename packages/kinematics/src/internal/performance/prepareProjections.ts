@@ -86,22 +86,7 @@ export function prepareProjections(
         !item.held && !item.mate && !item.mounted && !item.worn && !item.tracks?.length &&
         !prepared?.releases?.has(item.id)) stationary.add(item.id);
   }
-  const custodyByProp = new Map<string, Reader.ICustody[]>();
-  for (let i = 0; i < data.custody.length; ++i) {
-    const row = data.custody[i]!;
-    stationary.delete(row.prop);
-    let list = custodyByProp.get(row.prop);
-    if (!list) custodyByProp.set(row.prop, (list = []));
-    list.push(row);
-  }
-  const contactsByPerformer = new Map<string, Reader.IContact[]>();
-  for (let i = 0; i < data.contacts.length; ++i) {
-    const row = data.contacts[i]!;
-    if (row.kind === "strike") continue;
-    let list = contactsByPerformer.get(row.performer);
-    if (!list) contactsByPerformer.set(row.performer, (list = []));
-    list.push(row);
-  }
+  for (let i = 0; i < data.custody.length; ++i) stationary.delete(data.custody[i]!.prop);
   function frameOf(sample: Reader.ISample, instant: Reader.IInstant, id: string, seen = new Set<string>()): Frame | null {
     if (seen.has(id)) return null;
     seen.add(id);
@@ -122,17 +107,14 @@ export function prepareProjections(
     }
     const limit = instant.side === undefined && terminal !== undefined && instant.filmSecond === terminal
       ? { filmSecond: terminal, side: "left" as const } : instant;
-    const propCustody = custodyByProp.get(id);
     let custody: Reader.ICustody | undefined;
-    if (propCustody) {
-      for (let i = 0; i < propCustody.length; ++i) {
-        const row = propCustody[i]!;
-        if (active(row.interval.start, row.interval.end, limit) ||
-            (instant.side === undefined && terminal === 0 && instant.filmSecond === 0 &&
-              row.interval.start === 0 && row.interval.end === 0)) {
-          custody = row;
-          break;
-        }
+    for (let i = 0; i < data.custody.length; ++i) {
+      const row = data.custody[i]!;
+      if (row.prop === id && (active(row.interval.start, row.interval.end, limit) ||
+          (instant.side === undefined && terminal === 0 && instant.filmSecond === 0 &&
+            row.interval.start === 0 && row.interval.end === 0))) {
+        custody = row;
+        break;
       }
     }
     if (custody) {
@@ -283,19 +265,17 @@ export function prepareProjections(
         return refuse(performer, "bearing", "performer", performer);
       const limit = instant.side === undefined && terminal === instant.filmSecond
         ? { filmSecond: terminal, side: "left" as const } : instant;
-      const performerContacts = contactsByPerformer.get(performer);
       const load: Reader.IContact[] = [];
-      if (performerContacts) {
-        for (let i = 0; i < performerContacts.length; ++i) {
-          const row = performerContacts[i]!;
-          if (active(row.start, row.end, limit)) load.push(row);
-        }
+      for (let i = 0; i < data.contacts.length; ++i) {
+        const row = data.contacts[i]!;
+        if (row.performer === performer && row.kind !== "strike" && active(row.start, row.end, limit))
+          load.push(row);
       }
       function arm(side: "left" | "right"): boolean {
         return load.some(({ part }) => part === side + "Hand" || part === side + "UpperArm" ||
           part === side + "LowerArm") || props.some(({ held, id }) => held?.subject === performer &&
-            held.side === side && !(custodyByProp.get(id)?.some((row) =>
-              row.interval.start <= instant.filmSecond && !active(row.interval.start, row.interval.end, limit)) ?? false));
+            held.side === side && !data.custody.some((row) => row.prop === id &&
+              row.interval.start <= instant.filmSecond && !active(row.interval.start, row.interval.end, limit)));
       }
       return { success: true, value: { leftArm: arm("left"), rightArm: arm("right"),
         trunk: load.some(({ part }) => part === "chest" || part === "back" || part === "seat") } };
