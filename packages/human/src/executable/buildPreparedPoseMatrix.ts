@@ -121,6 +121,7 @@ export function buildPreparedPoseMatrix(
     pose === "body-matrix" ||
     pose === "abduction" ||
     pose === "arm-closeups" ||
+    pose === "leg-closeups" ||
     pose === "hip-flexion" ||
     pose === "body-closeups" ||
     pose === "contact-matrix" ||
@@ -167,7 +168,7 @@ export function buildPreparedPoseMatrix(
           { ...input, mouth },
           prepareHumanDrawSource(appearance?.textured.sources),
         );
-      if (pose === "abduction" || pose === "hip-flexion" || pose === "arm-closeups")
+      if (pose === "abduction" || pose === "hip-flexion" || pose === "arm-closeups" || pose === "leg-closeups")
         return buildHumanCaptureBodyMatrix(input, pose, centre, size);
       if (pose === "body-matrix" || pose === "body-closeups")
         return buildHumanCaptureBodyMatrix(

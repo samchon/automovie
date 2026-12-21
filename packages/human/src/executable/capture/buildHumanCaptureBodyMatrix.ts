@@ -5,8 +5,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { prepareArmCrossingInspection } from "../../internal/self-contact/prepareArmCrossingInspection";
-import { prepareHipCrossingInspection } from "../../internal/self-contact/prepareHipCrossingInspection";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
@@ -20,6 +18,7 @@ import { listHumanCaptureBodyCombinations } from "./listHumanCaptureBodyCombinat
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
 import { listHumanHipFlexionFrames } from "./listHumanHipFlexionFrames";
+import { listHumanLegCloseups } from "./listHumanLegCloseups";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
@@ -34,7 +33,7 @@ import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
  */
 export function buildHumanCaptureBodyMatrix(
   input: Omit<IHumanVisemeScene, "mouth">,
-  kind: "matrix" | "closeups" | "arm-closeups" | "abduction" | "hip-flexion" | {
+  kind: "matrix" | "closeups" | "arm-closeups" | "leg-closeups" | "abduction" | "hip-flexion" | {
     readonly frames: readonly IHumanCaptureBodyFrame[];
     /** Refresh attached geometry once, after all posed transforms are current. */
     readonly onPlaced: () => void;
@@ -49,6 +48,7 @@ export function buildHumanCaptureBodyMatrix(
   else if (kind === "arm-closeups")
     source = listHumanArmCloseups(listHumanCaptureBodyCombinations(prepared.skeleton));
   else if (kind === "hip-flexion") source = listHumanHipFlexionFrames();
+  else if (kind === "leg-closeups") source = listHumanLegCloseups();
   else source = listHumanCaptureBodyFrames(
     listHumanCaptureBodyEntries(
       prepared.skeleton,
@@ -90,10 +90,6 @@ export function buildHumanCaptureBodyMatrix(
   );
   let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
-  const inspect = kind === "hip-flexion" ? prepareHipCrossingInspection :
-    kind === "abduction" || kind === "arm-closeups" ? prepareArmCrossingInspection : undefined;
-  let regionProbe: ReturnType<typeof prepareHipCrossingInspection> | undefined;
-  let findings: ReturnType<NonNullable<typeof regionProbe>["inspect"]> | undefined;
   return {
     frames,
     samples,
@@ -113,20 +109,6 @@ export function buildHumanCaptureBodyMatrix(
     width: input.raster,
     height: input.raster,
     marks: (): readonly IAutoMovieMark[] => [],
-    ...(inspect ? {
-      inspectPlaced: ({ time }) => {
-        if (!placed) throw new Error("Regional pose has not been placed.");
-        regionProbe ??= inspect(prepared);
-        findings ??= regionProbe.inspect(placed.sample.pose, placed.name);
-        return {
-          scope: `${input.person}@${kind}`, time, findings,
-          coverage: (kind === "hip-flexion" ? ["human.hip-crossings"] :
-            ["human.arm-crossings", "human.arm-compression"]).map((check) => ({
-              check, key: placed.name, required: false, success: true,
-            })),
-        };
-      },
-    } : {}),
     seek: async (seconds: number): Promise<void> => {
       const index: number = Math.max(
         0,
@@ -134,7 +116,6 @@ export function buildHumanCaptureBodyMatrix(
       );
       const { action, view }: (typeof frames)[number] = frames[index]!;
       if (placed !== action) {
-        findings = undefined;
         placed = undefined;
         instance.applyPose(action.sample.pose);
         root.updateMatrixWorld(true);
@@ -158,9 +139,6 @@ export function buildHumanCaptureBodyMatrix(
       }
       place(aim, distance, view, region === null ? undefined : fullDistance);
     },
-    dispose: () => {
-      regionProbe?.dispose();
-      input.dispose();
-    },
+    dispose: () => input.dispose(),
   };
 }
