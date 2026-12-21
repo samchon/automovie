@@ -93,6 +93,7 @@ export function prepareStanceFit(
     freeHeading = false,
     angles?: readonly Goals.IAngle[],
     atKey = equilibrium,
+    interpolated?: Vector,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
@@ -106,15 +107,15 @@ export function prepareStanceFit(
     const turn = Q.multiply(root.rotation, yaw(heading));
     const free = soles.filter((name) => !tasks.some((task) => !task.moving && !task.relative &&
       task.bearing.part === (name.endsWith("Left") ? "leftFoot" : "rightFoot")));
-    function read(x: readonly number[], interior = false): IReading {
+    function read(x: readonly number[], interior = false, predicted?: Vector): IReading {
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
       const facing = x[count] ? Q.multiply(turn, yaw(x[count]!)) : turn;
       const rotation = Q.multiply(Q.multiply(facing, pitch(x[0]!)), roll(x[1]!));
       const local = site(first, bones);
       const offset = Q.rotateVector(rotation, local.position);
-      const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
-        : { ...root.position, y: floor - offset.y };
+      const position = predicted ?? (entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
+        : { ...root.position, y: floor - offset.y });
       const frame = { position, rotation };
       const world = Rigid.prepareCompose(frame);
       const points: Vector[] = [];
@@ -287,6 +288,13 @@ export function prepareStanceFit(
     function valid(r: IReading): boolean {
       return r.outside === 0 && r.miss <= precision && Number.isFinite(Math.hypot(...r.primary)) &&
         model.valid(r.joints);
+    }
+    // Test the actual spline before pinning its first contact again.
+    // A different pin at a handoff otherwise shifts an admissible root
+    // on every subdivision, even in the limit of a vanishing interval.
+    if (interpolated && !clearance && !pelvis) {
+      const predicted = read(preferred, false, interpolated);
+      if (valid(predicted)) return { ...predicted, x: preferred, heading, accepted: true };
     }
     // A feasible preferred posture has zero secondary cost. In particular
     // a stationary hold needs no Jacobian and no iterative fit.

@@ -159,13 +159,16 @@ export function prepareCrawl(
   if (!first.accepted) return fail("Cannot settle at " + first.where + ", error " + first.miss + " m.");
   const entry: ITravelPose = { root: placement, joints: entered, limbs: {}, velocity: null, angularVelocity: zero };
   const settled: ITravelPose = { ...entry, root: first.root, joints: first.joints };
-  const prepare = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk());
+  let residual = "";
+  const prepare = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk(), (reason) => {
+    residual = " " + reason;
+  });
   let landing = settled;
   let landingAngles = first.x;
   let descend: ((second: number) => ITravelPose) | undefined;
   if (palms < down && interval.end > start) {
     const hands = tasks.filter((task) => task.bearing.part.endsWith("Hand"));
-    const hit = keyFit(plantedEntry ? [...feet, ...hands] : hands, seed);
+    const hit = keyFit(plantedEntry ? [...feet, ...hands] : hands, first.x);
     const place = Rigid.prepareCompose(hit.root);
     if (!hit.accepted || tasks.some(({ shin }) => shin && shin.lowest(place(shin.read(hit.bones))) < floor))
       return fail("The shank cannot clear the ground at palm contact.");
@@ -175,14 +178,14 @@ export function prepareCrawl(
       descend = prepare(
         { position: hit.root.position, second: palms, yaw: 0, x: hit.x },
         { position: first.root.position, second: down, yaw: 0, x: first.x }, hands);
-      if (!descend) return fail("Cannot retain palm contact while lowering onto the knees.");
+      if (!descend) return fail("Cannot retain palm contact while lowering onto the knees." + residual);
     }
   }
   const lower = plantedEntry ? prepare(
     { position: placement.position, second: start, yaw: 0, x: model.angles(0, 0, {}, false) },
     { position: landing.root.position, second: palms, yaw: 0, x: landingAngles }, feet)
     : prepareFloorTransfer(start, palms, entry, landing, hip);
-  if (!lower) return fail("Cannot keep the entered feet planted until palm contact.");
+  if (!lower) return fail("Cannot keep the entered feet planted until palm contact." + residual);
   const cycle = count ? (end - down) / count : 0;
   const spans: ((second: number) => ITravelPose)[] = [];
   const latter = (index: number) => paired ? index % 2 === 1 : index === 1 || index === 2;
@@ -201,7 +204,7 @@ export function prepareCrawl(
       const key = { x: next.x, second: cycle * quarter / 4, yaw: 0,
         position: quarter === 4 ? V.add(first.root.position, stride) : next.root.position };
       const span = prepare(prior, key, goals.filter((_, i) => latter(i) === (quarter <= 2)));
-      if (!span) return fail("Cannot maintain the planted pair through the swing.");
+      if (!span) return fail("Cannot maintain the planted pair through the swing." + residual);
       spans.push(span);
       prior = key;
     }
@@ -213,7 +216,7 @@ export function prepareCrawl(
   const rise = riseToStand ? prepare(
     { position: first.root.position, second: end, yaw: 0, x: first.x },
     { position: root.position, second: stop, yaw: 0, x: model.angles(0, 0, {}, true) }, feet) : undefined;
-  if (riseToStand && !rise) return fail("Cannot stand without sliding the last pair of footprints.");
+  if (riseToStand && !rise) return fail("Cannot stand without sliding the last pair of footprints." + residual);
   const contacts: Reader.IContact[] = [];
   for (const { bearing } of feet) {
     const plant = (a: number, b: number) => {
