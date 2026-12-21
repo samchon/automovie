@@ -37,8 +37,8 @@ export function selectLiftGrip(
   }));
   const elbowWorld = owner.bones?.[elbow]
     ? Rigid.preparePoint(owner.root)(owner.bones[elbow]!.worldPosition) : undefined;
-  const extras = (extraFrames ?? []).map(({ time, pose }) => ({
-    place: Rigid.prepareCompose(pose),
+  const extras = (extraFrames ?? []).map(({ time, pose, carrySocket }) => ({
+    carrySocket, place: Rigid.prepareCompose(pose),
     actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
   })).filter(({ actor }) => !!actor?.bones?.[elbow]);
   const options: Frame[] = opposed
@@ -203,9 +203,9 @@ export function selectLiftGrip(
     if (!smooth) continue;
     if (!extras.length) return { handle: local, poses };
     let fitsExtra = true;
-    for (const { place, actor } of extras) {
+    for (const { place, actor, carrySocket } of extras) {
       const middle = actor!.bones![elbow]!;
-      const wrist = parent(place(local));
+      const wrist = parent(carrySocket ?? place(local));
       if (!fit(actor!.root, actor!.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
         actor!.bones!, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
           bend: Rigid.preparePoint(actor!.root)(middle.worldPosition), contact: grip.position },

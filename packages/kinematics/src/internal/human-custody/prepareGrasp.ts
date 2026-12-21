@@ -128,7 +128,9 @@ export function prepareGrasp(
   const carryLocal = request.take && !held && prepared && prepared.value.length > 1 ? (() => {
     const last = prepared.value.at(-1)!;
     const atLast = base(performer, { filmSecond: last.time, side: "left" }) ?? owner;
-    return Rigid.prepareRelative(atLast.root)(last.pose);
+    const relative = Rigid.prepareRelative(atLast.root);
+    return { time: last.time, pose: relative(last.pose),
+      carrySocket: last.carrySocket && relative(last.carrySocket) };
   })() : undefined;
   const extraFrames = request.take && !held ? context.futureKeys?.(prop, side, carryLocal) : undefined;
   if (request.use) {
@@ -370,7 +372,7 @@ export function prepareGrasp(
   };
   const keys = prepared ?? prepareHeldStages(context, owner, prop, entry, time, stages);
   if (!keys.success) return keys;
-  const placedKeys = handle !== raw && keys.value.some((k) => k.carrySocket)
+  const placedKeys = keys.value.some((k) => k.carrySocket)
     ? keys.value.map((k) => k.carrySocket ? { ...k, pose: Rigid.prepareParent(handle)(k.carrySocket) } : k)
     : keys.value;
   const moved = prepareHoldPath(hold, row, placedKeys, false, base, carry);

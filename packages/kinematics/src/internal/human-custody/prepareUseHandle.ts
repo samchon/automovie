@@ -146,9 +146,9 @@ export function prepareUseHandle(
       })()
       : transverse;
   const extras = context && extraFrames?.length
-    ? extraFrames.map(({ time, pose: frame }) => ({
+    ? extraFrames.map(({ time, pose: frame, carrySocket }) => ({
       place: Rigid.prepareCompose(frame),
-      actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
+      carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
     }))
     : [];
   for (const angle of rotations) {
@@ -229,10 +229,10 @@ export function prepareUseHandle(
         poses.push(result.value.pose);
       }
       if (!valid) continue;
-      for (const { place: extraPlace, actor } of extras) {
+      for (const { place: extraPlace, actor, carrySocket } of extras) {
         const middle = actor?.bones?.[elbowIndex];
         if (!actor?.bones || !middle) { valid = false; break; }
-        const extraWrist = joint(extraPlace(attachment));
+        const extraWrist = joint(carrySocket ?? extraPlace(attachment));
         if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
           actor.bones, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",
             bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action).success) {

@@ -29,6 +29,7 @@ import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { ICustodyPlan } from "./ICustodyPlan";
+import type { IFrameKey } from "./IFrameKey";
 import type { IHold } from "./IHold";
 import { prepareGrasp } from "./prepareGrasp";
 import { heldFrame } from "./heldFrame";
@@ -541,17 +542,23 @@ export function prepareCustody(
       row, arms, props, rigs, moving, mountRests, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),
       futureKeys(prop, side, carryLocal) {
-        const out: { time: number; pose: Frame }[] = [];
+        const out: IFrameKey[] = [];
         const origin: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
         let carrying = carryLocal;
         for (let i = actionIndex + 1; i < actions.length; ++i) {
           const next = actions[i]!;
           if (next.row.performer !== row.performer) continue;
           const nextTimes = new Map(next.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
-          if (carrying && next.parts.some((p) => p.type === "support" || p.type === "gripDriveTool")) {
+          if (carrying && !next.parts.some((p) => (p.type === "custodyMove" || p.type === "custodyPlace" ||
+              p.type === "custodyTransfer" || p.type === "custodyLaunch" || p.type === "custodyLoose") &&
+              p.props.prop === prop) && next.parts.some((p) => p.type === "support" || p.type === "gripDriveTool")) {
             const t = next.row.interval.end;
             const actor = base?.(row.performer, { filmSecond: t, side: "left" }) ?? base?.(row.performer, { filmSecond: t });
-            if (actor) out.push({ time: t, pose: Rigid.prepareCompose(actor.root)(carrying) });
+            if (actor) {
+              const place = Rigid.prepareCompose(actor.root);
+              out.push({ time: t, pose: place(carrying.pose),
+                carrySocket: carrying.carrySocket && place(carrying.carrySocket) });
+            }
           }
           for (const part of next.parts) {
             if (part.type === "custodyMove" && part.props.prop === prop) {

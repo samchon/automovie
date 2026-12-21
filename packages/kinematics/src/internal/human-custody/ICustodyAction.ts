@@ -9,6 +9,7 @@ import type {
 
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
+import type { IFrameKey } from "./IFrameKey";
 import type { IArmTrack } from "./IArmTrack";
 import type { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
@@ -24,7 +25,7 @@ export interface ICustodyAction {
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
   moving(target: IAutoMovieMotionFrameTarget): boolean;
   mountRests?(carrier: string, site: string, start: number, end: number): boolean;
-  futureKeys?(prop: string, side: AutoMovieHumanSide, carryLocal?: Frame): readonly { time: number; pose: Frame }[];
+  futureKeys?(prop: string, side: AutoMovieHumanSide, carryLocal?: IFrameKey): readonly IFrameKey[];
   resolve(target: IAutoMovieMotionFrameTarget, entry: Frame, prop: string, owner: Reader.ISubject, time: number):
     IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
 }
