@@ -39,12 +39,8 @@ export function resolveFilmLens(
       (target.y - cameraPosition.y) * cameraForward.y +
       (target.z - cameraPosition.z) * cameraForward.z) /
     length;
-  if (
-    focusDistance > 0 &&
-    focusDistance < Infinity &&
-    intent.fNumber > 0 &&
-    intent.fNumber < Infinity
-  )
+  // Reject focus distance that overflows or lies on/behind the camera plane.
+  if (focusDistance > 0 && focusDistance < Infinity && intent.fNumber > 0)
     return { fNumber: intent.fNumber, focusDistance };
   return null;
 }
