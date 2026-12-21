@@ -219,6 +219,29 @@ export function prepareComposition(
   let agreedTravel: ReturnType<typeof clock> | undefined;
   function resolveTravelContext(travelPart: Extract<IHumanAction.Part, { type: "travel" }>) {
     const { target } = travelPart.props;
+    // A released carrier stays at its last world endpoint, including when
+    // another performer takes over the route.
+    function enteredFrame(id: string, site?: string) {
+      const original = station(id, site) ??
+        facts?.targets?.find((item) => item.id === id && item.site === site)?.frame;
+      const previous = selection?.previous;
+      let last = -Infinity;
+      let placed: IAutoMovieRigidTransform | undefined;
+      for (const item of previous ?? []) {
+        const end = item.row.interval.end;
+        if (end > request.start || end <= last) continue;
+        for (const part of item.parts) {
+          if (part.type !== "custodyPush" || part.props.carrier !== id) continue;
+          const pose = part.props.path?.at(-1)?.pose;
+          last = end;
+          placed = pose && !("type" in pose) && !part.props.frame ? pose : undefined;
+        }
+      }
+      if (!placed) return original;
+      if (site === undefined) return placed;
+      const initial = station(id) ?? facts?.targets?.find((item) => item.id === id && item.site === undefined)?.frame;
+      return initial && original ? Rigid.prepareCompose(placed)(Rigid.prepareRelative(initial)(original)) : undefined;
+    }
     let resolvedTarget: { readonly position: IAutoMovieRigidTransform["position"]; readonly rotation?: IAutoMovieRigidTransform["rotation"] } | undefined;
     let stationary = true;
     if ("kind" in target && target.kind === "person") {
@@ -248,15 +271,13 @@ export function prepareComposition(
         };
       }
     } else if ("kind" in target && target.kind === "prop") {
-      const propFrame = station(target.subject, target.point) ??
-        facts?.targets?.find((item) => item.id === target.subject && item.site === target.point)?.frame;
+      const propFrame = enteredFrame(target.subject, target.point);
       if (propFrame) resolvedTarget = propFrame;
     } else if ("type" in target) {
       const root = entry?.();
       if (root) {
         const found = resolveFrame({ id: input.performer, root, bones: null, frames: [] }, target, (id, site) => {
-          const frame = station(id, site) ??
-            facts?.targets?.find((item) => item.id === id && item.site === site)?.frame ??
+          const frame = enteredFrame(id, site) ??
             (site === undefined ? shared?.call.performerEntry?.(id) : undefined);
           return frame ? { success: true, value: frame } : motionFailure("motion.travel", "reference", id,
             "a placed target", "The travel target has no entry frame.");
