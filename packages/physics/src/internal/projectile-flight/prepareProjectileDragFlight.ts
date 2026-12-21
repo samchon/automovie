@@ -246,7 +246,7 @@ export function prepareProjectileDragFlight(
         integrateMotionTrajectoryStepImplementation(),
         Math.max(1e-4, 0.25 * tau),
       );
-      const step: number = Math.pow(2, Math.floor(Math.log2(rawStep)));
+      const step: number = powBinary64(2, Math.floor(Math.log2(rawStep)));
       const makeAnalyticFlight = (horizon?: number): IAutoMovieProjectileFlight => {
         const readTime = (t: number): number => {
           const time: number = flightProjectileDragFlightTime(t);
