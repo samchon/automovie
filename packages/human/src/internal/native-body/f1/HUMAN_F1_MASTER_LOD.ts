@@ -106,22 +106,22 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
         ],
         windows: [
           {
-            start: 0.69,
-            end: 0.835,
+            start: 0.68785,
+            end: 0.83285,
             stationChord: 0.0006,
             maxStationStep: 0.006,
           },
           {
             ports: ["mouth.sac"],
-            start: 0.722,
-            end: 0.758,
+            start: 0.71985,
+            end: 0.75585,
             stationChord: 0.00025,
             maxStationStep: 0.003,
           },
           {
             ports: ["eye.pocket", "eye.pocket.mirror"],
-            start: 0.784,
-            end: 0.83,
+            start: 0.78185,
+            end: 0.82785,
             stationChord: 0.00025,
             maxStationStep: 0.0035,
           },
