@@ -17,6 +17,7 @@ export function evaluate(
   key: IAutoMovieCompilerRegistry.IKey<unknown>,
   fetch: boolean,
   content?: string,
+  normalize?: () => IAutoMovieCompilerRegistry.IKey<unknown>,
 ): IMemo {
   if (request.stack.has(id))
     throw new Error("Compiler query cycle: " + [...request.stack.values(), query.name].join(" -> "));
@@ -52,6 +53,7 @@ export function evaluate(
   request.stack.set(id, query.name);
   const caller: IAutoMovieCompilerQueryContext | undefined = request.context;
   const parent: IFrame | undefined = request.frame;
+  const callerSeen: Set<string> | undefined = request.seen;
   try {
     if (store.enabled && old && (!fetch || old.value) && valid(old)) {
       old.verified = forest.revision;
@@ -63,10 +65,11 @@ export function evaluate(
       return old;
     }
     const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: !store.enabled };
-    const shared: boolean = key.input !== null && typeof key.input === "object" && store.values.has(key.input);
+    const resolved: IAutoMovieCompilerRegistry.IKey<unknown> = old ? old.key : normalize ? normalize() : key;
+    const shared: boolean = resolved.input !== null && typeof resolved.input === "object" && store.values.has(resolved.input);
     const owned: IAutoMovieCompilerRegistry.IKey<unknown> = old?.key ?? (shared
-      ? { ...structuredClone({ ...key, input: null }), input: key.input }
-      : structuredClone(key));
+      ? { ...structuredClone({ ...resolved, input: null }), input: resolved.input }
+      : structuredClone(resolved));
     const restored: ReturnType<IQuery["execute"]> | undefined = store.restore?.get(id);
     if (restored && store.enabled) {
       observe("reuse");
@@ -76,6 +79,7 @@ export function evaluate(
       return saveMemo(request, id, query, owned, frame, restored, fetch);
     }
     request.frame = frame;
+    request.seen = undefined;
     request.context = createContext(request, frame);
     observe("execute");
     const result: ReturnType<IQuery["execute"]> = query.execute(request.context, owned);
@@ -86,6 +90,7 @@ export function evaluate(
   } finally {
     request.context = caller;
     request.frame = parent;
+    request.seen = callerSeen;
     request.stack.delete(id);
   }
 }

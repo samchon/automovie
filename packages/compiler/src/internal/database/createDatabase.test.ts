@@ -315,6 +315,41 @@ test("an edit verifies only the dependencies that can change a derived answer", 
   db.close();
 });
 
+test("deduplicate repeated child query reads while preserving invalidation order", (): void => {
+  const executed: string[] = [];
+  const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {
+    if (event.type === "execute") executed.push(event.name);
+  } });
+  const leaf: ReturnType<typeof query<string>> = query(db, "leaf", (ctx, id) =>
+    ctx.member("program", id)?.field("name")?.value ?? "");
+  const repeat: ReturnType<typeof query<number>> = query(db, "repeat", (ctx, id) => {
+    let total: number = 0;
+    for (let i: number = 0; i < 32; ++i) total += leaf(ctx, id).length;
+    return total;
+  });
+  try {
+    assert.ok(db.submit("", [program("a", "hi")]).success);
+    assert.equal(read(db, (ctx) => repeat(ctx, "a")), 64);
+    const repeatMemo = [...db.store.memos.values()].find((memo) => memo.name === "repeat")!;
+    const leafMemo = [...db.store.memos.values()].find((memo) => memo.name === "leaf")!;
+    assert.equal(repeatMemo.reads.length, 1);
+    assert.equal(leafMemo.references, 1);
+    assert.deepEqual(executed.splice(0), ["repeat", "leaf"]);
+
+    assert.ok(db.submit("", { add: [program("other")] }).success);
+    assert.equal(read(db, (ctx) => repeat(ctx, "a")), 64);
+    assert.deepEqual(executed, []);
+
+    assert.ok(db.submit("", { update: [program("a", "hey")] }).success);
+    assert.equal(read(db, (ctx) => repeat(ctx, "a")), 96);
+    assert.deepEqual(executed.splice(0), ["leaf", "repeat"]);
+    const updatedLeaf = [...db.store.memos.values()].find((memo) => memo.name === "leaf")!;
+    assert.equal(updatedLeaf.references, 1);
+  } finally {
+    db.close();
+  }
+});
+
 test("switching equal sources replaces dependencies without rebuilding the consumer", (): void => {
   const executions: string[] = [];
   const db: IDatabase = createDatabase({ observe(event: IAutoMovieCompilerExecution): void {

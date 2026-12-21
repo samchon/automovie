@@ -14,4 +14,5 @@ export interface IRequest extends ISelection {
   refusal?: IAutoMovieCompilerFinding<"duplicate">;
   context?: IAutoMovieCompilerQueryContext;
   frame?: IFrame;
+  seen?: Set<string>;
 }
