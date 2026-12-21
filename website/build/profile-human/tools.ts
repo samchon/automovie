@@ -108,11 +108,22 @@ export function tools(cases: HumanCases): void {
       site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
     ], [shaft(-0.07, 0.07, 0.015)]),
   ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0, reach: 0.45 })]);
-  const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.3) };
+  const broomAt = {
+    position: { x: -0.44, y: 0.08, z: 0.36 },
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-18),
+  };
+  const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: origin };
   stage(cases, act("sweep", {
-    ...floor, frame: sweep, far: pose(0, 0, 0.03), tool: "broom", leftGrip: "upperGrip", rightGrip: "lowerGrip",
-  }), () => [stock("broom", "createBroom", sweep.transform, {
-    length: 1.38,
+    ...floor,
+    frame: sweep,
+    ready: broomAt,
+    far: { ...broomAt, position: { ...broomAt.position, x: broomAt.position.x + 0.03 } },
+    recovered: broomAt,
+    tool: "broom",
+    leftGrip: "upperGrip",
+    rightGrip: "lowerGrip",
+  }), () => [stock("broom", "createBroom", broomAt, {
+    length: 1.9,
     width: 0.28,
     shaftDiameter: 0.024,
     mass: 0.65,
