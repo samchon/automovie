@@ -8,5 +8,8 @@ export interface IAutoMovieMotionHumanPartFlightTakeoff<
   readonly type: "flightTakeoff";
 
   /** The feet, the launch, the crouch and the instants on the clock. */
-  readonly props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>;
+  readonly props: IAutoMovieMotionHumanFlight.ITakeoff<Instant> & {
+    /** Preferred and maximum knee flexion in degrees for a push without a fixed depth. */
+    readonly stroke?: { readonly preferred: number; readonly maximum: number };
+  };
 }

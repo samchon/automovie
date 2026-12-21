@@ -85,7 +85,9 @@ export namespace AutoMovieMotionHumanFlight {
   export function takeoff<Instant extends string>(
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
   ): IAutoMovieMotionHumanPartFlightTakeoff<Instant> {
-    return { type: "flightTakeoff", props };
+    if (props.depth !== undefined) return { type: "flightTakeoff", props };
+    const maximum = (props.feet ?? "both") === "both" ? 130 : 70;
+    return { type: "flightTakeoff", props: { ...props, stroke: { preferred: 70, maximum } } };
   }
 
   /**

@@ -133,7 +133,7 @@ test("a standing leap drives from the low point and reuses the fitted launch acr
   const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", start: "support", end, apex: 0.3 };
   const pushSeconds = 0.672;
   const parts: IHumanAction.Part[] = [
-    { type: "flightTakeoff", props: { start: "start", time: "up", launch, feet: "both", arms: false } },
+    { type: "flightTakeoff", props: { start: "start", time: "up", launch, feet: "both", stroke: { preferred: 70, maximum: 130 }, arms: false } },
     { type: "flight", props: { start: "up", end: "end", launch, landing: "feet" } },
   ];
   const clock = prepareAerialClock({ entry, parts, pushSeconds });
@@ -216,7 +216,7 @@ test("vertical drag changes sign at the apex and never depends on seek order", (
 test("a body-landing sagittal quarter-turn dive times exterior contact and decelerates under ground friction", () => {
   const velocity = { x: 1.2, y: 1.36, z: 0 };
   const parts: IHumanAction.Part[] = [
-    { type: "flightTakeoff", props: { start: "start", time: "flight", feet: "both", launch: velocity, arms: false } },
+    { type: "flightTakeoff", props: { start: "start", time: "flight", feet: "both", launch: velocity, stroke: { preferred: 70, maximum: 130 }, arms: false } },
     { type: "flight", props: { start: "flight", end: "touchdown", launch: velocity, landing: "body",
       turns: { axis: "sagittal", somersaults: -0.25 }, shape: { trunk: { pitch: 0 } } } },
     { type: "glide", props: { on: { type: "body", part: "rightSide", approach: "flight",

@@ -80,6 +80,12 @@ describe("AutoMovieMotionHumanFlight", () => {
       feet: "both",
       launch,
     });
+    assert.deepEqual(takeoff.props.stroke, { preferred: 70, maximum: 130 });
+    const single = Flight.takeoff({ start: "start", time: "up", launch, feet: "left" });
+    assert.deepEqual(single.props.stroke, { preferred: 70, maximum: 70 });
+    const fixed = Flight.takeoff({ start: "start", time: "up", launch, depth: 55, feet: "both" });
+    assert.equal(fixed.props.stroke, undefined);
+    assert.equal(fixed.props.depth, 55);
     const arc = Flight.arc<"push" | "flight" | "land" | "start" | "end">({
       start: "flight",
       end: "land",
