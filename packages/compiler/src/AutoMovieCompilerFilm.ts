@@ -116,4 +116,8 @@ export class AutoMovieCompilerFilm extends AutoMovieCompilerModule implements IA
   public get assessDelivery(): IAutoMovieCompilerFilm["assessDelivery"] {
     return this.services.film.assessDelivery;
   }
+
+  public get admitDelivery(): IAutoMovieCompilerFilm["admitDelivery"] {
+    return this.services.film.admitDelivery;
+  }
 }

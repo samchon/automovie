@@ -21,6 +21,7 @@ import type { IRig } from "../performance/retainedRigs";
 import { lookOrder } from "../performance/lookOrder";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareHumanTracks } from "./prepareHumanTracks";
+import { prepareGazeDwell } from "./prepareGazeDwell";
 
 function bone(bone: IAutoMovieBone["bone"], parent: IAutoMovieBone["parent"], y: number, x = 0): IAutoMovieBone {
   return { bone, parent, rest: { ...Transform.identity(), translation: { x, y, z: 0 } }, constraint: null };
@@ -79,12 +80,76 @@ test("a raised-heel crouch rolls about both toe joints and needs the measured pi
   }
 });
 
-test("a live gaze reads one partner pose per active seek and a frozen gaze only its entry", () => {
+test("prepared gaze evaluates partner poses only during preparation and runs zero reads on arbitrary seeks", () => {
   const eyes: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
     bone("leftEye", "head", 0.05, 0.03), bone("rightEye", "head", 0.05, -0.03)] };
   const solve = K.prepareResolvePose(eyes, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
   const observer: IRig = { ...rig, skeleton: eyes, parents: new Map(eyes.bones.map((b) => [b.bone, b.parent])),
     resolve: (pose) => K.indexResolvedBones(solve(pose)) };
+  const reads: number[] = [];
+  const final: number[] = [];
+  const headDwell = prepareGazeDwell({
+    start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" },
+  }, "a", actor.root, [], observer, [], undefined, () => (t) => {
+    reads.push(t);
+    return { ...actor.root, position: { x: t, y: 1.65, z: 2 } };
+  }, () => ({ root: actor.root, joints: [] }), undefined, "head");
+  if (!headDwell.success) assert.fail(JSON.stringify(headDwell.errors));
+  const fullDwell = prepareGazeDwell({
+    start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" },
+  }, "a", actor.root, [], observer, [], undefined, () => (t) => {
+    reads.push(t);
+    return { ...actor.root, position: { x: t, y: 1.65, z: 2 } };
+  }, () => ({ root: actor.root, joints: [] }), () => (t) => {
+    final.push(t);
+    return { ...actor.root, position: { x: t + 0.1, y: 1.65, z: 2 } };
+  }, "final");
+  if (!fullDwell.success) assert.fail(JSON.stringify(fullDwell.errors));
+  const prepReads = reads.length;
+  const prepFinal = final.length;
+  assert.ok(prepReads > 0 && prepFinal > 0);
+  // Seek in arbitrary orders: ZERO partner or finalObserve reads after preparation.
+  for (const t of [2, 1, 2, 0.5, 2.5, 0, 3, 1.5]) {
+    const head: { readonly joints: readonly IAutoMovieJointPose[] } = headDwell.value.read(t, false);
+    const complete: { readonly joints: readonly IAutoMovieJointPose[] } = fullDwell.value.read(t, false);
+    assert.equal(complete.joints.length, head.joints.length + 2);
+    const twist = (joints: readonly IAutoMovieJointPose[]) => joints.find((j) => j.bone === "head")!.twist!;
+    assert.ok(nclose(twist(head.joints), twist(complete.joints), 1e-12));
+  }
+  assert.equal(reads.length, prepReads);
+  assert.equal(final.length, prepFinal);
+  // Full-interval verification refuses when head return leaves a 57-degree moving target outside eye ROM.
+  const unreachable = prepareGazeDwell.verify(
+    { start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" } },
+    "a", observer,
+    (t, left) => {
+      const sample = fullDwell.value.read(t, left);
+      return { root: actor.root, bones: observer.resolve!({ skeleton: eyes.id, root: null, joints: [...sample.joints] }) };
+    },
+    () => (t) => ({ ...actor.root, position: { x: t + 0.1, y: 1.65, z: 2 } }),
+    fullDwell.value,
+  );
+  assert.ok(!unreachable.success);
+  assert.equal(unreachable.errors[0]!.termination, "infeasible");
+  assert.ok(unreachable.errors[0]!.witness && unreachable.errors[0]!.witness.measured! > 5);
+  // Full-interval verification certifies a reachable moving target across the entire fixation window.
+  const reachableTarget = (t: number) => ({ ...actor.root, position: { x: 0.3 * t, y: 1.65, z: 2 } });
+  const reachableDwell = prepareGazeDwell({
+    start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" },
+  }, "a", actor.root, [], observer, [], undefined, () => reachableTarget,
+  () => ({ root: actor.root, joints: [] }), () => reachableTarget, "final");
+  assert.ok(reachableDwell.success);
+  const verified = prepareGazeDwell.verify(
+    { start: 0, end: 3, target: { kind: "person", subject: "partner", region: "face" } },
+    "a", observer,
+    (t, left) => {
+      const sample = reachableDwell.value.read(t, left);
+      return { root: actor.root, bones: observer.resolve!({ skeleton: eyes.id, root: null, joints: [...sample.joints] }) };
+    },
+    () => reachableTarget,
+    reachableDwell.value,
+  );
+  assert.ok(verified.success, verified.success ? undefined : JSON.stringify(verified.errors));
   for (const track of ["live", "frozen"] as const) {
     const gaze = action({ type: "lookAt", props: { ...span, track,
       target: { type: "site", entity: "partner", site: "face" } } });
@@ -93,23 +158,29 @@ test("a live gaze reads one partner pose per active seek and a frozen gaze only 
     const other = action({ type: "lookAt", props: { ...span,
       target: { type: "site", entity: "a", site: "face" } } });
     assert.equal(lookOrder(index, [gaze, { ...other, row: { ...other.row, performer: "partner" } }]), undefined);
-    const reads: number[] = [];
+    const partnerReads: number[] = [];
     const plan = prepareHumanTracks(actor, observer, [gaze], undefined, undefined, undefined, undefined,
       (id, site) => {
         assert.deepEqual([id, site], ["partner", "face"]);
         return (t) => {
-          reads.push(t);
+          partnerReads.push(t);
           return { position: { x: t - 1.5, y: 1.65, z: 1 }, rotation: actor.root.rotation };
         };
       });
     assert.ok(plan.success);
-    for (const t of [2, 1, 2]) {
+    const preparedCount = partnerReads.length;
+    if (track === "frozen") assert.equal(preparedCount, 1);
+    else assert.ok(preparedCount > 1);
+    for (const t of [2, 1, 2, 0.5, 2.5, 3, 0]) {
       const posed = plan.value.at(t, false);
-      const right = track === "live" && t === 2;
-      for (const eye of [Index.leftEye, Index.rightEye])
-        assert.equal(posed.bones![eye]!.worldRotation.y > 0, right);
+      if (t === 1 || t === 2) {
+        const right = track === "live" && t === 2;
+        for (const eye of [Index.leftEye, Index.rightEye])
+          assert.equal(posed.bones![eye]!.worldRotation.y > 0, right);
+      }
     }
-    assert.deepEqual(reads, track === "live" ? [0, 2, 1, 2] : [0]);
+    // Zero partner observations during playback reads regardless of seek order.
+    assert.equal(partnerReads.length, preparedCount);
   }
 });
 

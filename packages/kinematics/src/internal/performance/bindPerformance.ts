@@ -205,8 +205,9 @@ export function bindPerformance(
     if (!plan || !rig?.human || !rig.sites.has(site)) return undefined;
     // The material is fixed to a retained bone. Its pose needs neither
     // publication of every frame nor reconstruction of collision geometry.
+    const projection = projections?.get(id)?.get(site)?.resolve;
     return (time: number, left: boolean) => {
-      const { root, bones } = plan.pose(time, left, overlays, projections?.get(id)?.get(site));
+      const { root, bones } = plan.pose(time, left, overlays, projection);
       return Rigid.prepareCompose(root)(rigSite(rig, bones!, site)!);
     };
   }
@@ -236,33 +237,71 @@ export function bindPerformance(
       gazes.get(row.id));
   }
   if (snapshot.gazes) {
-    // Reciprocal looks share the original body motion. Bind head orientation first,
-    // then converge each eye on the partner's posed face without recursive reads.
-    const heads = new Map<string, GazeKeys[]>();
+    // Reciprocal looks share the original body motion. Prepare head/trunk key
+    // tables first, optional preliminary eye tables when targeting eye sites,
+    // and then one final prepared key table per dwell (zero read-time solves).
+    const heads = new Map(snapshot.gazes.map(({ subject }) => [subject, new Array<GazeKeys>()]));
+    const needsPreliminary = snapshot.gazes.some(({ dwells }) => dwells.some(({ target }) =>
+      target.kind === "person" && heads.has(target.subject)
+      && projections?.get(target.subject)?.get(target.region)?.eyes));
+    const preliminary = needsPreliminary
+      ? new Map(snapshot.gazes.map(({ subject }) => [subject, new Array<GazeKeys>()])) : undefined;
     const headSite = (id: string, site: string) => observe(id, site, heads.get(id));
-    const finalSite = (id: string, site: string) => observe(id, site, gazes.get(id));
-    for (const { subject } of snapshot.gazes) heads.set(subject, []);
-    for (const final of [false, true]) for (const { subject, dwells } of snapshot.gazes) {
+    const prelimSite = (id: string, site: string) => observe(id, site,
+      preliminary && projections?.get(id)?.get(site)?.eyes ? preliminary.get(id) : heads.get(id));
+    const finalSite = (id: string, site: string) => observe(id, site,
+      projections?.get(id)?.get(site)?.eyes ? gazes.get(id) : heads.get(id));
+    const beneathOf = (subject: string) => {
       const plan = plans[index.get(subject)!]!;
-      const rig = rigs.get(subject);
-      if (!rig?.human) return motionFailure("motion.gaze", "reference", subject,
-        "a human gaze performer", "The observer has no human gaze chain.");
-      const beneath = (time: number, left: boolean) => {
+      return (time: number, left: boolean) => {
         const pose = plan.pose(time, left, [], null);
         return { root: pose.root, joints: pose.motion?.pose.joints ?? [] };
       };
-      const keys = (final ? gazes : heads).get(subject)!;
-      for (const [i, dwell] of dwells.entries()) {
-        const { target } = dwell;
-        if (final && (target.kind !== "person" || !heads.has(target.subject))) {
-          keys.push(heads.get(subject)![i]!);
-          continue;
-        }
+    };
+    // Pass 1: prepare head/trunk key tables against base body motion.
+    for (const { subject, dwells } of snapshot.gazes) {
+      const rig = rigs.get(subject);
+      if (!rig?.human) return motionFailure("motion.gaze", "reference", subject,
+        "a human gaze performer", "The observer has no human gaze chain.");
+      const beneath = beneathOf(subject);
+      for (const dwell of dwells) {
         const { root, joints } = beneath(dwell.start, false);
         const look = prepareGazeDwell(dwell, subject, root, joints, rig, [],
-          (id, site) => station(id, site, dwell.end, dwell.start), observe, beneath, final ? headSite : undefined);
+          (id, site) => station(id, site, dwell.end, dwell.start), observe, beneath, undefined, "head");
         if (!look.success) return look;
-        keys.push(look.value);
+        heads.get(subject)!.push(look.value);
+      }
+    }
+    // Pass 2a (only when targeting an eye-dependent site): preliminary eyes against Pass 1 heads.
+    if (preliminary) {
+      for (const { subject, dwells } of snapshot.gazes) {
+        const rig = rigs.get(subject)!;
+        const beneath = beneathOf(subject);
+        for (const dwell of dwells) {
+          const { target } = dwell;
+          const reciprocal = target.kind === "person" && heads.has(target.subject);
+          const { root, joints } = beneath(dwell.start, false);
+          const look = prepareGazeDwell(dwell, subject, root, joints, rig, [],
+            (id, site) => station(id, site, dwell.end, dwell.start), observe, beneath,
+            reciprocal ? headSite : undefined, "final");
+          if (!look.success) return look;
+          preliminary.get(subject)!.push(look.value);
+        }
+      }
+    }
+    // Pass 2b: final prepared key tables converging eyes on partner's prepared head/eye tables.
+    for (const { subject, dwells } of snapshot.gazes) {
+      const rig = rigs.get(subject)!;
+      const beneath = beneathOf(subject);
+      for (const dwell of dwells) {
+        const { target } = dwell;
+        const reciprocal = target.kind === "person" && heads.has(target.subject);
+        const { root, joints } = beneath(dwell.start, false);
+        const look = prepareGazeDwell(dwell, subject, root, joints, rig, [],
+          (id, site) => station(id, site, dwell.end, dwell.start), observe, beneath,
+          reciprocal ? prelimSite : undefined, "final");
+        if (!look.success) return look;
+        gazes.get(subject)!.push(look.value);
       }
     }
     for (const { subject, dwells } of snapshot.gazes) {

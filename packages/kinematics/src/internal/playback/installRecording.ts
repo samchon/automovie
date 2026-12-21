@@ -81,7 +81,7 @@ function collectDeclarationProvenance(
         while (path.length && !context.member(target, record.id, path)) path.pop();
         resolvedScope = path;
       }
-      const key = JSON.stringify([target, record.id, resolvedScope]);
+      const key = context.digest([target, record.id, resolvedScope]);
       if (!seen.has(key)) {
         seen.add(key);
         const member = context.member(target, record.id, resolvedScope);
@@ -134,10 +134,9 @@ function validateFrame(
       { task, filmSecond });
   const { rotation: r } = frame;
   const norm = Math.hypot(r.x, r.y, r.z, r.w);
-  if (!(Math.abs(norm - 1) <= QUATERNION_NORM_TOLERANCE))
-    return replayFailure(task, "a unit quaternion", "The recorded rotation is not unit-normalized.",
-      { task: `${task}.rotation`, filmSecond, measured: norm, bound: 1, unit: "norm" });
-  return null;
+  if (Math.abs(norm - 1) <= QUATERNION_NORM_TOLERANCE) return null;
+  return replayFailure(task, "a unit quaternion", "The recorded rotation is not unit-normalized.",
+    { task: `${task}.rotation`, filmSecond, measured: norm, bound: 1, unit: "norm" });
 }
 
 function validateStructure(

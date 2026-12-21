@@ -434,7 +434,8 @@ export function prepareSubject(
   }
   const floor = ownActions.some((action) => !!action.score || action.parts.some((part) =>
     part.type === "crawlDown" || (part.type === "crawl" && crawlGait(part.props).knees) ||
-    part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn"));
+    part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn" ||
+    (part.type === "lookAt" && !!part.props.hanging?.length)));
   // Closing each digit against the rung or rail requires its phalanx
   // capsules even when the consumer requests no collision output.
   if ((shaped || mass || physical || hip || floor || ladder || goals.skin) && retained && human && bones) {
