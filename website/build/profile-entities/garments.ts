@@ -447,11 +447,11 @@ function dress(): IProfileEntityPlan {
       side,
       start: "start",
       stages: [
-        { type: "goal", start: inStart, goal: { effector, target: front, align: "position" } },
-        { type: "goal", start: inCross, goal: { effector, target: mid, align: "position" } },
-        { type: "goal", start: inEnd, end: outStart, goal: { effector, target: back, align: "position" } },
-        { type: "goal", start: outCross, goal: { effector, target: mid, align: "position" } },
-        { type: "goal", start: outEnd, goal: { effector, target: front, align: "position" } },
+        { type: "goal", start: inStart, goal: { effector, target: front } },
+        { type: "goal", start: inCross, goal: { effector, target: mid } },
+        { type: "goal", start: inEnd, end: outStart, goal: { effector, target: back } },
+        { type: "goal", start: outCross, goal: { effector, target: mid } },
+        { type: "goal", start: outEnd, goal: { effector, target: front } },
       ],
     });
   };
