@@ -94,7 +94,7 @@ For a perspective camera with image height $H$ pixels and vertical field of view
 p=\frac{H}{2d\tan(\theta/2)}.
 ```
 
-Use the nearest relevant depth when the part spans several depths.
+When the part spans several depths, use the depth of its nearest point visible in the shot.
 
 ### Segment budget
 

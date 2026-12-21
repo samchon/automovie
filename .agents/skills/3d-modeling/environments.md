@@ -37,7 +37,7 @@ Merge the published station views first and the production's own views after the
 
 ## Support
 
-The `support` findings refuse nothing, because a piece can be meant to fly. Each piece is measured against the walkable surfaces and its neighbours' faces, such as a seat, a shelf or a ceiling's underside. A `floating` or `sunk` finding is therefore a real gap. Settle each state by its outcome; the check ends when every piece has one:
+The `support` findings refuse nothing, because a piece can be meant to fly. Each piece is measured against the walkable surfaces and its neighbours' faces, such as a seat, a shelf or a ceiling's underside. A `floating` or `sunk` finding is therefore a real gap. Settle each state by its outcome. The check ends when every piece has one:
 
 | State | Outcome |
 | --- | --- |

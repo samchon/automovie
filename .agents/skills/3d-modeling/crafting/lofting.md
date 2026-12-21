@@ -69,6 +69,6 @@ When a fit misses, find what binds it before refitting:
 - a constraint that holds the fit off the data;
 - a weighting that favors another region.
 
-When one part of a fitted family changes, such as a relief, refit that part alone on the stored wall beneath it. Refitting the whole family, or starting from an earlier stored state, drops every later correction without a diagnostic.
+When one part of a fitted family changes, such as a relief, refit that part alone on the stored wall beneath it. Refitting the whole family, or starting from an earlier stored state, drops every later correction without a diagnostic. When a correct change moves the wall beneath a relief, cutter or band, refit that part on the new wall and measure the relief's density again. Never revert the wall to keep a fitted part.
 
 Trace the same observations through sampling, fitting and refinement to the displayed surface. Isolate any downstream loss instead of compensating with shape coefficients. Accept the result through [form inspection](../inspection.md).
