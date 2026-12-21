@@ -1132,7 +1132,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("v2", "f2", 0, 0, 0, [
         act("ballSport", { kind: "ready", hold: 0.8, ...COURT_READY_BASE }),
-        act("stand", { hold: 0.2 }),
+        act("stand", { hold: 1.5 }),
         act(
           "volleySet",
           VOLLEY_SET_STROKE,
@@ -1142,7 +1142,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         bounceBeats(1),
-        act("stand", { hold: 0.2 }),
+        act("stand", { hold: 1.5 }),
         act(
           "volleySet",
           VOLLEY_SET_STROKE,
@@ -1152,7 +1152,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         bounceBeats(1),
-        act("stand", { hold: 0.2 }),
+        act("stand", { hold: 1.5 }),
         act(
           "volleySet",
           VOLLEY_SET_STROKE,
@@ -1166,8 +1166,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "cheer" })),
       ]),
       person("v3", "m1", 1, 0.2, 0, [
-        bounceBeats(3),
-        act("stand", { hold: 0.2 }),
+        bounceBeats(5),
+        act("stand", { hold: 1.5 }),
         act(
           "ballSport",
           { kind: "volleyballSpike", ...VOLLEY_SPIKE_STROKE },
@@ -1177,8 +1177,8 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", stepParams("back", 1)),
-        bounceBeats(1),
-        act("stand", { hold: 0.2 }),
+        bounceBeats(2),
+        act("stand", { hold: 1.5 }),
         act(
           "ballSport",
           { kind: "volleyballSpike", ...VOLLEY_SPIKE_STROKE },
@@ -1188,8 +1188,8 @@ export const SCENES_GAMES: readonly IScene[] = [
           },
         ),
         act("step", stepParams("back", 1)),
-        bounceBeats(1),
-        act("stand", { hold: 0.2 }),
+        bounceBeats(2),
+        act("stand", { hold: 1.5 }),
         act(
           "ballSport",
           { kind: "volleyballSpike", ...VOLLEY_SPIKE_STROKE },
@@ -1202,8 +1202,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("gesture", galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP })),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
-        bounceBeats(3),
-        act("stand", { hold: 0.2, sway: 0 }),
+        bounceBeats(5),
+        act("stand", { hold: 1.5, sway: 0 }),
         // The block's apex meets the spike: the feet leave the 0.25 s a 0.3 m
         // rise takes, sqrt(2 apex / g), before the spiker's stroke.
         ...leap(1.5, 2.4, 180, {
@@ -1216,7 +1216,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", stepParams("back", 1)),
         bounceBeats(1),
-        act("stand", { hold: 0.2, sway: 0 }),
+        act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
           sync: {
             of: "vb-spike2",
@@ -1227,7 +1227,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         }),
         act("step", stepParams("back", 1)),
         bounceBeats(1),
-        act("stand", { hold: 0.2, sway: 0 }),
+        act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
           sync: {
             of: "vb-spike3",
@@ -1975,6 +1975,7 @@ export const SCENES_GAMES: readonly IScene[] = [
         act(
           "martialArt",
           { ...HORSE_STANCE_STEP, kind: "horseStance", hands: "fist", hold: 1.5 },
+          { sync: { of: "mf-tai", event: "relax" } },
         ),
         act("stand", { hold: 3 }),
         act("gesture", galleryGestureStroke({ kind: "bow" }), { sync: { of: "mf-ready", event: "end" } }),

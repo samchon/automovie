@@ -67,7 +67,6 @@ export const SCENE_VICTORY_LOW_FIVE: IScene = scene(
         approach: 0.35,
         hold: 0.6,
         withdraw: 0.35,
-        delay: 0.15,
         target: { type: "site", entity: "w1", site: "shoulderLeft" },
       }),
     ]),

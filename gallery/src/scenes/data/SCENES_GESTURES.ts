@@ -292,7 +292,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
           ],
         }),
         act("look", {
-          target: worldAt(-0.5, 1.5, 0),
+          target: { type: "site", entity: "dot", site: "face" },
           cue: "seen",
           rise: 0.3,
           hold: 0.6,
@@ -458,7 +458,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         act("walk", { to: to(0, 0.6) }),
         act("gestureWave", { count: 6 }),
         act("look", {
-          target: worldAt(-1.2, 1.6, 0),
+          target: { type: "site", entity: "hal", site: "face" },
           cue: "seen",
           rise: 0.3,
           hold: 0.6,

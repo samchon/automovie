@@ -305,7 +305,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
       // dropped late in the take, since a fallen prop is swept against the
       // cast until the film ends.
       person("partner", "f1", 0, 2, 0, [
-        act("overShoulderGlance", lookAt(0, 1.5, 0, 0.4)),
+        act("look", lookAt(0, 1.5, 0, 0.4)),
         act("gestureNod", { count: 1 }),
         act("pickUp", { prop: "sample", handle: "grip", hand: "right", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         act("look", lookAt(-0.18, 1.05, 2.3, 0.4)),

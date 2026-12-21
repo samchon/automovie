@@ -59,7 +59,7 @@ export const SCENE_SIEGE: IScene = scene(
         hand: "right",
         foot: "left",
         approach: 0.45,
-        travel: 0.135,
+        travel: 0.28,
         lean: 12,
         draw: 0.9,
         release: 0.35,

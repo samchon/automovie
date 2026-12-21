@@ -310,14 +310,14 @@ function twoWheelRide(
     ...(bicycle
       ? { params: {
           wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
-          crank: 0.12, stance: 0.16, saddleHeight: 0.62, seatAngle: 67, saddleWidth: 0.145,
+          crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
           reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
           chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
         } }
       : kind === "motorcycle"
         ? { params: {
             seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2,
-            forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.18,
+            forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34,
           } }
         : { params: {
             model: "pcx125", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
@@ -364,8 +364,8 @@ function twoWheelRide(
       person(
         "rider",
         "m1",
-        bicycle ? 0.3 : kind === "motorcycle" ? 0.2 : 0.28,
-        bicycle ? -0.4 : kind === "motorcycle" ? -0.5 : -0.43,
+        bicycle ? 0.6 : 0.25,
+        bicycle ? -0.2 : 0.2,
         0,
         [
           enter,

@@ -159,7 +159,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
           type: "world",
           prop: "spoon",
           hand: "right",
-          to: { x: -0.32, y: TOP + 0.017, z: 0.345 },
+          to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
           rotation: SPOON_TRANSVERSE,
           carry: 0.45,
           releaseSeconds: 0.2,
@@ -202,14 +202,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
   );
 
 export const SCENES_HOUSEHOLD: readonly IScene[] = [
-  {
-    ...KITCHEN_PREP_AND_CLEAR,
-    takes: KITCHEN_PREP_AND_CLEAR.takes.map((take: IScene.ITake): IScene.ITake =>
-      take.bodies?.cook === "m2"
-        ? { ...take, objects: { ...take.objects, pan: { z: 0.47 } } }
-        : take,
-    ),
-  },
+  KITCHEN_PREP_AND_CLEAR,
   scene(
     {
       id: "load-the-washer",
