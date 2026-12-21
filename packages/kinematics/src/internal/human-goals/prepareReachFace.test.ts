@@ -1,5 +1,10 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryDefaultJointAxes,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
@@ -39,6 +44,46 @@ const row: Reader.IAction = {
     { name: "end", filmSecond: 4 },
   ],
 };
+
+test("a posed fingertip reaches a point independently of its normal and refuses a distant point", () => {
+  const actor = subject("a");
+  const bones = [...actor.bones!];
+  bones[Index.rightIndexDistal] = {
+    bone: "rightIndexDistal", worldPosition: { x: -0.2, y: 0.75, z: 0.1 },
+    localRotation: idRot, worldRotation: idRot,
+  };
+  const owner = { ...actor, bones };
+  const rig: IRig = {
+    skeleton: { id: "s", bones: [{
+      bone: "rightLowerArm", parent: "rightUpperArm", constraint: null,
+      axes: AutoMovieGeometryDefaultJointAxes,
+      rest: { translation: { x: 0, y: -0.3, z: 0 }, rotation: idRot, scale: { x: 1, y: 1, z: 1 } },
+    }] },
+    parents: new Map([["head", null]]),
+    sites: new Map([
+      ["indexTipRight", { bone: "rightIndexDistal", frame: frame(0, -0.02, 0) }],
+      ["mouth", { bone: "head", frame: frame(0, 0, 0.1) }],
+      ["forehead", { bone: "head", frame: frame(0, 0, 0.1, { x: 1, y: 0, z: 0, w: 0 }) }],
+      ["crown", { bone: "head", frame: frame(0, 1, 0) }],
+    ]),
+  };
+  const bind = (region: "mouth" | "forehead" | "crown") => prepareReachFace({
+    actors: new Set(["a"]), rigs: new Map([["a", rig]]), terminal: 4, driven: new Map(),
+    declarations: new Map(), base: () => owner, props: { declarations: [], sites: new Map() },
+  }, row, { side: "right", region, surface: "indexTip", bearing: true, oppose: false, start: "ready" });
+  const wrists = (["mouth", "forehead"] as const).map((region) => {
+    const result = bind(region);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const at = result.value.arm.at({ filmSecond: 2 }, owner);
+    assert.ok(at.success && at.value?.rotation);
+    const tip = Rigid.preparePoint({ position: at.value.point, rotation: at.value.rotation })({ x: 0, y: -0.12, z: 0 });
+    assert.ok(vclose(tip, { x: 0, y: 1.6, z: 0.1 }, 1e-12));
+    return at.value.point;
+  });
+  assert.ok(vclose(wrists[0]!, wrists[1]!, 1e-12));
+  const far = bind("crown");
+  assert.ok(!far.success && far.errors[0]?.kind === "reach");
+});
 
 test("prepareReachFace brings a held vessel lip to the mouth and refuses missing holds or regions", () => {
   const rig: IRig = {

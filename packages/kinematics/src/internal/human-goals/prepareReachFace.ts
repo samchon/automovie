@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidJointAxes as Axes,
   AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
@@ -7,6 +8,7 @@ import {
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
@@ -16,6 +18,7 @@ import type {
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
 import { handSite } from "./handSite";
@@ -229,21 +232,49 @@ export function prepareReachFace(
   if (!regionAtArrival)
     return motionFailure("motion.reach", "reference", region, "a posed face region",
       "The face region is unavailable at arrival.", [action, "region"]);
-  const opposedAt = (reg: Frame, rot: Frame["rotation"]): Frame =>
+  const wristAt = (reg: Frame, rot: Frame["rotation"]): Frame =>
     toGoal({ position: reg.position, rotation: Q.multiply(reg.rotation, rot) });
-  // Closed-form contact orientation: default opposed frame, or forearm-aligned
-  // tangent in the face region's tangent plane preserving the opposed normal.
+  // A point contact leaves the wrist attitude free. A surface also
+  // constrains the normal and leaves only its in-plane rotation free.
   let spin: Frame["rotation"] | undefined;
   const fitsSpin = (rot: Frame["rotation"]): boolean => {
     if (!fit || !arrivalBend) return true;
-    const wrist = opposedAt(regionAtArrival, rot);
+    const wrist = wristAt(regionAtArrival, rot);
     return fit(arrivalOwner.root, arrivalPose, arrivalOwner.bones!, {
       point: wrist.position, rotation: wrist.rotation, bend: arrivalBend, reach: "exact", contact: material!.position,
     }, action).success;
   };
+  const pointContact = !props.oppose && site?.bone !== hand;
+  if (pointContact && arrivalShoulder && arrivalMiddle) {
+    // IK-Geo a3a1675e1f01 matlab/+subproblem/sp_3.m:1-27 and
+    // +subproblem_setups/sp_3.m:3-32. With the wrist and digits held,
+    // the elbow-to-material vector is the second link of the same hinge.
+    const lower = `${side}LowerArm` as const;
+    const joint = rig.skeleton.bones.find((item) => item.bone === lower);
+    const flexion = (joint?.axes ?? Axes[lower])?.flexion;
+    const wrist = arrivalOwner.bones[handIndex];
+    if (joint && flexion && wrist) {
+      const axis = Q.rotateVector(Q.multiply(arrivalShoulder.worldRotation, joint.rest.rotation),
+        V.scale(flexion, Rest[lower]?.flexion?.sign ?? 1));
+      const tip = Rigid.preparePoint(Rigid.bone(wrist))(material.position);
+      const first = V.subtract(arrivalMiddle.worldPosition, arrivalShoulder.worldPosition);
+      const second = V.subtract(tip, arrivalMiddle.worldPosition);
+      const solver = prepareLimbIK(first, second, { axis, branch: 1, minimum: -Math.PI, maximum: Math.PI });
+      const solution = solver.success && solver.solve({
+        point: V.subtract(regionLocal.position, arrivalShoulder.worldPosition),
+        pole: first, twistRadians: 0, weight: 1,
+      });
+      if (solution && solution.success && !solution.limited && solution.reachError === 0) {
+        const turn = Q.multiply(solution.upper, solution.lower);
+        const surface = Q.multiply(Q.multiply(turn, wrist.worldRotation), material.rotation);
+        const relative = Q.multiply(Q.inverse(regionLocal.rotation), surface);
+        if (fitsSpin(relative)) spin = relative;
+      }
+    }
+  }
   const defaultSpin = { x: 0, y: 0, z: 1, w: 0 };
-  if (fitsSpin(defaultSpin)) spin = defaultSpin;
-  if (!spin) {
+  if (!pointContact && fitsSpin(defaultSpin)) spin = defaultSpin;
+  if (!pointContact && !spin) {
     // The opposed normal leaves one spin. Project the entering and returning
     // hand attitudes onto that circle before trying the measured tangents.
     const twist = Geometry.prepareSwingTwistComponent({ x: 0, y: 1, z: 0 });
@@ -258,7 +289,7 @@ export function prepareReachFace(
     }
   }
   for (const anchor of [arrivalBend, arrivalShoulderWorld]) {
-    if (!anchor || spin) continue;
+    if (pointContact || !anchor || spin) continue;
     const ray = V.subtract(regionAtArrival.position, anchor);
     const localRay = Q.rotateVector(Q.inverse(regionAtArrival.rotation), ray);
     const planar = { x: localRay.x, y: 0, z: localRay.z };
@@ -296,7 +327,7 @@ export function prepareReachFace(
       const reg = targetRegion(owner);
       if (!reg) return motionFailure("motion.reach", "reference", region, "a live face region",
         "The face region is unavailable.", [action, "region"]);
-      const goal = opposedAt(reg, finalSpin);
+      const goal = wristAt(reg, finalSpin);
       let pose: Frame;
       if (t < arrival) pose = blend(fromWrist, goal, (t - start) / (arrival - start));
       else if (t <= release) pose = goal;
