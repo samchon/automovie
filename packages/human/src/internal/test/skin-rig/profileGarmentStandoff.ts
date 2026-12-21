@@ -23,31 +23,6 @@ export function profileGarmentStandoff(
     return new Triangle(...[0, 1, 2].map((j) =>
       new Vector3().fromArray(positions, 3 * indices[index + j]!)));
   }
-  // A cloth point on the required ray must clear its own triangle up to
-  // clearance. If another skin triangle excludes both ends of the remaining
-  // interval, convexity of its offset excludes the entire interval.
-  const skinTree = Hierarchy.buildMeshQueryHierarchy(
-    Array.from({ length: wearer.indices.length / 3 }, (_, ordinal) => {
-      const triangle = face(wearer.positions, wearer.indices, 3 * ordinal);
-      const low = triangle.a.clone().min(triangle.b).min(triangle.c).toArray();
-      const high = triangle.a.clone().max(triangle.b).max(triangle.c).toArray();
-      return { ordinal, triangle, low, high, centre: triangle.getMidpoint(new Vector3()).toArray() };
-    }),
-  );
-  const start = new Vector3();
-  const end = new Vector3();
-  function obstruction(): number | null {
-    ray.at(Math.max(minimum, clearance), start);
-    ray.at(maximum, end);
-    const centre = end.toArray();
-    const candidates = Hierarchy.collectSpatialQueryCandidates(skinTree, {
-      ordinal: -1, centre, low: centre.map((x) => x - clearance), high: centre.map((x) => x + clearance),
-    }, clearance, "overlap");
-    for (const { ordinal, triangle } of candidates)
-      if (triangle.closestPointToPoint(end, hit).distanceTo(end) < clearance &&
-          triangle.closestPointToPoint(start, hit).distanceTo(start) < clearance) return ordinal;
-    return null;
-  }
   return coverage.regions.map((region) => {
     const panels: Triangle[] = [];
     let clothMinY = Infinity;
@@ -60,6 +35,10 @@ export function profileGarmentStandoff(
           clothMinY = Math.min(clothMinY, tri.a.y, tri.b.y, tri.c.y);
           clothMaxY = Math.max(clothMaxY, tri.a.y, tri.b.y, tri.c.y);
         }
+    const probes: {
+      ordinal: number; start: Vector3; end: Vector3;
+      low: number[]; high: number[]; centre: number[]; obstacle: number | null;
+    }[] = [];
     let blocked = 0;
     let witness: number[] | undefined;
     let missed = 0;
@@ -106,11 +85,13 @@ export function profileGarmentStandoff(
         if (ray.intersectTriangle(a, b, c, false, hit))
           nearest = Math.min(nearest, hit.distanceTo(ray.origin));
       if (nearest > maximum) {
-        const other = obstruction();
-        if (other !== null) {
-          ++blocked;
-          witness ??= [ordinal, other];
-        }
+        const end = ray.at(maximum, new Vector3());
+        const centre = end.toArray();
+        probes.push({
+          ordinal, end, start: ray.at(Math.max(minimum, clearance), new Vector3()),
+          centre, low: centre.map((x) => x - clearance), high: centre.map((x) => x + clearance),
+          obstacle: null,
+        });
       }
       if (nearest === Infinity) {
         ++missed;
@@ -130,6 +111,39 @@ export function profileGarmentStandoff(
           worstFar = { d: nearest, euclid, p: round(ray.origin), n: round(ray.direction) };
       }
       else ++within;
+    }
+    // Index failed rays only. Stream all skin faces, including those
+    // outside the region: a neighbouring body part can obstruct a ray.
+    if (probes.length && clearance > 0) {
+      const tree = Hierarchy.buildMeshQueryHierarchy(probes.slice());
+      const triangle = new Triangle();
+      const low = new Vector3();
+      const high = new Vector3();
+      for (let i = 0; i < indices.length && blocked < probes.length; i += 3) {
+        triangle.a.fromArray(positions, 3 * indices[i]!);
+        triangle.b.fromArray(positions, 3 * indices[i + 1]!);
+        triangle.c.fromArray(positions, 3 * indices[i + 2]!);
+        low.copy(triangle.a).min(triangle.b).min(triangle.c);
+        high.copy(triangle.a).max(triangle.b).max(triangle.c);
+        if (low.x > tree.high[0]! || low.y > tree.high[1]! || low.z > tree.high[2]! ||
+            high.x < tree.low[0]! || high.y < tree.low[1]! || high.z < tree.low[2]!) continue;
+        const candidates = Hierarchy.collectSpatialQueryCandidates(tree, {
+          ordinal: i / 3, low: low.toArray(), high: high.toArray(),
+          centre: triangle.getMidpoint(hit).toArray(),
+        }, clearance, "overlap");
+        for (const probe of candidates) {
+          if (probe.obstacle !== null || probe.ordinal === i / 3) continue;
+          // A triangle's clearance offset is convex. Excluding both ends
+          // excludes the entire interval along the outward normal.
+          if (triangle.closestPointToPoint(probe.end, hit).distanceTo(probe.end) < clearance &&
+              triangle.closestPointToPoint(probe.start, hit).distanceTo(probe.start) < clearance) {
+            probe.obstacle = i / 3;
+            ++blocked;
+          }
+        }
+      }
+      const first = probes.find((probe) => probe.obstacle !== null);
+      if (first) witness = [first.ordinal, first.obstacle!];
     }
     far.sort((a, b) => a - b);
     return JSON.stringify({ name: region.name, blocked, witness, missed, low, high, near, within, far: far.length,
