@@ -56,6 +56,8 @@ export function preparePersonBearing(
   for (const { row, parts } of actions) for (const part of parts)
     if (part.type === "bearPerson") roles.push({ row, part });
   const result = new Map(previous);
+  const prepared: Reader.IContact[] = [];
+  const paired = new Set<IHumanAction.Part>();
   const rest = Sampling.prepareMinimumJerk();
   for (const item of roles) {
     const { part, row } = item;
@@ -72,7 +74,7 @@ export function preparePersonBearing(
     const peers = roles.filter((other) => other.row.performer === partners.bearer &&
       other.part.props.role === "bearer" && other.row.interval.start === from && other.row.interval.end === to);
     const peer = peers[0];
-    if (peers.length !== 1 || !peer || consumed.has(peer.part) ||
+    if (peers.length !== 1 || !peer || consumed.has(peer.part) || paired.has(peer.part) ||
         !same(clock(peer), { from, start, end, to }) ||
         !same({ ...part.props, role: "bearer" }, peer.part.props))
       return fail("conflict", "The two bodies do not name the same hold on the same clock.");
@@ -83,7 +85,7 @@ export function preparePersonBearing(
     }
     const bearer = participant(peer), borne = participant(item);
     if (!bearer || !borne) return fail("reference", "Missing independent articulated entry poses.");
-    const fit = bearingPose(bearer, borne, key, start, end, contacts);
+    const fit = bearingPose(bearer, borne, key, start, end, prepared);
     if (!fit.success) return fit;
     for (const role of ["bearer", "borne"] as const) {
       const { rig, source } = role === "bearer" ? bearer : borne;
@@ -110,14 +112,13 @@ export function preparePersonBearing(
       const length = Math.hypot(rotation.x, rotation.y, rotation.z);
       const spin = V.scale(rotation, length ? (rotation.w < 0 ? -2 : 2) * Math.atan2(length, Math.abs(rotation.w)) / length : 0);
       const prior = result.get(source.id);
-      const posed = rig.resolve!(held.pose);
       result.set(source.id, (instant, actor) => {
         const time = instant.filmSecond;
         const left = instant.side === "left";
         if (time < from || time > to || (time === from && left) || (time === to && !left))
           return prior ? prior(instant, actor) : { success: true, value: actor };
         if (time >= start && time <= end)
-          return { success: true, value: { ...actor, root: held.root, bones: posed, motion: {
+          return { success: true, value: { ...actor, root: held.root, bones: held.bones, motion: {
             pose: held.pose, expression: actor.motion?.expression ?? null } } };
         const duration = time < start ? start - from : end - to;
         const u = (time - (time < start ? from : to)) / duration;
@@ -137,10 +138,12 @@ export function preparePersonBearing(
           motion: { pose, expression: actor.motion?.expression ?? null } } };
       });
     }
-    consumed.add(part).add(peer.part);
+    paired.add(part).add(peer.part);
   }
-  for (const role of roles) if (!consumed.has(role.part))
+  for (const role of roles) if (!paired.has(role.part))
     return motionFailure("motion.bearPerson", "reference", role.row.action, "a matching borne participant",
       "No carried body shares this bearing interval.");
+  for (const part of paired) consumed.add(part);
+  for (const contact of prepared) contacts.push(contact);
   return { success: true, value: result };
 }

@@ -79,3 +79,18 @@ test("missing, duplicate and contradictory roles refuse before a body is sampled
   assert.equal(f.reads(), 0);
   assert.equal(f.contacts.length, 0);
 });
+
+test("a rejected material fit leaves no torso or hand contact on the reader", () => {
+  const f = fixture();
+  const hold = { ...key, clings: ["shoulderLeft", null] as const };
+  function request(role: keyof typeof partners): IHumanAction {
+    const row = action(role);
+    const part = row.parts[0]!;
+    assert.ok(part.type === "bearPerson");
+    return { ...row, parts: [{ ...part, props: { ...part.props, key: hold } }] };
+  }
+  const result = f.prepare(request("borne"), request("bearer"));
+  assert.ok(!result.success);
+  assert.equal(f.reads(), 2);
+  assert.deepEqual(f.contacts, []);
+});

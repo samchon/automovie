@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanBearing as Bearing,
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
@@ -18,6 +19,7 @@ import type {
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
+import { alignBearing } from "./alignBearing";
 
 interface IPartner {
   rig: IRig;
@@ -28,6 +30,7 @@ interface IPartner {
 interface IHeld {
   root: Frame;
   pose: IAutoMoviePose;
+  bones: IAutoMovieResolvedBones;
 }
 
 const up = { x: 0, y: 1, z: 0 };
@@ -132,5 +135,5 @@ export function bearingPose(
     const refusal = hold(firstBody, secondBody, side, grip.grips.region);
     if (refusal) return refusal;
   }
-  return { success: true, value: { bearer: firstBody, borne: secondBody } };
+  return alignBearing(firstBody, secondBody, key);
 }
