@@ -11,6 +11,7 @@ import {
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 
+import { F_AVERAGE_PARAMETERS } from "../../fixtures/e2e-template-sdk/internal/F_AVERAGE_PARAMETERS";
 import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
 import type { IRegeneration } from "./IRegeneration";
 import { checkEditedExport } from "./checkEditedExport";
@@ -97,8 +98,13 @@ function fitSubjects() {
     faceWidth: 140,
     mandibularWidth: 104,
   };
+  const baseline: HumanPhoto.IBaseline = {
+    head,
+    sex: "female",
+    extremities: F_AVERAGE_PARAMETERS.extremities,
+  };
   const request: Photo.IPhotoFitRequest = {
-    baseline: { head },
+    baseline,
     portrait: { index: 0, region: face.region },
     views: [
       {
@@ -154,7 +160,10 @@ function fitSubjects() {
         );
       }
     }
-    proposals.push({ baseline: { head: parameters.head }, measurement });
+    proposals.push({
+      baseline: { ...baseline, head: parameters.head },
+      measurement,
+    });
     const admission = AutoMovieHumanParameters.admit(parameters);
     if (!admission.success) assert.fail(JSON.stringify(admission.errors));
     originals.push(regenerateHuman(admission.value));

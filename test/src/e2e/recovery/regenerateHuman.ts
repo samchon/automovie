@@ -13,8 +13,19 @@ import type { IRegeneration } from "./IRegeneration";
 export function regenerateHuman(
   { parameters }: AutoMovieHumanParameters.IAdmission, exportRig: boolean = false,
 ): IRegeneration {
+  // Unscaled photo identities omit stature in the saved record; supply a fixed
+  // trial stature only for compiler rig regeneration while returning parameters unchanged.
+  const compiled = parameters.body.anatomy.stature === undefined
+    ? {
+        ...parameters,
+        body: {
+          ...parameters.body,
+          anatomy: { ...parameters.body.anatomy, stature: 1629 },
+        },
+      }
+    : parameters;
   const input: IAutoMovieHumanInput = {
-    type: "human", id: "subject", parameters,
+    type: "human", id: "subject", parameters: compiled,
     location: { file: "regenerateHuman.ts", line: 16, column: 3 },
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
