@@ -312,7 +312,8 @@ export function prepareGrasp(
     });
     return { success: true, value: held };
   }
-  let seated: Reader.ISubject | undefined = bars?.seated;
+  let seated: Reader.ISubject | undefined = drive && context.handlebars?.id === prop
+    ? context.handlebars.seated : bars?.seated;
   if (rowing) {
     const station = props.carrier?.(prop, rowing.seat, { filmSecond: time });
     const seat = owner.bones && rigSite(rig, owner.bones, "seat");
