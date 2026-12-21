@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocated,
   IAutoMovieMotionError,
   IAutoMovieMotionInterval,
