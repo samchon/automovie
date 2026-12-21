@@ -87,7 +87,11 @@ export function planGltfLayout(
         : [{ byteLength: binary, uri: glb ? undefined : "scene.bin" }],
     },
     (_key: string, value: unknown): unknown => {
-      if (typeof value === "number" && !Number.isFinite(value)) finite = false;
+      // Reject non-finite numbers before JSON serialization replaces them with null.
+      if (typeof value === "number") {
+        const validNumber: boolean = value > -Infinity && value < Infinity;
+        if (!validNumber) finite = false;
+      }
       return value;
     },
   );

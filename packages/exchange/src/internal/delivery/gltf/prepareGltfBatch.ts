@@ -92,8 +92,8 @@ export function prepareGltfBatch(
       || binding.origin < 0 || binding.origin > start || (start !== first &&
         binding.origin !== start)
       || (binding.camera === null) !== (scene.cameras.length === 0)
-      || !(binding.aspectRatio > 0 &&
-        binding.aspectRatio <= Number.MAX_VALUE)) {
+      || binding.aspectRatio <= 0
+      || binding.aspectRatio === Infinity) {
       errors.push(
         exportError(
           "binding",
@@ -147,13 +147,12 @@ export function prepareGltfBatch(
     const clip: IAutoMovieExportSource.IClip | undefined = binding.clip === null
       ? undefined
       : clips.get(binding.clip);
-    if (begin === null || last === null || !(rate > 0 && rate <= Number.MAX_VALUE && sourceStartSeconds >= 0
-      && sourceStartSeconds + last * rate <= Number.MAX_VALUE)
+    // Detect overflow of the mapped shot-clock end time.
+    if (begin === null || last === null || rate <= 0 || rate === Infinity || sourceStartSeconds < 0
+      || sourceStartSeconds + last * rate === Infinity
       || (end - start > 1 && last <= begin)
       || (binding.clip !== null &&
-        !(clip &&
-        last <= clip.duration &&
-        clip.duration <= Number.MAX_VALUE))) {
+        (!clip || last > clip.duration || clip.duration === Infinity))) {
       errors.push(
         exportError(
           "interval",

@@ -71,7 +71,9 @@ export function planGltfAttribute(
       largest = Math.max(largest, value);
     } else {
       const encoded: number = Math.fround(value);
-      if (!Number.isFinite(encoded))
+      // Detect non-finite values or binary32 overflow before publishing a glTF FLOAT component.
+      const validFloat: boolean = encoded > -Infinity && encoded < Infinity;
+      if (!validFloat)
         return exportError("binding", path, i, "A representable glTF FLOAT",
           "Narrowing this component leaves the binary32 domain.",
           "Supply a representable attribute in the model's local frame.");
@@ -93,7 +95,7 @@ export function planGltfAttribute(
             squared = 0;
           }
         }
-        if (semantic === "COLOR_0" && !(value >= 0 && value <= 1))
+        if (semantic === "COLOR_0" && (value < 0 || value > 1))
           return exportError("binding", path, i, "Linear color in the unit interval",
             "The color is outside the glTF range.", "Correct the vertex color.");
         const delta: number = Math.abs((original === values ? value : original[i]!) - encoded);

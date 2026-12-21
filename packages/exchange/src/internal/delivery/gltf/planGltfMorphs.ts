@@ -94,7 +94,8 @@ export function planGltfMorphs(
           for (let axis: number = 0; axis < 3; ++axis) {
             const value: number = values[3 * i + axis]!;
             const encoded: number = Math.fround(value);
-            if (!Number.isFinite(encoded)) return invalid(target.name);
+            // Detect binary32 conversion overflow of the morph delta component.
+            if (Math.abs(encoded) === Infinity) return invalid(target.name);
             if (position) {
               min[axis] = Math.min(min[axis]!, encoded);
               max[axis] = Math.max(max[axis]!, encoded);

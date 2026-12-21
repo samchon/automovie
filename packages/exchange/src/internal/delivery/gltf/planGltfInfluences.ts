@@ -59,12 +59,12 @@ export function planGltfInfluences(
       const index: number = width * vertex + slot;
       const id: number = skin.boneIndices[index]!;
       const value: number = skin.weights[index]!;
+      const validWeight: boolean = value >= 0 && value <= 1;
       if (
         !Number.isInteger(id) ||
         id < 0 ||
         id >= palette ||
-        !(value >= 0 &&
-        value <= 1)
+        !validWeight
       )
         return invalid(vertex);
       if (value === 0) continue;

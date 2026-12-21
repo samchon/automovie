@@ -204,8 +204,11 @@ export function decodeMusicXmlScore(text: string): IAutoMovieDecodedScore {
                 report("metricModulation", tick, "a metronome mark with more than one beat unit is not read as a tempo");
                 continue;
               }
-              const minute: number = Number(first(mark, "per-minute")?.text.trim());
-              if (!Number.isFinite(minute)) continue;
+              const rawMinute: string = first(mark, "per-minute")?.text.trim() ?? "";
+              if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/u.test(rawMinute)) continue;
+              const minute: number = Number(rawMinute);
+              // Detect numeric conversion overflow of the MusicXML metronome tempo.
+              if (Math.abs(minute) === Infinity) continue;
               const dots: number = mark.children.filter(({ name }) => name === "beat-unit-dot").length;
               const beat: number | undefined = BEATS[units[0]!.text.trim()];
               if (beat === undefined)
@@ -346,7 +349,7 @@ function divisionsOf(element: IElement): number {
 
 /** Seconds per quarter note at a positive tempo of `beat` quarter notes. */
 function perQuarter(minute: number, beat: number, track: number, tick: number): number {
-  if (!(minute > 0) || !Number.isFinite(minute))
+  if (minute <= 0 || minute === Infinity)
     throw new Error(`Part ${track} sets a tempo of ${minute} at tick ${tick}; it must be positive.`);
   return 60 / minute / beat;
 }

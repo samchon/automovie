@@ -30,13 +30,14 @@ export function checkExportPolicy(
     checkExportGrant(policy, source, feature, status, errors);
     const seen: Map<string | null, (typeof evidence)[number] | null> = new Map();
     for (const entry of evidence) {
-      if (seen.has(entry.metric) || (entry.type === "measured" && (
-        !(0 <= entry.maximum &&
-          entry.maximum <= Number.MAX_VALUE) || entry.witness.length === 0
-        || (entry.bound !== null &&
-          !(entry.maximum <= entry.bound &&
-          entry.bound <= Number.MAX_VALUE))
-      ))) {
+      const validMeasured: boolean =
+        entry.type !== "measured" ||
+        (entry.maximum >= 0 &&
+          entry.maximum < Infinity &&
+          entry.witness.length > 0 &&
+          (entry.bound === null ||
+            (entry.bound >= entry.maximum && entry.bound < Infinity)));
+      if (seen.has(entry.metric) || !validMeasured) {
         errors.push(
           exportError(
             "policy",
@@ -70,8 +71,7 @@ export function checkExportPolicy(
           : metric.maximum;
       if (
         value === null ||
-        !(value <=
-        budget.maximum) ||
+        value > budget.maximum ||
         status === "unsupported"
       )
         errors.push(exportError("loss", path, value,

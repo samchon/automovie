@@ -31,10 +31,11 @@ export function readBvhMotion(
 ): IAutoMovieMotionImport {
   const { metersPerUnit, maxValues, basis }: IAutoMovieMotionImport.IBvh = options;
   positiveInteger(maxValues, "BVH maxValues");
-  if (!(metersPerUnit > 0 && Number.isFinite(metersPerUnit)))
+  const validScale: boolean = metersPerUnit > 0 && metersPerUnit < Infinity;
+  if (!validScale)
     throw new Error("BVH metersPerUnit must be finite and positive.");
   if (basis !== undefined &&
-      !(Math.abs(Math.hypot(basis.x, basis.y, basis.z, basis.w) - 1) <= 1e-4))
+      Math.abs(Math.hypot(basis.x, basis.y, basis.z, basis.w) - 1) > 1e-4)
     throw new Error("BVH basis must be a unit quaternion.");
   const rotation: IAutoMovieQuaternion | undefined =
     basis === undefined ? undefined : Quaternion.normalize(basis);
@@ -47,7 +48,8 @@ export function readBvhMotion(
       y: v.y * metersPerUnit,
       z: v.z * metersPerUnit,
     });
-    if (!(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)))
+    // Detect overflow of scaled BVH point coordinates.
+    if (Math.abs(p.x) === Infinity || Math.abs(p.y) === Infinity || Math.abs(p.z) === Infinity)
       throw new Error("BVH point exceeds the metre range.");
     return p;
   }
@@ -61,7 +63,8 @@ export function readBvhMotion(
   input.expect("Time:");
   const step: number = input.number();
   const duration: number = (frames - 1) * step;
-  if (!(step > 0 && Number.isFinite(duration)))
+  // Detect overflow of the total BVH clip duration.
+  if (step <= 0 || duration === Infinity)
     throw new Error("BVH Frame Time must give an increasing finite clock.");
   const tracks: IAutoMovieTrack[] = [];
   let values: number = 0;

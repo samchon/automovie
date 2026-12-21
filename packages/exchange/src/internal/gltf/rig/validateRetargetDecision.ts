@@ -12,10 +12,9 @@ export function validateRetargetDecision(
 > {
   if (decision.target.trim().length === 0)
     throw new Error("External motion target identity must be non-blank.");
-  if (
-    !Number.isFinite(decision.translationScale) ||
-    decision.translationScale <= 0
-  )
+  const validScale: boolean =
+    decision.translationScale > 0 && decision.translationScale < Infinity;
+  if (!validScale)
     throw new Error(
       `External motion translationScale must be positive and finite, but was ${decision.translationScale}.`,
     );

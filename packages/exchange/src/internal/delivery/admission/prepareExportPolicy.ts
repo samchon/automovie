@@ -41,7 +41,8 @@ export function prepareExportPolicy(
   );
   const grouped: Map<AutoMovieExportFeature, IAutoMovieExportOptions.IBudget[]> = new Map();
   for (const [index, budget] of options.budgets.entries()) {
-    if (!(0 <= budget.maximum && budget.maximum <= Number.MAX_VALUE))
+    const validMaximum: boolean = budget.maximum >= 0 && budget.maximum < Infinity;
+    if (!validMaximum)
       errors.push(exportError("policy", `budgets[${index}].maximum`, budget.maximum,
         "A finite nonnegative absolute error", "The threshold is invalid.",
         "Specify a maximum in the declared metric's unit."));

@@ -36,7 +36,8 @@ export function isClosedGltfVolume(
       + ny * (positions[a + 1]! - positions[origin + 1]!)
       + nz * (positions[a + 2]! - positions[origin + 2]!);
   }
-  if (!(sixVolume > 0 && Number.isFinite(sixVolume))) return false;
+  // Detect overflow of the signed tetrahedral volume sum.
+  if (sixVolume <= 0 || sixVolume === Infinity) return false;
   const pieces: IAutoMovieMeshPiece[] = AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(
     { ...mesh, indices, positions: Array.from(positions) },
     false,

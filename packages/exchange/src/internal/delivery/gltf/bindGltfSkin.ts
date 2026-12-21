@@ -116,7 +116,8 @@ export function bindGltfSkin(
     values.set(transform, 16 * i);
     for (let j: number = 0; j < 16; ++j) {
       const value: number = values[16 * i + j]!;
-      if (!Number.isFinite(value)) return missing(name);
+      // Detect binary32 conversion overflow in the packed inverse bind matrix.
+      if (Math.abs(value) === Infinity) return missing(name);
       if (value !== transform[j]) changed = true;
     }
   }

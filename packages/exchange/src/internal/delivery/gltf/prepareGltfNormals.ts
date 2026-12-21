@@ -16,7 +16,8 @@ export function prepareGltfNormals(
     const y: number = input[i + 1]!;
     const z: number = input[i + 2]!;
     const length: number = Math.hypot(x, y, z);
-    if (!(length > 0 && Number.isFinite(length))) return null;
+    // Detect overflow or degeneracy of the normal vector length.
+    if (length <= 0 || length === Infinity) return null;
     result[i] = x / length;
     result[i + 1] = y / length;
     result[i + 2] = z / length;

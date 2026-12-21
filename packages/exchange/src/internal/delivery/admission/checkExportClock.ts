@@ -117,9 +117,13 @@ export function checkExportClock(
     if (clip === undefined)
       errors.push(exportError("binding", "evaluation", id, "A bound evaluation",
         "No unique evaluation has this ID.", "Bind the clip to this subject."));
-    else if (!(end <= clip.duration && clip.duration <= Number.MAX_VALUE))
-      errors.push(exportError("interval", "evaluation", id, "An interval inside the clip",
-        "The requested samples do not form a valid span.", "Choose times within the clip duration."));
+    else {
+      const validDuration: boolean =
+        clip.duration >= 0 && clip.duration < Infinity && end <= clip.duration;
+      if (!validDuration)
+        errors.push(exportError("interval", "evaluation", id, "An interval inside the clip",
+          "The requested samples do not form a valid span.", "Choose times within the clip duration."));
+    }
   }
   return clock;
 }

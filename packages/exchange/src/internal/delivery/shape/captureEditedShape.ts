@@ -180,7 +180,11 @@ export function captureEditedShape(
         invalid(`weights[${index}]`, index, "Every slot must be present and driven targets require evaluated values.");
       continue;
     }
-    if (!Number.isFinite(Math.fround(weight)))
+    // Reject non-finite weights or binary32 overflow before glTF serialization.
+    const encodedWeight: number = Math.fround(weight);
+    const validWeight: boolean =
+      encodedWeight > -Infinity && encodedWeight < Infinity;
+    if (!validWeight)
       invalid(`weights[${index}]`, index, "The target weight does not fit a glTF float.");
     defaults[index] = weight;
   }
@@ -215,11 +219,16 @@ export function captureEditedShape(
   };
 
   function check(values: Float64Array | Float32Array, path: string): void {
-    for (let i: number = 0; i < values.length; ++i)
-      if (!Number.isFinite(Math.fround(values[i]!))) {
+    for (let i: number = 0; i < values.length; ++i) {
+      // Reject non-finite components or binary32 overflow before glTF serialization.
+      const encoded: number = Math.fround(values[i]!);
+      const validComponent: boolean =
+        encoded > -Infinity && encoded < Infinity;
+      if (!validComponent) {
         invalid(path, i, "A captured component does not fit a glTF float.");
         break;
       }
+    }
   }
 
   function invalid(path: string, value: number | string, reason: string): void {

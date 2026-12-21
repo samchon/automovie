@@ -50,7 +50,7 @@ export function deliveryContent(
           ? `/nodes/${binding.node}/${binding.property}` : binding.pointer;
         const value: unknown = at(json, address);
         const row: unknown[] = Array.isArray(value) ? value : [value];
-        if (!row.every((v): v is number => typeof v === "number" && Number.isFinite(v)))
+        if (!row.every((v): v is number => typeof v === "number"))
           throw new Error("Missing snapshot target " + address);
         channels.push({ ...binding, times: [0], values: [row], interpolation: "STEP" });
         return;

@@ -118,8 +118,8 @@ export function checkExportTimeline(
         : row.type === "play" && entry.type === "play"
           ? row.play.shotId === entry.play.shotId &&
             row.play.playbackRate === entry.play.playbackRate &&
-            Number.isFinite(row.play.playbackRate) &&
             row.play.playbackRate > 0 &&
+            row.play.playbackRate < Infinity &&
             sameRange(row.play.central, entry.play.central) &&
             sameRange(row.play.trim, entry.play.trim) &&
             close(row.play.played, entry.play.played) &&
@@ -135,10 +135,9 @@ export function checkExportTimeline(
                 entry.play.transition.inOffset +
                   entry.play.transition.outOffset >
                   0 &&
-                Number.isFinite(
-                  entry.play.transition.inOffset +
-                    entry.play.transition.outOffset,
-                )))
+                entry.play.transition.inOffset +
+                  entry.play.transition.outOffset <
+                  Infinity))
           : false;
     if (!sameSpan || !sameBody)
       errors.push(
@@ -170,11 +169,7 @@ export function checkExportTimeline(
 
 /** Whether two finite times agree within output roundoff. */
 function close(a: number, b: number): boolean {
-  return (
-    Number.isFinite(a) &&
-    Number.isFinite(b) &&
-    Math.abs(a - b) <= SECOND_ROUNDOFF
-  );
+  return Math.abs(a - b) <= SECOND_ROUNDOFF;
 }
 
 /** Whether two resolved source ranges agree within output roundoff. */

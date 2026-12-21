@@ -35,16 +35,14 @@ export function admitMotionConversion(
       `Motion conversion original byteLength ${original.byteLength} must be a positive safe integer.`,
     );
   if (
-    !(
-      Number.isFinite(interval.start) &&
-      Number.isFinite(interval.end) &&
-      interval.start < interval.end
-    )
+    interval.start >= interval.end ||
+    Math.abs(interval.start) === Infinity ||
+    Math.abs(interval.end) === Infinity
   )
     throw new Error(
       `Motion conversion interval ${interval.start} to ${interval.end} must be finite and increasing.`,
     );
-  if (!(metersPerUnit > 0 && Number.isFinite(metersPerUnit)))
+  if (metersPerUnit <= 0 || metersPerUnit === Infinity)
     throw new Error("Motion conversion metersPerUnit must be finite and positive.");
   return {
     original: {

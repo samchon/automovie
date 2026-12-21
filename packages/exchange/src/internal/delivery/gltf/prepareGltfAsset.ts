@@ -388,8 +388,9 @@ export function prepareGltfAsset(
           if (defaults.length !== targets.length)
             return refuse(address, "Incomplete morph defaults.");
           const weights: number[] = Array.from(defaults);
+          // Detect binary32 conversion overflow of morph weights.
           if (
-            weights.some((value: number): boolean => !Number.isFinite(Math.fround(value)))
+            weights.some((value: number): boolean => Math.abs(Math.fround(value)) === Infinity)
           )
             return refuse(address, "A morph weight is outside the recipient's numeric domain.");
           asset.nodes[index]!.weights = weights;
@@ -481,8 +482,8 @@ export function prepareGltfAsset(
               world[2]! * x + world[6]! * y + world[10]! * z,
             )
           : Math.hypot(x, y, z);
-        if (!(distance <=
-          Number.MAX_VALUE))
+        // Detect overflow of the world-space vertex error norm.
+        if (distance === Infinity)
           return refuse(address, "Unrepresentable world-space error.");
         if (distance > maximum) {
           maximum = distance;
@@ -550,21 +551,20 @@ export function prepareGltfAsset(
   ): boolean {
     if (transform !== null) {
       const { x, y, z } = transform.scale;
-      if (!(Math.fround(x) > 0 &&
-        Math.fround(y) > 0 &&
-        Math.fround(z) > 0))
+      if (Math.fround(x) <= 0 || Math.fround(y) <= 0 || Math.fround(z) <= 0)
         return false;
       const q: IAutoMovieTransform["rotation"] = transform.rotation;
-      if (!(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6)) return false;
+      if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) > 1e-6) return false;
     }
     if (!matrix) return true;
     // Positive source scales preserve orientation. A narrowed basis must
     // retain that sign for winding and have an inverse for shading normals.
     for (let row: number = 0; row < 3; ++row) {
-      if (!Number.isFinite(Math.fround(matrix[12 + row]!))) return false;
+      // Detect binary32 conversion overflow in the transform matrix.
+      if (Math.abs(Math.fround(matrix[12 + row]!)) === Infinity) return false;
       for (let column: number = 0; column < 3; ++column) {
         const value: number = Math.fround(matrix[4 * column + row]!);
-        if (!Number.isFinite(value)) return false;
+        if (Math.abs(value) === Infinity) return false;
         linear[3 * row + column] = value;
       }
     }

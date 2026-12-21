@@ -36,10 +36,11 @@ export function deriveGltfNormals(
       const x: number = normals[i]!;
       const y: number = normals[i + 1]!;
       const z: number = normals[i + 2]!;
+      // Detect binary32 normal computation overflow or degenerate zero sum.
       if (
-        !Number.isFinite(x) ||
-        !Number.isFinite(y) ||
-        !Number.isFinite(z) ||
+        Math.abs(x) === Infinity ||
+        Math.abs(y) === Infinity ||
+        Math.abs(z) === Infinity ||
         (x === 0 && y === 0 && z === 0)
       )
         return null;

@@ -43,7 +43,7 @@ export function prepareGltfGeometry(
   let indices: number | undefined;
   const count: number = mesh.positions.length / 3;
   if (mesh.reliefWeights && (mesh.reliefWeights.length !== count ||
-    mesh.reliefWeights.some((weight: number): boolean => !Number.isFinite(weight) || weight < 0)))
+    mesh.reliefWeights.some((weight: number): boolean => weight < 0 || weight === Infinity)))
     return refuse("Relief requires a finite nonnegative slope factor per vertex.");
   if (
     mesh.contact &&

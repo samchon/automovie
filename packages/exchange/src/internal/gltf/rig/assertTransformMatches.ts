@@ -22,7 +22,7 @@ export function assertTransformMatches(
     ["scale.z", actual.scale.z, expected.scale.z],
   ];
   for (const [path, value, inspected] of components)
-    if (!Number.isFinite(value) || value !== inspected)
+    if (Math.abs(value) === Infinity || value !== inspected)
       throw new Error(
         `External motion source rig bone "${bone}" rest ${path} ${value} does not match inspected value ${inspected}.`,
       );

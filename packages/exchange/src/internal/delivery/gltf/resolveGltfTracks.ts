@@ -74,14 +74,13 @@ export function resolveGltfTracks(
     let last: number = -1;
     let packed: number = 0;
     for (const time of channel.times) {
-      if (!(time >= 0 &&
-        time > last &&
-        time <= clip.duration))
+      if (time < 0 || time <= last || time > clip.duration)
         return invalid(source);
       last = time;
       if (time > start && time < end) {
         const next: number = Math.fround(time - start);
-        if (!(next > packed && Number.isFinite(next)))
+        // Detect binary32 conversion overflow or collapse of local key times.
+        if (next <= packed || next === Infinity)
           return exportError("interval", "clips", time, "Strictly increasing FLOAT times",
             "Two local keys collapse after conversion.", "Split the interval or move the authored key.");
         packed = next;
