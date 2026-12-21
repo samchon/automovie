@@ -23,8 +23,14 @@ export function prepareCorrectedRestSurface(
   positions: ArrayLike<number>,
   normals: ArrayLike<number>,
 ) => ICorrectedRestSurface {
-  const corners: ArrayLike<number> =
-    indices ?? Int32Array.from({ length: vertexCount }, (_, i: number) => i);
+  let corners: ArrayLike<number>;
+  if (indices !== null) {
+    corners = indices;
+  } else {
+    const sequential: Int32Array = new Int32Array(vertexCount);
+    for (let i: number = 0; i < vertexCount; ++i) sequential[i] = i;
+    corners = sequential;
+  }
   const state: Uint8Array = new Uint8Array(vertexCount);
   for (let i: number = 0; i < moved.length; ++i) state[moved[i]!] = 1;
   // A face with a moved corner turns, so all three of its corners shade anew.
@@ -37,9 +43,10 @@ export function prepareCorrectedRestSurface(
     if (state[b] === 0) state[b] = 2;
     if (state[c] === 0) state[c] = 2;
   }
-  const vertices: Int32Array = new Int32Array(
-    state.reduce((sum: number, x: number): number => sum + (x === 0 ? 0 : 1), 0),
-  );
+  let activeCount: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (state[v] !== 0) ++activeCount;
+  const vertices: Int32Array = new Int32Array(activeCount);
   for (let v: number = 0, at: number = 0; v < vertexCount; ++v)
     if (state[v] !== 0) vertices[at++] = v;
   let faces: number = 0;
