@@ -24,7 +24,7 @@ export function listHumanLegCloseups(): IHumanCaptureBodyFrame[] {
       if (!region) return false;
       const side = region.name.startsWith("left-") ? "left" : "right";
       if (view.name === side) return true;
-      if (region.name.endsWith("foot")) return view.name === "below";
+      if (region.name.endsWith("foot")) return view.name === "above" || view.name === "below";
       return view.name === (region.name.endsWith("knee") ? `back-${side}` : "back");
     })
     .sort((a, b) => a.entryIndex - b.entryIndex);

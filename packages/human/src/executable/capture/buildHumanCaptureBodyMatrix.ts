@@ -76,7 +76,7 @@ export function buildHumanCaptureBodyMatrix(
   }
   // Fit one sphere for all orientations and raised hands. Each regional
   // close-up zooms in from the neutral whole-figure range.
-  const fullDistance: number = kind !== "closeups" && kind !== "arm-closeups"
+  const fullDistance: number = kind !== "closeups" && kind !== "arm-closeups" && kind !== "leg-closeups"
     ? humanCaptureBodyDistance(
         prepared,
         source,
