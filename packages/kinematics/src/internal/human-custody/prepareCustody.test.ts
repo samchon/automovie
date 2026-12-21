@@ -516,3 +516,26 @@ test("hoist admission requires two declared subjects and the specified textile e
   assert.equal(admit([pole, { ...panel, soft: { ...panel.soft, staff: "other" } }]), false);
   assert.equal(admit([{ ...pole, subject: undefined }, panel]), false);
 });
+
+test("a resting slab keeps the entered heading at the destination socket without solving again", () => {
+  const mark = { type: "world", transform: { position: frame(0, 0, 2).position,
+    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } } } as const;
+  function deposit(normal: Frame["position"], reads: number[]) {
+    return prepare([pickup, action("put", 2, 5, [{ type: "custodyPlace", props: {
+      prop: "box", side: "right", via: "L", target: { type: "rest", on: mark },
+      freedom: { type: "slab", of: mark, normal },
+      start: "start", time: "settle", end: "end", setback: 0, retreat: 0.25,
+    } }], { settle: 4 })], props, rigs, reads);
+  }
+  const reads: number[] = [];
+  const result = deposit({ x: 0, y: 1, z: 0 }, reads);
+  assert.ok(result.success);
+  const count = reads.length;
+  for (const second of [7, 4, 5, 6, 4.5]) {
+    const pose = result.value.placed("box", { filmSecond: second })!;
+    assert.ok(vclose(pose.position, { x: -0.25, y: 0, z: 2 }, 1e-12));
+    assert.ok(nclose(pose.rotation.w, 1, 1e-12));
+  }
+  assert.equal(reads.length, count);
+  assert.ok(!deposit({ x: 0, y: 0, z: 0 }, []).success);
+});

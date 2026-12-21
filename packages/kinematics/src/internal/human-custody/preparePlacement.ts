@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -44,9 +45,12 @@ export function preparePlacement(
       !hold.grips.some((g) => g.side === support.side && g.site === support.site && g.start <= start))))
     return motionFailure("motion.custody", "reference", prop,
       "the named grips before the approach", "The placing hand or supporting handle is absent.");
+  const slab = request.freedom && request.freedom !== "preferred" && request.freedom.type === "slab"
+    ? request.freedom : undefined;
   if (target.type === "wear" || request.bond || request.through || request.keep || request.recourse?.length ||
       request.upright || request.attitude !== undefined ||
-      (request.freedom && request.freedom !== "preferred" && request.freedom.type !== "fixed") ||
+      (request.freedom && request.freedom !== "preferred" && request.freedom.type !== "fixed" && !slab) ||
+      (slab && (target.type !== "rest" || slab.turn || slab.bias !== undefined || (slab.of && slab.of.type !== "world"))) ||
       (support && (support.freedom.type !== "fixed" ||
         (support.start !== undefined && times.get(support.start) !== start) ||
         (support.end !== undefined && times.get(support.end) !== release))))
@@ -102,6 +106,18 @@ export function preparePlacement(
   const site: Frame | undefined = via === undefined ? undefined : props.sites.get(prop)?.get(via);
   if (via !== undefined && !site) return motionFailure("motion.custody", "reference", via,
     "a measured placement site", "The held prop has no such socket.");
+  if (slab) {
+    // Project the entered site rotation onto the allowed spins. Keeping the
+    // site's position fixed also preserves an off-centre contact after yaw.
+    const axis = Q.rotateVector(slab.of?.type === "world" ? slab.of.transform.rotation : landing.rotation, slab.normal);
+    const length = V.length(axis);
+    if (!(length > 0 && Number.isFinite(length)))
+      return motionFailure("motion.custody", "parameter", prop, "a nonzero finite slab normal",
+        "The resting face has no rotation axis.");
+    const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
+    const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
+    if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
+  }
   const pose: Frame = site ? Rigid.prepareParent(site)(landing) : landing;
   const stages = prepareHeldStages(context, owner, prop, entry, start, request.stages);
   if (!stages.success) return stages;
