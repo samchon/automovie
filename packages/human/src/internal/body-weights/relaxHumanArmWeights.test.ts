@@ -110,3 +110,20 @@ test("unrelated fixed weights do not pull a deltoid seam toward the trunk", () =
     assert.deepEqual(weights.slice(0, 8), weights.slice(24, 32));
   }
 });
+
+test("an uneven deltoid fan reproduces a linear ramp across its seam", () => {
+  const input = fixture("right");
+  input.positions = [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, -1, 0, 1, 0, -1, 1];
+  input.indices = [0, 1, 2, 0, 2, 4, 3, 4, 5, 3, 5, 1];
+  const { indices, weights } = pack(input);
+  // The anchored arm fraction is (1 + x) / 2 on the surrounding ring.
+  indices[41] = 0;
+  weights[40] = 0.5;
+  weights[41] = 0.5;
+  relaxHumanArmWeights(input, indices, weights);
+  const arm = weights.slice(0, 8).reduce(
+    (sum, w, i) => sum + (indices[i]! < 2 ? w : 0), 0,
+  );
+  assert.ok(Math.abs(arm - 0.4) < 1e-14);
+  assert.deepEqual(weights.slice(0, 8), weights.slice(24, 32));
+});

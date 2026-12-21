@@ -56,37 +56,47 @@ export function relaxHumanArmWeights(
   }
   if (!vertices.length) return;
 
-  // Each face contributes its three undirected edges. The inverse of the
-  // physical edge length weights a shared slope on unequal mesh intervals.
+  // Mean value coordinates reproduce a linear weight ramp on a planar
+  // patch even when the two sides have different triangle densities.
+  // Each corner contributes tan(angle / 2) to its two outgoing edges.
   const edges: number[] = [];
-  const lengths: number[] = [];
+  const coefficients: number[] = [];
   const degree = new Float64Array(vertices.length);
   const fixed = new Float64Array(vertices.length);
-  function connect(a: number, b: number): void {
-    const i = rowOf[a]!, j = rowOf[b]!;
-    if (i === j || boundary[a]! < 0 || boundary[b]! < 0) return;
-    const distance = Math.hypot(
-      positions[3 * a]! - positions[3 * b]!,
-      positions[3 * a + 1]! - positions[3 * b + 1]!,
-      positions[3 * a + 2]! - positions[3 * b + 2]!,
-    );
-    if (!distance) return;
-    const weight = 1 / distance;
-    if (i >= 0) degree[i] = degree[i]! + weight;
-    if (j >= 0) degree[j] = degree[j]! + weight;
-    if (i < 0) fixed[j] = fixed[j]! + weight * boundary[a]!;
-    else if (j < 0) fixed[i] = fixed[i]! + weight * boundary[b]!;
+  function connect(i: number, b: number, weight: number): void {
+    const j = rowOf[b]!;
+    if (boundary[b]! < 0 || i === j) return;
+    degree[i] = degree[i]! + weight;
+    if (j < 0) fixed[i] = fixed[i]! + weight * boundary[b]!;
     else {
       edges.push(i, j);
-      lengths.push(weight);
+      coefficients.push(weight);
     }
+  }
+  function corner(a: number, b: number, c: number): void {
+    const i = rowOf[a]!;
+    if (i < 0) return;
+    const ux = positions[3 * b]! - positions[3 * a]!;
+    const uy = positions[3 * b + 1]! - positions[3 * a + 1]!;
+    const uz = positions[3 * b + 2]! - positions[3 * a + 2]!;
+    const vx = positions[3 * c]! - positions[3 * a]!;
+    const vy = positions[3 * c + 1]! - positions[3 * a + 1]!;
+    const vz = positions[3 * c + 2]! - positions[3 * a + 2]!;
+    const u = Math.hypot(ux, uy, uz), v = Math.hypot(vx, vy, vz);
+    const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    if (!area) return;
+    const dot = ux * vx + uy * vy + uz * vz;
+    // Use the conjugate form at obtuse angles to avoid cancellation.
+    const tangent = dot < 0 ? (u * v - dot) / area : area / (u * v + dot);
+    connect(i, b, tangent / u);
+    connect(i, c, tangent / v);
   }
   for (let h = 0; h < indices.length; h += 3) {
     const a = coincident[indices[h]!]!, b = coincident[indices[h + 1]!]!, c = coincident[indices[h + 2]!]!;
     if (rowOf[a]! < 0 && rowOf[b]! < 0 && rowOf[c]! < 0) continue;
-    connect(a, b);
-    connect(b, c);
-    connect(c, a);
+    corner(a, b, c);
+    corner(b, c, a);
+    corner(c, a, b);
   }
   // A symmetric cubic keeps both endpoints and a balanced row fixed.
   // Its slope at equal influence is one quarter. The half-step Jacobi
@@ -100,10 +110,9 @@ export function relaxHumanArmWeights(
   const sum = new Float64Array(vertices.length);
   for (let pass = 0; pass < 64; ++pass) {
     sum.set(fixed);
-    for (let k = 0; k < lengths.length; ++k) {
-      const i = edges[2 * k]!, j = edges[2 * k + 1]!, w = lengths[k]!;
+    for (let k = 0; k < coefficients.length; ++k) {
+      const i = edges[2 * k]!, j = edges[2 * k + 1]!, w = coefficients[k]!;
       sum[i] = sum[i]! + w * values[j]!;
-      sum[j] = sum[j]! + w * values[i]!;
     }
     for (let i = 0; i < values.length; ++i)
       if (degree[i]! > 0) values[i] = (values[i]! + sum[i]! / degree[i]!) / 2;
