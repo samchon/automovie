@@ -69,6 +69,7 @@ export namespace MotionInventory {
   interface IRequiredParameter {
     field: string;
     accepts: (value: unknown) => boolean;
+    when?: (input: Readonly<Record<string, unknown>>) => boolean;
   }
 
   interface IRegistration {
@@ -122,7 +123,8 @@ export namespace MotionInventory {
           fixed === undefined ? params : { ...params, ...fixed }
         ) as Record<string, unknown>;
         const errors: IAutoMovieConstraintError[] = [];
-        for (const { field, accepts } of required) {
+        for (const { field, accepts, when } of required) {
+          if (when && !when(input)) continue;
           if (accepts(input[field])) continue;
           const fix = `Provide the ${field} input declared by the ${name} law.`;
           errors.push({
@@ -185,6 +187,18 @@ export namespace MotionInventory {
       typeof value.z === "number"
     );
   }
+
+  /** Current frame inputs coexist with earlier saved contact records. */
+  function frameTarget(value: unknown): boolean {
+    return record(value) && isString(value.type) &&
+      (value.type !== "site" || isString(value.site)) &&
+      (value.type !== "world" || (record(value.transform) &&
+        vector(value.transform.position) && record(value.transform.rotation)));
+  }
+
+  const declaredTarget: IRequiredParameter = {
+    field: "target", accepts: frameTarget, when: (input) => "target" in input,
+  };
 
   function target(value: unknown): boolean {
     if (!record(value)) return false;
@@ -678,7 +692,10 @@ export namespace MotionInventory {
       stageProp: {
         name: "stageProp",
         required: [
-          { field: "beat", accepts: oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
+          { field: "frame", accepts: frameTarget, when: (input) => "path" in input || "frame" in input },
+          { field: "path", accepts: Array.isArray, when: (input) => "path" in input || "frame" in input },
+          { field: "beat", when: (input) => !("frame" in input) || "beat" in input,
+            accepts: oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
               "figureEight",
               "overheadCircle",
               "block",
@@ -730,7 +747,8 @@ export namespace MotionInventory {
       closeStrike: {
         name: "closeStrike",
         required: [
-          { field: "at", accepts: target },
+          declaredTarget,
+          { field: "at", accepts: target, when: (input) => !("target" in input) || "at" in input },
           { field: "technique", accepts: oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
               "horizontalElbow",
               "risingElbow",
@@ -744,7 +762,8 @@ export namespace MotionInventory {
       footStrike: {
         name: "footStrike",
         required: [
-          { field: "at", accepts: target },
+          declaredTarget,
+          { field: "at", accepts: target, when: (input) => !("target" in input) || "at" in input },
           { field: "technique", accepts: oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
               "side",
               "back",
@@ -837,7 +856,11 @@ export namespace MotionInventory {
       touch: "touch",
       kiss: {
         name: "kiss",
-        required: [{ field: "region", accepts: isString }, { field: "partner", accepts: isString }],
+        required: [
+          declaredTarget,
+          { field: "region", accepts: isString, when: (input) => !("target" in input) || "partner" in input },
+          { field: "partner", accepts: isString, when: (input) => !("target" in input) || "region" in input },
+        ],
       },
       highFive: "highFive",
       handOnHeart: { name: "handOnHeart", family: "emblem" },

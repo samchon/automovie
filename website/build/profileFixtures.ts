@@ -248,19 +248,19 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     ],
     mutuals: [],
   });
-  for (const pair of [
-    mutual({ name: "hug", cast: { one: "a", other: "b" }, params: { approach: 0.4, hold: 0.8, withdraw: 0.4 } }),
-    mutual({
+  for (const [separation, pair] of [
+    [0.45, mutual({ name: "hug", cast: { one: "a", other: "b" }, params: { approach: 0.4, hold: 0.8, withdraw: 0.4 } })],
+    [0.7, mutual({
       name: "fistBump",
       cast: { initiator: "a", responder: "b" },
       params: { approach: 0.4, hold: 0.3, withdraw: 0.4, width: 0.08, sides: { initiator: "right", responder: "right" } },
-    }),
-  ])
+    })],
+  ] as const)
     fixtures.set("mutual:" + pair.name, {
       version: 3, seed: pair.name,
       performers: [
         person("a", "m1", 0, 0, 0, [act("stand", { hold: 0.5 })]),
-        person("b", "m1", 0, pair.name === "hug" ? 0.45 : 0.7, 180, [act("stand", { hold: 0.5 })]),
+        person("b", "m1", 0, separation, 180, [act("stand", { hold: 0.5 })]),
       ],
       mutuals: [pair],
     });
