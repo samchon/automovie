@@ -39,6 +39,9 @@ import { placeHumanAssembly } from "../placement/placeHumanAssembly";
 import { retractHumanSectionExtremes } from "../section-offset/retractHumanSectionExtremes";
 import { stretchHumanCutterMouth } from "../section-offset/stretchHumanCutterMouth";
 import { applyHumanExtremityEdit } from "../segment-lengths/applyHumanExtremityEdit";
+import { HUMAN_F1_TRUNK_SKETCHES } from "../trunk-sketch/HUMAN_F1_TRUNK_SKETCHES";
+import { buildHumanTrunkSketches } from "../trunk-sketch/buildHumanTrunkSketches";
+import { editHumanTrunkSketches } from "../trunk-sketch/editHumanTrunkSketches";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
@@ -268,37 +271,45 @@ export namespace AutoMovieHumanF1 {
   ): IAutoMovieHumanF1.IAssembly {
     const bind: ReturnType<typeof AutoMovieHumanF1SegmentLengths.bind> =
       AutoMovieHumanF1SegmentLengths.bind(fields);
-    return prepared.apply(
-      fields,
-      placeHumanAssembly(NEUTRAL, undefined, bind.chain, bind.local),
-    );
+    let neutral = NEUTRAL;
+    let bank = prepared;
+    if (fields.trunkSections !== undefined) {
+      const sections = editHumanTrunkSketches(HUMAN_F1_TRUNK_SKETCHES, fields.trunkSections);
+      const trunk = {
+        ...BODY.trunk,
+        ...buildHumanTrunkSketches(sections, NEUTRAL.reference, BODY.trunk.centres[0]!),
+      };
+      neutral = { ...NEUTRAL, body: { ...BODY, trunk } };
+      // The port calibrations and the source readers must see the same
+      // outlines as the placed family. Never mutate the borrowed bank.
+      bank = prepareBank(placeHumanAssembly(neutral));
+    }
+    return bank.apply(fields, placeHumanAssembly(neutral, undefined, bind.chain, bind.local));
   }
 
   /** Borrow the authored reference calipers for a parameter edit. */
   export function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
-    if (cachedNativeReferenceBank === undefined) {
-      const original: IAutoMovieHumanF1.IAssembly = assemble();
-      // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
-      // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
-      const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-        ASSEMBLY.construct(
-          TOPOLOGY,
-          original,
-          PARAMS.sampling.layerMm,
-          undefined,
-          PARAMS,
-          undefined,
-          undefined,
-          false,
-          undefined,
-          false,
-        ).sources;
-      cachedNativeReferenceBank = AutoMovieHumanF1NativeLaw.prepare(
-        original,
-        originals,
-      );
-    }
+    cachedNativeReferenceBank ??= prepareBank(assemble());
     return cachedNativeReferenceBank;
+  }
+
+  function prepareBank(original: IAutoMovieHumanF1.IAssembly): IAutoMovieHumanF1NativeLaw.IPrepared {
+    // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
+    // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
+    const originals: ReadonlyMap<string, IAutoMovieViewPart> =
+      ASSEMBLY.construct(
+        TOPOLOGY,
+        original,
+        PARAMS.sampling.layerMm,
+        undefined,
+        PARAMS,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        false,
+      ).sources;
+    return AutoMovieHumanF1NativeLaw.prepare(original, originals);
   }
 
   /**

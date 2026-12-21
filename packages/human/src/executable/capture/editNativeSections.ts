@@ -3,16 +3,30 @@ import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 import { humanArmSections } from "../../internal/native-body/native-scaling/humanArmSections";
 import { humanHeadSections } from "../../internal/native-body/native-scaling/humanHeadSections";
 import { humanLegSections } from "../../internal/native-body/native-scaling/humanLegSections";
+import { HUMAN_F1_TRUNK_SKETCHES } from "../../internal/native-body/trunk-sketch/HUMAN_F1_TRUNK_SKETCHES";
+import type { HumanTrunkSketch } from "../../internal/native-body/trunk-sketch/HumanTrunkSketch";
+import { editHumanTrunkSketches } from "../../internal/native-body/trunk-sketch/editHumanTrunkSketches";
 
 type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg" | "extremities">;
 
-/** Change the full support distances of a section in its own material plane. */
+type Edits = Pick<IAutoMovieHumanNativeFields, "head" | "armSections" | "legSections"> & {
+  trunkSections?: readonly HumanTrunkSketch[];
+};
+
+/** Edit local section contacts and curves before the figure is placed. */
 export function editNativeSections<T extends Partial<Fields>>(
   reference: T,
   input: unknown,
-): T & Pick<IAutoMovieHumanNativeFields, "head" | "armSections" | "legSections"> {
-  const result: T & Pick<IAutoMovieHumanNativeFields, "head" | "armSections" | "legSections"> = { ...reference };
+): T & Edits {
+  const result: T & Edits = { ...reference };
   for (const [group, stations] of entries(input, "sections")) {
+    if (group === "trunkSections") {
+      if (!reference.wall) throw new Error("Unavailable trunk sections.");
+      const original = HUMAN_F1_TRUNK_SKETCHES;
+      result.trunkSections = editHumanTrunkSketches(original, stations)
+        .filter((row, i) => row !== original[i]);
+      continue;
+    }
     if (group === "legSections") {
       if (!reference.leg) throw new Error("Unavailable leg sections.");
       humanLegSections(stations);

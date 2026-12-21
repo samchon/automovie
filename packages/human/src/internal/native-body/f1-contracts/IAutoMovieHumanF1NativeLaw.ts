@@ -4,13 +4,17 @@ import type {
   IAutoMovieHumanNativeProjectionPath,
 } from "@automovie/interface";
 
+import type { HumanTrunkSketch } from "../trunk-sketch/HumanTrunkSketch";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 
 /** Native F1 material inputs and reusable original-source preparation. */
 export namespace IAutoMovieHumanF1NativeLaw {
   /** Compatibility names for the shared native measurement contracts. */
   export type ISize = IAutoMovieHumanNativeFields.ISize;
-  export type IFields = IAutoMovieHumanNativeFields;
+  export interface IFields extends IAutoMovieHumanNativeFields {
+    /** Replacement profiles in the provider's bind frames, before caliper edits. */
+    trunkSections?: readonly HumanTrunkSketch[];
+  }
   export type ITapeFields = IAutoMovieHumanNativeFields.ITapeFields;
 
   /**
