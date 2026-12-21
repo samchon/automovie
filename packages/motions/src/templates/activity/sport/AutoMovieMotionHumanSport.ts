@@ -323,11 +323,11 @@ export namespace AutoMovieMotionHumanSport {
       );
       swing.push(
         Trunk.turn({
-          start: "start", end: "impact", by: { type: "yaw", degrees: backswing }, share: "hips",
+          start: "start", end: "impact", by: { type: "yaw", degrees: backswing },
           rise: { start: "start", end: "ready" }, fall: { start: "ready", end: "impact" },
         }),
         Trunk.turn({
-          start: "impact", end: "end", by: { type: "yaw", degrees: finish }, share: "hips",
+          start: "impact", end: "end", by: { type: "yaw", degrees: finish },
           rise: { start: "impact", end: "finish" }, fall: { start: "finish", end: "end" },
         }),
       );
