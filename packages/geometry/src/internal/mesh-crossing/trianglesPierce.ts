@@ -1,4 +1,3 @@
-import { TRIANGLE_EDGES } from "./TRIANGLE_EDGES";
 import { segmentPiercesTriangle } from "./segmentPiercesTriangle";
 import { touchesTriangleCorner } from "./touchesTriangleCorner";
 
@@ -11,17 +10,23 @@ export function trianglesPierce(
   tolerance: number,
   acceptPoint?: (point: readonly number[]) => boolean,
 ): boolean {
-  for (const [from, to] of TRIANGLE_EDGES) {
+  for (let e: number = 0; e < 3; ++e) {
+    const from: number = e;
+    const to: number = e === 2 ? 0 : e + 1;
+    const fFrom: number[] = first[from]!;
+    const fTo: number[] = first[to]!;
     if (
-      !touchesTriangleCorner(first[from]!, second) &&
-      !touchesTriangleCorner(first[to]!, second) &&
-      segmentPiercesTriangle(first[from]!, first[to]!, second, tolerance, acceptPoint)
+      !touchesTriangleCorner(fFrom, second) &&
+      !touchesTriangleCorner(fTo, second) &&
+      segmentPiercesTriangle(fFrom, fTo, second, tolerance, acceptPoint)
     )
       return true;
+    const sFrom: number[] = second[from]!;
+    const sTo: number[] = second[to]!;
     if (
-      !touchesTriangleCorner(second[from]!, first) &&
-      !touchesTriangleCorner(second[to]!, first) &&
-      segmentPiercesTriangle(second[from]!, second[to]!, first, tolerance, acceptPoint)
+      !touchesTriangleCorner(sFrom, first) &&
+      !touchesTriangleCorner(sTo, first) &&
+      segmentPiercesTriangle(sFrom, sTo, first, tolerance, acceptPoint)
     )
       return true;
   }

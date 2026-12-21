@@ -76,6 +76,7 @@ export function visitMeshSelfPairs(
       }
     }
   }
+  const margin2Slack: number = margin * margin * (1 + 1e-12);
   function meet(a: number, b: number): boolean {
     const p: number = 6 * a;
     const q: number = 6 * b;
@@ -103,19 +104,52 @@ export function visitMeshSelfPairs(
       bz0 - COPLANAR_AXIS_GAP <= az1
     )
       return true;
+    // Exact Euclidean lower bound between two disjoint AABBs.
+    const dx: number = ax0 > bx1 ? ax0 - bx1 : bx0 > ax1 ? bx0 - ax1 : 0;
+    const dy: number = ay0 > by1 ? ay0 - by1 : by0 > ay1 ? by0 - ay1 : 0;
+    const dz: number = az0 > bz1 ? az0 - bz1 : bz0 > az1 ? bz0 - az1 : 0;
+    if (dx * dx + dy * dy + dz * dz > margin2Slack) return false;
     // PBRT v4 Interval::operator* uses the four endpoint products.
     // Here the predicate uses the same floating operations and axis order
     // as the bound, so monotonic rounding preserves the lower bound.
     // https://github.com/mmp/pbrt-v4/blob/20e41fd83789f12550e2c31b2047898c9e20e46c/src/pbrt/util/math.h#L825-L833
-    let least: number = 0;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const al: number = bounds[p + axis]!;
-      const ah: number = bounds[p + 3 + axis]!;
-      const bl: number = bounds[q + axis]!;
-      const bh: number = bounds[q + 3 + axis]!;
-      least += Math.min(al * bl, ah * bl, al * bh, ah * bh);
-    }
-    return least < 0;
+    const al0: number = bounds[p]!;
+    const ah0: number = bounds[p + 3]!;
+    const bl0: number = bounds[q]!;
+    const bh0: number = bounds[q + 3]!;
+    let p0: number = al0 * bl0;
+    let t0: number = ah0 * bl0;
+    if (t0 < p0) p0 = t0;
+    t0 = al0 * bh0;
+    if (t0 < p0) p0 = t0;
+    t0 = ah0 * bh0;
+    if (t0 < p0) p0 = t0;
+
+    const al1: number = bounds[p + 1]!;
+    const ah1: number = bounds[p + 4]!;
+    const bl1: number = bounds[q + 1]!;
+    const bh1: number = bounds[q + 4]!;
+    let p1: number = al1 * bl1;
+    let t1: number = ah1 * bl1;
+    if (t1 < p1) p1 = t1;
+    t1 = al1 * bh1;
+    if (t1 < p1) p1 = t1;
+    t1 = ah1 * bh1;
+    if (t1 < p1) p1 = t1;
+
+    const al2: number = bounds[p + 2]!;
+    const ah2: number = bounds[p + 5]!;
+    const bl2: number = bounds[q + 2]!;
+    const bh2: number = bounds[q + 5]!;
+    let p2: number = al2 * bl2;
+    let t2: number = ah2 * bl2;
+    if (t2 < p2) p2 = t2;
+    t2 = al2 * bh2;
+    if (t2 < p2) p2 = t2;
+    t2 = ah2 * bh2;
+    if (t2 < p2) p2 = t2;
+
+    return p0 + p1 + p2 < 0;
   }
   let stackCap: number = 256;
   let stack: Int32Array = new Int32Array(stackCap);

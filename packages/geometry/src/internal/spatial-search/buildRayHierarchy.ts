@@ -1,10 +1,10 @@
 import type { IRayHierarchy } from "./IRayHierarchy";
-import { centroid } from "./centroid";
 import { partitionMeshOrdinals } from "./partitionMeshOrdinals";
 
 const SAH_BUCKETS: number = 12;
 const SAH_SPLITS: number = SAH_BUCKETS - 1;
 const MAX_LEAF_SIZE: number = 4;
+const THIRD_MAX_VALUE: number = Number.MAX_VALUE / 3;
 
 function scaledHalfSurfaceArea(
   minX: number,
@@ -49,13 +49,24 @@ export function buildRayHierarchy(
   const count: number = indices.length / 3;
   // Triangle corners, flat: a, b, c for each triangle.
   const corner: Float64Array = new Float64Array(9 * count);
-  for (let t: number = 0; t < count; ++t)
-    for (let k: number = 0; k < 3; ++k)
-      for (let axis: number = 0; axis < 3; ++axis)
-        corner[9 * t + 3 * k + axis] =
-          positions[3 * indices[3 * t + k]! + axis]!;
   const order: Int32Array = new Int32Array(count);
-  for (let t: number = 0; t < count; ++t) order[t] = t;
+  for (let t: number = 0; t < count; ++t) {
+    order[t] = t;
+    const ti: number = 3 * t;
+    const p0: number = 3 * indices[ti]!;
+    const p1: number = 3 * indices[ti + 1]!;
+    const p2: number = 3 * indices[ti + 2]!;
+    const dst: number = 9 * t;
+    corner[dst] = positions[p0]!;
+    corner[dst + 1] = positions[p0 + 1]!;
+    corner[dst + 2] = positions[p0 + 2]!;
+    corner[dst + 3] = positions[p1]!;
+    corner[dst + 4] = positions[p1 + 1]!;
+    corner[dst + 5] = positions[p1 + 2]!;
+    corner[dst + 6] = positions[p2]!;
+    corner[dst + 7] = positions[p2 + 1]!;
+    corner[dst + 8] = positions[p2 + 2]!;
+  }
   if (linear && count > 0) {
     // No centroids, partitioning or second corner array for one-shot picks.
     const box: Float64Array = Float64Array.of(
@@ -66,12 +77,17 @@ export function buildRayHierarchy(
       -Infinity,
       -Infinity,
     );
-    for (let i: number = 0; i < corner.length; i += 3)
-      for (let axis: number = 0; axis < 3; ++axis) {
-        const value: number = corner[i + axis]!;
-        if (value < box[axis]!) box[axis] = value;
-        if (value > box[axis + 3]!) box[axis + 3] = value;
-      }
+    for (let i: number = 0; i < corner.length; i += 3) {
+      const vx: number = corner[i]!;
+      const vy: number = corner[i + 1]!;
+      const vz: number = corner[i + 2]!;
+      if (vx < box[0]!) box[0] = vx;
+      if (vx > box[3]!) box[3] = vx;
+      if (vy < box[1]!) box[1] = vy;
+      if (vy > box[4]!) box[4] = vy;
+      if (vz < box[2]!) box[2] = vz;
+      if (vz > box[5]!) box[5] = vz;
+    }
     return {
       box,
       order,
@@ -89,14 +105,40 @@ export function buildRayHierarchy(
   for (let t: number = 0; t < count; ++t) {
     const base: number = 9 * t;
     const bBase: number = 6 * t;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const v0: number = corner[base + axis]!;
-      const v1: number = corner[base + 3 + axis]!;
-      const v2: number = corner[base + 6 + axis]!;
-      triBounds[bBase + axis] = Math.min(v0, v1, v2);
-      triBounds[bBase + 3 + axis] = Math.max(v0, v1, v2);
-      centroids[3 * t + axis] = centroid(corner, t, axis);
-    }
+    const cBase: number = 3 * t;
+
+    const x0: number = corner[base]!;
+    const x1: number = corner[base + 3]!;
+    const x2: number = corner[base + 6]!;
+    triBounds[bBase] = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
+    triBounds[bBase + 3] = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
+    const sx: number = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2));
+    centroids[cBase] =
+      sx <= THIRD_MAX_VALUE
+        ? (x0 + x1 + x2) / 3
+        : ((x0 / sx + x1 / sx + x2 / sx) / 3) * sx;
+
+    const y0: number = corner[base + 1]!;
+    const y1: number = corner[base + 4]!;
+    const y2: number = corner[base + 7]!;
+    triBounds[bBase + 1] = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
+    triBounds[bBase + 4] = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
+    const sy: number = Math.max(Math.abs(y0), Math.abs(y1), Math.abs(y2));
+    centroids[cBase + 1] =
+      sy <= THIRD_MAX_VALUE
+        ? (y0 + y1 + y2) / 3
+        : ((y0 / sy + y1 / sy + y2 / sy) / 3) * sy;
+
+    const z0: number = corner[base + 2]!;
+    const z1: number = corner[base + 5]!;
+    const z2: number = corner[base + 8]!;
+    triBounds[bBase + 2] = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
+    triBounds[bBase + 5] = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
+    const sz: number = Math.max(Math.abs(z0), Math.abs(z1), Math.abs(z2));
+    centroids[cBase + 2] =
+      sz <= THIRD_MAX_VALUE
+        ? (z0 + z1 + z2) / 3
+        : ((z0 / sz + z1 / sz + z2 / sz) / 3) * sz;
   }
 
   // Call-local reusable binning scratch (zero module-level mutable state).
@@ -107,11 +149,13 @@ export function buildRayHierarchy(
   const splitLeftCount: Int32Array = new Int32Array(SAH_SPLITS);
   const scratchOrder: Int32Array = new Int32Array(count);
 
-  const bounds: number[] = [];
-  const left: number[] = [];
-  const right: number[] = [];
-  const start: number[] = [];
-  const size: number[] = [];
+  const maxNodes: number = Math.max(1, 2 * count);
+  const boxBuf: Float64Array = new Float64Array(6 * maxNodes);
+  const leftBuf: Int32Array = new Int32Array(maxNodes);
+  const rightBuf: Int32Array = new Int32Array(maxNodes);
+  const firstBuf: Int32Array = new Int32Array(maxNodes);
+  const spanBuf: Int32Array = new Int32Array(maxNodes);
+  let nodeCount: number = 0;
 
   function bucketOf(
     c: number,
@@ -124,12 +168,28 @@ export function buildRayHierarchy(
     return raw <= 0 ? 0 : raw >= SAH_BUCKETS ? SAH_BUCKETS - 1 : raw;
   }
 
+  function sortLeafRange(from: number, to: number, axis: number): void {
+    for (let i: number = from + 1; i < to; ++i) {
+      const key: number = order[i]!;
+      const keyC: number = centroids[3 * key + axis]!;
+      let j: number = i - 1;
+      while (j >= from) {
+        const cur: number = order[j]!;
+        const curC: number = centroids[3 * cur + axis]!;
+        if (curC < keyC || (curC === keyC && cur <= key)) break;
+        order[j + 1] = cur;
+        --j;
+      }
+      order[j + 1] = key;
+    }
+  }
+
   function build(
     from: number,
     to: number,
-    priorCompare?: (a: number, b: number) => number,
+    priorAxis: number,
   ): number {
-    const node: number = left.length;
+    const node: number = nodeCount++;
     let low0: number = Infinity;
     let low1: number = Infinity;
     let low2: number = Infinity;
@@ -171,27 +231,40 @@ export function buildRayHierarchy(
       if (c2 > cHigh2) cHigh2 = c2;
     }
 
-    bounds.push(low0, low1, low2, high0, high1, high2);
-    left.push(-1);
-    right.push(-1);
-    start.push(from);
+    const nBox: number = 6 * node;
+    boxBuf[nBox] = low0;
+    boxBuf[nBox + 1] = low1;
+    boxBuf[nBox + 2] = low2;
+    boxBuf[nBox + 3] = high0;
+    boxBuf[nBox + 4] = high1;
+    boxBuf[nBox + 5] = high2;
+    leftBuf[node] = -1;
+    rightBuf[node] = -1;
+    firstBuf[node] = from;
     const primCount: number = to - from;
-    size.push(primCount);
+    spanBuf[node] = primCount;
 
-    const cLows: readonly [number, number, number] = [cLow0, cLow1, cLow2];
-    const halfSpans: readonly [number, number, number] = [
-      0.5 * cHigh0 - 0.5 * cLow0,
-      0.5 * cHigh1 - 0.5 * cLow1,
-      0.5 * cHigh2 - 0.5 * cLow2,
-    ];
+    const hs0: number = 0.5 * cHigh0 - 0.5 * cLow0;
+    const hs1: number = 0.5 * cHigh1 - 0.5 * cLow1;
+    const hs2: number = 0.5 * cHigh2 - 0.5 * cLow2;
     let widestAxis: number = 0;
-    if (halfSpans[1] > halfSpans[widestAxis]!) widestAxis = 1;
-    if (halfSpans[2] > halfSpans[widestAxis]!) widestAxis = 2;
+    let widestSpan: number = hs0;
+    let widestLow: number = cLow0;
+    if (hs1 > widestSpan) {
+      widestAxis = 1;
+      widestSpan = hs1;
+      widestLow = cLow1;
+    }
+    if (hs2 > widestSpan) {
+      widestAxis = 2;
+      widestSpan = hs2;
+      widestLow = cLow2;
+    }
 
-    if (primCount <= MAX_LEAF_SIZE || halfSpans[widestAxis]! <= 0) {
-      if (priorCompare !== undefined && primCount > 1)
+    if (primCount <= MAX_LEAF_SIZE || widestSpan <= 0) {
+      if (priorAxis >= 0 && primCount > 1)
         // Leaf order affects the raw sign of tied zero travel and early exits.
-        order.subarray(from, to).sort(priorCompare);
+        sortLeafRange(from, to, priorAxis);
       return node;
     }
 
@@ -219,8 +292,8 @@ export function buildRayHierarchy(
 
     if (parentArea > 0) {
       const axis: number = widestAxis;
-      const axisSpan: number = halfSpans[axis]!;
-      const axisLow: number = cLows[axis]!;
+      const axisSpan: number = widestSpan;
+      const axisLow: number = widestLow;
 
       bucketCount.fill(0);
       bucketMin.fill(Infinity);
@@ -232,18 +305,18 @@ export function buildRayHierarchy(
         bucketCount[b] = bucketCount[b]! + 1;
         const bBase: number = 6 * t;
         const slot: number = 3 * b;
-        if (triBounds[bBase]! < bucketMin[slot]!)
-          bucketMin[slot] = triBounds[bBase]!;
-        if (triBounds[bBase + 1]! < bucketMin[slot + 1]!)
-          bucketMin[slot + 1] = triBounds[bBase + 1]!;
-        if (triBounds[bBase + 2]! < bucketMin[slot + 2]!)
-          bucketMin[slot + 2] = triBounds[bBase + 2]!;
-        if (triBounds[bBase + 3]! > bucketMax[slot]!)
-          bucketMax[slot] = triBounds[bBase + 3]!;
-        if (triBounds[bBase + 4]! > bucketMax[slot + 1]!)
-          bucketMax[slot + 1] = triBounds[bBase + 4]!;
-        if (triBounds[bBase + 5]! > bucketMax[slot + 2]!)
-          bucketMax[slot + 2] = triBounds[bBase + 5]!;
+        const tb0: number = triBounds[bBase]!;
+        const tb1: number = triBounds[bBase + 1]!;
+        const tb2: number = triBounds[bBase + 2]!;
+        const tb3: number = triBounds[bBase + 3]!;
+        const tb4: number = triBounds[bBase + 4]!;
+        const tb5: number = triBounds[bBase + 5]!;
+        if (tb0 < bucketMin[slot]!) bucketMin[slot] = tb0;
+        if (tb1 < bucketMin[slot + 1]!) bucketMin[slot + 1] = tb1;
+        if (tb2 < bucketMin[slot + 2]!) bucketMin[slot + 2] = tb2;
+        if (tb3 > bucketMax[slot]!) bucketMax[slot] = tb3;
+        if (tb4 > bucketMax[slot + 1]!) bucketMax[slot + 1] = tb4;
+        if (tb5 > bucketMax[slot + 2]!) bucketMax[slot + 2] = tb5;
       }
 
       // Forward prefix scan over splits 0..SAH_SPLITS-1.
@@ -327,24 +400,16 @@ export function buildRayHierarchy(
     }
 
     const chosenAxis: number = widestAxis;
-    // Deterministic tie-breaking: chosen split axis -> original triangle ordinal.
-    const compare = (a: number, b: number): number => {
-      const x: number = centroids[3 * a + chosenAxis]!;
-      const y: number = centroids[3 * b + chosenAxis]!;
-      if (x < y) return -1;
-      if (x > y) return 1;
-      return a - b;
-    };
-
     let middle: number;
     if (bestBucket >= 0 && bestLeftCount > 0 && bestLeftCount < primCount) {
-      const axisLow: number = cLows[chosenAxis]!;
-      const axisSpan: number = halfSpans[chosenAxis]!;
       let leftCursor: number = from;
       let rightCursor: number = from + bestLeftCount;
       for (let i: number = from; i < to; ++i) {
         const t: number = order[i]!;
-        if (bucketOf(centroids[3 * t + chosenAxis]!, axisLow, axisSpan) <= bestBucket)
+        if (
+          bucketOf(centroids[3 * t + chosenAxis]!, widestLow, widestSpan) <=
+          bestBucket
+        )
           scratchOrder[leftCursor++] = t;
         else scratchOrder[rightCursor++] = t;
       }
@@ -352,28 +417,46 @@ export function buildRayHierarchy(
       middle = from + bestLeftCount;
     } else {
       middle = from + Math.floor(primCount / 2);
+      // Deterministic tie-breaking: chosen split axis -> original triangle ordinal.
+      const compare = (a: number, b: number): number => {
+        const x: number = centroids[3 * a + chosenAxis]!;
+        const y: number = centroids[3 * b + chosenAxis]!;
+        if (x < y) return -1;
+        if (x > y) return 1;
+        return a - b;
+      };
       partitionMeshOrdinals(order, middle, from, to - 1, compare);
     }
 
-    left[node] = build(from, middle, compare);
-    right[node] = build(middle, to, compare);
-    size[node] = 0;
+    leftBuf[node] = build(from, middle, chosenAxis);
+    rightBuf[node] = build(middle, to, chosenAxis);
+    spanBuf[node] = 0;
     return node;
   }
 
-  if (count > 0) build(0, count);
+  if (count > 0) build(0, count, -1);
   // Keep the original binary64 corner coordinates. Reconstructing a shared
   // endpoint as a + (b - a) would let neighbouring triangles disagree.
   const sorted: Float64Array = new Float64Array(9 * count);
-  for (let i: number = 0; i < count; ++i)
-    for (let k: number = 0; k < 9; ++k)
-      sorted[9 * i + k] = corner[9 * order[i]! + k]!;
+  for (let i: number = 0; i < count; ++i) {
+    const dst: number = 9 * i;
+    const src: number = 9 * order[i]!;
+    sorted[dst] = corner[src]!;
+    sorted[dst + 1] = corner[src + 1]!;
+    sorted[dst + 2] = corner[src + 2]!;
+    sorted[dst + 3] = corner[src + 3]!;
+    sorted[dst + 4] = corner[src + 4]!;
+    sorted[dst + 5] = corner[src + 5]!;
+    sorted[dst + 6] = corner[src + 6]!;
+    sorted[dst + 7] = corner[src + 7]!;
+    sorted[dst + 8] = corner[src + 8]!;
+  }
   return {
-    box: new Float64Array(bounds),
-    leftChild: Int32Array.from(left),
-    rightChild: Int32Array.from(right),
-    first: Int32Array.from(start),
-    span: Int32Array.from(size),
+    box: boxBuf.slice(0, 6 * nodeCount),
+    leftChild: leftBuf.slice(0, nodeCount),
+    rightChild: rightBuf.slice(0, nodeCount),
+    first: firstBuf.slice(0, nodeCount),
+    span: spanBuf.slice(0, nodeCount),
     order,
     corner: sorted,
   };
