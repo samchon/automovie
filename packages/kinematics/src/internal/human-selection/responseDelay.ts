@@ -1,4 +1,8 @@
-import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCounterRandomOperations as CounterRandom,
+  AutoMovieGeometryRandom as Random,
+  AutoMovieGeometryUnitStepOperations as UnitStep,
+} from "@automovie/geometry";
 import type { IAutoMovieMotionHumanResponse as Response } from "@automovie/interface";
 
 import { readHumanNormalQuantile } from "./readHumanNormalQuantile";
@@ -9,15 +13,14 @@ export function responseDelay(
   sense: "seen" | "heard" | "touch" = "heard",
 ): number {
   if (latency !== "reaction") {
-    if (!Number.isFinite(latency.mean) || !Number.isFinite(latency.spread) || latency.spread < 0)
-      return NaN;
+    if (latency.spread < 0) return NaN;
     if (latency.spread === 0) return Math.max(0, latency.mean);
     if (seed === undefined) return NaN;
     const random = Random.createRandom(seed);
-    const z = Math.sqrt(-2 * Math.log(Math.max(1e-12, random.float(0)))) * Math.cos(2 * Math.PI * random.float(1));
+    const [z] = CounterRandom.drawNormal(random.float(0), random.float(1));
     return Math.max(0, latency.mean + latency.spread * z);
   }
-  if (seed === undefined || !(morale >= 0 && morale <= 1 && anticipation >= 0 && anticipation <= 1))
+  if (seed === undefined || morale < 0 || morale > 1 || anticipation < 0 || anticipation > 1)
     return NaN;
   // HUMAN_REACTION_BANDS, c86e551ac2^ seeded-variation, lines 12-50.
   // Woods et al. 2015 tables 1-2, Shelton and Kumar 2010 section 4,
@@ -27,6 +30,6 @@ export function responseDelay(
   const tail: number = 0.022750131948179195;
   const z: number = readHumanNormalQuantile(tail + draw * (1 - 2 * tail));
   const sigma: number = Math.sqrt(Math.log(1 + 0.207 ** 2));
-  const lead = 0.05 * anticipation * anticipation * (3 - 2 * anticipation);
+  const lead = 0.05 * UnitStep.smoothstep(anticipation);
   return Math.max(0.1, mean * Math.exp(sigma * z - sigma * sigma / 2) * (1.3 + (1 - 1.3) * morale) - lead);
 }

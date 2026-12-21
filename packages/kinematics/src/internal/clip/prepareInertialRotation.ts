@@ -56,11 +56,7 @@ export function prepareInertialRotation(
   );
   return (t: number, rotation: IAutoMovieQuaternion): IAutoMovieQuaternion => {
     const turn: IAutoMovieVector3 = decay(t);
-    const angle: number = V.length(turn);
-    const offset: IAutoMovieQuaternion =
-      angle < 1e-12
-        ? Q.identity()
-        : Q.prepareAxisAngle(turn)(angle / Q.DEG2RAD);
+    const offset: IAutoMovieQuaternion = Q.fromAxisAngleVector(turn);
     return Q.normalize(Q.multiply(offset, rotation));
   };
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryCounterRandomOperations as CounterRandom,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRandom as Random,
 } from "@automovie/geometry";
@@ -49,15 +50,14 @@ export function prepareTypingClock(
   if (text === "" || !keyboard || (windowStart === undefined && props.start !== "start"))
     return motionFailure("motion.typing", "parameter", text ?? null, "a row of sites on one instrument",
       "A typing passage requires a keyboard, a starting instant and at least one key.");
-  if (pause && !(Number.isSafeInteger(pause.key) && pause.key > 0 && pause.key < text!.length &&
-      pause.duration >= 0 && Number.isFinite(pause.duration)))
+  if (pause && (!Number.isSafeInteger(pause.key) || pause.key <= 0 || pause.key >= text!.length || pause.duration < 0))
     return motionFailure("motion.typing", "parameter", pause.key, "a nonnegative pause between characters",
       "The pause must follow a key other than the last one.", ["pauseAfter"]);
   if (!profile || seed === undefined)
     return motionFailure("motion.typing", "reference", keyboard, "a seeded typing proficiency",
       "The typing interval depends on the performer's skill and seed.");
   const start = windowStart ?? 0;
-  if (!(start >= 0 && Number.isFinite(start)))
+  if (start < 0)
     return motionFailure("motion.typing", "timing", start, "a nonnegative starting instant",
       "The typing start instant is outside the action.");
   const speed = proficiencyShare(profile, "speed"), timing = proficiencyShare(profile, "timing");
@@ -101,19 +101,18 @@ export function prepareTypingClock(
       digit = item.digit;
       site = target.site;
       travel = item.travel ?? keyTravel;
-      if (!(travel >= 0 && Number.isFinite(travel) && (item.after ?? 0) >= 0))
+      if (travel < 0 || (item.after ?? 0) < 0)
         return motionFailure("motion.hand", "parameter", index, "nonnegative travel and delay",
           "A site has invalid stroke parameters.", ["contacts", index]);
       cursor += item.after ?? 0;
     }
     if (!index) cursor += travel * secondsPerMetre;
     if (index > 0) {
-      const draw = Math.sqrt(-2 * Math.log(Math.max(Number.EPSILON, random.float(2 * index)))) *
-        Math.cos(2 * Math.PI * random.float(2 * index + 1));
+      const [draw] = CounterRandom.drawNormal(random.float(2 * index), random.float(2 * index + 1));
       const span = Math.exp(location + scale * draw);
       const extra = pause?.key === index ? pause.duration : 0;
       const next = cursor + span + extra;
-      if (!(next > cursor && Number.isFinite(next)))
+      if (next <= cursor || !Number.isFinite(next))
         return motionFailure("motion.typing", "timing", span, "a forward key stroke",
           "The typing interval is not representable.", ["text", index]);
       cursor = next;

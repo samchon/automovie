@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryUnitStepOperations as UnitStep,
+} from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieTrack } from "@automovie/interface";
 
 // three.js 7817146 examples/jsm/loaders/GLTFLoader.js:2181-2261.
@@ -26,7 +29,7 @@ export function readNodeTrack(track: IAutoMovieTrack, time: number, size: 3 | 4)
     const q: IAutoMovieQuaternion = Q.prepareSlerp(at(a), at(b))(t);
     return [q.x, q.y, q.z, q.w];
   }
-  const u: number = t * t * (3 - 2 * t);
+  const u: number = UnitStep.smoothstep(t);
   return Array.from({ length: size }, (_, i) => interpolation === "linear"
     ? (1 - t) * values[a + i]! + t * values[b + i]!
     : (1 - u) * values[a + i]! + u * values[b + i]! +
