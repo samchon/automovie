@@ -158,6 +158,7 @@ export function prepareGarmentContacts(props: {
     startPose: new Float64Array(9),
     pose: new Float64Array(9),
     motion: new Float64Array(9),
+    diff: new Float64Array(18),
   };
   return {
     positions,

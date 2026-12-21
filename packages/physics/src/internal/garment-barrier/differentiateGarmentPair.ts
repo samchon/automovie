@@ -1,11 +1,6 @@
 import { differentiateGarmentCross } from "./differentiateGarmentCross";
 import { garmentPairShapes } from "./garmentPairShapes";
 
-const d: Float64Array = new Float64Array(3);
-const e: Float64Array = new Float64Array(3);
-const slope: Float64Array = new Float64Array(9);
-const height: Float64Array = new Float64Array(9);
-
 /**
  * Write the gradient and, when given, the Hessian of a classified squared
  * distance over `u`, `w` and `v`, and return the squared distance.
@@ -23,26 +18,26 @@ export function differentiateGarmentPair(
   y: Float64Array,
   gradient: Float64Array,
   hessian: Float64Array | null,
+  scratch?: Float64Array,
 ): number {
   const { separation, edge } =
     (edges ? garmentPairShapes.edges : garmentPairShapes.point)[type]!;
-  if (!separation) return differentiateHeight(y, gradient, hessian);
+  if (!separation) return differentiateHeight(y, gradient, hessian, scratch);
   gradient.fill(0);
   if (hessian) hessian.fill(0);
-  for (let axis: number = 0; axis < 3; ++axis) {
-    d[axis] = separation[0] * y[axis]! + separation[1] * y[3 + axis]! +
-      separation[2] * y[6 + axis]!;
-    if (edge)
-      e[axis] = edge[0] * y[axis]! + edge[1] * y[3 + axis]! +
-        edge[2] * y[6 + axis]!;
-  }
-  const dd: number = d[0]! * d[0]! + d[1]! * d[1]! + d[2]! * d[2]!;
+  const s0: number = separation[0];
+  const s1: number = separation[1];
+  const s2: number = separation[2];
+  const d0: number = s0 * y[0]! + s1 * y[3]! + s2 * y[6]!;
+  const d1: number = s0 * y[1]! + s1 * y[4]! + s2 * y[7]!;
+  const d2: number = s0 * y[2]! + s1 * y[5]! + s2 * y[8]!;
+  const dd: number = d0 * d0 + d1 * d1 + d2 * d2;
   if (!edge) {
     for (let k: number = 0; k < 3; ++k) {
       const coefficient: number = 2 * separation[k]!;
-      gradient[3 * k] = coefficient * d[0]!;
-      gradient[3 * k + 1] = coefficient * d[1]!;
-      gradient[3 * k + 2] = coefficient * d[2]!;
+      gradient[3 * k] = coefficient * d0;
+      gradient[3 * k + 1] = coefficient * d1;
+      gradient[3 * k + 2] = coefficient * d2;
     }
     if (hessian)
       for (let k: number = 0; k < 3; ++k)
@@ -52,21 +47,31 @@ export function differentiateGarmentPair(
               2 * separation[k]! * separation[l]!;
     return dd;
   }
-  const s: number = d[0]! * e[0]! + d[1]! * e[1]! + d[2]! * e[2]!;
-  const c: number = e[0]! * e[0]! + e[1]! * e[1]! + e[2]! * e[2]!;
+  const eg0: number = edge[0];
+  const eg1: number = edge[1];
+  const eg2: number = edge[2];
+  const e0: number = eg0 * y[0]! + eg1 * y[3]! + eg2 * y[6]!;
+  const e1: number = eg0 * y[1]! + eg1 * y[4]! + eg2 * y[7]!;
+  const e2: number = eg0 * y[2]! + eg1 * y[5]! + eg2 * y[8]!;
+  const s: number = d0 * e0 + d1 * e1 + d2 * e2;
+  const c: number = e0 * e0 + e1 * e1 + e2 * e2;
   const r: number = s / c;
   for (let i: number = 0; i < 3; ++i) {
-    const alongD: number = 2 * (d[i]! - r * e[i]!);
+    const di: number = i === 0 ? d0 : i === 1 ? d1 : d2;
+    const ei: number = i === 0 ? e0 : i === 1 ? e1 : e2;
+    const alongD: number = 2 * (di - r * ei);
     const alongE: number = -r * alongD;
     for (let k: number = 0; k < 3; ++k)
       gradient[3 * k + i] = separation[k]! * alongD + edge[k]! * alongE;
   }
   if (hessian) {
-    for (let i: number = 0; i < 3; ++i)
+    for (let i: number = 0; i < 3; ++i) {
+      const di: number = i === 0 ? d0 : i === 1 ? d1 : d2;
+      const ei: number = i === 0 ? e0 : i === 1 ? e1 : e2;
       for (let j: number = 0; j < 3; ++j) {
         const same: number = i === j ? 2 : 0;
-        const di: number = d[i]!, dj: number = d[j]!;
-        const ei: number = e[i]!, ej: number = e[j]!;
+        const dj: number = j === 0 ? d0 : j === 1 ? d1 : d2;
+        const ej: number = j === 0 ? e0 : j === 1 ? e1 : e2;
         const ss: number = same - 2 * ei * ej / c;
         const se: number = -2 * ei * dj / c - r * same + 4 * r * ei * ej / c;
         const es: number = -2 * di * ej / c - r * same + 4 * r * ei * ej / c;
@@ -80,10 +85,11 @@ export function differentiateGarmentPair(
               edge[k]! * separation[l]! * es +
               edge[k]! * edge[l]! * ee;
       }
+    }
   }
-  const nx: number = e[1]! * d[2]! - e[2]! * d[1]!;
-  const ny: number = e[2]! * d[0]! - e[0]! * d[2]!;
-  const nz: number = e[0]! * d[1]! - e[1]! * d[0]!;
+  const nx: number = e1 * d2 - e2 * d1;
+  const ny: number = e2 * d0 - e0 * d2;
+  const nz: number = e0 * d1 - e1 * d0;
   return (nx * nx + ny * ny + nz * nz) / c;
 }
 
@@ -91,7 +97,11 @@ function differentiateHeight(
   y: Float64Array,
   gradient: Float64Array,
   hessian: Float64Array | null,
+  scratch?: Float64Array,
 ): number {
+  const buffer: Float64Array = scratch ?? new Float64Array(18);
+  const slope: Float64Array = buffer.subarray(0, 9);
+  const height: Float64Array = buffer.subarray(9, 18);
   const c: number = differentiateGarmentCross(y, slope, hessian);
   for (let i: number = 0; i < 3; ++i) {
     const j: number = (i + 1) % 3;

@@ -58,14 +58,16 @@ export function prepareIndexedClothSelfContact({
   function preparePass(): ProjectIndexedClothContact {
     const refitFaces: RefitIndexedClothSweptTree = prepareFaces();
     const refitEdges: RefitIndexedClothSweptTree = prepareEdges();
+    const faceWeights: Float64Array = new Float64Array(3);
     return (moment: IndexedClothMoment): Cloth.IResult =>
-      projectPass(moment, refitFaces, refitEdges);
+      projectPass(moment, refitFaces, refitEdges, faceWeights);
   }
 
   function projectPass(
     moment: IndexedClothMoment,
     refitFaces: RefitIndexedClothSweptTree,
     refitEdges: RefitIndexedClothSweptTree,
+    faceWeights: Float64Array,
   ): Cloth.IResult {
     const queryFaces: IndexedClothSweptQuery = refitFaces(moment);
     const queryEdges: IndexedClothSweptQuery = refitEdges(moment);
@@ -102,7 +104,7 @@ export function prepareIndexedClothSelfContact({
         const d: Vector = addScaledVector3(startD, delta[3]!, time);
         const weights: IndexedClothStencil =
           split === 1
-            ? indexedClothFaceWeights(a, b, c, d)
+            ? indexedClothFaceWeights(a, b, c, d, faceWeights)
             : indexedClothEdgeWeights(a, b, c, d);
         const separation: Vector = weightIndexedClothStencil(
           [a, b, c, d],

@@ -45,6 +45,7 @@ export function separateGarmentPair(
     if (separates(axis) || separates({ x: -axis.x, y: -axis.y, z: -axis.z }))
       return true;
   }
+  const faceWeights: Float64Array = new Float64Array(3);
   for (let i: number = 0; i < 6; ++i) {
     const f: number = i < 3 ? 3 : 0;
     const p: Vector = points[i]!;
@@ -53,7 +54,7 @@ export function separateGarmentPair(
     const c: Vector = points[f + 2]!;
     const axis: Vector = weightIndexedClothStencil(
       [p, a, b, c],
-      indexedClothFaceWeights(p, a, b, c),
+      indexedClothFaceWeights(p, a, b, c, faceWeights),
     );
     if (separates(i < 3 ? axis : { x: -axis.x, y: -axis.y, z: -axis.z }))
       return true;

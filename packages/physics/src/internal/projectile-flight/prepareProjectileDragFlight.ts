@@ -254,7 +254,10 @@ export function prepareProjectileDragFlight(
             throw new RangeError("projectile flight time exceeds prepared horizon");
           return time;
         };
-        const flight: IAutoMovieProjectileFlight = {
+        interface IAnalyticSearchFlight extends IAutoMovieProjectileFlight {
+          readonly [projectileDragSearchStart]?: (throughHorizon: number) => IProjectileDragSearch;
+        }
+        const flight: IAnalyticSearchFlight = {
           step,
           fastest,
           interval(t: number): IAutoMovieProjectileDragInterval {
@@ -269,15 +272,15 @@ export function prepareProjectileDragFlight(
           at(t: number): IAutoMovieProjectileState {
             return stateAt(readTime(t));
           },
+          ...(horizon === undefined
+            ? {
+                [projectileDragSearchStart]: (throughHorizon: number): IProjectileDragSearch => ({
+                  flight: makeAnalyticFlight(flightProjectileDragFlightTime(throughHorizon)),
+                  finish: (): IAutoMovieProjectileFlight => flight,
+                }),
+              }
+            : {}),
         };
-        if (horizon === undefined) {
-          Object.defineProperty(flight, projectileDragSearchStart, {
-            value: (throughHorizon: number): IProjectileDragSearch => ({
-              flight: makeAnalyticFlight(flightProjectileDragFlightTime(throughHorizon)),
-              finish: (): IAutoMovieProjectileFlight => flight,
-            }),
-          });
-        }
         return flight;
       };
       return makeAnalyticFlight(end);
@@ -445,6 +448,13 @@ export function prepareProjectileDragFlight(
       (index: number): ProjectileDragFlightChunk =>
         index <= last ? retained[index]! : replay(index, last, seed),
     );
+    interface ISearchableFlight extends IAutoMovieProjectileFlight {
+      readonly [projectileDragSearchStart]: (through: number) => IProjectileDragSearch;
+    }
+    const searchable: ISearchableFlight = {
+      ...flight,
+      [projectileDragSearchStart]: startSearch,
+    };
     function startSearch(through: number): IProjectileDragSearch {
       // Each search keeps its own extension of the original dense output.
       let extended: ProjectileDragFlightChunk[] | undefined;
@@ -459,15 +469,13 @@ export function prepareProjectileDragFlight(
           const end: number = chunkIndex(
             flightProjectileDragFlightTime(lastTime),
           );
-          if (end <= last) return flight;
+          if (end <= last) return searchable;
           read(end);
           return unrestricted(extended!.slice(0, end + 1));
         },
       };
     }
-    return Object.defineProperty(flight, projectileDragSearchStart, {
-      value: startSearch,
-    });
+    return searchable;
   }
   return unrestricted([launch]);
 }

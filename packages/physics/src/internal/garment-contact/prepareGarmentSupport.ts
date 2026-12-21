@@ -33,6 +33,7 @@ export function prepareGarmentSupport(
   const face: Vector = cross(subtract(a[1]!, a[0]!), subtract(a[2]!, a[0]!));
   const faceLimit: number = margin * Math.hypot(face.x, face.y, face.z);
   const resolved: boolean = regular(a, guard);
+  const faceWeights: Float64Array = new Float64Array(3);
   // The in-plane normal of each edge is fixed across all opposing
   // triangles at this endpoint. Bound both ends and the opposite corner.
   const strips = a.map((origin, i) => {
@@ -124,6 +125,7 @@ export function prepareGarmentSupport(
           face[0]!,
           face[1]!,
           face[2]!,
+          faceWeights,
         );
         const delta = weightIndexedClothStencil([p, ...face], weights);
         const corner: Weights = [0, 0, 0];

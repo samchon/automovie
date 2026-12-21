@@ -60,10 +60,18 @@ function append(map: Map<string, ICluster>, key: string, leaf: ILeaf): void {
   if (lb.max.z > cb.max.z) cb.max.z = lb.max.z;
 }
 
+function regionKey(region: string | undefined): string {
+  return region === undefined ? "0" : `1:${region}`;
+}
+
+function groupKey(group: Scene.IGroup | undefined, id: string): string {
+  return group ? `g:${group.kind.length}:${group.kind}:${group.id}` : `i:${id}`;
+}
+
 function regions(cluster: ICluster): ICluster[] {
   if (cluster.children) return cluster.children;
   const map: Map<string, ICluster> = new Map();
-  for (const leaf of cluster.leaves) append(map, JSON.stringify(leaf.region ?? null), leaf);
+  for (const leaf of cluster.leaves) append(map, regionKey(leaf.region), leaf);
   cluster.children = [...map.values()];
   return cluster.children;
 }
@@ -95,7 +103,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
   let budgetExhausted: boolean = false;
   let remaining: number = request.maxComparisons;
   function spend(kind: keyof IAutoMovieCollisionComparisonCounts): boolean {
-    if (!(remaining >= 1)) {
+    if (remaining < 1) {
       budgetExhausted = true;
       return false;
     }
@@ -129,7 +137,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
       Math.abs(bounds.min.y), Math.abs(bounds.max.y),
       Math.abs(bounds.min.z), Math.abs(bounds.max.z),
     );
-    const key: string = JSON.stringify(group ? [group.kind, group.id] : [id]);
+    const key: string = groupKey(group, id);
     if (group && groups.has(key)) internal.set(key, group);
     append(groups, key, { key: id, id, geometry, bounds, margin, region });
   }

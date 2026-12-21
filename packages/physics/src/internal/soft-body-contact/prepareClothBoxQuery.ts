@@ -19,7 +19,7 @@ export function prepareClothBoxQuery(
 ): IndexedClothSweptQuery {
   const leaves = after.length / 2;
   const candidate = new Float64Array(6);
-  const windows = reuse ? new WeakMap<IndexedClothFeature, IWindow>() : undefined;
+  const windows = reuse ? new Map<IndexedClothFeature, IWindow>() : undefined;
   return (feature, firstSlot, visit) => {
     if (firstSlot >= count) return;
     readIndexedClothFeatureBounds(feature, moment, candidate, 0);

@@ -11,6 +11,7 @@ interface IAdvanceScratch {
   readonly startPose: Float64Array;
   readonly pose: Float64Array;
   readonly motion: Float64Array;
+  readonly diff?: Float64Array;
 }
 
 /**
@@ -39,6 +40,7 @@ export function advanceGarmentPair(
   const startPose: Float64Array = scratch?.startPose ?? new Float64Array(9);
   const pose: Float64Array = scratch?.pose ?? new Float64Array(9);
   const motion: Float64Array = scratch?.motion ?? new Float64Array(9);
+  const diffScratch: Float64Array = scratch?.diff ?? new Float64Array(18);
   readGarmentPair(edges, vertices, positions, pose);
   const least: number = offset * offset;
   // Outside the offset, so the end points' distance is not needed here.
@@ -60,7 +62,7 @@ export function advanceGarmentPair(
     // the longer prefix along the current separation before advancing again.
     const radial: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
     const remaining: number = limit - time;
-    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap, pose, motion, gradient);
+    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap, pose, motion, gradient, diffScratch);
     if (remaining > 0 && prefix >= remaining) return limit;
     const advance: number = Math.max(radial, prefix);
     if (time + advance <= time) return time;
@@ -92,8 +94,9 @@ function projectedAdvance(
   pose: Float64Array,
   motion: Float64Array,
   gradient: Float64Array,
+  diffScratch: Float64Array,
 ): number {
-  differentiateGarmentPair(edges, type, pose, gradient, null);
+  differentiateGarmentPair(edges, type, pose, gradient, null, diffScratch);
   const x: number = gradient[6]!, y: number = gradient[7]!, z: number = gradient[8]!;
   const threshold: number = gap * Math.sqrt(x * x + y * y + z * z);
   if (threshold <= 0) return 0;

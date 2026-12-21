@@ -68,6 +68,7 @@ export function prepareGarmentBarrier(activation: number): {
   const vectors: Float64Array = new Float64Array(81);
   const values: Float64Array = new Float64Array(27);
   const emitted: Float64Array = new Float64Array(9);
+  const diffScratch: Float64Array = new Float64Array(18);
   // Each closest feature projects only its active vertices' relative motions:
   // two vertices give 3 coordinates, three give 6 and four give 9. The source
   // projects the same subspaces as its 6 by 6, 9 by 9 and 12 by 12 blocks.
@@ -114,7 +115,7 @@ export function prepareGarmentBarrier(activation: number): {
         const { offset, parallel } = pair;
         const d: number = measureGarmentPair(pair.edges, pair.type, y) - offset * offset;
         const m: number = activation * activation + 2 * activation * offset;
-        if (!(d > 0)) return null;
+        if (d <= 0) return null;
         if (d >= m) continue;
         let weight: number = 1;
         if (parallel) {
@@ -132,7 +133,7 @@ export function prepareGarmentBarrier(activation: number): {
       for (const { edges, vertices, type, offset, parallel } of pairs) {
         readGarmentPair(edges, vertices, positions, y);
         const d: number = differentiateGarmentPair(edges, type, y, gradient,
-          block ? hessian : null) - offset * offset;
+          block ? hessian : null, diffScratch) - offset * offset;
         const m: number = activation * activation + 2 * activation * offset;
         if (d >= m) continue;
         const log: number = Math.log(d / m);
