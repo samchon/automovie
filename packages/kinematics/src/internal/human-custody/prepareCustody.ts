@@ -680,5 +680,9 @@ export function prepareCustody(
     return { success: true, value: null };
   }
   return { success: true, value: { custody, arms, contacts, placed, goals, handlebars,
+    refineInitialGrip(hold, frame) {
+      const index = custody.indexOf(hold);
+      if (index >= 0) custody[index] = { ...hold, frame };
+    },
     attach: transfers.size ? attach : undefined } };
 }

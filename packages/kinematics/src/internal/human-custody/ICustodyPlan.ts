@@ -10,6 +10,8 @@ import type { IArmTrack } from "./IArmTrack";
 import type { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
 export interface ICustodyPlan {
+  /** Replace an initial socket fit without mutating the source performance. */
+  refineInitialGrip?(hold: Reader.ICustody, frame: Frame): void;
   readonly handlebars?: ReadonlyMap<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>;
   /** Bind transferred sockets after the reaching arms have their fitted poses. */
   attach?(reader: Reader): IAutoMovieResult<null, IAutoMovieCompilerFinding, null>;

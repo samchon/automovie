@@ -363,7 +363,7 @@ export function bindKinematicReader(
       const current = fits === initial.value ? before : context(fits, prepareReader(fits, true));
       const carriedDrives: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[] = [];
       const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators,
-        traceEntry(fits), carriedDrives);
+        traceEntry(fits), carriedDrives, held.refineInitialGrip);
       if (!goals.success) return goals;
       collect({ ...goals.value, arms: clampOfferedTracks(active, current, goals.value.arms) });
       const attach = activeGrips !== grips.value && (take || !takes.size);
