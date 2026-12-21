@@ -183,7 +183,11 @@ export function prepareGripLowering(
   }
 
   const { side, take, stages, target, recourse, time, start = "start" } = grip!.props;
-  if (!take || stages?.length !== 2 || target.type !== "site" || !target.entity ||
+  const { release, back } = grip!.props;
+  const temporary = !take && !stages?.length && recourse?.[0] === "lower";
+  const fall = temporary && release && back ? { start: release, end: back }
+    : take && stages?.length === 2 ? { start: stages[0]!.start, end: stages[1]!.start } : undefined;
+  if (!fall || target.type !== "site" || !target.entity ||
       (recourse && recourse[0] !== "lower")) return;
   const site = frozen(target.entity, target.site, action.row.entry);
   const socket = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
@@ -195,7 +199,7 @@ export function prepareGripLowering(
   if (!shoulder || !elbow || !wrist || point.y >= hip.y) return;
   const a = V.distance(shoulder, elbow), b = V.distance(elbow, wrist);
   const handle = props?.participants?.get(target.entity)?.affordances?.find((h) => h.id === target.site);
-  const diameter = handle?.kind === "handle" && handle.grip === "power" && handle.symmetry === "round" &&
+  const diameter = (handle?.kind === "handle" || handle?.kind === "rein") && handle.grip === "power" && handle.symmetry === "round" &&
     handle.length && !grip!.props.use ? handle.aperture : undefined;
   const hand = diameter ? 0 : V.length(socket.frame.position);
   // A transverse power grip rotates the wrist around the shaft. Keep the
@@ -248,8 +252,8 @@ export function prepareGripLowering(
     if (trial.distance > radius) low = mid;
     else { best = trial; high = mid; }
   }
-  const end = stages[1]!.start;
+  const end = fall.end;
   return { type: "trunkCrouch", props: {
-    start, end, depth: best.depth, pitch: best.pitch, rise: { start, end: time }, fall: { start: stages[0]!.start, end },
+    start, end, depth: best.depth, pitch: best.pitch, rise: { start, end: time }, fall,
   } };
 }
