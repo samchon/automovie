@@ -13,7 +13,7 @@
 
 Keep `IAutoMovieCommand`, `AutoMovieCliCommand.readArguments`, its JSDoc and [help](src/internal/command/CLI_USAGE.ts) in sync with [host dispatch](../host/src/internal/command/runHostCommand.ts).
 
-Alias tests, such as `check --preflight`, live in the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts) tests.
+Define each alias, such as `check --preflight`, in both parsers and test it in the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts) tests.
 
 ## Shipped files
 

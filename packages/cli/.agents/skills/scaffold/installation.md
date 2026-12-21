@@ -1,20 +1,20 @@
 # Installation
 
-[Production ownership](../../../../../.agents/skills/project/SKILL.md#what-a-production-owns) decides what an installation may change. This page covers how the installer keeps that decision on disk.
+[Production ownership](../../../../../.agents/skills/project/SKILL.md#what-a-production-owns) decides what an installation may change.
 
 ## Partition by owner
 
-Replace the installer's set exactly: remove each file under `.agents/` this version does not ship, then write the shipped ones. Write any other path only when it is missing.
+Replace `AGENTS.md` and `.agents/` exactly: remove each file under `.agents/` this version does not ship, then write the shipped ones. Write any other path only when it is missing.
 
 Remove before writing. On a case-insensitive file system, a page renamed only in letter case would otherwise be written and then deleted under its old name.
 
 A workspace member's reinstall removes nothing.
 
-## Preconditions before the first write
+## Refusal, failure and report
 
 Refuse a nonempty target without the force flag before writing anything. A refusal that leaves files behind makes the next run see a nonempty folder of its own making.
 
-A write failure after the first file stops the installation with the written files in place. List written, kept and removed files in code-unit order, so the report is identical on every host.
+A write failure after the first file stops the installation with the written files in place. List written, kept and removed files in code-unit order.
 
 ## Additive completion
 
@@ -24,4 +24,4 @@ Return the original bytes when nothing is missing, so a repeated installation ch
 
 ## Atomic replacement
 
-Resolve links first, so a linked workspace file is replaced at its target. Write the completed text beside the target and rename it over the target only while the target still holds the text that was read. Otherwise refuse and ask for a rerun; renaming would discard another writer's change. Delete the pending file on every path that does not rename it.
+Resolve links first, so a linked workspace file is replaced at its target. Write the completed text beside the target. Rename it over the target only while the target still holds the text that was read. Keep a target that already holds the completed text. Otherwise refuse and ask for a rerun; renaming would discard another writer's change. Delete the pending file on every path that does not rename it.

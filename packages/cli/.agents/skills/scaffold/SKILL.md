@@ -5,7 +5,7 @@ description: Assembles installed production trees from scaffold sources and inst
 
 # Scaffold
 
-An installation is a function of the packaged scaffold sources, the installation kind, the admitted name and the package version. Keep the clock, locale, path separator and installing machine out of it, so two installations of one version give the same bytes.
+An installation is a function of the packaged scaffold sources, the installation kind, the admitted name, the package version and the target's existing files. Keep the clock, locale, path separator and installing machine out of it, so two installations of one version into the same target give the same bytes.
 
 | Task | Read |
 | --- | --- |

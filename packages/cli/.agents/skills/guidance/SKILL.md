@@ -16,22 +16,18 @@ A production has its installed packages and its scaffold, never this repository.
 | A rule valid for every project | A root skill | A placeholder that copies it |
 | How this repository builds and installs the scaffold | This package's skills | Nothing; it never ships |
 
-Send a production agent to the declarations and package guides of its own installation, by role and installed path. Never restate a signature the declarations carry; the copy goes stale at the next release.
-
-Check examples against [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Show how to express the intended result with the installed SDK.
-
-Write shipped text, shared root skills included, under [scaffold prompting](../../../../../.agents/skills/scaffold-prompting/SKILL.md).
+Send a production agent to the declarations and package guides of its own installation, by role and installed path.
 
 ## Closed installed trees
 
 Every link in an installed tree resolves inside that tree, every page is reachable from `AGENTS.md`, and the [link direction](../../../../../.agents/skills/prompting/structure.md#link-direction) rules hold.
 
-- A scaffold page links only to scaffold pages and copied skills.
-- A shipped package guide links only into its own package's `.agents/skills`. A link to a root skill or another package resolves in the repository and breaks once installed.
-- A workspace member reaches the root's skills through its relative skills path, so it can be checked only inside a workspace.
+A shipped package guide links only into its own package's `.agents/skills`. A link to a root skill or another package resolves in the repository and breaks once installed.
 
 ## Public names and entries
 
-Cite an SDK name only as a public `Owner.member` path outside internal folders, including in source notes the installer removes. The CLI has no SDK runtime dependency, so a package rename breaks a citation without failing any CLI build. Update every citation in the change that renames the name.
+Cite an SDK name only as a public `Owner.member` path outside internal folders, including in source notes the installer removes. Update every citation in the change that renames the name.
 
-In a shipped sample, import only a package root or a subpath its published `exports` lists, never `src`, `lib` or internal paths. Declare each imported package as a production dependency through the SDK catalog. A sample that resolves only through this repository's workspace fails in the production.
+Check each shipped sample against [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership): it declares the intended result through the installed SDK.
+
+In a shipped sample, import only a package root or a subpath its published `exports` lists, never `src`, `lib` or internal paths. Declare each imported package as a production dependency.
