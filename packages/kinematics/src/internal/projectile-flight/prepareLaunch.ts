@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -71,9 +72,9 @@ export function prepareLaunch(
       return motionFailure("motion.flight", "conflict", prop, "the displayed release rotation",
         "The authored attitude jumps at the release.", path);
   }
-  if (attitude?.kind === "spin" && (![attitude.axis.x, attitude.axis.y, attitude.axis.z].every(Number.isFinite) ||
-      !(Math.hypot(attitude.axis.x, attitude.axis.y, attitude.axis.z) > 0) ||
-      !(Math.abs(attitude.rate) * (reader.interval.end - time) <= Number.MAX_VALUE)))
+  if (attitude?.kind === "spin" &&
+      (Math.hypot(attitude.axis.x, attitude.axis.y, attitude.axis.z) <= 0 ||
+        Math3.overflowsBinary64(Math.abs(attitude.rate) * (reader.interval.end - time))))
     return motionFailure("motion.flight", "range", prop, "a nonzero spin axis and finite angular travel",
       "The spin cannot be evaluated over the film interval.", path);
 
@@ -97,7 +98,7 @@ export function prepareLaunch(
         if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
           return motionFailure("motion.flight", "service", key, "a sourced contact tolerance",
             "The default has no applicable measurement or derivation.", [...path, key]);
-        if (unit !== "m" || typeof value !== "number" || !(value >= 0 && value <= Number.MAX_VALUE))
+        if (unit !== "m" || typeof value !== "number" || value < 0)
           return motionFailure("motion.flight", "range", key, "a finite nonnegative distance in metres",
             "The default cannot describe the target radius.", [...path, key]);
         if (tolerance !== undefined && tolerance !== value)
@@ -108,14 +109,14 @@ export function prepareLaunch(
       if (tolerance === undefined)
         return motionFailure("motion.flight", "reference", prop, "an authored tolerance or a sourced contact.touch",
           "The target has no admitted contact radius.", [...path, "tolerance"]);
-      if (!(tolerance >= 0 && tolerance <= Number.MAX_VALUE))
+      if (tolerance < 0)
         return motionFailure("motion.flight", "range", prop, "a finite nonnegative tolerance in metres",
           "The target radius is outside its domain.", [...path, "tolerance"]);
       if (tolerance !== 0)
         return motionFailure("motion.flight", "service", prop, "a resolved aim without pending scatter",
           "The required skill variation has no prepared draw.", path);
       const arrival: number = aim.type === "target" ? time + aim.duration : time;
-      if (aim.type === "target" && !(arrival > time && arrival <= Number.MAX_VALUE))
+      if (aim.type === "target" && (arrival <= time || Math3.overflowsBinary64(arrival)))
         return motionFailure("motion.flight", "range", prop, "a later arrival on the film clock",
           "The requested arrival is indistinguishable from release or outside the clock.", path);
       const target: FrameResult = targetFrame(aim.target, arrival);
