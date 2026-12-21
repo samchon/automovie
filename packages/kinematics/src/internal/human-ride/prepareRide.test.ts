@@ -192,6 +192,35 @@ test("a stopped transfer checks both sole projections once before arbitrary seek
     if (filmSecond === 1.5) assert.ok(target.point.y > point.y);
     else assert.ok(nclose(target.point.y, point.y, tolerance));
   }
+  const peg = { x: 0.25, y: 0.3, z: 0.25 };
+  const raised = context((name, _, frame) => name === "leftPeg" ? { ...frame, position: peg } : frame);
+  for (const mode of ["mount", "dismount"] as const) {
+    const trial = prepareRide(snapshot(crossing(mode, mode === "mount" ? -0.5 : 0.5)), {
+      ...fixed, rigs: new Map([["a", { ...body, sites, human: true }]]),
+      base(id, instant) {
+        if (id === "a") return fixed.base(id, instant);
+        ++reads;
+        return { ...raised.base(id, { filmSecond: 1 })!, velocity: zero };
+      },
+    });
+    assert.ok(trial.success);
+    const count = reads;
+    const bearing = trial.value.contacts.find((c) => c.part === "leftFoot" && c.counterpart === "bike")!;
+    assert.ok(bearing.start < bearing.end);
+    const pivot = trial.value.arms.find((track) => track.limb === "leftLeg")!;
+    for (let i = 32; i >= 0; --i) {
+      const instant = { filmSecond: bearing.start + (bearing.end - bearing.start) * i / 32 };
+      const root = trial.value.roots.get("a")!(instant);
+      assert.ok(root.success && root.value);
+      const sample = pivot.at(instant, { ...rider(), root: root.value.root });
+      assert.ok(sample.success && sample.value?.rotation && sample.value.contact && sample.value.planted);
+      const { point, rotation, contact } = sample.value;
+      assert.ok(vclose(Rigid.preparePoint({ position: point, rotation })(contact), peg, tolerance));
+      if (i === (mode === "mount" ? 0 : 32)) assert.ok(point.y > peg.y);
+      if (i === (mode === "mount" ? 32 : 0)) assert.ok(nclose(point.y, peg.y, tolerance));
+    }
+    assert.equal(reads, count);
+  }
 });
 
 test("the seated approach binds two round handles, one saddle and one closure pose for all seeks", () => {

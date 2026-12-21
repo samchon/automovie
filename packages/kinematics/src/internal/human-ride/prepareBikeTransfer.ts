@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
@@ -32,6 +33,8 @@ const yaw = Q.prepareAxisAngle(up);
 const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 const rest = Sampling.prepareMinimumJerk();
+const flexion = Rom.ANKLE_DORSIFLEXION.unloaded * Q.DEG2RAD / 2;
+const shinY = Math.cos(flexion), shinZ = Math.sin(flexion);
 
 /** Bind the stopped saddle and pedals once, then transport each measured ankle. */
 export function prepareBikeTransfer(
@@ -86,6 +89,9 @@ export function prepareBikeTransfer(
   const forward = Q.rotateVector(yaw(line.heading), { x: 0, y: 0, z: 1 });
   const exchange = V.prepareLerp(ground.position, seated.position)(0.5);
   const facing = Q.prepareSlerp(ground.rotation, seated.rotation)(0.5);
+  // Split the pedal-side half of the pivot swing between arrival of
+  // the ball and settling the heel under load. Reverse on dismount.
+  const settle = (mount ? end - change : change - start) / 4;
   for (const side of ["left", "right"] as const) {
     const foot = side === "left" ? "leftFoot" : "rightFoot";
     const name = rig.human ? (side === "left" ? "ballLeft" : "ballRight")
@@ -108,16 +114,14 @@ export function prepareBikeTransfer(
       Q.rotateVector(planted.rotation, { x: 0, y: -1, z: 0 }), Q.rotateVector(pedal.value.rotation, up),
     ), planted.rotation) };
     const first = (side === pivot) !== mount;
-    const leave = first ? start : change, land = first ? change : end;
+    const floor = side === pivot;
+    const lever = Math.abs(socket.position.z);
+    const heel = rig.human && lever > 0 ? Math.asin(Math.min(1, lift / lever)) / Q.DEG2RAD : 0;
+    const load = floor && heel ? settle : 0;
+    const leave = first ? start + load : change, land = first ? change : end - load;
     const swing = supportSwing(mount ? planted : plate, mount ? plate : planted, leave, land, lift, rest);
     if (!swing) return fail("lift", "The swing cannot clear both endpoints.", lift);
     const parent = Rigid.prepareParent(socket);
-    // During flight let the heel rise relative to the ball by the authored
-    // clearance. The forefoot lever bounds the attainable rise. Both
-    // rotations ease to zero before the sole bears on either surface.
-    const lever = Math.abs(socket.position.z);
-    const heel = rig.human && lever > 0 ? Math.asin(Math.min(1, lift / lever)) / Q.DEG2RAD : 0;
-    const floor = side === pivot;
     // At exchange both feet bear. Intersect their reach spheres with the
     // vertical through the mid-transfer pelvis, once, before any seeks.
     // The horizontal projection is unchanged by a turn about the up axis.
@@ -125,8 +129,14 @@ export function prepareBikeTransfer(
     const knee = bones[Index[side === "left" ? "leftLowerLeg" : "rightLowerLeg"]];
     const ankle = bones[Index[foot]];
     if (!hip || !knee || !ankle) return fail("feet", "The transfer needs both leg segments.", foot);
-    const reach = V.distance(hip.worldPosition, knee.worldPosition) +
-      V.distance(knee.worldPosition, ankle.worldPosition);
+    const thigh = V.distance(hip.worldPosition, knee.worldPosition);
+    const shin = V.distance(knee.worldPosition, ankle.worldPosition);
+    const reach = thigh + shin;
+    // Aim midway between neutral and the unloaded flexion limit. The
+    // knee-to-ball vector is then fixed in the foot's sagittal plane.
+    const y = shin * shinY - socket.position.y, z = shin * shinZ - socket.position.z;
+    const span = Math.hypot(y, z), lag = Math.atan2(z, y);
+    const difference = span * span - thigh * thigh;
     const offset = Q.rotateVector(facing, hip.worldPosition);
     const bound = parent(floor ? planted : plate).position;
     const dx = exchange.x + offset.x - bound.x, dz = exchange.z + offset.z - bound.z;
@@ -136,18 +146,32 @@ export function prepareBikeTransfer(
     contacts.push({ performer, action, start: first ? change : start, end: first ? end : change,
       kind: "plant", part: foot, counterpart: floor ? null : id, socket: { type: "point", point: socket.position },
       support: floor ? { kind: "ground", height: 0 } : { kind: "prop", subject: id, point: feet[side].site } });
+    if (load) contacts.push({ performer, action, start: mount ? land : start, end: mount ? end : leave,
+      kind: "plant", part: foot, counterpart: id, socket: { type: "point", point: socket.position },
+      support: { kind: "prop", subject: id, point: feet[side].site } });
     goals.push({ performer, action, start, end, limb: side === "left" ? "leftLeg" : "rightLeg",
       at({ filmSecond }, rider) {
         const placement = swing(filmSecond).frame;
         const planted = filmSecond <= leave || filmSecond >= land;
         let goal = parent(placement);
-        if (heel && !planted) {
-          const share = rest.share(2 * Math.min(filmSecond - leave, land - filmSecond) / (land - leave));
+        const elapsed = mount ? filmSecond - land : leave - filmSecond;
+        if (heel && span && (!planted || (elapsed >= 0 && elapsed < settle))) {
+          const share = planted ? 0 : rest.share(2 * Math.min(filmSecond - leave, land - filmSecond) / (land - leave));
           const offset = V.subtract(Rigid.preparePoint(Rigid.inverse(rider.root))(goal.position), hip.worldPosition);
-          const bank = Math.atan2(offset.x, -offset.y) / Q.DEG2RAD;
-          // Roll in the leg's frontal plane. The measured ball is the
-          // pivot, so the same swing and apex hold throughout the turn.
-          const rotation = Q.multiply(goal.rotation, Q.multiply(roll(bank * share), pitch(heel * share)));
+          // Solve the hip-knee-ball triangle on the forward branch.
+          // Limit retraction of the forefoot lever to clearance above
+          // the floor. After contact, ease off around the fixed ball.
+          const depth = Math.hypot(offset.x, offset.y) - socket.position.y;
+          const ahead = offset.z + socket.position.z;
+          const distance = Math.hypot(depth, ahead);
+          const cosine = distance ? (distance * distance + difference) / (2 * distance * span) : 1;
+          const angle = Math.acos(Math.max(-1, Math.min(1, cosine))) - Math.atan2(ahead, depth) - lag;
+          const ceiling = Math.acos(1 - Math.min(1, Math.max(0, placement.position.y / lever)));
+          const extra = Math.min(Math.max(0, angle), ceiling) / Q.DEG2RAD *
+            (planted ? 1 - rest.share(elapsed / settle) : 1);
+          const rise = Math.max(heel * share, extra);
+          const bank = Math.atan2(offset.x, -offset.y) / Q.DEG2RAD * Math.min(1, rise / heel);
+          const rotation = Q.multiply(goal.rotation, Q.multiply(roll(bank), pitch(rise)));
           goal = { rotation, position: V.subtract(placement.position, Q.rotateVector(rotation, socket.position)) };
         }
         return { success: true, value: { point: goal.position, rotation: goal.rotation,
