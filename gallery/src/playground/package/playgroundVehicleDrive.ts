@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovement,
@@ -35,6 +36,7 @@ export function playgroundVehicleDrive(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
   travels?: readonly IAutoMovieMotionTravelTrack[],
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   return playgroundVehicleDrive.ride(
     AutoMovieMotionVehicle.drive({
@@ -44,6 +46,7 @@ export function playgroundVehicleDrive(
     }),
     subject,
     [model.declaration],
+    compiler,
   );
 }
 
@@ -53,9 +56,10 @@ export namespace playgroundVehicleDrive {
     movement: IAutoMovieMotionMovement,
     subject: string,
     models: readonly IAutoMovieModelDeclaration[],
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
     const planned: ReturnType<typeof playMovement.rig> =
-      PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);
+      PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models, compiler }), subject);
     if (!planned.success) return { ...planned, value: null };
     const plan: IAutoMovieMotionEntityPlan = planned.value;
     const value: ArchetypeRegistry.IRide = {

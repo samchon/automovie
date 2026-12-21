@@ -23,7 +23,10 @@ const LOCATION: IAutoMovieCompilerLocation = {
 };
 
 /** Place a wood study's trees, plants, rocks and figure on its ground. */
-export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
+export function prepareWoodStudy(
+  study: IWoodStudy,
+  compiler?: AutoMovieCompiler,
+): prepareWoodStudy.IPlaced {
   const terrain = AutoMovieArchetypeEnvironment.terrain(
     LOCATION,
     study.terrain,
@@ -39,15 +42,18 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
     },
     entries: [{ type: "place", id: "terrain", location: LOCATION, content: terrain }],
   });
-  const compiler = new AutoMovieCompiler();
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
   let heightAt: (x: number, z: number) => number;
   const instanceSets: IAutoMovieInstanceSetDesign[] = [];
   const models: Map<string, IAutoMovieModel> = new Map();
+  let plants: prepareWoodStudy.IObject[];
+  let rocks: prepareWoodStudy.IObject[];
   try {
-    const compiled = compiler.environment.compile(declaration);
+    const compiled = session.environment.compile(declaration);
     if (!compiled.success) throw new Error(JSON.stringify(compiled.errors));
     const spaceId: string = `${study.id}/terrain`;
-    const readerResult = compiler.environment.prepare({
+    const readerResult = session.environment.prepare({
       environment: compiled.value,
       anchors: [],
       spaces: [spaceId],
@@ -61,13 +67,13 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
         throw new Error(`Wood study "${study.id}" has no ground at (${x}, ${z}).`);
       return sample.value.height;
     };
-    const setsResult = compiler.environment.instances(compiled.value);
+    const setsResult = session.environment.instances(compiled.value);
     if (!setsResult.success) throw new Error(JSON.stringify(setsResult.errors));
     for (const set of setsResult.value) {
       for (const proto of set.prototypes) {
         const modelId: string = proto.model.model.id;
         if (models.has(modelId)) continue;
-        const sceneModel = compiler.model.product(proto.model, { type: "scene" });
+        const sceneModel = session.model.product(proto.model, { type: "scene" });
         if (!sceneModel.success) throw new Error(JSON.stringify(sceneModel.errors));
         models.set(modelId, sceneModel.value);
       }
@@ -96,35 +102,29 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
         },
       });
     }
-  } finally {
-    compiler.close();
-  }
 
-  function place(site: IWoodStudy.IPlace, out: IAutoMovieVector3, lower: number): IAutoMovieTransform {
-    const turn: number = (site.yaw * Math.PI) / 180;
-    return AutoMovieGeometryTransform.facing(
-      { x: site.x, y: heightAt(site.x, site.z) - lower, z: site.z },
-      out,
-      { x: Math.cos(turn), y: 0, z: -Math.sin(turn) },
-    );
-  }
+    function place(site: IWoodStudy.IPlace, out: IAutoMovieVector3, lower: number): IAutoMovieTransform {
+      const turn: number = (site.yaw * Math.PI) / 180;
+      return AutoMovieGeometryTransform.facing(
+        { x: site.x, y: heightAt(site.x, site.z) - lower, z: site.z },
+        out,
+        { x: Math.cos(turn), y: 0, z: -Math.sin(turn) },
+      );
+    }
 
-  return {
-    instanceSets,
-    models,
-    heightAt,
-    plants: study.plants.map(
+    plants = study.plants.map(
       (plant: IWoodStudy.IPlant): prepareWoodStudy.IObject => ({
         id: plant.id,
         model: ArchetypeRegistry.build(
           plant.producer,
           plant.mass === undefined ? { id: plant.id } : { id: plant.id, mass: plant.mass },
           plant.seed,
+          session,
         ),
         transform: place(plant, { x: 0, y: 1, z: 0 }, 0),
       }),
-    ),
-    rocks: study.rocks.map((rock: IWoodStudy.IRock): prepareWoodStudy.IObject => {
+    );
+    rocks = study.rocks.map((rock: IWoodStudy.IRock): prepareWoodStudy.IObject => {
       const model: SceneArchetype.Model = ArchetypeRegistry.build(
         "createRock",
         {
@@ -135,6 +135,7 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
           outline: rock.seed.toString(16).padStart(16, "0"),
         },
         rock.seed,
+        session,
       );
       const height: number = model.affordance("top").frame.translation.y;
       return {
@@ -142,7 +143,17 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
         model,
         transform: place(rock, normalAt(heightAt, rock.x, rock.z), study.sink * height),
       };
-    }),
+    });
+  } finally {
+    if (owned) session.close();
+  }
+
+  return {
+    instanceSets,
+    models,
+    heightAt,
+    plants,
+    rocks,
     figure: {
       x: study.figure.x,
       y: heightAt(study.figure.x, study.figure.z),

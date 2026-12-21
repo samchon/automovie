@@ -76,181 +76,188 @@ export namespace PlaygroundObjects {
     gaits: Record<string, IPlaygroundComposition.ICue[]> = {},
     oceans?: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean>,
     observe?: PlaygroundConstraintRefusal.ObserveSample,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IPrepared, IAutoMovieError> {
     const models = new Map<string, SceneArchetype.Model>();
     const trajectories: Map<string, playgroundVehicleTrajectory.ITrajectory | undefined> = new Map();
     if (objects.length === 0) return { success: true, value: { props: undefined, moving: [], models, trajectories } };
-    const errors: IAutoMovieError[] = [];
-    const warnings: IAutoMovieError[] = [];
-    const human: typeof motions.AutoMovieMotionHumanObject =
-      motions.AutoMovieMotionHumanObject;
-    // A costume piece fitted to its wearer is built to that wearer's measure
-    // and seated on the part it covers.
-    const fitted = fit(objects, performers);
-    if (!fitted.success) errors.push(...fitted.errors);
-    warnings.push(...(fitted.warnings ?? []));
-    const staged: IStaged[] = [];
-    for (const object of objects) {
-      const fitting = fitted.value.get(object.subject);
-      if (fitting === undefined && SceneArchetype.fits(object)) continue;
-      const built = fitting === undefined
-        ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), object.subject)
-        : { success: true as const, value: fitting.model };
-      if (!built.success) {
-        errors.push(...built.errors);
-        warnings.push(...(built.warnings ?? []));
-        continue;
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    try {
+      const errors: IAutoMovieError[] = [];
+      const warnings: IAutoMovieError[] = [];
+      const human: typeof motions.AutoMovieMotionHumanObject =
+        motions.AutoMovieMotionHumanObject;
+      // A costume piece fitted to its wearer is built to that wearer's measure
+      // and seated on the part it covers.
+      const fitted = fit(objects, performers, session);
+      if (!fitted.success) errors.push(...fitted.errors);
+      warnings.push(...(fitted.warnings ?? []));
+      const staged: IStaged[] = [];
+      for (const object of objects) {
+        const fitting = fitted.value.get(object.subject);
+        if (fitting === undefined && SceneArchetype.fits(object)) continue;
+        const built = fitting === undefined
+          ? PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, session), object.subject)
+          : { success: true as const, value: fitting.model };
+        if (!built.success) {
+          errors.push(...built.errors);
+          warnings.push(...(built.warnings ?? []));
+          continue;
+        }
+        if ("warnings" in built) warnings.push(...(built.warnings ?? []));
+        if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(built.value))
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "water.footprint", object.producer,
+            "The ocean has no visible water surface.",
+            "Supply a water surface with width and length.",
+          ));
+        models.set(object.subject, built.value);
+        staged.push({ object, fitting, rest: built.value });
       }
-      if ("warnings" in built) warnings.push(...(built.warnings ?? []));
-      if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(built.value))
-        errors.push(PlaygroundConstraintRefusal.finding(
-          object.subject, "water.footprint", object.producer,
-          "The ocean has no visible water surface.",
-          "Supply a water surface with width and length.",
-        ));
-      models.set(object.subject, built.value);
-      staged.push({ object, fitting, rest: built.value });
-    }
-    const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
-    const visiting = new Set<string>();
-    const refused = new Set<string>();
-    function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
-      if (trajectories.has(subject)) return trajectories.get(subject);
-      const entry = indexed.get(subject);
-      if (visiting.has(subject) || entry === undefined) {
-        errors.push(PlaygroundConstraintRefusal.finding(
-          subject, "tow.leader", subject,
-          entry === undefined ? `The tow leader ${subject} is not placed.` : `A tow returns to ${subject}.`,
-          "Choose a placed leader outside the dependent tow chain.",
-        ));
-        refused.add(subject);
-        return undefined;
+      const indexed = new Map(staged.map((entry) => [entry.object.subject, entry]));
+      const visiting = new Set<string>();
+      const refused = new Set<string>();
+      function travelOf(subject: string): playgroundVehicleTrajectory.ITrajectory | undefined {
+        if (trajectories.has(subject)) return trajectories.get(subject);
+        const entry = indexed.get(subject);
+        if (visiting.has(subject) || entry === undefined) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            subject, "tow.leader", subject,
+            entry === undefined ? `The tow leader ${subject} is not placed.` : `A tow returns to ${subject}.`,
+            "Choose a placed leader outside the dependent tow chain.",
+          ));
+          refused.add(subject);
+          return undefined;
+        }
+        visiting.add(subject);
+        const leader = entry.object.tow?.leader;
+        const following = leader === undefined ? undefined : travelOf(leader);
+        const result = leader !== undefined && refused.has(leader)
+          ? undefined
+          : playgroundVehicleTrajectory(entry.object, entry.rest, oceans, following, observe, session);
+        visiting.delete(subject);
+        if (result !== undefined) {
+          warnings.push(...(result.warnings ?? []));
+          if (!result.success) errors.push(...result.errors);
+        }
+        if (result === undefined || (!result.success && result.value === null)) refused.add(subject);
+        const travel = result?.value ?? undefined;
+        trajectories.set(subject, travel);
+        return travel;
       }
-      visiting.add(subject);
-      const leader = entry.object.tow?.leader;
-      const following = leader === undefined ? undefined : travelOf(leader);
-      const result = leader !== undefined && refused.has(leader)
-        ? undefined
-        : playgroundVehicleTrajectory(entry.object, entry.rest, oceans, following, observe);
-      visiting.delete(subject);
-      if (result !== undefined) {
-        warnings.push(...(result.warnings ?? []));
-        if (!result.success) errors.push(...result.errors);
-      }
-      if (result === undefined || (!result.success && result.value === null)) refused.add(subject);
-      const travel = result?.value ?? undefined;
-      trajectories.set(subject, travel);
-      return travel;
-    }
 
-    // An object worn at the start rides the wearer's bone until a hand
-    // draws it, as `IAutoMovieMotionHumanProp.worn` says.
-    const made: Prop[] = staged.map(
-      ({ object, fitting, rest }): Prop => {
-        if (object.soft !== undefined) {
-          const flat = (): Prop => human.prop(placement(object));
-          if (
-            object.worn !== undefined || object.fixed === true ||
-            object.mounted !== undefined || object.sheath !== undefined ||
-            object.trajectory !== undefined || object.tow !== undefined ||
-            object.joints !== undefined
-          ) {
-            errors.push(PlaygroundConstraintRefusal.finding(
-              object.subject, "soft", object.soft,
-              `Textile ${object.subject} moves through its material anchors and grips.`,
-              "Remove rigid placement, vehicle motion or articulation from the textile.",
-            ));
-            return flat();
-          }
-          if (object.soft.staff !== undefined) {
-            const staff = indexed.get(object.soft.staff);
-            if (staff === undefined || staff.object.soft !== undefined ||
-                rest.dimensions.staffLength === undefined || rest.dimensions.staffDiameter === undefined ||
-                staff.rest.dimensions.staffLength !== rest.dimensions.staffLength ||
-                staff.rest.dimensions.staffDiameter !== rest.dimensions.staffDiameter ||
-                staff.rest.dimensions.width !== rest.dimensions.width ||
-                !staff.rest.affordances.some((site) =>
-                  site.kind === "handle" && site.grip === "power" && site.length !== undefined,
-                )) {
+      // An object worn at the start rides the wearer's bone until a hand
+      // draws it, as `IAutoMovieMotionHumanProp.worn` says.
+      const made: Prop[] = staged.map(
+        ({ object, fitting, rest }): Prop => {
+          if (object.soft !== undefined) {
+            const flat = (): Prop => human.prop(placement(object));
+            if (
+              object.worn !== undefined || object.fixed === true ||
+              object.mounted !== undefined || object.sheath !== undefined ||
+              object.trajectory !== undefined || object.tow !== undefined ||
+              object.joints !== undefined
+            ) {
               errors.push(PlaygroundConstraintRefusal.finding(
-                object.subject, "soft.staff", object.soft.staff,
-                `Textile ${object.subject} needs its placed rigid flag staff.`,
-                "Place a rigid copy of this flag as its named staff.",
+                object.subject, "soft", object.soft,
+                `Textile ${object.subject} moves through its material anchors and grips.`,
+                "Remove rigid placement, vehicle motion or articulation from the textile.",
               ));
               return flat();
             }
+            if (object.soft.staff !== undefined) {
+              const staff = indexed.get(object.soft.staff);
+              if (staff === undefined || staff.object.soft !== undefined ||
+                  rest.dimensions.staffLength === undefined || rest.dimensions.staffDiameter === undefined ||
+                  staff.rest.dimensions.staffLength !== rest.dimensions.staffLength ||
+                  staff.rest.dimensions.staffDiameter !== rest.dimensions.staffDiameter ||
+                  staff.rest.dimensions.width !== rest.dimensions.width ||
+                  !staff.rest.affordances.some((site) =>
+                    site.kind === "handle" && site.grip === "power" && site.length !== undefined,
+                  )) {
+                errors.push(PlaygroundConstraintRefusal.finding(
+                  object.subject, "soft.staff", object.soft.staff,
+                  `Textile ${object.subject} needs its placed rigid flag staff.`,
+                  "Place a rigid copy of this flag as its named staff.",
+                ));
+                return flat();
+              }
+            }
+            return human.textile(placement(object), object.soft);
           }
-          return human.textile(placement(object), object.soft);
-        }
-        const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
-        if (travel !== undefined && travel.gaits.length > 0)
-          gaits[`${object.subject}:gaits`] = travel.gaits;
-        if (travel !== undefined && travel.instants.length > 0)
-          gaits[`${object.subject}:trajectory`] = travel.instants;
-        const initiallyPlaced = human.prop(placement(object));
-        if (fitting !== undefined) return { ...initiallyPlaced, mate: fitting.mate };
-        if (object.worn === undefined || !("bone" in object.worn)) return initiallyPlaced;
-        const { subject, bone, contact, hip, offset } = object.worn;
-        if (!performers.some((person) => person.subject === subject && PlaygroundBodies.has(person.body))) {
-          errors.push(PlaygroundConstraintRefusal.finding(
-            object.subject, "worn.subject", subject,
-            `No performer named ${subject} with an installed body can wear ${object.subject}.`,
-            "Name a placed performer with an installed body as the wearer.",
-          ));
-          return initiallyPlaced;
-        }
-        if (hip && (bone !== "hips" || contact)) {
-          errors.push(PlaygroundConstraintRefusal.finding(
-            object.subject, "worn.bone", bone,
-            "A hip hang requires the hips and cannot also follow a surface contact.",
-            "Use one placement on the hips.",
-          ));
-          return initiallyPlaced;
-        }
-        if (hip) return {
-          ...initiallyPlaced,
-          mate: motions.AutoMovieMotionProp.hang(subject, { ...hip, rotation: offset.rotation }).seat,
-        };
-        if (contact) return {
-          ...initiallyPlaced,
-          mate: { type: "contact", wearer: subject, bone, region: contact.region, site: contact.site, offset },
-        };
-        return { ...initiallyPlaced, worn: { subject, bone, offset } };
-      },
-    );
+          const travel: playgroundVehicleTrajectory.ITrajectory | undefined = travelOf(object.subject);
+          if (travel !== undefined && travel.gaits.length > 0)
+            gaits[`${object.subject}:gaits`] = travel.gaits;
+          if (travel !== undefined && travel.instants.length > 0)
+            gaits[`${object.subject}:trajectory`] = travel.instants;
+          const initiallyPlaced = human.prop(placement(object));
+          if (fitting !== undefined) return { ...initiallyPlaced, mate: fitting.mate };
+          if (object.worn === undefined || !("bone" in object.worn)) return initiallyPlaced;
+          const { subject, bone, contact, hip, offset } = object.worn;
+          if (!performers.some((person) => person.subject === subject && PlaygroundBodies.has(person.body))) {
+            errors.push(PlaygroundConstraintRefusal.finding(
+              object.subject, "worn.subject", subject,
+              `No performer named ${subject} with an installed body can wear ${object.subject}.`,
+              "Name a placed performer with an installed body as the wearer.",
+            ));
+            return initiallyPlaced;
+          }
+          if (hip && (bone !== "hips" || contact)) {
+            errors.push(PlaygroundConstraintRefusal.finding(
+              object.subject, "worn.bone", bone,
+              "A hip hang requires the hips and cannot also follow a surface contact.",
+              "Use one placement on the hips.",
+            ));
+            return initiallyPlaced;
+          }
+          if (hip) return {
+            ...initiallyPlaced,
+            mate: motions.AutoMovieMotionProp.hang(subject, { ...hip, rotation: offset.rotation }).seat,
+          };
+          if (contact) return {
+            ...initiallyPlaced,
+            mate: { type: "contact", wearer: subject, bone, region: contact.region, site: contact.site, offset },
+          };
+          return { ...initiallyPlaced, worn: { subject, bone, offset } };
+        },
+      );
 
-    // A moving object owns one performer id. A seat on that performer can
-    // be referenced directly, including by an independently carried blade.
-    const moving: IAutoMovieMotionPerformance.IPerformer[] = [];
-    const props: Prop[] = [];
-    for (const [index, { object }] of staged.entries()) {
-      const movement = trajectories.get(object.subject)?.movement;
-      if (movement) {
-        moving.push(playMovement.performer(object.subject, movement));
-        continue;
+      // A moving object owns one performer id. A seat on that performer can
+      // be referenced directly, including by an independently carried blade.
+      const moving: IAutoMovieMotionPerformance.IPerformer[] = [];
+      const props: Prop[] = [];
+      for (const [index, { object }] of staged.entries()) {
+        const movement = trajectories.get(object.subject)?.movement;
+        if (movement) {
+          moving.push(playMovement.performer(object.subject, movement));
+          continue;
+        }
+        const prop = made[index]!;
+        const sheath = object.sheath;
+        if (!sheath) {
+          props.push(prop);
+          continue;
+        }
+        const { carrier, ...socket } = sheath;
+        if (!indexed.has(carrier)) {
+          errors.push(PlaygroundConstraintRefusal.finding(
+            object.subject, "sheath.carrier", carrier,
+            `The composition does not place the carrier ${carrier}.`,
+            "Name the placed carrier or remove its attachment.",
+          ));
+          props.push(prop);
+          continue;
+        }
+        props.push({ ...prop, mate: motions.AutoMovieMotionProp.sheathe(carrier, object.subject, socket).seat });
       }
-      const prop = made[index]!;
-      const sheath = object.sheath;
-      if (!sheath) {
-        props.push(prop);
-        continue;
-      }
-      const { carrier, ...socket } = sheath;
-      if (!indexed.has(carrier)) {
-        errors.push(PlaygroundConstraintRefusal.finding(
-          object.subject, "sheath.carrier", carrier,
-          `The composition does not place the carrier ${carrier}.`,
-          "Name the placed carrier or remove its attachment.",
-        ));
-        props.push(prop);
-        continue;
-      }
-      props.push({ ...prop, mate: motions.AutoMovieMotionProp.sheathe(carrier, object.subject, socket).seat });
+      const value: IPrepared = { props, moving, models, trajectories };
+      return errors.length === 0
+        ? { success: true, value, warnings }
+        : { success: false, value, errors, warnings };
+    } finally {
+      if (owned) session.close();
     }
-    const value: IPrepared = { props, moving, models, trajectories };
-    return errors.length === 0
-      ? { success: true, value, warnings }
-      : { success: false, value, errors, warnings };
   }
 
   /** Resolve placed seat and aperture references before binding an action. */
@@ -258,6 +265,7 @@ export namespace PlaygroundObjects {
     params: Record<string, unknown>,
     objects: readonly IPlaygroundComposition.IObject[],
     models?: ReadonlyMap<string, SceneArchetype.Model>,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<Record<string, unknown>, IAutoMovieError, null> {
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
@@ -286,7 +294,7 @@ export namespace PlaygroundObjects {
           ));
           return undefined;
         }
-        const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object), subject);
+        const built = PlaygroundConstraintRefusal.located(SceneArchetype.prepare(object, undefined, compiler), subject);
         warnings.push(...(built.warnings ?? []));
         if (!built.success) {
           errors.push(...built.errors);
@@ -342,13 +350,15 @@ export namespace PlaygroundObjects {
   function fit(
     objects: readonly IPlaygroundComposition.IObject[],
     performers: readonly IPlaygroundComposition.IPerformer[],
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<ReadonlyMap<string, IFitting>, IAutoMovieError> {
     const fitted: Map<string, IFitting> = new Map();
     const errors: IAutoMovieError[] = [];
     const warnings: IAutoMovieError[] = [];
     const covered: Map<string, Set<AutoMovieHumanoidBone>> = new Map();
     if (!objects.some(SceneArchetype.fits)) return { success: true, value: fitted };
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
       for (const object of objects) {
         if (!SceneArchetype.fits(object)) continue;
@@ -364,14 +374,14 @@ export namespace PlaygroundObjects {
           ));
           continue;
         }
-        const measured = compiler.model.product(PlaygroundBodies.source(person.body, subject), { type: "measure" });
+        const measured = session.model.product(PlaygroundBodies.source(person.body, subject), { type: "measure" });
         warnings.push(...(measured.warnings ?? []));
         if (!measured.success) {
           errors.push(...measured.errors);
           continue;
         }
         const built = PlaygroundConstraintRefusal.located(
-          SceneArchetype.prepare(object, measured.value), object.subject,
+          SceneArchetype.prepare(object, measured.value, session), object.subject,
         );
         warnings.push(...(built.warnings ?? []));
         if (!built.success) {
@@ -396,7 +406,7 @@ export namespace PlaygroundObjects {
         });
       }
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
     return errors.length === 0
       ? { success: true, value: fitted, warnings }

@@ -24,7 +24,8 @@ export function playMovement(
   movement: IAutoMovieMotionMovement,
   inputs: playMovement.IInputs = {},
 ): IAutoMovieResult<IAutoMovieMotionMoved, IAutoMovieError, IAutoMovieMotionMoved | null> {
-  const compiler = new AutoMovieCompiler();
+  const owned = inputs.compiler === undefined;
+  const compiler = inputs.compiler ?? new AutoMovieCompiler();
   try {
     const submitted = compiler.replace(inputs.roots ?? []);
     if (!submitted.success) return { ...submitted, value: null };
@@ -49,7 +50,7 @@ export function playMovement(
     };
     return { ...result, warnings };
   } finally {
-    compiler.close();
+    if (owned) compiler.close();
   }
 }
 
@@ -57,6 +58,7 @@ export namespace playMovement {
   export interface IInputs {
     roots?: readonly IAutoMovieDeclaration[];
     performance?: IAutoMovieMotionPerformance;
+    compiler?: AutoMovieCompiler;
   }
 
   export const location: IAutoMovieCompilerLocation = {

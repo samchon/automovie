@@ -144,8 +144,9 @@ export namespace TakeCompute {
     retain?: Retain,
     enter?: Enter,
     demand?: IAutoMoviePerformanceReader.IRequest,
+    compiler?: AutoMovieCompiler,
   ): ITake | IPlaygroundRefusal {
-    return prepare(composition, observe, retain, enter, demand).record(fps);
+    return prepare(composition, observe, retain, enter, demand, compiler).record(fps);
   }
 
   /**
@@ -159,6 +160,7 @@ export namespace TakeCompute {
    *   called by the first recording only.
    * @param enter Observe the preparation and the first recording's stages.
    * @param demand Optional reader observations requested alongside playback.
+   * @param compiler Optional compiler session to reuse during preparation.
    * @returns The prepared composition.
    */
   export function prepare(
@@ -167,8 +169,9 @@ export namespace TakeCompute {
     retain?: Retain,
     enter?: Enter,
     demand?: IAutoMoviePerformanceReader.IRequest,
+    compiler?: AutoMovieCompiler,
   ): IPrepared {
-    const recorder: Recorder = compute(composition, false, observe, retain, enter, demand);
+    const recorder: Recorder = compute(composition, false, observe, retain, enter, demand, compiler);
     return {
       record(fps: number): ITake | IPlaygroundRefusal {
         const result: ITake | IRefusedTake = recorder(fps);
@@ -185,6 +188,7 @@ export namespace TakeCompute {
     retain?: Retain,
     enter?: Enter,
     demand?: IAutoMoviePerformanceReader.IRequest,
+    compiler?: AutoMovieCompiler,
   ): Recorder {
     enter?.("preparation");
     if (composition.entityMotion !== undefined) {
@@ -201,6 +205,7 @@ export namespace TakeCompute {
             ? undefined
             : (prepared, sampled, packed): void => observe(undefined, prepared, sampled, packed),
           enter,
+          compiler,
         );
       } catch (error: unknown) {
         return (): IRefusedTake => failure(error);
@@ -262,6 +267,7 @@ export namespace TakeCompute {
         sample,
         true,
         demand,
+        compiler,
       );
       warnings.push(...(result.warnings ?? []));
       const preparationWarnings: number = warnings.length;
@@ -617,35 +623,40 @@ export namespace TakeCompute {
    */
   export function verdicts(
     composition: IPlaygroundComposition,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null> {
     const people: string[] = composition.performers
       .filter(({ body }) => PlaygroundBodies.has(body))
       .map(({ subject }) => subject);
-    const built = PlaygroundPerformance.prepare(
-      composition,
-      undefined,
-      undefined,
-      false,
-      { keypoints: people, shapes: people, mass: people },
-    );
-    if (!built.success && built.value === null)
-      return { ...built, value: null };
-    if (built.value === null)
-      return { success: false, value: null, errors: [], warnings: built.warnings };
-    if (!built.success && built.value.figures.length === 0)
-      return { ...built, value: null };
-    const prepared: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError> = built.success
-      ? { success: true, value: built.value.performance, warnings: built.warnings }
-      : { success: false, value: built.value.performance, errors: built.errors, warnings: built.warnings };
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    let built: ReturnType<typeof PlaygroundPerformance.prepare>;
     let audited: ReturnType<AutoMovieCompiler["motion"]["humanVerdicts"]>;
+    let prepared: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError>;
     try {
-      audited = compiler.motion.humanVerdicts(
+      built = PlaygroundPerformance.prepare(
+        composition,
+        undefined,
+        undefined,
+        false,
+        { keypoints: people, shapes: people, mass: people },
+        session,
+      );
+      if (!built.success && built.value === null)
+        return { ...built, value: null };
+      if (built.value === null)
+        return { success: false, value: null, errors: [], warnings: built.warnings };
+      if (!built.success && built.value.figures.length === 0)
+        return { ...built, value: null };
+      prepared = built.success
+        ? { success: true, value: built.value.performance, warnings: built.warnings }
+        : { success: false, value: built.value.performance, errors: built.errors, warnings: built.warnings };
+      audited = session.motion.humanVerdicts(
         prepared.value,
         { numerator: FILM_FPS, denominator: 1 },
       );
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
     const warnings: readonly IAutoMovieError[] = [
       ...(prepared.warnings ?? []),

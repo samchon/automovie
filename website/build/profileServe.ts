@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { BakedTake, FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake, SCENE_FPS } from "@automovie/gallery";
 import {
   checkSceneTakes,
@@ -7,10 +8,11 @@ import {
   sceneCoverage,
 } from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
-import type { IAutoMovieError, IAutoMoviePerformanceReader, IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMovieError, IAutoMoviePerformanceReader } from "@automovie/interface";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import { createHash } from "node:crypto";
 
+import { createProfileCompiler } from "./profileCompiler";
 import { type IProfileEntityPlan, ProfileEntityRefusal } from "./profileEntityFixtures";
 import { type IProfileObserver, profilePlacements } from "./profilePlacements";
 import type {
@@ -103,6 +105,7 @@ async function direct(prepare: NonNullable<IProfileJob["prepare"]>): Promise<IPr
 async function measure(
   job: IProfileJob,
   placed: () => Pick<IProfileResult, "placements">,
+  compilerObserve: IAutoMovieCompilerExecution.Observe,
 ): Promise<IProfileResult> {
   const start: number = performance.now();
   try {
@@ -110,38 +113,53 @@ async function measure(
     const composition: IPlaygroundComposition = job.composition!;
     let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
     let built: IAutoMoviePerformanceReader | undefined;
-    const prepared: TakeCompute.IPrepared = TakeCompute.prepare(
-      composition,
-      (human: IAutoMoviePerformanceReader | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
-        built = human;
-        phases = { preparationMs, samplingMs, packingMs };
-      },
-      undefined,
-      enter,
-    );
-    const take: ITake | IPlaygroundRefusal = prepared.record(FILM_FPS);
-    const elapsedMs: number = performance.now() - start;
-    if (!("track" in take))
-      return {
-        status: take.kind === "error" ? "error" : "refused",
-        elapsedMs,
-        timing: null,
-        reason: take.stack ?? take.kind + ": " + take.message,
-        ...(take.kind === "error" ? {} : { refusal: locate(take) }),
-      };
-    if (!phases || !take.track.frames)
-      return { status: "error", elapsedMs, timing: null, reason: "Missing stage timings or frames" };
-    const result: IProfileResult = completed(start, take.duration, take.track.frames, phases);
-    result.digest = createHash("sha256").update(BakedTake.encode(take)).digest("hex");
-    // Diagnostic runs count every wrapped call, so they report no check.
-    if (job.take === undefined || PROFILE_WORK !== undefined) return result;
-    Object.assign(result, placed());
-    // The parent keeps the timing if the deadline stops the check.
-    process.send!({
-      timed: result, fps: SCENE_FPS, readers: sceneCoverage.readers(job.take).length,
-    } satisfies IProfileTimed);
-    result.check = judge(job.take, composition, prepared, take, built);
-    return result;
+    const tracker = countPreparationWork.createObserver();
+    const observe: IAutoMovieCompilerExecution.Observe = (event, onComplete) => {
+      tracker.observe(event, onComplete);
+      compilerObserve(event, onComplete);
+    };
+    const compiler = createProfileCompiler({ observe });
+    let prepared: TakeCompute.IPrepared;
+    let take: ITake | IPlaygroundRefusal;
+    let elapsedMs: number;
+    try {
+      prepared = TakeCompute.prepare(
+        composition,
+        (human: IAutoMoviePerformanceReader | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
+          built = human;
+          phases = { preparationMs, samplingMs, packingMs };
+        },
+        undefined,
+        enter,
+        undefined,
+        compiler,
+      );
+      take = prepared.record(FILM_FPS);
+      elapsedMs = performance.now() - start;
+      if (!("track" in take))
+        return {
+          status: take.kind === "error" ? "error" : "refused",
+          elapsedMs,
+          timing: null,
+          reason: take.stack ?? take.kind + ": " + take.message,
+          ...(take.kind === "error" ? {} : { refusal: locate(take) }),
+        };
+      if (!phases || !take.track.frames)
+        return { status: "error", elapsedMs, timing: null, reason: "Missing stage timings or frames" };
+      const result: IProfileResult = completed(start, take.duration, take.track.frames, phases);
+      result.digest = createHash("sha256").update(BakedTake.encode(take)).digest("hex");
+      // Diagnostic runs count every wrapped call, so they report no check.
+      if (job.take === undefined || PROFILE_WORK !== undefined) return result;
+      Object.assign(result, placed());
+      // The parent keeps the timing if the deadline stops the check.
+      process.send!({
+        timed: result, fps: SCENE_FPS, readers: sceneCoverage.readers(job.take).length,
+      } satisfies IProfileTimed);
+      result.check = judge(job.take, composition, prepared, take, built, tracker);
+      return result;
+    } finally {
+      compiler.close();
+    }
   } catch (error: unknown) {
     if (error instanceof ProfileEntityRefusal) {
       const first: IAutoMovieError | undefined = error.findings.find(
@@ -171,21 +189,20 @@ function judge(
   prepared: TakeCompute.IPrepared,
   film: ITake,
   built: IAutoMoviePerformanceReader | undefined,
+  tracker: countPreparationWork.IObserver,
 ): IProfileCheck {
   const start: number = performance.now();
   const readers: number = sceneCoverage.readers(job).length;
-  const counted = countPreparationWork((): ITake | IPlaygroundRefusal => prepared.record(SCENE_FPS));
-  const reprepared: number = counted.actions +
-    Object.values(counted.phases).reduce((sum: number, count: number | undefined): number => sum + (count ?? 0), 0);
-  const scene: ITake | IPlaygroundRefusal | undefined = counted.value;
-  const comparison: compareTakeRates.IComparison = scene !== undefined && "track" in scene
+  tracker.reset();
+  const scene: ITake | IPlaygroundRefusal = prepared.record(SCENE_FPS);
+  const reprepared: number = tracker.counts.actions +
+    Object.values(tracker.counts.phases).reduce((sum: number, count: number | undefined): number => sum + (count ?? 0), 0);
+  const comparison: compareTakeRates.IComparison = "track" in scene
     ? compareTakeRates(film, scene)
     : { compared: 0, mismatches: 0 };
   let failure: string | null;
   try {
-    failure = scene === undefined
-      ? "the scene rate recording stopped"
-      : sceneChecks.judge(job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
+    failure = sceneChecks.judge(job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
   } catch (error: unknown) {
     failure = sceneChecks.reason(error);
   }
@@ -206,46 +223,18 @@ function judge(
 export function serveProfile(jobs: IProfileJob[]): void {
   process.send!(jobs.map(({ composition: _composition, prepare: _prepare, take: _take, ...item }: IProfileJob): IProfileCase => item));
   process.on("message", async (index: number): Promise<void> => {
-    const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
-    const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
-    const previousPhase = host.__automovieMotionPhase;
-    const previousDiagnosis = host.__automovieMotionDiagnosis;
-    const outcomes = new Map<string, "admitted" | "undecided" | "infeasible" | "blocked">();
-    host.__automovieMotionDiagnosis = (id, rows) => {
-      previousDiagnosis?.(id, rows);
-      for (const row of rows) {
-        if (row.ordinal === undefined) continue;
-        outcomes.set(JSON.stringify([id, row.performer, row.ordinal]), row.status);
-      }
-    };
-    const { observe, phase, completed }: IProfileObserver = profilePlacements(
+    const { compilerObserve, completed }: IProfileObserver = profilePlacements(
       (checkpoint: IProfileCheckpoint): void => {
         process.send!(checkpoint);
       },
     );
     PROFILE_WORK?.start(jobs[index]!.id);
-    host.__automovieMotionPhase = PROFILE_WORK?.listenPhase(phase) ?? phase;
-    host.__automovieMotionProgress = PROFILE_WORK?.listen(observe) ?? observe;
     const placed = (): Pick<IProfileResult, "placements"> =>
       completed.count || completed.phases !== undefined ? { placements: { ...completed } } : {};
-    try {
-      const result: IProfileResult = await measure(jobs[index]!, placed);
-      // A checked take already holds the placements of its timing alone.
-      if (result.check === undefined) Object.assign(result, placed());
-      if (outcomes.size) {
-        const counts = { admitted: 0, undecided: 0, infeasible: 0, blocked: 0 };
-        for (const status of outcomes.values()) ++counts[status];
-        result.actionOutcomes = counts;
-      }
-      PROFILE_WORK?.finish(result);
-      process.send!(result);
-    } finally {
-      if (previousDiagnosis) host.__automovieMotionDiagnosis = previousDiagnosis;
-      else delete host.__automovieMotionDiagnosis;
-      if (previousPhase) host.__automovieMotionPhase = previousPhase;
-      else delete host.__automovieMotionPhase;
-      if (previous) host.__automovieMotionProgress = previous;
-      else delete host.__automovieMotionProgress;
-    }
+    const result: IProfileResult = await measure(jobs[index]!, placed, compilerObserve);
+    // A checked take already holds the placements of its timing alone.
+    if (result.check === undefined) Object.assign(result, placed());
+    PROFILE_WORK?.finish(result);
+    process.send!(result);
   });
 }

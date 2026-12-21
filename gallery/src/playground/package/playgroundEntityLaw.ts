@@ -43,6 +43,7 @@ export function playgroundEntityLaw(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
   end: number,
+  compiler?: AutoMovieCompiler,
 ): playgroundEntityLaw.IPlan {
   const placed = (): IAutoMovieRigidTransform => playgroundEntityLaw.placement(object);
   const reference = playMovement.reference(object.subject);
@@ -73,7 +74,7 @@ export function playgroundEntityLaw(
     const placedRoot = placed();
     const plan: playgroundEntityLaw.IPlan = result.value === null
       ? { start: 0, end, instants: [], unrealized: true, at: () => ({ root: placedRoot, parts: [] }) }
-      : draw(model, result.value);
+      : draw(model, result.value, compiler);
     const frame = !result.success && plan.start >= end ? plan.at(plan.start) : undefined;
     return {
       ...plan,
@@ -93,6 +94,7 @@ export function playgroundEntityLaw(
   ): playgroundEntityLaw.IPlan {
     const moved: ReturnType<typeof playMovement.rig> = playMovement.rig(movement, {
       roots: [model.declaration],
+      compiler,
     });
     return drawResult({
       ...moved,
@@ -115,14 +117,15 @@ export function playgroundEntityLaw(
       if (!model.entity || !["left", "right"].every((side) =>
         model.entity!.effectors.some((foot) => foot.kind === "foot" && foot.side === side && foot.chain?.[0] === `${side}Knee`)))
         return requires("The walk needs a stock bird with two foot effectors.", "Place a createBird model as this subject.");
-      const compiler = new AutoMovieCompiler();
+      const owned = compiler === undefined;
+      const session = compiler ?? new AutoMovieCompiler();
       const rest = (() => {
         try {
-          const result = compiler.model.product(model.declaration, { type: "restLinks" });
+          const result = session.model.product(model.declaration, { type: "restLinks" });
           if (!result.success || result.value === null) return null;
           return result.value;
         } finally {
-          compiler.close();
+          if (owned) session.close();
         }
       })();
       if (rest === null || rest.leftKnee === undefined)
@@ -311,16 +314,18 @@ const ORIGIN: IAutoMovieRigidTransform = {
 function draw<Link extends string>(
   model: SceneArchetype.Model,
   plan: IAutoMovieMotionEntityPlan<Link>,
+  compiler?: AutoMovieCompiler,
 ): playgroundEntityLaw.IPlan {
-  const compiler = new AutoMovieCompiler();
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
   const reader = (() => {
     try {
-      const prepared = compiler.motion.prepareEntityDraw(model, plan);
+      const prepared = session.motion.prepareEntityDraw(model, plan);
       if (!prepared.success)
         throw new Error(prepared.errors.map((error) => error.reason).join("\n"));
       return prepared.value;
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   })();
   const driven: ReadonlySet<string> = new Set(reader.drivenParts);

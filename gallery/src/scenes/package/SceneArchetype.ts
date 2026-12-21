@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieError,
   IAutoMovieBodyMeasure,
@@ -35,14 +36,16 @@ export namespace SceneArchetype {
   export function model(
     object: IPlaygroundComposition.IObject,
     measure?: Readonly<IAutoMovieBodyMeasure>,
+    compiler?: AutoMovieCompiler,
   ): Model {
-    return ArchetypeRegistry.requireValue(prepare(object, measure));
+    return ArchetypeRegistry.requireValue(prepare(object, measure, compiler));
   }
 
   /** Prepare the placed model or return its construction findings. */
   export function prepare(
     object: IPlaygroundComposition.IObject,
     measure?: Readonly<IAutoMovieBodyMeasure>,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<Model, IAutoMovieError, null> {
     const producer: ArchetypeRegistry.IFactory | undefined =
       ArchetypeRegistry.get(object.producer);
@@ -70,6 +73,7 @@ export namespace SceneArchetype {
         ...(fitted ? { measure } : {}),
       },
       object.seed,
+      compiler,
     );
   }
 
@@ -99,6 +103,7 @@ export namespace SceneArchetype {
   export function drawn(
     object: IPlaygroundComposition.IObject,
     figures: readonly IMeasuredArchetype[],
+    compiler?: AutoMovieCompiler,
   ): Model {
     return model(
       object,
@@ -108,6 +113,7 @@ export namespace SceneArchetype {
               figure.subject === object.worn.subject,
           )?.measure
         : undefined,
+      compiler,
     );
   }
 

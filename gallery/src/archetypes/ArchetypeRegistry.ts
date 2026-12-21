@@ -1,4 +1,5 @@
 import * as archetypes from "@automovie/archetypes";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieError,
@@ -618,9 +619,10 @@ export namespace ArchetypeRegistry {
     id: string,
     params: Record<string, unknown>,
     seed?: number,
+    compiler?: AutoMovieCompiler,
   ): Model {
     const found: IFactory | undefined = get(id);
-    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed));
+    return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed, compiler));
   }
 
   /** Preserve an unpublished producer and its placed subject for authored readers. */
@@ -654,6 +656,7 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<Model, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
@@ -681,7 +684,7 @@ export namespace ArchetypeRegistry {
       return prepareGalleryModel({
         ...declaration,
         draw: { ...declaration.draw, unseeded: "midpoint" },
-      });
+      }, compiler);
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };

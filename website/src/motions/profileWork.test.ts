@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBox } from "@automovie/archetypes";
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler, type IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { PlaygroundBodies } from "@automovie/gallery/compute";
-import type { IAutoMovieMotionError, IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMovieMotionError } from "@automovie/interface";
 import { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -342,16 +342,30 @@ test("default builds erase the observer and diagnostic builds wire createProfile
   assert.equal(measured.unobserved, undefined);
 });
 
-test("real scheduler progress events (19a7c30749) integrate with profileWork and profilePlacements", (): void => {
+test("real scheduler progress events (C6 request-scoped observer) integrate with profileWork and profilePlacements", (): void => {
   const work: Work = createProfileWork(() => {});
   work.start("compiler:action-progress");
   const placements = profilePlacements(() => {});
-  const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
-  const previous = host.__automovieMotionProgress;
-  const compiler = new AutoMovieCompiler({ observe: work.observe });
+  const observe: IAutoMovieCompilerExecution.Observe = (event, onComplete) => {
+    if (!onComplete) {
+      placements.compilerObserve(event);
+      work.observe(event);
+      return;
+    }
+    const closers: (() => void)[] = [];
+    const register = (close: () => void): void => {
+      closers.push(close);
+    };
+    placements.compilerObserve(event, register);
+    work.observe(event, register);
+    if (closers.length > 0)
+      onComplete(() => {
+        for (let i = closers.length - 1; i >= 0; --i) closers[i]!();
+      });
+  };
+  const compiler = new AutoMovieCompiler({ observe });
   const loc = { file: "website/src/motions/profileWork.test.ts", line: 260, column: 5 };
   try {
-    host.__automovieMotionProgress = work.listen(placements.observe);
     const track = AutoMovieMotionHumanChain.subject("actor").play({
       id: "stand",
       location: loc,
@@ -376,8 +390,6 @@ test("real scheduler progress events (19a7c30749) integrate with profileWork and
     }, { keypoints: ["actor"] });
     assert.equal(prepared.success, true);
   } finally {
-    if (previous) host.__automovieMotionProgress = previous;
-    else delete host.__automovieMotionProgress;
     compiler.close();
   }
   assert.equal(placements.completed.count, 1);

@@ -13,6 +13,19 @@ import type {
 type Observe = NonNullable<IAutoMoviePreparationHost["__automovieMotionProgress"]>;
 type Phase = NonNullable<IAutoMoviePreparationHost["__automovieMotionPhase"]>;
 
+const PHASES: ReadonlySet<string> = new Set<IAutoMoviePreparationHost.Phase>([
+  "state",
+  "proximity",
+  "alignment",
+  "alignmentTrial",
+  "settlement",
+  "replanning",
+  "subjectBinding",
+  "humanTracks",
+  "catchBinding",
+  "performanceBinding",
+]);
+
 interface ICase {
   readonly path: string;
   children: number;
@@ -164,6 +177,25 @@ export function createProfileWork(
   const observe: IAutoMovieCompilerExecution.Observe = (event, onComplete) => {
     const owner: ICase | undefined = root;
     if (!owner) return;
+    let pushedAction: boolean = false;
+    let pushedPhase: IAutoMoviePreparationHost.Phase | undefined;
+    if (event.type === "service") {
+      if (event.name.startsWith("motion.action.")) {
+        const rest: string = event.name.slice("motion.action.".length);
+        const dot: number = rest.indexOf(".");
+        actions.push({
+          performer: dot === -1 ? rest : rest.slice(0, dot),
+          act: dot === -1 ? "" : rest.slice(dot + 1),
+        });
+        pushedAction = true;
+      } else if (event.name.startsWith("motion.")) {
+        const suffix: string = event.name.slice("motion.".length);
+        if (PHASES.has(suffix)) {
+          pushedPhase = suffix as IAutoMoviePreparationHost.Phase;
+          phases.push(pushedPhase);
+        }
+      }
+    }
     const activeAction: IProfileOccurrence | undefined = actions.at(-1);
     const step: IProfileWorkCount["phase"] = inTrial()
       ? "trial"
@@ -236,7 +268,21 @@ export function createProfileWork(
         row.exclusiveMs += elapsed - span.children;
         if (parent) parent.children += elapsed;
         active = parent;
+        if (pushedPhase !== undefined) {
+          const index: number = phases.lastIndexOf(pushedPhase);
+          if (index >= 0) phases.splice(index, 1);
+        }
+        if (pushedAction && actions.length > 0) {
+          actions.pop();
+          if (actions.length === 0) checkpoint();
+        }
       });
+    } else {
+      if (pushedPhase !== undefined) {
+        const index: number = phases.lastIndexOf(pushedPhase);
+        if (index >= 0) phases.splice(index, 1);
+      }
+      if (pushedAction && actions.length > 0) actions.pop();
     }
   };
 

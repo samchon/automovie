@@ -46,8 +46,9 @@ export function playgroundLeggedMove(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
   gait: IPlaygroundComposition.Gait,
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  const result = playgroundLeggedMove.prepare(animal, trajectory, subject, gait);
+  const result = playgroundLeggedMove.prepare(animal, trajectory, subject, gait, compiler);
   if (!result.success) return result;
   const { draw, movement, models } = result.value;
   const value: ArchetypeRegistry.IRide = {
@@ -151,24 +152,25 @@ export namespace playgroundLeggedMove {
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
     gait: IPlaygroundComposition.Gait,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
-    const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(inputs(gait, trajectory, subject));
-    const models: IAutoMovieModelDeclaration[] = [animal.declaration];
-    const moved: ReturnType<typeof playMovement.rig> =
-      PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models }), subject);
-    if (!moved.success) return { ...moved, value: null };
-    const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
-    const compiler = new AutoMovieCompiler();
-    let drawn: IAutoMovieResult<IAutoMovieCompilerEntityDraw.IReader, IAutoMovieError, null>;
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      drawn = PlaygroundConstraintRefusal.located(
-        compiler.motion.prepareEntityDraw(animal, plan),
+      const movement: IAutoMovieMotionMovement = AutoMovieMotionLegged.move(inputs(gait, trajectory, subject));
+      const models: IAutoMovieModelDeclaration[] = [animal.declaration];
+      const moved: ReturnType<typeof playMovement.rig> =
+        PlaygroundConstraintRefusal.located(playMovement.rig(movement, { roots: models, compiler: session }), subject);
+      if (!moved.success) return { ...moved, value: null };
+      const plan = moved.value as IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink>;
+      const drawn = PlaygroundConstraintRefusal.located(
+        session.motion.prepareEntityDraw(animal, plan),
         subject,
       );
+      if (!drawn.success) return { ...drawn, value: null };
+      return { ...moved, value: { plan, movement, models, draw: drawn.value } };
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
-    if (!drawn.success) return { ...drawn, value: null };
-    return { ...moved, value: { plan, movement, models, draw: drawn.value } };
   }
 }

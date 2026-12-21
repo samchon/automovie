@@ -48,9 +48,11 @@ export function checkPlaygroundCues(): void {
     ],
     cues: { stage: [{ name: "charge", seconds: 6 }] },
   };
-  const built = requireSceneResult(PlaygroundPerformance.prepare(composition));
   const compiler = new AutoMovieCompiler();
   try {
+    const built = requireSceneResult(
+      PlaygroundPerformance.prepare(composition, undefined, undefined, false, undefined, compiler),
+    );
     assert.equal(
       requireSceneResult(
         compiler.motion.instant(built.performance, { type: "cue", track: "stage", event: "charge", index: 0 }),
@@ -70,19 +72,19 @@ export function checkPlaygroundCues(): void {
     );
     assert.ok(!absent.success && absent.value === null);
     assert.ok(absent.errors.length > 0);
+
+    const horse = composition.objects![0]!;
+    const waiting = PlaygroundPerformance.prepare({
+      ...composition,
+      objects: [{
+        ...horse,
+        trajectory: { ...horse.trajectory!, at: [{ of: "watch", event: "unplayed" }] },
+      }],
+    }, undefined, undefined, false, undefined, compiler);
+    assert.ok(!waiting.success && waiting.value !== null);
+    assert.ok(waiting.errors.length > 0);
+    assert.equal(waiting.value.performance.interval.end, 8);
   } finally {
     compiler.close();
   }
-
-  const horse = composition.objects![0]!;
-  const waiting = PlaygroundPerformance.prepare({
-    ...composition,
-    objects: [{
-      ...horse,
-      trajectory: { ...horse.trajectory!, at: [{ of: "watch", event: "unplayed" }] },
-    }],
-  });
-  assert.ok(!waiting.success && waiting.value !== null);
-  assert.ok(waiting.errors.length > 0);
-  assert.equal(waiting.value.performance.interval.end, 8);
 }

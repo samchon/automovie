@@ -22,22 +22,24 @@ import type {
  */
 export function prepareGalleryModel(
   declaration: IAutoMovieModelDeclaration,
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<prepareGalleryModel.IModel, IAutoMovieError, null> {
-  const compiler = new AutoMovieCompiler();
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
   try {
-    const publication = compiler.model.compile(declaration);
+    const publication = session.model.compile(declaration);
     if (!publication.success) return publication;
     const warnings: IAutoMovieError[] = [...(publication.warnings ?? [])];
-    const scene = compiler.model.product(publication.value, { type: "scene" });
+    const scene = session.model.product(publication.value, { type: "scene" });
     warnings.push(...(scene.warnings ?? []));
     if (!scene.success) return { ...scene, warnings };
     const model = publication.value.model;
-    const pose = compiler.model.prepare(publication.value, { tables: ["pose"], sites: [] });
+    const pose = session.model.prepare(publication.value, { tables: ["pose"], sites: [] });
     warnings.push(...(pose.warnings ?? []));
     if (!pose.success) return { ...pose, warnings };
     const gear = declaration.runningGear === undefined
       ? undefined
-      : compiler.model.product(publication.value, { type: "runningGear" });
+      : session.model.product(publication.value, { type: "runningGear" });
     if (gear !== undefined) {
       warnings.push(...(gear.warnings ?? []));
       if (!gear.success) return { ...gear, warnings };
@@ -56,7 +58,7 @@ export function prepareGalleryModel(
     };
     return { success: true, value, warnings };
   } finally {
-    compiler.close();
+    if (owned) session.close();
   }
 }
 
@@ -74,14 +76,15 @@ export namespace prepareGalleryModel {
   }
 
   /** Read the physical projection only for a scene check that uses colliders. */
-  export function solids(model: IModel): IAutoMoviePhysicalShape[] {
-    const compiler = new AutoMovieCompiler();
+  export function solids(model: IModel, compiler?: AutoMovieCompiler): IAutoMoviePhysicalShape[] {
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.model.product(model.declaration, { type: "solids" });
+      const result = session.model.product(model.declaration, { type: "solids" });
       if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
       return Object.values(result.value).flat();
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 

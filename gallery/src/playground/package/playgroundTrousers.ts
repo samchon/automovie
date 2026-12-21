@@ -37,45 +37,52 @@ const LOCATION: IAutoMovieCompilerLocation = {
 export function playgroundTrousers(
   garment: IPlaygroundComposition.IGarment,
   performer: IPlaygroundComposition.IPerformer,
+  compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<IAutoMovieMotionPerformance.IProp, IAutoMovieError, null> {
-  const cut = playgroundTrousers.draft(performer.body);
-  if (!cut.success) return cut;
-  const dressing: IAutoMovieDressing = playgroundTrousers.dressing(garment, performer);
-  const frame: IAutoMovieRigidTransform = {
-    position: { x: performer.x, y: performer.y ?? 0, z: performer.z },
-    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
-  };
-  const prop: IAutoMovieMotionPerformance.IProp = {
-    id: garment.subject,
-    location: LOCATION,
-    frame,
-    points: {},
-    soft: AutoMovieMotionGarmentPose.follow({
-      wearer: performer.subject,
-      cloth: {
-        type: "layer",
-        dressing,
-        layer: garment.subject,
-        band: { joint: "hips", depth: playgroundTrousers.BAND },
-        // The wearer's displayed body joins the floor here as the cloth follows it.
-        colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
-        selfCollision: true,
-        solver: {
-          fixedStepDuration: 1 / 120,
-          maxSteps: 7200,
-          iterations: 10,
-          referenceSpeed: 1,
-          gravity: AutoMovieGeometryGravity.down(),
-          drag: 0,
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
+  try {
+    const cut = playgroundTrousers.draft(performer.body, session);
+    if (!cut.success) return cut;
+    const dressing: IAutoMovieDressing = playgroundTrousers.dressing(garment, performer, performer.body, session);
+    const frame: IAutoMovieRigidTransform = {
+      position: { x: performer.x, y: performer.y ?? 0, z: performer.z },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(performer.yaw),
+    };
+    const prop: IAutoMovieMotionPerformance.IProp = {
+      id: garment.subject,
+      location: LOCATION,
+      frame,
+      points: {},
+      soft: AutoMovieMotionGarmentPose.follow({
+        wearer: performer.subject,
+        cloth: {
+          type: "layer",
+          dressing,
+          layer: garment.subject,
+          band: { joint: "hips", depth: playgroundTrousers.BAND },
+          // The wearer's displayed body joins the floor here as the cloth follows it.
+          colliders: [{ kind: "plane", id: "floor", normal: { x: 0, y: 1, z: 0 }, offset: 0 }],
+          selfCollision: true,
+          solver: {
+            fixedStepDuration: 1 / 120,
+            maxSteps: 7200,
+            iterations: 10,
+            referenceSpeed: 1,
+            gravity: AutoMovieGeometryGravity.down(),
+            drag: 0,
+          },
         },
-      },
-    }),
-  };
-  return {
-    success: true,
-    value: prop,
-    ...(cut.warnings === undefined ? {} : { warnings: cut.warnings }),
-  };
+      }),
+    };
+    return {
+      success: true,
+      value: prop,
+      ...(cut.warnings === undefined ? {} : { warnings: cut.warnings }),
+    };
+  } finally {
+    if (owned) session.close();
+  }
 }
 
 export namespace playgroundTrousers {
@@ -122,8 +129,9 @@ export namespace playgroundTrousers {
   export function declare(
     body: string,
     id: string = "trousers",
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieGarmentDeclaration {
-    const tape = measure(body);
+    const tape = measure(body, compiler);
     const quarters = (value: number): AutoMovieArchetypeTrousers.IQuarters =>
       ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
     // FreeSewing's titan puts the fork `crotchDrop` of 2 % deeper than the
@@ -160,33 +168,42 @@ export namespace playgroundTrousers {
     garment: IPlaygroundComposition.IGarment,
     performer: Pick<IPlaygroundComposition.IPerformer, "subject" | "body">,
     cutForBody: string = performer.body,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieDressing {
-    return {
-      type: "dressing",
-      id: garment.subject,
-      location: LOCATION,
-      wearer: PlaygroundBodies.source(performer.body, performer.subject),
-      layers: [{
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
+    try {
+      return {
+        type: "dressing",
         id: garment.subject,
         location: LOCATION,
-        garment: declare(cutForBody, `${garment.subject}.cut`),
-        at: { x: 0, y: measure(performer.body).waistHeight, z: 0 },
-        fabric: FABRIC,
-        clearance: CLEARANCE,
-        stretch: STRETCH,
-      }],
-    };
+        wearer: PlaygroundBodies.source(performer.body, performer.subject),
+        layers: [{
+          id: garment.subject,
+          location: LOCATION,
+          garment: declare(cutForBody, `${garment.subject}.cut`, session),
+          at: { x: 0, y: measure(performer.body, session).waistHeight, z: 0 },
+          fabric: FABRIC,
+          clearance: CLEARANCE,
+          stretch: STRETCH,
+        }],
+      };
+    } finally {
+      if (owned) session.close();
+    }
   }
 
   /** Cut the trousers to a body's tape measures through the compiler SDK. */
   export function draft(
     body: string,
+    compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IAutoMovieGarmentCut, IAutoMovieError, null> {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      return compiler.model.product(declare(body), { type: "cut" });
+      return session.model.product(declare(body, "trousers", session), { type: "cut" });
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 }
@@ -195,16 +212,20 @@ export namespace playgroundTrousers {
  * Read a body's standing trouser block measurements in metres through the
  * compiler model service.
  */
-function measure(body: string): IAutoMovieModelProducts.ITailorMeasurements {
-  const compiler = new AutoMovieCompiler();
+function measure(
+  body: string,
+  compiler?: AutoMovieCompiler,
+): IAutoMovieModelProducts.ITailorMeasurements {
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
   try {
-    const result = compiler.model.product(PlaygroundBodies.source(body, body), {
+    const result = session.model.product(PlaygroundBodies.source(body, body), {
       type: "tailorMeasurements",
     });
     if (!result.success)
       throw new Error(result.errors.map((error) => error.reason).join("\n"));
     return result.value;
   } finally {
-    compiler.close();
+    if (owned) session.close();
   }
 }

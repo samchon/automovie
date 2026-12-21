@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type {
   IAutoMovieError,
@@ -21,6 +22,7 @@ export function playgroundFracture(
   model: SceneArchetype.Model,
   end: number,
   seed: string,
+  compiler?: AutoMovieCompiler,
 ): IPreparedFracture {
   const { geometry, release, floor, friction, velocities, variation } = law.params;
   const initial = playgroundEntityLaw.placement(object);
@@ -51,7 +53,7 @@ export function playgroundFracture(
       const speed: number = 1 + (2 * random.float(site) - 1) * variation;
       return { x: x * speed, z: z * speed };
     }),
-  }), { roots: [model.declaration] });
+  }), { roots: [model.declaration], compiler });
   function context<Finding extends IAutoMovieError>(error: Finding): Finding {
     const location = { point: initial.position, ...error.location, subject: error.location?.subject ?? object.subject };
     return error.domain === "motion"
