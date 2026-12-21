@@ -733,10 +733,10 @@ export function prepareStridePose(
       py += step.py + qw * ty + (qz * tx - qx * tz);
       pz += step.pz + qw * tz + (qx * ty - qy * tx);
       // q = q * step.r
-      let nx = qw * step.rx + qx * step.rw + qy * step.rz - qz * step.ry;
-      let ny = qw * step.ry - qx * step.rz + qy * step.rw + qz * step.rx;
-      let nz = qw * step.rz + qx * step.ry - qy * step.rx + qz * step.rw;
-      let nw = qw * step.rw - qx * step.rx - qy * step.ry - qz * step.rz;
+      const nx = qw * step.rx + qx * step.rw + qy * step.rz - qz * step.ry;
+      const ny = qw * step.ry - qx * step.rz + qy * step.rw + qz * step.rx;
+      const nz = qw * step.rz + qx * step.ry - qy * step.rx + qz * step.rw;
+      const nw = qw * step.rw - qx * step.rx - qy * step.ry - qz * step.rz;
       const local = links[step.id];
       if (local) {
         const lx = local.x, ly = local.y, lz = local.z, lw = local.w;
