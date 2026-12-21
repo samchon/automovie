@@ -160,7 +160,11 @@ export function prepareSupport(
       }
       const norm = Math.hypot(frame.rotation.w, frame.rotation.x, frame.rotation.y, frame.rotation.z);
       if (!(V.length(frame.position) <= Number.MAX_VALUE && norm > 0 && norm <= Number.MAX_VALUE)) return undefined;
-      return { frame, support: support ?? { kind: "ground", frame } };
+      const handle = support?.kind === "prop" && support.point !== undefined ?
+        (retained?.actorAffordances?.get(support.subject) ?? retained?.participants?.get(support.subject)?.affordances)
+          ?.find((site) => site.id === support.point) : undefined;
+      return { frame, support: support ?? { kind: "ground", frame },
+        round: handle?.kind === "handle" && handle.symmetry === "round" };
     },
   };
   const floorRise = part.type === "support" && part.props.ends === "standing" &&

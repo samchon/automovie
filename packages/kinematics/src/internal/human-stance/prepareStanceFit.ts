@@ -79,9 +79,9 @@ export function prepareStanceFit(
   }
   const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
   // A planted point and its normal still permit a turn around the normal.
-  // Only a crossing without an authored heading may spend this freedom.
+  // A seat transfer can also release heading while a planted foot pivots.
   const count = model.middle.length;
-  const pivot = crossing && K.prepareDescendDigitTasks(count + 1, model.project, Rom.ROM_TOLERANCE);
+  const pivot = K.prepareDescendDigitTasks(count + 1, model.project, Rom.ROM_TOLERANCE);
   const soles = model.links.flatMap(({ bone }) => {
     if (bone !== "leftFoot" && bone !== "rightFoot") return [];
     const side = bone === "leftFoot" ? "Left" : "Right";
@@ -162,9 +162,12 @@ export function prepareStanceFit(
         primary.push(delta.x, delta.y, delta.z);
         let error = V.length(delta);
         if (!moving || task.tangent) {
-          const normal = Q.rotateVector(actual.rotation, up);
-          const face = target ? Q.rotateVector(target.rotation, up) : up;
-          const angle = V.scale(bearing.grip ? V.subtract(normal, face) : V.add(normal, face), lever);
+          // Grip Z wraps along the cylinder's X axis (transverseWrap).
+          // A round handle fixes this line and leaves axial roll free.
+          const normal = Q.rotateVector(actual.rotation, bearing.round ? { x: 0, y: 0, z: 1 } : up);
+          const face = target ? Q.rotateVector(target.rotation, bearing.round ? { x: 1, y: 0, z: 0 } : up) : up;
+          const aligned = bearing.round ? V.dot(normal, face) >= 0 : bearing.grip;
+          const angle = V.scale(aligned ? V.subtract(normal, face) : V.add(normal, face), lever);
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
           if (task.tangent) {
@@ -334,7 +337,9 @@ export function prepareStanceFit(
       } else seeds.push(x);
       for (const [i, seed] of seeds.entries()) {
         if (seeds.slice(0, i).some((s) => s.every((value, j) => value === seed[j]))) continue;
-        const attempt = descend({ start: seed, read: atKey ? read : (x) => ({
+        const swivel = freeHeading && tasks.some((task) => task.bearing.pivot);
+        const solve = swivel ? pivot : descend;
+        const attempt = solve({ start: swivel ? [...seed, 0] : seed, read: atKey ? read : (x) => ({
           primary: read(x).primary, secondary: [],
         }), secondaryAfterPrimary: true, stopAtTolerance: !atKey || transfer,
           tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
@@ -342,7 +347,7 @@ export function prepareStanceFit(
         if (candidate.outside > 0 && candidate.outside <= precision && candidate.miss <= precision) {
           // A metric tolerance is insufficient to establish inclusion.
           // Continue toward the interior by one refinement before admission.
-          const inset = descend({ start: attempt.values, read: (v) => ({
+          const inset = solve({ start: attempt.values, read: (v) => ({
             primary: read(v, true).primary, secondary: [],
           }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
           const corrected = read(inset.values);
@@ -365,8 +370,8 @@ export function prepareStanceFit(
       if (violated === undefined) return { ...result, where: "crossing geometry", x, heading, accepted: false };
       if (!violated) break;
       if (entered) return { ...read(x), x, heading, accepted: false };
-      const correct = freeHeading && pivot ? pivot : descend;
-      const correction = correct({ start: freeHeading && pivot && x.length === count ? [...x, 0] : x, read: (v) => ({
+      const correct = freeHeading ? pivot : descend;
+      const correction = correct({ start: freeHeading && x.length === count ? [...x, 0] : x, read: (v) => ({
         primary: read(v, equilibrium).primary, secondary: [],
       }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
       x = correction.values;

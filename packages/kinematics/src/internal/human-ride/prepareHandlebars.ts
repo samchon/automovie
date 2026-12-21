@@ -24,9 +24,10 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   const id = site.entity;
   const carrier = rigs.get(id);
   const drive = props.drives?.has(id) ? props.drives : undefined;
-  const depth = drive ? undefined : carrier?.saddleDepths?.get(site.site);
+  const working = carrier?.affordances?.some((a) => a.id === site.site && a.kind === "seat" && a.workingSeat);
+  const depth = drive || working ? undefined : carrier?.saddleDepths?.get(site.site);
   const rig = rigs.get(row.performer);
-  if ((!drive && !depth) || !rig?.human || !rig.resolve || !rig.skeleton) return;
+  if ((!drive && !working && !depth) || !rig?.human || !rig.resolve || !rig.skeleton) return;
   const hands = parts.filter((p) => p.type === "gripOn" && p.props.target.entity === id);
   if (hands.length !== 2) return;
   const left = hands.find((p) => p.type === "gripOn" && p.props.side === "left");
@@ -44,8 +45,15 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   const seat = saddleSocket(rig, bones, depth);
   const pivot = bones[Index.spine]?.worldPosition;
   if (!seat || !pivot) return;
-  const rotation = owner.root.rotation;
-  const root = { position: V.subtract(station.position, Q.rotateVector(rotation, seat.position)), rotation };
+  // Preserve the actual entered seat offset when a working surface moves
+  // during closure. Pinocchio b4a22836a550 frames.hxx:29-34, unittest/frames.cpp:79-88.
+  const entry = { filmSecond: row.entry, side: "left" } as const;
+  const initial = working && props.carrier?.(id, site.site, entry);
+  const entered = working && context.base(row.performer, entry);
+  if (working && (!initial || !entered)) return;
+  const root = initial && entered
+    ? Rigid.prepareCompose(station)(Rigid.prepareRelative(initial)(entered.root))
+    : { position: V.subtract(station.position, Q.rotateVector(owner.root.rotation, seat.position)), rotation: owner.root.rotation };
   const local = Rigid.preparePoint(Rigid.inverse(root));
   const limits = (bone: "spine" | "neck" | "head") =>
     (rig.skeleton!.bones.find((item) => item.bone === bone)?.constraint ??
@@ -58,7 +66,7 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
     const elbow = bones[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]]?.worldPosition;
     const hand = bones[Index[side === "left" ? "leftHand" : "rightHand"]]?.worldPosition;
     const grip = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
-    const bar = target.type === "site" && (drive || carrier?.roundHandles?.has(target.site)) && at(target.site);
+    const bar = target.type === "site" && (drive || working || carrier?.roundHandles?.has(target.site)) && at(target.site);
     if (!bar || !shoulder || !elbow || !hand || !grip) return;
     // A driven station supplies the grip frame itself. A round carrier
     // handle supplies an axis about which the palm can roll.

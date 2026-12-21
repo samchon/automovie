@@ -172,7 +172,7 @@ export function prepareStanceTrack(
     if (toe.end > knee.end) lunges.set(toe.end, step.step);
   }
   for (const [i, item] of bearings.entries()) {
-    if (item.grip && item.frame)
+    if (item.grip && !item.round && item.frame)
       tangents.set(item, Q.rotateVector(item.frame.rotation, { x: 0, y: 0, z: 1 }));
     const site = rig.sites.get(item.site);
     if (!site || !bones[Index[site.bone]] || (item.part.endsWith("LowerLeg") && site.bone !== item.part))
@@ -419,10 +419,11 @@ export function prepareStanceTrack(
         const prior = lastFit!.tasks[i]!;
         return !t.moving && t.bearing === prior.bearing && t.target === prior.target && t.relative === prior.relative;
       }) && preferred.every((v, i) => v === lastFit!.desired[i]);
-    const pivot = !!input.crossing && !posture && !standing;
+    const swivelling = !!seat && held.includes(seat) && held.some((item) => item.pivot);
+    const pivot = (!!input.crossing || swivelling) && !posture && !standing;
     let solved: ReturnType<typeof fit> = repeated ? lastFit!.solved
       : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, equilibrium, undefined, pivot, angles, true);
-    if (!solved.accepted && pivot && previous) {
+    if (!solved.accepted && pivot && input.crossing && previous) {
       // A foot landing beyond the rim can require the pelvis to open
       // sideways. Bisect the entered stance and the new foot baseline
       // so neither hip must supply the entire turn.

@@ -111,7 +111,8 @@ export function supportWindows(
         const on = times.get(link.start), off = link.end === undefined ? b : times.get(link.end);
         if (on === undefined || off === undefined || !(start <= on && on < off && off <= b))
           return fail("contacts", "The linked support must end within the seat window.", i);
-        bearings.push({ site, start: on, end: off, grip, frame: station.frame, support: station.support,
+        bearings.push({ site, start: on, end: off, grip, round: grip && station.round,
+          frame: station.frame, support: station.support,
           part: grip ? `${side}Hand` : `${side}Foot`, limb: grip ? `${side}Arm` : `${side}Leg` });
       }
     }

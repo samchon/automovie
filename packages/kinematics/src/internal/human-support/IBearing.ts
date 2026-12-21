@@ -7,6 +7,7 @@ import type {
 
 export interface IBearing {
   readonly grip?: boolean;
+  readonly round?: boolean;
   readonly material?: Reader.IContact["material"];
   readonly pivot?: boolean;
   readonly site: string;
