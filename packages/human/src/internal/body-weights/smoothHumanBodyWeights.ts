@@ -103,14 +103,14 @@ export function smoothHumanBodyWeights(
     if (from >= 0) {
       const end: number = from + rows.counts[v]!;
       for (let k: number = from; k < end; ++k) {
-        if (rows.weights[k]! === 0) continue;
+        if (rows.weights[k] === 0) continue;
         const slot: number = rows.slots[k]!;
         rowMask[mBase + (slot >>> 5)] =
           (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
       }
     } else {
       for (let k: number = 4 * v; k < 4 * v + 4; ++k) {
-        if (input.weights[k]! === 0) continue;
+        if (input.weights[k] === 0) continue;
         const slot: number = input.boneIndices[k]!;
         rowMask[mBase + (slot >>> 5)] =
           (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
