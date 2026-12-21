@@ -74,6 +74,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
               hand: "right",
               duration: 0.4,
               hold: 0.15,
+              release: 0.16,
             }),
             act("drawBow", {
               bow: "bow",
@@ -82,6 +83,7 @@ export const SCENE_MOUNTED_ARCHERY: IScene = scene(
               raise: 0.5,
               draw: 0.9,
               hold: 0.4,
+              drawTravel: 0.35,
             }),
             act("loose", {
               bow: "bow",

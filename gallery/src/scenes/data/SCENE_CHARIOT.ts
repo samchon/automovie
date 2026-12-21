@@ -111,6 +111,7 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
                     hand: "right",
                     duration: 0.4,
                     hold: 0.15,
+                    release: 0.16,
                   }),
                   act("drawBow", {
                     bow: "bow",
@@ -119,6 +120,7 @@ export const SCENE_CHARIOT: IScene = SceneBuild.lazyScene(
                     raise: 0.5,
                     draw: 0.9,
                     hold: 0.4,
+                    drawTravel: 0.35,
                   }),
                   act("loose", {
                     bow: "bow",

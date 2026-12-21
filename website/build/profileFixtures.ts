@@ -500,7 +500,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
       drawArrow,
-      act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
+      act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15, release: 0.16 }),
     ])],
     objects: [bowObj, quiverObj, arrowObj],
     mutuals: [],
@@ -510,7 +510,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "drawBow",
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
-      act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.4 }),
+      act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.4, drawTravel: 0.35 }),
     ])],
     objects: [bowObj],
     mutuals: [],
@@ -521,8 +521,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
       drawArrow,
-      act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
-      act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.3 }),
+      act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15, release: 0.16 }),
+      act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.3, drawTravel: 0.35 }),
       act("loose", { bow: "bow", arrow: "arrow", hand: "right", speed: 52, line: bowLine, delay: 0.1, release: 0.15, followThrough: 0.35 }),
     ])],
     objects: [bowObj, quiverObj, arrowObj],
