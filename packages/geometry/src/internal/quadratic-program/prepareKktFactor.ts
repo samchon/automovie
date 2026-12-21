@@ -9,7 +9,6 @@ import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
 import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
 import { addCompensatedProduct } from "./addCompensatedProduct";
 import { orderKktPattern } from "./orderKktPattern";
-import { orderSpdNestedDissection } from "./orderSpdNestedDissection";
 
 const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);
 const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
@@ -39,10 +38,7 @@ export function prepareKktFactor(
     edgeColumns[at] = edge.column;
   }
   const size: number = n + m;
-  let order: Int32Array =
-    m === 0 && n >= 512
-      ? orderSpdNestedDissection(n, edgeRows, edgeColumns, edgeCount)
-      : orderKktPattern(data);
+  let order: Int32Array = orderKktPattern(data);
   const inverse: Int32Array = new Int32Array(size);
   for (let at: number = 0; at < size; at++) inverse[order[at]!] = at;
 

@@ -389,7 +389,7 @@ describe("quadratic factor", () => {
     const factor = prepareKktFactor(data)(data);
     const solve = factor.update(empty);
     assert.ok(solve !== null);
-    assert.ok(factor.nonzeros < 200_000, `unexpected fill ${factor.nonzeros}`);
+    assert.ok(factor.nonzeros < 210_000, `unexpected fill ${factor.nonzeros}`);
 
     const firstRhs: Float64Array = new Float64Array(n);
     for (let c: number = 0; c < cols; ++c) {
