@@ -35,11 +35,14 @@ test("a wheel push reuses its plan across reads and edits outside the selected p
           ...action,
           bindings: [{
             type: "movement", name: "rig",
-            value: AutoMovieMotionFixture.turntable({
-              model: wheel.reference, placement: movementRig.ORIGIN, spindle: "head",
-              push: { type: "minimum-jerk", start: 0, end: 2, from: 0, to: degrees },
-              release: 1,
-            }),
+            value: {
+              ...AutoMovieMotionFixture.turntable({
+                model: wheel.reference, placement: movementRig.ORIGIN, spindle: "head",
+                push: { type: "minimum-jerk", start: 0, end: 2, from: 0, to: degrees },
+                release: 1,
+              }),
+              end: 2,
+            },
           }],
         }],
       }],
