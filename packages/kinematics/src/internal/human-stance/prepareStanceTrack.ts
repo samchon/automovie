@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as GeometryFilm,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
@@ -86,7 +87,7 @@ export function prepareStanceTrack(
   const floorKnees = new Map<IBearing, IStanceTask>();
   const materials = new Map<IBearing, Reader.IContact["material"]>();
   const relative: IStanceTask[] = [];
-  const braces: { task: IStanceTask; open: Joints.Angles }[] = [];
+  const braces: { task: IStanceTask; approach: IStanceTask; open: Joints.Angles }[] = [];
   const contacts: Reader.IContact[] = [];
   for (const [i, goal] of (selfContacts ?? []).entries()) {
     const { effector, on } = goal;
@@ -113,8 +114,24 @@ export function prepareStanceTrack(
     const contact: IStanceTask = { bearing: { site, part, start: a, end: b }, relative: target,
       tangent: brace ? "relative" : undefined };
     relative.push(contact);
-    if (brace && effector.type === "hand")
-      braces.push({ task: contact, open: handPreset(digitChains(effector.side), "flat") });
+    if (brace && effector.type === "hand") {
+      const { side } = effector;
+      const open = handPreset(digitChains(side), "flat");
+      const thumb = rig.skeleton?.bones.find((b) => b.bone === side + "ThumbMetacarpal");
+      // THUMB_BASE: the anatomical rest thumb lies on the palmar side
+      // of the metacarpal plane. Retroposition clears it for a flat brace.
+      if (thumb) {
+        const limit = (rig.human ? Rom.readJointRomConstraint(thumb.bone, thumb.constraint) :
+          thumb.constraint)?.flexion?.min;
+        if (limit !== undefined && limit < 0) open[thumb.bone] = [limit, 0, 0];
+      }
+      // Sweep the hand around the outside of its thigh, with a hand
+      // length of room above the skin to extend the fingers.
+      const hand = rig.measures!.get("hand")!;
+      const position = V.add(target.frame.position, { x: side === "left" ? hand / 2 : -hand / 2, y: 0, z: hand });
+      braces.push({ task: contact, open, approach: { bearing: contact.bearing, moving: true,
+        relative: { bone: target.bone, frame: { ...target.frame, position } } } });
+    }
     events.add(a).add(b);
     if (goal.role !== "pose") contacts.push({
       performer, action, counterpart: performer, part, start: a, end: b, kind: "bear",
@@ -258,6 +275,7 @@ export function prepareStanceTrack(
   const footfalls: Reader.IFootfall[] = [];
   const neutral: Joints.Angles = {};
   let previous: IStanceKey | undefined;
+  let lastFit: { desired: number[]; tasks: IStanceTask[]; solved: ReturnType<typeof fit> } | undefined;
   for (const second of knots) {
     const held = bearings.filter((item) => item.start <= second && second <= item.end);
     const posture = keys.get(second);
@@ -326,7 +344,16 @@ export function prepareStanceTrack(
     // stations. A preceding pose or bearing must already meet its entry pins.
     const staged = stageEntry || second === start && start === 0 && !input.entry.length && !input.joints.length &&
       props.contacts?.every((c) => c.target && !c.start && !c.end);
-    const solved = fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged);
+    // A settled brace is a hold until release. Reuse only identical
+    // material pins, postures and headings, never a moving apex.
+    const repeated = lastFit && previous?.yaw === heading &&
+      tasks.length === lastFit.tasks.length && tasks.every((t, i) => {
+        const prior = lastFit!.tasks[i]!;
+        return !t.moving && t.bearing === prior.bearing && t.target === prior.target && t.relative === prior.relative;
+      }) && preferred.every((v, i) => v === lastFit!.desired[i]);
+    const solved = repeated ? lastFit!.solved
+      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged);
+    lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
       if (solved.outside > 0 && solved.outside >= solved.miss)
@@ -368,7 +395,11 @@ export function prepareStanceTrack(
       for (const item of relative)
         if (item.bearing.start < second && second <= item.bearing.end) through.push(item);
       const swing = swings.get(second);
-      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u)] : undefined);
+      const before = previous.second;
+      const approach = braces.filter(({ task }) => task.bearing.start === second || task.bearing.end === before);
+      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u)]
+        : approach.length ? (u, tasks) => u === 0.5 ? [...tasks, ...approach.map((b) => b.approach)] : tasks
+          : undefined);
       if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
       spans.push(curve);
     }
@@ -403,6 +434,15 @@ export function prepareStanceTrack(
       const u = second < a ? (second - start) / (a - start)
         : second > b ? (input.end - second) / (input.end - b) : 1;
       const share = rest.share(u);
+      if (tucked.size && share < 1) {
+        // A hanging wrist must follow the outward sweep of the thigh
+        // until the palm takes over as a relative bearing.
+        const side = task.bearing.part === "leftHand" ? "left" : "right";
+        const hip = joints.find((j) => j.bone === side + "UpperLeg");
+        const arm = joints.find((j) => j.bone === side + "UpperArm");
+        if (hip?.abduction && hip.abduction > 0 && arm?.abduction != null)
+          arm.abduction += (1 - share) * hip.abduction;
+      }
       for (const bone of Object.keys(open) as Bone[]) {
         if (!rig.parents.has(bone)) continue;
         const from = entry.get(bone);
