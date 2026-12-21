@@ -31,6 +31,33 @@ import { resolveFrame } from "./resolveFrame";
 type Result = IAutoMovieResult<NonNullable<ReturnType<typeof poseKeys>>, IAutoMovieCompilerFinding, null>;
 type Angles = IAutoMovieMotionHumanPosture["joints"];
 
+function stationaryTarget(target: Target): boolean {
+  if (target.type === "aimed") return stationaryTarget(target.at) && stationaryTarget(target.toward) && stationaryTarget(target.roll);
+  if (target.type === "offset") return stationaryTarget(target.of);
+  if (target.type === "proportional")
+    return stationaryTarget(target.of) && (!target.toward || stationaryTarget(target.toward))
+      && (!target.x?.from || stationaryTarget(target.x.from))
+      && (!target.y?.from || stationaryTarget(target.y.from))
+      && (!target.z?.from || stationaryTarget(target.z.from));
+  if (target.type === "root" || target.type === "link" || target.type === "site") return target.entity === undefined;
+  return target.type === "world";
+}
+
+function locateSelf(
+  rig: IRig,
+  root: Frame,
+  posed: NonNullable<ReturnType<NonNullable<IRig["resolve"]>>>,
+  id: string,
+  site?: string,
+): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+  if (id === rig.skeleton?.id) {
+    if (site === undefined) return { success: true, value: structuredClone(root) };
+    const local = rigSite(rig, posed, site);
+    if (local) return { success: true, value: Rigid.prepareCompose(root)(local) };
+  }
+  return motionFailure("motion.trunk", "reference", site ?? id, "a fixed target", "Missing target frame.");
+}
+
 /** Bind the two minimum-jerk ramps and the peak joint angles once per occurrence. */
 export function prepareTrunk(
   part: Extract<IHumanAction.Part, { type: "trunkTurn" | "trunkLean" | "trunkCrouch" | "add" }>,
@@ -93,7 +120,7 @@ export function prepareTrunk(
       axis === "twist" ? value : current?.[2] ?? prior?.twist ?? 0];
     if (!current) bones.push(bone);
   }
-  let pitch = 0, shift = 0, knee = 0, ankle = 0, drop = 0;
+  let pitch = 0, yaw = 0, shift = 0, knee = 0, ankle = 0, drop = 0;
   if (part.type === "add") {
     // On an independent channel a minimum-jerk blend is a convex
     // combination of the entered and peak poses. Box limits therefore
@@ -188,25 +215,18 @@ export function prepareTrunk(
       return fail("reference", "The added joint is missing from the rig.");
   } else if (part.type === "trunkTurn") {
     const { by, righting, share } = part.props;
-    if (share === "hips") return fail("service", "This turn needs a planted pivot.");
     let degrees: number;
     if (by.type === "yaw") {
       if (typeof by.degrees !== "number") return fail("service", "This turn needs a resolved yaw.");
       degrees = by.degrees;
     } else {
-      function stationary(target: Target): boolean {
-        if (target.type === "aimed") return stationary(target.at) && stationary(target.toward) && stationary(target.roll);
-        if (target.type === "offset") return stationary(target.of);
-        if (target.type === "proportional") return stationary(target.of) && (!target.toward || stationary(target.toward));
-        return target.type === "world";
-      }
-      if (!stationary(by.target) || !rig.skeleton || !rig.resolve)
+      if (!stationaryTarget(by.target) || !rig.skeleton || !rig.resolve)
         return fail("service", "A moving target needs a live carrier.");
       const posed = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
       const hips = posed[Index.hips];
       if (!hips) return fail("reference", "A turn toward a target needs a pelvis frame.");
       const target = resolveFrame({ id: rig.skeleton.id, root, bones: posed, frames: [] }, by.target,
-        (id) => motionFailure("motion.trunk", "reference", id, "a fixed target", "Missing target frame."));
+        (id, site) => locateSelf(rig, root, posed, id, site), new Map([[rig.skeleton.id, rig]]));
       if (!target.success) return target;
       const local = Rigid.prepareRelative(Rigid.prepareCompose(root)(Rigid.bone(hips)))(target.value);
       if (!(Math.hypot(local.position.x, local.position.z) > 0))
@@ -217,11 +237,16 @@ export function prepareTrunk(
         degrees = Math.sign(degrees) * Math.min(Math.abs(degrees), by.most);
       }
     }
-    const initial: number = by.type === "target" || by.from === "hips"
-      ? (entry.get("spine")?.twist ?? 0) + (entry.get("chest")?.twist ?? 0) : 0;
+    const initial: number = share === "hips" ? 0
+      : by.type === "target" || by.from === "hips"
+        ? (entry.get("spine")?.twist ?? 0) + (entry.get("chest")?.twist ?? 0) : 0;
     const delta: number = (degrees - initial) * peak;
-    // ITurn declares a 40:60 spinal split, with equal head righting.
-    if (!split("twist", delta, 0.4)) return fail("range", "The spine cannot supply the requested yaw.");
+    if (share === "hips") {
+      yaw = delta;
+    } else {
+      // ITurn declares a 40:60 spinal split, with equal head righting.
+      if (!split("twist", delta, 0.4)) return fail("range", "The spine cannot supply the requested yaw.");
+    }
     if (righting) for (const bone of ["neck", "head"] as const) {
       const limit = range(bone, "twist");
       if (!limit) return fail("reference", "Head righting needs the neck and head twist limits.");
@@ -251,13 +276,7 @@ export function prepareTrunk(
           : eff.type === "head" ? "head" : undefined;
         if (!siteName || !fallbackBone)
           return fail("service", "The lean needs an additional goal, direction or lead solve.");
-        function stationaryWithin(target: Target): boolean {
-          if (target.type === "aimed") return stationaryWithin(target.at) && stationaryWithin(target.toward) && stationaryWithin(target.roll);
-          if (target.type === "offset") return stationaryWithin(target.of);
-          if (target.type === "proportional") return stationaryWithin(target.of) && (!target.toward || stationaryWithin(target.toward));
-          return target.type === "world";
-        }
-        if (!stationaryWithin(goal.target))
+        if (!stationaryTarget(goal.target))
           return fail("service", "A moving target needs a live carrier.");
         const posed = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
         const effRest = rigSite(rig, posed, siteName) ?? rigSite(rig, posed, fallbackBone);
@@ -266,7 +285,7 @@ export function prepareTrunk(
         if (!effRest || !lHip || !rHip)
           return fail("reference", "A trunk goal requires a measured pelvis and target surface.");
         const target = resolveFrame({ id: rig.skeleton.id, root, bones: posed, frames: [] }, goal.target,
-          (id) => motionFailure("motion.trunk", "reference", id, "a fixed target", "Missing target frame."));
+          (id, site) => locateSelf(rig, root, posed, id, site), new Map([[rig.skeleton.id, rig]]));
         if (!target.success) return target;
         const targetLocal = Rigid.prepareRelative(root)(target.value).position;
         if (Math.abs(targetLocal.x - effRest.position.x) > Film.FILM_SITE)
@@ -421,10 +440,11 @@ export function prepareTrunk(
     root, entered, bones, Sampling.prepareMinimumJerk());
   if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
     return fail("range", "The joint curve has no representable rate.");
-  if (pitch === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
+  if (pitch === 0 && yaw === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
   return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop,
     part.type === "trunkLean" ? part.props.recoil : undefined,
     part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
       "type" in part.props.depth && part.props.depth.heels === "up",
-    "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0);
+    "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0,
+    yaw);
 }

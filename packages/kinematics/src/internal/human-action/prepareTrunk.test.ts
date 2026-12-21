@@ -581,3 +581,47 @@ test("constant-hold joint addition certifies swing-twist joints via joint ROM sc
   assert.equal(excessive.errors[0]!.termination, "infeasible");
   assert.equal(excessive.errors[0]!.witness?.task, "leftUpperArm.twist");
 });
+
+test("trunkTurn resolves self-referenced aimed archery targets against the entered rig", () => {
+  const eyeSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [...skeleton.bones, bone("rightEye", "head", 0.05, -0.03)],
+  };
+  const fk = K.prepareResolvePose(eyeSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const eyeRig: IRig = {
+    ...rig,
+    skeleton: eyeSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(eyeSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const eyeActor = {
+    ...actor,
+    bones: eyeRig.resolve!({ skeleton: eyeSkeleton.id, root: null, joints: [] }),
+  };
+  const turned = prepareHumanTracks(eyeActor, eyeRig, [action({
+    type: "trunkTurn",
+    props: {
+      start: "start", end: "end", rise: 0.5, fall: 0,
+      by: {
+        type: "target",
+        target: {
+          type: "proportional",
+          of: {
+            type: "aimed",
+            at: { type: "link", link: "rightEye" },
+            toward: { type: "world", transform: { position: { x: 8, y: 1.6, z: 6 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            roll: { type: "root" },
+          },
+          x: { metres: 10 },
+        },
+        most: 35,
+        track: "live",
+      },
+    },
+  })]);
+  assert.ok(turned.success, turned.success ? undefined : JSON.stringify(turned.errors));
+  const atPeak = turned.value.at(1.5, false);
+  const spine = atPeak.motion?.pose.joints.find((j) => j.bone === "spine")?.twist ?? 0;
+  const chest = atPeak.motion?.pose.joints.find((j) => j.bone === "chest")?.twist ?? 0;
+  assert.ok(Math.abs(spine + chest) > 10 && Math.abs(spine + chest) <= 35 + 1e-6);
+});
