@@ -72,6 +72,7 @@ function createView(
   kind: Parameters<typeof buildHumanCaptureActionMatrix>[1] | "matrix" | "closeups" |
     Parameters<typeof buildHumanUnderwearMatrix>[3],
   protocol?: "report-dressed",
+  bitragionMm?: [number, number, number],
 ): IActionView {
   const face: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
   const prepared: IAutoMovieHumanPreparedSkin = protocol === "report-dressed"
@@ -109,6 +110,7 @@ function createView(
   const size: number = box.getSize(new THREE.Vector3()).length();
   const input: IHumanVisemeScene = {
     person: "tube", prepared: subject, instance, root, scene, mouth: face.mouth,
+    ...(bitragionMm === undefined ? {} : { bitragionMm }),
     camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
     raster: 128,
     dispose: (): void => {
@@ -319,6 +321,23 @@ test("expression sweeps retain the original cameras and place partial channels",
     assert.ok(full > 0 && Math.abs(2 * rest.angleTo(jaw) - full) < 1e-6);
     await seek("neutral | body | below");
     assert.ok(rest.angleTo(jaw) < 1e-6);
+  } finally {
+    matrix.dispose();
+  }
+});
+
+test("neutral face views centre on the supplied ear midpoint at the original portrait distance", async () => {
+  const { matrix, seek } = createView("expression-matrix", undefined, [21.55, 1563, 0]);
+  try {
+    for (const [view, x, z] of [
+      ["front", 0, 0.52155],
+      ["right", -0.5, 0.02155],
+      ["left", 0.5, 0.02155],
+    ] as const) {
+      await seek(`neutral | face | ${view}`);
+      const expected = new THREE.Vector3(x, 1.563, z);
+      assert.ok(matrix.camera.position.distanceTo(expected) < 1e-10);
+    }
   } finally {
     matrix.dispose();
   }

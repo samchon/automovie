@@ -132,9 +132,12 @@ export function subjects(props?: unknown): Readonly<
           {
             create: async (): Promise<IAutoMovieRenderDrawScene> => {
               const person: string = "f1-registered";
+              const construction = native(person).construct();
               const { prepared }: ReturnType<typeof bindRegisteredHumanSkin> =
-                bindRegisteredHumanSkin(native(person).construct(), person);
-              return buildPreparedPoseMatrix(person, pose, prepared, () => {});
+                bindRegisteredHumanSkin(construction, person);
+              return buildPreparedPoseMatrix(person, pose, prepared, () => {}, {
+                bitragionMm: construction.frames.get("head")!.origin,
+              });
             },
           },
         ],
@@ -243,7 +246,7 @@ async function buildPoseMatrix(
         }
       : undefined,
   );
-  return buildPreparedPoseMatrix(person, pose, prepared, phase, source);
+  return buildPreparedPoseMatrix(person, pose, prepared, phase, { source });
 }
 
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {

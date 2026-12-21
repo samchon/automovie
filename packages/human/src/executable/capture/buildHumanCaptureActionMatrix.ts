@@ -120,6 +120,13 @@ export function buildHumanCaptureActionMatrix(
           size,
         );
   const aim: THREE.Vector3 = new THREE.Vector3();
+  // The cervical pivot sits below and behind the ear midpoint. Bind
+  // the portrait to the latter before the first pose moves the head.
+  const portrait = input.bitragionMm === undefined
+    ? undefined
+    : requireHumanCaptureJoint(instance.model.bones, "head").worldToLocal(
+        root.localToWorld(new THREE.Vector3().fromArray(input.bitragionMm).multiplyScalar(0.001)),
+      );
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
     camera,
   );
@@ -171,7 +178,9 @@ export function buildHumanCaptureActionMatrix(
         requireHumanCaptureJoint(instance.model.helpers, "tongueBlade").getWorldPosition(aim);
         range = 0.22;
       } else if (focus === "face") {
-        requireHumanCaptureJoint(instance.model.bones, "head").getWorldPosition(aim);
+        const head = requireHumanCaptureJoint(instance.model.bones, "head");
+        if (portrait === undefined) head.getWorldPosition(aim);
+        else head.localToWorld(aim.copy(portrait));
         range = 0.5;
       } else {
         frameRegion ??= prepareHumanCaptureRegion();

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieCaptureInstant,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanParameters,
@@ -45,7 +46,10 @@ export function buildPreparedPoseMatrix(
   pose: string,
   prepared: IAutoMovieHumanPreparedSkin,
   phase: (name: string) => void,
-  source?: IHumanContactSource,
+  construction?: {
+    readonly source?: IHumanContactSource;
+    readonly bitragionMm?: AutoMovieVector3Tuple;
+  },
   author?: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
   appearance?: {
     readonly textured: IHumanTexturedSkin;
@@ -172,7 +176,9 @@ export function buildPreparedPoseMatrix(
         pose === "mouth-matrix" ||
         pose === "combined-matrix"
       )
-        return buildHumanCaptureActionMatrix({ ...input, mouth }, pose, centre, size);
+        return buildHumanCaptureActionMatrix(
+          { ...input, mouth, bitragionMm: construction?.bitragionMm }, pose, centre, size,
+        );
       const neutralDistance: number = humanCaptureSphereDistance(size / 2);
       return pose === "viseme-matrix"
         ? buildHumanCaptureVisemeMatrix(
@@ -183,7 +189,7 @@ export function buildPreparedPoseMatrix(
             ...input,
             centre,
             neutralDistance,
-            source,
+            source: construction?.source,
           });
     } catch (error) {
       dispose();
