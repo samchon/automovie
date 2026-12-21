@@ -144,9 +144,7 @@ export namespace bakeCache {
   ): string {
     return crypto
       .createHash("sha256")
-      .update(fingerprint)
-      .update(String(fps))
-      .update(JSON.stringify(composition))
+      .update(encodeCanonical([fingerprint, fps, composition]))
       .digest("hex");
   }
 
@@ -174,7 +172,7 @@ export namespace bakeCache {
   ): string {
     return crypto
       .createHash("sha256")
-      .update(`${take}\0${checks}\0${JSON.stringify(job)}`)
+      .update(encodeCanonical([take, checks, job]))
       .digest("hex");
   }
 
@@ -267,4 +265,80 @@ function relative(file: string): string {
 
 function read(name: string): Buffer {
   return fs.readFileSync(path.join(SITE, name));
+}
+
+/**
+ * Deterministic canonical encoding matching AutoMovieCompiler's content encoder:
+ * length-framed strings/arrays/objects, UTF-16 code-unit sorted object keys,
+ * and IEEE-754 little-endian doubles (preserving -0 vs +0).
+ */
+function encodeCanonical(value: unknown): Uint8Array {
+  let bytes: Uint8Array = new Uint8Array(256);
+  let view: DataView = new DataView(bytes.buffer);
+  let offset: number = 0;
+
+  function reserve(count: number): number {
+    const start: number = offset;
+    offset += count;
+    if (offset > bytes.length) {
+      const next: Uint8Array = new Uint8Array(Math.max(offset, bytes.length * 2));
+      next.set(bytes);
+      bytes = next;
+      view = new DataView(bytes.buffer);
+    }
+    return start;
+  }
+
+  function tag(kind: number): void {
+    bytes[reserve(1)] = kind;
+  }
+
+  function writeFloat64(num: number): void {
+    view.setFloat64(reserve(8), num, true);
+  }
+
+  function writeString(text: string): void {
+    writeFloat64(text.length);
+    let at: number = reserve(text.length * 2);
+    for (let i: number = 0; i < text.length; ++i, at += 2)
+      view.setUint16(at, text.charCodeAt(i), true);
+  }
+
+  function write(item: unknown): void {
+    if (item === null) return tag(2);
+    switch (typeof item) {
+      case "undefined":
+        return tag(1);
+      case "boolean":
+        return tag(item ? 4 : 3);
+      case "number":
+        tag(5);
+        return writeFloat64(item);
+      case "string":
+        tag(6);
+        return writeString(item);
+      case "object":
+        break;
+      default:
+        throw new TypeError(`Unsupported bake cache key value type: ${typeof item}`);
+    }
+    if (Array.isArray(item)) {
+      tag(7);
+      writeFloat64(item.length);
+      for (let i: number = 0; i < item.length; ++i)
+        if (Object.hasOwn(item, i)) write(item[i]);
+        else tag(0);
+      return;
+    }
+    tag(10);
+    const keys: string[] = Object.keys(item).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    writeFloat64(keys.length);
+    for (const key of keys) {
+      writeString(key);
+      write((item as Record<string, unknown>)[key]);
+    }
+  }
+
+  write(value);
+  return bytes.subarray(0, offset);
 }

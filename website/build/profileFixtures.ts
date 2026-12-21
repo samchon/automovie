@@ -100,8 +100,8 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   }));
 
   // The everyday capture cases enter from standing or an occupied chair.
-  solo(act("takeAKnee", { kind: "one", knee: "right", step: 0.45, lower: 0.65, settle: 0.35, posture: "entered" }));
-  solo(act("squatSit", { degrees: 120, pitch: 18, descend: 0.8, ascend: 0.8 }));
+  solo(act("takeAKnee", { kind: "one", knee: "right", step: 0.45, lower: 0.65, settle: 0.35, hold: 3, posture: "entered" }));
+  solo(act("squatSit", { degrees: 120, pitch: 18, descend: 0.8, hold: 3, ascend: 0.8 }));
   solo(act("shiftStandingWeight", { by: 0.05, duration: 0.6, hold: 0.6, returnDuration: 0.8 }));
   solo(act("pointAt", {
     side: "right",
