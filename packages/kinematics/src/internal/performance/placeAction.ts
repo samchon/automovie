@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations as Film } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -432,6 +433,18 @@ export function placeAction(
     // A pose contribution reports uses of its own. It cannot supply inputs to
     // a different law (for example a contact tolerance or a placement setback).
     const defaults: Reader.IAction["defaults"][number][] = [...human.stanceDefaults ?? []];
+    // A digit track layered over a rigid trace must preserve the working
+    // point on the displayed tool, including between the finger keys.
+    const coordinated = parts.some((part) => {
+      if (part.type !== "handSequence" || part.props.prop === undefined) return false;
+      const prop = part.props.prop;
+      return parts.some((other) => other.type === "traceAlong" &&
+        other.props.effector.type === "held" && other.props.effector.prop === prop);
+    });
+    if (coordinated) defaults.push({
+      key: "contact.touch", value: Film.FILM_SITE, unit: "m", overridden: false,
+      source: { type: "derived", formula: "Film site tolerance on the traced material point", from: [] },
+    });
     for (const [index, part] of parts.entries()) if (part.type === "add") {
       for (const [ordinal, use] of (part.defaults ?? []).entries()) {
         const { source } = use;
