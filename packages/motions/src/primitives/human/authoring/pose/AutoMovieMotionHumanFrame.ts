@@ -17,6 +17,20 @@ export namespace AutoMovieMotionHumanFrame {
       return { type: "site", entity: target.subject, site: target.point };
     if (target.kind === "person" && target.tangent === undefined)
       return { type: "site", entity: target.subject, site: target.region };
+    if (target.kind === "point" && target.normal === undefined && facing !== "entry") {
+      const { at, frame } = target;
+      if (frame === "stature")
+        return {
+          type: "proportional", of: { type: "root" },
+          x: { shares: { stature: at.x } },
+          y: { shares: { stature: at.y } },
+          z: { shares: { stature: at.z } },
+        };
+      const transform = { position: at, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+      return frame === "world"
+        ? { type: "world", transform }
+        : { type: "offset", of: { type: "root" }, transform };
+    }
     const patch = surfacePatch({
       of: target, placement: { type: "offset", up: 0, out: 0 },
     });
@@ -34,19 +48,7 @@ export namespace AutoMovieMotionHumanFrame {
       return { type: "site", site: target.region };
     if (target.kind === "none" && target.line === undefined && target.range === undefined)
       return { type: "place", name: "ahead" };
-    if (target.kind !== "point" || target.normal !== undefined) return of({ target });
-    const { at, frame } = target;
-    if (frame === "stature")
-      return {
-        type: "proportional", of: { type: "root" },
-        x: { shares: { stature: at.x } },
-        y: { shares: { stature: at.y } },
-        z: { shares: { stature: at.z } },
-      };
-    const transform = { position: at, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-    return frame === "world"
-      ? { type: "world", transform }
-      : { type: "offset", of: { type: "root" }, transform };
+    return of({ target });
   }
 
   /** Place the contact within the tangent plane of the declared surface. */
