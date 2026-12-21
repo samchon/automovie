@@ -64,6 +64,29 @@ function readPos(playback: K.ISkeletonTrackPlayback, index: number): IAutoMovieV
 }
 
 describe("prepareSkeletonTrackPlayback", () => {
+  test("preserves small local turns and their sweep bound through an auxiliary link", () => {
+    const position = { x: 0, y: 0, z: 0 };
+    const frame = (z: number) => [
+      { position, rotation: Q.identity() },
+      { position, rotation: Q.identity() },
+      { position, rotation: { x: 0, y: 0, z, w: Math.sqrt(1 - z * z) } },
+    ];
+    const playback = K.prepareSkeletonTrackPlayback([
+      { parent: -1 },
+      { parent: 0, constraint: { flexion: null, abduction: null, twist: null } },
+      { parent: 1 },
+    ], packFrames([frame(0), frame(4 / ROT_SCALE)]), 21, 0, 2, 7, POS_SCALE);
+    const angle = 2 * Math.atan2(4, ROT_SCALE);
+    for (const t of [0.999999, 0.5, 0.25, 0.5]) {
+      playback.pose(0, t);
+      const q = readRot(playback, 2);
+      assert.ok(Math.abs(2 * Math.atan2(q.z, q.w) - t * angle) < 1e-12);
+    }
+    const turns = new Float64Array(3);
+    playback.intervalBounds(0, new Float64Array(3), turns);
+    assert.ok(turns[2]! >= angle);
+  });
+
   test("interpolates custom non-humanoid 0/1/2-DOF joints with rotated axes and non-identity restRotation", () => {
     // Arbitrary orthonormal rotated basis (u, v, w) for a robotic arm.
     const u = V.normalize({ x: 1, y: 2, z: -1 });
@@ -270,5 +293,51 @@ describe("prepareSkeletonTrackPlayback", () => {
     assert.ok(badElbow.abduction > 4.5, `expected preserved off-manifold abduction, got ${badElbow.abduction}`);
     badPlayback.snap(0);
     assert.equal(badPlayback.snapped[1], 0, "off-manifold keyframe must not be snapped onto the manifold");
+  });
+
+  test("locks unconstrained rigid auxiliary child bones to their parent so downstream constrained joints keep zero off-manifold drift", () => {
+    const foot = K.canonicalHumanoidPlaybackJoint("rightFoot")!;
+    const toes = K.canonicalHumanoidPlaybackJoint("rightToes")!;
+    const decomposeToes = K.prepareDecomposeJointRotation(
+      toes.axes,
+      undefined,
+      { bone: "rightToes", constraint: toes.constraint },
+    );
+    const rotX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    const rotY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const rotZ = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    // Chain: lowerLeg (root) -> foot (2-DOF) -> rigidHelper (unconstrained, constant local) -> toes (1-DOF).
+    const specs: K.IPlaybackJointSpec[] = [
+      { parent: -1, reflected: true },
+      { parent: 0, ...foot, reflected: true },
+      { parent: 1, reflected: true }, // rigid auxiliary bone (e.g. midfoot) with no declared constraint
+      { parent: 2, ...toes, reflected: true },
+    ];
+    const helperLocal = Q.identity();
+    const buildFrame = (yawDeg: number, ankleFlex: number, ankleAbd: number, toeFlex: number) => {
+      const qLeg = Q.multiply(rotY(yawDeg), rotX(25));
+      const qFoot = Q.multiply(qLeg, Q.multiply(rotZ(ankleAbd), rotX(-ankleFlex)));
+      const qHelper = Q.multiply(qFoot, helperLocal);
+      const qToes = Q.multiply(qHelper, rotX(-toeFlex));
+      return [
+        { position: { x: 0, y: 0.45, z: 0 }, rotation: worldToDisplay(qLeg) },
+        { position: { x: 0, y: 0.08, z: 0 }, rotation: worldToDisplay(qFoot) },
+        { position: { x: 0, y: 0.04, z: 0.08 }, rotation: worldToDisplay(qHelper) },
+        { position: { x: 0, y: 0.02, z: 0.16 }, rotation: worldToDisplay(qToes) },
+      ];
+    };
+    const frames = [buildFrame(0, -10, -12, 5), buildFrame(35, 25, 18, 55)];
+    const playback = K.prepareSkeletonTrackPlayback(specs, packFrames(frames), 4 * 7, 0, 2, 7, POS_SCALE);
+    for (const t of [0.25, 0.5, 0.75]) {
+      playback.pose(0, t);
+      const qFoot = displayToWorld(readRot(playback, 1));
+      const qHelper = displayToWorld(readRot(playback, 2));
+      const qToes = displayToWorld(readRot(playback, 3));
+      const helperRel = Q.multiply(Q.inverse(qFoot), qHelper);
+      assert.ok(Math.hypot(helperRel.x, helperRel.y, helperRel.z) < 1e-4, "rigid helper stays locked to parent");
+      const toeAngles = decomposeToes(Q.multiply(Q.inverse(qFoot), qToes));
+      assert.ok(Math.abs(toeAngles.abduction) < 0.01, `toe abduction drifted: ${toeAngles.abduction}`);
+      assert.ok(Math.abs(toeAngles.twist) < 0.01, `toe twist drifted: ${toeAngles.twist}`);
+    }
   });
 });

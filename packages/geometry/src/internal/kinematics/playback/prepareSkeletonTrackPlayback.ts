@@ -106,7 +106,8 @@ function composeManifoldWorld(
  * world bone keyframes.
  *
  * Recovers parent-local offsets in parent-first topological order. Unconstrained
- * joints follow recorded world-rotation shortest arcs; constrained 0/1/2-DOF
+ * joints follow world arcs except where a nearly fixed link inherits a constrained
+ * ancestor?s motion. Such links interpolate their measured local arcs. Constrained 0/1/2-DOF
  * joints whose stored endpoints lie on their locked-axis manifold interpolate
  * directly on that manifold in parent space, preventing off-manifold SLERP drift
  * and Euler gimbal amplification near 90° without masking genuine source
@@ -153,6 +154,17 @@ export function prepareSkeletonTrackPlayback(
   const hingeStride: number = constrainedCount * 4;
   const hinges: Float64Array | undefined =
     constrainedCount > 0 ? new Float64Array(count * hingeStride) : undefined;
+  // Only descendants of manifold joints can inherit a non-world arc.
+  // Store their local quaternion and signed outgoing half-angle. A NaN
+  // angle selects the original world arc for a moving joint.
+  const localSlot = new Int32Array(size).fill(-1);
+  let localCount = 0;
+  for (const { index, parent, manifold } of sorted) {
+    if (manifold !== null) localSlot[index] = -2;
+    else if (parent >= 0 && localSlot[parent] !== -1) localSlot[index] = localCount++;
+  }
+  const localStride = localCount * 5;
+  const locals = new Float64Array(count * localStride);
   const tempPos: Float64Array = new Float64Array(3);
 
   for (let f: number = 0; f < count; ++f) {
@@ -263,11 +275,27 @@ export function prepareSkeletonTrackPlayback(
             hinges[prevH + 3] = manifold.dof === 2 ? wrapRadians(hinges[h + 1]! - hinges[prevH + 1]!) : 0;
           }
         }
+      } else if (localSlot[index]! >= 0) {
+        const at = f * localStride + localSlot[index]! * 5;
+        multiplyQuatInto(invPx, invPy, invPz, invPw, qx, qy, qz, qw, locals, at);
+        locals[at + 4] = NaN;
+        if (f === 0) continue;
+        const prev = at - localStride;
+        const dot = locals[prev]! * locals[at]! + locals[prev + 1]! * locals[at + 1]! +
+          locals[prev + 2]! * locals[at + 2]! + locals[prev + 3]! * locals[at + 3]!;
+        const sign = dot < 0 ? -1 : 1;
+        // The quaternion chord is 2 sin(angle / 4). Unlike acos(dot)
+        // this retains the small measured turn even near identity.
+        const chord = Math.hypot(
+          locals[prev]! - sign * locals[at]!, locals[prev + 1]! - sign * locals[at + 1]!,
+          locals[prev + 2]! - sign * locals[at + 2]!, locals[prev + 3]! - sign * locals[at + 3]!,
+        );
+        const half = 2 * Math.asin(chord / 2);
+        if (2 * half <= manifoldTolerance) locals[prev + 4] = sign * half;
       }
     }
   }
 
-  const constrained: IBoundJoint[] = sorted.filter((joint): boolean => joint.slot >= 0);
   const positions: Float64Array = new Float64Array(size * 3);
   const rotations: Float64Array = new Float64Array(size * 4);
   const snapped: Uint8Array = new Uint8Array(size);
@@ -314,26 +342,39 @@ export function prepareSkeletonTrackPlayback(
         }
       }
 
-      const turn: number = keys[a + 7]!;
+      const loc = f * localStride + localSlot[index]! * 5;
+      const local = localSlot[index]! >= 0 && Number.isFinite(locals[loc + 4]);
+      const source = local ? locals : keys;
+      const start = local ? loc : a + 3;
+      const end = local ? loc + localStride : b + 3;
+      const turn = source[start + 4]!;
       const angle: number = Math.abs(turn);
       if (angle === 0) {
-        outRot[rAt] = keys[a + 3]!;
-        outRot[rAt + 1] = keys[a + 4]!;
-        outRot[rAt + 2] = keys[a + 5]!;
-        outRot[rAt + 3] = keys[a + 6]!;
+        outRot[rAt] = source[start]!;
+        outRot[rAt + 1] = source[start + 1]!;
+        outRot[rAt + 2] = source[start + 2]!;
+        outRot[rAt + 3] = source[start + 3]!;
       } else {
         const sine: number = Math.sin(angle);
         const p: number = Math.sin((1 - t) * angle) / sine;
         const q: number = Math.sin(t * turn) / sine;
-        const rx: number = keys[a + 3]! * p + keys[b + 3]! * q;
-        const ry: number = keys[a + 4]! * p + keys[b + 4]! * q;
-        const rz: number = keys[a + 5]! * p + keys[b + 5]! * q;
-        const rw: number = keys[a + 6]! * p + keys[b + 6]! * q;
+        const rx: number = source[start]! * p + source[end]! * q;
+        const ry: number = source[start + 1]! * p + source[end + 1]! * q;
+        const rz: number = source[start + 2]! * p + source[end + 2]! * q;
+        const rw: number = source[start + 3]! * p + source[end + 3]! * q;
         const len: number = Math.hypot(rx, ry, rz, rw) || 1;
         outRot[rAt] = rx / len;
         outRot[rAt + 1] = ry / len;
         outRot[rAt + 2] = rz / len;
         outRot[rAt + 3] = rw / len;
+      }
+      if (local) {
+        const pr = parent * 4;
+        multiplyQuatInto(
+          outRot[pr]!, outRot[pr + 1]!, outRot[pr + 2]!, outRot[pr + 3]!,
+          outRot[rAt]!, outRot[rAt + 1]!, outRot[rAt + 2]!, outRot[rAt + 3]!,
+          outRot, rAt,
+        );
       }
     }
   }
@@ -347,24 +388,41 @@ export function prepareSkeletonTrackPlayback(
     const f: number = frame - first;
     const base: number = f * stride;
     const hingeBase: number = f * hingeStride;
-    for (let i: number = 0; i < constrained.length; ++i) {
-      const { index, parent, manifold, slot } = constrained[i]!;
-      const h: number = hingeBase + slot * 4;
-      const phi: number = hinges[h]!;
-      if (!Number.isFinite(phi) || manifold === null) {
-        snapped[index] = 0;
-        continue;
-      }
-      let px: number, py: number, pz: number, pw: number;
-      if (snapped[parent] === 1) {
-        const pr: number = parent * 4;
-        px = rotations[pr]!; py = rotations[pr + 1]!; pz = rotations[pr + 2]!; pw = rotations[pr + 3]!;
+    for (let s: number = 0; s < size; ++s) {
+      const { index, parent, manifold, slot } = sorted[s]!;
+      if (manifold !== null && slot >= 0) {
+        const h: number = hingeBase + slot * 4;
+        const phi: number = hinges[h]!;
+        if (!Number.isFinite(phi)) {
+          snapped[index] = 0;
+          continue;
+        }
+        let px: number, py: number, pz: number, pw: number;
+        if (snapped[parent] === 1) {
+          const pr: number = parent * 4;
+          px = rotations[pr]!; py = rotations[pr + 1]!; pz = rotations[pr + 2]!; pw = rotations[pr + 3]!;
+        } else {
+          const pKey: number = base + parent * 8 + 3;
+          px = keys[pKey]!; py = keys[pKey + 1]!; pz = keys[pKey + 2]!; pw = keys[pKey + 3]!;
+        }
+        composeManifoldWorld(px, py, pz, pw, manifold, phi, hinges[h + 1]!, rotations, index * 4);
+        snapped[index] = 1;
+      } else if (localSlot[index]! >= 0 && snapped[parent] === 1) {
+        const loc = f * localStride + localSlot[index]! * 5;
+        if (Number.isFinite(locals[loc + 4]) || (f > 0 && Number.isFinite(locals[loc - localStride + 4]))) {
+          const pr = parent * 4;
+          multiplyQuatInto(
+            rotations[pr]!, rotations[pr + 1]!, rotations[pr + 2]!, rotations[pr + 3]!,
+            locals[loc]!, locals[loc + 1]!, locals[loc + 2]!, locals[loc + 3]!,
+            rotations, index * 4,
+          );
+          snapped[index] = 1;
+        } else {
+          snapped[index] = 0;
+        }
       } else {
-        const pKey: number = base + parent * 8 + 3;
-        px = keys[pKey]!; py = keys[pKey + 1]!; pz = keys[pKey + 2]!; pw = keys[pKey + 3]!;
+        snapped[index] = 0;
       }
-      composeManifoldWorld(px, py, pz, pw, manifold, phi, hinges[h + 1]!, rotations, index * 4);
-      snapped[index] = 1;
     }
   }
 
@@ -385,6 +443,11 @@ export function prepareSkeletonTrackPlayback(
           const alpha: number = parentTurn * (absPhi + absTau) + absPhi * absTau;
           turns[index] = Math.sqrt(omega * omega + alpha);
         } else turns[index] = 2 * Math.abs(keys[f * stride + index * 8 + 7]!);
+      } else if (localSlot[index]! >= 0 &&
+          Number.isFinite(locals[f * localStride + localSlot[index]! * 5 + 4])) {
+        const relative = 2 * Math.abs(locals[f * localStride + localSlot[index]! * 5 + 4]!);
+        const inherited = turns[parent]!;
+        turns[index] = Math.sqrt((inherited + relative) ** 2 + inherited * relative);
       } else turns[index] = 2 * Math.abs(keys[f * stride + index * 8 + 7]!);
       if (parent < 0) {
         padding[index] = 0;
