@@ -1,5 +1,5 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieMotionHumanBend } from "@automovie/motions";
-import { AutoMoviePhysicsPhysicalAirOperations } from "@automovie/physics";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -288,10 +288,21 @@ const NOD_TARGET: IAutoMovieVector3 = {
 
 /** The 6 m/s nod-on and its height at the authored chest mark. */
 const NOD_SPEED: number = 6;
-const NOD = AutoMoviePhysicsPhysicalAirOperations.solveBallFlight(
-  THROW_AT, NOD_TARGET, NOD_SPEED, "horizontal",
-);
-if (NOD === null) throw new Error("The nod-on cannot reach the chest mark.");
+const NOD = (() => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.motion.ballistic({
+      from: THROW_AT,
+      to: NOD_TARGET,
+      speed: NOD_SPEED,
+      constraint: "horizontal",
+    });
+    if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
+    return result.value;
+  } finally {
+    compiler.close();
+  }
+})();
 
 /**
  * One side shuffle's foot timing: each foot takes the motion defaults'

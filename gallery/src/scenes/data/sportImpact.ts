@@ -1,4 +1,4 @@
-import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
 
@@ -31,8 +31,21 @@ const BAT_NORMAL: IAutoMovieVector3 = { x: -0.3, y: 0, z: 1 };
 // address. The strike frame's +Z points from the barrel toward the knob.
 const BAT_TANGENT: IAutoMovieVector3 = { x: -0.4, y: 1, z: -0.12 };
 const BAT_TRAVEL: number = 0.27;
-const PITCH = Air.solveBallFlight(RELEASE, PLATE, 14, "total");
-if (PITCH === null) throw new Error("The authored pitch cannot pass the plate");
+const PITCH = (() => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.motion.ballistic({
+      from: RELEASE,
+      to: PLATE,
+      speed: 14,
+      constraint: "total",
+    });
+    if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
+    return result.value;
+  } finally {
+    compiler.close();
+  }
+})();
 
 export const PITCH_AIR_TIME: number = PITCH.time;
 
@@ -58,9 +71,20 @@ const GROUND_DRIVE: IAutoMovieVector3 = { x: -6.1, y: -8.5, z: 20.7 };
 export const GROUND_CATCH_TIME: number = 0.47;
 
 /** The staged ball has no tangential loss, so its horizontal velocity persists. */
-const catchMark = Air.prepareProjectile({
-  origin: PLATE, velocity: GROUND_DRIVE, gravity: { x: 0, y: 0, z: 0 },
-})(GROUND_CATCH_TIME).position;
+const catchMark = (() => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.motion.ballistic({
+      from: PLATE,
+      velocity: GROUND_DRIVE,
+      time: GROUND_CATCH_TIME,
+    });
+    if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
+    return result.value.position;
+  } finally {
+    compiler.close();
+  }
+})();
 export const GROUND_CATCH: Pick<IAutoMovieVector3, "x" | "z"> = { x: catchMark.x, z: catchMark.z };
 
 /** The batter drives the pitch low through the shortstop's side of the field. */
