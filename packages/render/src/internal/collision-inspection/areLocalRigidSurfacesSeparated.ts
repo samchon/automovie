@@ -104,6 +104,31 @@ export function areLocalRigidSurfacesSeparated(
   const trisB: Uint32Array = surfB.triangles;
   const valsB: ICollisionTriangleSurface["values"] = surfB.values;
 
+  const ea0: number = ea[0]!;
+  const ea1: number = ea[1]!;
+  const ea2: number = ea[2]!;
+  const ea4: number = ea[4]!;
+  const ea5: number = ea[5]!;
+  const ea6: number = ea[6]!;
+  const ea8: number = ea[8]!;
+  const ea9: number = ea[9]!;
+  const ea10: number = ea[10]!;
+  const ea12: number = ea[12]!;
+  const ea13: number = ea[13]!;
+  const ea14: number = ea[14]!;
+  const eb0: number = eb[0]!;
+  const eb1: number = eb[1]!;
+  const eb2: number = eb[2]!;
+  const eb4: number = eb[4]!;
+  const eb5: number = eb[5]!;
+  const eb6: number = eb[6]!;
+  const eb8: number = eb[8]!;
+  const eb9: number = eb[9]!;
+  const eb10: number = eb[10]!;
+  const eb12: number = eb[12]!;
+  const eb13: number = eb[13]!;
+  const eb14: number = eb[14]!;
+
   const r00: number = re[0]!;
   const r01: number = re[4]!;
   const r02: number = re[8]!;
@@ -149,7 +174,9 @@ export function areLocalRigidSurfacesSeparated(
       (x00 > x01 ? x00 : x01) +
       (x10 > x11 ? x10 : x11) +
       (x20 > x21 ? x20 : x21);
-    const dx: number = Math.max(0, a.low[0]! - bMaxX, bMinX - a.high[0]!);
+    const dxL: number = a.low[0]! - bMaxX;
+    const dxR: number = bMinX - a.high[0]!;
+    const dx: number = dxL > 0 ? dxL : dxR > 0 ? dxR : 0;
     if (dx > padX) return orthA ? dx * sxA : worldMargin + 1e-12;
 
     const y00: number = r10 * bx0;
@@ -168,7 +195,9 @@ export function areLocalRigidSurfacesSeparated(
       (y00 > y01 ? y00 : y01) +
       (y10 > y11 ? y10 : y11) +
       (y20 > y21 ? y20 : y21);
-    const dy: number = Math.max(0, a.low[1]! - bMaxY, bMinY - a.high[1]!);
+    const dyL: number = a.low[1]! - bMaxY;
+    const dyR: number = bMinY - a.high[1]!;
+    const dy: number = dyL > 0 ? dyL : dyR > 0 ? dyR : 0;
     if (dy > padY) return orthA ? dy * syA : worldMargin + 1e-12;
 
     const z00: number = r20 * bx0;
@@ -187,7 +216,9 @@ export function areLocalRigidSurfacesSeparated(
       (z00 > z01 ? z00 : z01) +
       (z10 > z11 ? z10 : z11) +
       (z20 > z21 ? z20 : z21);
-    const dz: number = Math.max(0, a.low[2]! - bMaxZ, bMinZ - a.high[2]!);
+    const dzL: number = a.low[2]! - bMaxZ;
+    const dzR: number = bMinZ - a.high[2]!;
+    const dz: number = dzL > 0 ? dzL : dzR > 0 ? dzR : 0;
     if (dz > padZ) return orthA ? dz * szA : worldMargin + 1e-12;
 
     if (orthA) {
@@ -222,9 +253,13 @@ export function areLocalRigidSurfacesSeparated(
       return true;
     }
     if (a.type === "leaf" && b.type === "leaf") {
-      for (const entryA of a.triangles) {
+      const aTris = a.triangles;
+      const bTris = b.triangles;
+      for (let ai: number = 0; ai < aTris.length; ++ai) {
+        const entryA = aTris[ai]!;
         let loadedA: boolean = false;
-        for (const entryB of b.triangles) {
+        for (let bi: number = 0; bi < bTris.length; ++bi) {
+          const entryB = bTris[bi]!;
           const leafLb: number = boxSeparationLowerBound(entryA, entryB);
           if (leafLb > worldMargin) {
             if (leafLb < bestProvenGap) bestProvenGap = leafLb;
@@ -232,15 +267,45 @@ export function areLocalRigidSurfacesSeparated(
           }
           if (!loadedA) {
             const ia: number = entryA.ordinal * 3;
-            scratchSa0.copy(valsA[trisA[ia]!]!).applyMatrix4(worldA);
-            scratchSa1.copy(valsA[trisA[ia + 1]!]!).applyMatrix4(worldA);
-            scratchSa2.copy(valsA[trisA[ia + 2]!]!).applyMatrix4(worldA);
+            const va0: THREE.Vector3 = valsA[trisA[ia]!]!;
+            const va1: THREE.Vector3 = valsA[trisA[ia + 1]!]!;
+            const va2: THREE.Vector3 = valsA[trisA[ia + 2]!]!;
+            scratchSa0.set(
+              ea0 * va0.x + ea4 * va0.y + ea8 * va0.z + ea12,
+              ea1 * va0.x + ea5 * va0.y + ea9 * va0.z + ea13,
+              ea2 * va0.x + ea6 * va0.y + ea10 * va0.z + ea14,
+            );
+            scratchSa1.set(
+              ea0 * va1.x + ea4 * va1.y + ea8 * va1.z + ea12,
+              ea1 * va1.x + ea5 * va1.y + ea9 * va1.z + ea13,
+              ea2 * va1.x + ea6 * va1.y + ea10 * va1.z + ea14,
+            );
+            scratchSa2.set(
+              ea0 * va2.x + ea4 * va2.y + ea8 * va2.z + ea12,
+              ea1 * va2.x + ea5 * va2.y + ea9 * va2.z + ea13,
+              ea2 * va2.x + ea6 * va2.y + ea10 * va2.z + ea14,
+            );
             loadedA = true;
           }
           const ib: number = entryB.ordinal * 3;
-          scratchTb0.copy(valsB[trisB[ib]!]!).applyMatrix4(worldB);
-          scratchTb1.copy(valsB[trisB[ib + 1]!]!).applyMatrix4(worldB);
-          scratchTb2.copy(valsB[trisB[ib + 2]!]!).applyMatrix4(worldB);
+          const vb0: THREE.Vector3 = valsB[trisB[ib]!]!;
+          const vb1: THREE.Vector3 = valsB[trisB[ib + 1]!]!;
+          const vb2: THREE.Vector3 = valsB[trisB[ib + 2]!]!;
+          scratchTb0.set(
+            eb0 * vb0.x + eb4 * vb0.y + eb8 * vb0.z + eb12,
+            eb1 * vb0.x + eb5 * vb0.y + eb9 * vb0.z + eb13,
+            eb2 * vb0.x + eb6 * vb0.y + eb10 * vb0.z + eb14,
+          );
+          scratchTb1.set(
+            eb0 * vb1.x + eb4 * vb1.y + eb8 * vb1.z + eb12,
+            eb1 * vb1.x + eb5 * vb1.y + eb9 * vb1.z + eb13,
+            eb2 * vb1.x + eb6 * vb1.y + eb10 * vb1.z + eb14,
+          );
+          scratchTb2.set(
+            eb0 * vb2.x + eb4 * vb2.y + eb8 * vb2.z + eb12,
+            eb1 * vb2.x + eb5 * vb2.y + eb9 * vb2.z + eb13,
+            eb2 * vb2.x + eb6 * vb2.y + eb10 * vb2.z + eb14,
+          );
           const dist: number = triangleDistance(
             scratchSa0,
             scratchSa1,

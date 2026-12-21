@@ -187,12 +187,14 @@ export function isRigidPairSeparatedOverSpan(
     Math.abs(boxB1.max.y),
     Math.abs(boxB1.max.z),
   );
-  const eps: number = 64 * 2 ** -23 * scale;
+  const eps: number = EPS_SCALE * scale;
 
   // Tier 1: Iterative directional OBB Conservative Advancement.
+  const ua: Float64Array = new Float64Array(9);
+  const ub: Float64Array = new Float64Array(9);
   let t: number = 0;
   for (let iter: number = 0; iter < MAX_OBB_CA_ITERS; ++iter) {
-    const dt: number = obbConservativeStep(kinA, kinB, t, eps);
+    const dt: number = obbConservativeStep(kinA, kinB, t, eps, ua, ub);
     if (dt < 0) return true;
     if (dt === 0) break;
     t += dt;
@@ -209,7 +211,7 @@ export function isRigidPairSeparatedOverSpan(
     Math.hypot(dvx, dvy, dvz) +
     kinA.omega * kinA.radius +
     kinB.omega * kinB.radius;
-  const poseSlack: number = 64 * 2 ** -23 * scale;
+  const poseSlack: number = EPS_SCALE * scale;
   const surfMarginBase: number = eps + poseSlack;
 
   if (vMax <= 1e-12) {
@@ -230,9 +232,8 @@ export function isRigidPairSeparatedOverSpan(
   const halfMargin: number = 0.5 * remainFull + surfMarginBase;
   const matA: THREE.Matrix4 = new THREE.Matrix4();
   const matB: THREE.Matrix4 = new THREE.Matrix4();
-  const basisScratch: Float64Array = new Float64Array(9);
-  writeInterpolatedMatrix(kinA, t, matA, basisScratch);
-  writeInterpolatedMatrix(kinB, t, matB, basisScratch);
+  writeInterpolatedMatrix(kinA, t, matA, ua);
+  writeInterpolatedMatrix(kinB, t, matB, ua);
   const atStartFull: number | null = areLocalRigidSurfacesSeparated(
     snapA0.topology,
     matA,
@@ -275,8 +276,8 @@ export function isRigidPairSeparatedOverSpan(
   // distance lower bounds.
   let meshT: number = t;
   for (let iter: number = 0; iter < MAX_MESH_CA_ITERS; ++iter) {
-    writeInterpolatedMatrix(kinA, meshT, matA, basisScratch);
-    writeInterpolatedMatrix(kinB, meshT, matB, basisScratch);
+    writeInterpolatedMatrix(kinA, meshT, matA, ua);
+    writeInterpolatedMatrix(kinB, meshT, matB, ua);
     const dist: number | null = areLocalRigidSurfacesSeparated(
       snapA0.topology,
       matA,
@@ -306,9 +307,17 @@ export function isRigidPairSeparatedOverSpan(
 
   return false;
 }
+/** Exact binary64 value of `64 * 2^-23` (`2^-17`). */
+const EPS_SCALE: number = 64 / 8_388_608;
+
 const MAX_OBB_CA_ITERS: number = 16;
 
 const MAX_MESH_CA_ITERS: number = 8;
+
+function norm3(x: number, y: number, z: number): number {
+  const sq: number = x * x + y * y + z * z;
+  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
+}
 
 /**
  * Evaluate `U(t) = Rodrigues(axis, t * omega) * U0` into a 9-float column-major
@@ -398,9 +407,9 @@ function obbConservativeStep(
   kinB: IRigidInterpKinematics,
   t: number,
   eps: number,
+  ua: Float64Array,
+  ub: Float64Array,
 ): number {
-  const ua: Float64Array = new Float64Array(9);
-  const ub: Float64Array = new Float64Array(9);
   evalBasisAt(kinA, t, ua);
   evalBasisAt(kinB, t, ub);
 
@@ -410,11 +419,29 @@ function obbConservativeStep(
   const rvx: number = kinA.vx - kinB.vx;
   const rvy: number = kinA.vy - kinB.vy;
   const rvz: number = kinA.vz - kinB.vz;
+  const ua0: number = ua[0]!;
+  const ua1: number = ua[1]!;
+  const ua2: number = ua[2]!;
+  const ua3: number = ua[3]!;
+  const ua4: number = ua[4]!;
+  const ua5: number = ua[5]!;
+  const ua6: number = ua[6]!;
+  const ua7: number = ua[7]!;
+  const ua8: number = ua[8]!;
+  const ub0: number = ub[0]!;
+  const ub1: number = ub[1]!;
+  const ub2: number = ub[2]!;
+  const ub3: number = ub[3]!;
+  const ub4: number = ub[4]!;
+  const ub5: number = ub[5]!;
+  const ub6: number = ub[6]!;
+  const ub7: number = ub[7]!;
+  const ub8: number = ub[8]!;
 
   let bestDt: number = 0;
 
   function testAxis(ax: number, ay: number, az: number): boolean {
-    const len: number = Math.hypot(ax, ay, az);
+    const len: number = norm3(ax, ay, az);
     if (len <= 1e-10) return false;
     let nx: number = ax / len;
     let ny: number = ay / len;
@@ -427,13 +454,13 @@ function obbConservativeStep(
       centerDist = -centerDist;
     }
     const rA: number =
-      kinA.hx * Math.abs(nx * ua[0]! + ny * ua[1]! + nz * ua[2]!) +
-      kinA.hy * Math.abs(nx * ua[3]! + ny * ua[4]! + nz * ua[5]!) +
-      kinA.hz * Math.abs(nx * ua[6]! + ny * ua[7]! + nz * ua[8]!);
+      kinA.hx * Math.abs(nx * ua0 + ny * ua1 + nz * ua2) +
+      kinA.hy * Math.abs(nx * ua3 + ny * ua4 + nz * ua5) +
+      kinA.hz * Math.abs(nx * ua6 + ny * ua7 + nz * ua8);
     const rB: number =
-      kinB.hx * Math.abs(nx * ub[0]! + ny * ub[1]! + nz * ub[2]!) +
-      kinB.hy * Math.abs(nx * ub[3]! + ny * ub[4]! + nz * ub[5]!) +
-      kinB.hz * Math.abs(nx * ub[6]! + ny * ub[7]! + nz * ub[8]!);
+      kinB.hx * Math.abs(nx * ub0 + ny * ub1 + nz * ub2) +
+      kinB.hy * Math.abs(nx * ub3 + ny * ub4 + nz * ub5) +
+      kinB.hz * Math.abs(nx * ub6 + ny * ub7 + nz * ub8);
     const gap: number = centerDist - rA - rB - eps;
     if (gap <= 0) return false;
 
@@ -446,8 +473,8 @@ function obbConservativeStep(
     const wBz: number = kinB.wx * ny - kinB.wy * nx;
     const mu: number =
       linClose +
-      Math.hypot(wAx, wAy, wAz) * kinA.radius +
-      Math.hypot(wBx, wBy, wBz) * kinB.radius;
+      norm3(wAx, wAy, wAz) * kinA.radius +
+      norm3(wBx, wBy, wBz) * kinB.radius;
     if (mu <= 1e-12) return true;
     const dt: number = gap / mu;
     if (dt > bestDt) bestDt = dt;
@@ -456,12 +483,12 @@ function obbConservativeStep(
 
   // 6 face axes (A then B) + center-to-center axis.
   if (
-    testAxis(ua[0]!, ua[1]!, ua[2]!) ||
-    testAxis(ua[3]!, ua[4]!, ua[5]!) ||
-    testAxis(ua[6]!, ua[7]!, ua[8]!) ||
-    testAxis(ub[0]!, ub[1]!, ub[2]!) ||
-    testAxis(ub[3]!, ub[4]!, ub[5]!) ||
-    testAxis(ub[6]!, ub[7]!, ub[8]!) ||
+    testAxis(ua0, ua1, ua2) ||
+    testAxis(ua3, ua4, ua5) ||
+    testAxis(ua6, ua7, ua8) ||
+    testAxis(ub0, ub1, ub2) ||
+    testAxis(ub3, ub4, ub5) ||
+    testAxis(ub6, ub7, ub8) ||
     testAxis(dx, dy, dz)
   )
     return -1;

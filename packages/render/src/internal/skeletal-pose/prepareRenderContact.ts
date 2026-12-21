@@ -267,7 +267,14 @@ export function prepareRenderContact(
         if (lz < minZ) minZ = lz;
         if (lz > maxZ) maxZ = lz;
       }
-      localBounds[r] = new Float64Array([minX, minY, minZ, maxX, maxY, maxZ]);
+      const box: Float64Array = new Float64Array(6);
+      box[0] = minX;
+      box[1] = minY;
+      box[2] = minZ;
+      box[3] = maxX;
+      box[4] = maxY;
+      box[5] = maxZ;
+      localBounds[r] = box;
     }
     templateLocalBounds = localBounds;
     return { members, localBounds };
@@ -828,21 +835,40 @@ export function prepareRenderContact(
       values: ArrayLike<number>,
       delta?: Float64Array,
     ): void {
-      for (let i: number = 0; i < vertices.length; ++i) {
-        const v: number = vertices[i]!;
-        for (let at: number = first[v]!; at !== -1; at = next[at]!) {
-          const region: number = piece[at]!;
-          const attribute: THREE.BufferAttribute = ownGeometry(
-            region,
-          ).getAttribute(name) as THREE.BufferAttribute;
-          const local: number = at - starts[region]!;
-          attribute.setXYZ(
-            local,
-            values[3 * v]! + (delta?.[3 * i] ?? 0),
-            values[3 * v + 1]! + (delta?.[3 * i + 1] ?? 0),
-            values[3 * v + 2]! + (delta?.[3 * i + 2] ?? 0),
-          );
-          mark(attribute, local, local);
+      if (delta === undefined) {
+        for (let i: number = 0; i < vertices.length; ++i) {
+          const v: number = vertices[i]!;
+          const o: number = 3 * v;
+          const x: number = values[o]!;
+          const y: number = values[o + 1]!;
+          const z: number = values[o + 2]!;
+          for (let at: number = first[v]!; at !== -1; at = next[at]!) {
+            const region: number = piece[at]!;
+            const attribute: THREE.BufferAttribute = ownGeometry(
+              region,
+            ).getAttribute(name) as THREE.BufferAttribute;
+            const local: number = at - starts[region]!;
+            attribute.setXYZ(local, x, y, z);
+            mark(attribute, local, local);
+          }
+        }
+      } else {
+        for (let i: number = 0; i < vertices.length; ++i) {
+          const v: number = vertices[i]!;
+          const o: number = 3 * v;
+          const d: number = 3 * i;
+          const x: number = values[o]! + delta[d]!;
+          const y: number = values[o + 1]! + delta[d + 1]!;
+          const z: number = values[o + 2]! + delta[d + 2]!;
+          for (let at: number = first[v]!; at !== -1; at = next[at]!) {
+            const region: number = piece[at]!;
+            const attribute: THREE.BufferAttribute = ownGeometry(
+              region,
+            ).getAttribute(name) as THREE.BufferAttribute;
+            const local: number = at - starts[region]!;
+            attribute.setXYZ(local, x, y, z);
+            mark(attribute, local, local);
+          }
         }
       }
     }
