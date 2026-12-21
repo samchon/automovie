@@ -31,7 +31,9 @@ export function coplanarTrianglesOverlap(
   const nx: number = uy * vz - uz * vy;
   const ny: number = uz * vx - ux * vz;
   const nz: number = ux * vy - uy * vx;
-  const length: number = Math.hypot(nx, ny, nz);
+  const n2: number = nx * nx + ny * ny + nz * nz;
+  const length: number =
+    n2 > 1e-200 && n2 < 1e200 ? Math.sqrt(n2) : Math.hypot(nx, ny, nz);
   if (length < 1e-15) return false;
   for (const point of second)
     if (

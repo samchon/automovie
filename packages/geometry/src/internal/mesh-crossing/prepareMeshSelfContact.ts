@@ -46,6 +46,17 @@ export function prepareMeshSelfContact(
       ? weldMeshVertices(mesh.positions, true).vertices
       : resolveMeshPhysicalVertices(mesh).vertices;
   const identity: Int32Array = Int32Array.from(physical);
+  // Precompute flat vertex-position offsets (`3 * index`) and welded physical
+  // IDs per triangle corner so pair checks avoid double indirection.
+  const indexCount: number = indices.length;
+  const triCount: number = indexCount / 3;
+  const triPos: Int32Array = new Int32Array(indexCount);
+  const triPhys: Int32Array = new Int32Array(indexCount);
+  for (let k: number = 0; k < indexCount; ++k) {
+    const v: number = indices[k]!;
+    triPos[k] = 3 * v;
+    triPhys[k] = identity[v]!;
+  }
   // The query keeps only its private dense copy. The observer sees the
   // original resolver output and cannot mutate the hierarchy's partition.
   onPhysical?.(physical);
@@ -63,11 +74,12 @@ export function prepareMeshSelfContact(
   };
   const length: number = mesh.positions.length;
   const nodeBoxLen: number = 6 * tree.leftChild.length;
-  const triBoxLen: number = 2 * indices.length;
+  const triBoxLen: number = 2 * indexCount;
   // Instance-owned scratch buffers guarded against re-entrant callbacks.
   const sharedBounds: Float64Array = new Float64Array(triBoxLen);
   const sharedBox: Float64Array = new Float64Array(nodeBoxLen);
   let sharedNormals: Float64Array | undefined;
+  let sharedNormalLens: Float64Array | undefined;
   let sharedNormalBounds: Float64Array | undefined;
   let inUse: boolean = false;
   const SEP_MARGIN: number = 2 * COPLANAR_DISTANCE;
@@ -105,22 +117,27 @@ export function prepareMeshSelfContact(
       // A contact margin admits disjoint boxes. Those pairs can only face
       // each other, so read the two winding normals before loading corners.
       let normals: Float64Array;
+      let normalLens: Float64Array;
       let normalBounds: Float64Array | undefined;
       if (margin > 0) {
         if (reentrant) {
-          normals = new Float64Array(indices.length);
+          normals = new Float64Array(indexCount);
+          normalLens = new Float64Array(triCount);
         } else {
-          sharedNormals ??= new Float64Array(indices.length);
+          sharedNormals ??= new Float64Array(indexCount);
+          sharedNormalLens ??= new Float64Array(triCount);
           normals = sharedNormals;
+          normalLens = sharedNormalLens;
           if (margin > COPLANAR_AXIS_GAP) {
             sharedNormalBounds ??= new Float64Array(nodeBoxLen);
             normalBounds = sharedNormalBounds;
           }
         }
-        for (let i: number = 0; i < normals.length; i += 3) {
-          const a: number = 3 * indices[i]!;
-          const b: number = 3 * indices[i + 1]!;
-          const c: number = 3 * indices[i + 2]!;
+        for (let t: number = 0; t < triCount; ++t) {
+          const i: number = 3 * t;
+          const a: number = triPos[i]!;
+          const b: number = triPos[i + 1]!;
+          const c: number = triPos[i + 2]!;
           const x: number = positions[a]!;
           const y: number = positions[a + 1]!;
           const z: number = positions[a + 2]!;
@@ -130,12 +147,19 @@ export function prepareMeshSelfContact(
           const vx: number = positions[c]! - x;
           const vy: number = positions[c + 1]! - y;
           const vz: number = positions[c + 2]! - z;
-          normals[i] = uy * vz - uz * vy;
-          normals[i + 1] = uz * vx - ux * vz;
-          normals[i + 2] = ux * vy - uy * vx;
+          const nx: number = uy * vz - uz * vy;
+          const ny: number = uz * vx - ux * vz;
+          const nz: number = ux * vy - uy * vx;
+          normals[i] = nx;
+          normals[i + 1] = ny;
+          normals[i + 2] = nz;
+          const n2: number = nx * nx + ny * ny + nz * nz;
+          normalLens[t] =
+            n2 > 1e-200 && n2 < 1e200 ? Math.sqrt(n2) : Math.hypot(nx, ny, nz);
         }
       } else {
         normals = new Float64Array(0);
+        normalLens = new Float64Array(0);
       }
 
       const here: number[][] = [
@@ -148,10 +172,8 @@ export function prepareMeshSelfContact(
         [0, 0, 0],
         [0, 0, 0],
       ];
-      const flatHere: Float64Array | undefined =
-        margin > 0 ? new Float64Array(9) : undefined;
-      const flatThere: Float64Array | undefined =
-        margin > 0 ? new Float64Array(9) : undefined;
+      const flatHere: Float64Array = new Float64Array(9);
+      const flatThere: Float64Array = new Float64Array(9);
       const distScratch: Float64Array | undefined =
         margin > 0 ? new Float64Array(3) : undefined;
       const margin2Slack: number = margin2 * (1 + 1e-12);
@@ -159,114 +181,106 @@ export function prepareMeshSelfContact(
       const crossings: IAutoMovieMeshCrossing[] = [];
       const facing: IAutoMovieMeshFacingPair[] = [];
 
-      function load(
-        triangle: number,
-        corners: number[][] | undefined,
-        flat: Float64Array | undefined,
-      ): void {
+      function loadFlat(triangle: number, flat: Float64Array): void {
         const ti: number = 3 * triangle;
-        const p0: number = 3 * indices[ti]!;
-        const p1: number = 3 * indices[ti + 1]!;
-        const p2: number = 3 * indices[ti + 2]!;
-        const x0: number = positions[p0]!;
-        const y0: number = positions[p0 + 1]!;
-        const z0: number = positions[p0 + 2]!;
-        const x1: number = positions[p1]!;
-        const y1: number = positions[p1 + 1]!;
-        const z1: number = positions[p1 + 2]!;
-        const x2: number = positions[p2]!;
-        const y2: number = positions[p2 + 1]!;
-        const z2: number = positions[p2 + 2]!;
-        if (corners !== undefined) {
-          const c0: number[] = corners[0]!;
-          const c1: number[] = corners[1]!;
-          const c2: number[] = corners[2]!;
-          c0[0] = x0; c0[1] = y0; c0[2] = z0;
-          c1[0] = x1; c1[1] = y1; c1[2] = z1;
-          c2[0] = x2; c2[1] = y2; c2[2] = z2;
-        }
-        if (flat !== undefined) {
-          flat[0] = x0; flat[1] = y0; flat[2] = z0;
-          flat[3] = x1; flat[4] = y1; flat[5] = z1;
-          flat[6] = x2; flat[7] = y2; flat[8] = z2;
-        }
+        const p0: number = triPos[ti]!;
+        const p1: number = triPos[ti + 1]!;
+        const p2: number = triPos[ti + 2]!;
+        flat[0] = positions[p0]!;
+        flat[1] = positions[p0 + 1]!;
+        flat[2] = positions[p0 + 2]!;
+        flat[3] = positions[p1]!;
+        flat[4] = positions[p1 + 1]!;
+        flat[5] = positions[p1 + 2]!;
+        flat[6] = positions[p2]!;
+        flat[7] = positions[p2 + 1]!;
+        flat[8] = positions[p2 + 2]!;
+      }
+
+      function copyFlatToNested(flat: Float64Array, nested: number[][]): void {
+        const c0: number[] = nested[0]!;
+        const c1: number[] = nested[1]!;
+        const c2: number[] = nested[2]!;
+        c0[0] = flat[0]!; c0[1] = flat[1]!; c0[2] = flat[2]!;
+        c1[0] = flat[3]!; c1[1] = flat[4]!; c1[2] = flat[5]!;
+        c2[0] = flat[6]!; c2[1] = flat[7]!; c2[2] = flat[8]!;
       }
 
       // Exact separating-plane early rejection for overlapping-AABB pairs
       // (Moller 1997): if all three corners of one triangle lie strictly on one
       // side of the other's plane beyond 2 * COPLANAR_DISTANCE, neither
       // piercing nor coplanar overlap is possible.
-      function planeSeparated(
-        a: number[][],
-        b: number[][],
+      function planeSeparatedFlat(
+        a: Float64Array,
+        b: Float64Array,
         triA: number,
         triB: number,
       ): boolean {
-        const a0: number[] = a[0]!;
-        const a1: number[] = a[1]!;
-        const a2: number[] = a[2]!;
-        const b0: number[] = b[0]!;
-        const b1: number[] = b[1]!;
-        const b2: number[] = b[2]!;
-        const a0x: number = a0[0]!;
-        const a0y: number = a0[1]!;
-        const a0z: number = a0[2]!;
+        const a0x: number = a[0]!;
+        const a0y: number = a[1]!;
+        const a0z: number = a[2]!;
+        const b0x: number = b[0]!;
+        const b0y: number = b[1]!;
+        const b0z: number = b[2]!;
         let nx: number;
         let ny: number;
         let nz: number;
+        let nLen: number;
         if (hasNormals) {
           const na: number = 3 * triA;
           nx = normals[na]!;
           ny = normals[na + 1]!;
           nz = normals[na + 2]!;
+          nLen = normalLens[triA]!;
         } else {
-          const ux: number = a1[0]! - a0x;
-          const uy: number = a1[1]! - a0y;
-          const uz: number = a1[2]! - a0z;
-          const vx: number = a2[0]! - a0x;
-          const vy: number = a2[1]! - a0y;
-          const vz: number = a2[2]! - a0z;
+          const ux: number = a[3]! - a0x;
+          const uy: number = a[4]! - a0y;
+          const uz: number = a[5]! - a0z;
+          const vx: number = a[6]! - a0x;
+          const vy: number = a[7]! - a0y;
+          const vz: number = a[8]! - a0z;
           nx = uy * vz - uz * vy;
           ny = uz * vx - ux * vz;
           nz = ux * vy - uy * vx;
+          const n2: number = nx * nx + ny * ny + nz * nz;
+          nLen = n2 > 1e-200 && n2 < 1e200 ? Math.sqrt(n2) : Math.hypot(nx, ny, nz);
         }
-        const nLen: number = Math.hypot(nx, ny, nz);
         if (nLen >= 1e-15) {
           const sep: number = SEP_MARGIN * nLen;
-          const d0: number = (b0[0]! - a0x) * nx + (b0[1]! - a0y) * ny + (b0[2]! - a0z) * nz;
-          const d1: number = (b1[0]! - a0x) * nx + (b1[1]! - a0y) * ny + (b1[2]! - a0z) * nz;
-          const d2: number = (b2[0]! - a0x) * nx + (b2[1]! - a0y) * ny + (b2[2]! - a0z) * nz;
+          const d0: number = (b0x - a0x) * nx + (b0y - a0y) * ny + (b0z - a0z) * nz;
+          const d1: number = (b[3]! - a0x) * nx + (b[4]! - a0y) * ny + (b[5]! - a0z) * nz;
+          const d2: number = (b[6]! - a0x) * nx + (b[7]! - a0y) * ny + (b[8]! - a0z) * nz;
           if ((d0 > sep && d1 > sep && d2 > sep) || (d0 < -sep && d1 < -sep && d2 < -sep))
             return true;
         }
-        const b0x: number = b0[0]!;
-        const b0y: number = b0[1]!;
-        const b0z: number = b0[2]!;
         let mx: number;
         let my: number;
         let mz: number;
+        let mLen: number;
         if (hasNormals) {
           const nb: number = 3 * triB;
           mx = normals[nb]!;
           my = normals[nb + 1]!;
           mz = normals[nb + 2]!;
+          mLen = normalLens[triB]!;
         } else {
-          const wx: number = b1[0]! - b0x;
-          const wy: number = b1[1]! - b0y;
-          const wz: number = b1[2]! - b0z;
-          const qx: number = b2[0]! - b0x;
-          const qy: number = b2[1]! - b0y;
-          const qz: number = b2[2]! - b0z;
+          const wx: number = b[3]! - b0x;
+          const wy: number = b[4]! - b0y;
+          const wz: number = b[5]! - b0z;
+          const qx: number = b[6]! - b0x;
+          const qy: number = b[7]! - b0y;
+          const qz: number = b[8]! - b0z;
           mx = wy * qz - wz * qy;
           my = wz * qx - wx * qz;
           mz = wx * qy - wy * qx;
+          const m2: number = mx * mx + my * my + mz * mz;
+          mLen = m2 > 1e-200 && m2 < 1e200 ? Math.sqrt(m2) : Math.hypot(mx, my, mz);
         }
-        const mLen: number = Math.hypot(mx, my, mz);
         if (mLen >= 1e-15) {
           const sep: number = SEP_MARGIN * mLen;
           const e0: number = (a0x - b0x) * mx + (a0y - b0y) * my + (a0z - b0z) * mz;
-          const e1: number = (a1[0]! - b0x) * mx + (a1[1]! - b0y) * my + (a1[2]! - b0z) * mz;
-          const e2: number = (a2[0]! - b0x) * mx + (a2[1]! - b0y) * my + (a2[2]! - b0z) * mz;
+          const e1: number = (a[3]! - b0x) * mx + (a[4]! - b0y) * my + (a[5]! - b0z) * mz;
+          const e2: number = (a[6]! - b0x) * mx + (a[7]! - b0y) * my + (a[8]! - b0z) * mz;
           if ((e0 > sep && e1 > sep && e2 > sep) || (e0 < -sep && e1 < -sep && e2 < -sep))
             return true;
         }
@@ -315,12 +329,12 @@ export function prepareMeshSelfContact(
 
         const si: number = 3 * s;
         const ti: number = 3 * t;
-        const s0: number = identity[indices[si]!]!;
-        const s1: number = identity[indices[si + 1]!]!;
-        const s2: number = identity[indices[si + 2]!]!;
-        const t0: number = identity[indices[ti]!]!;
-        const t1: number = identity[indices[ti + 1]!]!;
-        const t2: number = identity[indices[ti + 2]!]!;
+        const s0: number = triPhys[si]!;
+        const s1: number = triPhys[si + 1]!;
+        const s2: number = triPhys[si + 2]!;
+        const t0: number = triPhys[ti]!;
+        const t1: number = triPhys[ti + 1]!;
+        const t2: number = triPhys[ti + 2]!;
         if (
           s0 === t0 || s0 === t1 || s0 === t2 ||
           s1 === t0 || s1 === t1 || s1 === t2 ||
@@ -330,9 +344,11 @@ export function prepareMeshSelfContact(
 
         const triangle: number = s < t ? s : t;
         const other: number = s < t ? t : s;
-        load(triangle, overlap ? here : undefined, opposed ? flatHere : undefined);
-        load(other, overlap ? there : undefined, opposed ? flatThere : undefined);
-        if (overlap && !planeSeparated(here, there, triangle, other)) {
+        loadFlat(triangle, flatHere);
+        loadFlat(other, flatThere);
+        if (overlap && !planeSeparatedFlat(flatHere, flatThere, triangle, other)) {
+          copyFlatToNested(flatHere, here);
+          copyFlatToNested(flatThere, there);
           if (trianglesPierce(here, there, tolerance)) {
             crossings.push({ triangle, other, coplanar: false });
             return;
@@ -344,8 +360,8 @@ export function prepareMeshSelfContact(
         }
         if (!opposed) return;
         const distance2: number = triangleDistance2(
-          flatHere!,
-          flatThere!,
+          flatHere,
+          flatThere,
           distScratch,
         );
         if (distance2 <= margin2) {
