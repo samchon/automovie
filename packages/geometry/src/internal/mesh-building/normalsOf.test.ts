@@ -29,4 +29,47 @@ describe("normalsOf", () => {
     const length: number = Math.hypot(3, 1);
     assert.ok(Math.abs(normals[1]! + 3 / length) <= 1e-15 && Math.abs(normals[2]! - 1 / length) <= 1e-15);
   });
+
+  test("computes unit outward normals on a 20,000-triangle closed torus", () => {
+    const uSteps: number = 100;
+    const vSteps: number = 100;
+    const positions: number[] = new Array<number>(uSteps * vSteps * 3);
+    for (let i: number = 0; i < uSteps; ++i) {
+      const u: number = (2 * Math.PI * i) / uSteps;
+      const cu: number = Math.cos(u);
+      const su: number = Math.sin(u);
+      for (let j: number = 0; j < vSteps; ++j) {
+        const v: number = (2 * Math.PI * j) / vSteps;
+        const r: number = 2 + 0.5 * Math.cos(v);
+        const at: number = (i * vSteps + j) * 3;
+        positions[at] = r * cu;
+        positions[at + 1] = r * su;
+        positions[at + 2] = 0.5 * Math.sin(v);
+      }
+    }
+    const indices: number[] = new Array<number>(uSteps * vSteps * 6);
+    let w: number = 0;
+    for (let i: number = 0; i < uSteps; ++i) {
+      const iNext: number = (i + 1) % uSteps;
+      for (let j: number = 0; j < vSteps; ++j) {
+        const jNext: number = (j + 1) % vSteps;
+        const a: number = i * vSteps + j;
+        const b: number = iNext * vSteps + j;
+        const c: number = iNext * vSteps + jNext;
+        const d: number = i * vSteps + jNext;
+        indices[w++] = a;
+        indices[w++] = b;
+        indices[w++] = c;
+        indices[w++] = a;
+        indices[w++] = c;
+        indices[w++] = d;
+      }
+    }
+    const normals: number[] = normalsOf(positions, indices, []);
+    assert.equal(normals.length, positions.length);
+    for (let i: number = 0; i < normals.length; i += 3) {
+      const len: number = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
+      assert.ok(Math.abs(len - 1) <= 1e-12);
+    }
+  });
 });

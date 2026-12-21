@@ -1,4 +1,7 @@
+import { AutoMovieGeometryMeshWeldGrid } from "../../constants/AutoMovieGeometryMeshWeldGrid";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { axisLabel } from "../mesh-topology/physicalMeshPartition/axisLabel";
+import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import {
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
@@ -8,7 +11,6 @@ import {
 
 const resolveMeshPhysicalVertices =
   AutoMovieGeometryMath.resolveMeshPhysicalVertices;
-const weldMeshVertices = AutoMovieGeometryMath.weldMeshVertices;
 
 /**
  * Append shared welded edge-incidence, winding and optional boundary findings.
@@ -50,12 +52,22 @@ export function appendMeshTopology(
   // Legacy coordinates determine welding on every evaluation. Explicit aliases
   // have already agreed on that grid, while separate contact points stay apart.
   // Coordinate-collapsed triangles remain redundant independently of identity.
+  // Skip eager string label allocation; format coordinate labels lazily only
+  // when an actual topology violation is reported.
   const coordinate: IAutoMovieWeldMeshVertices.IResult = weldMeshVertices(
     mesh.positions,
+    true,
   );
-  const { labels, vertices }: { labels: string[]; vertices: number[] } =
-    physical ?? coordinate;
-  const labelCount: number = labels.length;
+  const coordVerts: number[] = coordinate.vertices;
+  let coordUnique: number = 0;
+  for (let v: number = 0; v < coordVerts.length; ++v) {
+    const id: number = coordVerts[v]!;
+    if (id >= coordUnique) coordUnique = id + 1;
+  }
+  const vertices: number[] =
+    physical !== undefined ? physical.vertices : coordVerts;
+  const labelCount: number =
+    physical !== undefined ? physical.labels.length : coordUnique;
   const firstEdge: Int32Array = new Int32Array(labelCount).fill(-1);
   let edgeCap: number = Math.max(16, Math.min(indexCount, labelCount * 3));
   let nextEdge: Int32Array = new Int32Array(edgeCap);
@@ -145,7 +157,6 @@ export function appendMeshTopology(
     }
   }
 
-  const coordVerts: number[] = coordinate.vertices;
   for (let i: number = 0; i < indexCount; i += 3) {
     const i0: number = rawIndices === null ? i : rawIndices[i]!;
     const i1: number = rawIndices === null ? i + 1 : rawIndices[i + 1]!;
@@ -162,9 +173,35 @@ export function appendMeshTopology(
     recordEdge(c, a);
   }
 
+  let firstCoordVertex: Int32Array | null = null;
+  function labelOf(id: number): string {
+    if (physical !== undefined) return physical.labels[id]!;
+    if (firstCoordVertex === null) {
+      firstCoordVertex = new Int32Array(coordUnique).fill(-1);
+      for (let v: number = 0; v < coordVerts.length; ++v) {
+        const cid: number = coordVerts[v]!;
+        if (firstCoordVertex[cid] === -1) firstCoordVertex[cid] = v;
+      }
+    }
+    const base: number = 3 * firstCoordVertex[id]!;
+    const rawX: number = mesh.positions[base]!;
+    const rawY: number = mesh.positions[base + 1]!;
+    const rawZ: number = mesh.positions[base + 2]!;
+    const rx: number = Math.round(rawX * AutoMovieGeometryMeshWeldGrid);
+    const ry: number = Math.round(rawY * AutoMovieGeometryMeshWeldGrid);
+    const rz: number = Math.round(rawZ * AutoMovieGeometryMeshWeldGrid);
+    const lx: string =
+      Math.abs(rx) <= Number.MAX_SAFE_INTEGER ? String(rx || 0) : axisLabel(rawX);
+    const ly: string =
+      Math.abs(ry) <= Number.MAX_SAFE_INTEGER ? String(ry || 0) : axisLabel(rawY);
+    const lz: string =
+      Math.abs(rz) <= Number.MAX_SAFE_INTEGER ? String(rz || 0) : axisLabel(rawZ);
+    return `${lx},${ly},${lz}`;
+  }
+
   function labelEdge(low: number, high: number): string {
-    const a: string = labels[low]!;
-    const b: string = labels[high]!;
+    const a: string = labelOf(low);
+    const b: string = labelOf(high);
     return a < b ? `${a}|${b}` : `${b}|${a}`;
   }
   for (let e: number = 0; e < edgeCount; ++e) {
@@ -188,7 +225,7 @@ export function appendMeshTopology(
       collector.push(
         "topology",
         `${path}.indices`,
-        `triangles adjacent on an edge must wind in opposite directions, but the directed edge (${labels[from]}|${labels[to]}) appears ${count} times (a flipped triangle)`,
+        `triangles adjacent on an edge must wind in opposite directions, but the directed edge (${labelOf(from)}|${labelOf(to)}) appears ${count} times (a flipped triangle)`,
         count,
       );
     }
