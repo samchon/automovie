@@ -47,13 +47,13 @@ export function combHumanHair(
     normal,
   );
   // A standing lock needs a footprint even when the launch points straight
-  // out. Project a single face-to-nape flow vector onto the tangent plane so
-  // its source singularity lies below the forehead hairline (on the face) and
-  // its sink below the nape, leaving the entire scalp free of divergence bands
-  // and crown bald dots.
+  // out. Project a face-to-occiput flow vector onto the tangent plane whose
+  // source singularity lies well below the forehead hairline (on the lower
+  // face) and whose converging sink lies on the posterior occiput, then add
+  // interlocking buzz yaw so short tufts never align as parallel slits.
   if (flow.spike > 0) {
     const aim: AutoMovieVector3Tuple = Vector.combine([
-      [1, [-0.97, -0.24, 0]],
+      [1, [-0.92, 0.39, 0]],
       [0.15, heading],
     ]);
     const projected: AutoMovieVector3Tuple = Vector.sub(
@@ -64,7 +64,7 @@ export function combHumanHair(
       Vector.unit(projected) ??
       Vector.unit(Vector.sub([0, -1, 0], Vector.scale(normal, -normal[1]))) ??
       heading;
-    const yaw: number = 0.22 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
+    const yaw: number = 0.55 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
     heading = Vector.combine([
       [Math.cos(yaw), tangent],
       [Math.sin(yaw), Vector.cross(normal, tangent)],

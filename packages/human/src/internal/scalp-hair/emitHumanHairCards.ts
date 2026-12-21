@@ -48,48 +48,69 @@ export function emitHumanHairCards(
   const buckets: number[][] | null = volumeCentre === undefined
     ? null
     : Array.from({ length: LAYERS }, (): number[] => []);
-  function at(index: number): AutoMovieVector3Tuple {
-    return [points[3 * index]!, points[3 * index + 1]!, points[3 * index + 2]!];
-  }
+  const vEnd: number = hem === null ? 1 : HEM;
+  const vSpan: number = vEnd - ROOT;
+  const uLeft: number = texel(0.03, HUMAN_HAIR_CARD.width);
+  const uRight: number = texel(0.97, HUMAN_HAIR_CARD.width);
+  const arcs: number[] = [];
   for (let guide: number = 0; guide + 1 < starts.length; ++guide) {
     const first: number = starts[guide]!;
     const count: number = starts[guide + 1]! - first;
-    const arcs: number[] = [0];
+    arcs.length = count;
+    arcs[0] = 0;
     const steps: AutoMovieVector3Tuple[] = [];
     for (let k: number = 1; k < count; ++k) {
-      const step: AutoMovieVector3Tuple = Vector.sub(
-        at(first + k),
-        at(first + k - 1),
-      );
-      arcs.push(arcs[k - 1]! + Vector.norm(step));
-      steps.push(direct(step));
+      const i1: number = 3 * (first + k);
+      const i0: number = i1 - 3;
+      const sx: number = points[i1]! - points[i0]!;
+      const sy: number = points[i1 + 1]! - points[i0 + 1]!;
+      const sz: number = points[i1 + 2]! - points[i0 + 2]!;
+      const len: number = Math.hypot(sx, sy, sz);
+      arcs[k] = arcs[k - 1]! + len;
+      steps.push(direct([sx, sy, sz]));
     }
-    if (steps.some((step: AutoMovieVector3Tuple, k: number): boolean =>
-      k > 0 && Vector.dot(steps[k - 1]!, step) <= HUMAN_HAIR_FOLD)) continue;
+    let folded: boolean = false;
+    for (let k: number = 1; k < steps.length; ++k) {
+      if (Vector.dot(steps[k - 1]!, steps[k]!) <= HUMAN_HAIR_FOLD) {
+        folded = true;
+        break;
+      }
+    }
+    if (folded) continue;
     const base: number = positions.length / 3;
     let along: AutoMovieVector3Tuple = steps[0]!;
     const normal: AutoMovieVector3Tuple = [
       roots[3 * guide]!, roots[3 * guide + 1]!, roots[3 * guide + 2]!,
     ];
     let facing: AutoMovieVector3Tuple = normal;
+    const f3: number = 3 * first;
     const rootRadius: number = volumeCentre === undefined
       ? 0
-      : Vector.distance(at(first), volumeCentre);
+      : Math.hypot(
+          points[f3]! - volumeCentre[0],
+          points[f3 + 1]! - volumeCentre[1],
+          points[f3 + 2]! - volumeCentre[2],
+        );
+    const totalArc: number = arcs[count - 1]!;
     let previousHeight: number = 0;
     for (let k: number = 0; k < count; ++k) {
-      const point: AutoMovieVector3Tuple = at(first + k);
+      const p3: number = 3 * (first + k);
+      const point: AutoMovieVector3Tuple = [points[p3]!, points[p3 + 1]!, points[p3 + 2]!];
       // Keep the guide rooted on the skin while leaving enough outward margin
       // that float32 rounding of all three coordinates stays outside the facet.
       if (indexed && k === 0) {
-        const room: number = 2 * Vector.norm(point) / (1 << 23);
-        for (const axis of [0, 1, 2] as const) point[axis] += room * normal[axis];
+        const room: number = 2 * Math.hypot(point[0], point[1], point[2]) / (1 << 23);
+        point[0] += room * normal[0];
+        point[1] += room * normal[1];
+        point[2] += room * normal[2];
       }
-      const next: AutoMovieVector3Tuple = direct(
-        Vector.combine([
-          [1, steps[Math.max(0, k - 1)]!],
-          [1, steps[Math.min(count - 2, k)]!],
-        ]),
-      );
+      const prevStep: AutoMovieVector3Tuple = steps[Math.max(0, k - 1)]!;
+      const nextStep: AutoMovieVector3Tuple = steps[Math.min(count - 2, k)]!;
+      const next: AutoMovieVector3Tuple = direct([
+        prevStep[0] + nextStep[0],
+        prevStep[1] + nextStep[1],
+        prevStep[2] + nextStep[2],
+      ]);
       if (k > 0) facing = admit(transportHumanHairSide(facing, along, next));
       along = next;
       // A normal launch has no preferred side. Use an orthogonal axis
@@ -97,7 +118,7 @@ export function emitHumanHairCards(
       let lateral: AutoMovieVector3Tuple = Vector.unit(Vector.cross(along, facing)) ??
         direct(Vector.cross(along, Math.abs(along[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
       facing = Vector.cross(lateral, along);
-      const v: number = arcs[k]! / arcs[count - 1]!;
+      const v: number = arcs[k]! / totalArc;
       const across: number = width *
         (0.8 + 0.2 * ramp(v / 0.23)) *
         (1 - 0.66 * ramp((v - 0.54) / 0.46));
@@ -116,27 +137,39 @@ export function emitHumanHairCards(
       let shaded: AutoMovieVector3Tuple = facing;
       let height: number = 0;
       if (volumeCentre !== undefined) {
-        const radial: AutoMovieVector3Tuple = Vector.sub(point, volumeCentre);
-        const distance: number = Vector.norm(radial);
+        const rx: number = point[0] - volumeCentre[0];
+        const ry: number = point[1] - volumeCentre[1];
+        const rz: number = point[2] - volumeCentre[2];
+        const distance: number = Math.hypot(rx, ry, rz);
         height = Math.max(0, distance - rootRadius);
-        const outward: AutoMovieVector3Tuple =
-          Vector.unit(radial) ?? facing;
-        const aligned: AutoMovieVector3Tuple =
-          Vector.dot(facing, outward) < 0 ? Vector.scale(facing, -1) : facing;
+        const outward: AutoMovieVector3Tuple = distance > 0
+          ? [rx / distance, ry / distance, rz / distance]
+          : facing;
+        const flip: number =
+          facing[0] * outward[0] + facing[1] * outward[1] + facing[2] * outward[2] < 0
+            ? -1
+            : 1;
         shaded =
-          Vector.unit(Vector.combine([[0.35, aligned], [0.65, outward]])) ??
-          outward;
+          Vector.unit([
+            0.35 * flip * facing[0] + 0.65 * outward[0],
+            0.35 * flip * facing[1] + 0.65 * outward[1],
+            0.35 * flip * facing[2] + 0.65 * outward[2],
+          ]) ?? outward;
       }
-      for (const side of [0, 1]) {
-        positions.push(
-          ...Vector.combine([[1, point], [(side - 0.5) * across, lateral]]),
-        );
-        normals.push(...shaded);
-        uvs.push(
-          texel(0.03 + 0.94 * side, HUMAN_HAIR_CARD.width),
-          texel(ROOT + ((hem === null ? 1 : HEM) - ROOT) * v, HUMAN_HAIR_CARD.height),
-        );
-      }
+      const halfAcross: number = 0.5 * across;
+      const dx: number = halfAcross * lateral[0];
+      const dy: number = halfAcross * lateral[1];
+      const dz: number = halfAcross * lateral[2];
+      positions.push(
+        point[0] - dx, point[1] - dy, point[2] - dz,
+        point[0] + dx, point[1] + dy, point[2] + dz,
+      );
+      normals.push(
+        shaded[0], shaded[1], shaded[2],
+        shaded[0], shaded[1], shaded[2],
+      );
+      const vTex: number = texel(ROOT + vSpan * v, HUMAN_HAIR_CARD.height);
+      uvs.push(uLeft, vTex, uRight, vTex);
       if (k > 0) {
         const low: number = base + 2 * k - 2;
         if (buckets !== null) {
