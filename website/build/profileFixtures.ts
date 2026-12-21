@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
-import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import { ArchetypeRegistry, CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
@@ -371,16 +371,21 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
 
   const downrangeGoal = worldAt(0, 1.45, 0.45);
   const downrangeRecoil = worldAt(0, 1.52, 0.42);
+  const crossbowTravel: number = ArchetypeRegistry.build(
+    "createStageStockBowProp",
+    { triggerTravel: 0.004 },
+    1,
+  ).affordance("string").travel!;
   fixtures.set("spanStirrup", {
     version: 3,
     seed: "spanStirrup",
     performers: [person("a", "m1", 0, 0, 0, [
       act("spanStirrup", {
         crossbow: "crossbow", hand: "right", foot: "left",
-        approach: 0.4, draw: 0.8, release: 0.4, travel: 0.25, lean: 12,
+        approach: 0.4, draw: 0.8, release: 0.4, travel: crossbowTravel, lean: 12,
       }),
     ])],
-    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, 0.08, -0.52, 0, 0.48), fixed: true }],
+    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, 0.08, -0.52, 0, 0.48, { triggerTravel: 0.004 }), fixed: true }],
     mutuals: [],
   });
   fixtures.set("spanCranequin", {
