@@ -76,6 +76,62 @@ function decode(
 }
 
 describe("SceneTrack.prepare", () => {
+  test("a declared plant anchors only its own rotating chain through a shortened interval", () => {
+    const first = [0, 0, 0, 0, 0, 0, 32767, 1000, 0, 0, 0, 0, 0, 32767];
+    const last = [1000, -1000, 0, 0, 0, 23170, 23170, 1000, 0, 0, 0, 0, 0, 32767];
+    const bones: ITake.IFigure["bones"] = [
+      { bone: "base", parent: null, position: [0, 0, 0], tip: null, radius: 0.04 },
+      { bone: "tip", parent: "base", position: [1, 0, 0], tip: null, radius: 0.04 },
+    ];
+    const figures: ITake.IFigure[] = [
+      { subject: "a", body: "test", bones, plants: [{ bone: "tip", start: 0.5, end: 0.875 }] },
+      { subject: "b", body: "test", bones, plants: [{ bone: "tip", start: 0.5, end: 0.75 }] },
+    ];
+    const track: SceneTrack.ITrack = {
+      fps: 2, frames: 3, duration: 0.875,
+      orders: [["base", "tip"], ["base", "tip"]],
+      figures,
+      values: Int16Array.from([...first, ...first, ...first, ...first, ...last, ...last]),
+    };
+    const baked = BakedTake.decode(BakedTake.encode({
+      figures, track, props: [], duration: 0.875, reflection: [], timeline: { duration: 0.875, tracks: [] },
+    }));
+    const reader = SceneTrack.prepare(baked.track);
+    for (const t of [0.75, 0.625, 0.6875, 0.75]) {
+      const sampled = reader.sample(t);
+      assert.deepEqual(SceneTrack.sample(track, t), sampled);
+      const [base, tip] = sampled[0]!;
+      assert.ok(Math.hypot(tip!.position.x - 1, tip!.position.y) < 1e-12);
+      assert.ok(Math.abs(Math.hypot(1 - base!.position.x, base!.position.y) - 1) < 1e-12);
+      const free = sampled[1]![1]!.position;
+      assert.ok(Math.hypot(free.x - 1, free.y) > 0.2);
+    }
+  });
+
+  test("direct and prepared seeks propagate the same locked parent through an auxiliary joint", () => {
+    const row = [
+      0, 0, 0, 0, 0, 0, 32767,
+      0, 1, 0, 1, 0, 0, 32767,
+      0, 2, 0, 1, 0, 0, 32767,
+    ];
+    const track: SceneTrack.ITrack = {
+      fps: 2, frames: 3, duration: 0.875,
+      orders: [["root", "hinge", "link"]],
+      figures: [{ bones: [
+        { bone: "root", parent: null },
+        { bone: "hinge", parent: "root", constraint: { flexion: null, abduction: null, twist: null } },
+        { bone: "link", parent: "hinge" },
+      ] }],
+      values: Int16Array.from([...row, ...row, ...row]),
+    };
+    const reader = SceneTrack.prepare(track);
+    for (const t of [0.875, 0, 0.5, 0.25, 0.5]) {
+      const direct = SceneTrack.sample(track, t);
+      assert.deepEqual(direct, reader.sample(t));
+      assert.ok(Math.abs(direct[0]![2]!.rotation.x) < 1e-12);
+    }
+  });
+
   test("reads each track field once at preparation and none while seeking", () => {
     const reads: IReads = none();
     const reader: SceneTrack.IReader = SceneTrack.prepare(counted(reads));

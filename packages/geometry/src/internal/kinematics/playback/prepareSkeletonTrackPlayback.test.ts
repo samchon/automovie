@@ -64,6 +64,30 @@ function readPos(playback: K.ISkeletonTrackPlayback, index: number): IAutoMovieV
 }
 
 describe("prepareSkeletonTrackPlayback", () => {
+  test("a stationary plant transfers the chord error to the moving root and preserves measured slides", () => {
+    const specs = [{ parent: -1 }, { parent: 0, plants: [{ start: 0, end: 1 }] }];
+    const values = Int16Array.from([
+      0, 0, 0, 0, 0, 0, 32767, 1000, 0, 0, 0, 0, 0, 32767,
+      1000, -1000, 0, 0, 0, 23170, 23170, 1000, 0, 0, 0, 0, 0, 32767,
+    ]);
+    const bind = () => K.prepareSkeletonTrackPlayback(specs, values, 14, 0, 2, 7, POS_SCALE,
+      undefined, { fps: 1, frames: 2 });
+    const fixed = bind();
+    values[21] = 1100;
+    const moving = bind();
+    const padding = new Float64Array(2);
+    fixed.intervalBounds(0, padding, new Float64Array(2));
+    // The root follows a unit quarter-circle about the tip.
+    assert.ok(padding[0]! >= 1 - Math.SQRT1_2);
+    for (const t of [0.75, 0.25, 0.5, 0.75]) {
+      fixed.pose(0, t);
+      assert.ok(Math.hypot(fixed.positions[3]! - 1, fixed.positions[4]!) < 1e-12);
+      moving.pose(0, t);
+      assert.ok(Math.abs(moving.positions[0]! - t) < 1e-12);
+      assert.ok(Math.abs(moving.positions[1]! + t) < 1e-12);
+    }
+  });
+
   test("preserves small local turns and their sweep bound through an auxiliary link", () => {
     const position = { x: 0, y: 0, z: 0 };
     const frame = (z: number) => [

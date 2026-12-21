@@ -310,6 +310,13 @@ export namespace TakeCompute {
       // preparation failure does.
       const attachments: SceneTrack.IAttachment[] =
         prepareTakeAttachments(ready.performance, ready.figures, props);
+      const plants = new Map<string, { bone: string; start: number; end: number }[]>();
+      for (const contact of ready.performance.contacts) {
+        if (contact.kind !== "plant" || contact.support.kind !== "ground") continue;
+        const windows = plants.get(contact.performer) ?? [];
+        windows.push({ bone: contact.part, start: contact.start, end: contact.end });
+        plants.set(contact.performer, windows);
+      }
       // The first recording that reaches an ocean prepares its law; a later
       // recording samples the same prepared law at its own frame times.
       const waterLaws: PreparedWater[] = [];
@@ -414,6 +421,7 @@ export namespace TakeCompute {
             (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
               subject: figure.subject,
               body: figure.body,
+              ...(plants.has(figure.subject) ? { plants: structuredClone(plants.get(figure.subject)!) } : {}),
               // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
               bones: structuredClone([...figure.bones!]),
               ...(fitted.has(figure.subject) && figure.measure !== undefined

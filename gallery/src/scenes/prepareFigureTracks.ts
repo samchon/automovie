@@ -19,6 +19,7 @@ export function prepareFigureTracks(
   count: number,
   entrySize: number,
   scale: number,
+  clock: Pick<SceneTrack.ITrack, "fps" | "frames" | "duration">,
 ): AutoMovieGeometryKinematicsOperations.ISkeletonTrackPlayback {
   const specs: AutoMovieGeometryKinematicsOperations.IPlaybackJointSpec[] = [];
   let offset: number = 0;
@@ -28,6 +29,12 @@ export function prepareFigureTracks(
     const boneMeta = new Map<string, SceneTrack.IFigure["bones"][number]>();
     for (const entry of figure.bones) boneMeta.set(entry.bone, entry);
     const rowByBone = new Map<string, number>();
+    const plants = new Map<string, { start: number; end: number }[]>();
+    for (const { bone, start, end } of figure.plants ?? []) {
+      const windows = plants.get(bone) ?? [];
+      windows.push({ start, end });
+      plants.set(bone, windows);
+    }
     for (let i: number = 0; i < order.length; ++i) rowByBone.set(order[i]!, offset + i);
     for (let i: number = 0; i < order.length; ++i) {
       const bone: string = order[i]!;
@@ -40,6 +47,7 @@ export function prepareFigureTracks(
           : undefined;
       specs.push({
         parent,
+        plants: plants.get(bone),
         axes: meta?.axes ?? fallback?.axes,
         constraint: meta?.constraint !== undefined ? meta.constraint : fallback?.constraint,
         restRotation: meta?.restRotation,
@@ -56,5 +64,7 @@ export function prepareFigureTracks(
     count,
     entrySize,
     scale,
+    undefined,
+    clock,
   );
 }

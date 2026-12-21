@@ -1,6 +1,7 @@
 import type { IPlaybackJointManifold } from "./IPlaybackJointManifold";
 import type { IPlaybackJointSpec } from "./IPlaybackJointSpec";
 import type { ISkeletonTrackPlayback } from "./ISkeletonTrackPlayback";
+import { preparePlaybackPlants } from "./preparePlaybackPlants";
 import { resolvePlaybackJointManifold } from "./resolvePlaybackJointManifold";
 
 /**
@@ -122,6 +123,7 @@ export function prepareSkeletonTrackPlayback(
   entrySize: number,
   positionScale: number,
   manifoldTolerance: number = DEFAULT_MANIFOLD_TOLERANCE,
+  clock?: { fps: number; frames: number; duration?: number },
 ): ISkeletonTrackPlayback {
   const size: number = specs.length;
   const state: Uint8Array = new Uint8Array(size); // 0 = unvisited, 1 = active, 2 = done
@@ -146,6 +148,9 @@ export function prepareSkeletonTrackPlayback(
     state[index] = 2;
   }
   for (let i: number = 0; i < size; ++i) visit(i);
+  const plants = clock && count > 1 && specs.some((spec) => spec.plants?.length)
+    ? preparePlaybackPlants(specs, sorted, values, width, first, count, entrySize, positionScale, clock)
+    : undefined;
 
   // Per joint per frame: [dx, dy, dz, qx, qy, qz, qw, outgoingHalfAngle].
   const stride: number = size * 8;
@@ -377,6 +382,7 @@ export function prepareSkeletonTrackPlayback(
         );
       }
     }
+    plants?.place(frame, outPos);
   }
 
   function pose(frame: number, t: number): void {
@@ -470,7 +476,7 @@ export function prepareSkeletonTrackPlayback(
       padding[index] = error;
       maximum = Math.max(maximum, error);
     }
-    return maximum;
+    return plants?.bound(frame, padding, maximum) ?? maximum;
   }
 
   function sweep(

@@ -9,6 +9,9 @@ export interface IPlaybackJointSpec {
   /** Parent joint index in the same track, or `-1` for a root joint. */
   readonly parent: number;
 
+  /** World-fixed plant intervals in film seconds, when the track supplies a clock. */
+  readonly plants?: readonly { readonly start: number; readonly end: number }[];
+
   /** Clinical joint axes; defaults to `DEFAULT_JOINT_AXES` when constrained. */
   readonly axes?: IAutoMovieJointAxes;
 

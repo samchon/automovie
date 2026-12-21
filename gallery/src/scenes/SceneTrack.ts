@@ -27,7 +27,8 @@ import { preparePropAttachments } from "./preparePropAttachments";
  * Frames follow the sampling rate up to the final frame, whose timestamp is the
  * exact end and may shorten the last interval. Each figure's joints move in
  * their rotating parent frames. A carried prop follows its decoded bone.
- * Roots and freely moving prop entries translate linearly.
+ * Roots translate linearly unless a fixed plant anchors the figure.
+ * Freely moving prop entries translate linearly.
  * Rotations follow the shorter arc in the frame in which they were recorded.
  */
 export namespace SceneTrack {
@@ -56,6 +57,7 @@ export namespace SceneTrack {
 
   /** A figure supplies parent links and optional joint specs by name, independently of packed order. */
   export interface IFigure {
+    readonly plants?: readonly { bone: string; start: number; end: number }[];
     bones: readonly (Pick<IAutoMovieHumanBindBone, "bone" | "parent"> & {
       readonly axes?: IAutoMovieJointAxes;
       readonly constraint?: IAutoMovieJointConstraint | null;
@@ -311,7 +313,7 @@ export namespace SceneTrack {
     return bind(track);
   }
 
-  /** A one-shot sample only needs the two keys around its time. */
+  /** At a key, auxiliary joint snapping depends on both adjacent intervals. */
   function bind(track: ITrack, at?: number): IPrepared {
     const fps: number = track.fps;
     const frames: number = track.frames;
@@ -328,14 +330,14 @@ export namespace SceneTrack {
 
     const fixed: number | undefined = at === undefined
       ? undefined : frameAt(fps, frames, duration, at);
-    const fixedWhole: boolean = fixed !== undefined && Number.isInteger(fixed);
+    const first = fixed === undefined ? 0 : Math.max(0, Math.ceil(fixed) - 1);
+    const last = fixed === undefined ? frames - 1 : Math.min(frames - 1, Math.floor(fixed) + 1);
     const skeleton: ReturnType<typeof prepareFigureTracks> | undefined =
       figures === undefined || figures.length === 0
         ? undefined
         : prepareFigureTracks(figures, orders, values, width,
-            fixed === undefined ? 0 : Math.floor(fixed),
-            fixed === undefined ? frames : fixedWhole ? 1 : 2,
-            STRIDE, POSITION_SCALE);
+            first, last - first + 1,
+            STRIDE, POSITION_SCALE, { fps, frames, duration });
     let a: number = 0;
     let b: number = 0;
     let t: number = 0;
