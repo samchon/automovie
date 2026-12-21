@@ -58,7 +58,7 @@ function gunProp(): Prop {
     aperture: 0.04,
     travel: 360,
     reverse: 360,
-    frame: { translation: GUN_SITES.screw, rotation: IDENTITY, scale: ONE },
+    frame: { translation: ZERO, rotation: IDENTITY, scale: ONE },
   };
   const lanyard: IAutoMovieAffordance = {
     id: "lanyard",
@@ -66,7 +66,7 @@ function gunProp(): Prop {
     extent: null,
     aperture: 0.025,
     travel: 0.15,
-    frame: { translation: GUN_SITES.lanyard, rotation: back, scale: ONE },
+    frame: { translation: ZERO, rotation: back, scale: ONE },
   };
   const sites: readonly { id: string; link: string; affordance: IAutoMovieAffordance }[] = [
     {
