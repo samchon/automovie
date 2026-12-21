@@ -225,7 +225,14 @@ export function humanHeadInnerPartsOf(
     HUMAN_HEAD_PRIOR_PRIOR.profile.sulcus *
     (plan.faceHeight / HUMAN_HEAD_PRIOR_PRIOR.profile.unit) - recess,
   );
-  const roll: number = Math.sqrt(sulcus * chinHalf);
+  // If the original wall already supplies the recess, the residual
+  // cutter only rounds the centre of the fold. Limit its lateral
+  // reach to the available chin span. A full mouth-width cap at the
+  // minimum depth runs out through the cheek before returning.
+  const roll: number = sulcus === 0
+    ? HUMAN_HEAD_INNER_PARTS_INSET / 2
+    : Math.sqrt(sulcus * chinHalf);
+  const reach = sulcus === 0 ? Math.min(chinHalf, plan.mouthWidth) : plan.mouthWidth;
   out.push(
     ...part(
       "sulcus.mentolabial",
@@ -234,7 +241,7 @@ export function humanHeadInnerPartsOf(
       sub(sulcusCentre, scale(sulcusInward, HUMAN_HEAD_INNER_PARTS_INSET)),
       sulcusInward,
       [0, 0, 1],
-      [plan.mouthWidth, roll, plan.mouthWidth, roll],
+      [reach, roll, reach, roll],
       HUMAN_HEAD_INNER_PARTS_INSET + sulcus,
       sulcusCentre,
       mass,

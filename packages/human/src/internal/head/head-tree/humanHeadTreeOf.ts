@@ -128,10 +128,14 @@ function join(
     // The upper alar arc is clear of the nostril. Give it the span of
     // the wing itself and retain the reserved widths under the opening.
     const outer: number = feature.size.halfExtent / 2 * HUMAN_HEAD_TREE_METRES;
+    // The cheek and the dorsal fillet share the host-side overlap.
+    // Reserve half for each where the wing crosses between charts.
+    hostWidth.cap /= 2;
     for (const rail of [width, hostWidth]) {
+      const span = rail === hostWidth ? outer / 2 : outer;
       rail.clock = "phase";
       rail.caps = Array.from({ length: count }, (_, i): number =>
-        rail.cap + (outer - rail.cap) * readHumanQuinticShare(Math.cos(2 * Math.PI * i / count)),
+        rail.cap + (span - rail.cap) * readHumanQuinticShare(Math.cos(2 * Math.PI * i / count)),
       );
     }
   }
