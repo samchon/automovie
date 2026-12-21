@@ -3,8 +3,13 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 import { humanF1JointsBigtoe1 } from "../../kinematics/f1-joints/humanF1JointsBigtoe1";
 import { humanF1JointsBigtoe2 } from "../../kinematics/f1-joints/humanF1JointsBigtoe2";
 import { humanF1JointsBigtoeEnd } from "../../kinematics/f1-joints/humanF1JointsBigtoeEnd";
-import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
+import { buildHumanToeSketches } from "../../limbs/distal-wall/buildHumanToeSketches";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+
+const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
+  centres: [humanF1JointsBigtoe1, humanF1JointsBigtoe2, humanF1JointsBigtoeEnd],
+  halves: [5],
+};
 
 /**
  * f1's toe.big tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -24,65 +29,19 @@ import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF
  */
 export const HUMAN_F1_TOE_BIG: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.big",
-  centres: [humanF1JointsBigtoe1, humanF1JointsBigtoe2, humanF1JointsBigtoeEnd],
-  halves: [5],
+  ...path,
   up: humanF1PlacementDirection("toe.big.up"),
-  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
-  // The centre and tangential offsets can fall on half divisions.
-  ...buildHumanDigitWall(
-    [
-      {
-        stationMm: 21,
-        depth: 2227,
-        breadth: 2355,
-        centre: [-418.5, -182.5],
-        contour: {
-          contacts: [-75.5, -245.5, -305.5, -410.5],
-          shoulders: [0.4309, 0.4596, 0.503, 0.5015],
-        },
-      },
-      {
-        stationMm: 31,
-        depth: 2193,
-        breadth: 2584,
-        centre: [-452.5, -186],
-        contour: {
-          contacts: [-264, -312.5, -180, -248.5],
-          shoulders: [0.4408, 0.4311, 0.5131, 0.3764],
-        },
-      },
-      {
-        stationMm: 37,
-        depth: 1999,
-        breadth: 2547,
-        centre: [-482.5, -166.5],
-        contour: {
-          contacts: [-374.5, -228.5, -161.5, -49.5],
-          shoulders: [0.4703, 0.3978, 0.5546, 0.3487],
-        },
-      },
-      {
-        stationMm: 43,
-        depth: 1934,
-        breadth: 2455,
-        centre: [-408, -143.5],
-        contour: {
-          contacts: [97.5, 11, -400.5, -119],
-          shoulders: [0.2395, 0.4794, 0.4157, 0.4349],
-        },
-      },
-      {
-        stationMm: 53,
-        depth: 1532,
-        breadth: 1645,
-        centre: [-89, -133.5],
-        contour: {
-          contacts: [291.5, 23, -301.5, -238],
-          shoulders: [0.2682, 0.5619, 0.4009, 0.4347],
-        },
-      },
-    ],
-    56.13,
-    100,
-  ),
+  // Signed distances from the toe hinge and transverse contacts in mm.
+  ...buildHumanToeSketches(path, [
+    [-7.76, [6.95, -2.58], [-6.64, 9.95], [-15.32, -4.88], [-8.29, -13.6],
+      [0.4309, 0.4596, 0.503, 0.5015]],
+    [2.24, [6.44, -4.5], [-7.65, 11.06], [-15.49, -3.66], [-7.01, -14.78],
+      [0.4408, 0.4311, 0.5131, 0.3764]],
+    [8.24, [5.17, -5.41], [-7.11, 11.07], [-14.82, -3.28], [-5.32, -14.4],
+      [0.4703, 0.3978, 0.5546, 0.3487]],
+    [14.24, [5.59, -0.46], [-3.97, 10.84], [-13.75, -5.44], [-5.27, -13.71],
+      [0.2395, 0.4794, 0.4157, 0.4349]],
+    [24.24, [6.77, 1.58], [-0.66, 6.89], [-8.55, -4.35], [-3.27, -9.56],
+      [0.2682, 0.5619, 0.4009, 0.4347]],
+  ], 27.37),
 };
