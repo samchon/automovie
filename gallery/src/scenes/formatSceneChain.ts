@@ -34,7 +34,8 @@ export function formatSceneChain(
   const declarationsBody: string[] = [];
   const sessionBody: string[] = [];
   const requiredParts: string[] = [];
-  const seats: Map<string, ISeatSource> = new Map();
+  const seats: ISeatSource[] = [];
+  const seatsBySubject: Map<string, Map<string | undefined, ISeatSource>> = new Map();
   const bindings: Set<string> = new Set([
     "bodies", "errors", "warnings", "readResult", "unavailable", "cues", "scene", "props", "garments", "input", "value",
     "prepared", "performance", "AutoMovieCompiler", "compiler", "archetypes", "Object", "undefined", "seconds", "location",
@@ -66,11 +67,18 @@ export function formatSceneChain(
     return indent(literal(v, imports, { seat: seatSource }), "  ");
   }
   function seatSource(subject: string, id: string | undefined): string {
-    const key: string = JSON.stringify([subject, id]);
-    const existing: ISeatSource | undefined = seats.get(key);
+    let byId: Map<string | undefined, ISeatSource> | undefined =
+      seatsBySubject.get(subject);
+    if (byId === undefined) {
+      byId = new Map();
+      seatsBySubject.set(subject, byId);
+    }
+    const existing: ISeatSource | undefined = byId.get(id);
     if (existing !== undefined) return existing.name;
-    const name: string = claim(`${nameOf(subject)}Seat${seats.size}`);
-    seats.set(key, { name, subject, id });
+    const name: string = claim(`${nameOf(subject)}Seat${seats.length}`);
+    const entry: ISeatSource = { name, subject, id };
+    byId.set(id, entry);
+    seats.push(entry);
     return name;
   }
   function placedSecond(at: IPlaygroundComposition.Seconds, stem: string, mayHold: boolean): string {
@@ -363,10 +371,10 @@ ${parts.map(({ subject, act }) =>
     );
   }
 
-  if (seats.size !== 0) {
+  if (seats.length !== 0) {
     imports.add("AutoMovieMotionHumanObject");
     const seatedBindings: string[] = [];
-    for (const { name, subject, id } of seats.values()) {
+    for (const { name, subject, id } of seats) {
       const object: IPlaygroundComposition.IObject | undefined = objects.find((placed) => placed.subject === subject);
       if (object === undefined) {
         seatedBindings.push(

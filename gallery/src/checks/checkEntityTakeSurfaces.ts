@@ -56,9 +56,9 @@ function assertWaterMotion(law: IPlaygroundWaterLaw, water: ITake.IWater, frames
   if (law.name === "AutoMovieMotionWave.spray") {
     assert.ok(spray, `${law.subject} has spray samples`);
     assert.equal(spray.length, frames, "every frame samples the spray clock");
-    const initial: string = JSON.stringify(spray[0]?.particles ?? []);
+    const initial = spray[0]?.particles ?? [];
     assert.ok(
-      spray.slice(1).some((sample): boolean => JSON.stringify(sample?.particles ?? []) !== initial),
+      spray.slice(1).some((sample): boolean => !isDeepStrictEqual(sample?.particles ?? [], initial)),
       `${law.subject} holds its initial spray throughout the take`,
     );
     return;

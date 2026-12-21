@@ -30,10 +30,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     .find(({ program }): boolean => program === "scramble");
   assert(scramble, `${label}: the athlete has no scramble`);
   const duration: number = scramble.interval.end - scramble.interval.start;
-  assert(
-    Number.isFinite(duration) && duration > 0,
-    `${label}: invalid scramble duration`,
-  );
+  assert(duration > 0, `${label}: invalid scramble duration`);
   const contacts = played.performance.contacts.filter(
     (contact) => contact.performer === "ath" && contact.action === scramble.action,
   );

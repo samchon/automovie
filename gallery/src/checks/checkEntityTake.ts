@@ -29,9 +29,8 @@ export function checkEntityTake(
   );
   assert.ok(baked.track.frames > 1, "the entity take needs multiple frames");
   checkEntityTakeSurfaces(motion, take, baked);
-  assert.equal(
-    JSON.stringify(baked.fractures),
-    JSON.stringify(take.fractures),
+  assert.ok(
+    isDeepStrictEqual(baked.fractures, take.fractures),
     "the baked replacement meshes and cues differ from the prepared fracture",
   );
   assert.deepEqual(

@@ -18,13 +18,19 @@ export namespace PlaygroundConstraintRefusal {
     errors: IAutoMovieError[],
     warnings: IAutoMovieError[],
   ): ObserveSample {
-    const observed: Set<string> = new Set();
+    const observed: IAutoMovieError[] = [];
     return (finding: IAutoMovieError): void => {
-      const key: string = JSON.stringify([
-        finding.domain, finding.kind, finding.severity, finding.location?.subject, finding.path, finding.reason,
-      ]);
-      if (observed.has(key)) return;
-      observed.add(key);
+      const duplicate: boolean = observed.some(
+        (existing: IAutoMovieError): boolean =>
+          existing.domain === finding.domain &&
+          existing.kind === finding.kind &&
+          existing.severity === finding.severity &&
+          existing.location?.subject === finding.location?.subject &&
+          existing.path === finding.path &&
+          existing.reason === finding.reason,
+      );
+      if (duplicate) return;
+      observed.push(finding);
       (finding.severity === "warning" ? warnings : errors).push(finding);
     };
   }

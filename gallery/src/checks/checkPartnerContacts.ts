@@ -305,7 +305,7 @@ function land(input: ILanding): checkPartnerContacts.IContact {
   }
   const ready: number | undefined = cue(placed, "ready");
   const relax: number | undefined = cue(placed, "relax");
-  if (ready === undefined || relax === undefined || !(ready < relax)) {
+  if (ready === undefined || relax === undefined || ready >= relax) {
     failures.push(`${label} has no decoded ready before relax`);
     return contact;
   }
