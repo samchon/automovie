@@ -53,7 +53,7 @@ test("a structured custody refusal preserves its compiler error instead of becom
         expected: "at most 0.001 m",
         reason: "The fitted limb misses its target.",
         fix: "Provide at most one millimetre of endpoint error.",
-        location: { file: "test", line: 1, column: 1 },
+        location: { performer: "actor0", act: "prop", filmTime: 0 },
       },
     ],
   });
