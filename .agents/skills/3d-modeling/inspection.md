@@ -71,7 +71,7 @@ Compare against the reference at each stage. Distinguish original 2D curves, der
 
 <!-- @reference AutoMovieExport.admit, IAutoMovieExportReport and [Humanoit's assembly notes](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/app/export.js#L95-L111). -->
 
-Include a loss report with each export. Use the export decision for each feature to identify what was baked, what was omitted and why, and what works only in the editor. Verify the report against the file in the recipient's tool. Withhold delivery for any loss the commission does not permit.
+Include a loss report with each export. Use the export decision for each feature to identify what was baked, what was omitted and why, and what works only in the editor. Verify the report against the file in the recipient's tool. Withhold delivery for any loss the user has not authorized.
 
 ## Fields judged only for their use
 
