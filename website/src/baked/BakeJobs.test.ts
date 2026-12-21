@@ -45,7 +45,8 @@ void test("a seated act's trial from the opening stand plays in its scene", () =
   assert.ok(!("track" in made) && made.kind === "base", "shift refuses a standing entry");
   assert.equal(made.act, "shift");
   assert.ok(made.fix.length > 0, "the refusal tells the author how to stage the seat");
-  assert.equal(BakeJobs.needsScene(standing, made.kind), true);
+  assert.equal(BakeJobs.needsScene(standing, made.kind), false);
+  assert.equal(BakeJobs.needsScene({ ...standing, id: "copiedSeatedAct" }, made.kind), true);
   const waitingRoom: IBakeJob | undefined = BakeJobs.list().find(
     ({ kind, id }): boolean => kind === "scene" && id === "waiting-room",
   );

@@ -4,21 +4,14 @@ import type {
   ITakeResponse,
   IVerdictsReady,
 } from "@automovie/gallery";
-import { createCostCache } from "./internal/cost-cache/createCostCache";
 import type { ITakeClient } from "./internal/take-client/ITakeClient";
 import { createTakeClient } from "./internal/take-client/createTakeClient";
 import type { ITakeResult } from "./structures/ITakeResult";
 
-/** Shared scene and playground requests with a bounded cache of recent results. */
+/** Shared scene and playground requests with in-flight deduplication. */
 export namespace TakeClient {
   /** What computing a composition gives. */
   export type Result = ITakeResult;
-
-  /** Motion data bytes the page retains across recent results. */
-  const MAX_RETAINED_BYTES: number = 32 * 1024 * 1024;
-
-  /** Recent results the page retains, whatever their bytes. */
-  const MAX_RETAINED_ENTRIES: number = 64;
 
   const client: ITakeClient = createTakeClient(
     async (): Promise<(request: ITakeRequest) => ITakeResponse> => {
@@ -26,18 +19,16 @@ export namespace TakeClient {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       return (await import("@automovie/gallery/compute")).TakeCompute.answer;
     },
-    createCostCache<Result>(MAX_RETAINED_BYTES, MAX_RETAINED_ENTRIES),
   );
 
   /**
-   * Compute a composition's take, or read it from this page's cache.
+   * Compute a composition's take, sharing any identical in-flight request.
    *
    * @param key The composition's identity at `fps`, computed once by its
    *   owner; equal keys name equal compositions.
    * @param composition The composition.
    * @param fps Frames a second of its track.
-   * @param signal Aborted when the caller stops waiting. A started take
-   *   still runs and can be reused.
+   * @param signal Aborted when the caller stops waiting.
    * @param preview Whether to request a failed performance's drawable value.
    * @returns The take or the packages' refusal.
    * @throws {DOMException} An `AbortError` when `signal` aborts first.

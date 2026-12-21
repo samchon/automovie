@@ -1,7 +1,11 @@
-import { PlaygroundAddress, SCENES, SceneBuild } from "@automovie/gallery";
+import { PlaygroundAddress, SCENES } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
-import { MotionInventory, PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
-import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
+import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
+import {
+  MOTION_SOLO_DEFAULTS,
+  MOTION_SOLO_TRIAL_OBJECTS,
+  MOTION_SOLO_TRIALS,
+} from "./MOTION_SOLO_TRIALS";
 
 /**
  * Where the site's scenes use each action or row: the reverse index the
@@ -136,12 +140,8 @@ export namespace MotionUsage {
       use === undefined ? MOTION_SOLO_DEFAULTS.get(name) : use.solo;
     const actions: readonly IPlaygroundComposition.IAction[] | undefined =
       authored ?? (single === undefined ? undefined : [{ ...single }]);
-    const opening = actions?.[0];
-    const play = opening && MotionInventory.templates.get(opening.name)?.bind(opening.params);
-    const base = play?.success && play.value.law.type === "human" ? play.value.law.base : undefined;
-    const operation = base?.type === "input" ? base.operation : base?.type;
-    const seated = operation === "standUp" || operation === "scoot" ||
-      (base?.type === "entered" && base.props.require?.base === "seated");
+    const objects: readonly IPlaygroundComposition.IObject[] | undefined =
+      MOTION_SOLO_TRIAL_OBJECTS.get(name);
     if (actions !== undefined)
       return {
         label: "Try it alone",
@@ -160,29 +160,11 @@ export namespace MotionUsage {
               proficiency: "trained",
               actions: [
                 { name: "stand", params: { hold: OPENING } },
-                ...(seated
-                  ? [SceneBuild.act("seatedTransitionsSit", {
-                      seat: SceneBuild.seat("chair"),
-                      descent: 0.9,
-                      forward: 0.6,
-                      settle: 0.5,
-                      hold: 0.5,
-                    })]
-                  : []),
                 ...actions,
               ],
             },
           ],
-          ...(seated
-            ? {
-                objects: [
-                  SceneBuild.object("chair", "createSeat", "office", 0, -0.3, 0, 0, {
-                    mass: 14,
-                    seatWidth: 0.48,
-                  }),
-                ],
-              }
-            : {}),
+          ...(objects === undefined ? {} : { objects: [...objects] }),
           mutuals: [],
         },
       };
