@@ -296,9 +296,9 @@ test("fixed-facing walkers open toward the route and close each pair without cro
 });
 
 test("each running stance gives way to projectile flight without stepping through earlier samples", () => {
-  for (const [pace, duty] of [["jog", 0.4], ["run", 0.35], ["sprint", 0.25]] as const) {
+  for (const [froude, duty] of [[0.6, 0.4], [1.3, 0.35], [5, 0.25]] as const) {
     const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
-      part: { type: "travel", props: { start: "start", end: "end", pace, arrivalFacing: "path",
+      part: { type: "travel", props: { start: "start", end: "end", pace: { froude, duty }, arrivalFacing: "path",
         target: { type: "world", transform: { ...entry, position: { ...entry.position, z: 4 } } } } } });
     assert.ok(plan.success);
     let reads = 0;
@@ -407,7 +407,7 @@ test("wide-stance standing entry and mild mat step-off jog preserve t=0 contacts
   const planned = prepareTravelClock({
     entry: matEntry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
     part: { type: "travel", props: {
-      start: "start", end: "end", pace: "jog", arrivalFacing: "path",
+      start: "start", end: "end", pace: { froude: 0.6, duty: 0.4 }, arrivalFacing: "path",
       target: { type: "world", transform: { position: { x: -0.3, y: 0, z: 2.2 }, rotation: Q.identity() } },
     } },
   });

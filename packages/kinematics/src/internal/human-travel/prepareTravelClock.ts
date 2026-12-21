@@ -19,17 +19,12 @@ import { motionFinding } from "../motion/motionFinding";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelInput } from "./ITravelInput";
 import { scaleTravelClock } from "./scaleTravelClock";
+import { travelBearingWait } from "./travelBearingWait";
 
-// Murtagh et al. (2021) slow and fast walking speeds normalized to a 0.93 m
-// leg. Preferred walking uses Fr = 0.25 (PMID 21653821).
-const FROUDE = {
-  slow: 0.82 ** 2 / (Gravity.STANDARD * 0.93),
-  normal: 0.25,
-  fast: 1.72 ** 2 / (Gravity.STANDARD * 0.93),
-  jog: 0.6, run: 1.3, sprint: 5,
-};
-// Alexander (1984), Novacheck (1998), as specified by the running gait.
-const DUTY = { jog: 0.4, run: 0.35, sprint: 0.25 };
+// Preferred turning cadence (PMID 21653821) and the fast walking bound
+// for externally timed routes (Murtagh et al. 2021, 0.93 m reference leg).
+const PREFERRED = 0.25;
+const WALK_LIMIT = 1.72 ** 2 / (Gravity.STANDARD * 0.93);
 // Perry & Burnfield sagittal excursions and Winter segment proportions.
 const LONGEST = Math.sin(28 * Math.PI / 180) + Math.sin(20 * Math.PI / 180);
 const LIFT = ((0.53 - 0.285) * (1 - Math.cos(20 * Math.PI / 180)) +
@@ -63,7 +58,7 @@ export function prepareTravelClock(
   { part, entry, measure, seconds: agreed, resolved, allowStationary }: ITravelInput,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const route: ITravelInput["part"]["props"] = part.props;
-  const { steps: authored, target, facing, arrivalFacing, pace = "normal", stride = 1 } = route;
+  const { steps: authored, target, facing, arrivalFacing, pace, stride = 1 } = route;
   const hip = authored ? undefined : measure?.hipHeight;
   const errors: Registry.IRelative<string>[] = [];
   const owner: string = "motion.travel";
@@ -73,14 +68,19 @@ export function prepareTravelClock(
       "a straight level walk from rest with regular steps", reason,
       "Supply regular steps or a measured walking pace."));
   }
-  const fr = FROUDE[pace];
+  const fr = pace === undefined ? PREFERRED : "froude" in pace ? pace.froude
+    : pace.speed > 0 ? pace.speed ** 2 / (Gravity.STANDARD * pace.hipHeight) : NaN;
   if (agreed !== undefined && (authored || route.pace !== undefined || !(agreed > 0 && Number.isFinite(agreed))))
     return motionFailure(owner, "timing", agreed, "one positive walking duration",
       "Shared timing requires an unpaced route without an independent step clock.");
   if (!authored) {
     if (!(hip && hip > 0 && Number.isFinite(hip)))
       unsupported("steps", null, "A walking pace requires a positive measured hip height.");
-    if (fr === undefined || (pace in DUTY && !(measure?.thigh && measure.shank)))
+    if (!(fr > 0 && Number.isFinite(fr)))
+      unsupported("pace", fr, "The reference speed and hip height must give a positive finite Froude number.");
+    if (pace?.duty !== undefined && !(pace.duty > 0 && pace.duty < 0.5))
+      unsupported("pace", pace.duty, "A running foot must unload before the opposite foot lands.");
+    if (pace?.duty !== undefined && !(measure?.thigh && measure.shank))
       unsupported("pace", pace, "Running needs both measured leg segments.");
     if (!(stride >= 0.6 && stride <= 1.3))
       unsupported("stride", stride, "The stride is outside the walking domain.");
@@ -215,7 +215,7 @@ export function prepareTravelClock(
   }
   const fixed = facing === "entry" ? heading :
     typeof facing === "object" && facing.type === "yaw" && !facing.keys?.length ? facing.yaw : undefined;
-  if (facing && facing !== "path" && (!Number.isFinite(fixed) || pace in DUTY))
+  if (facing && facing !== "path" && (!Number.isFinite(fixed) || pace?.duty !== undefined))
     unsupported("facing", facing, "A fixed chest heading requires a finite yaw and a walking pace.");
   if ((typeof arrivalFacing === "object" && arrivalFacing.keys?.length) ||
       (arrival !== undefined && !Number.isFinite(arrival)))
@@ -260,7 +260,7 @@ export function prepareTravelClock(
       // Split larger turns so neither leg pivots under load. Each foot has
       // one swing per pair at the preferred dimensionless walking cadence.
       const pairs = Math.ceil(Math.abs(angle) / 74);
-      const period = Math.sqrt(hip! / (Gravity.STANDARD * FROUDE.normal)) * LONGEST;
+      const period = Math.sqrt(hip! / (Gravity.STANDARD * PREFERRED)) * LONGEST;
       for (let j = 0; j < pairs; ++j) {
         const exit = { position: { ...current.position }, rotation: yaw(j + 1 === pairs ? to : bearing + angle * (j + 1) / pairs) };
         const lead = angle > 0 ? "right" : "left";
@@ -303,7 +303,7 @@ export function prepareTravelClock(
     }
     const combined: ITravelClock = { ...spans[0]!, entry: structuredClone(entry), exit: current, seconds, spans, footfalls };
     if (agreed !== undefined) {
-      const fastSpeed = Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!);
+      const fastSpeed = Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!);
       const scaleSpan = (span: ITravelClock, duration: number): ITravelClock | null => {
         const footfalls = span.footfalls.map((step) => ({
           ...step,
@@ -364,7 +364,7 @@ function straight(
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const owner = "motion.travel";
   const { steps: authored, stride = 1, pace } = route;
-  const duty = pace === "jog" || pace === "run" || pace === "sprint" ? DUTY[pace] : undefined;
+  const duty = pace?.duty;
   let count: number;
   let steps = authored;
   let delayedLift = false;
@@ -385,7 +385,7 @@ function straight(
       if (duty) {
         // The foot stays over its plant until the swing clears the sole
         // bearing band. Include that part of recovery in the reach bound.
-        const wait = 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) / 2;
+        const wait = travelBearingWait(lift);
         const bound = duty + 2 * (1 - duty) * wait;
         count = Math.max(count, Math.ceil(distance * (2 * bound) / flat.length));
       } else {
@@ -395,7 +395,7 @@ function straight(
       }
     }
     const period = agreed === undefined ? distance / count / speed : agreed / (count + 1);
-    if (agreed !== undefined && distance / count / period > Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!))
+    if (agreed !== undefined && distance / count / period > Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!))
       return motionFailure(owner, "timing", agreed, "an attainable walking duration",
         "The shared clock requires a speed beyond fast walking.");
     steps = { length, period, swing: 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };

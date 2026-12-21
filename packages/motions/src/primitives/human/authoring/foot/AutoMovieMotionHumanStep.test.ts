@@ -186,6 +186,9 @@ describe("AutoMovieMotionHumanStep", () => {
 
     const walk = Step.prepareWalk({ to: { x: 0, y: 0, z: 1.2 }, face: 90, pace: "slow" });
     assert.equal(walk.operation.type, "travel");
+    assert.deepEqual(walk.operation.props.pace, { speed: 0.82, hipHeight: 0.93 });
+    const run = Step.prepareWalk({ to: { x: 0, y: 0, z: 5 }, pace: "run" });
+    assert.deepEqual(run.operation.props.pace, { froude: 1.3, duty: 0.35 });
     assert.deepEqual(walk.operation.props.arrivalFacing, { type: "yaw", yaw: 90 });
     admit(walk.operation, walk.clock.phases);
 

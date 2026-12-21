@@ -64,7 +64,7 @@ test("a missing or competing step clock and independent invalid dimensions are i
   assert.deepEqual(missing.errors[0]?.segments, ["props", "steps"]);
   const invalid: ReturnType<typeof prepareTravelClock> = prepareTravelClock({
     entry, part: { type: "travel", props: {
-      ...route, pace: "fast", stride: 1, gait: { swing: 0.75 },
+      ...route, pace: { speed: 1.72, hipHeight: 0.93 }, stride: 1, gait: { swing: 0.75 },
       steps: { ...steps, length: 0, period: -1, lift: 0, swing: 2 },
     } },
   });
@@ -103,22 +103,34 @@ test("measured walking reads the hip once per plan and explicit steps never read
     } } } });
   assert.ok(plan.success && plan.value.footfalls.length > 100);
   assert.equal(reads, 1);
-  for (const change of [{ pace: "jog" }, { stride: 0 }, { stride: 1.5 }] as const)
+  for (const change of [{ pace: { froude: 0.6, duty: 0.4 } }, { stride: 0 }, { stride: 1.5 }] as const)
     assert.ok(!prepareTravelClock({ entry, measure,
       part: { type: "travel", props: { ...route, ...change } } }).success);
+});
+
+test("rejects invalid speed scales and overlapping running stances", () => {
+  const { steps, ...route } = part.props;
+  assert.ok(steps);
+  for (const pace of [{ froude: 0 }, { speed: -1, hipHeight: 1 }, { speed: 1, hipHeight: 0 },
+    { froude: 1, duty: 0 }, { froude: 1, duty: 0.5 }]) {
+    const result = prepareTravelClock({ entry, measure: { hipHeight: 0.93, thigh: 0.4, shank: 0.4 },
+      part: { type: "travel", props: { ...route, pace } } });
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]?.segments.at(-1), "pace");
+  }
 });
 
 test("a measured two metre walk restores normal pace and scales slow and fast steps", () => {
   const { steps: explicit, ...route } = part.props;
   assert.ok(explicit);
   const target = { kind: "point", frame: "world", at: { x: 0, y: 0, z: 2 } } as const;
-  for (const pace of [undefined, "slow", "fast"] as const) {
+  for (const pace of [undefined, { speed: 0.82, hipHeight: 0.93 }, { speed: 1.72, hipHeight: 0.93 }] as const) {
     const plan = prepareTravelClock({ entry, measure: { hipHeight: 0.93 },
       part: { type: "travel", props: { ...route, target, pace } } });
     assert.ok(plan.success, JSON.stringify(plan));
     assert.equal(plan.value.footfalls[0]!.side, "right");
     assert.equal(plan.value.footfalls.length, 4);
-    const speed = pace === "slow" ? 0.82 : pace === "fast" ? 1.72 : Math.sqrt(0.25 * 9.80665 * 0.93);
+    const speed = pace?.speed ?? Math.sqrt(0.25 * 9.80665 * 0.93);
     assert.ok(nclose(plan.value.advance / plan.value.period, speed, rounding));
     assert.ok(plan.value.lift > 0.05 && plan.value.lift < 0.07);
     assert.deepEqual(plan.value.exit.position, target.at);
@@ -303,7 +315,7 @@ test("mild mat step-off is admitted over a positive run while steep drops and ve
   const stepOff = prepareTravelClock({
     entry: matEntry, measure,
     part: { type: "travel", props: {
-      ...route, pace: "jog",
+      ...route, pace: { froude: 0.6, duty: 0.4 },
       target: { type: "world", transform: { position: { x: -0.3, y: 0, z: 2.2 }, rotation: matEntry.rotation } },
       arrivalFacing: "path",
     } },

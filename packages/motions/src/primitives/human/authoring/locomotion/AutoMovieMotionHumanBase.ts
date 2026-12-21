@@ -658,7 +658,20 @@ export namespace AutoMovieMotionHumanBase {
   export function travel<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartTravel<Instant> {
-    const { gap, ...route } = props;
+    const { gap, pace, ...rest } = props;
+    // Murtagh et al. (2021) reference walks and preferred Fr (PMID 21653821).
+    // Running duty factors follow Alexander (1984) and Novacheck (1998).
+    function gait(name: NonNullable<typeof pace>): NonNullable<IAutoMovieMotionHumanPartTravel["props"]["pace"]> {
+      switch (name) {
+        case "slow": return { speed: 0.82, hipHeight: 0.93 };
+        case "normal": return { froude: 0.25 };
+        case "fast": return { speed: 1.72, hipHeight: 0.93 };
+        case "jog": return { froude: 0.6, duty: 0.4 };
+        case "run": return { froude: 1.3, duty: 0.35 };
+        case "sprint": return { froude: 5, duty: 0.25 };
+      }
+    }
+    const route = pace === undefined ? rest : { ...rest, pace: gait(pace) };
     if (!gap) return { type: "travel", props: route };
     // The named staging distances follow the bands documented by HumanProxemics.
     // Handing directs a symmetric pose with a quarter-arm drop.
