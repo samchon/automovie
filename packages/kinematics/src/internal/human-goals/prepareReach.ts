@@ -140,9 +140,23 @@ export function prepareReach(
       const bias = Math.min(to, Math.max(from, preferred));
       sharedSpin = solveContactSpin(from, to, bias, (angle) =>
         checks.reduce((worst, check) => Math.max(worst, check(angle)), 0));
-      if (sharedSpin === undefined) return motionFailure("motion.reach", "range", side,
-        "a common admitted rotation for the contact stages",
-        "The hand cannot maintain the declared contact spin through the reach.", [action, side, "freedom"]);
+      if (sharedSpin === undefined) {
+        const biasViolation = checks.reduce((worst, check) => Math.max(worst, check(bias)), 0);
+        return motionFailure("motion.reach", "range", side,
+          "a common admitted rotation for the contact stages",
+          "The hand cannot maintain the declared contact spin through the reach.", [action, side, "freedom"],
+          {
+            termination: "exhausted",
+            witness: {
+              task: `sharedContactSpin:${side}`,
+              romExcessDegrees: biasViolation,
+              measured: biasViolation,
+              bound: 0,
+              unit: "deg",
+              signedSlack: -biasViolation,
+            },
+          });
+      }
     }
   }
   const approaches = new Map<number, (second: number) => Frame>();
@@ -173,7 +187,19 @@ export function prepareReach(
     // height above the ankle; a target riding the own shoulder never closes.
     if (!hasRecourse || leanOnly || ridesBody)
       return motionFailure("motion.reach", "reach", dist, `a wrist target within ${maxReach} metres of the shoulder`,
-        "Even the extended arm cannot reach the target within its margin.", [action, side, "target"]);
+        "Even the extended arm cannot reach the target within its margin.", [action, side, "target"],
+        {
+          termination: "infeasible",
+          witness: {
+            filmSecond: instant.filmSecond,
+            task: `armReach:${side}`,
+            positionMetres: dist - maxReach,
+            measured: dist,
+            bound: maxReach,
+            unit: "m",
+            signedSlack: maxReach - dist,
+          },
+        });
     if (lowerOnly) {
       const hips = actor.bones?.[Index.hips];
       const ankle = actor.bones?.[ankleIdx];
@@ -184,7 +210,19 @@ export function prepareReach(
         const minDist = Math.hypot(horiz, Math.max(0, minShY - wristPos.y));
         if (minDist > maxReach + Film.FILM_REFINEMENT)
           return motionFailure("motion.reach", "reach", minDist, `a wrist target within ${maxReach} metres of the lowered shoulder`,
-            "A vertical crouch alone cannot bring the arm to the target.", [action, side, "target"]);
+            "A vertical crouch alone cannot bring the arm to the target.", [action, side, "target"],
+            {
+              termination: "infeasible",
+              witness: {
+                filmSecond: instant.filmSecond,
+                task: `armReachLower:${side}`,
+                positionMetres: minDist - maxReach,
+                measured: minDist,
+                bound: maxReach,
+                unit: "m",
+                signedSlack: maxReach - minDist,
+              },
+            });
       }
     }
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
@@ -480,7 +518,8 @@ export function prepareReach(
         // Bracket in metres of pole travel and refine to film resolution.
         const travel = V.distance(basePole, poleAt(1));
         const clear = (w: number) => wrists.every((wrist) => depth(w, wrist) <= limit);
-        if (travel > 0 && Number.isFinite(travel) && !clear(0)) {
+        // Detect overflow in pole travel distance.
+        if (travel > 0 && travel < Infinity && !clear(0)) {
           let lo = 0;
           let hi = Math.min(1, Film.FILM_REFINEMENT / travel);
           let admitted = clear(hi);

@@ -23,7 +23,9 @@ export function prepareRigidPath(
     const a: IFrameKey = keys[i - 1]!;
     const b: IFrameKey = keys[i]!;
     const duration: number = b.time - a.time;
-    if (!(duration > 0)) return null;
+    if (duration > 0) {
+      // Strictly increasing rigid key times.
+    } else return null;
     const position = V.prepareLerp(a.pose.position, b.pose.position);
     const rotation = Q.prepareSlerp(a.pose.rotation, b.pose.rotation);
     spans.push((second: number): Frame => {

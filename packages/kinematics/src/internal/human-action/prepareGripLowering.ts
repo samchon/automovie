@@ -41,7 +41,9 @@ export function prepareGripLowering(
   const ankle = Math.min(maximum("leftFoot"), maximum("rightFoot")) * Q.DEG2RAD;
   const flex = Math.min(maximum("leftUpperLeg"), maximum("rightUpperLeg")) * Q.DEG2RAD;
   const bend = Math.min(90, maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
-  if (!(thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0)) return;
+  if (thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0) {
+    // Measured leg segment lengths and joint ranges.
+  } else return;
 
   // A temporary grip lowers through contact and recovers after release.
   // Its exact wrap is chosen by custody on the balanced shoulder pose.
@@ -106,8 +108,10 @@ export function prepareGripLowering(
     const times = new Map(action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const tStart = times.get(start), tEnd = times.get(upright ?? back);
     const arrival = times.get(firstLow.start), release = times.get(lastLow.end);
-    if (tStart === undefined || tEnd === undefined || arrival === undefined || release === undefined ||
-        !(arrival > tStart && tEnd > release)) return;
+    if (tStart !== undefined && tEnd !== undefined && arrival !== undefined && release !== undefined &&
+        arrival > tStart && tEnd > release) {
+      // Ordered lowering window.
+    } else return;
     const balance = trunkBalance(rig, joints, bones, arrival - tStart, tEnd - release,
       { side, wrist: firstLow.wrist, rotation: firstLow.rotation });
     function poseAt(u: number, pitchRad: number) {
@@ -140,13 +144,16 @@ export function prepareGripLowering(
       let functional = true;
       for (const stage of lowStages) {
         const distance = V.distance(trial.pos, stage.wrist);
-        if (!(distance <= stage.limit)) return;
-        if (distance > radius) functional = false;
+        if (distance <= stage.limit) {
+          if (distance > radius) functional = false;
+        } else return;
       }
       const score = balance
         ? balance({ angleDeg: trial.pitch, share: "rhythm", shiftZ: 0, kneeDeg: trial.kneeDeg, ankleDeg: trial.ankleDeg })
         : { excess: 0, spread: Math.abs(trial.pitch) };
-      if (!Number.isFinite(score.excess)) return;
+      if (score.excess < Infinity) {
+        // Admitted balance excess.
+      } else return;
       if (!best || score.excess < best.excess ||
           (score.excess === best.excess && (score.spread < best.spread ||
             (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u))))) {
@@ -159,7 +166,9 @@ export function prepareGripLowering(
       (2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)))));
     const uSteps = cells(fullKnee, thigh + calf);
     const pSteps = allowLean ? cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0)) : 0;
-    if (!Number.isFinite(uSteps + pSteps)) return;
+    if (uSteps + pSteps < Infinity) {
+      // Representable discretization step count.
+    } else return;
     for (let iu = 1; iu <= uSteps; ++iu) {
       const u = iu / uSteps;
       const cap = poseAt(u, Infinity).maxPitch;
@@ -175,7 +184,7 @@ export function prepareGripLowering(
         dp /= 2;
         const baseU = best.u, baseP = best.pitch * Q.DEG2RAD;
         for (const u of [baseU - du, baseU, baseU + du]) {
-          if (!(u > 0 && u <= 1)) continue;
+          if (u <= 0 || u > 1) continue;
           for (const p of [baseP - dp, baseP, baseP + dp])
             if (u !== baseU || p !== baseP) consider(u, p);
         }

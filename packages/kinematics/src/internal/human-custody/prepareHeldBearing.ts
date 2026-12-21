@@ -50,15 +50,17 @@ export function prepareHeldBearing(
   let leave: number = start;
   for (const [i, contact] of contacts.entries()) {
     const { effector, target, lift, load } = contact;
+    const liftValid = lift === undefined || (lift >= 0 && lift < Infinity);
     if (effector.type !== "held" || effector.prop !== prop || effector.site !== site ||
         contact.strideFor !== undefined || contact.friction !== undefined ||
-        (contact.kind && contact.kind !== "bear") || (lift !== undefined && !(lift >= 0 && Number.isFinite(lift))))
+        (contact.kind && contact.kind !== "bear") || !liftValid)
       return fail("Expected one rigid contact site with a finite lift.", i);
     if (i === 0) continue;
     const land = contact.start === undefined ? undefined : times.get(contact.start);
     const until = times.get(contact.end ?? "end");
-    if (land === undefined || until === undefined || !(leave < land && land <= until && until <= stop))
-      return fail("The move or plant lies outside the action.", i, "timing");
+    if (land !== undefined && until !== undefined && leave < land && land <= until && until <= stop) {
+      // Ordered bearing plant interval.
+    } else return fail("The move or plant lies outside the action.", i, "timing");
     if (!target || !("type" in target) || target.type === "seat")
       return fail("A landing needs a material frame.", i);
     if (course) {
@@ -78,9 +80,12 @@ export function prepareHeldBearing(
     if (load) {
       const a = load.start === undefined ? land : times.get(load.start);
       const b = load.end === undefined ? until : times.get(load.end);
-      if (a === undefined || b === undefined || !(land <= a && a < b && b <= until))
-        return fail("The load must lie within its plant.", i, "timing");
-      if (!(load.share > 0 && load.share < 1)) return fail("Invalid weight share.", i, "range");
+      if (a !== undefined && b !== undefined && land <= a && a < b && b <= until) {
+        // Ordered load window within plant.
+      } else return fail("The load must lie within its plant.", i, "timing");
+      if (load.share > 0 && load.share < 1) {
+        // Admitted unit weight share.
+      } else return fail("Invalid weight share.", i, "range");
       // Newly closed grips share the declared support load equally.
       loads.push({ start: a, end: b, share: load.share / hold.grips.length });
     }

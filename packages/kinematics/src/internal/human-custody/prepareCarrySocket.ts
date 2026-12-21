@@ -33,9 +33,10 @@ export function prepareCarrySocket(
   if (!resolve || !skeleton || !body || !range || !bend || !actor.bones)
     return motionFailure("motion.custody", "reference", side, "an articulated arm and trunk geometry",
       "The carrying posture cannot be measured.");
-  if (!(bend.min <= flexion && flexion <= bend.max))
-    return motionFailure("motion.custody", "range", flexion, "an admitted elbow angle",
-      "The carrying flexion exceeds the elbow range.");
+  if (bend.min <= flexion && flexion <= bend.max) {
+    // Admitted elbow flexion.
+  } else return motionFailure("motion.custody", "range", flexion, "an admitted elbow angle",
+    "The carrying flexion exceeds the elbow range.");
   const trunk = ["hips", "spine", "chest", "upperChest", "neck"] as const;
   const surfaces = trunk.flatMap((bone) => {
     const joint = actor.bones![Index[bone]];
@@ -54,9 +55,9 @@ export function prepareCarrySocket(
     ...retained, { bone: upper, flexion: 0, abduction, twist: 0 },
     { bone: lower, flexion, abduction: 0, twist: 0 }, { bone: hand, flexion: 0, abduction: 0, twist: 0 },
   ] });
-  const clearance = (abduction: number): number => {
+  const clearance = (abduction: number): number | undefined => {
     const arm = place(abduction)[Index[lower]];
-    if (!arm) return NaN;
+    if (!arm) return undefined;
     const frame = Rigid.bone(arm);
     let distance = Infinity;
     for (const pair of pairs) distance = pair.gap(frame, pair.frame, distance);
@@ -66,12 +67,23 @@ export function prepareCarrySocket(
   // the signed-distance bracket at the rig's angular resolution.
   let angle = Math.max(0, range.min);
   const low = clearance(angle);
-  if (!(low >= 0)) {
+  if (low === undefined)
+    return motionFailure("motion.custody", "reference", lower, "a resolved forearm at minimum abduction",
+      "The carrying arm failed to resolve.", [],
+      { termination: "missingEvidence", witness: { task: `carrySocket:${side}` } });
+  if (low < 0) {
     const high = clearance(range.max);
-    if (!Number.isFinite(low) || !(high >= 0) || !(range.max > angle))
+    if (high === undefined || high < 0 || range.max <= angle)
       return motionFailure("motion.custody", "reach", side, "a carrying arm clear of the trunk",
-        "The shoulder range does not admit a clear forearm.");
-    angle = Math3.bracketedCrossing({ f: clearance, past: (gap) => gap >= 0,
+        "The shoulder range does not admit a clear forearm.", [],
+        {
+          termination: "infeasible",
+          witness: {
+            task: `carrySocket:${side}`,
+            ...(high !== undefined ? { measured: high, bound: 0, unit: "m", signedSlack: high } : {}),
+          },
+        });
+    angle = Math3.bracketedCrossing({ f: (a) => clearance(a) ?? -Infinity, past: (gap) => gap >= 0,
       low: angle, high: range.max, known: { low, high }, tolerance: Rom.ROM_TOLERANCE }).high;
   }
   const wrist = place(angle)[Index[hand]];

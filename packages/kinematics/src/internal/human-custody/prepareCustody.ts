@@ -65,6 +65,7 @@ export function prepareCustody(
   const arms: IArmTrack[] = [];
   const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
   const goals: IGoalTrack[] = [];
+  const solvedSpins = new Map<object, number>();
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
   const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
@@ -255,7 +256,7 @@ export function prepareCustody(
       const transfer = transfers.get(prop);
       if (hold) {
         if (!side || hold.performer !== performer || hold.grips.length !== 1 || hold.grips[0]!.side !== side ||
-            !(hold.grips[0]!.start < time && time <= hold.grips[0]!.end) || (hold.paths.at(-1)?.stop ?? row.entry) > time)
+            hold.grips[0]!.start >= time || time > hold.grips[0]!.end || (hold.paths.at(-1)?.stop ?? row.entry) > time)
           return motionFailure("motion.custody", "conflict", prop, "one closing grip on the projectile",
             "The requested release disagrees with the held prop.");
         close(hold, time);
@@ -442,7 +443,7 @@ export function prepareCustody(
       const { side, move, start: startName, end: endName } = part.props;
       const start = times.get(startName);
       const stop = times.get(endName);
-      if (start === undefined || stop === undefined || !(row.interval.start <= start && start < stop && stop <= row.interval.end))
+      if (start === undefined || stop === undefined || row.interval.start > start || start >= stop || stop > row.interval.end)
         return motionFailure("motion.custody", "timing", prop, "ordered regrip instants",
           "The regrip clock is incomplete or reversed.");
       if (move.type !== "twist")
@@ -452,7 +453,7 @@ export function prepareCustody(
         return motionFailure("motion.custody", "conflict", prop, "one holding hand throughout the regrip",
           "The named hand does not hold the prop across the twist.");
       const axisSite = props.sites.get(prop)?.get(move.axis);
-      if (!axisSite || !Number.isFinite(move.angle))
+      if (!axisSite || Math.abs(move.angle) === Infinity)
         return motionFailure("motion.custody", "affordance", move.axis, "a measured prop axis and finite angle",
           "The twist axis is missing or invalid.", ["move", "axis"]);
       const owner = context.base(performer, { filmSecond: start });
@@ -594,7 +595,7 @@ export function prepareCustody(
     let context: ICustodyAction = {
       rowing,
       bearing: bearing?.type === "held" ? bearing.prop : undefined,
-      row, arms, props, rigs, moving, mountRests, base: base ?? (() => undefined),
+      row, arms, solvedSpins, props, rigs, moving, mountRests, base: base ?? (() => undefined),
       times: new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond])),
       futureKeys(prop, side, carryLocal) {
         const out: IFrameKey[] = [];
@@ -657,8 +658,9 @@ export function prepareCustody(
                         if (path?.type === "circle" && path.opening && typeof path.radius === "number") {
                           const rim = context.resolve(path.opening, origin, prop, actor, t);
                           if (!rim.success) continue;
-                          offset = shaftOpening(props, effector, path.opening, resolved.value, rim.value, path.radius)?.offset;
-                          if (!offset) continue;
+                          const opening = shaftOpening(props, effector, path.opening, resolved.value, rim.value, path.radius);
+                          if (opening.status !== "admitted") continue;
+                          offset = opening.offsetAt((opening.minInclinationDeg + opening.maxInclinationDeg) / 2);
                         }
                         const via = second?.type === "stroke" && second.stroke.type === "trace" &&
                           second.stroke.path.type === "circle" && offset &&
@@ -674,7 +676,7 @@ export function prepareCustody(
                     const parent = Rigid.prepareParent(tipSite);
                     const freedom = first.goal.freedom ?? (align === "contact" ? surfaceSpin(props, first.goal.effector) : undefined);
                     if (freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0 &&
-                        second?.type === "stroke" && second.stroke.type === "twist" && Number.isFinite(second.stroke.angle)) {
+                        second?.type === "stroke" && second.stroke.type === "twist" && Math.abs(second.stroke.angle) !== Infinity) {
                       const from = freedom.turn?.from ?? -180, to = freedom.turn?.to ?? 180;
                       const bias = freedom.bias ?? Math.min(to, Math.max(from, 0));
                       const spin = Q.prepareAxisAngle(V.normalize(freedom.normal));
@@ -684,11 +686,11 @@ export function prepareCustody(
                         const rotation = Q.multiply(face.rotation, spin(-degrees));
                         return sweep.map((turn) => parent({ position: face.position, rotation: Q.multiply(rotation, turn) }));
                       };
-                      out.push({ time: t, pose: parent(face), spin: { from, to, bias, poses } });
+                      out.push({ time: t, pose: parent(face), spin: { stage: first, from, to, bias, poses } });
                       continue;
                     }
                     out.push({ time: t, pose: parent(face) });
-                    if (second?.type === "stroke" && second.stroke.type === "twist" && Number.isFinite(second.stroke.angle)) {
+                    if (second?.type === "stroke" && second.stroke.type === "twist" && Math.abs(second.stroke.angle) !== Infinity) {
                       const normal = Q.rotateVector(face.rotation, { x: 0, y: 1, z: 0 });
                       const half = Q.prepareAxisAngle(normal)(second.stroke.angle);
                       out.push({ time: t, pose: Rigid.prepareParent(tipSite)({
@@ -797,6 +799,7 @@ export function prepareCustody(
     return { success: true, value: null };
   }
   return { success: true, value: { custody, arms, contacts, placed, goals, handlebars,
+    solvedSpins: solvedSpins.size ? solvedSpins : undefined,
     refineInitialGrip(hold, frame) {
       const index = custody.indexOf(hold);
       if (index >= 0) custody[index] = { ...hold, frame };

@@ -43,10 +43,11 @@ export function prepareReachFace(
   const arrival = times.get(props.start);
   const release = props.end === undefined ? row.interval.end : times.get(props.end);
   const back = row.interval.end;
-  if (arrival === undefined || release === undefined ||
-      !(start < arrival && arrival <= release && release <= back))
-    return motionFailure("motion.reach", "timing", props.start, "ordered approach, dwell and release instants",
-      "The face reach clock is incomplete or reversed.", [action, side]);
+  if (arrival !== undefined && release !== undefined &&
+      start < arrival && arrival <= release && release <= back) {
+    // Ordered face-reach instants.
+  } else return motionFailure("motion.reach", "timing", props.start, "ordered approach, dwell and release instants",
+    "The face reach clock is incomplete or reversed.", [action, side]);
   const end = Math.min(back, row.interval.end);
   const rig = context.rigs.get(performer);
   const hand = `${side}Hand` as const;

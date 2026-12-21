@@ -22,6 +22,7 @@ export interface ICustodyAction {
   readonly rigs: Rigs;
   readonly times: ReadonlyMap<string, number>;
   readonly arms: IArmTrack[];
+  readonly solvedSpins?: Map<object, number>;
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
   moving(target: IAutoMovieMotionFrameTarget): boolean;
   mountRests?(carrier: string, site: string, start: number, end: number): boolean;

@@ -47,7 +47,9 @@ export function prepareFreeReach(
         if (item) frames.set(bone, Rigid.bone(item));
       }
       const depth: number = self(frames, frames)?.depth ?? 0;
-      if (!(depth <= Film.FILM_SELF - Film.FILM_REFINEMENT)) return;
+      if (depth <= Film.FILM_SELF - Film.FILM_REFINEMENT) {
+        // Clear of self-contact.
+      } else return;
     }
     return result.value.pose;
   }
@@ -73,15 +75,15 @@ export function prepareFreeReach(
   let lastPose: ReturnType<typeof boundary>;
   if (clasp) {
     const approach = transition(start, arrival);
-    if (!approach || !(approach.time > start)) return;
+    if (!approach || approach.time <= start) return;
     const withdrawal = transition(end, release);
-    if (!withdrawal || !(withdrawal.time < end)) return;
+    if (!withdrawal || withdrawal.time >= end) return;
     meet = approach.time;
     first = approach.pose;
     leave = withdrawal.time;
     lastPose = withdrawal.pose;
   } else {
-    if (!(meet > start)) return;
+    if (meet <= start) return;
     first = boundary({ filmSecond: meet });
     if (!first) return;
   }

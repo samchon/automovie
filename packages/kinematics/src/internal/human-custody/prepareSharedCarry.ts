@@ -109,10 +109,13 @@ export function prepareSharedCarry(
     const chosen = !grip.freedom && handle?.symmetry === "round"
       ? selectLiftGrip({ ...context, row: action }, rig, side, owner, hand.frame, raw, keys, false,
         handle.aperture, false, handle.aperture === undefined) : undefined;
-    if (!grip.freedom && handle?.symmetry === "round" && !chosen && rig.human && rig.skeleton && rig.resolve)
+    if (chosen?.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve)
+      return motionFailure("motion.custody", "reference", chosen.target, "complete articulated bones for shared carry",
+        chosen.reason, ["holders", i, "site"]);
+    if (chosen?.status === "undecided" && rig.human && rig.skeleton && rig.resolve)
       return motionFailure("motion.custody", "reach", site, "a grip reaching every shared pose",
-        "No admitted attachment carries this station.", ["holders", i, "site"]);
-    const local = chosen?.handle ?? raw;
+        `No admitted attachment carries this station (${chosen.reason}).`, ["holders", i, "site"]);
+    const local = chosen?.status === "admitted" ? chosen.handle : raw;
     custody ??= { prop, carrier: performer, site: socket, bone: hand.bone, frame: Rigid.inverse(local),
       interval: { start, end: terminal }, moving: false };
     holds.push({ index, performer, prop, requiredUntil: terminal,

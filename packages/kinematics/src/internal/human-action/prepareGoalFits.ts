@@ -30,9 +30,10 @@ export function prepareGoalFits(
     tracks.sort((a, b) => a.start - b.start || a.end - b.end);
     for (const [index, track] of tracks.entries()) {
       const { limb, start, end } = track;
-      if (!(Number.isFinite(start) && Number.isFinite(end) && start <= end))
-        return motionFailure("motion.fit", "timing", limb, "an ordered finite goal interval",
-          "The moving goal has invalid boundaries.", [id, track.action, limb]);
+      if (Math.abs(start) < Infinity && Math.abs(end) < Infinity && start <= end) {
+        // Ordered finite goal interval.
+      } else return motionFailure("motion.fit", "timing", limb, "an ordered finite goal interval",
+        "The moving goal has invalid boundaries.", [id, track.action, limb]);
       const list = indices.get(limb);
       const before = list && tracks[list[list.length - 1]!];
       if (before && (before.end > start || before.start === start && start === end))

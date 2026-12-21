@@ -394,9 +394,10 @@ export function prepareHumanTracks(
         for (const step of travel.footfalls) {
           const leave = film(step.leave, step.leaveFraction), touch = film(step.time, step.timeFraction);
           if (leave >= stop) break;
-          if (!(leave < touch) || (knots.has(leave) && knots.get(leave) !== step.leave))
-            return motionFailure("motion.travel", "timing", row.action, "distinct footfall instants",
-              "Film time cannot distinguish these steps.");
+          if (leave < touch && (!knots.has(leave) || knots.get(leave) === step.leave)) {
+            // Distinct ordered footfall instant.
+          } else return motionFailure("motion.travel", "timing", row.action, "distinct footfall instants",
+            "Film time cannot distinguish these steps.");
           plant(step.side, leave);
           const opposite = plants[step.side === "left" ? "right" : "left"];
           if (leave < opposite) flights.push({ start: leave, end: Math.min(opposite, stop) });
@@ -680,7 +681,8 @@ function bind(
             for (const axis of ["flexion", "abduction", "twist"] as const) {
               const value = blended[axis]!;
               const bound = limits[axis];
-              if (!Number.isFinite(value) || (bound ? value < bound.min || value > bound.max : value !== 0))
+              const inRange = bound ? value >= bound.min && value <= bound.max : value === 0;
+              if (!inRange)
                 additiveErrors.push(...motionFailure("motion.trunk", "range", joint.bone,
                   "an additive joint angle within clinical range",
                   "The live additive blend exceeds the joint's clinical range.", [joint.bone, axis]).errors.map((e) => ({

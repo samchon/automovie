@@ -29,9 +29,10 @@ export function appendPlacementKeys(
     if (distance > 1e-9) {
       const arrival: number = before.time + (time - before.time) * (distance / (distance + setback));
       keys.push({ time: arrival, pose: { position, rotation: landing.rotation } });
-    } else if (!(distance <= 1e-9 && Q.angle(before.pose.rotation, landing.rotation) <= 1e-9))
-      return motionFailure(producer, "timing", time, "time to align before insertion",
-        "The previous key is at the approach point with a different attitude.");
+    } else if (distance <= 1e-9 && Q.angle(before.pose.rotation, landing.rotation) <= 1e-9) {
+      // Previous key already aligns with the approach point.
+    } else return motionFailure(producer, "timing", time, "time to align before insertion",
+      "The previous key is at the approach point with a different attitude.");
   }
   keys.push({ time, pose: landing });
   return { success: true, value: null };

@@ -45,13 +45,16 @@ export function bindPowerDigits(
       }
       const capsules = shapes.get(bone)?.filter((shape) => shape.kind === "capsule");
       const capsule = capsules?.length === 1 ? capsules[0] : undefined;
-      if (!capsule || !(capsule.radius > 0 && capsule.radius < Infinity &&
-          capsule.halfLength >= 0 && capsule.halfLength < Infinity))
-        errors.push(motionFinding("motion.powerGrip", "reference", path, bone, "one measured phalanx capsule",
-          "The physical segment lacks a unique usable capsule.", "Retain the measured digit solids."));
+      if (capsule && capsule.radius > 0 && capsule.radius < Infinity &&
+          capsule.halfLength >= 0 && capsule.halfLength < Infinity) {
+        // Measured phalanx capsule.
+      } else errors.push(motionFinding("motion.powerGrip", "reference", path, bone, "one measured phalanx capsule",
+        "The physical segment lacks a unique usable capsule.", "Retain the measured digit solids."));
       const constraint = Rom.readJointRomConstraint(bone, record.constraint);
       const range = constraint?.flexion;
-      if (!range || !(range.min <= 0 && range.max >= 0 && range.max <= 180)) {
+      if (range && range.min <= 0 && range.max >= 0 && range.max <= 180) {
+        // Valid clinical flexion range containing zero.
+      } else {
         errors.push(motionFinding("motion.powerGrip", "range", path, bone, "a flat start and a flexion limit up to 180 degrees",
           "The digit cannot close from neutral within a half turn.", "Supply a clinical flexion range containing zero."));
         continue;

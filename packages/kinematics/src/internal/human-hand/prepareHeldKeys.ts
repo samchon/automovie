@@ -79,7 +79,7 @@ export function prepareHeldKeys(
   let stopFit: readonly IAutoMovieJointPose[] | undefined;
   for (const point of material) {
     const first = point === local ? undefined : solver.value(pose, open(point));
-    if (first && !(first.residual <= tolerance)) {
+    if (first && first.residual > tolerance) {
       residual = Math.min(residual, first.residual);
       continue;
     }
@@ -87,10 +87,11 @@ export function prepareHeldKeys(
     for (const joint of first?.joints ?? []) initial.set(joint.bone, joint);
     const last = solver.value({ ...pose, joints: [...initial.values()] }, closed(point));
     residual = Math.min(residual, last.residual);
-    if (!(last.residual <= tolerance)) continue;
-    entryFit = first?.joints;
-    stopFit = last.joints;
-    break;
+    if (last.residual <= tolerance) {
+      entryFit = first?.joints;
+      stopFit = last.joints;
+      break;
+    }
   }
   if (!stopFit)
     return motionFailure("motion.hand", "reach", residual, `at most ${tolerance} m of pad error`,
@@ -113,7 +114,8 @@ export function prepareHeldKeys(
   keys.push(key(end, initial));
   const track = poseKeys(row, { frame: "entry", channels: [`${side}Hand`], keys }, entry.root, entered,
     digitChains(side)[by.digit], Sampling.prepareMinimumJerk());
-  if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
+  // Detect overflow in curve rate arithmetic.
+  if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", time, "a representable drive and return",
       "The digit curve has invalid timing or rates.", [row.action, prop]);
   return { success: true, value: track };

@@ -42,7 +42,10 @@ export function prepareHeldAim(
   const pivot = contact.position;
   const delta = V.subtract(carried.value.position, pivot);
   const length = V.length(axis);
-  if (!(length > 0 && Number.isFinite(length))) return motionFailure("motion.aim", "parameter", row.action,
+  // Detect overflow in vector length arithmetic.
+  if (length > 0 && length < Infinity) {
+    // Valid aimed axis.
+  } else return motionFailure("motion.aim", "parameter", row.action,
     "a finite direction", "The aimed site has no axis.", [row.action, side]);
   const direction = Q.rotateVector(carried.value.rotation, V.normalize(axis));
   const along = V.dot(delta, direction);
@@ -53,10 +56,13 @@ export function prepareHeldAim(
     const ray = V.subtract(mark.position, point);
     // Rotation preserves distance to the anchor. Intersect the local
     // forward ray with the sphere of that radius, then align the radii.
-    const distance = Math.sqrt(V.dot(ray, ray) - square) - along;
-    if (!(distance > 0 && Number.isFinite(distance) && V.length(ray) > 0))
-      return motionFailure("motion.aim", "reach", row.action, "a target beyond the aimed site",
-        "The held ray cannot reach the target from this contact.", [row.action, side]);
+    const radial2 = V.dot(ray, ray) - square;
+    const distance = radial2 >= 0 ? Math.sqrt(radial2) - along : -1;
+    // Detect overflow or target inside anchor sphere.
+    if (distance > 0 && distance < Infinity && V.length(ray) > 0) {
+      // Valid ray intersection beyond anchor sphere.
+    } else return motionFailure("motion.aim", "reach", row.action, "a target beyond the aimed site",
+      "The held ray cannot reach the target from this contact.", [row.action, side]);
     const current = Q.rotateVector(held.rotation, V.addScaled(delta, direction, distance));
     const turn = Rotation.prepareShortestArcFrom(V.normalize(current))(V.normalize(ray));
     const rotation = Q.multiply(turn, held.rotation);

@@ -102,7 +102,7 @@ export function curlPowerDigit(
           return read(0, false);
         };
         const clear = gapAt(0);
-        if (!(clear > 0)) continue;
+        if (clear <= 0) continue;
         const resolution = Rom.ROM_TOLERANCE / 2;
         const bracket = Math3.bracketedCrossing({
           f: gapAt, past: (value: number) => value <= 0, low: 0, high: span,

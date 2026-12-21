@@ -112,8 +112,7 @@ export function prepareClosure(
       if (!angles) continue;
       const [flexion, abduction, twist] = angles;
       const admitted = clamp({ bone: record.bone, flexion, abduction, twist });
-      if (!angles.every(Number.isFinite) || admitted.flexion !== flexion ||
-          admitted.abduction !== abduction || admitted.twist !== twist)
+      if (admitted.flexion !== flexion || admitted.abduction !== abduction || admitted.twist !== twist)
         return motionFailure("motion.hand", "range", record.bone, "an admissible digit aperture",
           "The aperture exceeds a joint limit.", [action, side, "approach", record.bone]);
     }
@@ -144,13 +143,13 @@ export function prepareClosure(
     let peak: number | undefined;
     for (const item of row.defaults) {
       if (item.key !== "grip.preshapePeak") continue;
-      if (item.unit !== "" || typeof item.value !== "number" || !(item.value > 0 && item.value < 1) ||
-          item.source.type === "provisional" ||
-          !(item.source.type === "cited" ? item.source.citation : item.source.formula).trim() ||
-          (peak !== undefined && item.value !== peak))
-        return motionFailure("motion.hand", "range", item.key, "one sourced fraction inside the approach",
-          "The peak aperture is not defined unambiguously.", [action, side, item.key]);
-      peak = item.value;
+      if (item.unit === "" && typeof item.value === "number" && item.value > 0 && item.value < 1 &&
+          item.source.type !== "provisional" &&
+          (item.source.type === "cited" ? item.source.citation : item.source.formula).trim() &&
+          (peak === undefined || item.value === peak)) {
+        peak = item.value;
+      } else return motionFailure("motion.hand", "range", item.key, "one sourced fraction inside the approach",
+        "The peak aperture is not defined unambiguously.", [action, side, item.key]);
     }
     // Open the web before the palms meet and retain it until the fingers
     // separate. Explicitly keyed hand shapes keep their authored aperture.
@@ -166,7 +165,8 @@ export function prepareClosure(
   if (terminal > release) key(terminal, {});
   const track = poseKeys({ instants }, { frame: "entry", channels: [`${side}Hand`], keys },
     owner.root, entered, Object.values(chain).flat(), Sampling.prepareMinimumJerk());
-  if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
+  // Detect division overflow in digit rate computation.
+  if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
     return motionFailure("motion.hand", "timing", action, "distinct representable digit keys",
       "The aperture or closure collapses on this clock.", [action, side]);
   if (close < row.interval.end) contacts.push({ performer, action, counterpart: id, start: close,

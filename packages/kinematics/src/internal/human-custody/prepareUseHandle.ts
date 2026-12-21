@@ -35,17 +35,25 @@ export function prepareUseHandle(
   keys?: readonly IFrameKey[],
   context?: ICustodyAction,
   extraFrames?: readonly IFrameKey[],
-): IAutoMovieResult<{ handle: Frame; pose: IAutoMoviePose; poses: IAutoMoviePose[] }, IAutoMovieCompilerFinding, null> {
+): IAutoMovieResult<{
+  handle: Frame;
+  pose: IAutoMoviePose;
+  poses: IAutoMoviePose[];
+  solvedSpins?: ReadonlyMap<object, number>;
+}, IAutoMovieCompilerFinding, null> {
   const { bones, root } = owner;
   const shoulder = bones?.[Index[`${side}UpperArm`]]?.worldPosition;
   const elbow = bones?.[Index[`${side}LowerArm`]]?.worldPosition;
   const hand = bones?.[Index[`${side}Hand`]];
-  if (!tip || !(V.distance(tip.position, handle.position) > 0))
+  if (!tip || V.distance(tip.position, handle.position) <= 0)
     return motionFailure("motion.custody", "affordance", use.tip, "a working point distinct from the handle",
-      "The tool has no measured line of use.", ["use", "tip"]);
-  if (!symmetry || !diameter || !(diameter > 0 && Number.isFinite(diameter)))
-    return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
-      "The gripping surface cannot be placed.", ["target"]);
+      "The tool has no measured line of use.", ["use", "tip"],
+      { termination: "missingEvidence", witness: { task: `useHandle:${use.tip}` } });
+  if (symmetry && diameter !== undefined && diameter !== null && diameter > 0 && diameter < Infinity) {
+    // Valid handle symmetry and positive diameter.
+  } else return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
+    "The gripping surface cannot be placed.", ["target"],
+    { termination: "missingEvidence", witness: { task: `useHandle:${use.tip}` } });
   const fit = prepareLimbFit(rig, `${side}Arm`);
   if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand)
     return motionFailure("motion.custody", "service", use.line, "a measured arm presenting a tool",
@@ -266,6 +274,7 @@ export function prepareUseHandle(
       }
       if (!valid) continue;
       ++carries;
+      let solvedSpins: Map<object, number> | undefined;
       for (const { place: extraPlace, actor, carrySocket, spin } of extras) {
         const middle = actor?.bones?.[elbowIndex];
         if (!actor?.bones || !middle) { valid = false; break; }
@@ -284,6 +293,10 @@ export function prepareUseHandle(
             return worst;
           });
           if (chosen === undefined) { valid = false; break; }
+          if (spin.stage) {
+            solvedSpins ??= new Map();
+            solvedSpins.set(spin.stage, chosen);
+          }
           continue;
         }
         const extraWrist = joint(carrySocket ?? extraPlace(attachment));
@@ -294,9 +307,10 @@ export function prepareUseHandle(
           break;
         }
       }
-      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses } };
+      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses, solvedSpins } };
     }
   }
   return motionFailure("motion.custody", "reach", use.tip, "one grasp reaching both closure and presentation",
-    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets).`, ["use"]);
+    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets).`, ["use"],
+    { termination: "exhausted", witness: { task: `useHandle:${use.line}`, iterations: presentations } });
 }

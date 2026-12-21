@@ -41,9 +41,10 @@ export function prepareGripDrive(
       "This surface requires a separate contact solution.", ["effector", "surface"]);
   const close: number | undefined = row.instants.find((item) => item.name === time)?.filmSecond;
   const open: number | undefined = row.instants.find((item) => item.name === release)?.filmSecond;
-  if (close === undefined || open === undefined || !(close < open))
-    return motionFailure("motion.grip", "timing", release, "an ordered grip interval",
-      "The grip must close before it opens.", ["release"]);
+  if (close !== undefined && open !== undefined && close < open) {
+    // Ordered grip interval.
+  } else return motionFailure("motion.grip", "timing", release, "an ordered grip interval",
+    "The grip must close before it opens.", ["release"]);
   const stop: number = Math.min(open, row.interval.end);
   if (close < stop && context.custody?.some((item) => item.carrier === performer && item.bone === `${side}Hand` &&
       item.interval.start < stop && item.interval.end > close))
@@ -55,21 +56,27 @@ export function prepareGripDrive(
         "A free frame cannot supply an articulation stop.", ["mechanism", "travel"]);
     const from = row.instants.find((item) => item.name === driveStart)?.filmSecond;
     const to = row.instants.find((item) => item.name === holdEnd)?.filmSecond;
-    if (from === undefined || to === undefined || !(close <= from && from < to && to <= open))
-      return motionFailure("motion.grip", "timing", holdEnd, "a positive stroke within the grip",
-        "The hand must finish its stroke before release.", ["holdEnd"]);
+    if (from !== undefined && to !== undefined && close <= from && from < to && to <= open) {
+      // Ordered slide stroke within grip.
+    } else return motionFailure("motion.grip", "timing", holdEnd, "a positive stroke within the grip",
+      "The hand must finish its stroke before release.", ["holdEnd"]);
     if (props.profile || props.speed !== undefined)
       return motionFailure("motion.grip", "service", action, "a scheduled minimum-jerk slide",
         "This slide requires a profile or pace binding.", ["mechanism"]);
-    if (mechanism.type === "press" && !(mechanism.travel > 0))
-      return motionFailure("motion.grip", "range", mechanism.travel, "positive travel", "The press must move inward.");
+    if (mechanism.type === "press") {
+      if (mechanism.travel > 0) {
+        // Positive inward press travel.
+      } else return motionFailure("motion.grip", "range", mechanism.travel, "positive travel", "The press must move inward.");
+    }
     const axis = mechanism.type === "press" ? { x: 0, y: -mechanism.travel, z: 0 }
       : mechanism.along === "normal" ? { x: 0, y: mechanism.travel, z: 0 }
       : { x: mechanism.travel, y: 0, z: 0 };
     const position = Rigid.preparePoint(target.transform)(axis);
-    if (!(Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z)) <= Number.MAX_VALUE))
-      return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
-        "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
+    // Detect coordinate overflow in transformed slide endpoint.
+    if (Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z)) <= Number.MAX_VALUE) {
+      // Representable slide endpoint.
+    } else return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
+      "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
     // The free mechanism specifies travel, without a keyed handle. Aim
     // the measured wrist-to-contact ray at the middle of the stroke and
     // keep the same hand orientation while translating the material point.
@@ -142,8 +149,12 @@ export function prepareGripDrive(
       }
       const identity = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
       const diameter = affordance.symmetry === "round" ? affordance.aperture : undefined;
-      wrap = selectLiftGrip({ row, base: context.base }, rig, side, owner, grip.frame, identity, keys,
-        false, diameter, affordance.symmetry === "none")?.handle;
+      const selected = selectLiftGrip({ row, base: context.base }, rig, side, owner, grip.frame, identity, keys,
+        false, diameter, affordance.symmetry === "none");
+      if (selected.status === "missingEvidence")
+        return motionFailure("motion.grip", "reference", selected.target, "complete articulated bones for handle swing",
+          selected.reason, ["target"]);
+      if (selected.status === "admitted") wrap = selected.handle;
     }
   }
   const moving: IGoalContext = !wrap && (mechanism.type === "swing" || riding) ? context : {

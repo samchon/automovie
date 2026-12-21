@@ -4,6 +4,7 @@ export interface IFrameKey {
   readonly time: number;
   readonly pose: IAutoMovieRigidTransform;
   readonly spin?: {
+    readonly stage?: object;
     readonly from: number;
     readonly to: number;
     readonly bias: number;

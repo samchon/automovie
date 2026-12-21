@@ -89,7 +89,7 @@ export function prepareGrasp(
   else if (bar?.kind === "handle" && bar.symmetry === "round") {
     const palm = rigs.get(performer)?.sites.get(side === "left" ? "palmLeft" : "palmRight");
     const diameter = bar.aperture;
-    if (!palm || palm.bone !== grip.bone || diameter === undefined || !(diameter > 0 && Number.isFinite(diameter)))
+    if (!palm || palm.bone !== grip.bone || diameter === undefined || diameter <= 0 || diameter === Infinity)
       return motionFailure("motion.custody", "affordance", target.site,
         "a palm and a measured round support", "The tangent grip lacks a surface or diameter.");
     handle = bearingHandle(raw, palm.frame, grip.frame, diameter).socket;
@@ -143,6 +143,9 @@ export function prepareGrasp(
     if (!use.success) return use;
     handle = use.value.handle;
     fitted = use.value.pose;
+    if (use.value.solvedSpins && context.solvedSpins) {
+      for (const [stage, angle] of use.value.solvedSpins) context.solvedSpins.set(stage, angle);
+    }
     const last = stages?.at(-1);
     if (prepared && last?.type === "goal" &&
         (last.goal.target.type === "proportional" || (last.goal.target.type === "place" && last.goal.target.name === "carry")) &&
@@ -155,15 +158,31 @@ export function prepareGrasp(
     const wrap = stationary && diameter !== undefined ? 0 : diameter;
     const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, wrap, !!opposed,
       precision && site?.symmetry === "round", extraFrames);
-    if (!choice && rig.human && rig.skeleton && rig.resolve) {
+    if (choice.status === "missingEvidence" && rig.human && rig.skeleton && rig.resolve) {
+      return motionFailure("motion.custody", "reference", choice.target,
+        "complete articulated bones for grip selection", choice.reason, ["target", "site"],
+        { termination: "missingEvidence", witness: { task: `liftGrip:${target.site}` } });
+    }
+    if (choice.status === "undecided" && rig.human && rig.skeleton && rig.resolve) {
       const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
       const point = Rigid.prepareCompose(entry)(raw).position;
       const distance = shoulder && V.distance(Rigid.preparePoint(owner.root)(shoulder.worldPosition), point);
       const reach = distance === undefined ? "" : ` at ${distance.toFixed(3)} m from the shoulder`;
       return motionFailure("motion.custody", "reach", target.site, "a rigid grip throughout the lift and carry",
-        `The arm cannot retain one attachment${reach} through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets.`, ["target", "site"]);
+        `The arm cannot retain one attachment${reach} through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets (${choice.reason}).`, ["target", "site"],
+        {
+          termination: "exhausted",
+          witness: {
+            filmSecond: choice.keyTime,
+            task: `liftGrip:${target.site}`,
+            ...(choice.positionErrorMetres > 0 ? { positionMetres: choice.positionErrorMetres } : {}),
+            ...(choice.romExcessDegrees > 0 ? { romExcessDegrees: choice.romExcessDegrees } : {}),
+            ...(distance !== undefined ? { measured: distance, unit: "m" } : {}),
+            iterations: choice.triedCandidates,
+          },
+        });
     }
-    if (choice) {
+    if (choice.status === "admitted") {
       handle = choice.handle;
       fitted = choice.poses[0];
       // After the vertical lift a free transfer to the carrying posture

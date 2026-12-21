@@ -24,20 +24,22 @@ export const powerGrip: Motion["powerGrip"] = (reader, request) => {
   const errors: IAutoMovieCompilerFinding[] = [];
   function positive(key: "radius" | "width" | "step"): void {
     const value: number = request[key];
-    if (!(value > 0 && value < Infinity))
-      errors.push(motionFinding("motion.powerGrip", "range", [key], key, "a positive " + key,
-        "The sphere or closure is outside its domain.", "Provide a positive " + key + "."));
+    if (value > 0 && value < Infinity) return;
+    errors.push(motionFinding("motion.powerGrip", "range", [key], key, "a positive " + key,
+      "The sphere or closure is outside its domain.", "Provide a positive " + key + "."));
   }
   positive("radius");
   // Drake a09e1934 math/rotation_matrix.h:743-760,965-968 and
   // math/test/rotation_matrix_test.cc:159-177. Check both rows of the grasp frame.
   const tolerance: number = 128 * Number.EPSILON;
-  if (!(Math.abs(V.dot(approach, approach) - 1) <= tolerance))
-    errors.push(motionFinding("motion.powerGrip", "range", ["approach"], subject, "a unit approach",
-      "The approach is not a unit vector.", "Supply the unit palm normal into the sphere."));
-  if (!(Math.abs(V.dot(axis, axis) - 1) <= tolerance && Math.abs(V.dot(approach, axis)) <= tolerance))
-    errors.push(motionFinding("motion.powerGrip", "range", ["axis"], subject, "a perpendicular unit axis",
-      "The wrapped axis cannot orient the palm.", "Supply the transverse direction toward the thumb."));
+  if (Math.abs(V.dot(approach, approach) - 1) <= tolerance) {
+    // Unit approach vector.
+  } else errors.push(motionFinding("motion.powerGrip", "range", ["approach"], subject, "a unit approach",
+    "The approach is not a unit vector.", "Supply the unit palm normal into the sphere."));
+  if (Math.abs(V.dot(axis, axis) - 1) <= tolerance && Math.abs(V.dot(approach, axis)) <= tolerance) {
+    // Perpendicular unit axis.
+  } else errors.push(motionFinding("motion.powerGrip", "range", ["axis"], subject, "a perpendicular unit axis",
+    "The wrapped axis cannot orient the palm.", "Supply the transverse direction toward the thumb."));
   positive("width");
   positive("step");
 

@@ -110,30 +110,33 @@ export function prepareHandStage(
   let spinBias = 0;
   if (freeSpin) {
     const len = V.length(freeSpin.normal);
-    if (!(len > 0 && Number.isFinite(len)))
-      return motionFailure("motion.reach", "range", action, "a finite nonzero contact normal",
-        "The contact freedom normal is invalid.", [action, stage.start, "freedom"]);
-    spinAxis = V.scale(freeSpin.normal, 1 / len);
+    // Detect overflow in vector length arithmetic.
+    if (len > 0 && len !== Infinity) {
+      spinAxis = V.scale(freeSpin.normal, 1 / len);
+    } else return motionFailure("motion.reach", "range", action, "a finite nonzero contact normal",
+      "The contact freedom normal is invalid.", [action, stage.start, "freedom"]);
     if (freeSpin.type === "slab") {
       if (freeSpin.turn) {
         spinFrom = freeSpin.turn.from;
         spinTo = freeSpin.turn.to;
-        if (!(Number.isFinite(spinFrom) && Number.isFinite(spinTo) && spinFrom <= spinTo))
-          return motionFailure("motion.reach", "range", action, "an ordered finite spin turn",
-            "The slab freedom turn bounds are invalid.", [action, stage.start, "freedom"]);
+        if (spinFrom <= spinTo && Math.abs(spinFrom) !== Infinity && Math.abs(spinTo) !== Infinity) {
+          // Ordered spin turn bounds.
+        } else return motionFailure("motion.reach", "range", action, "an ordered finite spin turn",
+          "The slab freedom turn bounds are invalid.", [action, stage.start, "freedom"]);
       }
       if (freeSpin.bias !== undefined) {
-        if (!(Number.isFinite(freeSpin.bias) && freeSpin.bias >= spinFrom && freeSpin.bias <= spinTo))
-          return motionFailure("motion.reach", "range", action, "a finite spin bias within bounds",
-            "The slab freedom bias lies outside its turn bounds.", [action, stage.start, "freedom"]);
-        spinBias = freeSpin.bias;
+        if (freeSpin.bias >= spinFrom && freeSpin.bias <= spinTo) {
+          spinBias = freeSpin.bias;
+        } else return motionFailure("motion.reach", "range", action, "a finite spin bias within bounds",
+          "The slab freedom bias lies outside its turn bounds.", [action, stage.start, "freedom"]);
       } else spinBias = Math.min(Math.max(0, spinFrom), spinTo);
     }
   }
-  if ((bound !== undefined && !(bound >= 0 && bound < Infinity)) ||
-      (delay !== undefined && !(delay >= 0 && delay < Infinity)))
-    return motionFailure("motion.reach", "range", action, "finite nonnegative tolerance and delay",
-      "The distance or reaction time is outside its domain.", [action, stage.start]);
+  if ((bound === undefined || (bound >= 0 && bound < Infinity)) &&
+      (delay === undefined || (delay >= 0 && delay < Infinity))) {
+    // Valid tolerance and reaction delay.
+  } else return motionFailure("motion.reach", "range", action, "finite nonnegative tolerance and delay",
+    "The distance or reaction time is outside its domain.", [action, stage.start]);
   const contact = material.position;
   const key = stage.touch ? "contact.touch" : "contact.point";
   let limit = bound;
@@ -143,18 +146,22 @@ export function prepareHandStage(
     if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
       return motionFailure("motion.reach", "service", key, "a sourced material tolerance",
         "The contact precision has no applicable evidence.", [action, stage.start, key]);
-    if (unit !== "m" || typeof value !== "number" || !(value >= 0 && value < Infinity))
-      return motionFailure("motion.reach", "range", key, "a finite nonnegative distance in metres",
-        "The registered contact precision is invalid.", [action, stage.start, key]);
-    limit = limit === undefined ? value : Math.min(limit, value);
+    if (unit === "m" && typeof value === "number" && value >= 0 && value < Infinity) {
+      limit = limit === undefined ? value : Math.min(limit, value);
+    } else return motionFailure("motion.reach", "range", key, "a finite nonnegative distance in metres",
+      "The registered contact precision is invalid.", [action, stage.start, key]);
   }
   const limits = limit === undefined ? undefined : [{ contact, bound: limit }];
   const parent = Rigid.prepareParent(material);
   let contactRotation = { x: 0, y: 0, z: 1, w: 0 };
-  if (spinAxis && sharedSpin !== undefined && !(sharedSpin >= spinFrom && sharedSpin <= spinTo))
-    return motionFailure("motion.reach", "range", sharedSpin, "a spin in the declared interval",
+  const resolvedSpin = sharedSpin ?? context.solvedSpins?.get(stage);
+  if (spinAxis && resolvedSpin !== undefined) {
+    if (resolvedSpin >= spinFrom && resolvedSpin <= spinTo) {
+      // Admitted shared spin.
+    } else return motionFailure("motion.reach", "range", resolvedSpin, "a spin in the declared interval",
       "The common hand rotation exceeds the contact freedom.", [action, stage.start, "freedom"]);
-  let spinTurn = spinAxis && sharedSpin !== undefined ? Q.prepareAxisAngle(spinAxis)(-sharedSpin) : Q.identity();
+  }
+  let spinTurn = spinAxis && resolvedSpin !== undefined ? Q.prepareAxisAngle(spinAxis)(-resolvedSpin) : Q.identity();
   // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and
   // math/test/rigid_transform_test.cc:446-514. W_wrist = W_surface * inverse(wrist_surface).
   function wrist(frame: Frame): Frame {
@@ -217,15 +224,22 @@ export function prepareHandStage(
       const pose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
       const bend = Rigid.preparePoint(actor.root)(elbow.worldPosition);
       const placed = offset ? Rigid.prepareCompose(goal.value)(offset) : goal.value;
-      if (fit) swing = selectAxisWrist(material, enteredWrist, swing, placed, (w) =>
-        fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
-          reach: "exact", contact, limits }, action).success);
+      if (fit) {
+        const selected = selectAxisWrist(material, enteredWrist, swing, placed, (w) =>
+          fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
+            reach: "exact", contact, limits }, action).success);
+        if (!selected) return motionFailure("motion.reach", "reach", action,
+          "an admissible shaft roll at arrival",
+          "No roll around the free shaft satisfies the arm range at arrival.", [action, stage.start],
+          { termination: "exhausted", witness: { filmSecond: start, task: `axisWrist:${side}` } });
+        swing = selected;
+      }
     }
   }
   // A declared sphere or slab contact freedom leaves spin about the contact
   // normal free. Choose the smallest in-ROM spin angle from the bias when no
-  // multi-stage shared spin was pre-solved by prepareReach.
-  if (spinAxis && sharedSpin === undefined && !swing && !repeat && start <= row.interval.end) {
+  // multi-stage shared spin was pre-solved by prepareReach or pickup.
+  if (spinAxis && resolvedSpin === undefined && !swing && !repeat && start <= row.interval.end) {
     const rig = context.rigs.get(performer);
     const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
     if (fit && rig?.skeleton) {
@@ -258,9 +272,31 @@ export function prepareHandStage(
         });
       }
       const violation = (angle: number) => checks.reduce((worst, check) => Math.max(worst, check(angle)), 0);
-      if (collect) collect(spinFrom, spinTo, spinBias, violation);
-      const chosen = collect ? spinBias : solveContactSpin(spinFrom, spinTo, spinBias, violation) ?? spinBias;
-      spinTurn = turnOf(-chosen);
+      if (collect) {
+        collect(spinFrom, spinTo, spinBias, violation);
+        spinTurn = turnOf(-spinBias);
+      } else {
+        const chosen = solveContactSpin(spinFrom, spinTo, spinBias, violation);
+        if (chosen === undefined) {
+          const biasViolation = violation(spinBias);
+          return motionFailure("motion.reach", "range", side, "an admissible contact spin within arm range",
+            `No spin angle in [${spinFrom}, ${spinTo}] deg fits the arm range (bias violation ${biasViolation.toFixed(3)}).`,
+            [action, stage.start, "freedom"],
+            {
+              termination: "exhausted",
+              witness: {
+                filmSecond: start,
+                task: `contactSpin:${side}`,
+                romExcessDegrees: biasViolation,
+                measured: biasViolation,
+                bound: 0,
+                unit: "deg",
+                signedSlack: -biasViolation,
+              },
+            });
+        }
+        spinTurn = turnOf(-chosen);
+      }
     }
   }
   // When a vertical surface on a held prop (e.g. a camera or phone screen)
@@ -348,11 +384,12 @@ export function prepareHandStage(
       return motionFailure("motion.reach", "service", stroke.type, "a live hand stroke along one material offset",
         "The stroke requires another path or effector.", [action, stage.start]);
     const { position, rotation } = stroke.to.target.transform;
-    if (!Number.isSafeInteger(count) || count <= 0 || !(end > start) ||
-        ![position.x, position.y, position.z].every(Number.isFinite) ||
-        rotation.x !== 0 || rotation.y !== 0 || rotation.z !== 0 || Math.abs(rotation.w) !== 1)
-      return motionFailure("motion.reach", "range", count, "positive cycles and a finite translation",
-        "The repeated hand withdrawal needs a translation and an ordered window.", [action, stage.start]);
+    if (Number.isSafeInteger(count) && count > 0 && end > start &&
+        Math.abs(position.x) !== Infinity && Math.abs(position.y) !== Infinity && Math.abs(position.z) !== Infinity &&
+        rotation.x === 0 && rotation.y === 0 && rotation.z === 0 && Math.abs(rotation.w) === 1) {
+      // Valid repeated translation stroke.
+    } else return motionFailure("motion.reach", "range", count, "positive cycles and a finite translation",
+      "The repeated hand withdrawal needs a translation and an ordered window.", [action, stage.start]);
     const { share } = Sampling.prepareMinimumJerk();
     retract = (at, time) => {
       if (time <= start || time >= end) return at;
@@ -381,10 +418,10 @@ export function prepareHandStage(
       if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
         return motionFailure("motion.reach", "service", use.key, "a sourced live approach delay",
           "The live approach delay has no applicable evidence.", [action, stage.start, use.key]);
-      if (unit !== "s" || typeof value !== "number" || !(value >= 0 && value < Infinity))
-        return motionFailure("motion.reach", "range", use.key, "a finite nonnegative delay in seconds",
-          "The registered live approach delay is invalid.", [action, stage.start, use.key]);
-      effectiveDelay = value;
+      if (unit === "s" && typeof value === "number" && value >= 0 && value < Infinity) {
+        effectiveDelay = value;
+      } else return motionFailure("motion.reach", "range", use.key, "a finite nonnegative delay in seconds",
+        "The registered live approach delay is invalid.", [action, stage.start, use.key]);
     }
     effectiveDelay ??= 0;
   }

@@ -51,9 +51,10 @@ export function prepareTraceStage(
           JSON.stringify(trace.goal) !== JSON.stringify(setup.goal.target)
           : JSON.stringify(trace.effector) !== JSON.stringify(setup.goal.effector))) return unsupported();
     const { count } = stage;
-    if (!(start < end && Number.isSafeInteger(count) && count > 0 && Number.isFinite(trace.angle)))
-      return motionFailure("motion.reach", "range", count, "positive cycles, duration and a finite angle",
-        "The tool stroke has no finite traversal.", [row.action, side, stage.start]);
+    if (start < end && Number.isSafeInteger(count) && count > 0 && Math.abs(trace.angle) !== Infinity) {
+      // Valid twist/pivot traversal.
+    } else return motionFailure("motion.reach", "range", count, "positive cycles, duration and a finite angle",
+      "The tool stroke has no finite traversal.", [row.action, side, stage.start]);
     const bound = prepareHandStage(context, meetings, row, side, setup, start, end, departure, previous, pointing,
       undefined, undefined, undefined, undefined, undefined, trace.type === "twist" ? trace.angle : undefined);
     if (!bound.success) return bound;
@@ -85,9 +86,10 @@ export function prepareTraceStage(
     const { count } = stage;
     if (stage.envelope === "sine2" || JSON.stringify(from.effector) !== JSON.stringify(to.effector) ||
         (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(from.effector))) return unsupported();
-    if (!(start < end && Number.isSafeInteger(count) && count > 0))
-      return motionFailure("motion.reach", "range", count, "positive cycles and duration",
-        "The round trip has no finite traversal.", [row.action, side, stage.start]);
+    if (start < end && Number.isSafeInteger(count) && count > 0) {
+      // Valid round-trip traversal.
+    } else return motionFailure("motion.reach", "range", count, "positive cycles and duration",
+      "The round trip has no finite traversal.", [row.action, side, stage.start]);
     const bind = (goal: typeof from) => prepareHandStage(context, meetings, row, side, {
       type: "goal", start: stage.start, end: stage.end, goal,
     }, start, end, departure, previous, pointing);
@@ -134,9 +136,10 @@ export function prepareTraceStage(
     if (source.type !== "world" && source.type !== "link" && source.type !== "root" && !(source.type === "site" && source.entity &&
         context.declarations.get(source.entity)?.fixed && !context.props.drives?.has(source.entity))) return unsupported();
     const { size, rise, from, points } = path;
-    if (!(start < end && size > 0 && Number.isFinite(size) && rise >= 0 && Number.isFinite(rise) && points.length > 0))
-      return motionFailure("motion.reach", "range", size, "positive size, nonnegative rise and beat points",
-        "The rebound trace has no finite geometry.", [row.action, side, stage.start]);
+    if (start < end && size > 0 && size !== Infinity && rise >= 0 && rise !== Infinity && points.length > 0) {
+      // Valid rebound geometry.
+    } else return motionFailure("motion.reach", "range", size, "positive size, nonnegative rise and beat points",
+      "The rebound trace has no finite geometry.", [row.action, side, stage.start]);
     const instantMap = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const names = stage.times;
     if (!names || names.length !== points.length + 1)
@@ -145,7 +148,7 @@ export function prepareTraceStage(
     const knots: number[] = [];
     for (const name of names) {
       const time = instantMap.get(name);
-      if (time === undefined || (knots.length > 0 && !(time > knots[knots.length - 1]!)))
+      if (time === undefined || (knots.length > 0 && time <= knots[knots.length - 1]!))
         return motionFailure("motion.reach", "timing", name, "strictly increasing rebound instants",
           "A rebound instant is missing or out of order.", [row.action, side, name]);
       knots.push(time);
@@ -212,33 +215,56 @@ export function prepareTraceStage(
   const { radius, turns = 1 } = path;
   const count = stage.type === "stroke" ? stage.count : 1;
   if (typeof radius !== "number" || typeof turns !== "number") return unsupported();
-  if (!(start < end && radius > 0 && Number.isFinite(radius) && turns >= 1 && Number.isSafeInteger(turns) &&
-      count >= 1 && Number.isSafeInteger(count) && Number.isSafeInteger(count * turns)))
-    return motionFailure("motion.reach", "range", radius, "positive radius, span and whole turns",
-      "The circle has no finite traversal.", [row.action, side, stage.start]);
+  if (start < end && radius > 0 && radius !== Infinity && turns >= 1 && Number.isSafeInteger(turns) &&
+      count >= 1 && Number.isSafeInteger(count) && Number.isSafeInteger(count * turns)) {
+    // Valid circular traversal.
+  } else return motionFailure("motion.reach", "range", radius, "positive radius, span and whole turns",
+    "The circle has no finite traversal.", [row.action, side, stage.start]);
   const instant = { filmSecond: row.entry };
   const center = goalFrame(context, frame, instant, owner);
   if (!center.success) return center;
   const local = Rigid.prepareRelative(center.value)(owner.root).position;
-  const angle = typeof path.start === "number" ? path.start * (Math.PI / 180) :
-    local.x === 0 && local.z === 0 ? NaN : Math.atan2(local.z, local.x);
-  if (!Number.isFinite(angle)) return motionFailure("motion.reach", "reference", stage.start,
+  if (typeof path.start !== "number" && local.x === 0 && local.z === 0)
+    return motionFailure("motion.reach", "reference", stage.start,
+      "a finite start angle or a unique nearest point", "The circle has no defined start.", [row.action, side]);
+  const angle = typeof path.start === "number" ? path.start * (Math.PI / 180) : Math.atan2(local.z, local.x);
+  if (Math.abs(angle) === Infinity) return motionFailure("motion.reach", "reference", stage.start,
     "a finite start angle or a unique nearest point", "The circle has no defined start.", [row.action, side]);
   // The offset describes the working point and orientation in the path
   // frame. Bind it once at the centre. Only the path frame turns the radii.
-  let clearance: ReturnType<typeof shaftOpening>;
+  let clearance: Extract<ReturnType<typeof shaftOpening>, { status: "admitted" }> | undefined;
   if (path.opening) {
     const { entity } = path.opening;
     if (effector.type !== "held" || setup?.goal.offset || !entity || !context.declarations.get(entity)?.fixed ||
         context.props.drives?.has(entity)) return unsupported();
     const rim = goalFrame(context, path.opening, instant, owner);
     if (!rim.success) return rim;
-    clearance = shaftOpening(context.props, effector, path.opening, center.value, rim.value, radius);
-    if (!clearance) return motionFailure("motion.reach", "range", path.opening.site,
-      "a measured shaft and parallel opening with room for the entire circle",
-      "The shaft cannot be certified clear of the opening.", [row.action, side, stage.start]);
+    const opening = shaftOpening(context.props, effector, path.opening, center.value, rim.value, radius);
+    if (opening.status === "missingEvidence")
+      return motionFailure("motion.reach", "reference", opening.target,
+        "a measured shaft and parallel opening", opening.reason, [row.action, side, stage.start],
+        { termination: "missingEvidence", witness: { filmSecond: start, task: `shaftOpening:${path.opening.site}` } });
+    if (opening.status === "infeasible")
+      return motionFailure("motion.reach", "range", opening.availableMetres,
+        "an opening with positive radial clearance for the swept shaft and circle",
+        opening.reason, [row.action, side, stage.start],
+        {
+          termination: "infeasible",
+          witness: {
+            filmSecond: start,
+            task: `shaftOpening:${path.opening.site}`,
+            measured: opening.availableMetres,
+            bound: 0,
+            unit: "m",
+            signedSlack: opening.availableMetres,
+          },
+        });
+    clearance = opening;
   }
-  const offset = clearance?.offset ?? setup?.goal.offset;
+  // Pass the opening inclination interval; when no coupled solver narrows it
+  // further, use the interval midpoint (minimum inclination with symmetric clearance margin).
+  const offset = clearance ? clearance.offsetAt((clearance.minInclinationDeg + clearance.maxInclinationDeg) / 2)
+    : setup?.goal.offset;
   const normal = offset && effector.type === "held" && effector.axis && !effector.axis.edge &&
     Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0
     ? Q.rotateVector(center.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
