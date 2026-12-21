@@ -58,18 +58,20 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   assert(response.refusal.message.includes(finding.reason));
   assert(response.refusal.message.includes(finding.fix));
   assert(response.refusal.errors?.some(({ location }) => location?.subject === "walker" && location.point !== undefined));
-  const { track, duration } = response.value;
+  const { track, duration, reflection } = response.value;
   assert(track.frames > 1 && duration > 0);
   const reader = SceneTrack.prepare(track);
   const hips = track.orders[0]!.indexOf("hips");
   assert(hips >= 0);
   const decoded: SceneTrack.ITransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const worldZ = (p: SceneTrack.ITransform["position"]): number =>
+    reflection[2]! * p.x + reflection[6]! * p.y + reflection[10]! * p.z + reflection[14]!;
   reader.seek(0);
   reader.read(hips * SceneTrack.STRIDE, decoded);
-  const start = decoded.position.z;
+  const start = worldZ(decoded.position);
   reader.seek(duration);
   reader.read(hips * SceneTrack.STRIDE, decoded);
-  const travel = Math.abs(decoded.position.z - start);
+  const travel = Math.abs(worldZ(decoded.position) - start);
   assert(travel > 0.25 && travel < 3, `the displayed route travels only its feasible prefix (${travel} m)`);
   assert(!response.value.timeline.tracks.some(({ spans }) =>
     spans.some(({ events }) => events.some(({ name }) => name === "arrive")),
