@@ -44,7 +44,9 @@ export function insertSolidMeshPoints(
   let uMax: number = -Infinity;
   let vMin: number = Infinity;
   let vMax: number = -Infinity;
+  let denseVerts: boolean = true;
   for (const [id, point] of vertices) {
+    if (!Number.isInteger(id) || id < 0) denseVerts = false;
     if (id > maxId) maxId = id;
     const u: number = point[0];
     const v: number = point[1];
@@ -58,6 +60,39 @@ export function insertSolidMeshPoints(
     if (verts[0] > maxId) maxId = verts[0];
     if (verts[1] > maxId) maxId = verts[1];
     if (verts[2] > maxId) maxId = verts[2];
+  }
+
+  const denseLimit: number = Math.max(4096, vertices.size * 4);
+  const useDenseVerts: boolean =
+    denseVerts && maxId >= 0 && maxId <= denseLimit;
+  const vertU: Float64Array | null = useDenseVerts
+    ? new Float64Array(maxId + 1)
+    : null;
+  const vertV: Float64Array | null = useDenseVerts
+    ? new Float64Array(maxId + 1)
+    : null;
+  if (useDenseVerts) {
+    const vu: Float64Array = vertU!;
+    const vv: Float64Array = vertV!;
+    for (const [id, point] of vertices) {
+      vu[id] = point[0];
+      vv[id] = point[1];
+    }
+  }
+  const sheetSpan: number = maxId + 1;
+  const packSheetSafe: boolean =
+    Number.isInteger(sheetSpan) && sheetSpan > 0 && sheetSpan <= 1_000_000_000;
+  function sheetKey(vid: number, lift: number): number | string {
+    if (
+      packSheetSafe &&
+      Number.isInteger(vid) &&
+      vid >= 0 &&
+      vid < sheetSpan &&
+      Number.isInteger(lift) &&
+      Math.abs(lift) <= 1_000_000
+    )
+      return (lift + 1_000_000) * sheetSpan + vid;
+    return `${vid}/${lift}`;
   }
 
   const turnKey: (a: number, b: number, turn: number) => number | string =
@@ -113,8 +148,8 @@ export function insertSolidMeshPoints(
   const gridU: number = !useGridU
     ? 1
     : useGrid2D
-      ? Math.max(1, Math.min(128, Math.ceil(Math.sqrt(vertices.size))))
-      : Math.max(1, Math.min(512, Math.ceil(Math.sqrt(vertices.size) * 2)));
+      ? Math.max(1, Math.min(32, Math.ceil(Math.sqrt(vertices.size) / 3)))
+      : Math.max(1, Math.min(128, Math.ceil(Math.sqrt(vertices.size))));
   const gridV: number = useGrid2D ? gridU : 1;
   const bucketCount: number = gridU * gridV;
   const buckets: number[][] = Array.from(
@@ -161,18 +196,42 @@ export function insertSolidMeshPoints(
         if (owners.length > 2) nonManifoldEdge = true;
       }
     }
-    const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(triangle.vertices[0])!;
-    const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(triangle.vertices[1])!;
-    const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(triangle.vertices[2])!;
-    const minU: number = Math.min(p0[0], p1[0], p2[0]);
-    const maxU: number = Math.max(p0[0], p1[0], p2[0]);
+    const tv0: number = triangle.vertices[0];
+    const tv1: number = triangle.vertices[1];
+    const tv2: number = triangle.vertices[2];
+    let p0u: number;
+    let p1u: number;
+    let p2u: number;
+    let p0v: number;
+    let p1v: number;
+    let p2v: number;
+    if (vertU !== null) {
+      p0u = vertU[tv0]!;
+      p1u = vertU[tv1]!;
+      p2u = vertU[tv2]!;
+      p0v = vertV![tv0]!;
+      p1v = vertV![tv1]!;
+      p2v = vertV![tv2]!;
+    } else {
+      const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(tv0)!;
+      const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(tv1)!;
+      const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(tv2)!;
+      p0u = p0[0];
+      p1u = p1[0];
+      p2u = p2[0];
+      p0v = p0[1];
+      p1v = p1[1];
+      p2v = p2[1];
+    }
+    const minU: number = p0u < p1u ? (p0u < p2u ? p0u : p2u) : p1u < p2u ? p1u : p2u;
+    const maxU: number = p0u > p1u ? (p0u > p2u ? p0u : p2u) : p1u > p2u ? p1u : p2u;
     const bu0: number = bucketU(minU);
     const bu1: number = bucketU(maxU);
     let bv0: number = 0;
     let bv1: number = 0;
     if (useGrid2D) {
-      const minV: number = Math.min(p0[1], p1[1], p2[1]);
-      const maxV: number = Math.max(p0[1], p1[1], p2[1]);
+      const minV: number = p0v < p1v ? (p0v < p2v ? p0v : p2v) : p1v < p2v ? p1v : p2v;
+      const maxV: number = p0v > p1v ? (p0v > p2v ? p0v : p2v) : p1v > p2v ? p1v : p2v;
       bv0 = bucketV(minV);
       bv1 = bucketV(maxV);
     }
@@ -230,6 +289,9 @@ export function insertSolidMeshPoints(
   for (let i: number = 0; i < slots.length; ++i) indexTriangle(i);
 
   const phasePeriod: number = period ?? 0;
+  const scratchC0: AutoMovieVector2Tuple = [0, 0];
+  const scratchC1: AutoMovieVector2Tuple = [0, 0];
+  const scratchC2: AutoMovieVector2Tuple = [0, 0];
 
   function locatePoint(
     point: Readonly<AutoMovieVector2Tuple>,
@@ -242,45 +304,63 @@ export function insertSolidMeshPoints(
     for (let ci: number = 0; ci < candidateList.length; ++ci) {
       const index: number = candidateList[ci]!;
       const triangle: IAutoMovieSolidMeshPlan.ITriangle = slots[index]!;
-      const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(
-        triangle.vertices[0],
-      )!;
-      const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(
-        triangle.vertices[1],
-      )!;
-      const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(
-        triangle.vertices[2],
-      )!;
-      const u0: number = p0[0];
-      const u1: number = p1[0];
-      const u2: number = p2[0];
+      const tv0: number = triangle.vertices[0];
+      const tv1: number = triangle.vertices[1];
+      const tv2: number = triangle.vertices[2];
+      let u0: number;
+      let u1: number;
+      let u2: number;
+      let v0: number;
+      let v1: number;
+      let v2: number;
+      if (vertU !== null) {
+        u0 = vertU[tv0]!;
+        u1 = vertU[tv1]!;
+        u2 = vertU[tv2]!;
+        v0 = vertV![tv0]!;
+        v1 = vertV![tv1]!;
+        v2 = vertV![tv2]!;
+      } else {
+        const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(tv0)!;
+        const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(tv1)!;
+        const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(tv2)!;
+        u0 = p0[0];
+        u1 = p1[0];
+        u2 = p2[0];
+        v0 = p0[1];
+        v1 = p1[1];
+        v2 = p2[1];
+      }
       if ((pu < u0 && pu < u1 && pu < u2) || (pu > u0 && pu > u1 && pu > u2))
         continue;
       if (useGrid2D) {
-        const v0: number = p0[1];
-        const v1: number = p1[1];
-        const v2: number = p2[1];
         if ((pv < v0 && pv < v1 && pv < v2) || (pv > v0 && pv > v1 && pv > v2))
           continue;
       }
       const l0: number = triangle.lifts[0];
       const l1: number = triangle.lifts[1];
       const l2: number = triangle.lifts[2];
-      const first: number = p0[1] + l0 * phasePeriod;
+      const first: number = v0 + l0 * phasePeriod;
       const nearest: number =
         period === undefined ? 0 : Math.round((first - pv) / period);
       const startLift: number = period === undefined ? 0 : nearest - 1;
       const endLift: number = period === undefined ? 0 : nearest + 1;
       let contained: boolean = false;
+      scratchC0[0] = u0;
+      scratchC1[0] = u1;
+      scratchC2[0] = u2;
       for (let lift: number = startLift; lift <= endLift; ++lift) {
-        const c0: AutoMovieVector2Tuple = [u0, p0[1] + (l0 - lift) * phasePeriod];
-        const c1: AutoMovieVector2Tuple = [u1, p1[1] + (l1 - lift) * phasePeriod];
-        const s0: number = orientSolidChart(c0, c1, point);
+        const c0y: number = v0 + (l0 - lift) * phasePeriod;
+        const c1y: number = v1 + (l1 - lift) * phasePeriod;
+        scratchC0[1] = c0y;
+        scratchC1[1] = c1y;
+        const s0: number = orientSolidChart(scratchC0, scratchC1, point);
         if (s0 < 0) continue;
-        const c2: AutoMovieVector2Tuple = [u2, p2[1] + (l2 - lift) * phasePeriod];
-        const s1: number = orientSolidChart(c1, c2, point);
+        const c2y: number = v2 + (l2 - lift) * phasePeriod;
+        scratchC2[1] = c2y;
+        const s1: number = orientSolidChart(scratchC1, scratchC2, point);
         if (s1 < 0) continue;
-        const s2: number = orientSolidChart(c2, c0, point);
+        const s2: number = orientSolidChart(scratchC2, scratchC0, point);
         if (s2 < 0) continue;
         if (contained)
           return refuseGeometry(
@@ -292,7 +372,16 @@ export function insertSolidMeshPoints(
             "mesh",
             "interior point coincides with another authoritative vertex",
           );
-        hits.push({ index, lift, signs: [s0, s1, s2], chart: [c0, c1, c2] });
+        hits.push({
+          index,
+          lift,
+          signs: [s0, s1, s2],
+          chart: [
+            [u0, c0y],
+            [u1, c1y],
+            [u2, c2y],
+          ],
+        });
         contained = true;
       }
     }
@@ -313,6 +402,13 @@ export function insertSolidMeshPoints(
     return out;
   }
 
+  const cavSelected: Map<number, Pick<IInsertSolidMeshPointsHit, "index" | "lift">> =
+    new Map();
+  const cavBoundary: Map<number | string, IInsertSolidMeshPointsBoundary> =
+    new Map();
+  const cavPending: IInsertSolidMeshPointsBoundary[] = [];
+  const cavRetained: Set<number | string> = new Set();
+
   function expandCavity(
     hits: readonly IInsertSolidMeshPointsHit[],
     id: number,
@@ -327,11 +423,12 @@ export function insertSolidMeshPoints(
         "mesh",
         "interior cavity needs manifold original diagonal incidence",
       );
-    const selected: Map<number, Pick<IInsertSolidMeshPointsHit, "index" | "lift">> =
-      new Map();
-    const boundary: Map<number | string, IInsertSolidMeshPointsBoundary> =
-      new Map();
-    const pending: IInsertSolidMeshPointsBoundary[] = [];
+    const selected = cavSelected;
+    const boundary = cavBoundary;
+    const pending = cavPending;
+    selected.clear();
+    boundary.clear();
+    pending.length = 0;
     function add(
       hit: Pick<IInsertSolidMeshPointsHit, "index" | "lift">,
     ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
@@ -442,13 +539,29 @@ export function insertSolidMeshPoints(
         );
       const lift: number = triangle.lifts[at]! - edge.first;
       if (visible) {
-        const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(triangle.vertices[0])!;
-        const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(triangle.vertices[1])!;
-        const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(triangle.vertices[2])!;
-        const c0: AutoMovieVector2Tuple = [p0[0], p0[1] + (triangle.lifts[0] - lift) * phasePeriod];
-        const c1: AutoMovieVector2Tuple = [p1[0], p1[1] + (triangle.lifts[1] - lift) * phasePeriod];
-        const c2: AutoMovieVector2Tuple = [p2[0], p2[1] + (triangle.lifts[2] - lift) * phasePeriod];
-        if (incircleSolidChart(c0, c1, c2, point) <= 0) continue;
+        const tv0: number = triangle.vertices[0];
+        const tv1: number = triangle.vertices[1];
+        const tv2: number = triangle.vertices[2];
+        if (vertU !== null) {
+          scratchC0[0] = vertU[tv0]!;
+          scratchC0[1] = vertV![tv0]! + (triangle.lifts[0] - lift) * phasePeriod;
+          scratchC1[0] = vertU[tv1]!;
+          scratchC1[1] = vertV![tv1]! + (triangle.lifts[1] - lift) * phasePeriod;
+          scratchC2[0] = vertU[tv2]!;
+          scratchC2[1] = vertV![tv2]! + (triangle.lifts[2] - lift) * phasePeriod;
+        } else {
+          const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(tv0)!;
+          const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(tv1)!;
+          const p2: Readonly<AutoMovieVector2Tuple> = vertices.get(tv2)!;
+          scratchC0[0] = p0[0];
+          scratchC0[1] = p0[1] + (triangle.lifts[0] - lift) * phasePeriod;
+          scratchC1[0] = p1[0];
+          scratchC1[1] = p1[1] + (triangle.lifts[1] - lift) * phasePeriod;
+          scratchC2[0] = p2[0];
+          scratchC2[1] = p2[1] + (triangle.lifts[2] - lift) * phasePeriod;
+        }
+        if (incircleSolidChart(scratchC0, scratchC1, scratchC2, point) <= 0)
+          continue;
       }
       const added: IAutoMovieResult<null, IAutoMovieGeometryError, null> = add({
         index: next,
@@ -456,17 +569,18 @@ export function insertSolidMeshPoints(
       });
       if (!added.success) return added;
     }
-    const retained: Set<string> = new Set();
+    const retained = cavRetained;
+    retained.clear();
     for (const edge of boundary.values()) {
-      retained.add(`${edge.a}/${edge.first}`);
-      retained.add(`${edge.b}/${edge.last}`);
+      retained.add(sheetKey(edge.a, edge.first));
+      retained.add(sheetKey(edge.b, edge.last));
     }
     for (const hit of selected.values()) {
       const triangle: IAutoMovieSolidMeshPlan.ITriangle = slots[hit.index]!;
       for (let k: number = 0; k < 3; ++k) {
         if (
           !retained.has(
-            `${triangle.vertices[k]}/${triangle.lifts[k]! - hit.lift}`,
+            sheetKey(triangle.vertices[k]!, triangle.lifts[k]! - hit.lift),
           )
         )
           return { success: true, value: null };
@@ -580,54 +694,90 @@ export function insertSolidMeshPoints(
         );
     }
 
-    // Every side but the one the point lies on joins the point: three triangles inside, two on each side of a diagonal.
-    const made: IAutoMovieSolidMeshPlan.ITriangle[] = [];
-    for (let h: number = 0; h < hits.length; ++h)
-      for (let k: number = 0; k < 3; ++k) {
-        if (k === onEdges[h]) continue;
-        const triangle: IAutoMovieResult<
-          IAutoMovieSolidMeshPlan.ITriangle,
-          IAutoMovieGeometryError,
-          null
-        > = insertSolidMeshPointsSide(
-          slots[hits[h]!.index]!,
-          hits[h]!,
-          k,
-          id,
-          point,
-          period,
-          indexed,
-        );
-        if (!triangle.success) return refuse(triangle);
-        made.push(triangle.value);
+    // Check the half-period span precondition before expanding the cavity so
+    // any refusal matches `insertSolidMeshPointsSide` order, while skipping
+    // `made` / `thin` allocations on the common path where the cavity succeeds.
+    if (period !== undefined) {
+      const halfPeriod: number = period / 2;
+      const pv: number = point[1];
+      for (let h: number = 0; h < hits.length; ++h) {
+        const hit: IInsertSolidMeshPointsHit = hits[h]!;
+        const onEdge: number = onEdges[h]!;
+        for (let k: number = 0; k < 3; ++k) {
+          if (k === onEdge) continue;
+          const nextK: number = k === 2 ? 0 : k + 1;
+          const y1: number = hit.chart[k]![1];
+          const y2: number = hit.chart[nextK]![1];
+          const minY: number = pv < y1 ? (pv < y2 ? pv : y2) : y1 < y2 ? y1 : y2;
+          const maxY: number = pv > y1 ? (pv > y2 ? pv : y2) : y1 > y2 ? y1 : y2;
+          const span: number = maxY - minY;
+          if (span > halfPeriod || (indexed && span === halfPeriod)) {
+            const triangle: IAutoMovieResult<
+              IAutoMovieSolidMeshPlan.ITriangle,
+              IAutoMovieGeometryError,
+              null
+            > = insertSolidMeshPointsSide(
+              slots[hit.index]!,
+              hit,
+              k,
+              id,
+              point,
+              period,
+              indexed,
+            );
+            if (!triangle.success) return refuse(triangle);
+          }
+        }
       }
-    const thin: boolean = made.some(
-      (triangle: IAutoMovieSolidMeshPlan.ITriangle): boolean =>
-        !insertSolidMeshPointsAdmitted(
-          vertices,
-          {
-            a: triangle.vertices[1]!,
-            b: triangle.vertices[2]!,
-            first: triangle.lifts[1]!,
-            last: triangle.lifts[2]!,
-          },
-          point,
-          period,
-          indexed,
-        ),
-    );
+    }
     const expanded = expandCavity(hits, id, point);
-    // Only a thin split needs its cavity, so only a thin split's cavity can refuse; a strict split stands where its Delaunay cavity
-    // cannot be represented.
-    if (!expanded.success && thin) return refuse(expanded);
-    // A strict cavity cannot cross a source constraint or erase an original point. Keep
-    // the exact split in that case; the planner reads its constraint region for membership.
     if (expanded.success && expanded.value !== null) {
       for (let r: number = 0; r < expanded.value.removed.length; ++r)
         unindexTriangle(expanded.value.removed[r]!);
       for (let a: number = 0; a < expanded.value.added.length; ++a)
         appendTriangle(expanded.value.added[a]!);
     } else {
+      // Every side but the one the point lies on joins the point: three triangles inside, two on each side of a diagonal.
+      const made: IAutoMovieSolidMeshPlan.ITriangle[] = [];
+      for (let h: number = 0; h < hits.length; ++h)
+        for (let k: number = 0; k < 3; ++k) {
+          if (k === onEdges[h]) continue;
+          const triangle: IAutoMovieResult<
+            IAutoMovieSolidMeshPlan.ITriangle,
+            IAutoMovieGeometryError,
+            null
+          > = insertSolidMeshPointsSide(
+            slots[hits[h]!.index]!,
+            hits[h]!,
+            k,
+            id,
+            point,
+            period,
+            indexed,
+          );
+          if (!triangle.success) return refuse(triangle);
+          made.push(triangle.value);
+        }
+      if (!expanded.success) {
+        const thin: boolean = made.some(
+          (triangle: IAutoMovieSolidMeshPlan.ITriangle): boolean =>
+            !insertSolidMeshPointsAdmitted(
+              vertices,
+              {
+                a: triangle.vertices[1]!,
+                b: triangle.vertices[2]!,
+                first: triangle.lifts[1]!,
+                last: triangle.lifts[2]!,
+              },
+              point,
+              period,
+              indexed,
+            ),
+        );
+        // Only a thin split needs its cavity, so only a thin split's cavity can refuse; a strict split stands where its Delaunay cavity
+        // cannot be represented.
+        if (thin) return refuse(expanded);
+      }
       for (let h: number = 0; h < hits.length; ++h)
         unindexTriangle(hits[h]!.index);
       for (let a: number = 0; a < made.length; ++a)
