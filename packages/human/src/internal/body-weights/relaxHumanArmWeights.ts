@@ -25,7 +25,7 @@ export function relaxHumanArmWeights(
   const boundary = new Float64Array(count);
   const vertices: number[] = [];
   const sides: number[] = [];
-  const shares: number[] = [];
+  const carriers: number[] = [];
   for (let v = 0; v < count; ++v) {
     if (coincident[v] !== v) continue;
     const first = stride * v, last = first + stride;
@@ -47,7 +47,7 @@ export function relaxHumanArmWeights(
     rowOf[v] = vertices.length;
     vertices.push(v);
     sides.push(side);
-    shares.push(boundary[v]! / (boundary[v]! + carrier));
+    carriers.push(carrier);
   }
   if (!vertices.length) return;
 
@@ -87,7 +87,11 @@ export function relaxHumanArmWeights(
   // Its slope at equal influence is one quarter. The half-step Jacobi
   // sweep suppresses the steep flanks without exporting weights across
   // the fixed boundary. The 64 passes are the tested shoulder setting.
-  const values = Float64Array.from(shares, (t) => t + 1.5 * t * (1 - t) * (1 - 2 * t));
+  const values = Float64Array.from(vertices, (v, i) => {
+    const own = boundary[v]!;
+    const t = own / (own + carriers[i]!);
+    return t + 1.5 * t * (1 - t) * (1 - 2 * t);
+  });
   const sum = new Float64Array(vertices.length);
   for (let pass = 0; pass < 64; ++pass) {
     sum.set(fixed);
@@ -101,15 +105,18 @@ export function relaxHumanArmWeights(
   }
   for (let i = 0; i < vertices.length; ++i) {
     const v = vertices[i]!, side = sides[i]!;
-    const t = shares[i]!;
-    if (!degree[i] || t === 1) continue;
+    if (!degree[i]) continue;
+    // Subtracting a near-unit arm fraction from one loses precision in
+    // a small carrier. Preserve each group's original mass explicitly.
+    const own = boundary[v]!, carrier = carriers[i]!;
+    const total = own + carrier;
     const next = Math.max(0, Math.min(1, values[i]!));
     const start = stride * v, end = start + stride;
     for (let k = start; k < end; ++k) {
       const slot = slots[k]!;
-      if (arm[slot] === side) weights[k] = weights[k]! * (next / t);
+      if (arm[slot] === side) weights[k] = (weights[k]! / own) * (total * next);
       else if (trunk[slot] || shoulder[slot] === side)
-        weights[k] = weights[k]! * ((1 - next) / (1 - t));
+        weights[k] = (weights[k]! / carrier) * (total * (1 - next));
     }
   }
   // Packing has already scattered seam aliases. Copy the new influences

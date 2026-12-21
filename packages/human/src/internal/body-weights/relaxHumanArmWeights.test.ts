@@ -77,3 +77,16 @@ test("an isolated row or a pure upper arm cannot acquire torso influences", () =
     assert.deepEqual(weights, original);
   }
 });
+
+test("a small positive chest influence preserves the packed row mass", () => {
+  const input = fixture("right");
+  const { indices, weights } = pack(input);
+  for (const v of [0, 3]) {
+    indices.splice(8 * v, 8, 0, 3, 4, 0, 0, 0, 0, 0);
+    weights.splice(8 * v, 8, 0.8 - 1e-10, 1e-10, 0.2, 0, 0, 0, 0, 0);
+  }
+  relaxHumanArmWeights(input, indices, weights);
+  assert.deepEqual(weights.slice(0, 8), weights.slice(24, 32));
+  assert.equal(weights[2], 0.2);
+  assert.ok(Math.abs(weights[0]! + weights[1]! - 0.8) < 1e-14);
+});
