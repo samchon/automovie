@@ -277,8 +277,9 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     left: { lead: guardGlove, rear: guardGlove },
     right: { lead: guardGlove, rear: guardGlove },
   };
-  const blowBase = (target: IAutoMovieMotionFrameTargetWorld) => ({
+  const blowTiming = (target: IAutoMovieMotionFrameTargetWorld) => ({
     target,
+    lead: "left" as const,
     outcome: { type: "land" as const },
     speed: 6,
     through: { x: 0, y: 0, z: 1 },
@@ -286,9 +287,21 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     preparation: 0.2,
     delivery: 0.15,
     followSeconds: 0.12,
-    recovery: 0.3,
     follow: 0.1,
+  });
+  const blowBase = (target: IAutoMovieMotionFrameTargetWorld) => ({
+    ...blowTiming(target),
+    recovery: 0.3,
     body: { type: "entered" as const, props: {} },
+  });
+  const standingSupport = (side: "left" | "right") => [
+    { effector: { type: "foot" as const, side, point: "sole" as const }, start: "start", end: "end" },
+  ];
+  const spinBlow = (target: IAutoMovieMotionFrameTargetWorld) => ({
+    ...blowTiming(target),
+    recovery: 0.3,
+    contacts: standingSupport("left"),
+    turn: "right" as const,
   });
   const handBlow = (target: IAutoMovieMotionFrameTargetWorld, side: "left" | "right") => ({
     ...blowBase(target),
@@ -301,14 +314,21 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("backfist", handBlow(upper, "left")));
   solo(act("hammerfist", handBlow(upper, "right")));
   for (const name of [
-    "horizontalElbow", "risingElbow", "descendingElbow", "spinningElbow",
-    "spinningBackfist", "headbutt",
+    "horizontalElbow", "risingElbow", "descendingElbow", "headbutt",
   ] as const) solo(act(name, blowBase(upper)));
+  for (const name of ["spinningElbow", "spinningBackfist"] as const)
+    solo(act(name, spinBlow(upper)));
   solo(act("palmHeel", handBlow(chest, "right")));
   for (const name of [
-    "sideKick", "backKick", "hookKick", "crescentKick", "meiaLuaDeFrente", "armada",
-    "axeKick", "spinningHookKick", "jumpingSideKick", "pushKick",
+    "sideKick", "backKick", "hookKick", "crescentKick", "meiaLuaDeFrente",
+    "axeKick", "pushKick",
   ] as const) solo(act(name, blowBase(trunk)));
+  for (const name of ["armada", "spinningHookKick"] as const)
+    solo(act(name, spinBlow(trunk)));
+  solo(act("jumpingSideKick", {
+    ...blowTiming(trunk),
+    contacts: standingSupport("right"),
+  }));
   for (const name of ["leadKnee", "rearKnee"] as const) solo(act(name, blowBase(close)));
   solo(act("stagePalmStrike", { hand: "right", at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 5 }));
   solo(act("stageHeadbutt", { at: upper, share: 0.6, delivery: 0.2, recovery: 0.3, speed: 4 }));

@@ -125,7 +125,15 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
   ]);
   // climbTree ends standing on the branch; dropFromBranch is staged from hanging in profileSportPlans.
   const tree = object("tree", "createTree", "whiteOak", 0, 0.8, 180, 0, {
-    dbh: 1, branches: 1, branchHeight: 1.4, branchDiameter: 0.18,
+    dbh: 1,
+    branches: 1,
+    branchHeight: 1.4,
+    branchGap: 0.75,
+    branchLength: 2,
+    branchDiameter: 0.18,
+    divergence: 137.5,
+    seatOut: 0.45,
+    rupture: 57e6,
   });
   stage("climbTree", [person("a", "m1", -0.25, 0, 90, [
     act("climbTree", { tree: "tree", to: 0, seconds: 8 }),

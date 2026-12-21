@@ -206,7 +206,12 @@ function footwork(cases: HumanCases): void {
     actionCount: 2,
     prepare: () => {
       const bedFrame = pose(0.8, 0, 0);
-      const bedModel = ArchetypeRegistry.build("createBed", { kind: "single", height: 0.39 });
+      const bedModel = ArchetypeRegistry.build("createBed", {
+        kind: "single",
+        height: 0.39,
+        mass: 40,
+        thickness: 0.2,
+      });
       const edge = AutoMovieGeometryTransform.compose(
         AutoMovieGeometryTransform.of(bedFrame.position, bedFrame.rotation),
         bedModel.affordance("rightSide").frame,
@@ -218,7 +223,12 @@ function footwork(cases: HumanCases): void {
         AutoMovieGeometryTransform.of({ x: 0, y: 0, z: ankle }, origin.rotation),
       ).translation;
       const bed: IAutoMovieMotionPerformance.IProp = {
-        ...stock("bed", "createBed", bedFrame, { kind: "single", height: 0.39 }),
+        ...stock("bed", "createBed", bedFrame, {
+          kind: "single",
+          height: 0.39,
+          mass: 40,
+          thickness: 0.2,
+        }),
         fixed: true,
       };
       return humanPlan([
