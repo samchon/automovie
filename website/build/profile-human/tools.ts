@@ -71,7 +71,7 @@ export function tools(cases: HumanCases): void {
     ready: origin.position, depth: { x: 0, y: 0, z: 0.012 },
     squeezeSeconds: 0.25, feedSeconds: 0.375, withdrawSeconds: 0.25, releaseSeconds: 0.125,
   }), () => [stagedTrigger("drill", frame.transform)], [
-    act("pickUp", { prop: "drill", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+    act("pickUp", { prop: "drill", handle: "grip", hand: "right", lift: 0, reach: 0.45 }),
   ]);
   stage(cases, act("snip", {
     scissors: "scissors", side: "right", thumbRing: "thumbRing",
@@ -150,13 +150,13 @@ export function tools(cases: HumanCases): void {
       { ...site("grip", "bar"), aperture: 0.03, symmetry: "round" },
       site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
     ], [shaft(-0.07, 0.07, 0.015)]),
-  ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") })]);
+  ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0, reach: 0.45 })]);
   const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.3) };
   stage(cases, act("sweep", {
     ...floor, frame: sweep, far: pose(0, 0, 0.03), tool: "broom", leftGrip: "upper", rightGrip: "lower",
   }), () => [broom(sweep.transform)], [
-    act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
-    act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+    act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0, reach: 0.45 }),
+    act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0, reach: 0.45 }),
   ]);
 }
 
@@ -189,8 +189,8 @@ function tableSetting(): IProfileHumanPlan {
     stock("fork", "createFork", pose(0.18, 1.05, 0.24), { blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }),
   ];
   return humanPlan([SceneBuild.person("a", "m1", 0, 0, 0, [
-    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
-    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0, reach: 0.45 }),
+    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0, reach: 0.45 }),
     cut,
   ])], props);
 }
