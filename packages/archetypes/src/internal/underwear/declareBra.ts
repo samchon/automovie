@@ -251,16 +251,38 @@ function figures(
         ],
       },
     },
+    ...(fit === "close"
+      ? [{
+          id: "hemWidth",
+          value: {
+            type: "sum" as const,
+            values: [
+              { type: "product" as const, values: ["chestWidth", BIBI_BLOCK.close.underbustChestShare] },
+              { type: "product" as const, values: ["waistWidth", 1 - BIBI_BLOCK.close.underbustChestShare] },
+            ],
+          },
+        }]
+      : []),
     // 180-187: a fifth of the bust level, or the whole way to the underarm
-    // where that is longer.
+    // where that is longer. For a close-fit sports bra ending at the underbust,
+    // keep the upper side-seam handle halfway between bust and underbust so the
+    // bodice tapers cleanly onto the ribcage without bulging below the hem.
     {
       id: "bustDrop",
-      value: {
-        type: "most", values: [
-          { type: "product", values: [hpsToBust, 0.2] },
-          { type: "sum", values: [hpsToBust, { type: "product", values: [-1, "underarm"] }] },
-        ],
-      },
+      value: fit === "close"
+        ? {
+            type: "product",
+            values: [
+              { type: "sum", values: ["underbust", { type: "product", values: [-1, hpsToBust] }] },
+              0.5,
+            ],
+          }
+        : {
+            type: "most", values: [
+              { type: "product", values: [hpsToBust, 0.2] },
+              { type: "sum", values: [hpsToBust, { type: "product", values: [-1, "underarm"] }] },
+            ],
+          },
     },
     // 452.
     {
@@ -335,7 +357,7 @@ function pieces(
     turn: { y: (face === "front" ? 0 : 180) + (mirror ? -45 : 45) },
   });
   const curve = { segments, allowance };
-  const seam = sidePoints();
+  const seam = sidePoints(params.fit);
   const bandLength = params.fit === "close" ? BIBI_BLOCK.close.band.length : BIBI_BLOCK.band.length;
   const width = share("x", ORIGIN, "hem", bandLength);
   return [
@@ -399,7 +421,9 @@ function pieces(
 }
 
 /** The side from the bust line down to the hem. */
-function sidePoints(): readonly IAutoMovieGarmentDeclaration.Construction[] {
+function sidePoints(
+  fit: Underwear.IParams["fit"],
+): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const chest: IAutoMovieGarmentDeclaration.Coordinate = of({ chestWidth: 1 });
   const waist: IAutoMovieGarmentDeclaration.Coordinate = of({ waistWidth: 1 });
   return [
@@ -411,21 +435,25 @@ function sidePoints(): readonly IAutoMovieGarmentDeclaration.Construction[] {
       x: chest,
       y: of({ bustDrop: -1, bustLevel: -1 }),
     },
-    { type: "point", id: "waist", x: waist, y: of({ waistBack: -1 }) },
-    // 452.
-    {
-      type: "point",
-      id: "waistHandle",
-      x: waist,
-      y: of({ waistRise: 1, waistBack: -1 }),
-    },
-    // 352-367.
-    {
-      type: "cross",
-      id: "hem",
-      curve: { from: "bust", bend: ["bustHandle", "waistHandle"], to: "waist" },
-      y: of({ underbust: -1 }),
-    },
+    ...(fit === "close"
+      ? [{ type: "point" as const, id: "hem", x: of({ hemWidth: 1 }), y: of({ underbust: -1 }) }]
+      : [
+          { type: "point" as const, id: "waist", x: waist, y: of({ waistBack: -1 }) },
+          // 452.
+          {
+            type: "point" as const,
+            id: "waistHandle",
+            x: waist,
+            y: of({ waistRise: 1, waistBack: -1 }),
+          },
+          // 352-367.
+          {
+            type: "cross" as const,
+            id: "hem",
+            curve: { from: "bust", bend: ["bustHandle", "waistHandle"] as const, to: "waist" },
+            y: of({ underbust: -1 }),
+          },
+        ]),
     // 206-209.
     {
       type: "point",

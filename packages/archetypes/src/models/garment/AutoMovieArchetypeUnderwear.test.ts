@@ -201,6 +201,15 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
         assert.equal(upper.value.solution.shoulder, 0.42 * 0.5 * (fitted ? 1 / 1.3 : 1));
         assert.equal(upper.value.solution.band, (0.42 + PARAMS.measures.waistToHips) * (fitted ? 0.15 : 0.1));
         assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * (fitted ? 1.1 : 0.955));
+        if (fitted) {
+          const underbust = 0.42 - 0.42 / 6;
+          assert.equal(upper.value.solution.bustDrop, (underbust - 0.28) * 0.5);
+          assert.ok(
+            upper.value.solution.hemWidth! < upper.value.solution.chestWidth! &&
+              upper.value.solution.hemWidth! > upper.value.solution.waistWidth!,
+            "close bra hem tapers between waistWidth and chestWidth",
+          );
+        }
       }
     } finally {
       compiler.close();
