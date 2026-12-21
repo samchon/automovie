@@ -197,15 +197,13 @@ export function prepareSiteContacts(
           tally.add(clip, aimed, clip.bones);
           // Reject binary64 overflow in computed contact residuals or effector position.
           if (
-            [
-              tally.slip,
-              tally.gap,
-              tally.turned,
-              tally.penetration,
-              aimed.effector.position.x,
-              aimed.effector.position.y,
-              aimed.effector.position.z,
-            ].some(Math3.overflowsBinary64)
+            Math3.overflowsBinary64(tally.slip) ||
+            Math3.overflowsBinary64(tally.gap) ||
+            Math3.overflowsBinary64(tally.turned) ||
+            Math3.overflowsBinary64(tally.penetration) ||
+            Math3.overflowsBinary64(aimed.effector.position.x) ||
+            Math3.overflowsBinary64(aimed.effector.position.y) ||
+            Math3.overflowsBinary64(aimed.effector.position.z)
           ) {
             errors.push({
               domain: "constraint",
