@@ -530,9 +530,20 @@ export function prepareReach(
   // measured carry. Its path within the stroke remains fully constrained.
   const returning = carry && (setup || opening.type === "trace") && !elbow && stages.length === 1 &&
     (back === end || release === end) && start < prepared[0]!.start && release <= end;
+  const passage = prepared[0]!.passage;
+  let enter = away, leave = release;
+  if (passage) {
+    const from = departures[0];
+    if (!from || !returning) return motionFailure("motion.reach", "service", action, "an independent held stroke",
+      "The opening requires a measured approach.", [action, side]);
+    const distance = V.distance(passage.above.position, passage.edge.position);
+    const share = distance / (distance + V.distance(from.position, passage.above.position));
+    enter -= (away - start) * share;
+    leave += (end - release) * share;
+  }
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
-    freeArm: free || aimedHeld || keyed || returning ? { arrival: away, release, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
+    freeArm: free || aimedHeld || keyed || returning ? { arrival: enter, release: leave, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
       digits: thumbBones,
       stages: keyed ? prepared : undefined,
       base: (instant) => returning && (instant.filmSecond === start || instant.filmSecond === end)
@@ -575,7 +586,10 @@ export function prepareReach(
       const i = low;
       const path = approaches.get(i);
       // Keep the material axes aligned for the spatial half of the trip.
-      if (free && retreat && ((t < ready && t >= start + (ready - start) / 2) ||
+      if (passage && (t < away || t > release)) {
+        pose = t < away ? blend(passage.above, passage.edge, Math.max(0, (t - enter) / (away - enter)))
+          : blend(passage.edge, passage.above, Math.min(1, (t - release) / (leave - release)));
+      } else if (free && retreat && ((t < ready && t >= start + (ready - start) / 2) ||
           (t > release && t <= end + (release - end) / 2))) {
         const joined = prepared[0]!.wrist(t < ready ? { filmSecond: ready }
           : { filmSecond: release, side: "left" }, owner);
