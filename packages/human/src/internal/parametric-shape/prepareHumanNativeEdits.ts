@@ -77,7 +77,7 @@ export function prepareHumanNativeEdits(
       const support: IHumanNativeEditCoverage = coverage.get(path)!;
       if (support.type === "unsupported")
         rejected.push(path + " (" + support.reason + ")");
-      else if (value === undefined || !Number.isFinite(value) || value <= 0)
+      else if (value === undefined || value <= 0)
         rejected.push(path + " (invalid length)");
       else edits.set(path, support);
     }

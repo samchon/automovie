@@ -26,7 +26,8 @@ export function humanBodyPublicationOf(
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
 ): IAutoMovieHumanBodyLane.IOutput {
   function finite(values: readonly number[] | undefined): boolean {
-    return values === undefined || values.every(Number.isFinite);
+    // Detects arithmetic overflow in computed loft spline derivatives and frames.
+    return values === undefined || values.every((value: number): boolean => Math.abs(value) < Infinity);
   }
   function plane(f: IAutoMovieLoftSectionFrame | undefined): boolean {
     return (
@@ -36,7 +37,8 @@ export function humanBodyPublicationOf(
   function sound(c: IAutoMovieLoftChain): boolean {
     return c.layers.every(
       (l: IAutoMovieLoftChain.ILayer): boolean =>
-        Number.isFinite(l.y) &&
+        // Detects arithmetic overflow in computed layer station coordinates.
+        Math.abs(l.y) < Infinity &&
         finite(l.coefficients) &&
         finite(l.slopes) &&
         finite(l.curvatures) &&

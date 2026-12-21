@@ -14,23 +14,9 @@ import type { IHumanMouthCrownLaw } from "../mouth-prior/IHumanMouthCrownLaw";
  * @param law The kind's crown law.
  * @returns The sections by increasing height.
  */
-const LAW_ROWS_CACHE: WeakMap<
-  IHumanMouthCrownLaw,
-  readonly (readonly [number, number, number, number])[]
-> = new WeakMap();
-
 export function humanToothCrownLawRows(
   law: IHumanMouthCrownLaw,
 ): [number, number, number, number][] {
-  const cached:
-    | readonly (readonly [number, number, number, number])[]
-    | undefined = LAW_ROWS_CACHE.get(law);
-  if (cached !== undefined)
-    return cached.map(
-      (
-        row: readonly [number, number, number, number],
-      ): [number, number, number, number] => [row[0], row[1], row[2], row[3]],
-    );
   const rows: [number, number, number, number][] = [
     [0, 1, 0.5, 0.5],
     ...law.shares.map((
@@ -82,19 +68,6 @@ export function humanToothCrownLawRows(
       a: [number, number, number, number],
       b: [number, number, number, number],
     ): number => a[0] - b[0],
-  );
-  LAW_ROWS_CACHE.set(
-    law,
-    rows.map(
-      (
-        row: [number, number, number, number],
-      ): readonly [number, number, number, number] => [
-        row[0],
-        row[1],
-        row[2],
-        row[3],
-      ],
-    ),
   );
   return rows;
 }
