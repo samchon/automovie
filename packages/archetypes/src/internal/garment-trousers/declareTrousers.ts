@@ -310,7 +310,13 @@ function piece(
         ...(when.positive ? {} : { notches }),
         ...curve,
       })),
-      { id: "inseam.shin", from: "kneeIn", allowance: seam, notches, when: shin },
+      {
+        id: "inseam.shin",
+        from: "kneeIn",
+        allowance: seam,
+        notches: [{ id: `${side}.kneeIn`, at: 0 }, ...notches],
+        when: shin,
+      },
       ...[shin, short].map((when) => ({
         id: "hem",
         from: when.positive ? "floorIn" : "kneeIn",
@@ -320,7 +326,13 @@ function piece(
         opening: `${side}.cuff`,
       })),
       // `back.mjs` 36-58, `front.mjs` 35-57.
-      { id: "outseam.shin", from: "floorOut", allowance: seam, when: shin },
+      {
+        id: "outseam.shin",
+        from: "floorOut",
+        allowance: seam,
+        notches: [{ id: `${side}.kneeOut`, at: 1 }],
+        when: shin,
+      },
       // One curve that ends in the hip where the waist is wide, else two.
       {
         id: "outseam",
