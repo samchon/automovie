@@ -843,3 +843,30 @@ test("an authentically trunk-borne suspended carry with no ground contacts does 
   assert.ok(!result.value.findings.some((f) => f.check === "skate"), JSON.stringify(result.value.findings));
   assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
 });
+
+test("handing off from expiring ground feet to a continuing ground seat preserves a continuous free-foot support frame", () => {
+  const contacts: Reader.IContact[] = [
+    { performer: "a", action: "sitBack", start: 0, end: 1, part: "leftFoot", kind: "pivot",
+      counterpart: null, support: { kind: "ground", height: 0 }, socket: { type: "point", point: { x: 0, y: 0, z: 0 } } },
+    { performer: "a", action: "sitBack", start: 0, end: 1, part: "rightFoot", kind: "pivot",
+      counterpart: null, support: { kind: "ground", height: 0 }, socket: { type: "point", point: { x: 0, y: 0, z: 0 } } },
+    { performer: "a", action: "sitBack", start: 1, end: 2, part: "seat", kind: "seat",
+      counterpart: null, support: { kind: "ground", height: 0 } },
+  ];
+  const reader = take((t) => {
+    const lift = t > 1 ? (t - 1) * 0.2 : 0;
+    return {
+      ...person(),
+      frames: [
+        joint("hips", 0, 0.5 - lift * 0.5),
+        joint("leftFoot", -0.2, lift),
+        joint("rightFoot", 0.2, lift),
+        site("heelLeft", -0.2, lift, -0.05),
+        site("heelRight", 0.2, lift, -0.05),
+      ],
+    };
+  }, contacts);
+  const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+  assert.ok(result.success);
+  assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
+});

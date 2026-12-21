@@ -134,11 +134,21 @@ export function prepareHumanAudit(
       const support = readSupport(reader, sample, signature, c);
       if (support?.patch.length) supports.push(support);
       if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
-        const placed = { contact: c, local: Rigid.prepareLocalPoint(support.frame) };
+        // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
+        // does not align local +Y with vertical up; measure free-foot clearance and horizontal
+        // skate in a level frame at the bearing height while keeping ground/level frames exact.
+        const levelFrame = support.frame.rotation.x || support.frame.rotation.z
+          ? { position: support.point ?? support.frame.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+          : support.frame;
+        const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
         if (c === lastFloor?.contact) incoming = placed;
+        const continues = c.end > time;
+        const floorContinues = floor ? floor.contact.end > time : false;
         const isFoot = c.part === "leftFoot" || c.part === "rightFoot";
         const floorIsFoot = floor && (floor.contact.part === "leftFoot" || floor.contact.part === "rightFoot");
-        if (!floor || (isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end)) floor = placed;
+        if (!floor || (continues && !floorContinues) ||
+            (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end))))
+          floor = placed;
       }
       if (!full || solved || (c.kind !== "plant" && c.kind !== "pivot")) continue;
       if (!support?.local) {
