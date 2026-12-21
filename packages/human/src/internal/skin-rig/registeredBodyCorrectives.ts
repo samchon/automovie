@@ -10,6 +10,7 @@ export function registeredBodyCorrectives(
   positions: ArrayLike<number>,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
+  confidence?: (vertex: number) => number,
 ): IAutoMovieMeshSkinCorrectives {
   const chest: IAutoMovieResolvedBone | undefined = restBones.find(
     (entry: IAutoMovieResolvedBone): boolean => entry.bone === "chest",
@@ -19,7 +20,7 @@ export function registeredBodyCorrectives(
   // thoracic channel at its retained parent's turn, including in the
   // rest factors, and keep the trained input order for every child.
   const result: IAutoMovieMeshSkinCorrectives = bindHumanBodyCorrectives(
-    positions, [...restBones, { ...chest, bone: "upperChest" }], registration,
+    positions, [...restBones, { ...chest, bone: "upperChest" }], registration, confidence,
   );
   for (const input of result.joints) {
     if (input.bone === "upperChest") input.bone = "chest";

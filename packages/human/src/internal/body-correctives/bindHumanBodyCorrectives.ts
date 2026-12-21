@@ -41,11 +41,13 @@ const Q = AutoMovieGeometryQuaternion;
  * @param positions The skin's rest vertices, xyz triples in metres.
  * @param restBones The rest skeleton's resolved bones.
  * @param registration `HUMAN_BODY_WEIGHTS_SOMA` registered on that skeleton.
+ * @param confidence Additional transfer confidence at a packed skin vertex.
  */
 export function bindHumanBodyCorrectives(
   positions: ArrayLike<number>,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
+  confidence?: (vertex: number) => number,
 ): IAutoMovieMeshSkinCorrectives {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     restBones.map(
@@ -132,7 +134,7 @@ export function bindHumanBodyCorrectives(
     );
     // Round the total once so the three archive shares cannot overshoot it.
     const total: number = Math.round(
-      65_535 * spacing2 / (spacing2 + distance * distance),
+      65_535 * spacing2 / (spacing2 + distance * distance) * (confidence?.(v) ?? 1),
     );
     if (total === 0) continue;
     moved.push(v);
