@@ -20,6 +20,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import type { ISupportInput } from "../human-support/ISupportInput";
+import { lyingPatch } from "../human-support/lyingPatch";
 import { supportWindows } from "../human-support/supportWindows";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
@@ -74,6 +75,21 @@ function hinge(observe: () => void) {
   const folded = model.angles(0, 0, { rightLowerLeg: [90, 0, 0] }, false);
   return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
+
+test("the lying footprint excludes elevated points and a moving leg's descendants", () => {
+  const { input, root } = hinge(() => assert.fail("the entered bones are already resolved"));
+  const sphere = (x: number, y: number, z: number): IAutoMoviePhysicalShape => ({
+    kind: "sphere", material: "test", id: String(x), radius: 0.125, transform: { ...root, position: { x, y, z } },
+  });
+  const rig: IRig = { ...input.rig, geometry: { joints: [], segments: [
+    { bone: "hips", shapes: [sphere(-1, 0.125, 0), sphere(1, 0.125, 0), sphere(0, 0.125, 1), sphere(2, 1, 0)] },
+    { bone: "rightLowerLeg", get shapes(): never { return assert.fail("moving surface read"); } },
+  ] } };
+  const patch = lyingPatch({ ...input, rig }, new Set(["rightUpperLeg"]), 0);
+  assert.equal(patch?.patch?.length, 3);
+  assert.equal(patch?.clearance, 0);
+  assert.equal(lyingPatch({ ...input, rig }, new Set(["hips"]), 0), undefined);
+});
 
 test("a heel and ball can share an instant but cannot overlap during a pivot", () => {
   const { input, rig, root } = hinge(() => assert.fail("window validation does not solve bones"));

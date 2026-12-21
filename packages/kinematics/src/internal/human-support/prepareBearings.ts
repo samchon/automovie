@@ -28,6 +28,7 @@ import { FOOT_BEARING } from "./FOOT_BEARING";
 import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { lyingPatch } from "./lyingPatch";
 import { prepareInversion } from "./prepareInversion";
 import { sameAttitude } from "./sameAttitude";
 import { supportBalance } from "./supportBalance";
@@ -134,6 +135,15 @@ export function prepareBearings(
   const footfalls: Reader.IFootfall[] = [];
   const active = new Set<IBearing>();
   const trunk = bearings.filter((item) => !item.limb);
+  const patches = new Map<IBearing, NonNullable<Reader.IContact["material"]>>();
+  if (!turns && row.entryBase === "lying" && bearings.length === 1 && trunk[0]?.part === "back" &&
+      trunk[0].start === start && !trunk[0].frame && sorted.every((key) => !key.posture.root.y)) {
+    const ground = input.entry.find((c) => c.part === "back" && c.kind === "lie")?.support;
+    if (ground?.kind === "ground" && !ground.frame && !ground.point) {
+      const patch = lyingPatch(input, selected, ground.height ?? 0);
+      if (patch) patches.set(trunk[0], patch);
+    }
+  }
   const incoming = new Map<number, Bone>();
   const poles = new Map<Limb, Vector>();
   const zero: Vector = { x: 0, y: 0, z: 0 };
@@ -192,7 +202,11 @@ export function prepareBearings(
         item.frame = { position: point, rotation };
         item.support = previous?.support ?? { kind: "ground", height: point.y };
       }
-      targets.push(item.frame.position);
+      const patch = patches.get(item)?.patch;
+      if (patch?.length && item.support?.kind === "ground") {
+        const y = item.support.height ?? 0;
+        for (const point of patch) targets.push({ ...point, y });
+      } else targets.push(item.frame.position);
       const delta = V.subtract(item.frame.position, actual);
       if (!item.limb) {
         if (pin && V.distance(pin, delta) > 0) return fail("contacts", "Independent trunk pins require a body solve.", item.site);
@@ -320,6 +334,7 @@ export function prepareBearings(
   const relative = supportVelocity(rig);
   for (const item of bearings) contacts.push(item.inherited ? { ...item.inherited, end: item.end } : {
     performer, action, start: item.start, end: item.end, support: item.support!, counterpart: null,
+    material: patches.get(item),
     part: item.part, region: item.region, kind: item.part === "seat" ? "seat" :
       item.part === "back" ? "lie" : item.part.endsWith("Foot") ? "plant" : "bear",
     socket: item.part.endsWith("Foot") && item.socket ? { type: "point", point: item.socket } : undefined,

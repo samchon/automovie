@@ -115,7 +115,10 @@ export function prepareSupport(
     ...(crossing && { crossing }),
     row, root, bones, joints, times, end, rig,
     entry: (() => {
-      const active = contacts.filter((c) => c.performer === id && c.start < interval.start &&
+      // A transfer with no hold still publishes the landing at its end.
+      // Keep that point window alongside the supports just releasing.
+      const active = contacts.filter((c) => c.performer === id && (c.start < interval.start ||
+        (c.start === interval.start && c.end === interval.start && c.action !== row.action)) &&
         c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike");
       if (active.length) return active;
       let latest = -Infinity;
