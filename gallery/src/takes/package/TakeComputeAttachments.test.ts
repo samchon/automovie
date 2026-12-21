@@ -38,3 +38,32 @@ test("a custody reader that throws refuses the take and the preview with its rea
   // The same pair plays with the real reader, so only the reader refused it.
   assert("track" in TakeCompute.take(PAIR, SCENE_FPS));
 });
+
+test("a structured custody refusal preserves its compiler error instead of becoming an uncaught error", (): void => {
+  const spy = vi.spyOn(prepareTakeAttachments, "read").mockReturnValue({
+    success: false,
+    value: null,
+    errors: [
+      {
+        domain: "motion",
+        kind: "reach",
+        path: "motion.fit",
+        axis: "motion.fit",
+        value: 0.005,
+        expected: "at most 0.001 m",
+        reason: "The fitted limb misses its target.",
+        fix: "Provide at most one millimetre of endpoint error.",
+        location: { file: "test", line: 1, column: 1 },
+      },
+    ],
+  });
+  try {
+    const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(PAIR, SCENE_FPS);
+    assert(!("track" in made));
+    assert.equal(made.kind, "reach");
+    assert.equal(made.axis, "motion.fit");
+    assert.equal(made.fix, "Provide at most one millimetre of endpoint error.");
+  } finally {
+    spy.mockRestore();
+  }
+});

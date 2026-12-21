@@ -304,10 +304,14 @@ export namespace TakeCompute {
       });
       const resolveFigures = prepareTakeFigurePlacements(ready.figures);
       // Custody spans are read once per preparation, independent of any rate.
-      // A reader that throws refuses the take with its reason, as any
-      // preparation failure does.
-      const attachments: SceneTrack.IAttachment[] =
+      // A structured compiler refusal or thrown reader refuses the take cleanly.
+      const attachmentResult =
         prepareTakeAttachments(ready.performance, ready.figures, props);
+      if (!attachmentResult.success) {
+        errors.push(...attachmentResult.errors);
+        return settle(refuse(errors, warnings, replay()));
+      }
+      const attachments: SceneTrack.IAttachment[] = attachmentResult.value;
       const plants = new Map<string, { bone: string; start: number; end: number }[]>();
       for (const contact of ready.performance.contacts) {
         if (contact.kind !== "plant" || contact.support.kind !== "ground") continue;
