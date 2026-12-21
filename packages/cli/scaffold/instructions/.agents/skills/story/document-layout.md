@@ -2,7 +2,7 @@
 
 ## Documents
 
-Create only the locations used. Commit instructions, manuscripts and acceptance records. Keep draft reviews local and identify their inputs.
+Create only the locations used. Commit instructions, manuscripts, working records and acceptance records. Keep draft reviews local and identify their inputs.
 
 | Location | Contents |
 | --- | --- |
@@ -15,6 +15,7 @@ Create only the locations used. Commit instructions, manuscripts and acceptance 
 | `docs/body/screenplay/<film>/NNN-<scene>.md` | Final audiovisual text for one scene |
 | `docs/research/index.md` | The source index |
 | `docs/research/<discipline>/<topic>.md` | Laws, limits and measurable targets for practices and styles |
+| `docs/work/<assignment>.md` | One assignment's [working record](../development/workflow.md#working-record) |
 | `references/` | Retained research originals that are permitted copies |
 | Ignored `references/private/` | Retained originals with unconfirmed rights |
 | `docs/acceptance/<output>.md` | The output's tracked acceptance record |

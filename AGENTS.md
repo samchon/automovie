@@ -18,7 +18,8 @@ Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic, or one per cycle in an [issue campaign](.agents/skills/issue-campaign/SKILL.md).
-- Write no scratch, log or temporary file in the checkout. The test ttsc watch's `type.watch.log`, the test runner's own output folders and the user's gitignored working record are the exceptions.
+- Keep the [working record](.agents/skills/development/workflow.md#working-record) in the gitignored `.wiki/`.
+- Write no scratch, log or temporary file in the checkout. The test ttsc watch's `type.watch.log`, the test runner's own output folders and `.wiki/` are the exceptions.
 
 Carry the work to completion under the [workflow](.agents/skills/development/workflow.md#no-waiting).
 
