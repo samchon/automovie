@@ -224,7 +224,10 @@ export namespace AutoMovieMotionHumanEveryday {
 
   /** Place the gesture on the entry posture or on a yielding carrier. */
   export function gesture(
-    props: AutoMovieMotionHumanGesture.IPalmsTogether | IAutoMovieMotionHumanGesture.IStroke,
+    props:
+      | AutoMovieMotionHumanGesture.IPalmsTogether
+      | AutoMovieMotionHumanGesture.IFistPump
+      | IAutoMovieMotionHumanGesture.IStroke,
   ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
     const stroke = AutoMovieMotionHumanGesture.prepareStroke(props);
     return {
