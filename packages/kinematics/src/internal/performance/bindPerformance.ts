@@ -30,6 +30,7 @@ import { prepareEntityTracks } from "./prepareEntityTracks";
 import { preparePropSites } from "./preparePropSites";
 import { prepareRootTracks } from "./prepareRootTracks";
 import { lookOrder } from "./lookOrder";
+import { preparationSpan } from "./preparationSpan";
 import { prepareSubject } from "./prepareSubject";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
@@ -79,7 +80,8 @@ export function bindPerformance(
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
     }
-    const prepared = prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id));
+    const prepared = preparationSpan("subjectBinding", row.id, () =>
+      prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id)));
     if (!prepared.success) return prepared;
     if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
     performers.push(prepared.value.subject);
@@ -196,7 +198,8 @@ export function bindPerformance(
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, retained, observe, sources, publish);
+    const animation = preparationSpan("humanTracks", row.id, () =>
+      prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, retained, observe, sources, publish));
     if (!animation.success) return animation;
     if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });

@@ -23,11 +23,12 @@ export function evaluate(
     throw new Error("Compiler query cycle: " + [...request.stack.values(), query.name].join(" -> "));
   const { store, forest }: IRequest = request;
   const old: IMemo | undefined = store.memos.get(id);
+  let complete: (() => void) | undefined;
   function observe(type: "execute" | "reuse" | "verify"): void {
     store.observe?.({
       type, name: query.name, revision: forest.revision, entry: request.entry,
       occurrence: key.occurrence && structuredClone(key.occurrence),
-    });
+    }, type === "execute" ? (close) => { complete = close; } : undefined);
   }
   function valid(memo: IMemo): boolean {
     if (memo.verified === forest.revision || memo.durability === 2) return true;
@@ -92,5 +93,6 @@ export function evaluate(
     request.frame = parent;
     request.seen = callerSeen;
     request.stack.delete(id);
+    complete?.();
   }
 }

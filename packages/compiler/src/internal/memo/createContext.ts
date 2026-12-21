@@ -65,8 +65,15 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
     },
     service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output {
       check();
-      request.store.observe?.({ type: "service", name, entry: request.entry, revision: request.forest.revision });
-      return fn(input);
+      if (!request.store.observe) return fn(input);
+      let complete: (() => void) | undefined;
+      request.store.observe({ type: "service", name, entry: request.entry, revision: request.forest.revision },
+        (close) => { complete = close; });
+      try {
+        return fn(input);
+      } finally {
+        complete?.();
+      }
     },
   };
   request.store.handles.add(context);

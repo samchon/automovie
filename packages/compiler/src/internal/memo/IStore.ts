@@ -6,7 +6,7 @@ import type { IQuery } from "./IQuery";
 
 export interface IStore {
   readonly capacity: number;
-  readonly observe?: (event: IAutoMovieCompilerExecution) => void;
+  readonly observe?: IAutoMovieCompilerExecution.Observe;
   readonly queries: Map<string, IQuery>;
   readonly handles: WeakSet<object>;
   readonly memos: Map<string, IMemo>;

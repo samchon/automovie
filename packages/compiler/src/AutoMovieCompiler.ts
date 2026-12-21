@@ -99,6 +99,6 @@ export declare namespace AutoMovieCompiler {
     readonly identity?: (entry: string) => IAutoMovieCompilerStorage.IIdentity;
 
     /** Observe work independently of authored events. Omit for no telemetry. */
-    readonly observe?: (event: IAutoMovieCompilerExecution) => void;
+    readonly observe?: IAutoMovieCompilerExecution.Observe;
   }
 }

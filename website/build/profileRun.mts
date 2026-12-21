@@ -1,5 +1,6 @@
 import { build, type BuildOptions, type BuildResult } from "esbuild";
 import assert from "node:assert/strict";
+import { dirname, resolve } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 
 import type {
@@ -77,6 +78,14 @@ export async function bundleProfile(
     ...entry,
     ...(work ? {
       inject: [work],
+      plugins: [{
+        name: "observe-compiler-sessions",
+        setup(builder) {
+          const adapter = resolve(dirname(work), "profileObservedCompiler.ts");
+          builder.onResolve({ filter: /^@automovie\/compiler$/ }, ({ importer }) =>
+            importer === adapter ? undefined : { path: adapter });
+        },
+      }],
     } : { define: { PROFILE_WORK: "undefined" } }),
     bundle: true,
     write: false,

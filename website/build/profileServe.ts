@@ -107,7 +107,6 @@ async function measure(
   const start: number = performance.now();
   try {
     if (job.prepare) return await direct(job.prepare);
-    PROFILE_WORK?.unobserve("gallery:TakeCompute");
     const composition: IPlaygroundComposition = job.composition!;
     let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
     let built: IAutoMoviePerformanceReader | undefined;
@@ -210,6 +209,15 @@ export function serveProfile(jobs: IProfileJob[]): void {
     const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
     const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
     const previousPhase = host.__automovieMotionPhase;
+    const previousDiagnosis = host.__automovieMotionDiagnosis;
+    const outcomes = new Map<string, "admitted" | "unresolved" | "infeasible" | "blocked">();
+    host.__automovieMotionDiagnosis = (id, rows) => {
+      previousDiagnosis?.(id, rows);
+      for (const row of rows) {
+        if (row.ordinal === undefined) continue;
+        outcomes.set(JSON.stringify([id, row.performer, row.ordinal]), row.status);
+      }
+    };
     const { observe, phase, completed }: IProfileObserver = profilePlacements(
       (checkpoint: IProfileCheckpoint): void => {
         process.send!(checkpoint);
@@ -224,9 +232,16 @@ export function serveProfile(jobs: IProfileJob[]): void {
       const result: IProfileResult = await measure(jobs[index]!, placed);
       // A checked take already holds the placements of its timing alone.
       if (result.check === undefined) Object.assign(result, placed());
+      if (outcomes.size) {
+        const counts = { admitted: 0, unresolved: 0, infeasible: 0, blocked: 0 };
+        for (const status of outcomes.values()) ++counts[status];
+        result.actionOutcomes = counts;
+      }
       PROFILE_WORK?.finish(result);
       process.send!(result);
     } finally {
+      if (previousDiagnosis) host.__automovieMotionDiagnosis = previousDiagnosis;
+      else delete host.__automovieMotionDiagnosis;
       if (previousPhase) host.__automovieMotionPhase = previousPhase;
       else delete host.__automovieMotionPhase;
       if (previous) host.__automovieMotionProgress = previous;

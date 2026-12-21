@@ -290,20 +290,25 @@ test("default builds erase the observer and diagnostic builds wire createProfile
       contents: `
         import { AutoMovieArchetypeBox } from "@automovie/archetypes";
         import { createProfileCompiler } from "./profileCompiler";
+        import { AutoMovieCompiler } from "@automovie/compiler";
         declare const PROFILE_WORK: typeof import("./profileWork").PROFILE_WORK | undefined;
         process.send!([{ id: "compiler:probe", motions: ["AutoMovieCompilerMotion.program"], fps: 24 }]);
         process.on("message", () => {
           PROFILE_WORK?.start("compiler:probe");
           const compiler = createProfileCompiler();
+          const nested = new AutoMovieCompiler();
           try {
             const loc = { file: "probe.ts", line: 1, column: 1 };
             const box = AutoMovieArchetypeBox.create({
               location: loc, id: "b", width: 0.4, height: 0.3, depth: 0.3, mass: 0.5,
             });
+            nested.replace([box]);
+            nested.model.prepare("b", { tables: ["state"], sites: [] });
             compiler.replace([box]);
             compiler.model.product("b", { type: "solids" });
             compiler.model.product("b", { type: "solids" });
           } finally {
+            nested.close();
             compiler.close();
           }
           const result: import("./profileTypes.mjs").IProfileResult = {
@@ -329,6 +334,10 @@ test("default builds erase the observer and diagnostic builds wire createProfile
   assert.equal(measured.workCoverage, "compiler-observe");
   assert.ok((measured.work?.length ?? 0) > 0, "createProfileCompiler forwarded real compiler events");
   assert.ok(measured.work!.some((entry) => entry.hits > 0), "reuse hits observed end to end");
+  assert.ok(measured.work!.some((entry) => entry.operation === "model.bind"), "nested SDK session observed");
+  const spans = measured.work!.filter((entry) => entry.unique > 0);
+  assert.ok(spans.some((entry) => entry.inclusiveMs > 0), "real queries reported completion");
+  assert.ok(spans.every((entry) => entry.exclusiveMs >= 0 && entry.exclusiveMs <= entry.inclusiveMs));
   assert.equal(measured.unobserved, undefined);
 });
 

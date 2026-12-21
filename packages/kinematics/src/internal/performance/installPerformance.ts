@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieMotionPerformance as Performance,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePreparationHost,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -24,6 +25,7 @@ import type { IClockFacts } from "./IClockFacts";
 import { clockSources } from "./clockSources";
 import { interceptPrefix } from "./interceptPrefix";
 import { retainedPropsOf } from "./retainedProps";
+import { preparationSpan } from "./preparationSpan";
 import { prepareClockFacts } from "./prepareClockFacts";
 import { readCalls } from "./readCalls";
 import { observeStepOver } from "../human-step-over/observeStepOver";
@@ -107,7 +109,7 @@ export function installPerformance(
         launchSnapshot(context, { type: "content", input: { selection, facts: known } }));
       if (!prefix.success) return prefix;
       const performers = prefix.value.performers.map((actor) => actor.id);
-      const bound = bindPerformance(scope, prefix.value, { performers });
+      const bound = preparationSpan("catchBinding", selection.id, () => bindPerformance(scope, prefix.value, { performers }));
       if (!bound.success) return reportPerformanceFailure(scope, selection, { ...bound, value: null });
       const receipts = retainedPropsOf(bound.value)?.releases;
       const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
@@ -190,7 +192,8 @@ export function installPerformance(
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand, facts: facts.value } }));
       if (!result.success) return result;
-      const bound = bindPerformance(scope, result.value, demand, recording, replay, notes);
+      const bound = preparationSpan("performanceBinding", selection.id, () =>
+        bindPerformance(scope, result.value, demand, recording, replay, notes));
       return bound.success ? bound : reportPerformanceFailure(scope, selection, bound);
     }
     const prepare: Methods["prepare"] = (source, demand, recording) => {
@@ -313,7 +316,10 @@ export function installPerformance(
           e.filmSecond >= start && e.filmSecond < end) };
       },
       diagnose(source) {
-        return diagnoseActions(timing(source, true));
+        const diagnosis = diagnoseActions(timing(source, true));
+        if (diagnosis.success && !(typeof source === "object" && "read" in source))
+          (globalThis as IAutoMoviePreparationHost).__automovieMotionDiagnosis?.(select(source).id, diagnosis.value);
+        return diagnosis;
       },
     };
   };
