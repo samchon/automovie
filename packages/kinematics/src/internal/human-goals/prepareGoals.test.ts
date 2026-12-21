@@ -144,6 +144,34 @@ test("a wiping palm arrives at the nearest circle point and stays on its slab in
   assert.ok(vclose(read(track, 4).point, zero, precision));
 });
 
+test("a body-relative stroke follows the current performer on arbitrary cycle seeks", () => {
+  const goal = (z: number) => ({ effector: right, align: "frame", target: {
+    type: "proportional", of: { type: "root" }, z: { metres: z },
+  } } as const);
+  const stroke = action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [
+      { type: "goal", start: "meet", goal: goal(1) },
+      { type: "stroke", start: "meet", end: "next", count: 1048576,
+        stroke: { type: "between", from: goal(1), to: goal(0.5) } },
+    ],
+  } });
+  let reads = 0;
+  const result = prepareGoals(snapshot(stroke), props, rigs, [actor("a")], (id) => {
+    ++reads;
+    return actor(id);
+  });
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  const prepared = reads;
+  for (const [offset, z] of [[1, 0.5], [0, 1], [0.5, 0.75], [1, 0.5]] as const) {
+    const owner = { ...actor("a"), root: { position: { ...zero, x: offset }, rotation } };
+    const target = track.at({ filmSecond: 2 + offset * 2 ** -20 }, owner);
+    assert.ok(target.success && target.value);
+    assert.ok(vclose(target.value.point, { x: offset, y: -0.04, z }, precision));
+  }
+  assert.equal(reads, prepared);
+});
+
 test("a million socket strokes share one fitted pair and preserve the exact return on seeks", () => {
   const mouth = { type: "world", transform: { position: forward, rotation } } as const;
   const goal = { effector: right, target: mouth };
@@ -426,6 +454,41 @@ test("the first listed palm owns the tilted frame even when the second role bind
       assert.ok(vclose(read(track, 1.5).point, goal.point, precision));
     }
   }
+});
+
+test("a toast opposes the measured lips while both glasses stay upright", () => {
+  const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
+  const meeting = { kind: "toast", roles, at: { type: "world", transform: origin } } as const;
+  const glasses: IRetainedProps = { declarations: [], sites: new Map() };
+  const held: Reader.ICustody[] = [];
+  const sites = new Map<string, Map<string, Frame>>();
+  const glassRig: IRig = { ...body, sites: new Map([["gripRight", { bone: "rightHand", frame: origin }]]) };
+  const cast: Rigs = new Map([["a", glassRig], ["b", glassRig]]);
+  const actions = roles.map(({ name, subject }) => {
+    const prop = "glass-" + subject;
+    sites.set(prop, new Map([["rim", { position: { x: 0, y: 0.1, z: 0.03 }, rotation }]]));
+    held.push({ carrier: subject, prop, interval: { start: 0, end: 4 }, moving: false,
+      site: "gripRight", bone: "rightHand", frame: origin });
+    return action(subject, { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: { type: "held", prop, site: "rim" }, align: "frame",
+          target: { type: "meeting", role: name, meeting } } }],
+    } });
+  });
+  const base = (id: string) => actor(id, { position: { ...zero, x: id === "a" ? -0.5 : 0.5 }, rotation });
+  const preparePair = () => prepareGoals(snapshot(...actions), { ...glasses, sites }, cast,
+    [base("a"), base("b")], base, held);
+  const pair = preparePair();
+  assert.ok(pair.success);
+  for (const arm of pair.value.arms) for (const t of [1.75, 1, 1.5]) {
+    const goal = read(arm, t);
+    const sign = arm.performer === "a" ? 1 : -1;
+    assert.ok(vclose(goal.point, { x: -sign * 0.03, y: -0.1, z: 0 }, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, normal), normal, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), { ...zero, x: sign }, precision));
+  }
+  held.pop();
+  assert.equal(preparePair().success, false);
 });
 
 test("repeated high fives read the first role's root and selected measure at each meeting", () => {

@@ -93,7 +93,29 @@ export function prepareTraceStage(
     if (!a.success) return a;
     const b = bind(to);
     if (!b.success) return b;
-    if (!a.value.fixed || !b.value.fixed) return unsupported();
+    if (!a.value.fixed || !b.value.fixed) {
+      if (from.effector.type !== "hand") return unsupported();
+      // Both endpoints follow the same sampled body. Never freeze the
+      // shoulder at entry or replay intervening cycles on a seek.
+      const { share } = Sampling.prepareMinimumJerk();
+      return { success: true, value: {
+        ...a.value, fixed: undefined, independent: undefined,
+        wrist(instant, actor) {
+          const t = instant.filmSecond;
+          const phase = t <= start || t >= end ? 0 : (((t - start) / (end - start)) * count) % 1;
+          if (phase === 0.5) return b.value.wrist(instant, actor);
+          const first = a.value.wrist(instant, actor);
+          if (!first.success || phase === 0) return first;
+          const last = b.value.wrist(instant, actor);
+          if (!last.success) return last;
+          const u = share(2 * Math.min(phase, 1 - phase));
+          return { success: true, value: {
+            position: V.prepareLerp(first.value.position, last.value.position)(u),
+            rotation: Q.prepareSlerp(first.value.rotation, last.value.rotation)(u),
+          } };
+        },
+      } };
+    }
     const path = prepareRigidPath([{ time: 0, pose: a.value.fixed }, { time: 1, pose: b.value.fixed }])!;
     const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
       const phase = t <= start || t >= end ? 0 : (((t - start) / (end - start)) * count) % 1;
