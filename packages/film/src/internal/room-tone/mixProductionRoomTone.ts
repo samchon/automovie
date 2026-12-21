@@ -123,31 +123,73 @@ export function mixProductionRoomTone(
     const noise: IAutoMovieRandom = createRandom(
       deriveSeed(String(bed.seed), "room-tone"),
     );
-    for (let at: number = first - warmUp; at < last; ++at) {
-      const x: number = 2 * noise.float(at - first + warmUp) - 1;
+    const bandCount: number = bank.length;
+    const sampleOrigin: number = first - warmUp;
+    function nextSample(at: number): number {
+      const x: number = 2 * noise.float(at - sampleOrigin) - 1;
       let y: number = 0;
-      for (let k: number = 0; k < bank.length; ++k) {
+      for (let k: number = 0; k < bandCount; ++k) {
         const band: IRoomToneBand = bank[k]!;
         y += band.gain * filterRoomToneBand(band, state, k * 8, x);
       }
-      if (at < first) continue;
+      return y;
+    }
 
-      // Equal-power fades over the crossfade length at each edge.
-      const inside: number = Math.min(
-        1,
-        Math.max(0, (at - fadeIn + 0.5) / crossfade),
-      );
-      const outside: number = Math.min(
-        1,
-        Math.max(0, (at - fadeOut + 0.5) / crossfade),
-      );
-      const value: number =
-        scale *
-        y *
-        Math.sin((Math.PI / 2) * inside) *
-        Math.cos((Math.PI / 2) * outside);
-      pcm[at * 2] += value;
-      pcm[at * 2 + 1] += value;
+    for (let at: number = sampleOrigin; at < first; ++at) nextSample(at);
+
+    // Split steady interior samples from fade edges: inside the bed where
+    // inside === 1 and outside === 0, sin(pi/2) === 1 and cos(0) === 1
+    // identically in binary64, avoiding trig/clamp calls on every sample.
+    const fadeInEnd: number = Math.min(last, fadeIn + crossfade);
+    const fadeOutStart: number = Math.max(first, fadeOut);
+    if (fadeInEnd <= fadeOutStart) {
+      const halfPi: number = Math.PI / 2;
+      for (let at: number = first; at < fadeInEnd; ++at) {
+        const y: number = nextSample(at);
+        const inside: number = Math.min(
+          1,
+          Math.max(0, (at - fadeIn + 0.5) / crossfade),
+        );
+        const value: number = scale * y * Math.sin(halfPi * inside);
+        pcm[at * 2] = pcm[at * 2]! + value;
+        pcm[at * 2 + 1] = pcm[at * 2 + 1]! + value;
+      }
+      for (let at: number = fadeInEnd; at < fadeOutStart; ++at) {
+        const value: number = scale * nextSample(at);
+        pcm[at * 2] = pcm[at * 2]! + value;
+        pcm[at * 2 + 1] = pcm[at * 2 + 1]! + value;
+      }
+      for (let at: number = fadeOutStart; at < last; ++at) {
+        const y: number = nextSample(at);
+        const outside: number = Math.min(
+          1,
+          Math.max(0, (at - fadeOut + 0.5) / crossfade),
+        );
+        const value: number = scale * y * Math.cos(halfPi * outside);
+        pcm[at * 2] = pcm[at * 2]! + value;
+        pcm[at * 2 + 1] = pcm[at * 2 + 1]! + value;
+      }
+    } else {
+      const halfPi: number = Math.PI / 2;
+      for (let at: number = first; at < last; ++at) {
+        const y: number = nextSample(at);
+        // Equal-power fades over the crossfade length at each edge.
+        const inside: number = Math.min(
+          1,
+          Math.max(0, (at - fadeIn + 0.5) / crossfade),
+        );
+        const outside: number = Math.min(
+          1,
+          Math.max(0, (at - fadeOut + 0.5) / crossfade),
+        );
+        const value: number =
+          scale *
+          y *
+          Math.sin(halfPi * inside) *
+          Math.cos(halfPi * outside);
+        pcm[at * 2] = pcm[at * 2]! + value;
+        pcm[at * 2 + 1] = pcm[at * 2 + 1]! + value;
+      }
     }
   });
 }

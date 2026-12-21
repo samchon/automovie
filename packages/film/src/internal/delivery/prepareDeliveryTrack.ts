@@ -24,9 +24,12 @@ export function prepareDeliveryTrack(
     if (path === "scale") accepts = (tuple): boolean => tuple.every((v): boolean => Math.fround(v) > 0);
     if (path === "rotation") accepts = (tuple): boolean => {
       const norm: number = Math.hypot(...tuple);
-      if (!(norm > 0 && Number.isFinite(norm))) return false;
-      for (let i: number = 0; i < 4; ++i) tuple[i] = tuple[i]! / norm;
-      return true;
+      // Reject zero or overflowed quaternion norm before normalization.
+      if (norm > 0 && norm < Infinity) {
+        for (let i: number = 0; i < 4; ++i) tuple[i] = tuple[i]! / norm;
+        return true;
+      }
+      return false;
     };
   } else {
     if (!scene || source.length !== 4 || source[0] !== "scene" || source[1] !== scene.id ||
@@ -43,7 +46,11 @@ export function prepareDeliveryTrack(
         const fov: number = Math.fround(angle!);
         const y: number = 1 / Math.tan(fov / 2);
         return fov > 0 && fov < Math.PI && [y, y / aspect, depth].every(
-          (n: number): boolean => Math.fround(n) > 0 && Number.isFinite(Math.fround(n)));
+          // Reject binary32 conversion overflow on perspective projection entries.
+          (n: number): boolean => {
+            const encoded: number = Math.fround(n);
+            return encoded > 0 && encoded < Infinity;
+          });
       };
     } else {
       const lights: IAutoMovieLight[] = scene.lights.filter((item): boolean => item.id === source[3]);
@@ -80,6 +87,7 @@ export function prepareDeliveryTrack(
     if (!row.length || (width && row.length !== width)) return null;
     const tuple: Float64Array = new Float64Array(path === "coneAngle" ? 2 : row.length);
     tuple.set(row);
-    return tuple.every((v): boolean => Number.isFinite(Math.fround(v))) && accepts(tuple) ? tuple : null;
+    // Reject binary32 conversion overflow before publishing glTF FLOAT samples.
+    return tuple.every((v): boolean => Math.abs(Math.fround(v)) < Infinity) && accepts(tuple) ? tuple : null;
   } };
 }

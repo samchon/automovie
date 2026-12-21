@@ -193,7 +193,10 @@ export function refineDeliveryTrack(
   ): IAutoMovieExportError | null {
     const first: number = Math.fround(left - start);
     const last: number = Math.fround(right - start);
-    if (!Number.isFinite(last) || first >= last)
+    // Reject binary32 conversion overflow or collapsed encoded endpoints.
+    if (first < last && last < Infinity) {
+      // Valid encoded subinterval.
+    } else
       return deliveryTrackError("interval", address(), right, "Two distinct encoded instants",
         "Time precision leaves the interpolation error unresolved.", "Change the time origin or split the clip.");
     // Establish that the entire verification grid is usable before asking

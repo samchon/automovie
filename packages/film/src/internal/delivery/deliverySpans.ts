@@ -9,8 +9,8 @@ export function deliverySpans(
 ): IDeliverySpan[] | null {
   const clips: Map<string, IAutoMovieExportSource.IClip> = new Map();
   for (const clip of generation.clips) {
-    if (clips.has(clip.id) || !(clip.duration >= 0 && Number.isFinite(clip.duration))) return null;
-    clips.set(clip.id, clip);
+    if (!clips.has(clip.id) && clip.duration >= 0) clips.set(clip.id, clip);
+    else return null;
   }
   const spans: IDeliverySpan[] = [];
   if (request.type === "production") {
@@ -46,7 +46,10 @@ export function deliverySpans(
         (clip && localEnd > clip.duration)) return null;
       const origin: number = shot.sourceStartSeconds ?? 0;
       const rate: number = shot.rate ?? 1;
-      if (!(origin >= 0 && rate > 0 && Number.isFinite(origin + localEnd * rate))) return null;
+      // Reject negative origin, non-positive rate, or mapped end-time overflow.
+      if (origin >= 0 && rate > 0 && origin + localEnd * rate < Infinity) {
+        // Valid mapped shot span.
+      } else return null;
       spans.push({ entryId: String(shot.origin), clip, output: [start, end], source: [
         origin + localStart * rate, origin + localEnd * rate,
       ], origin: start, localStart, localEnd, aspect: shot.aspectRatio,

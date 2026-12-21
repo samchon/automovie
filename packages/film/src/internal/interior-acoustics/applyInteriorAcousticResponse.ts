@@ -65,31 +65,31 @@ export function applyInteriorAcousticResponse(
     return accept(Float32Array.from(props.samples));
   if (response.path === "different-room") {
     const gain: number | null = response.transmissionGain;
-    if (gain === null || !Number.isFinite(gain) || gain < 0 || gain > 1)
-      return refuse(
-        "transmissionGain", "A finite gain in [0, 1].",
-        "different-room response needs a transmission gain in [0, 1]",
+    if (gain !== null && gain >= 0 && gain <= 1)
+      return accept(
+        Float32Array.from(
+          props.samples,
+          (sample: number): number => sample * gain,
+        ),
       );
-    return accept(
-      Float32Array.from(
-        props.samples,
-        (sample: number): number => sample * gain,
-      ),
+    return refuse(
+      "transmissionGain", "A finite gain in [0, 1].",
+      "different-room response needs a transmission gain in [0, 1]",
     );
   }
 
   const reverberation: number | null = response.reverberationTimeSeconds;
   const ratio: number | null = response.directToDiffuseRatio;
-  if (
-    reverberation === null ||
-    !Number.isFinite(reverberation) ||
-    reverberation <= 0
-  )
+  if (reverberation !== null && reverberation > 0) {
+    // Valid positive reverberation time.
+  } else
     return refuse(
       "reverberationTimeSeconds", "A finite positive duration.",
       "same-room response needs a positive reverberation time",
     );
-  if (ratio === null || !(ratio > 0))
+  if (ratio !== null && ratio > 0) {
+    // Valid positive energy ratio.
+  } else
     return refuse(
       "directToDiffuseRatio", "A positive energy ratio.",
       "same-room response needs a positive direct-to-diffuse ratio",

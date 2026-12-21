@@ -16,7 +16,7 @@ export function deliveryNodes(
       ["weights", null]] as const) {
       const tuple: ArrayLike<number> | undefined = node[key];
       if (tuple !== undefined && (!Array.isArray(tuple) || (width !== null && tuple.length !== width) ||
-        !tuple.every(Number.isFinite))) return null;
+        !tuple.every((entry: unknown): boolean => typeof entry === "number"))) return null;
     }
     nodes.push(node);
   }

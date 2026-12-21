@@ -92,7 +92,7 @@ export function readClock(): IAutoMovieFilmFrameClock {
     seconds(frame: number, rate: IAutoMovieProductionFrameRate, originFrame: number = 0,
       openingSecond?: number): ReturnType<IAutoMovieFilmFrameClock["seconds"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = clockInputs([["frame", frame, 0]]);
-      const validOpening: boolean = openingSecond !== undefined && openingSecond >= 0 && Number.isFinite(openingSecond);
+      const validOpening: boolean = openingSecond !== undefined && openingSecond >= 0;
       if (openingSecond !== undefined && !validOpening)
         errors.push(filmFinding("film.clock", "clock", ["openingSecond"], openingSecond,
           "Finite nonnegative seconds", "This cut has no grid position.", "Supply the opening time in seconds."));

@@ -49,10 +49,12 @@ export function reportDeliveryDisplacement(
     const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
     if (evidence.type !== "measured") return false;
     const displacement: number = reach[node]! * (2 * Math.sin(evidence.maximum / 2));
-    if (!Number.isFinite(displacement)) return false;
-    outcomes[index] = { ...outcome, evidence: [{ ...evidence, witness: [...evidence.witness,
-      "sampled-node-origin-reach-m", String(reach[node]), "sampled-node-origin-rotation-displacement-limit-m", String(displacement),
-    ] }] };
+    // Reject own-arithmetic overflow of the descendant displacement bound.
+    if (displacement < Infinity) {
+      outcomes[index] = { ...outcome, evidence: [{ ...evidence, witness: [...evidence.witness,
+        "sampled-node-origin-reach-m", String(reach[node]), "sampled-node-origin-rotation-displacement-limit-m", String(displacement),
+      ] }] };
+    } else return false;
   }
   return true;
 }

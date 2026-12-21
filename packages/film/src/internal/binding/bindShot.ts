@@ -73,7 +73,10 @@ export function bindShot(
   if (start && end) {
     const a: number = displayTime(start);
     const b: number = displayTime(end);
-    if (!(a < b && Number.isFinite(b - a))) fault(["source"], shot.source, "Empty or reversed source.");
+    // Reject reversed bounds or duration subtraction overflow.
+    if (a < b && b - a < Infinity) {
+      // Valid positive shot interval.
+    } else fault(["source"], shot.source, "Empty or reversed source.");
     for (const performer of subjects) {
       const extent: ReturnType<IAutoMovieCompilerMotion["extent"]> = request.motion.extent(performance, performer);
       if (!extent.success || a < extent.value.start || b > extent.value.end)

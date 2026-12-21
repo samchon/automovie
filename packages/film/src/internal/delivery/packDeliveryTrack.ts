@@ -29,7 +29,10 @@ export function packDeliveryTrack(
         trackResidual(track.path, tuple, previous) === 0) continue;
       return null;
     }
-    if (!(Number.isFinite(encoded) && (i === 0 || encoded > Math.fround(times[i - 1]!)))) return null;
+    // Reject binary32 conversion overflow or non-increasing encoded key times.
+    if (Math.abs(encoded) < Infinity && (i === 0 || encoded > Math.fround(times[i - 1]!))) {
+      // Valid encoded timestamp.
+    } else return null;
     times.push(relative);
     const cubic: boolean = interpolation === "CUBICSPLINE";
     if (!reserve((1 + tuple.length * (cubic ? 3 : 1)) * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
@@ -45,9 +48,14 @@ export function packDeliveryTrack(
         if (rate.length !== tuple.length) return null;
         for (let j: number = 0; j < rate.length; ++j) {
           const value: number = rate[j]!;
-          if (!Number.isFinite(value) || value !== Math.fround(value) ||
-            (track.path === "scale" && !(tuple[j]! + (neighbor - t) * value / 3 > 0))) return null;
-          data[(sign + 1) * tuple.length + j] = value;
+          // Reject binary32 conversion overflow, non-binary32 tangent, or non-positive cubic scale control.
+          if (
+            Math.abs(value) < Infinity &&
+            value === Math.fround(value) &&
+            (track.path !== "scale" || tuple[j]! + (neighbor - t) * value / 3 > 0)
+          )
+            data[(sign + 1) * tuple.length + j] = value;
+          else return null;
         }
       }
       values.push(data);
