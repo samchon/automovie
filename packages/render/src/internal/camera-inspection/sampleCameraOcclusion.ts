@@ -176,5 +176,5 @@ export function sampleCameraOcclusion(
         ++witnesses.clear;
       } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
     }
-  return witnesses;
+  return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
 }

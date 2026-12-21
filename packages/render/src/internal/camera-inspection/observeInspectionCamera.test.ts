@@ -174,8 +174,9 @@ test("observes a camera's framing, clipping and pixel coverage", (): void => {
   assert.deepEqual(exact(0, 0, 0).status,
     "no-target-pixels",
   );
-  assert.deepEqual(exact(20, 21, 0).status,
-    "unmeasured",
+  assert.throws(
+    (): IAutoMovieCameraInspection.IOcclusion => exact(20, 21, 0),
+    /inconsistent pixel counts/u,
   );
   camera.projectionMatrix.set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   assert.deepEqual(observe().framing,

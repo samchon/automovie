@@ -58,6 +58,20 @@ describe("prepareFilmCollisionMotion", (): void => {
         limits: VIEWER_LIMITS,
       },
     );
+    assert.equal(
+      prepareFilmCollisionMotion(
+        { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 0.3001 }, mode: "viewer", place } },
+        layers,
+      )?.fromSeconds,
+      0.3,
+    );
+    assert.equal(
+      prepareFilmCollisionMotion(
+        { production: {}, geometry: { contact }, fps: 10, sample: { time: { filmTime: 0.2999 }, mode: "viewer", place } },
+        layers,
+      )?.fromSeconds,
+      0.2,
+    );
   });
 
   test("takes the scheduled output frame and clamps the start at zero", (): void => {

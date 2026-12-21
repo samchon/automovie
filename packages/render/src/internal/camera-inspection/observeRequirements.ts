@@ -83,7 +83,6 @@ export function observeRequirements(
       camera: sample.camera,
       target,
       ...(targetBounds === undefined ? {} : { targetBounds }),
-      ...(maxOcclusionRatio === undefined ? {} : { maxOcclusionRatio }),
     };
     const raster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"] =
       !preview && maxOcclusionRatio !== undefined

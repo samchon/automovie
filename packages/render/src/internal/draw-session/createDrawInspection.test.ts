@@ -178,11 +178,11 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     replacement.add(actor);
     subject.scene = replacement;
     await draw(0.5, request, "delivery");
-    subject.production = createTestProduction([{ shot: "first", duration: 2 }]);
+    subject.production = createTestProduction([{ shot: "first", duration: 2 }], subject.fps);
     subject.cut = { entries: [entry], runtime: 2 };
     await draw(0.5, request, "delivery");
     entry.offset = 0.25;
-    subject.production = createTestProduction([{ shot: "first", duration: 2, start: 0.25 }]);
+    subject.production = createTestProduction([{ shot: "first", duration: 2, start: 0.25 }], subject.fps);
     await draw(0.5, selected, "delivery");
     await draw(0.5, request, "delivery");
     assert.equal(audits.length, 12);
