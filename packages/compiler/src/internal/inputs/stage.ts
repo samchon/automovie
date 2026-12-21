@@ -27,7 +27,8 @@ export function stage(
   const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
   for (const op of ["add", "update", "remove"] as const) {
     const items: readonly Pick<IAutoMovieDeclaration, "id" | "type">[] = batch[op] ?? [];
-    for (const [index, item] of items.entries()) {
+    for (let index = 0; index < items.length; ++index) {
+      const item = items[index]!;
       const key: string = rootKey(item);
       const existing: IRoot | undefined = prior.roots.get(key);
       const path: (string | number)[] = replace ? [index] : [op, index];

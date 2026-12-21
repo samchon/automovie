@@ -111,7 +111,11 @@ export function projectSolvedPerformance(
     readonly legged?: ReturnType<typeof prepareLeggedSurfaces>;
   }>();
   const extraFrames = new Map<string, readonly ILocalFrame[]>();
-  const planById = new Map(solved.plans.map((plan) => [plan.id, plan]));
+  const planById = new Map<string, (typeof solved.plans)[number]>();
+  for (let i = 0; i < solved.plans.length; ++i) {
+    const plan = solved.plans[i]!;
+    planById.set(plan.id, plan);
+  }
 
   if (needsExtraModel) {
     const measuresBySubject = new Map<string, Set<keyof IAutoMovieBodyMeasure>>();
@@ -394,10 +398,24 @@ export function projectSolvedPerformance(
   }
 
   const effectiveInterval = { start: interval.start, end: effectiveEnd };
-  const requestedFrameKeys = new Set(demand.frames?.map((f) => `${f.performer}:${f.type}:${f.path.join("/")}`));
+  const requestedFrameKeys = new Set<string>();
+  if (demand.frames) {
+    for (let i = 0; i < demand.frames.length; ++i) {
+      const f = demand.frames[i]!;
+      requestedFrameKeys.add(`${f.performer}:${f.type}:${f.path.join("/")}`);
+    }
+  }
+  let rigsChanged = rigs.size !== solved.rigs.size;
+  if (!rigsChanged) {
+    for (const [id, r] of rigs) {
+      if (r !== solved.rigs.get(id)) {
+        rigsChanged = true;
+        break;
+      }
+    }
+  }
   const needCustomProjection = staticBones.size > 0 || extraSolids.size > 0 || extraDisplay.size > 0
-    || extraFrames.size > 0 || polygonSet.size > 0 || rigs.size !== solved.rigs.size
-    || [...rigs].some(([id, r]) => r !== solved.rigs.get(id))
+    || extraFrames.size > 0 || polygonSet.size > 0 || rigsChanged
     || hasDemandFrames || (solved.pendingCount > 0 && !recording)
     || (domainActors.size > 0 && !recording);
 
@@ -406,15 +424,24 @@ export function projectSolvedPerformance(
     actor: Reader.ISubject,
     actorBones: Reader.ISubject["bones"],
     addedSolids: NonNullable<ReturnType<typeof extraSolids.get>>,
+    out: Shape[],
   ): Shape[] => {
     const world = Rigid.prepareCompose(actor.root);
-    const posedShapes: Shape[] = [];
-    for (const { shape, frame, bounds, carrier } of addedSolids) {
-      const anchor = carrier && rig && actorBones && rigSite(rig, actorBones, carrier);
+    const anchors = rig && actorBones ? new Map<string, Frame | undefined>() : undefined;
+    for (let i = 0; i < addedSolids.length; ++i) {
+      const { shape, frame, bounds, carrier } = addedSolids[i]!;
+      let anchor: Frame | undefined;
+      if (carrier && anchors) {
+        if (anchors.has(carrier)) anchor = anchors.get(carrier);
+        else {
+          anchor = rigSite(rig!, actorBones!, carrier);
+          anchors.set(carrier, anchor);
+        }
+      }
       const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
-      posedShapes.push(publishShape({ ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds }));
+      out.push(publishShape({ ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds }));
     }
-    return posedShapes;
+    return out;
   };
 
   let projected: Reader;
@@ -461,7 +488,7 @@ export function projectSolvedPerformance(
         const actorBones = actor.bones ?? staticBones.get(id) ?? null;
         const addedSolids = extraSolids.get(id);
         if (addedSolids && shapedSet.has(id))
-          shapes.push(...poseAddedSolids(rig, actor, actorBones, addedSolids));
+          poseAddedSolids(rig, actor, actorBones, addedSolids, shapes);
         const plan = planById.get(id);
         let entity: (typeof solved.plans)[number]["movements"][number] | undefined;
         if (plan?.movements.length) {
@@ -475,26 +502,34 @@ export function projectSolvedPerformance(
         }
         const display = extraDisplay.get(id);
         const addedFrames = extraFrames.get(id);
-        let frames = actor.frames;
-        if (addedFrames?.length) {
-          const world = Rigid.prepareCompose(actor.root);
-          frames = [
-            ...frames,
-            ...addedFrames.map(({ frame, relative, scale }) => {
+        const filterFrames = solved.pendingCount > 0 && !recording;
+        const keepKeypoints = keypointSet.has(id);
+        let frames: readonly Reader.IFrame[] = actor.frames;
+        if (addedFrames?.length || filterFrames) {
+          const outFrames: Reader.IFrame[] = [];
+          for (let i = 0; i < actor.frames.length; ++i) {
+            const frame = actor.frames[i]!;
+            if (!filterFrames || (frame.type === "joint" && keepKeypoints)
+                || requestedFrameKeys.has(`${id}:${frame.type}:${frame.path.join("/")}`))
+              outFrames.push(frame);
+          }
+          if (addedFrames?.length) {
+            const world = Rigid.prepareCompose(actor.root);
+            for (let i = 0; i < addedFrames.length; ++i) {
+              const { frame, relative, scale } = addedFrames[i]!;
+              if (filterFrames && !(frame.type === "joint" && keepKeypoints)
+                  && !requestedFrameKeys.has(`${id}:${frame.type}:${frame.path.join("/")}`))
+                continue;
               const link = frame.type === "part" ? null : entity?.body.frame(
                 frame.type === "joint" ? "link" : "site", frame.path[0]!, Math.min(instant.filmSecond, entity.stop));
               const bone = rig && actorBones && (frame.type === "joint" || frame.type === "site"
                 || (rig.human && frame.type === "display-site"))
                 ? rigSite(rig, actorBones, frame.path[0]) : undefined;
               const posed = link ?? world(bone ?? relative);
-              return { ...frame, world: Transform.of(posed.position, posed.rotation, scale) };
-            }),
-          ];
-        }
-        if (solved.pendingCount > 0 && !recording) {
-          frames = frames.filter((frame) =>
-            (frame.type === "joint" && keypointSet.has(id))
-            || requestedFrameKeys.has(`${id}:${frame.type}:${frame.path.join("/")}`));
+              outFrames.push({ ...frame, world: Transform.of(posed.position, posed.rotation, scale) });
+            }
+          }
+          frames = outFrames;
         }
         const keepBones = recording || domainActors.has(id) || keypointSet.has(id);
         const surfaces = display
@@ -536,7 +571,7 @@ export function projectSolvedPerformance(
               if (res.errors?.length || res.shapes.length) return res;
               const actor = res.subject;
               const actorBones = actor.bones ?? staticBones.get(plan.id) ?? null;
-              return { ...res, shapes: poseAddedSolids(rig, actor, actorBones, addedSolids) };
+              return { ...res, shapes: poseAddedSolids(rig, actor, actorBones, addedSolids, []) };
             },
           };
         });

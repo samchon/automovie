@@ -1,5 +1,6 @@
 import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerModel,
   IAutoMovieMotionIndexedCloth,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
@@ -9,6 +10,7 @@ import { test } from "vitest";
 
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareMaterials } from "./prepareMaterials";
+import { resolveMaterial } from "./resolveMaterial";
 
 test("followed cloth keeps the moving world pin, signed load, ordered rim and interpolated garment after binding", () => {
   const zero = { x: 0, y: 0, z: 0 };
@@ -150,4 +152,49 @@ test("node-bound multi-anchor cloth caches prop reads per step and surfaces unde
   assert.equal(failed.success, false);
   assert.equal(failed.errors[0]?.producer, "motion.fit");
   assert.equal(failed.errors[0]?.kind, "reach");
+});
+
+test("resolveMaterial admits separately named staff and flag models with matching flag geometry and refuses mismatches", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const rotation = { ...zero, w: 1 };
+  const frame = { position: zero, rotation };
+  const reader = preparePerformanceReader({
+    actions: [], cues: [], events: [], custody: [], contacts: [], interactions: [], simulations: [],
+  }, { start: 0, end: 1 }, ({ filmSecond }) => ({
+    success: true,
+    value: { filmSecond, shapes: [], effects: [], groupContacts: [], inHand: [], flights: [], performers: [] },
+  }));
+  const flagDims = { width: 0.6, length: 0.95, thickness: 0.00035, arealMass: 0.105, staffLength: 1.6, staffDiameter: 0.026 };
+  const otherDims = { ...flagDims, staffLength: 2.0 };
+  const panelFrame = { translation: { x: 0, y: 1.0, z: 0 }, rotation, scale: { x: 1, y: 1, z: 1 } };
+  const model: Pick<IAutoMovieCompilerModel, "product"> = {
+    product(source: { id: string }, req: { type: string }) {
+      if (req.type === "dimensions")
+        return { success: true, value: source.id === "wrong-staff" ? otherDims : flagDims };
+      if (req.type === "features")
+        return { success: true, value: [{ partId: "panel", frame: panelFrame }] };
+      return { success: false, value: null, errors: [] };
+    },
+  } as unknown as Pick<IAutoMovieCompilerModel, "product">;
+  const textile = {
+    type: "textile" as const,
+    columns: 3,
+    rows: 3,
+    friction: 0.4,
+    staff: "staff",
+    solver: {
+      fixedStepDuration: 1 / 120, referenceSpeed: 1, maxSteps: 120,
+      gravity: { x: 0, y: -9.80665, z: 0 }, drag: 1, iterations: 4,
+      stiffness: { structural: 0.95, shear: 0.7, bend: 0.12 },
+      compliance: { structural: 1e-6, shear: 1.5e-5, bend: 6e-4 },
+    },
+  };
+  const flagProp = { id: "flag", points: {}, frame, subject: { type: "reference" as const, target: "model" as const, id: "flag" }, soft: textile };
+  const matchingStaff = { id: "staff", points: {}, frame, subject: { type: "reference" as const, target: "model" as const, id: "staff" } };
+  const mismatchedStaff = { id: "staff", points: {}, frame, subject: { type: "reference" as const, target: "model" as const, id: "wrong-staff" } };
+  const source = { model, selection: { target: "performance" as const, id: "scene", scope: [] } };
+  const admitted = resolveMaterial(reader, [matchingStaff, flagProp], flagProp, textile, ["props", 1, "soft"], source);
+  assert.equal(admitted.success, true, JSON.stringify(admitted));
+  const refused = resolveMaterial(reader, [mismatchedStaff, flagProp], flagProp, textile, ["props", 1, "soft"], source);
+  assert.equal(refused.success, false);
 });
