@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BROW_STRIP } from "../brow-appearance/HUMAN_BROW_STRIP";
+import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
 import { HUMAN_BROW_ATLAS } from "./HUMAN_BROW_ATLAS";
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import { HUMAN_HAIR_SWATCHES } from "./HUMAN_HAIR_SWATCHES";
@@ -14,7 +15,6 @@ import type { IHumanHairMixture } from "./IHumanHairMixture";
 import { coverHumanBrowHairs } from "./coverHumanBrowHairs";
 import { createHumanHairDraws } from "./createHumanHairDraws";
 import { decodeSrgbChannel } from "./decodeSrgbChannel";
-import { encodeLinearChannel } from "./encodeLinearChannel";
 import { shareHumanWhiteHair } from "./shareHumanWhiteHair";
 import { sweepHumanBrowHair } from "./sweepHumanBrowHair";
 
@@ -108,9 +108,9 @@ export function bakeHumanBrowHair(
 
   // Two drawn rows make one, averaged by what each covers.
   const pixels: Uint8Array = new Uint8Array(4 * width * height);
-  const groundR: number = byte(encodeLinearChannel(g0));
-  const groundG: number = byte(encodeLinearChannel(g1));
-  const groundB: number = byte(encodeLinearChannel(g2));
+  const groundR: number = encodeHumanSrgb(g0);
+  const groundG: number = encodeHumanSrgb(g1);
+  const groundB: number = encodeHumanSrgb(g2);
   const rowStride: number = 4 * width;
   for (let y: number = 0; y < height; ++y) {
     const outRow: number = y * rowStride;
@@ -124,9 +124,9 @@ export function bakeHumanBrowHair(
       const q: number = image[b + 3]!;
       const total: number = p + q;
       if (total > 0) {
-        pixels[out] = byte(encodeLinearChannel((p * image[a]! + q * image[b]!) / total));
-        pixels[out + 1] = byte(encodeLinearChannel((p * image[a + 1]! + q * image[b + 1]!) / total));
-        pixels[out + 2] = byte(encodeLinearChannel((p * image[a + 2]! + q * image[b + 2]!) / total));
+        pixels[out] = encodeHumanSrgb((p * image[a]! + q * image[b]!) / total);
+        pixels[out + 1] = encodeHumanSrgb((p * image[a + 1]! + q * image[b + 1]!) / total);
+        pixels[out + 2] = encodeHumanSrgb((p * image[a + 2]! + q * image[b + 2]!) / total);
         pixels[out + 3] = byte(total / 2);
       } else {
         pixels[out] = groundR;

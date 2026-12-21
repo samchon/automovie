@@ -4,11 +4,11 @@ import type {
   IAutoMovieEncodePng,
 } from "@automovie/interface";
 
+import { encodeHumanSrgb } from "../skin-appearance/encodeHumanSrgb";
 import { HUMAN_HAIR_CARD } from "./HUMAN_HAIR_CARD";
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import type { IHumanCardStrand } from "./IHumanCardStrand";
 import type { IHumanHairMixture } from "./IHumanHairMixture";
-import { encodeLinearChannel } from "./encodeLinearChannel";
 import { humanHairTint } from "./humanHairTint";
 import { listHumanCardStrands } from "./listHumanCardStrands";
 import { shareHumanWhiteHair } from "./shareHumanWhiteHair";
@@ -164,9 +164,9 @@ export function bakeHumanHairCard(
       const p4: number = 4 * pixel;
       paint[p4 + 3] = byte(s0 / (ACROSS * ALONG));
       if (s1 <= 0) continue;
-      paint[p4] = byte(encodeLinearChannel(s2 / s1));
-      paint[p4 + 1] = byte(encodeLinearChannel(s3 / s1));
-      paint[p4 + 2] = byte(encodeLinearChannel(s4 / s1));
+      paint[p4] = encodeHumanSrgb(s2 / s1);
+      paint[p4 + 1] = encodeHumanSrgb(s3 / s1);
+      paint[p4 + 2] = encodeHumanSrgb(s4 / s1);
       const size: number = Math.hypot(s5, s6, s7);
       const p3: number = 3 * pixel;
       normal[p3] = byte(0.5 + 0.5 * s5 / size);

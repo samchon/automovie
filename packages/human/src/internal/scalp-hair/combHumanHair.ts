@@ -80,54 +80,61 @@ export function combHumanHair(
     centre,
     flow.spike > 0 ? 0.16 : 0.34,
   );
+  const spikeFactor: number = flow.spike / Math.hypot(1, flow.spike);
+  const loftScale: number = flow.loft / Math.max(0.04, mean);
+  const faceX: number = centre[0] + 0.55 * depth;
+  const faceY: number = centre[1] + 0.4 * height;
   for (let k: number = 1; k <= comb.extent; ++k) {
     const incoming: AutoMovieVector3Tuple | undefined = k === 1 ? undefined : heading;
     const share: number = k / steps;
     const fall: number = (1 - 0.78 * flow.spike) *
       (0.18 + 0.62 * Math.min(1, 1.5 * share));
-    const loft: number = flow.loft / Math.max(0.04, mean) *
-      Math.max(0, 1 - 2.2 * share);
+    const loft: number = loftScale * Math.max(0, 1 - 2.2 * share);
     const clumpWeight: number = smooth(share / 0.7);
-    const bent: AutoMovieVector3Tuple = Vector.combine([
-      [1 - 0.35 * fall, heading],
-      [loft, normal],
-      [clumpWeight, lockGather],
-    ]);
-    bent[1] -= fall;
-    if (flow.spike === 0 && last[0] > centre[0] + 0.55 * depth &&
-      last[1] < centre[1] + 0.4 * height) {
-      bent[2] += 0.6 * side;
-      bent[0] -= 0.45;
+    const keep: number = 1 - 0.35 * fall;
+    let bx: number = keep * heading[0] + loft * normal[0] + clumpWeight * lockGather[0];
+    let by: number = keep * heading[1] + loft * normal[1] + clumpWeight * lockGather[1] - fall;
+    let bz: number = keep * heading[2] + loft * normal[2] + clumpWeight * lockGather[2];
+    if (flow.spike === 0 && last[0] > faceX && last[1] < faceY) {
+      bz += 0.6 * side;
+      bx -= 0.45;
       // Sweep the fringe across the brow before letting it drop beside
       // the ear. Keep the fall out of the central eye region.
       if (Math.abs(last[2] - centre[2]) < breadth)
-        bent[1] = Math.max(0, bent[1]);
+        by = Math.max(0, by);
     }
-    heading = Vector.unit(Vector.combine([
-      [0.62, heading], [0.38, Vector.unit(bent) ?? heading],
-    ])) ?? heading;
+    const bLen: number = Math.hypot(bx, by, bz);
+    const ux: number = bLen > 0 ? bx / bLen : heading[0];
+    const uy: number = bLen > 0 ? by / bLen : heading[1];
+    const uz: number = bLen > 0 ? bz / bLen : heading[2];
+    const hx: number = 0.62 * heading[0] + 0.38 * ux;
+    const hy: number = 0.62 * heading[1] + 0.38 * uy;
+    const hz: number = 0.62 * heading[2] + 0.38 * uz;
+    const hLen: number = Math.hypot(hx, hy, hz);
+    if (hLen > 0) heading = [hx / hLen, hy / hLen, hz / hLen];
     const gap: number = breadth * (0.03 + 0.04 * Math.min(1, 2 * share)) +
       0.45 * flow.loft * Math.sin(Math.min(Math.PI * share, Math.PI / 2));
     // Spread a buzz's rise linearly over the cut and keep a swept cut's rise
     // low along its arc so cards lie broad-side over the scalp instead of
     // standing edge-on.
     const clearance: number = flow.spike > 0
-      ? Math.min(gap, share * length * flow.spike / Math.hypot(1, flow.spike))
+      ? Math.min(gap, share * length * spikeFactor)
       : Math.min(gap, 0.35 * share * length);
     const next: AutoMovieVector3Tuple = clearHumanHairStep(
       cranium,
       last,
-      Vector.combine([
-        [1, last],
-        [step, heading],
-      ]),
+      [last[0] + step * heading[0], last[1] + step * heading[1], last[2] + step * heading[2]],
       step,
       clearance,
       clearance,
       incoming,
     );
-    heading = Vector.unit(Vector.sub(next, last)) ?? heading;
-    points.push(...next);
+    const dx: number = next[0] - last[0];
+    const dy: number = next[1] - last[1];
+    const dz: number = next[2] - last[2];
+    const dLen: number = Math.hypot(dx, dy, dz);
+    if (dLen > 0) heading = [dx / dLen, dy / dLen, dz / dLen];
+    points.push(next[0], next[1], next[2]);
     last = next;
   }
   return points;
