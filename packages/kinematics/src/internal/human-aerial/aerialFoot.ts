@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -42,6 +43,23 @@ export function aerialFoot(
       Math.abs(site.y - frame.position.y) <= Tolerance.FILM_SITE)) return null;
   const pole: Vector = Q.rotateVector(frame.rotation, { ...hip, z: hip.z + thigh });
   const drift: Vector = Q.rotateVector(Q.inverse(frame.rotation), travel);
+  const name = side === "left" ? "leftFoot" : "rightFoot";
+  const constraint = rig.skeleton?.bones.find((bone) => bone.bone === name)?.constraint ?? null;
+  const ankleLimit = (rig.human ? Rom.readJointRomConstraint(name, constraint) : constraint)?.flexion?.max;
+  // With the sole planted the most forward possible knee sits on the
+  // ankle's flexion ray. Intersect the thigh circle with the low hip
+  // height, or use both joint angles directly for a prescribed knee.
+  function lowPoint(depth: number, kneeAngle?: number) {
+    if (ankleLimit === undefined || !(ankleLimit > 0 && ankleLimit < 90)) return undefined;
+    const ankle = ankleLimit * Q.DEG2RAD;
+    const height = leg.y - shin * Math.cos(ankle);
+    const offset = shin * Math.sin(ankle) - leg.z;
+    const horizontal = kneeAngle === undefined ? Math.sqrt(thigh ** 2 - (height - depth) ** 2)
+      : thigh * Math.sin(kneeAngle * Q.DEG2RAD - ankle);
+    if (!(horizontal > offset && horizontal < thigh)) return undefined;
+    const vertical = Math.sqrt(thigh ** 2 - horizontal ** 2);
+    return { back: horizontal - offset, depth: height - vertical, slope: vertical / horizontal };
+  }
   function compression(angle: number, share: number): number {
     const x: number = leg.x + drift.x * share;
     const z: number = leg.z + drift.z * share;
@@ -52,7 +70,7 @@ export function aerialFoot(
   const flat = { site, socket: sole.position, frame: ankle };
   const final: Vector = V.add(leg, drift);
   if (heel === undefined && V.length(final) <= reach + Tolerance.FILM_REFINEMENT)
-    return { side, pole, flat, compression, heel: 0, pivot: flat, at: () => ankle, rotate: () => ankle.rotation };
+    return { side, pole, flat, compression, lowPoint, heel: 0, pivot: flat, at: () => ankle, rotate: () => ankle.rotation };
   const ball = supportSocket(rig, bones, `${side}Foot`, "ball" + suffix);
   if (!ball) return null;
   const centre: Vector = Rigid.preparePoint(ankle)(ball.position);
@@ -78,6 +96,6 @@ export function aerialFoot(
   const released: Frame = at(1);
   const rootHip: Vector = V.add(Rigid.preparePoint(frame)(hip), travel);
   if (!(V.distance(rootHip, released.position) <= reach + Tolerance.FILM_REFINEMENT)) return null;
-  return { side, pole, flat, compression, heel: degrees, at, rotate,
+  return { side, pole, flat, compression, lowPoint, heel: degrees, at, rotate,
     pivot: { site: centre, socket: ball.position, frame: released } };
 }

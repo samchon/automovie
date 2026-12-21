@@ -118,8 +118,15 @@ export function prepareStanceSpan(
           if (!(a.time < time && time < b.time)) return undefined;
           const mid = evaluate(i, 0.5, 0);
           const preferred = mid.slice(0, n);
-          const solved = fit(guide ? guide(time, held) : held, mid[n]!, preferred, preferred, false, false,
-            from && chordVector ? V.addScaled(from, chordVector, time) : undefined);
+          const tasks = guide ? guide(time, held) : held;
+          const anchor = from && chordVector ? V.addScaled(from, chordVector, time) : undefined;
+          let solved = fit(tasks, mid[n]!, preferred, preferred, false, false, anchor);
+          // A planted palm can cross a wrist branch as the body inverts.
+          // Bisect towards the last feasible pose and retain the same targets.
+          if (!solved.accepted && held.some((task) => task.bearing.site.startsWith("palm"))) {
+            const seed = preferred.map((value, j) => (a.values[j]! + value) / 2);
+            solved = fit(tasks, mid[n]!, seed, seed, false, false, anchor);
+          }
           if (!solved.accepted) return undefined;
           next.push(point(time, { x: solved.x, yaw: mid[n]!, second: time, position: solved.root.position }));
         }

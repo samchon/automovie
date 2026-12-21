@@ -89,28 +89,36 @@ export function prepareAerialTurn(
     const residual: Triple = [result.pitch - target[0], result.tilt - target[1], result.twist - target[2]];
     return { ...result, values, residual, error: Math.hypot(...residual) };
   }
-  let current = trial(seed);
-  for (let n = 0; n <= 12; ++n) {
-    if (!Number.isFinite(current.error)) return null;
-    const terminal = current.records[current.records.length - 1]!;
-    if (current.error <= Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD &&
-        V.distance(Q.rotateVector(terminal.q, terminal.centre),
-          Q.rotateVector(relative, terminal.centre)) <= Tolerance.FILM_REFINEMENT)
-      return readAerialTurn(current.records, entry, arrival);
-    const [a, b, c] = current.jacobian;
-    const change = Solid.solve3(a!, b!, c!, current.residual);
-    if (!change || n === 12) return null;
-    let improved = false;
-    for (let k = 0, step = 1; k <= 10; ++k, step /= 2) {
-      const next = trial([current.values[0] - step * change[0], current.values[1] - step * change[1],
-        current.values[2] - step * change[2]]);
-      if (next.error < current.error) {
-        current = next;
-        improved = true;
-        break;
+  // A partial turn can begin near a singular shooting direction. Try the
+  // pitch/twist plane without the transverse component of the linear seed.
+  // Both solves reuse the same mass table and the same touchdown tests.
+  const solved = shoot(seed);
+  if (solved || !("arrival" in turns) || !seed[2]) return solved;
+  return shoot([seed[0], seed[1], 0]);
+  function shoot(initial: Triple) {
+    let current = trial(initial);
+    for (let n = 0; n <= 12; ++n) {
+      if (!Number.isFinite(current.error)) return null;
+      const terminal = current.records[current.records.length - 1]!;
+      if (current.error <= Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD &&
+          V.distance(Q.rotateVector(terminal.q, terminal.centre),
+            Q.rotateVector(relative, terminal.centre)) <= Tolerance.FILM_REFINEMENT)
+        return readAerialTurn(current.records, entry, arrival);
+      const [a, b, c] = current.jacobian;
+      const change = Solid.solve3(a!, b!, c!, current.residual);
+      if (!change || n === 12) return null;
+      let improved = false;
+      for (let k = 0, step = 1; k <= 10; ++k, step /= 2) {
+        const next = trial([current.values[0] - step * change[0], current.values[1] - step * change[1],
+          current.values[2] - step * change[2]]);
+        if (next.error < current.error) {
+          current = next;
+          improved = true;
+          break;
+        }
       }
+      if (!improved) return null;
     }
-    if (!improved) return null;
+    return null;
   }
-  return null;
 }

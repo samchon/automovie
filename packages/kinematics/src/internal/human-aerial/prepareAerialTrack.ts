@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
@@ -95,18 +96,9 @@ export function prepareAerialTrack(
     { time: flight.props.start, posture: "entered", stop: true },
     { time: flight.props.end, posture: "entered", stop: true },
   ];
-  const posture = keys?.length ? aerialPosture(keys, instants, entry, rig, entered, release, touch, swing?.release) : undefined;
-  if (keys?.length && !posture) return fail("keys", "The airborne posture could not be resolved.", "service");
-  if (posture) for (const t of posture.times) knots.add(t);
-  let rotation: ReturnType<typeof prepareAerialTurn> = null;
   const turns = props?.turns;
-  if (turns && (turns.somersaults !== 0 || (turns.twists ?? 0) !== 0)) {
-    const history = aerialMassHistory(rig, entered, posture ?? null, release, touch);
-    if (!history) return fail("turns", "A turn needs the posed segment mass and inertia.", "reference");
-    rotation = prepareAerialTurn(history, turns, entry.rotation, posture?.times ?? [release, touch]);
-    if (!rotation) return fail("turns", "No conserved momentum meets the requested touchdown angles.", "reach");
-    for (const time of rotation.times) knots.add(time);
-  }
+  const turning = !!turns && (turns.somersaults !== 0 || (turns.twists ?? 0) !== 0);
+  const releaseJoints: IAutoMovieJointPose[] = [...(swing?.release ?? [])];
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const arc = flight && !drag ? prepareArc({
     origin, velocity: launch, gravity: { ...zero, y: -gravity }, scope: { start: 0, end: seconds },
@@ -114,6 +106,7 @@ export function prepareAerialTrack(
   if (arc === null) return fail("launch", "The prepared flight is not representable.", "range");
   const contacts: Reader.IContact[] = [];
   const footfalls: Reader.IFootfall[] = [];
+  let bones = enteredBones;
   let takeoff: NonNullable<ReturnType<typeof aerialStance>["value"]> | undefined;
   let recovery: ISupportTrack | undefined;
   let footSpeed: ISupportTrack["footSpeed"];
@@ -126,7 +119,7 @@ export function prepareAerialTrack(
   }
   if (push || landing || flight?.type === "flightFall" || props?.landing === "feet") {
     if (!rig.skeleton || !rig.resolve) return fail("feet", "Foot contact needs the articulated skeleton.", "reference");
-    const bones = enteredBones ?? rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+    bones ??= rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
     if (!landing && (flight?.type === "flightFall" || props?.landing === "feet")) {
       for (const name of ["soleLeft", "soleRight"]) {
         const sole = rigSite(rig, bones, name);
@@ -139,9 +132,24 @@ export function prepareAerialTrack(
       if (!stance.success) return stance;
       takeoff = stance.value;
       append(takeoff);
+      const coupled = legs || turning ? takeoff.at(release, true) : undefined;
       for (const foot of stance.value.feet) {
         if (!foot.heel && !rise && V.distance(origin, entry.position) === 0) continue;
-        if (legs || rotation) return fail("shape", "A held shape and a separate foot path need a coupled fit.", "service");
+        if (legs || turning) {
+          if (rise) return fail("shape", "A held shape and a separate foot lift need a coupled fit.", "service");
+          // A travelling launch leaves the leg angled back about the ball.
+          // Carry that fit into the release key before computing its inertia.
+          const limb = foot.side === "left" ? "leftLeg" : "rightLeg";
+          const fit = prepareLimbFit(rig, limb);
+          const goal = coupled?.limbs[limb];
+          if (!fit || !goal) return fail("feet", "The release leg needs a measured chain.", "reference");
+          const released = fit({ ...entry, position: origin },
+            { skeleton: rig.skeleton.id, root: null, joints: [...entered] }, bones, goal, row.action);
+          if (!released.success) return { ...released, value: null };
+          for (const j of released.value.pose.joints)
+            if (j.bone.startsWith(foot.side) && /Leg|Foot/.test(j.bone)) releaseJoints.push(j);
+          continue;
+        }
         const from: Frame = foot.pivot.frame;
         const to: Frame = foot.flat.frame;
         const offset = V.prepareLerp(V.subtract(from.position, origin), V.subtract(to.position, entry.position));
@@ -154,6 +162,19 @@ export function prepareAerialTrack(
         });
       }
     }
+  }
+  const posture = keys?.length ? aerialPosture(keys, instants, entry, rig, entered, release, touch, releaseJoints) : undefined;
+  if (keys?.length && !posture) return fail("keys", "The airborne posture could not be resolved.", "service");
+  if (posture) for (const t of posture.times) knots.add(t);
+  let rotation: ReturnType<typeof prepareAerialTurn> = null;
+  if (turning) {
+    const history = aerialMassHistory(rig, entered, posture ?? null, release, touch);
+    if (!history) return fail("turns", "A turn needs the posed segment mass and inertia.", "reference");
+    rotation = prepareAerialTurn(history, turns, entry.rotation, posture?.times ?? [release, touch]);
+    if (!rotation) return fail("turns", "No conserved momentum meets the requested touchdown angles.", "reach");
+    for (const time of rotation.times) knots.add(time);
+  }
+  if (bones) {
     if (posture) {
       const arrival = posture.read(touch, true);
       if (!arrival.frame || !(Q.angle(arrival.frame.rotation, exit.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
