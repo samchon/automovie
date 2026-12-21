@@ -16,8 +16,6 @@ Keep all source type-only, with zero runtime dependencies, every import inside `
 
 ## Verify
 
-This package has no runtime suite. Check changed contracts with the test ttsc watch and the affected consumers' unit suites. [Testing](../../.agents/skills/development/testing/SKILL.md)
-
-Update [validationContract.ts](src/internal/test/validationContract.ts) when you intend to change a result branch, an error domain or a discriminant it asserts. If an assertion fails without such an intent, fix the contract.
+This package has no test code and runs no tests. Check changed contracts with the test ttsc watch and the affected consumers' unit suites. [Testing](../../.agents/skills/development/testing/SKILL.md)
 
 The type check cannot see a changed unit, frame, clock, missing-value meaning or failure policy. Trace every producer and reader of the field and check the value in the suite of the package that computes it. Verify the declared outcome and refusal against independent cases, including edits that should leave it unchanged.
