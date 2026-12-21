@@ -437,6 +437,79 @@ describe("quadratic factor", () => {
       maxRes = Math.max(maxRes, Math.abs(residual[i]!));
     assert.ok(maxRes < 1e-12 * invM, `max residual ${maxRes}`);
   });
+
+  test("factors and solves 20 disconnected 2-ring tubular cylinders (16000 vertices) accurately", () => {
+    const components: number = 20;
+    const rings: number = 20;
+    const around: number = 40;
+    const perComp: number = rings * around;
+    const n: number = components * perComp;
+    const diag: Float64Array = new Float64Array(n);
+    const edges: { row: number; column: number; value: number }[] = [];
+    for (let comp: number = 0; comp < components; ++comp) {
+      const base: number = comp * perComp;
+      for (let r: number = 0; r < rings; ++r) {
+        for (let c: number = 0; c < around; ++c) {
+          const u: number = base + r * around + c;
+          let sumAbs: number = 0;
+          for (let dr: number = -2; dr <= 2; ++dr) {
+            for (let dc: number = -2; dc <= 2; ++dc) {
+              if (dr === 0 && dc === 0) continue;
+              const manhattan: number = Math.abs(dr) + Math.abs(dc);
+              if (manhattan > 2 && (Math.abs(dr) > 1 || Math.abs(dc) > 1))
+                continue;
+              const nr: number = r + dr;
+              if (nr < 0 || nr >= rings) continue;
+              const nc: number = (c + dc + around) % around;
+              const v: number = base + nr * around + nc;
+              const coeff: number =
+                manhattan === 1 ? -8 : manhattan === 2 && dr !== 0 && dc !== 0 ? 2 : 1;
+              sumAbs += Math.abs(coeff);
+              if (u < v) edges.push({ row: u, column: v, value: coeff });
+            }
+          }
+          diag[u] = sumAbs + 1;
+        }
+      }
+    }
+    const empty: Float64Array = new Float64Array(0);
+    const data: IQuadraticData = {
+      n,
+      m: 0,
+      equalities: 0,
+      columns: new Int32Array(n + 1),
+      rows: new Int32Array(0),
+      values: empty,
+      p: diag,
+      edges,
+      q: new Float64Array(n),
+      b: empty,
+      originalRows: new Int32Array(0),
+      signs: empty,
+      d: new Float64Array(n).fill(1),
+      e: empty,
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const factor = prepareKktFactor(data)(data);
+    const solve = factor.update(empty);
+    assert.ok(solve !== null);
+    const rhs: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) rhs[i] = Math.sin((i + 1) * 0.13);
+    const x: Float64Array | undefined = solve(rhs);
+    assert.ok(x !== undefined);
+    const residual: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; ++i) residual[i] = diag[i]! * x[i]! - rhs[i]!;
+    for (const edge of edges) {
+      residual[edge.row] = residual[edge.row]! + edge.value * x[edge.column]!;
+      residual[edge.column] = residual[edge.column]! + edge.value * x[edge.row]!;
+    }
+    let maxRes: number = 0;
+    for (let i: number = 0; i < n; ++i)
+      maxRes = Math.max(maxRes, Math.abs(residual[i]!));
+    assert.ok(maxRes < 1e-11, `max residual ${maxRes}`);
+  });
 });
 
 function factorFixture(): { pattern: IQuadraticData; data: IQuadraticData } {
