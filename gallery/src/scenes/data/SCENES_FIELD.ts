@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
@@ -280,29 +279,8 @@ const THROW_AT: IAutoMovieVector3 = { x: -0.25, y: 1.6, z: 0 };
  */
 const THROW_FLIGHT: number = 0.67;
 
-/** The ball centre a radius in front of the striker at the catch. */
-const NOD_TARGET: IAutoMovieVector3 = {
-  ...CHEST_MARK,
-  z: CHEST_MARK.z - stockBallRadius("football"),
-};
-
 /** The 6 m/s nod-on and its height at the authored chest mark. */
 const NOD_SPEED: number = 6;
-const NOD = (() => {
-  const compiler = new AutoMovieCompiler();
-  try {
-    const result = compiler.motion.ballistic({
-      from: THROW_AT,
-      to: NOD_TARGET,
-      speed: NOD_SPEED,
-      constraint: "horizontal",
-    });
-    if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
-    return result.value;
-  } finally {
-    compiler.close();
-  }
-})();
 
 /**
  * One side shuffle's foot timing: each foot takes the motion defaults'
@@ -346,147 +324,167 @@ const THIGH_CONTROL: IAutoMovieMotionHumanThighTrap = {
 /** World-space centre and dimensions of the Swim Strokes pool, in metres. */
 const SWIM_POOL: Readonly<IPoolLane> = { x: 1.2, z: 0.5, water: 1.1, length: 13, edgeWidth: 2.5, freeboard: 0.3 };
 
+const FIVE_A_SIDE_ABOUT: SceneBuild.IAbout = {
+  id: "five-a-side",
+  title: "Throw-in and goal",
+  summary:
+    "A throw-in is headed on and chest-trapped, and the striker scores past a diving keeper.",
+  setting: "sport",
+  roles: {
+    ali: "winger",
+    bea: "midfielder",
+    cyr: "striker",
+    dag: "goalkeeper",
+  },
+  needs: [],
+};
+
 /** The sport scenes of football, basketball, gymnastics and swimming. */
 export const SCENES_FIELD: readonly IScene[] = [
-  scene(
-    {
-      id: "five-a-side",
-      title: "Throw-in and goal",
-      summary:
-        "A throw-in is headed on and chest-trapped, and the striker scores past a diving keeper.",
-      setting: "sport",
-      roles: {
-        ali: "winger",
-        bea: "midfielder",
-        cyr: "striker",
-        dag: "goalkeeper",
-      },
-      needs: [],
+  SceneBuild.lazyScene(
+    FIVE_A_SIDE_ABOUT,
+    (compiler) => {
+      const nodTarget: IAutoMovieVector3 = {
+        ...CHEST_MARK,
+        z: CHEST_MARK.z - stockBallRadius("football", compiler),
+      };
+      const nodResult = compiler.motion.ballistic({
+        from: THROW_AT,
+        to: nodTarget,
+        speed: NOD_SPEED,
+        constraint: "horizontal",
+      });
+      if (!nodResult.success)
+        throw new Error(nodResult.errors.map((error) => error.reason).join("\n"));
+      const nod = nodResult.value;
+      return scene(
+        FIVE_A_SIDE_ABOUT,
+        "five-a-side",
+        [
+          person("ali", "m1", -3, -5.4, 0, [
+            act("jog", { to: to(-3, 0), face: 90 }),
+            act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+            act("look", {
+              recruit: "trunk",
+              target: { type: "site", entity: "bea", site: "face" },
+              rise: 0.35,
+              hold: 0.6,
+              fall: 0.35,
+            }),
+            act(
+              "gesture",
+              galleryGestureStroke({
+                kind: "point",
+                target: {
+                  kind: "point",
+                  frame: "world",
+                  at: { ...RECEIVING_MARK, y: 1.4 },
+                },
+              }),
+            ),
+            act(
+              "throwIn",
+              {
+                ...THROW_IN_STROKE,
+                prop: "ball",
+                at: THROW_AT,
+                flightDuration: THROW_FLIGHT,
+              },
+              { anchor: "fs-throw" },
+            ),
+            act("jog", { to: to(-1.5, 1.5) }),
+            act("gesture", galleryGestureStroke({ kind: "cheer" })),
+          ]),
+          // She faces between the thrower and the striker, so the nod-on turns
+          // the ball through her heading.
+          person("bea", "f1", 2.5, -2, 270, [
+            act("jog", { to: to(0.5, -3) }),
+            act("jog", { to: to(0, 0), face: 315 }),
+            act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+            act(
+              "header",
+              {
+                ball: "ball",
+                target: { kind: "point", at: nodTarget, frame: "world" },
+                // The header test's own lean and recovery spans.
+                impact: 0.4,
+                recovery: 0.5,
+                speed: NOD_SPEED,
+                lift: nod.velocity.y,
+              },
+              {
+                anchor: "fs-header",
+                sync: {
+                  of: "fs-throw",
+                  event: "stroke",
+                  align: "stroke",
+                  offset: THROW_FLIGHT,
+                },
+              },
+            ),
+            act("jog", { to: to(0.9, 2.6) }),
+            act("gesture", galleryGestureStroke({ kind: "cheer" })),
+          ]),
+          person("cyr", "m2", 2, 1, 0, [
+            act("jog", { to: to(2.3, 4) }),
+            act("jog", { to: RECEIVING_MARK, face: 180 }),
+            act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
+            act(
+              "chestTrap",
+              { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.035 },
+              {
+                sync: {
+                  of: "fs-header",
+                  event: "stroke",
+                  align: "trap",
+                  offset: nod.time,
+                },
+              },
+            ),
+            act("thighTrap", THIGH_CONTROL),
+            act("walk", { to: to(-0.02, 2.18), via: [to(-0.55, 2.84), to(-0.55, 2.2)], face: 0 }),
+            act(
+              "kickLeft",
+              {
+                ball: "ball",
+                target: SHOT_TARGET,
+                speed: SHOT.speed,
+                lift: SHOT.lift,
+                contactSpeed: 18,
+                follow: 0.3,
+                ...INSTEP_KICK,
+              },
+              { anchor: "shot" },
+            ),
+            act(
+              "gesture",
+              galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP }),
+            ),
+          ]),
+          person("dag", "m1", 0, 11, 180, [
+            act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
+            act("gesture", galleryGestureStroke({ kind: "point", target: at("bea", "face") })),
+            // The keeper shuffles across the goal mouth half a metre at a time.
+            act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+            act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+            act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+            act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+            act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
+            act("gesture", galleryGestureStroke({ kind: "stopPalm" })),
+            act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
+            act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
+            act("goalkeeperDiveRight", {
+              feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 },
+              friction: 0.55, settle: 0.62,
+            }, { sync: { of: "shot", event: "stroke" } }),
+            act("getUp", STANDING_GET_UP),
+          ]),
+        ],
+        // The ball on the touchline before the thrower's feet; the traps carry
+        // it on to the striker's.
+        [object("ball", "createSphericalBall", "football", -2.7, 0)],
+      );
     },
-    "five-a-side",
-    [
-      person("ali", "m1", -3, -5.4, 0, [
-        act("jog", { to: to(-3, 0), face: 90 }),
-        act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("look", {
-          recruit: "trunk",
-          target: { type: "site", entity: "bea", site: "face" },
-          rise: 0.35,
-          hold: 0.6,
-          fall: 0.35,
-        }),
-        act(
-          "gesture",
-          galleryGestureStroke({
-            kind: "point",
-            target: {
-              kind: "point",
-              frame: "world",
-              at: { ...RECEIVING_MARK, y: 1.4 },
-            },
-          }),
-        ),
-        act(
-          "throwIn",
-          {
-            ...THROW_IN_STROKE,
-            prop: "ball",
-            at: THROW_AT,
-            flightDuration: THROW_FLIGHT,
-          },
-          { anchor: "fs-throw" },
-        ),
-        act("jog", { to: to(-1.5, 1.5) }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
-      ]),
-      // She faces between the thrower and the striker, so the nod-on turns
-      // the ball through her heading.
-      person("bea", "f1", 2.5, -2, 270, [
-        act("jog", { to: to(0.5, -3) }),
-        act("jog", { to: to(0, 0), face: 315 }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
-        act(
-          "header",
-          {
-            ball: "ball",
-            target: { kind: "point", at: NOD_TARGET, frame: "world" },
-            // The header test's own lean and recovery spans.
-            impact: 0.4,
-            recovery: 0.5,
-            speed: NOD_SPEED,
-            lift: NOD.velocity.y,
-          },
-          {
-            anchor: "fs-header",
-            sync: {
-              of: "fs-throw",
-              event: "stroke",
-              align: "stroke",
-              offset: THROW_FLIGHT,
-            },
-          },
-        ),
-        act("jog", { to: to(0.9, 2.6) }),
-        act("gesture", galleryGestureStroke({ kind: "cheer" })),
-      ]),
-      person("cyr", "m2", 2, 1, 0, [
-        act("jog", { to: to(2.3, 4) }),
-        act("jog", { to: RECEIVING_MARK, face: 180 }),
-        act("gesture", galleryGestureStroke({ kind: "raiseHand", hand: "left" })),
-        act(
-          "chestTrap",
-          { ball: "ball", point: CHEST_MARK, impact: 0.28, recovery: 0.035 },
-          {
-            sync: {
-              of: "fs-header",
-              event: "stroke",
-              align: "trap",
-              offset: NOD.time,
-            },
-          },
-        ),
-        act("thighTrap", THIGH_CONTROL),
-        act("walk", { to: to(-0.02, 2.18), via: [to(-0.55, 2.84), to(-0.55, 2.2)], face: 0 }),
-        act(
-          "kickLeft",
-          {
-            ball: "ball",
-            target: SHOT_TARGET,
-            speed: SHOT.speed,
-            lift: SHOT.lift,
-            contactSpeed: 18,
-            follow: 0.3,
-            ...INSTEP_KICK,
-          },
-          { anchor: "shot" },
-        ),
-        act(
-          "gesture",
-          galleryGestureStroke({ kind: "fistPump", count: 3, pump: FIST_PUMP }),
-        ),
-      ]),
-      person("dag", "m1", 0, 11, 180, [
-        act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
-        act("gesture", galleryGestureStroke({ kind: "point", target: at("bea", "face") })),
-        // The keeper shuffles across the goal mouth half a metre at a time.
-        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
-        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
-        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
-        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
-        act("gesture", galleryGestureStroke({ kind: "clap", count: 2 })),
-        act("gesture", galleryGestureStroke({ kind: "stopPalm" })),
-        act("sideShuffle", { travel: KEEPER_RIGHT, ...SLIDE }),
-        act("sideShuffle", { travel: KEEPER_LEFT, ...SLIDE }),
-        act("goalkeeperDiveRight", {
-          feet: "both", push: 0.21, velocity: { x: 2.65, y: 1.36, z: -0.1 },
-          friction: 0.55, settle: 0.62,
-        }, { sync: { of: "shot", event: "stroke" } }),
-        act("getUp", STANDING_GET_UP),
-      ]),
-    ],
-    // The ball on the touchline before the thrower's feet; the traps carry
-    // it on to the striker's.
-    [object("ball", "createSphericalBall", "football", -2.7, 0)],
   ),
   scene(
     {

@@ -32,10 +32,12 @@ export namespace SceneBuild {
     drop: number,
     settle: number,
     floorOffset: number,
+    compiler?: AutoMovieCompiler,
   ) {
-    const compiler = new AutoMovieCompiler();
+    const owned = compiler === undefined;
+    const session = compiler ?? new AutoMovieCompiler();
     try {
-      const result = compiler.motion.harmonicRelease({
+      const result = session.motion.harmonicRelease({
         hips,
         pivot,
         drop,
@@ -51,7 +53,7 @@ export namespace SceneBuild {
         seconds: result.value.seconds,
       };
     } finally {
-      compiler.close();
+      if (owned) session.close();
     }
   }
 
@@ -344,9 +346,10 @@ export namespace SceneBuild {
     cant: number,
     room: number,
     params: IPlaygroundComposition.IObjectParameters,
+    compiler?: AutoMovieCompiler,
   ): IPlaygroundComposition.IObject {
     const mouth: IAutoMovieVector3 =
-      ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
+      ArchetypeRegistry.build("createHolster", { kind, ...params }, undefined, compiler).affordance("mouth").frame.translation;
     const length: number = mouth.y;
     const half: number = (cant * Math.PI) / 360;
     return {
@@ -702,6 +705,80 @@ export namespace SceneBuild {
         ? {}
         : { refusedUntil: about.refusedUntil }),
     };
+  }
+
+  /**
+   * Defer composition and take construction until first read, sharing one
+   * compiler session for all queries that build the scene so importing `SCENES`
+   * runs zero compilers at module load.
+   */
+  export function lazy(
+    meta: Omit<IScene, "composition" | "takes">,
+    build: (compiler: AutoMovieCompiler) => Pick<IScene, "composition" | "takes"> & { cast?: IScene["cast"] },
+  ): IScene {
+    const record: IScene = { ...meta, composition: null, takes: [] };
+    let realized: (Pick<IScene, "composition" | "takes"> & { cast?: IScene["cast"] }) | undefined;
+    function resolve(): Pick<IScene, "composition" | "takes"> & { cast?: IScene["cast"] } {
+      if (realized === undefined) {
+        const compiler = new AutoMovieCompiler();
+        try {
+          realized = build(compiler);
+        } finally {
+          compiler.close();
+        }
+        Object.defineProperties(record, {
+          ...(realized.cast === undefined ? {} : {
+            cast: { value: realized.cast, enumerable: true, configurable: true, writable: true },
+          }),
+          composition: { value: realized.composition, enumerable: true, configurable: true, writable: true },
+          takes: { value: realized.takes, enumerable: true, configurable: true, writable: true },
+        });
+      }
+      return realized;
+    }
+    Object.defineProperties(record, {
+      composition: { enumerable: true, configurable: true, get: () => resolve().composition },
+      takes: { enumerable: true, configurable: true, get: () => resolve().takes },
+    });
+    return record;
+  }
+
+  /**
+   * Defer a standard `SceneBuild.scene(...)` record until its composition or
+   * takes are first read, building all queried models and trajectories in one
+   * shared compiler session.
+   */
+  export function lazyScene(
+    about: IAbout,
+    build: (compiler: AutoMovieCompiler) => IScene,
+    castOrder?: readonly string[],
+  ): IScene {
+    const subjects: readonly string[] = castOrder ?? Object.keys(about.roles);
+    return lazy(
+      {
+        id: about.id,
+        title: about.title,
+        summary: about.summary,
+        setting: about.setting,
+        cast: subjects.map((subject: string): IScene.ICast => ({
+          subject,
+          role: about.roles[subject] ?? subject,
+        })),
+        camera: {
+          view: about.view ?? "three-quarter",
+          ...(about.distance === undefined ? {} : { distance: about.distance }),
+        },
+        needs: about.needs,
+        ...(about.practicalLights === undefined
+          ? {}
+          : { practicalLights: about.practicalLights }),
+        ...(about.featured === undefined ? {} : { featured: about.featured }),
+        ...(about.refusedUntil === undefined
+          ? {}
+          : { refusedUntil: about.refusedUntil }),
+      },
+      (compiler) => build(compiler),
+    );
   }
 
   /**

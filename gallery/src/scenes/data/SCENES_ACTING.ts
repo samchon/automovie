@@ -95,7 +95,7 @@ export const SCENES_ACTING: readonly IScene[] = [
       { ...object("desk", "createTable", "dining", 0, 0.86, 180, 0, { height: 0.736, mass: 34 }), fixed: true },
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "stage-exit",
       title: "Stage exit",
@@ -105,19 +105,30 @@ export const SCENES_ACTING: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    "stage-exit",
-    [
-      person("ari", "m2", 0, 0, 0, [
-        ...drawn("sword", "scabbard"),
-        act("armedTravel", { prop: "sword", side: "right", mode: "walk", path: [to(0, 1.2)], seconds: 2.5 }),
-        act("dropWeapon", { prop: "sword", side: "right", holdSeconds: 0.3, openSeconds: 0.7 }),
-      ]),
-    ],
-    [
-      carrier("scabbard", "scabbard", "ari", "right", 15, 0.065, {
-        blade: "knight", thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45,
-      }),
-      seated("sword", "armingSword", "scabbard", "knight"),
-    ],
+    (compiler) => scene(
+      {
+        id: "stage-exit",
+        title: "Stage exit",
+        summary: "A performer crosses the stage and lets a prop fall from the hand.",
+        setting: "combat",
+        roles: { ari: "performer" },
+        needs: [],
+        view: "side",
+      },
+      "stage-exit",
+      [
+        person("ari", "m2", 0, 0, 0, [
+          ...drawn("sword", "scabbard"),
+          act("armedTravel", { prop: "sword", side: "right", mode: "walk", path: [to(0, 1.2)], seconds: 2.5 }),
+          act("dropWeapon", { prop: "sword", side: "right", holdSeconds: 0.3, openSeconds: 0.7 }),
+        ]),
+      ],
+      [
+        carrier("scabbard", "scabbard", "ari", "right", 15, 0.065, {
+          blade: "knight", thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45,
+        }, compiler),
+        seated("sword", "armingSword", "scabbard", "knight"),
+      ],
+    ),
   ),
 ];

@@ -1,10 +1,10 @@
-import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
-﻿import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import { SceneBuild } from "./SceneBuild";
 
 /** The pair enters at a walk, covers 3.6 m in 4.5 seconds, then takes one
@@ -26,40 +26,47 @@ const CHARIOT: IPlaygroundComposition.IObject = {
   }),
   trajectory: RUN,
 };
-const MODEL: SceneArchetype.Model = SceneArchetype.model(CHARIOT);
-const DECK: IAutoMovieVector3 = MODEL.affordance("floor").frame.translation;
-const POLE: IAutoMovieVector3 = MODEL.affordance("coupling").frame.translation;
 
 /** The pole head runs between the two shoulder stations. On a straight
  * the axle and both horses cover identical distances at every second. */
-function wheeler(subject: string, x: number): IPlaygroundComposition.IObject {
-  const shoulder: number = AutoMovieArchetypeHorse.BODY.lengths.trunk * POLE.y / 2;
+function wheeler(subject: string, x: number, pole: IAutoMovieVector3): IPlaygroundComposition.IObject {
+  const shoulder: number = AutoMovieArchetypeHorse.BODY.lengths.trunk * pole.y / 2;
   return {
-    ...SceneBuild.harnessedHorse(subject, x, CHARIOT.z + POLE.z - shoulder, 0, {
-      withersHeight: POLE.y,
+    ...SceneBuild.harnessedHorse(subject, x, CHARIOT.z + pole.z - shoulder, 0, {
+      withersHeight: pole.y,
     }),
     gait: GALLERY_GAITS.equine,
     trajectory: RUN,
   };
 }
 
+const CHARIOT_DRIVE_ABOUT: SceneBuild.IAbout = {
+  id: "chariot-drive",
+  title: "A pair at the walk",
+  summary: "The driver settles on the platform as the pair walks forward and comes to a halt.",
+  setting: "ride",
+  roles: { driver: "charioteer" },
+  needs: [],
+};
+
 /** The driver stands on the moving deck and rides through the halt. */
-export const SCENE_CHARIOT_DRIVE: IScene = SceneBuild.scene(
-  {
-    id: "chariot-drive",
-    title: "A pair at the walk",
-    summary: "The driver settles on the platform as the pair walks forward and comes to a halt.",
-    setting: "ride",
-    roles: { driver: "charioteer" },
-    needs: [],
+export const SCENE_CHARIOT_DRIVE: IScene = SceneBuild.lazyScene(
+  CHARIOT_DRIVE_ABOUT,
+  (compiler) => {
+    const model: SceneArchetype.Model = SceneArchetype.model(CHARIOT, undefined, compiler);
+    const deck: IAutoMovieVector3 = model.affordance("floor").frame.translation;
+    const pole: IAutoMovieVector3 = model.affordance("coupling").frame.translation;
+    return SceneBuild.scene(
+      CHARIOT_DRIVE_ABOUT,
+      "chariot-drive",
+      [{
+        ...SceneBuild.person("driver", "f1", 0, CHARIOT.z + deck.z - 0.1, 0, [
+          SceneBuild.act("ride", { carrier: CHARIOT.subject, deck: "floor", duration: 1.5, sway: 0 }),
+          SceneBuild.act("ride", { carrier: CHARIOT.subject, duration: 4.5, sway: 0 }),
+        ]),
+        y: deck.y,
+      }],
+      [CHARIOT, wheeler("near", 0.6, pole), wheeler("off", -0.6, pole)],
+    );
   },
-  "chariot-drive",
-  [{
-    ...SceneBuild.person("driver", "f1", 0, CHARIOT.z + DECK.z - 0.1, 0, [
-      SceneBuild.act("ride", { carrier: CHARIOT.subject, deck: "floor", duration: 1.5, sway: 0 }),
-      SceneBuild.act("ride", { carrier: CHARIOT.subject, duration: 4.5, sway: 0 }),
-    ]),
-    y: DECK.y,
-  }],
-  [CHARIOT, wheeler("near", 0.6), wheeler("off", -0.6)],
 );

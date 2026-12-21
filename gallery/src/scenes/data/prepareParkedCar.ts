@@ -14,15 +14,20 @@ const PARKED_SPECS = {
 } as const satisfies Record<"van" | "pickup", Omit<AutoMovieArchetypeCar.IParams, "location">>;
 
 /** Bind the loading scene's parked vehicle and read its closed and open contacts. */
-export function prepareParkedCar(kind: "van" | "pickup", x: number): prepareParkedCar.IContacts {
-  const compiler = new AutoMovieCompiler();
+export function prepareParkedCar(
+  kind: "van" | "pickup",
+  x: number,
+  compiler?: AutoMovieCompiler,
+): prepareParkedCar.IContacts {
+  const owned = compiler === undefined;
+  const session = compiler ?? new AutoMovieCompiler();
   try {
     const declaration = AutoMovieArchetypeCar.create({
       ...PARKED_SPECS[kind],
       id: kind,
       location: { file: "gallery/src/scenes/data/prepareParkedCar.ts", line: 19, column: 25 },
     });
-    const prepared = compiler.model.prepare({
+    const prepared = session.model.prepare({
       ...declaration, draw: { ...declaration.draw, unseeded: "midpoint" },
     }, { tables: ["pose"], sites: [] });
     if (!prepared.success) throw new Error(prepared.errors.map((error) => error.reason).join("\n"));
@@ -53,7 +58,7 @@ export function prepareParkedCar(kind: "van" | "pickup", x: number): preparePark
       },
     };
   } finally {
-    compiler.close();
+    if (owned) session.close();
   }
 }
 

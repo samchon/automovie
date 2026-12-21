@@ -28,32 +28,6 @@ const PAN_OBJECT: IPlaygroundComposition.IObject = {
   ),
   fixed: true,
 };
-const PAN_MODEL: SceneArchetype.Model = SceneArchetype.model(PAN_OBJECT);
-const PAN_INSIDE = PAN_MODEL.affordance("inside");
-const PAN_RIM = PAN_MODEL.affordance("rim");
-
-/** Mid-depth inside the stove counter's saucepan, where the cook's spoon stirs. */
-const PAN: IAutoMovieMotionFrameTarget = {
-  type: "offset",
-  of: { type: "site", entity: "pan", site: "inside" },
-  axes: "world",
-  transform: {
-    position: {
-      x: 0,
-      y: (PAN_RIM.frame.translation.y - PAN_INSIDE.frame.translation.y) / 2,
-      z: 0,
-    },
-    rotation: IDENTITY,
-  },
-};
-
-const STIR_PATH = {
-  type: "circle",
-  radius: PAN_INSIDE.width! / 4,
-  turns: 1,
-  start: "near",
-  opening: { type: "site", entity: "pan", site: "rim" },
-} as const;
 
 const WATCH_TARGET: IAutoMovieMotionFrameTarget = {
   type: "proportional",
@@ -81,69 +55,97 @@ const OVERARM_APPROACH = [
   { name: "deliver", length: 0.45, fixed: true, event: false },
 ] as const;
 
+const KITCHEN_AND_YARD_ABOUT: SceneBuild.IAbout = {
+  id: "kitchen-and-yard",
+  title: "Kitchen and yard",
+  summary:
+    "At an inn a cook stirs, a server wipes the bar, a porter carries a guest's two cases up the yard, and a stable hand throws him an apple.",
+  setting: "work",
+  roles: { kat: "cook", lev: "server", mak: "porter", nel: "stable hand" },
+  needs: [],
+};
+
 /** The work scenes of the labour templates: a kitchen and a yard. */
-const KITCHEN_AND_YARD: IScene = scene(
-    {
-      id: "kitchen-and-yard",
-      title: "Kitchen and yard",
-      summary:
-        "At an inn a cook stirs, a server wipes the bar, a porter carries a guest's two cases up the yard, and a stable hand throws him an apple.",
-      setting: "work",
-      roles: { kat: "cook", lev: "server", mak: "porter", nel: "stable hand" },
-      needs: [],
-    },
-    "kitchen-and-yard",
-    [
-      person("kat", "f1", -2, 0, 0, [
-        act("pickUp", {
-          prop: "spoon",
-          hand: "right",
-          handle: "grip",
-          lift: 0.08,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "face", line: "square" },
-        }),
-        act("useTool", {
-          prop: "spoon",
-          side: "right",
-          on: PAN,
-          count: 3,
-          cycleSeconds: 0.7,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: { type: "trace", path: STIR_PATH },
-          manner: { pace: 0.4 },
-        }),
-        act("look", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
-        act("gesture", galleryGestureStroke({ kind: "nod" })),
-        act("useTool", {
-          prop: "spoon",
-          side: "right",
-          on: PAN,
-          count: 6,
-          cycleSeconds: 0.7,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: { type: "trace", path: STIR_PATH },
-          manner: { pace: 0.4 },
-        }),
-        act("look", { target: { type: "site", entity: "mak", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
-        act("useTool", {
-          prop: "spoon",
-          side: "right",
-          on: PAN,
-          count: 6,
-          cycleSeconds: 0.7,
-          approach: 0.45,
-          recover: 0.45,
-          stroke: { type: "trace", path: STIR_PATH },
-          manner: { pace: 0.4 },
-        }),
-      ]),
+const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
+  KITCHEN_AND_YARD_ABOUT,
+  (compiler) => {
+    const panModel: SceneArchetype.Model = SceneArchetype.model(PAN_OBJECT, undefined, compiler);
+    const panInside = panModel.affordance("inside");
+    const panRim = panModel.affordance("rim");
+    const pan: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: { type: "site", entity: "pan", site: "inside" },
+      axes: "world",
+      transform: {
+        position: {
+          x: 0,
+          y: (panRim.frame.translation.y - panInside.frame.translation.y) / 2,
+          z: 0,
+        },
+        rotation: IDENTITY,
+      },
+    };
+    const stirPath = {
+      type: "circle",
+      radius: panInside.width! / 4,
+      turns: 1,
+      start: "near",
+      opening: { type: "site", entity: "pan", site: "rim" },
+    } as const;
+    return scene(
+      KITCHEN_AND_YARD_ABOUT,
+      "kitchen-and-yard",
+      [
+        person("kat", "f1", -2, 0, 0, [
+          act("pickUp", {
+            prop: "spoon",
+            hand: "right",
+            handle: "grip",
+            lift: 0.08,
+            reach: 0.45,
+            gripClosed: 0.12,
+            liftOff: 0.2,
+            lifted: 0.35,
+            carry: SceneBuild.carryTarget("right"),
+            use: { tip: "face", line: "square" },
+          }),
+          act("useTool", {
+            prop: "spoon",
+            side: "right",
+            on: pan,
+            count: 3,
+            cycleSeconds: 0.7,
+            approach: 0.45,
+            recover: 0.45,
+            stroke: { type: "trace", path: stirPath },
+            manner: { pace: 0.4 },
+          }),
+          act("look", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
+          act("gesture", galleryGestureStroke({ kind: "nod" })),
+          act("useTool", {
+            prop: "spoon",
+            side: "right",
+            on: pan,
+            count: 6,
+            cycleSeconds: 0.7,
+            approach: 0.45,
+            recover: 0.45,
+            stroke: { type: "trace", path: stirPath },
+            manner: { pace: 0.4 },
+          }),
+          act("look", { target: { type: "site", entity: "mak", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
+          act("useTool", {
+            prop: "spoon",
+            side: "right",
+            on: pan,
+            count: 6,
+            cycleSeconds: 0.7,
+            approach: 0.45,
+            recover: 0.45,
+            stroke: { type: "trace", path: stirPath },
+            manner: { pace: 0.4 },
+          }),
+        ]),
       person("lev", "m2", 0, 0, 0, [
         act("wipe", {
           hand: "right",
@@ -292,5 +294,7 @@ const KITCHEN_AND_YARD: IScene = scene(
       ),
     ],
   );
+  },
+);
 
 export const SCENES_LABOUR: readonly IScene[] = [KITCHEN_AND_YARD];

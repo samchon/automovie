@@ -31,12 +31,14 @@ export namespace checkHumanMotion {
   /** Every take of every playing scene with a performer. */
   export const READERS: readonly checkSceneTakes.IReader[] = SCENES.filter(
     (scene: IScene): boolean =>
-      scene.composition !== null &&
+      scene.planned === undefined &&
       scene.refusedUntil === undefined &&
-      scene.composition.performers.length > 0,
+      scene.cast.length > 0,
   ).map((scene: IScene): checkSceneTakes.IReader => ({
     scene: scene.id,
-    takes: scene.takes.map((_: IScene.ITake, index: number): number => index),
+    get takes(): readonly number[] {
+      return scene.takes.map((_: IScene.ITake, index: number): number => index);
+    },
     read,
   }));
 

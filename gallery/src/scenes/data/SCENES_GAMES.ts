@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import {
   AutoMovieGeometryQuaternion,
@@ -43,16 +44,12 @@ import {
   racketSplit,
 } from "./sportAddress";
 import {
-  BASEBALL_HIT,
-  BASEBALL_PITCH,
   DRIVE_BALL,
-  GOLF_DRIVE,
-  GOLF_PUTT,
   GREEN_TOP,
-  GROUND_CATCH,
   GROUND_CATCH_TIME,
-  PITCH_AIR_TIME,
   PUTT_BALL,
+  prepareBaseballImpact,
+  prepareGolfImpact,
 } from "./sportImpact";
 import { cartwheel, frontHandspring, roundOff } from "./tumblingCourse";
 
@@ -691,9 +688,9 @@ function worldFrame(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
 }
 
 /** Seat the real glove's wrist opening on the left hand, with its pocket on the palm side. */
-function fielderGlove(): ReturnType<typeof object> {
+function fielderGlove(compiler?: AutoMovieCompiler): ReturnType<typeof object> {
   const gloveParams = { mass: 0.6, thickness: 0.07 } as const;
-  const glove = ArchetypeRegistry.build("createGlove", { kind: "fielder", ...gloveParams }, 21);
+  const glove = ArchetypeRegistry.build("createGlove", { kind: "fielder", ...gloveParams }, 21, compiler);
   const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
@@ -1031,7 +1028,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       },
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "at-bat",
       title: "At bat",
@@ -1042,76 +1039,90 @@ export const SCENES_GAMES: readonly IScene[] = [
       needs: [],
       view: "side",
     },
-    "baseball",
-    [
-      person("pit", "m2", 0, 6, 180, [
-        act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("stand", { hold: 2.8 }),
-        act("pass", BASEBALL_PITCH, { anchor: "pit" }),
-      ]),
-      // A right-handed batter faces the plate from its first-base side, the
-      // bat taken up from beside his back foot.
-      person("batter", "m1", 1.08, 0.7, 270, [
-        act("pickUp", {
-          prop: "bat",
-          hand: "right",
-          handle: "primaryGrip",
-          lift: 0.05,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "strike", line: "square" },
-        }),
-        act("baseball", batterAddress("bat")),
-        act(
-          "baseballHit",
-          BASEBALL_HIT,
-          {
-            anchor: "hit",
-            sync: { of: "pit", event: "release", align: "impact", offset: PITCH_AIR_TIME },
-          },
-        ),
-      ]),
-      person("cat", "f2", 0, 0, 0, [
-        act("catcherCrouch", {
-          throwing: "right",
-          set: 0.45,
-          hold: 4,
-          glove: CATCHER_GLOVE,
-        }),
-      ]),
-      // Face back along the drive. Leave the glove ahead of the crouch
-      // and to the fielder's left on the first hop.
-      person("fie", "f1", GROUND_CATCH.x + 0.06, GROUND_CATCH.z + 0.42, 164, [
-        act("stand", { hold: 1 }),
-        act(
-          "fieldGrounder",
-          {
-            set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
-            grounder: {
-              ball: "baseball",
-              partner: { performer: "batter", action: "hit" },
-              glove: "fielder-glove",
-              after: GROUND_CATCH_TIME,
-            },
-          },
-          {
-            sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
-
-          },
-        ),
-      ]),
-    ],
-    [
-      // The staged turf gives the batted ball a low hop for the fielder.
-      object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
-      object("bat", "createBaseballBat", undefined, 0.78, 0.45, 0, 0, {
-        diameter: 0.065, handleDiameter: 0.024,
-      }),
-      fielderGlove(),
-    ],
+    (compiler) => {
+      const baseball = prepareBaseballImpact(compiler);
+      return scene(
+        {
+          id: "at-bat",
+          title: "At bat",
+          summary:
+            "A pitcher winds up and throws overarm to the plate; the batter, set in his stance, swings and drives it into the field, where the shortstop charges the ground ball; the catcher holds her crouch behind the plate.",
+          setting: "sport",
+          roles: { pit: "pitcher", batter: "batter", cat: "catcher", fie: "fielder" },
+          needs: [],
+          view: "side",
+        },
+        "baseball",
+        [
+          person("pit", "m2", 0, 6, 180, [
+            act("pickUp", { prop: "baseball", hand: "right", handle: "grip", lift: 0.1, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
+            act("stand", { hold: 2.8 }),
+            act("pass", baseball.pitch, { anchor: "pit" }),
+          ]),
+          // A right-handed batter faces the plate from its first-base side, the
+          // bat taken up from beside his back foot.
+          person("batter", "m1", 1.08, 0.7, 270, [
+            act("pickUp", {
+              prop: "bat",
+              hand: "right",
+              handle: "primaryGrip",
+              lift: 0.05,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.2,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("right"),
+              use: { tip: "strike", line: "square" },
+            }),
+            act("baseball", batterAddress("bat")),
+            act(
+              "baseballHit",
+              baseball.hit,
+              {
+                anchor: "hit",
+                sync: { of: "pit", event: "release", align: "impact", offset: baseball.pitchAirTime },
+              },
+            ),
+          ]),
+          person("cat", "f2", 0, 0, 0, [
+            act("catcherCrouch", {
+              throwing: "right",
+              set: 0.45,
+              hold: 4,
+              glove: CATCHER_GLOVE,
+            }),
+          ]),
+          // Face back along the drive. Leave the glove ahead of the crouch
+          // and to the fielder's left on the first hop.
+          person("fie", "f1", baseball.groundCatch.x + 0.06, baseball.groundCatch.z + 0.42, 164, [
+            act("stand", { hold: 1 }),
+            act(
+              "fieldGrounder",
+              {
+                set: 0.5, hold: 1.8, relax: 0.5, side: "left", knee: 90, pitch: 35,
+                grounder: {
+                  ball: "baseball",
+                  partner: { performer: "batter", action: "hit" },
+                  glove: "fielder-glove",
+                  after: GROUND_CATCH_TIME,
+                },
+              },
+              {
+                sync: { of: "hit", event: "impact", align: "ready", offset: GROUND_CATCH_TIME },
+              },
+            ),
+          ]),
+        ],
+        [
+          // The staged turf gives the batted ball a low hop for the fielder.
+          object("baseball", "createSphericalBall", "baseball", 0.22, 5.8, 0, 0, { restitution: 0.34 }),
+          object("bat", "createBaseballBat", undefined, 0.78, 0.45, 0, 0, {
+            diameter: 0.065, handleDiameter: 0.024,
+          }),
+          fielderGlove(compiler),
+        ],
+      );
+    },
   ),
   scene(
     {
@@ -1331,7 +1342,7 @@ export const SCENES_GAMES: readonly IScene[] = [
     // The ball on the spot, ahead of where the kicker's run ends.
     [object("ball", "createSphericalBall", "football", 0, 1.3)],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "golf",
       title: "Golf",
@@ -1341,108 +1352,122 @@ export const SCENES_GAMES: readonly IScene[] = [
       roles: { g1: "golfer", g2: "golfer" },
       needs: [],
     },
-    "golf",
-    [
-      // A right-hander faces +Z across the line, the target to his left
-      // (+X); the ball sits off his left heel.
-      person("g1", "m1", -1, 0, 0, [
-        act("pickUp", {
-          prop: "driver",
-          hand: "right",
-          handle: "primaryGrip",
-          lift: 0.05,
-          reach: 0.45,
-          gripClosed: 0.12,
-          liftOff: 0.2,
-          lifted: 0.35,
-          carry: SceneBuild.carryTarget("right"),
-          use: { tip: "head", line: "forearm" },
-        }),
-        act(
-          "racket",
-          golfClubAddress("driver", 0.8, {
-            lean: 30,
-            shaftAngle: -22,
-            position: { x: 0.08, y: 0.02, z: 0.53 },
-          }),
-        ),
-        act("golfDrive", GOLF_DRIVE),
-        // Turn down the line before looking beyond the head's field of view.
-        act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
-        act("look", {
-          target: worldFrame({ x: 40, y: 15, z: 0.6 }),
-          rise: 0.35,
-          hold: 0.9,
-          fall: 0.35,
-        }),
-      ]),
-      // On the green she crouches behind the ball to read the line, then
-      // addresses it and rolls it into the cup.
-      {
-        ...person("g2", "f1", 2.35, 1.1, 0, [
-          // Read the line with both hands free to brace on the knees.
-          act("crouch", {
-            depth: { type: "knee", degrees: 145 },
-            pitch: 25,
-            descend: 0.5,
-            hold: 1.2,
-            ascend: 0.5,
-          }),
-          act("pickUp", {
-            prop: "putter",
-            hand: "right",
-            handle: "primaryGrip",
-            lift: 0.05,
-            reach: 0.45,
-            gripClosed: 0.12,
-            liftOff: 0.2,
-            lifted: 0.35,
-            carry: SceneBuild.carryTarget("right"),
-            use: { tip: "head", line: "forearm" },
-          }),
-          act(
-            "racket",
-            golfClubAddress("putter", 0.6, {
-              lean: 46,
-              shaftAngle: -6,
-              position: { x: 0.02, y: 0.06, z: 0.22 },
+    (compiler) => {
+      const golf = prepareGolfImpact(compiler);
+      return scene(
+        {
+          id: "golf",
+          title: "Golf",
+          summary:
+            "One golfer takes his driver, addresses the ball and drives it down the fairway; another reads the green and holes her putt.",
+          setting: "sport",
+          roles: { g1: "golfer", g2: "golfer" },
+          needs: [],
+        },
+        "golf",
+        [
+          // A right-hander faces +Z across the line, the target to his left
+          // (+X); the ball sits off his left heel.
+          person("g1", "m1", -1, 0, 0, [
+            act("pickUp", {
+              prop: "driver",
+              hand: "right",
+              handle: "primaryGrip",
+              lift: 0.05,
+              reach: 0.45,
+              gripClosed: 0.12,
+              liftOff: 0.2,
+              lifted: 0.35,
+              carry: SceneBuild.carryTarget("right"),
+              use: { tip: "head", line: "forearm" },
             }),
-          ),
-          act("golfPutt", GOLF_PUTT),
-          act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
-          act("look", {
-            target: { type: "site", entity: "green", site: "cup" },
-            rise: 0.35,
-            hold: 0.8,
-            fall: 0.35,
+            act(
+              "racket",
+              golfClubAddress("driver", 0.8, {
+                lean: 30,
+                shaftAngle: -22,
+                position: { x: 0.08, y: 0.02, z: 0.53 },
+              }),
+            ),
+            act("golfDrive", golf.drive),
+            // Turn down the line before looking beyond the head's field of view.
+            act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
+            act("look", {
+              target: worldFrame({ x: 40, y: 15, z: 0.6 }),
+              rise: 0.35,
+              hold: 0.9,
+              fall: 0.35,
+            }),
+          ]),
+          // On the green she crouches behind the ball to read the line, then
+          // addresses it and rolls it into the cup.
+          {
+            ...person("g2", "f1", 2.35, 1.1, 0, [
+              // Read the line with both hands free to brace on the knees.
+              act("crouch", {
+                depth: { type: "knee", degrees: 145 },
+                pitch: 25,
+                descend: 0.5,
+                hold: 1.2,
+                ascend: 0.5,
+              }),
+              act("pickUp", {
+                prop: "putter",
+                hand: "right",
+                handle: "primaryGrip",
+                lift: 0.05,
+                reach: 0.45,
+                gripClosed: 0.12,
+                liftOff: 0.2,
+                lifted: 0.35,
+                carry: SceneBuild.carryTarget("right"),
+                use: { tip: "head", line: "forearm" },
+              }),
+              act(
+                "racket",
+                golfClubAddress("putter", 0.6, {
+                  lean: 46,
+                  shaftAngle: -6,
+                  position: { x: 0.02, y: 0.06, z: 0.22 },
+                }),
+              ),
+              act("golfPutt", golf.putt),
+              act("turnInPlace", { facing: { type: "yaw", yaw: 90 }, seconds: 5 }),
+              act("look", {
+                target: { type: "site", entity: "green", site: "cup" },
+                rise: 0.35,
+                hold: 0.8,
+                fall: 0.35,
+              }),
+            ]),
+            y: GREEN_TOP,
+          },
+        ],
+        [
+          // Each club stands on its sole beside its golfer's right foot.
+          object("driver", "createGolfClub", "driver", -1.35, 0.25, 0, 0, {
+            headDensity: 2, shaftDiameter: 0.013, headHeight: 0.06, gripLength: 0.2667,
+            gripDiameter: 0.024, mass: 0.29, headWidth: 0.11, headDepth: 0.1,
           }),
-        ]),
-        y: GREEN_TOP,
-      },
-    ],
-    [
-      // Each club stands on its sole beside its golfer's right foot.
-      object("driver", "createGolfClub", "driver", -1.35, 0.25, 0, 0, {
-        headDensity: 2, shaftDiameter: 0.013, headHeight: 0.06, gripLength: 0.2667,
-        gripDiameter: 0.024, mass: 0.29, headWidth: 0.11, headDepth: 0.1,
-      }),
-      {
-        ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, {
-          height: DRIVE_BALL.y, density: 600,
-        }),
-        fixed: true,
-      },
-      object("golfBall", "createBall", "golf", DRIVE_BALL.x, DRIVE_BALL.z, 0, DRIVE_BALL.y),
-      {
-        ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP, { side: 6, mass: 1000 }),
-        fixed: true,
-      },
-      object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP, {
-        headDensity: 2, shaftDiameter: 0.013, headHeight: 0.03, gripLength: 0.2667,
-        gripDiameter: 0.024, mass: 0.5, headWidth: 0.1, headDepth: 0.025,
-      }),
-      object("puttBall", "createBall", "golf", PUTT_BALL.x, PUTT_BALL.z, 0, PUTT_BALL.y),
-    ],
+          {
+            ...object("tee", "createGolfTee", undefined, DRIVE_BALL.x, DRIVE_BALL.z, 0, 0, {
+              height: DRIVE_BALL.y, density: 600,
+            }),
+            fixed: true,
+          },
+          object("golfBall", "createBall", "golf", DRIVE_BALL.x, DRIVE_BALL.z, 0, DRIVE_BALL.y),
+          {
+            ...object("green", "createPuttingGreen", undefined, 3.4, 1.5, 0, GREEN_TOP, { side: 6, mass: 1000 }),
+            fixed: true,
+          },
+          object("putter", "createGolfClub", "putter", 2.05, 1.2, 0, GREEN_TOP, {
+            headDensity: 2, shaftDiameter: 0.013, headHeight: 0.03, gripLength: 0.2667,
+            gripDiameter: 0.024, mass: 0.5, headWidth: 0.1, headDepth: 0.025,
+          }),
+          object("puttBall", "createBall", "golf", PUTT_BALL.x, PUTT_BALL.z, 0, PUTT_BALL.y),
+        ],
+      );
+    },
   ),
   scene(
     {

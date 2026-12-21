@@ -22,13 +22,6 @@ const PORTRAIT: IAutoMovieMotionFrameTargetSite = {
   site: "face",
 };
 
-/** The actual receiving plane shared by both elbows. */
-const ARM_TABLE: IAutoMovieVector3 = ArchetypeRegistry.build(
-  "createTable",
-  { kind: "dining", mass: 34 },
-  1,
-).affordance("top").frame.translation;
-
 /** A world-space target frame with neutral rotation. */
 function worldAt(x: number, y: number, z: number): IAutoMovieMotionFrameTarget {
   return {
@@ -649,7 +642,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
       }),
     ],
   ),
-  scene(
+  SceneBuild.lazyScene(
     {
       id: "arm-wrestle",
       title: "Arm wrestle",
@@ -659,56 +652,76 @@ export const SCENES_GESTURES: readonly IScene[] = [
       roles: { tad: "challenger", uri: "champion" },
       needs: [],
     },
-    "arm-wrestle",
-    [
-      person("tad", "m1", 0, -0.45, 0, [
-        act("gestureRubHands"),
-        act("shakeFist"),
-        act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
-        act("everydaySit", {
-          seat: seat("chairT"),
-          descent: 0.5,
-          forward: 0.5,
-          settle: 0.5,
-          hold: 1,
-        }),
-      ]),
-      person("uri", "m2", 0, 0.45, 180, [
-        act("rest", { left: "crossed", right: "crossed", hold: 1.5, approach: 0.35, close: 0.14 }),
-        act("gestureChinLift"),
-        act("gestureBeckon"),
-        act("everydaySit", {
-          seat: seat("chairU"),
-          descent: 0.5,
-          forward: 0.5,
-          settle: 0.5,
-          hold: 1,
-        }),
-      ]),
-    ],
-    [
-      { ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }), fixed: true },
-      { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
-      { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
-    ],
-    [
-      mutual({
-        name: "armWrestle",
-        cast: { one: "tad", other: "uri" },
-        params: {
-          table: ARM_TABLE,
-          surface: { prop: "table", point: "top" },
-          winner: "other",
-          pin: 30,
-          sway: 6,
-          reversals: [
-            { second: 0.75, toward: "one" },
-            { second: 1.75, toward: "other" },
-            { second: 2.5, toward: "one" },
-          ],
-          timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
+    (compiler) => {
+      /** The actual receiving plane shared by both elbows. */
+      const armTable: IAutoMovieVector3 = ArchetypeRegistry.build(
+        "createTable",
+        { kind: "dining", mass: 34 },
+        1,
+        compiler,
+      ).affordance("top").frame.translation;
+      return scene(
+        {
+          id: "arm-wrestle",
+          title: "Arm wrestle",
+          summary:
+            "A challenger and a champion size each other up, sit and arm-wrestle; the champion wins.",
+          setting: "everyday",
+          roles: { tad: "challenger", uri: "champion" },
+          needs: [],
         },
-      }),
-    ],
+        "arm-wrestle",
+        [
+          person("tad", "m1", 0, -0.45, 0, [
+            act("gestureRubHands"),
+            act("shakeFist"),
+            act("gesture", galleryGestureStroke({ kind: "squareShoulders" })),
+            act("everydaySit", {
+              seat: seat("chairT"),
+              descent: 0.5,
+              forward: 0.5,
+              settle: 0.5,
+              hold: 1,
+            }),
+          ]),
+          person("uri", "m2", 0, 0.45, 180, [
+            act("rest", { left: "crossed", right: "crossed", hold: 1.5, approach: 0.35, close: 0.14 }),
+            act("gestureChinLift"),
+            act("gestureBeckon"),
+            act("everydaySit", {
+              seat: seat("chairU"),
+              descent: 0.5,
+              forward: 0.5,
+              settle: 0.5,
+              hold: 1,
+            }),
+          ]),
+        ],
+        [
+          { ...object("table", "createTable", "dining", 0, 0, 0, 0, { mass: 34 }), fixed: true },
+          { ...object("chairT", "createSeat", "dining", 0, -0.6, 0, 0, { mass: 5 }), fixed: true },
+          { ...object("chairU", "createSeat", "dining", 0, 0.6, 180, 0, { mass: 5 }), fixed: true },
+        ],
+        [
+          mutual({
+            name: "armWrestle",
+            cast: { one: "tad", other: "uri" },
+            params: {
+              table: armTable,
+              surface: { prop: "table", point: "top" },
+              winner: "other",
+              pin: 30,
+              sway: 6,
+              reversals: [
+                { second: 0.75, toward: "one" },
+                { second: 1.75, toward: "other" },
+                { second: 2.5, toward: "one" },
+              ],
+              timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
+            },
+          }),
+        ],
+      );
+    },
   ),
 ];
