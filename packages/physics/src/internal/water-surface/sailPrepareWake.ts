@@ -11,7 +11,7 @@ export function sailPrepareWake(
 ): IAutoMovieResult.ISuccess<IAutoMovieMotionMoved.ISurface, never> | IKernelRefusal<"wake"> {
   const { speed, length, height } = props;
   for (const axis of ["speed", "length", "height"] as const)
-    if (!Number.isFinite(props[axis]) || props[axis] < 0)
+    if (props[axis] < 0)
       return refuseKernel("wake", axis, props[axis], "Give a finite nonnegative wake parameter.");
   if (speed <= 0.4 || length === 0 || height === 0)
     return { success: true, value: { at: () => () => ({
@@ -39,9 +39,10 @@ export function sailPrepareWake(
   const waveNumber: number = 9.81 / Math.max(4, speed ** 2);
   const divergentAlong: number = waveNumber / Math.cos(0.96);
   const divergentAcross: number = divergentAlong * Math.tan(0.96);
-  if (!(inverseTail > 0 && Number.isFinite(bowWidth)))
+  // Subnormal hull lengths can overflow the reciprocal bow width or underflow inverseTail.
+  if (inverseTail <= 0 || AutoMovieGeometryMath.overflowsBinary64(bowWidth))
     return refuseKernel("wake", "length", length, "Give a representable beam and wake length.");
-  if (!(waveNumber > 0))
+  if (waveNumber <= 0)
     return refuseKernel("wake", "speed", speed, "Reduce speed to keep the wavenumber positive.");
 
   function slope(u: number): number {
@@ -116,10 +117,18 @@ export function sailPrepareWake(
     dr *= amplitude;
     const norm: number = Math.hypot(dx, 1, dr);
     const rise: number = speed * dr;
-    if (!Number.isFinite(norm) || !Number.isFinite(elevation) || !Number.isFinite(rise))
-      throw new RangeError("The wake sample is unrepresentable.");
-    return { height: elevation, normal: { x: -dx / norm, y: 1 / norm, z: dr / norm },
-      velocity: { x: 0, y: rise, z: 0 } };
+    // Extreme query coordinates or speeds can overflow the computed slope norm or rise rate.
+    if (
+      norm > 0 &&
+      !AutoMovieGeometryMath.overflowsBinary64(norm) &&
+      (elevation >= 0 || elevation < 0) &&
+      !AutoMovieGeometryMath.overflowsBinary64(elevation) &&
+      (rise >= 0 || rise < 0) &&
+      !AutoMovieGeometryMath.overflowsBinary64(rise)
+    )
+      return { height: elevation, normal: { x: -dx / norm, y: 1 / norm, z: dr / norm },
+        velocity: { x: 0, y: rise, z: 0 } };
+    throw new RangeError("The wake sample is unrepresentable.");
   }
   return { success: true, value: { at: (t) => {
     const travel: number = speed * t;

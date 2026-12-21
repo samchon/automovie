@@ -1,4 +1,8 @@
-import { AutoMovieGeometryGravity, AutoMovieGeometrySpectralField } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySpectralField,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResult,
   IAutoMovieWaterSurfaceGerstner,
@@ -26,20 +30,19 @@ export function prepareWaterSurface(
 ):
   | IAutoMovieResult.ISuccess<AutoMoviePhysicsWaterSurface.IPrepared, never>
   | IKernelRefusal<AutoMoviePhysicsWaterSurface.RefusalKind> {
-  if (!Number.isFinite(sea.level))
-    return refuseWaterSurface("waves", "level", sea.level, "Give a finite water level in metres.");
   if (sea.type === "sea") {
     const windSpeed: number = Math.hypot(sea.wind.x, sea.wind.z);
     const count: number = sea.count ?? 64;
     const choppiness: number = sea.choppiness ?? 0.5;
-    if (!(windSpeed > 0 && Number.isFinite(windSpeed)))
+    // Extreme finite horizontal wind components can overflow Math.hypot.
+    if (windSpeed <= 0 || AutoMovieGeometryMath.overflowsBinary64(windSpeed))
       return refuseWaterSurface(
         "spectrum",
         "wind",
         windSpeed,
         "Give a nonzero horizontal wind in metres per second.",
       );
-    if (!(sea.shortest > 0))
+    if (sea.shortest <= 0)
       return refuseWaterSurface(
         "spectrum",
         "shortest",
@@ -59,7 +62,7 @@ export function prepareWaterSurface(
           unit: "waves",
         },
       );
-    if (!(choppiness >= 0 && choppiness <= 1))
+    if (choppiness < 0 || choppiness > 1)
       return refuseWaterSurface(
         "steepness",
         "choppiness",
@@ -72,7 +75,11 @@ export function prepareWaterSurface(
     // The Phillips exponential rounds to zero below this band.
     const lowest: number = inverseScale / Math.sqrt(746);
     // The band underflows below or overflows its ratio for extreme winds.
-    if (!(lowest > 0 && highest > lowest && Number.isFinite(highest / lowest)))
+    if (
+      lowest <= 0 ||
+      highest <= lowest ||
+      AutoMovieGeometryMath.overflowsBinary64(highest / lowest)
+    )
       return refuseWaterSurface("spectrum", "shortest", sea.shortest,
         "Give a representable band containing wind-wave energy.");
     const dx: number = sea.wind.x / windSpeed;
@@ -105,7 +112,7 @@ export function prepareWaterSurface(
       });
     }
     // The summed slope can overflow for an extreme wind sea.
-    if (waves.length === 0 || !Number.isFinite(totalSlope))
+    if (waves.length === 0 || AutoMovieGeometryMath.overflowsBinary64(totalSlope))
       return refuseWaterSurface("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
     const factor: number = choppiness / Math.max(1, 2 * totalSlope);
     for (const wave of waves) wave.steepness *= factor;
@@ -124,7 +131,7 @@ export function prepareWaterSurface(
   let travelRateBound: number = 0;
   for (const [i, wave] of sea.waves.entries()) {
     const axis: string = `waves[${i}]`;
-    if (!(wave.amplitude > 0 && Number.isFinite(wave.amplitude)))
+    if (wave.amplitude <= 0)
       return refuseWaterSurface(
         "waves",
         `${axis}.amplitude`,
@@ -133,7 +140,7 @@ export function prepareWaterSurface(
       );
     const k: number = (2 * Math.PI) / wave.length;
     // A subnormal wavelength overflows the wavenumber.
-    if (!Number.isFinite(k) || !(k > 0))
+    if (k <= 0 || AutoMovieGeometryMath.overflowsBinary64(k))
       return refuseWaterSurface(
         "waves",
         `${axis}.length`,
@@ -144,7 +151,7 @@ export function prepareWaterSurface(
       Math.abs(wave.direction.x),
       Math.abs(wave.direction.z),
     );
-    if (!(directionScale > 0 && Number.isFinite(directionScale)))
+    if (directionScale <= 0)
       return refuseWaterSurface(
         "waves",
         `${axis}.direction`,
@@ -152,9 +159,7 @@ export function prepareWaterSurface(
         "Give a nonzero horizontal direction.",
       );
     const phase: number = wave.phase ?? 0;
-    if (!Number.isFinite(phase))
-      return refuseWaterSurface("waves", `${axis}.phase`, phase, "Give a finite phase in degrees.");
-    if (!(wave.steepness >= 0 && steepness + wave.steepness < 1))
+    if (wave.steepness < 0 || steepness + wave.steepness >= 1)
       return refuseWaterSurface(
         "steepness",
         `${axis}.steepness`,
@@ -183,13 +188,11 @@ export function prepareWaterSurface(
     travelRateBound += travelRate;
     // The summed bounds can overflow for extreme authored waves.
     if (
-      [
-        heightBound,
-        reachBound,
-        slopeBound,
-        riseRateBound,
-        travelRateBound,
-      ].includes(Infinity)
+      AutoMovieGeometryMath.overflowsBinary64(heightBound) ||
+      AutoMovieGeometryMath.overflowsBinary64(reachBound) ||
+      AutoMovieGeometryMath.overflowsBinary64(slopeBound) ||
+      AutoMovieGeometryMath.overflowsBinary64(riseRateBound) ||
+      AutoMovieGeometryMath.overflowsBinary64(travelRateBound)
     )
       return refuseWaterSurface(
         "waves",
