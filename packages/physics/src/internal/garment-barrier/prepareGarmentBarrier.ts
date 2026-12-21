@@ -52,7 +52,7 @@ export function prepareGarmentBarrier(activation: number): {
   differentiate: (
     pairs: readonly IGarmentPair[],
     positions: ArrayLike<number>,
-    force: (vertex: number, x: number, y: number, z: number) => void,
+    force: ((vertex: number, x: number, y: number, z: number) => void) | null,
     block?: (row: number, column: number, values: Float64Array) => void,
     freeCount?: number,
   ) => boolean;
@@ -142,6 +142,55 @@ export function prepareGarmentBarrier(activation: number): {
       for (let pi: number = 0; pi < pairs.length; ++pi) {
         const { edges, vertices, type, offset, parallel } = pairs[pi]!;
         readGarmentPair(edges, vertices, positions, y);
+        const selected: IProjection = parallel
+          ? (edges ? parallelProjection.edges : parallelProjection.point)
+          : (edges ? projections.edges : projections.point)[type]!;
+        const shape = (edges ? garmentPairShapes.edges : garmentPairShapes.point)[type]!;
+        const isPointPoint: boolean = !parallel && shape.separation !== null && shape.edge === null;
+        if (isPointPoint && force === null && block !== undefined) {
+          const sep = shape.separation!;
+          const s0: number = sep[0];
+          const s1: number = sep[1];
+          const s2: number = sep[2];
+          const d0: number = s0 * y[0]! + s1 * y[3]! + s2 * y[6]!;
+          const d1: number = s0 * y[1]! + s1 * y[4]! + s2 * y[7]!;
+          const d2: number = s0 * y[2]! + s1 * y[5]! + s2 * y[8]!;
+          const sq: number = d0 * d0 + d1 * d1 + d2 * d2;
+          const d: number = sq - offset * offset;
+          const m: number = activation * activation + 2 * activation * offset;
+          if (d >= m) continue;
+          const log: number = Math.log(d / m);
+          const t: number = d - m;
+          const b1: number = -2 * t * log - t * t / d;
+          const b2: number = -2 * log - 4 * t / d + (t / d) ** 2;
+          // Exact closed-form PSD projection for 2-vertex point-point barrier:
+          // perpendicular eigenvalues are 4*b1 < 0 (clamped to 0), radial eigenvalue is 4*b1 + 8*b2*sq.
+          const radial: number = 2 * b1 + 4 * b2 * sq;
+          if (radial <= 0) continue;
+          const coeff: number = radial / sq;
+          const v0: number = vertices[selected.active[0]!]!;
+          const v1: number = vertices[selected.active[1]!]!;
+          const vertexLimit: number = freeCount ?? Infinity;
+          const e00: number = coeff * d0 * d0;
+          const e01: number = coeff * d0 * d1;
+          const e02: number = coeff * d0 * d2;
+          const e11: number = coeff * d1 * d1;
+          const e12: number = coeff * d1 * d2;
+          const e22: number = coeff * d2 * d2;
+          emitted[0] = e00; emitted[1] = e01; emitted[2] = e02;
+          emitted[3] = e01; emitted[4] = e11; emitted[5] = e12;
+          emitted[6] = e02; emitted[7] = e12; emitted[8] = e22;
+          if (v0 < vertexLimit) block(v0, v0, emitted);
+          if (v1 < vertexLimit) block(v1, v1, emitted);
+          if (v0 < vertexLimit && v1 < vertexLimit) {
+            emitted[0] = -e00; emitted[1] = -e01; emitted[2] = -e02;
+            emitted[3] = -e01; emitted[4] = -e11; emitted[5] = -e12;
+            emitted[6] = -e02; emitted[7] = -e12; emitted[8] = -e22;
+            if (v0 > v1) block(v0, v1, emitted);
+            else block(v1, v0, emitted);
+          }
+          continue;
+        }
         const d: number = differentiateGarmentPair(edges, type, y, gradient,
           block ? hessian : null, diffScratch) - offset * offset;
         const m: number = activation * activation + 2 * activation * offset;
@@ -165,35 +214,38 @@ export function prepareGarmentBarrier(activation: number): {
                   e1 * b1 * (slope[i]! * gradient[j]! + gradient[i]! * slope[j]!) +
                   e0 * (b2 * gradient[i]! * gradient[j]! + b1 * hessian[9 * i + j]!);
           }
-          for (let i: number = 0; i < 9; ++i)
-            gradient[i] = e1 * b0 * slope[i]! + e0 * b1 * gradient[i]!;
+          if (force !== null) {
+            for (let i: number = 0; i < 9; ++i)
+              gradient[i] = e1 * b0 * slope[i]! + e0 * b1 * gradient[i]!;
+          }
         } else {
           if (block)
             for (let i: number = 0; i < 9; ++i)
               for (let j: number = 0; j < 9; ++j)
                 hessian[9 * i + j] = b2 * gradient[i]! * gradient[j]! + b1 * hessian[9 * i + j]!;
-          for (let i: number = 0; i < 9; ++i) gradient[i]! *= b1;
+          if (force !== null) {
+            for (let i: number = 0; i < 9; ++i) gradient[i]! *= b1;
+          }
         }
-        const selected: IProjection = parallel
-          ? (edges ? parallelProjection.edges : parallelProjection.point)
-          : (edges ? projections.edges : projections.point)[type]!;
-        const pairBasis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
-        const bRow0 = pairBasis[0]!;
-        const bRow1 = pairBasis[1]!;
-        const bRow2 = pairBasis[2]!;
         const active = selected.active;
         const activeLen: number = active.length;
-        for (let ai: number = 0; ai < activeLen; ++ai) {
-          const i: number = active[ai]!;
-          const w0: number = bRow0[i]!;
-          const w1: number = bRow1[i]!;
-          const w2: number = bRow2[i]!;
-          force(
-            vertices[i]!,
-            w0 * gradient[0]! + w1 * gradient[3]! + w2 * gradient[6]!,
-            w0 * gradient[1]! + w1 * gradient[4]! + w2 * gradient[7]!,
-            w0 * gradient[2]! + w1 * gradient[5]! + w2 * gradient[8]!,
-          );
+        if (force !== null) {
+          const pairBasis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
+          const bRow0 = pairBasis[0]!;
+          const bRow1 = pairBasis[1]!;
+          const bRow2 = pairBasis[2]!;
+          for (let ai: number = 0; ai < activeLen; ++ai) {
+            const i: number = active[ai]!;
+            const w0: number = bRow0[i]!;
+            const w1: number = bRow1[i]!;
+            const w2: number = bRow2[i]!;
+            force(
+              vertices[i]!,
+              w0 * gradient[0]! + w1 * gradient[3]! + w2 * gradient[6]!,
+              w0 * gradient[1]! + w1 * gradient[4]! + w2 * gradient[7]!,
+              w0 * gradient[2]! + w1 * gradient[5]! + w2 * gradient[8]!,
+            );
+          }
         }
         if (!block) continue;
         restrict(selected.frameFlat, selected.chunks);

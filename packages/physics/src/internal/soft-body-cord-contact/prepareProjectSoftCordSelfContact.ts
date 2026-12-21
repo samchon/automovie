@@ -130,10 +130,22 @@ export function prepareProjectSoftCordSelfContact(
 
     // Every candidate's coordinates are read before any pair is separated.
     // Inserting in ascending order `2..segments-1` keeps every bucket sorted.
+    let minCellX: number = Infinity;
+    let maxCellX: number = -Infinity;
+    let minCellY: number = Infinity;
+    let maxCellY: number = -Infinity;
+    let minCellZ: number = Infinity;
+    let maxCellZ: number = -Infinity;
     for (let b: number = 2; b < segments; ++b) {
       const x: number = softCordCellIndex(predicted, cell, b, 0, originX);
       const y: number = softCordCellIndex(predicted, cell, b, 1, originY);
       const z: number = softCordCellIndex(predicted, cell, b, 2, originZ);
+      if (x < minCellX) minCellX = x;
+      if (x > maxCellX) maxCellX = x;
+      if (y < minCellY) minCellY = y;
+      if (y > maxCellY) maxCellY = y;
+      if (z < minCellZ) minCellZ = z;
+      if (z > maxCellZ) maxCellZ = z;
       let slot: number = cordCellHash(x, y, z, mask);
       while (stamps[slot] === stamp) {
         if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) break;
@@ -167,14 +179,17 @@ export function prepareProjectSoftCordSelfContact(
         Math.abs(cy) < fastLimit &&
         Math.abs(cz) < fastLimit
       ) {
-        const xEnd: number = cx + 1;
-        const yEnd: number = cy + 1;
-        const zEnd: number = cz + 1;
-        for (let x: number = cx - 1; x <= xEnd; ++x) {
+        const xStart: number = cx - 1 > minCellX ? cx - 1 : minCellX;
+        const xEnd: number = cx + 1 < maxCellX ? cx + 1 : maxCellX;
+        const yStart: number = cy - 1 > minCellY ? cy - 1 : minCellY;
+        const yEnd: number = cy + 1 < maxCellY ? cy + 1 : maxCellY;
+        const zStart: number = cz - 1 > minCellZ ? cz - 1 : minCellZ;
+        const zEnd: number = cz + 1 < maxCellZ ? cz + 1 : maxCellZ;
+        for (let x: number = xStart; x <= xEnd; ++x) {
           const hx: number = Math.imul(x | 0, 73856093);
-          for (let y: number = cy - 1; y <= yEnd; ++y) {
+          for (let y: number = yStart; y <= yEnd; ++y) {
             const hxy: number = hx ^ Math.imul(y | 0, 19349663);
-            for (let z: number = cz - 1; z <= zEnd; ++z) {
+            for (let z: number = zStart; z <= zEnd; ++z) {
               let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
               let found: number = -1;
               while (stamps[slot] === stamp) {

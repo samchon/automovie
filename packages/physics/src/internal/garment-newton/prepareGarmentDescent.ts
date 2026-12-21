@@ -107,7 +107,6 @@ export function prepareGarmentDescent(props: {
   let linear: number | null = 0;
   const progress = { iterations: 0, speed: 0, share: 0 };
 
-  const noopForce = (): void => {};
   const addPushForce = (i: number, fx: number, fy: number, fz: number): void => {
     if (i >= count || still[i]) return;
     push[3 * i]! += fx;
@@ -188,7 +187,7 @@ export function prepareGarmentDescent(props: {
         }
         for (const term of terms) term.stiffen(add);
         const taut: boolean = potential.tangent(cloth, addElasticBlock);
-        return taut && barrier.differentiate(pairs, positions, noopForce, addBarrierBlock, count) ? solve(direction) : null;
+        return taut && barrier.differentiate(pairs, positions, null, addBarrierBlock, count) ? solve(direction) : null;
       }
 
       let energy: number = NaN;

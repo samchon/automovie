@@ -58,7 +58,7 @@ export function prepareSeparateSoftCordSegments(
     const dz: number = az0 * restS + az1 * s - (bz0 * restT + bz1 * t);
     if (Math.abs(dx) >= reach || Math.abs(dy) >= reach || Math.abs(dz) >= reach)
       return false;
-    const length: number = Math.hypot(dx, dy, dz);
+    const length: number = hypot3(dx, dy, dz);
     if (length >= reach || length === 0) return false;
     const nx: number = dx / length;
     const ny: number = dy / length;
@@ -115,7 +115,7 @@ export function prepareSeparateSoftCordSegments(
     const sx: number = tx - along * nx;
     const sy: number = ty - along * ny;
     const sz: number = tz - along * nz;
-    const slide: number = Math.hypot(sx, sy, sz);
+    const slide: number = hypot3(sx, sy, sz);
     if (slide === 0) return true;
     const keep: number =
       slide < friction * depth ? 1 : Math.min((friction * depth) / slide, 1);
@@ -137,4 +137,19 @@ export function prepareSeparateSoftCordSegments(
     predicted[b1 + 2]! -= f3 * sz;
     return true;
   };
+}
+
+function hypot3(x: number, y: number, z: number): number {
+  const ax: number = Math.abs(x);
+  const ay: number = Math.abs(y);
+  const az: number = Math.abs(z);
+  const peak: number = ax > ay ? (ax > az ? ax : az) : (ay > az ? ay : az);
+  if (peak < 1e150 && peak > 1e-150) {
+    return Math.sqrt(ax * ax + ay * ay + az * az);
+  }
+  if (peak === 0) return 0;
+  const rx: number = ax / peak;
+  const ry: number = ay / peak;
+  const rz: number = az / peak;
+  return peak * Math.sqrt(rx * rx + ry * ry + rz * rz);
 }
