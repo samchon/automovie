@@ -13,6 +13,7 @@ function towelModel(): IAutoMovieModel {
     id: "towel",
     name: "towel",
     origin: "generated",
+    asset: null,
     skeleton: null,
     body: { mass: 0.12, centerOfMass: null },
     materials: [{
@@ -42,6 +43,7 @@ function capsuleModel(): IAutoMovieModel {
     id: "baton",
     name: "baton",
     origin: "generated",
+    asset: null,
     skeleton: null,
     body: { mass: 0.4, centerOfMass: null },
     materials: [{
