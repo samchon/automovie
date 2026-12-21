@@ -216,4 +216,10 @@ test("dog trot carries diagonal contact times into the posed export interval", (
   assert.deepEqual(move.value.value.footfalls.stances, stances);
   const plan = move.value.value.plan;
   assert.notDeepEqual(plan.pose(0).links, plan.pose(0.4).links);
+  // The six-metre profile ends just after the right forepaw releases.
+  const finish = 6 / 2.69;
+  const final = plan.pose(finish);
+  assert.ok(Math.abs(final.root.position.z - 6) < 1e-9);
+  plan.pose(3 * 0.57 + 0.57 / 2 + 0.23);
+  assert.deepEqual(plan.pose(finish), final);
 });
