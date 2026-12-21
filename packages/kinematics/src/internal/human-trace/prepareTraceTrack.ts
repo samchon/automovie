@@ -83,7 +83,7 @@ export function prepareTraceTrack(
   const arm: Vector = Q.rotateVector(relative, offset);
   const hint: Vector = middle.worldPosition;
   let bound: number = Film.FILM_SITE;
-  for (const { key, source, value, unit } of row.defaults) {
+  if (touch) for (const { key, source, value, unit } of row.defaults) {
     if (key !== "contact.touch") continue;
     if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
       return motionFailure("motion.trace", "service", key, "a sourced touch distance",
@@ -113,8 +113,7 @@ export function prepareTraceTrack(
           "The live trace exceeds the coordinate range.", [action, "path"]);
       return { success: true, value: {
         point, bend, reach: "exact", rotation: Q.multiply(live.value.rotation, relative), contact: offset,
-        limits,
-        ...(touch && touch[0] <= t && t <= touch[1] ? { touch: true as const } : {}),
+        ...(touch && touch[0] <= t && t <= touch[1] ? { touch: true as const, limits } : {}),
       } };
     },
   } };
