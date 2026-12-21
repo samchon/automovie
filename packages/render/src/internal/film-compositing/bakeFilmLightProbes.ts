@@ -13,6 +13,7 @@ import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplem
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
 import type { IFace } from "./IFace";
 import { createFilmPassTarget } from "./createFilmPassTarget";
+import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
 
 /**
  * Bake a film's irradiance probes: for each grid point of `probes`, draw the
@@ -131,39 +132,41 @@ export function bakeFilmLightProbes(
       renderer.readRenderTargetPixels!(target, 0, 0, 6 * side, side, into);
       return frames;
     }
-    for (const position of grid.positions) {
-      camera.position.set(...position);
-      const frames: IAutoMovieVector3[][] = draw(prior.override, radiance);
-      draw(backFaces, back);
-      const faces: IAutoMovieProjectIrradianceProbe.IFace[] = frames.map(
-        (
-          [forward, right, up]: IAutoMovieVector3[],
-          index: number,
-        ): IAutoMovieProjectIrradianceProbe.IFace => {
-          const own: Float32Array = new Float32Array(side * side * 4);
-          const flags: Uint8Array = new Uint8Array(side * side);
-          for (let j: number = 0; j < side; ++j)
-            for (let i: number = 0; i < side; ++i) {
-              const from: number = 4 * (j * 6 * side + index * side + i);
-              own.set(radiance.subarray(from, from + 4), 4 * (j * side + i));
-              flags[j * side + i] = back[from]! > 0.5 ? 1 : 0;
-            }
-          return {
-            forward: forward!,
-            right: right!,
-            up: up!,
-            radiance: own,
-            backFaces: flags,
-          };
-        },
-      );
-      probesBaked.push(
-        AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
-          size: side,
-          faces,
-        }),
-      );
-    }
+    withFrozenSceneMatrices(scene, (): void => {
+      for (const position of grid.positions) {
+        camera.position.set(...position);
+        const frames: IAutoMovieVector3[][] = draw(prior.override, radiance);
+        draw(backFaces, back);
+        const faces: IAutoMovieProjectIrradianceProbe.IFace[] = frames.map(
+          (
+            [forward, right, up]: IAutoMovieVector3[],
+            index: number,
+          ): IAutoMovieProjectIrradianceProbe.IFace => {
+            const own: Float32Array = new Float32Array(side * side * 4);
+            const flags: Uint8Array = new Uint8Array(side * side);
+            for (let j: number = 0; j < side; ++j)
+              for (let i: number = 0; i < side; ++i) {
+                const from: number = 4 * (j * 6 * side + index * side + i);
+                own.set(radiance.subarray(from, from + 4), 4 * (j * side + i));
+                flags[j * side + i] = back[from]! > 0.5 ? 1 : 0;
+              }
+            return {
+              forward: forward!,
+              right: right!,
+              up: up!,
+              radiance: own,
+              backFaces: flags,
+            };
+          },
+        );
+        probesBaked.push(
+          AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({
+            size: side,
+            faces,
+          }),
+        );
+      }
+    });
   } finally {
     scene.background = prior.background;
     scene.overrideMaterial = prior.override;

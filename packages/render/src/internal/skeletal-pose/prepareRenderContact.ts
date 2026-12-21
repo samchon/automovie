@@ -130,7 +130,7 @@ export function prepareRenderContact(
   if (source.skin === null)
     throw new Error("Mesh contact needs a skinned mesh.");
   if (contact !== undefined) {
-    if (!(contact.clearance >= 0))
+    if (contact.clearance < 0)
       throw new Error("Implicit contact needs a nonnegative clearance.");
     const regionCount: number = contact.regions.length;
     for (const [a, b] of contact.pairs) {

@@ -63,6 +63,7 @@ import { buildGeometry } from "./buildGeometry";
 import { buildSkeletonHelperBones } from "./buildSkeletonHelperBones";
 import { buildSkinSkeleton } from "./buildSkinSkeleton";
 import { carriesVisemeTargets } from "./carriesVisemeTargets";
+import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
 import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { measureDetachedGpuBytes } from "./measureDetachedGpuBytes";
 import { measureMorphUploadStats } from "./measureMorphUploadStats";
@@ -539,7 +540,10 @@ export function prepareSceneModel(
         throw error;
       }
 
-      if (model.skeleton === null) bindCollisionAssembly(group, parts.values());
+      if (model.skeleton === null) {
+        bindCollisionAssembly(group, parts.values());
+        if (partSkins.length === 0) freezeStaticSceneTransforms(group);
+      }
       group.userData.automovieMorphBytes = morphBytes;
 
       const built: IAutoMovieRenderModelObject = {

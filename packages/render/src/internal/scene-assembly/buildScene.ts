@@ -19,6 +19,7 @@ import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
 import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";
+import { freezeStaticSceneTransforms } from "./freezeStaticSceneTransforms";
 
 /**
  * Build a `three.js` scene from a compiled display.
@@ -96,6 +97,13 @@ export function buildScene(
     // own silently breaks.
     nodeGroup.name = node.id;
     applySceneObjectTransform(nodeGroup, node.transform);
+    if (
+      node.motion !== null ||
+      node.pose !== null ||
+      built.bones.size > 0 ||
+      built.visemeTargets === true
+    )
+      nodeGroup.userData.automovieTransformTimeVarying = true;
     nodeGroup.add(built.object);
     // Static posing (node.pose) is done by the caller via `applyPose`, since it
     // needs the model's skeleton, which buildScene does not resolve here.
@@ -114,7 +122,11 @@ export function buildScene(
   }
 
   const space: IAutoMovieSpace | null = scene.space ?? null;
-  if (space !== null) root.add(buildSceneSpace(space));
+  if (space !== null) {
+    const spaceGroup: THREE.Group = buildSceneSpace(space);
+    freezeStaticSceneTransforms(spaceGroup);
+    root.add(spaceGroup);
+  }
 
   // The atmosphere is a scene property, not an object: it takes no top-level
   // child, so the mask palette's child indices are untouched by declaring it.
