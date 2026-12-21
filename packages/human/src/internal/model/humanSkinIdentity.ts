@@ -11,7 +11,7 @@ export function humanSkinIdentity(
 ): string {
   return context.digest({
     // Revise this producer when the registered chart or palette laws change.
-    producer: "human.registeredSkin/2",
+    producer: "human.registeredSkin/3",
     version: PREPARED_SKIN_VERSION,
     charts: registeredChartDigest(),
     data: digestHumanSkinTables("construction"),
