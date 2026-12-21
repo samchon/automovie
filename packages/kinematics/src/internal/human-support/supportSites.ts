@@ -2,6 +2,7 @@ import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { coupledStance } from "../human-stance/coupledStance";
+import { crossedSurface } from "./crossedSurface";
 import { supportSite } from "./supportSite";
 
 export function supportSites(action: IHumanAction): readonly string[] {
@@ -77,8 +78,9 @@ export function supportSites(action: IHumanAction): readonly string[] {
         row.instants.some((i) => i.name === name && i.filmSecond === row.interval.start);
       if (stances ? !begins(stances[0]?.time) : !contacts.some((c) => begins(c.start)))
         names.add("soleLeft").add("soleRight");
+      const crossing = !!crossedSurface(part);
       for (const { effector, target } of stances ? stances.flatMap((s) => s.contacts) : contacts) {
-        const name: string | undefined = supportSite(effector);
+        const name: string | undefined = supportSite(effector, crossing);
         if (name) names.add(name);
         if (footprint && effector.type === "foot") {
           const suffix: string = effector.side === "left" ? "Left" : "Right";

@@ -69,7 +69,7 @@ export function supportWindows(
       return fail("contacts", "Unresolved or reversed contact endpoints.", i);
     if (lift !== undefined && !(lift >= 0 && lift <= Number.MAX_VALUE))
       return fail("contacts", "Invalid transfer height.", i, "range");
-    const site = supportSite(effector);
+    const site = supportSite(effector, !!input.crossing);
     if (!site || (effector.type === "knee" && !coupled) ||
         contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
         (contact.kind && contact.kind !== "bear"))

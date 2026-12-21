@@ -58,7 +58,7 @@ const sockets: ReadonlySet<string> = new Set([
 const terminal = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
 
 function humanSite(name: string): name is Model.IHumanoidSite["site"] {
-  return terminal.test(name) ||
+  return terminal.test(name) || name === "palmBearingLeft" || name === "palmBearingRight" ||
     name === "thighInnerLeft" || name === "thighInnerRight" || sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
 }
 

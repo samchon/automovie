@@ -62,7 +62,8 @@ export function preparePairs(
   const posed: Frame[] = [];
   return (one: ReadonlyMap<string, Frame>, other: ReadonlyMap<string, Frame> = one,
     overlap?: (key: number, a: string, b: string, depth: number,
-      distance: ReturnType<typeof Geometry.preparePhysicalShapePairDistance>) => void) => {
+      distance: ReturnType<typeof Geometry.preparePhysicalShapePairDistance>,
+      first: Solid["shape"], second: Solid["shape"]) => void) => {
     let depth = 0;
     let where = "";
     let offset = 0;
@@ -104,7 +105,7 @@ export function preparePairs(
       }
       const gap = distance(posed[i]!, posed[j]!, overlap ? 0 : -depth);
       if (!(Math.abs(gap) <= Number.MAX_VALUE)) return null;
-      if (gap < 0) overlap?.(key, a.bone, b.bone, -gap, distance);
+      if (gap < 0) overlap?.(key, a.bone, b.bone, -gap, distance, a.solid.shape, b.solid.shape);
       if (-gap > depth) {
         depth = -gap;
         where = a.bone + "/" + b.bone;

@@ -12,6 +12,7 @@ import type {
 
 import { preparePairs } from "../audit/preparePairs";
 import type { ISupportInput } from "../human-support/ISupportInput";
+import { prepareRimPlane } from "./prepareRimPlane";
 
 // Sweep a candidate once. A descent step keeps a fixed vector of residuals
 // and differentiates only the overlapping pairs. Test the resulting pose
@@ -43,7 +44,7 @@ export function prepareCrossingClearance(input: ISupportInput) {
         active.set(key, (_, pose) => Math.max(0, -distance(Rigid.bone(pose[i]!), Rigid.bone(pose[j]!)) -
           (Film.FILM_SELF - 2 * Film.FILM_REFINEMENT)));
       });
-      const rigid = obstacle(frames, fixed, (key, a, _b, depth, distance) => {
+      const rigid = obstacle(frames, fixed, (key, a, _b, depth, distance, limb, solid) => {
         const i = Index[a as Bone];
         const feet = low.get(a);
         const rigidKey = feet ? a : -key - 1;
@@ -58,6 +59,11 @@ export function prepareCrossingClearance(input: ISupportInput) {
             for (const read of feet) gap = Math.max(gap, top - read(world));
             return gap;
           });
+          return;
+        }
+        if (solid.kind === "box" && (a.endsWith("Leg") || a.includes("Thumb"))) {
+          const plane = prepareRimPlane(limb, frames.get(a)!, solid, placement);
+          active.set(rigidKey, (frame, pose) => plane(Rigid.prepareCompose(frame)(Rigid.bone(pose[i]!))));
           return;
         }
         active.set(rigidKey, (frame, pose) => Math.max(0, -distance(

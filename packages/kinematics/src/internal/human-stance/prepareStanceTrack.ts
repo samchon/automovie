@@ -278,10 +278,17 @@ export function prepareStanceTrack(
   }
   // The opposed thumb can project below a planted palm. Keep its own
   // joint limits active when clearing a measured top.
+  const thumbs = new Map<string, { bone: Bone; limit: number }>();
   if (input.crossing) for (const { part } of bearings) {
     if (part !== "leftHand" && part !== "rightHand") continue;
     const prefix = part === "leftHand" ? "leftThumb" : "rightThumb";
     for (const bone of rig.parents.keys()) if (bone.startsWith(prefix)) selected.add(bone);
+    const thumb = rig.skeleton?.bones.find((b) => b.bone === prefix + "Metacarpal");
+    if (thumb) {
+      const limit = (rig.human ? Rom.readJointRomConstraint(thumb.bone, thumb.constraint) :
+        thumb.constraint)?.flexion?.min;
+      if (limit !== undefined && limit < 0) thumbs.set(part, { bone: thumb.bone, limit });
+    }
   }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
@@ -299,6 +306,10 @@ export function prepareStanceTrack(
     const standing = second === input.end && props.ends === "standing" && held.every((b) => b.part.endsWith("Foot"));
     const preferred = model.angles(posture?.pitch ?? 0, posture?.roll ?? 0,
       posture?.joints ?? lunges.get(second) ?? neutral, standing && !tucked.size);
+    for (const [part, thumb] of thumbs) if (held.some((b) => b.part === part)) {
+      const link = model.links.find((item) => item.bone === thumb.bone);
+      if (link?.active[0] === "flexion") preferred[link.from] = thumb.limit;
+    }
     const tasks = held.map(task);
     for (const { shin } of tasks) {
       if (!shin?.flexion) continue;
@@ -430,7 +441,9 @@ export function prepareStanceTrack(
       socket: foot ? (item.site.startsWith("sole") && rig.sites.get(item.site)?.bone === part
         ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
         : item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
-        : item.site.startsWith("toe") ? "toe" : undefined) : undefined,
+        : item.site.startsWith("toe") ? "toe" : undefined)
+        : item.site.startsWith("palmBearing") ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
+          : undefined,
       material: materials.get(item), load: inherited?.load });
     if (foot && on > start && on <= row.interval.end)
       footfalls.push({ performer, foot: part, filmSecond: on, point: item.frame!.position,

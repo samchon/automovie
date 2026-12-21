@@ -24,6 +24,7 @@ import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
 import { prepareCrossingClearance } from "./prepareCrossingClearance";
 import { prepareCrossingSwing } from "./prepareCrossingSwing";
+import { prepareRimPlane } from "./prepareRimPlane";
 import { prepareStanceClock } from "./prepareStanceClock";
 import { prepareStanceFit } from "./prepareStanceFit";
 import { prepareStanceJoints } from "./prepareStanceJoints";
@@ -72,6 +73,19 @@ function hinge(observe: () => void) {
   const folded = model.angles(0, 0, { rightLowerLeg: [90, 0, 0] }, false);
   return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
+
+test("the inclined shin escapes across a turned rim even when its axis extents still overlap", () => {
+  const { root } = hinge(() => {});
+  const slab = { kind: "box" as const, id: "top", material: "wood", transform: root,
+    halfExtents: { x: 1, y: 0.125, z: 0.5 } };
+  const shin: IAutoMoviePhysicalShape = { kind: "hull", id: "shin", material: "skin", transform: root,
+    points: [-0.125, 0.125].flatMap((x) => [{ x, y: 0.25, z: 0.25 }, { x, y: 0, z: 0.5 }, { x, y: 0.25, z: 0.5 }]) };
+  const placed = { position: { x: 1, y: 0.25, z: 2 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) };
+  const gap = prepareRimPlane(shin, placed, slab, placed);
+  assert.ok(nclose(gap(placed), 0.125 * Math.SQRT1_2, Number.EPSILON * 8));
+  const exit = { ...placed, position: { ...placed.position, x: 1.125 } };
+  assert.ok(gap(exit) <= Number.EPSILON * 8);
+});
 
 test("a fixed crossing rejects an embedded entry without moving it or resolving another pose", () => {
   let calls = 0;
