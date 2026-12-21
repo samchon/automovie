@@ -99,7 +99,8 @@ export function prepareHumanAuricleSeat(
     port() {
       const outline: [number, number][] = [];
       const rays = samples.map((cut) => {
-        const start = scalp(root * cut.x, root * cut.y);
+        // The attachment follows the concha ellipse along each ray.
+        const start = scalp(cut.bowl * cut.x, cut.bowl * cut.y);
         const origin = mass.axis.at(start[1]).origin;
         outline.push([start[1], Math.atan2(start[2] - origin[2], start[0] - origin[0])]);
         return { cut, start: sign * start[2] };

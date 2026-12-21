@@ -85,7 +85,7 @@ export function buildHumanMeasuredAuricle(
         // before spreading out to the rim. The back shares the front fold.
         const t = station / back;
         const share = cuts.ramp(t);
-        radial = seat.root + (cut.crest - seat.root) * t * t;
+        radial = cut.bowl + (cut.crest - cut.bowl) * t * t;
         axial = (1 - share) * (start - seat.floor + plateThickness * t) +
           share * (cut.height(radial) + slope * radial - plateThickness);
       } else if (station < rim) {

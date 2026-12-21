@@ -4,14 +4,16 @@ import { test } from "vitest";
 
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanHeadEarFrameOf } from "../head-ear-frame/humanHeadEarFrameOf";
+import { humanHeadMassPartSideAt } from "../head-mass-part/humanHeadMassPartSideAt";
 import { humanHeadTreeLeaf } from "../head-tree/humanHeadTreeLeaf";
 import { humanHeadTreeOf } from "../head-tree/humanHeadTreeOf";
 import { humanHeadEarPartsOf } from "./humanHeadEarPartsOf";
 import { fitHumanAuricleOutline } from "./fitHumanAuricleOutline";
 
-test("the realized antihelix bifurcates while the scapha separates it from the helix", () => {
-  const params = structuredClone(F_AVERAGE.params);
+test.each([F_AVERAGE, M_AVERAGE])("the realized antihelix bifurcates while the scapha separates it from the helix", (person) => {
+  const params = structuredClone(person.params);
   const ears = params.head.earPair;
   for (const [side, length, breadth] of [["left", 50, 22], ["right", 75, 35]] as const) {
     const ear = ears[side];
@@ -41,6 +43,12 @@ test("the realized antihelix bifurcates while the scapha separates it from the h
     const frame = humanHeadEarFrameOf(plan, part, sign, ears[side], tops?.[side]);
     assert.ok(typeof feature.join === "object");
     const { cuts, seat } = fitHumanAuricleOutline(frame, plan, part, feature.join.count);
+    // The attachment should reach the measured upper and lower ends of
+    // the concha, projected onto the inclined ear's vertical axis.
+    const heights = seat.port().outline.map(([height]) => height);
+    const projected: number = frame.conchaLength * 2 * cuts.major / frame.length;
+    assert.ok(Math.max(...heights) - Math.min(...heights) >= projected * seat.along[1],
+      JSON.stringify({ span: Math.max(...heights) - Math.min(...heights), projected }));
     const surface = result.surfaces.find((s) => s.name === feature.part.name);
     assert.ok(surface?.point);
     const pole = feature.part.stations.at(-1)!;
@@ -76,6 +84,12 @@ test("the realized antihelix bifurcates while the scapha separates it from the h
     });
     const length = Math.hypot(...ends[0]!.map((v, i) => v - ends[1]![i]!));
     assert.ok(Math.abs(length - ears[side].length * plan.scale) < 0.05, side + " length " + length);
+    const bottom = ends[1]!;
+    const scalp = humanHeadMassPartSideAt(part, bottom[1], bottom[0], sign);
+    const gap: number = sign * (bottom[2] - scalp[2]);
+    // The unsupported lobule should stay within the inferior helix envelope.
+    // Banks and Cheney give 22 mm at the lower rim for at least 16 mm centrally.
+    assert.ok(gap > 0 && gap <= frame.protrusion * 22 / 16, side + " lobule gap " + gap);
     // On the actual surface count components above the tilted bowl rim
     // by ten chord errors (0.5 mm). Follow the same components through
     // adjacent radial sections. Independent floating tubes cannot pass.
