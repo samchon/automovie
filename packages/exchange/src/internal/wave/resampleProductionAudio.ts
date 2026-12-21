@@ -104,10 +104,19 @@ export function resampleProductionAudio(
         frame += phases;
       }
       const limitHead: number = sourceLength - count;
+      const count4: number = count - 3;
       while (frame < length && head <= limitHead) {
         let sum: number = 0;
-        for (let k: number = 0; k < count; ++k)
-          sum += source[head + k]! * weights[k]!;
+        let k: number = 0;
+        while (k < count4) {
+          sum =
+            (((sum + source[head + k]! * weights[k]!) +
+              source[head + k + 1]! * weights[k + 1]!) +
+              source[head + k + 2]! * weights[k + 2]!) +
+            source[head + k + 3]! * weights[k + 3]!;
+          k += 4;
+        }
+        for (; k < count; ++k) sum += source[head + k]! * weights[k]!;
         output[frame] = sum * scale;
         head += advance;
         frame += phases;

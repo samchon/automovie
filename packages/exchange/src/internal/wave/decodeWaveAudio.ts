@@ -311,6 +311,8 @@ export function decodeWaveAudio(
 
   const mono: Float32Array = new Float32Array(sourceFrames);
   const byteStart: number = bytes.byteOffset + data.offset;
+  const INV_32768: number = 1 / 32_768;
+  const INV_65536: number = 1 / 65_536;
   if (float) {
     if (channels === 1) {
       if (GLTF_LITTLE_ENDIAN && (byteStart & 3) === 0) {
@@ -325,13 +327,16 @@ export function decodeWaveAudio(
         byteStart,
         sourceFrames * 2,
       );
-      for (let frame: number = 0; frame < sourceFrames; ++frame)
-        mono[frame] = (interleaved[frame * 2]! + interleaved[frame * 2 + 1]!) / 2;
-    } else {
+      let s: number = 0;
       for (let frame: number = 0; frame < sourceFrames; ++frame) {
-        const at: number = data.offset + frame * 8;
-        mono[frame] =
-          (view.getFloat32(at, true) + view.getFloat32(at + 4, true)) / 2;
+        mono[frame] = (interleaved[s]! + interleaved[s + 1]!) * 0.5;
+        s += 2;
+      }
+    } else {
+      let at: number = data.offset;
+      for (let frame: number = 0; frame < sourceFrames; ++frame) {
+        mono[frame] = (view.getFloat32(at, true) + view.getFloat32(at + 4, true)) * 0.5;
+        at += 8;
       }
     }
   } else if (channels === 1) {
@@ -342,10 +347,13 @@ export function decodeWaveAudio(
         sourceFrames,
       );
       for (let frame: number = 0; frame < sourceFrames; ++frame)
-        mono[frame] = pcm[frame]! / 32_768;
+        mono[frame] = pcm[frame]! * INV_32768;
     } else {
-      for (let frame: number = 0; frame < sourceFrames; ++frame)
-        mono[frame] = view.getInt16(data.offset + frame * 2, true) / 32_768;
+      let at: number = data.offset;
+      for (let frame: number = 0; frame < sourceFrames; ++frame) {
+        mono[frame] = view.getInt16(at, true) * INV_32768;
+        at += 2;
+      }
     }
   } else if (GLTF_LITTLE_ENDIAN && (byteStart & 1) === 0) {
     const pcm: Int16Array = new Int16Array(
@@ -353,16 +361,16 @@ export function decodeWaveAudio(
       byteStart,
       sourceFrames * 2,
     );
-    for (let frame: number = 0; frame < sourceFrames; ++frame)
-      mono[frame] =
-        (pcm[frame * 2]! / 32_768 + pcm[frame * 2 + 1]! / 32_768) / 2;
-  } else {
+    let s: number = 0;
     for (let frame: number = 0; frame < sourceFrames; ++frame) {
-      const at: number = data.offset + frame * 4;
-      mono[frame] =
-        (view.getInt16(at, true) / 32_768 +
-          view.getInt16(at + 2, true) / 32_768) /
-        2;
+      mono[frame] = (pcm[s]! + pcm[s + 1]!) * INV_65536;
+      s += 2;
+    }
+  } else {
+    let at: number = data.offset;
+    for (let frame: number = 0; frame < sourceFrames; ++frame) {
+      mono[frame] = (view.getInt16(at, true) + view.getInt16(at + 2, true)) * INV_65536;
+      at += 4;
     }
   }
   const resampling: boolean = sourceSampleRate !== props.sampleRate;
