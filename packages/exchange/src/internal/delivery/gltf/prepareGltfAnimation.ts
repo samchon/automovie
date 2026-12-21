@@ -90,19 +90,34 @@ export function prepareGltfAnimation(
       const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
       for (const track of tracks) {
-        const first = channels[index++]!;
-        const rows = track.optics?.inner ? [first, channels[index++]!] : [first];
-        if (!first || rows.some((row) => !row || row.values.some((tuple) =>
-          tuple.length !== (track.optics?.inner ? 1 : track.width) * (row.interpolation === "CUBICSPLINE" ? 3 : 1))))
+        const first = channels[index++];
+        const hasInner: boolean = Boolean(track.optics?.inner);
+        const second = hasInner ? channels[index++] : undefined;
+        const rowCountForTrack: number = hasInner ? 2 : 1;
+        const expectedBaseWidth: number = hasInner ? 1 : track.width;
+        if (!first || (hasInner && !second))
           return invalid("The planned channel width does not match its destination.");
+        for (let rowIndex: number = 0; rowIndex < rowCountForTrack; ++rowIndex) {
+          const row = rowIndex === 0 ? first : second!;
+          const expectedWidth: number =
+            expectedBaseWidth * (row.interpolation === "CUBICSPLINE" ? 3 : 1);
+          const tuples: readonly (readonly number[])[] = row.values;
+          for (let t: number = 0; t < tuples.length; ++t) {
+            if (tuples[t]!.length !== expectedWidth)
+              return invalid("The planned channel width does not match its destination.");
+          }
+        }
         const pointer: string = snapshot
           ? track.optics?.pointer ?? `/nodes/${track.node}/${track.channel.path}`
           : `/animations/${asset.animations.length}/channels/${animation.channels.length}`;
         if (snapshot) {
-          const value: number[] = rows.flatMap((row) => row.values[0]!);
+          const value: number[] = hasInner
+            ? [...first.values[0]!, ...second!.values[0]!]
+            : first.values[0]!.slice();
           if (isGltfNodePath(track.channel.path)) asset.nodes[track.node]![track.channel.path] = value;
           else track.optics!.apply(value);
-        } else for (const channel of rows) {
+        } else for (let rowIndex: number = 0; rowIndex < rowCountForTrack; ++rowIndex) {
+          const channel = rowIndex === 0 ? first : second!;
           const timeCount: number = channel.times.length;
           const times: Float32Array = new Float32Array(timeCount);
           for (let k: number = 0; k < timeCount; ++k) times[k] = channel.times[k]!;
