@@ -24,14 +24,20 @@ export function truePeakBetween(
 ): number {
   // One pass over the window feeds all three phases: every sample of a film
   // runs through here, so the three accumulators share each read.
+  const q: Float64Array = TRUE_PEAK_QUARTER_PHASE;
+  const h: Float64Array = TRUE_PEAK_HALF_PHASE;
+  const t: Float64Array = TRUE_PEAK_THREE_QUARTER_PHASE;
+  const taps: number = q.length;
   let quarter: number = 0;
   let half: number = 0;
   let threeQuarters: number = 0;
-  for (let tap: number = 0; tap < TRUE_PEAK_QUARTER_PHASE.length; ++tap) {
-    const x: number = samples[start + tap * stride]!;
-    quarter += x * TRUE_PEAK_QUARTER_PHASE[tap]!;
-    half += x * TRUE_PEAK_HALF_PHASE[tap]!;
-    threeQuarters += x * TRUE_PEAK_THREE_QUARTER_PHASE[tap]!;
+  let idx: number = start;
+  for (let tap: number = 0; tap < taps; ++tap) {
+    const x: number = samples[idx]!;
+    idx += stride;
+    quarter += x * q[tap]!;
+    half += x * h[tap]!;
+    threeQuarters += x * t[tap]!;
   }
   return Math.max(Math.abs(quarter), Math.abs(half), Math.abs(threeQuarters));
 }

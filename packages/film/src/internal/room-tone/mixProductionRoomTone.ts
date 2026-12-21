@@ -14,7 +14,6 @@ import { resolveProductionFrameRate } from "../production-clock/resolveProductio
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
-import { filterRoomToneBand } from "./filterRoomToneBand";
 import { prepareRoomToneBanks } from "./prepareRoomToneBanks";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -117,20 +116,54 @@ export function mixProductionRoomTone(
 
     const prepared: IRoomTonePreparedBank = banks.get(bed.tiltDbPerOctave)!;
     const bank: readonly IRoomToneBand[] = prepared.bands;
-    const state: Float64Array = new Float64Array(bank.length * 8);
+    const bandCount: number = bank.length;
+    const state: Float64Array = new Float64Array(bandCount * 8);
+    const gains: Float64Array = new Float64Array(bandCount);
+    const b0s: Float64Array = new Float64Array(bandCount);
+    const a1s: Float64Array = new Float64Array(bandCount);
+    const a2s: Float64Array = new Float64Array(bandCount);
+    for (let k: number = 0; k < bandCount; ++k) {
+      const band: IRoomToneBand = bank[k]!;
+      gains[k] = band.gain;
+      b0s[k] = band.b0;
+      a1s[k] = band.a1;
+      a2s[k] = band.a2;
+    }
     const scale: number =
       powBinary64(10, bed.levelDbfs / 20) / Math.sqrt(prepared.power / 3);
     const noise: IAutoMovieRandom = createRandom(
       deriveSeed(String(bed.seed), "room-tone"),
     );
-    const bandCount: number = bank.length;
     const sampleOrigin: number = first - warmUp;
     function nextSample(at: number): number {
       const x: number = 2 * noise.float(at - sampleOrigin) - 1;
       let y: number = 0;
       for (let k: number = 0; k < bandCount; ++k) {
-        const band: IRoomToneBand = bank[k]!;
-        y += band.gain * filterRoomToneBand(band, state, k * 8, x);
+        const b0: number = b0s[k]!;
+        const a1: number = a1s[k]!;
+        const a2: number = a2s[k]!;
+        const offset: number = k * 8;
+        const y0: number =
+          b0 * x -
+          b0 * state[offset + 1]! -
+          a1 * state[offset + 2]! -
+          a2 * state[offset + 3]!;
+        state[offset + 1] = state[offset]!;
+        state[offset] = x;
+        state[offset + 3] = state[offset + 2]!;
+        state[offset + 2] = y0;
+
+        const o2: number = offset + 4;
+        const y1: number =
+          b0 * y0 -
+          b0 * state[o2 + 1]! -
+          a1 * state[o2 + 2]! -
+          a2 * state[o2 + 3]!;
+        state[o2 + 1] = state[o2]!;
+        state[o2] = y0;
+        state[o2 + 3] = state[o2 + 2]!;
+        state[o2 + 2] = y1;
+        y += gains[k]! * y1;
       }
       return y;
     }
