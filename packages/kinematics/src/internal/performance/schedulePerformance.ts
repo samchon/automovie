@@ -24,6 +24,7 @@ import { deliverCues } from "./deliverCues";
 import { placeAction } from "./placeAction";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
+import type { IScheduleFinding } from "./IScheduleFinding";
 
 /** Follow explicit timing dependencies, retaining authored order for equal-time effects. */
 export function schedulePerformance(
@@ -37,7 +38,7 @@ export function schedulePerformance(
 ): IAutoMovieResult<IPerformanceTiming, Registry.IRelative<string>, IPerformanceTiming> {
   const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
   const progress = host.__automovieMotionProgress;
-  const errors: Registry.IRelative<string>[] = [];
+  const errors: IScheduleFinding[] = [];
   const humans: IHumanAction[] = [];
   const entities: IPerformanceTiming.IEntity[] = [];
   const tracks: IPlacedTrack[] = [];
@@ -47,19 +48,17 @@ export function schedulePerformance(
   const previous: Map<IPerformanceCall, IPerformanceCall> = new Map();
   const next = new Map<IPerformanceCall, IPerformanceCall>();
   const latest: Map<string, IPerformanceCall> = new Map();
-  const instances = diagnose ? new Map<IPerformanceCall, number>() : undefined;
-  const counts = diagnose ? new Map<string, Map<string, number>>() : undefined;
+  const instances = new Map<IPerformanceCall, number>();
+  const counts = new Map<string, Map<string, number>>();
   const blocked = diagnose ? new Map<IPerformanceCall, IPerformanceCall>() : undefined;
   let measuring: IPerformanceCall | undefined;
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
-    if (instances && counts) {
-      let actor = counts.get(call.performer);
-      if (!actor) counts.set(call.performer, actor = new Map());
-      const count = (actor.get(call.program.id) ?? 0) + 1;
-      actor.set(call.program.id, count);
-      instances.set(call, count);
-    }
+    let actor = counts.get(call.performer);
+    if (!actor) counts.set(call.performer, actor = new Map());
+    const count = (actor.get(call.program.id) ?? 0) + 1;
+    actor.set(call.program.id, count);
+    instances.set(call, count);
     index.get(call.performer)!.set(call.action.id, call);
     if (call.action.overlay === undefined) {
       const before: IPerformanceCall | undefined = latest.get(call.performer);
@@ -374,7 +373,7 @@ export function schedulePerformance(
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({
         ...e, segments: [...path, ...e.segments],
-        performer, act: call.program.id, ...(instances && { instance: instances.get(call)! }),
+        performer, act: call.program.id, instance: instances.get(call)!, filmTime: starts.get(call),
         ...(e.kind === "parameter" && typeof e.segments.at(-1) === "string" &&
           !("axis" in e) && { axis: e.segments.at(-1) }),
       })));

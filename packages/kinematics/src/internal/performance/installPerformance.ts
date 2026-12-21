@@ -34,6 +34,7 @@ import { readTiming } from "./readTiming";
 import { diagnoseActions } from "./diagnoseActions";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { resolveInstant } from "./resolveInstant";
+import type { IScheduleFinding } from "./IScheduleFinding";
 import { selectWindow } from "./selectWindow";
 
 type Selection = IAutoMovieCompilerSelection<"performance">;
@@ -192,9 +193,11 @@ export function installPerformance(
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand, facts: facts.value } }));
       // Relative schedule findings acquire their public location only after the query.
-      if (!result.success) return { ...result, errors: result.errors.map((error) =>
-        "act" in error && typeof error.act === "string" && "performer" in error && typeof error.performer === "string"
-          ? { ...error, location: { subject: error.performer, act: error.act, ...error.location } }
+      if (!result.success) return { ...result, errors: result.errors.map((error:
+        IAutoMovieCompilerFinding & Pick<IScheduleFinding, "act" | "performer" | "instance" | "filmTime">) =>
+        error.act !== undefined && error.performer !== undefined
+          ? { ...error, location: { subject: error.performer, act: error.act,
+            instance: error.instance, filmTime: error.filmTime, ...error.location } }
           : error) };
       const bound = preparationSpan("performanceBinding", selection.id, () =>
         bindPerformance(scope, result.value, demand, recording, replay, notes));
