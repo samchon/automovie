@@ -29,6 +29,7 @@ export function resolveHumanArmSections(
 ): Map<string, Site[]> {
   humanArmSections(sections);
   const result = new Map<string, Site[]>();
+  const paths = new Map<string, { axis: ReturnType<typeof humanConicLoftAxis>; length: number }>();
   for (const { bone, fraction, depth, breadth } of sections) {
     let family: IAutoMovieHumanConicLoft.IFamily;
     let start: readonly number[];
@@ -45,16 +46,21 @@ export function resolveHumanArmSections(
         ["proximal", "middle", "distal"];
       const index = order.indexOf(segment!);
       start = family.centres[index]!;
-      end = family.centres[index + 1]!;
+      // The last path centre lies beyond the pad to carry the cap tangent.
+      end = segment === "distal" ? original.point(digit + "Pad") : family.centres[index + 1]!;
     }
     const point: AutoMovieVector3Tuple = [0, 1, 2].map(
       (i) => start[i]! + fraction * (end[i]! - start[i]!),
     ) as AutoMovieVector3Tuple;
-    const station = humanPathRunsNearest(
-      humanConicLoftAxis(family),
-      humanPathRunsJoints(family.centres, family.halves).at(-1)!,
-      point,
-    );
+    let path = paths.get(family.name);
+    if (!path) {
+      path = {
+        axis: humanConicLoftAxis(family),
+        length: humanPathRunsJoints(family.centres, family.halves).at(-1)!,
+      };
+      paths.set(family.name, path);
+    }
+    const station = humanPathRunsNearest(path.axis, path.length, point);
     if (bone === "forearm" && station > armEnd) family = original.body.hand;
     const source = sources.get(family.name)!;
     const rest = humanNativeCalipersRead(source, station);

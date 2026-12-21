@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanNativeProjectionPath,
 } from "@automovie/interface";
 
+import type { HumanArmSketch } from "../../arm/f1-arm/HumanArmSketch";
 import type { HumanTrunkSketch } from "../trunk-sketch/HumanTrunkSketch";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 
@@ -14,6 +15,8 @@ export namespace IAutoMovieHumanF1NativeLaw {
   export interface IFields extends IAutoMovieHumanNativeFields {
     /** Replacement profiles in the provider's bind frames, before caliper edits. */
     trunkSections?: readonly HumanTrunkSketch[];
+    /** Signed contacts and arc controls at the arm's original joint offsets. */
+    armSketches?: readonly HumanArmSketch[];
   }
   export type ITapeFields = IAutoMovieHumanNativeFields.ITapeFields;
 

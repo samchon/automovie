@@ -13,7 +13,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
+import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
+import { HUMAN_F1_ARM_MATCH } from "../../arm/f1-arm/HUMAN_F1_ARM_MATCH";
+import { HUMAN_F1_ARM_SKETCHES } from "../../arm/f1-arm/HUMAN_F1_ARM_SKETCHES";
+import { buildHumanArmSketches } from "../../arm/f1-arm/buildHumanArmSketches";
+import { editHumanArmSketches } from "../../arm/f1-arm/editHumanArmSketches";
 import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
@@ -45,6 +51,7 @@ import { editHumanTrunkSketches } from "../trunk-sketch/editHumanTrunkSketches";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
+import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
 import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
 import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
 import { HUMAN_F1_MASTER_LOD } from "./HUMAN_F1_MASTER_LOD";
@@ -279,7 +286,17 @@ export namespace AutoMovieHumanF1 {
         ...BODY.trunk,
         ...buildHumanTrunkSketches(sections, NEUTRAL.reference, BODY.trunk.centres[0]!),
       };
-      neutral = { ...NEUTRAL, body: { ...BODY, trunk } };
+      neutral = { ...neutral, body: { ...neutral.body, trunk } };
+    }
+    if (fields.armSketches !== undefined) {
+      const rows = editHumanArmSketches(HUMAN_F1_ARM_SKETCHES, fields.armSketches);
+      const arm = AutoMovieHumanRootMerge.extend({
+        ...HUMAN_F1_ARM,
+        ...buildHumanArmSketches(rows, HUMAN_F1_ARM, HUMAN_F1_ARM_MATCH),
+      }, HUMAN_F1_ARM_ROOT);
+      neutral = { ...neutral, body: { ...neutral.body, arm } };
+    }
+    if (neutral !== NEUTRAL) {
       // The port calibrations and the source readers must see the same
       // outlines as the placed family. Never mutate the borrowed bank.
       bank = prepareBank(placeHumanAssembly(neutral));

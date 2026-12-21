@@ -1,5 +1,8 @@
 import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
+import { HUMAN_F1_ARM_SKETCHES } from "../../internal/arm/f1-arm/HUMAN_F1_ARM_SKETCHES";
+import type { HumanArmSketch } from "../../internal/arm/f1-arm/HumanArmSketch";
+import { editHumanArmSketches } from "../../internal/arm/f1-arm/editHumanArmSketches";
 import { humanArmSections } from "../../internal/native-body/native-scaling/humanArmSections";
 import { humanHeadSections } from "../../internal/native-body/native-scaling/humanHeadSections";
 import { humanLegSections } from "../../internal/native-body/native-scaling/humanLegSections";
@@ -11,6 +14,7 @@ type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg"
 
 type Edits = Pick<IAutoMovieHumanNativeFields, "head" | "armSections" | "legSections"> & {
   trunkSections?: readonly HumanTrunkSketch[];
+  armSketches?: readonly HumanArmSketch[];
 };
 
 /** Edit local section contacts and curves before the figure is placed. */
@@ -20,6 +24,13 @@ export function editNativeSections<T extends Partial<Fields>>(
 ): T & Edits {
   const result: T & Edits = { ...reference };
   for (const [group, stations] of entries(input, "sections")) {
+    if (group === "armSketches") {
+      if (!reference.arm) throw new Error("Unavailable arm sketches.");
+      const original = HUMAN_F1_ARM_SKETCHES;
+      result.armSketches = editHumanArmSketches(original, stations)
+        .filter((row, i) => row !== original[i]);
+      continue;
+    }
     if (group === "trunkSections") {
       if (!reference.wall) throw new Error("Unavailable trunk sections.");
       const original = HUMAN_F1_TRUNK_SKETCHES;
