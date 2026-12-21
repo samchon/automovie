@@ -460,6 +460,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           contact: "drink",
           arrival: "atMouth",
           prop: "mugA",
+          site: "lip",
           strokeSeconds: 1.71,
         }),
         act("putDown", {
@@ -506,6 +507,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           contact: "drink",
           arrival: "atMouth",
           prop: "mugB",
+          site: "lip",
           strokeSeconds: 1.71,
         }),
         act("putDown", {
