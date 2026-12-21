@@ -38,6 +38,8 @@ export const HUMAN_F1_PLACING_DIRECTIONS: Record<string, IAutoMovieHumanF1Placin
   "trunk.navel.turn": { frame: "pelvis", local: [0, 0, -1] },
   "trunk.eyes.axis": { frame: "head", local: [-1, 0, 0] },
   "trunk.eyes.turn": { frame: "head", local: [0, 0, -1] },
+  "trunk.upperLid.axis": { frame: "head", local: [-1, 0, 0] },
+  "trunk.upperLid.twin.axis": { frame: "head", local: [-1, 0, 0] },
   "trunk.chin.axis": { frame: "head", local: [-0.70711, 0.70711, 0] },
   "trunk.chin.turn": { frame: "head", local: [0, 0, -1] },
   "trunk.shoulder.axis": { frame: "thorax", local: [0, -1, 0] },
