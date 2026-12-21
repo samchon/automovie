@@ -20,28 +20,49 @@ export function createMeshWindingQuery(
 
   // Each kept triangle stores its corners, normal and plane slack in one row.
   const p: number[] = mesh.positions;
-  const kept: number[] = [];
+  const maxEntries: number = (indices.length / 3) * STRIDE;
+  const buffer: Float64Array = new Float64Array(maxEntries);
+  let write: number = 0;
   for (let at: number = 0; at < indices.length; at += 3) {
     const a: number = indices[at]! * 3;
     const b: number = indices[at + 1]! * 3;
     const c: number = indices[at + 2]! * 3;
-    const abx: number = p[b]! - p[a]!;
-    const aby: number = p[b + 1]! - p[a + 1]!;
-    const abz: number = p[b + 2]! - p[a + 2]!;
-    const acx: number = p[c]! - p[a]!;
-    const acy: number = p[c + 1]! - p[a + 1]!;
-    const acz: number = p[c + 2]! - p[a + 2]!;
+    const ax: number = p[a]!;
+    const ay: number = p[a + 1]!;
+    const az: number = p[a + 2]!;
+    const bx: number = p[b]!;
+    const by: number = p[b + 1]!;
+    const bz: number = p[b + 2]!;
+    const cx: number = p[c]!;
+    const cy: number = p[c + 1]!;
+    const cz: number = p[c + 2]!;
+    const abx: number = bx - ax;
+    const aby: number = by - ay;
+    const abz: number = bz - az;
+    const acx: number = cx - ax;
+    const acy: number = cy - ay;
+    const acz: number = cz - az;
     const nx: number = aby * acz - abz * acy;
     const ny: number = abz * acx - abx * acz;
     const nz: number = abx * acy - aby * acx;
     if (Math.hypot(nx, ny, nz) <= PLANE_NORMAL_EPSILON) continue;
-    kept.push(p[a]!, p[a + 1]!, p[a + 2]!);
-    kept.push(p[b]!, p[b + 1]!, p[b + 2]!);
-    kept.push(p[c]!, p[c + 1]!, p[c + 2]!);
-    kept.push(nx, ny, nz);
-    kept.push(SURFACE_EPSILON * Math.sqrt(nx * nx + ny * ny + nz * nz));
+    buffer[write] = ax;
+    buffer[write + 1] = ay;
+    buffer[write + 2] = az;
+    buffer[write + 3] = bx;
+    buffer[write + 4] = by;
+    buffer[write + 5] = bz;
+    buffer[write + 6] = cx;
+    buffer[write + 7] = cy;
+    buffer[write + 8] = cz;
+    buffer[write + 9] = nx;
+    buffer[write + 10] = ny;
+    buffer[write + 11] = nz;
+    buffer[write + 12] = SURFACE_EPSILON * Math.sqrt(nx * nx + ny * ny + nz * nz);
+    write += STRIDE;
   }
-  const triangles: Float64Array = Float64Array.from(kept);
+  const triangles: Float64Array =
+    write === maxEntries ? buffer : buffer.slice(0, write);
 
   return (point: readonly number[]): IAutoMovieMeshWinding => {
     if (point.length !== 3)

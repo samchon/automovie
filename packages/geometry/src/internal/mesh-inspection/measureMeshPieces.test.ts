@@ -109,4 +109,18 @@ describe("measureMeshPieces", () => {
     const [piece] = measureMeshPieces(mesh(CUBE, flipped), true);
     assert.deepEqual([piece!.consistentlyWound, piece!.orientable, piece!.boundaryCycles], [false, true, null]);
   });
+
+  test("summarizes a 20,000-triangle planar sheet as one orientable genus-zero piece", () => {
+    const pieces = measureMeshPieces(grid(101, 101));
+    assert.equal(pieces.length, 1);
+    const [piece] = pieces;
+    assert.equal(piece!.vertices, 10_201);
+    assert.equal(piece!.faces, 20_000);
+    assert.equal(piece!.edges, 30_200);
+    assert.equal(piece!.boundaryLoops, 1);
+    assert.equal(piece!.manifold, true);
+    assert.equal(piece!.orientable, true);
+    assert.equal(piece!.consistentlyWound, true);
+    assert.equal(piece!.genus, 0);
+  });
 });
