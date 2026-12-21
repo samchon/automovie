@@ -385,6 +385,12 @@ export function buildHumanF1NativeRoots(
       const rootSize: ISize = rootField(name);
       const release: number =
         maximumRail + Math.sqrt(rootSize.depth * rootSize.breadth) / 2;
+      // A measured thigh section may precede the usual radius of the
+      // transition. Finish the transverse handoff at that measurement,
+      // keeping the pelvic rail and longitudinal course unchanged.
+      const thigh = legTargets?.[0]?.[0];
+      if (thigh !== undefined && thigh <= maximumRail)
+        throw new Error("A thigh section must lie beyond the shared hip rail at " + maximumRail + " mm.");
       const axis: IAutoMovieViewAxis.IAxis =
         name === "arm" || name === "leg"
           ? humanNativeControlLawRoot(skin, boneAxis, maximumRail, release)
@@ -397,7 +403,7 @@ export function buildHumanF1NativeRoots(
               humanNativeScaleProfileConstant(rootRatio),
               own,
               maximumRail,
-              release,
+              thigh === undefined ? release : Math.min(release, thigh),
             )
           : humanNativeScaleProfileConstant(rootRatio);
       const requirements: AutoMovieHumanNativeControlLaw.IProtection[] =
