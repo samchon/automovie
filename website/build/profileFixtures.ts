@@ -6,7 +6,7 @@ import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
 import { profileLoadFixtures } from "./profileLoadFixtures";
 
-const { act, person, mutual, object, seat }: typeof SceneBuild = SceneBuild;
+const { act, person, mutual, object, seat, worn }: typeof SceneBuild = SceneBuild;
 
 /** Exercise public inputs that need a specific entry pose, prop or partner. */
 export function profileFixtures(): Map<string, IPlaygroundComposition> {
@@ -637,5 +637,209 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       objects: [rifleObj],
       mutuals: [],
     });
+
+  // Standing exercise, chain-playing tool/handling/camera templates, carried walk, and seated mount.
+  solo(act("exercise", {
+    kind: "squat",
+    count: 1,
+    tempo: { eccentricDuration: 1.5, bottomPauseDuration: 0.2, concentricDuration: 1.2 },
+    pause: 0.3,
+    effort: {
+      pitch: 30,
+      joints: {
+        leftUpperLeg: [110, 0, 0],
+        rightUpperLeg: [110, 0, 0],
+        leftLowerLeg: [115, 0, 0],
+        rightLowerLeg: [115, 0, 0],
+        leftFoot: [30, 0, 0],
+        rightFoot: [30, 0, 0],
+        leftUpperArm: [95, 5, 0],
+        rightUpperArm: [95, 5, 0],
+        leftLowerArm: [5, 0, 0],
+        rightLowerArm: [5, 0, 0],
+      },
+    },
+    rest: {
+      joints: {
+        leftUpperArm: [90, 5, 0],
+        rightUpperArm: [90, 5, 0],
+        leftLowerArm: [5, 0, 0],
+        rightLowerArm: [5, 0, 0],
+      },
+    },
+  }));
+
+  fixtures.set("photographPlaying", {
+    version: 3,
+    seed: "photographPlaying",
+    performers: [person("a", "f1", 0, 0, 0, [
+      act("pickUp", {
+        prop: "camera",
+        handle: "grip",
+        hand: "right",
+        lift: 0.05,
+        reach: 0.45,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.35,
+        carry: SceneBuild.carryTarget("right"),
+        use: { tip: "screen", line: "across", at: { region: "noseBridge" } },
+      }),
+      act("photographPlaying", {
+        prop: "camera",
+        hand: "right",
+        approach: 0.5,
+        hold: 0.8,
+        recover: 0.5,
+        target: worldAt(0, 1.5, 5),
+      }),
+    ])],
+    objects: [worn("camera", "createCamera", undefined, "a", "chest", { x: 0, y: 0, z: 0.14 })],
+    mutuals: [],
+  });
+
+  fixtures.set("putDownPlaying", {
+    version: 3,
+    seed: "putDownPlaying",
+    performers: [person("a", "m1", 0, 0, 0, [
+      act("pickUp", {
+        prop: "mug",
+        handle: "handle",
+        hand: "right",
+        lift: 0.08,
+        reach: 0.45,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.35,
+        carry: SceneBuild.carryTarget("right"),
+      }),
+      act("putDownPlaying", {
+        prop: "mug",
+        hand: "right",
+        to: { x: -0.22, y: SceneBuild.COUNTER_TOP, z: 0.38 },
+        carry: 0.45,
+        releaseSeconds: 0.2,
+        release: 0.35,
+        setback: 0.05,
+        retreat: 0.05,
+      }),
+    ])],
+    objects: [
+      object("mug", "createDrinkware", "mug", -0.22, 0.38, 270, SceneBuild.COUNTER_TOP, {
+        wall: 0.004, handleLoop: 0.052, handleOpening: 0.03, handleDiameter: 0.012, mass: 0.31,
+      }),
+    ],
+    mutuals: [],
+  });
+
+  fixtures.set("useToolPlaying", {
+    version: 3,
+    seed: "useToolPlaying",
+    performers: [person("a", "f1", 0, 0, 0, [
+      act("pickUp", {
+        prop: "spoon",
+        handle: "grip",
+        hand: "right",
+        lift: 0.08,
+        reach: 0.45,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.35,
+        carry: SceneBuild.carryTarget("right"),
+        use: { tip: "face", line: "square" },
+      }),
+      act("useToolPlaying", {
+        prop: "spoon",
+        side: "right",
+        on: {
+          type: "offset",
+          of: { type: "site", entity: "pan", site: "inside" },
+          axes: "world",
+          transform: { position: { x: 0, y: 0.04, z: 0 }, rotation: identity },
+        },
+        count: 2,
+        cycleSeconds: 0.7,
+        approach: 0.45,
+        recover: 0.45,
+        stroke: {
+          type: "trace",
+          path: {
+            type: "circle",
+            radius: 0.035,
+            turns: 1,
+            start: "near",
+            opening: { type: "site", entity: "pan", site: "rim" },
+          },
+        },
+      }),
+    ])],
+    objects: [
+      { ...object("pan", "createVessel", "saucepan", -0.18, 0.39, 0, SceneBuild.COUNTER_TOP, { mass: 1.2 }), fixed: true },
+      {
+        ...object("spoon", "createTool", "spoon", -0.28, 0.32, 0, SceneBuild.COUNTER_TOP + 0.005, {
+          length: 0.15, bowl: 0.04, gripDiameter: 0.01, mass: 0.04,
+        }),
+        rotation: { x: -0.5, y: -0.5, z: -0.5, w: 0.5 },
+      },
+    ],
+    mutuals: [],
+  });
+
+  fixtures.set("walkWithLoad", {
+    version: 3,
+    seed: "walkWithLoad",
+    performers: [person("a", "m2", 0, 0, 0, [
+      act("pickUp", {
+        prop: "caseR",
+        handle: "handle",
+        hand: "right",
+        lift: 0,
+        reach: 0.45,
+        gripClosed: 0.12,
+        liftOff: 0.2,
+        lifted: 0.35,
+      }),
+      act("walkWithLoad", {
+        loads: [{ prop: "caseR", side: "right", pose: { position: { x: -0.26, y: 0.77, z: 0.12 }, rotation: identity } }],
+        seconds: 1.5,
+        hold: 0.5,
+        route: { target: worldAt(0, 0, 1.0) },
+      }),
+    ])],
+    objects: [
+      object("caseR", "createBag", "briefcase", -0.26, 0.12, 90, 0.46, {
+        width: 0.42, height: 0.31, depth: 0.1, handleDiameter: 0.02, mass: 1.4,
+      }),
+    ],
+    mutuals: [],
+  });
+
+  fixtures.set("mountSeated", {
+    version: 3,
+    seed: "mountSeated",
+    performers: [person("a", "m1", 0, -0.15, 0, [
+      act("seatedTransitionsSit", { seat: seat("bike", "seat"), ...sitTiming }),
+      act("mountSeated", {
+        on: "bike",
+        seat: "seat",
+        feet: { left: "leftFootrest", right: "rightFootrest" },
+        flanks: { left: "leftFlank", right: "rightFlank" },
+        leave: 0.2,
+        transfer: 0.5,
+        dwell: 0.3,
+        lift: 0.055,
+      }),
+    ])],
+    objects: [
+      {
+        ...object("bike", "createMotorcycle", "motorcycle", 0, 0, 0, 0, {
+          seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
+          forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34,
+        }),
+        fixed: true,
+      },
+    ],
+    mutuals: [],
+  });
   return fixtures;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { CHAIN_INPUTS } from "./internal/CHAIN_INPUTS";
 import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
@@ -145,7 +146,7 @@ export const wildlifeCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the trout weighs FishBase's mass for its length, W = 0.00933 L^3.03 in grams and centimetres",
         read: { type: "mass" },
-        equals: (0.00933 * (TROUT_LENGTH * 100) ** 3.03) / 1000,
+        equals: (0.00933 * AutoMovieGeometryMath.pow(TROUT_LENGTH * 100, 3.03)) / 1000,
         within: 1e-9,
       },
     ],
