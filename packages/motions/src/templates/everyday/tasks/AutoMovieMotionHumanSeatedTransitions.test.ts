@@ -102,7 +102,7 @@ test("rising releases the seat at seatOff and reaches the standing cue", () => {
   assert.ok(refused.errors.some(({ kind }) => kind === "base"));
 });
 
-test("a shift preserves seat support and the measured clock responds to distance", () => {
+test("a shift lifts the seat between seatOff and seatContact and the measured clock responds to distance", () => {
   const p = fixture();
   const { action, contacts, duration } = continuation(p, Seated.shift(shift));
   assert.equal(action.exitBase, "seated");
@@ -111,7 +111,14 @@ test("a shift preserves seat support and the measured clock responds to distance
   assert.ok(nclose(cue(action, "seatOff"), shift.seatOff));
   assert.ok(nclose(cue(action, "seatContact"), shift.seatContact));
   assert.equal(action.decisive, action.entry + shift.seatContact);
-  assert.ok(contacts.some((c) => c.kind === "seat" && c.start === action.entry && c.end === action.interval.end));
+  const seatWindows = contacts
+    .filter((c) => c.kind === "seat")
+    .sort((a, b) => a.start - b.start);
+  assert.equal(seatWindows.length, 2);
+  assert.ok(nclose(seatWindows[0]!.start, action.entry));
+  assert.ok(nclose(seatWindows[0]!.end, action.entry + shift.seatOff));
+  assert.ok(nclose(seatWindows[1]!.start, action.entry + shift.seatContact));
+  assert.ok(nclose(seatWindows[1]!.end, action.interval.end));
   const near = continuation(p, Seated.shift({ by: 0.05 }));
   const far = continuation(p, Seated.shift({ by: 0.12 }));
   assert.ok(near.duration > 0 && far.duration > near.duration);
