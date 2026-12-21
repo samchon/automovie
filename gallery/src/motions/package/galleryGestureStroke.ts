@@ -378,6 +378,11 @@ export function galleryGestureStroke(
       };
     }
     case "fistPump": {
+      // Forearm rises neutrally with knuckles up (+Y) and palm facing inward (-sign X).
+      const fistFacing = {
+        y: { x: 0, y: 1, z: 0 },
+        z: { x: -sign, y: 0, z: 0 },
+      };
       const top: IAutoMovieMotionFrameTarget = params.pump
         ? {
             type: "proportional",
@@ -388,9 +393,19 @@ export function galleryGestureStroke(
               ...(params.pump.place.out.metres === undefined
                 ? {}
                 : { metres: sign * params.pump.place.out.metres }),
+              ...(params.pump.place.out.shares === undefined
+                ? {}
+                : {
+                    shares: Object.fromEntries(
+                      Object.entries(params.pump.place.out.shares).map(
+                        ([key, value]) => [key, sign * value],
+                      ),
+                    ),
+                  }),
             },
             y: params.pump.place.up,
             z: params.pump.place.forward,
+            facing: fistFacing,
           }
         : {
             type: "proportional",
@@ -399,12 +414,14 @@ export function galleryGestureStroke(
             x: { shares: { shoulderHalfWidth: sign * 1.1 } },
             y: { metres: 0.15 },
             z: { shares: { forearm: 0.85 } },
+            facing: fistFacing,
           };
       const bottom: IAutoMovieMotionFrameTarget = {
         type: "proportional",
         of: top,
         axes: "heading",
         y: { shares: { forearm: -(params.pump?.drop ?? 0.35) } },
+        facing: fistFacing,
       };
       return {
         clock: clock(0.3, 0.35 * count, hold, 0.3),

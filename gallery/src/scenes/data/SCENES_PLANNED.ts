@@ -532,7 +532,7 @@ const BONNET_STANCE: number = 0.4;
 function heard(): SceneBuild.Action {
   return act(
     "look",
-    { target: REPORT, rise: 0.35, hold: 1.3, fall: 0.35 },
+    { target: REPORT, cue: "signal", rise: 0.35, hold: 1.3, fall: 0.35 },
     { sync: { of: "square", event: "shot", latency: "reaction" } },
   );
 }

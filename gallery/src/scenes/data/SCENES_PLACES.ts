@@ -249,7 +249,7 @@ export const SCENES_PLACES: readonly IScene[] = [
         }),
         act("openDoor", { door: "door", handle: "push", hand: "right", duration: 1.5, reach: 0.4 }),
         act("dontKnow"),
-        act("look", {
+        act("overShoulderGlance", {
           target: faceOf("bea"),
           rise: 0.3,
           hold: 0.35,

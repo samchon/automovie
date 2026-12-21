@@ -189,7 +189,7 @@ export namespace PlaygroundChain {
         role: play.role ?? role,
         subject,
         id: actionIds[binding.roles[index]!] ?? actionIds[role]!,
-        play: occurrence === undefined ? play : { ...play, name: `${play.name}${suffix}` },
+        play,
         act: { name: play.name },
       }));
     return { ...params, value };

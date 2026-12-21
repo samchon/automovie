@@ -23,8 +23,8 @@ const { act, object, person, scene, seat, to, worn }: typeof SceneBuild =
 const DINING_TOP: number = 0.736;
 
 /** Each diner returns the mug to its place on the right of the setting. */
-const ANA_MUG: IAutoMovieVector3 = { x: -0.5, y: DINING_TOP, z: 1.62 };
-const BEN_MUG: IAutoMovieVector3 = { x: 0.5, y: DINING_TOP, z: 1.38 };
+const ANA_MUG: IAutoMovieVector3 = { x: -0.45, y: DINING_TOP, z: 1.62 };
+const BEN_MUG: IAutoMovieVector3 = { x: 0.45, y: DINING_TOP, z: 1.38 };
 
 /** A desk's top above the floor, metres: the middle of its band. */
 const DESK_TOP: number = 0.74;
