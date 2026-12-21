@@ -6,10 +6,10 @@ Keep the public surface in one entry and the import free of domain work.
 
 - Expose the entire public SDK through `src/index.ts`. Never export a package subpath.
 - Importing the SDK initializes no domain table and installs no query. Install a family's queries in the database on its first request.
-- Static imports from the public roots of implementation packages are allowed.
+- Import implementation packages statically and only through their public roots.
 - Keep database storage, session internals and tracking details private.
 
-Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value. Consumers import the compiler SDK only from `@automovie/compiler`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 
 | Task | Skill |
 | --- | --- |

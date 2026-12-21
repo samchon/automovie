@@ -17,7 +17,15 @@ Check explicit layout relationships even when spatial bounds exclude contact. Tw
 
 Evaluate a site from rest through every ancestor joint and every joint coupled to it. Use the complete pose calculation when a held span or a changed anchor can alter the answer beyond that chain.
 
-A local edit can change a relationship beyond the edited part. Check both the region the part left and the region it now occupies.
+A local edit can change a relationship beyond the edited part. Check both the region the part left and the region it now occupies, including the space its moving parts sweep.
+
+## Resolve connections
+
+Derive the mating features from the connection, so a dimension edit moves both sides together.
+
+Resolve a boundary after the layout is selected. If a cut removes the span, report which connection lost its support.
+
+Reject a layout that still requires the mass, a constraint or a site of a removed part.
 
 ## Keep results across edits
 

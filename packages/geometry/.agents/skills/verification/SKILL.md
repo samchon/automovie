@@ -11,8 +11,9 @@ Follow [unit tests](../../../../../.agents/skills/development/testing/unit.md) f
 
 - Derive expected positions, normals, volumes, mass moments, clearances and root counts under [expectations](../../../../../.agents/skills/development/testing/unit.md#expectations).
 - Test each operator against an analytic oracle, including its declared continuity at joins.
-- Verify the metaball field operation on an isolated ball of strength 8 whose support radius is `Math.SQRT2 * surfaceRadius`.
+- Verify the metaball field operation on an isolated ball of strength 8 whose support radius is `Math.SQRT2 * surfaceRadius`. Require density 8 at the centre, density one at `surfaceRadius` and zero density from the support radius outward.
 - Test numerical predicates on adjacent binary64 values on both sides of each threshold, signed zeros, extreme exponents and degenerate inputs such as collinear, coincident and tangent configurations.
+- Compare each predicate with exact dyadic evaluation or exhaustive small cases.
 - Reuse a rejected join's indices in a later join and require no surviving vertex, seam or extreme. Mirror a construction and require preserved winding, orientation and chart provenance.
 - Test spatial queries on separated and penetrating pairs, a degenerate simplex and an exhausted search.
 - Test model and environment admission against boundary dimensions, coupled constraints, missing references and impossible placements.

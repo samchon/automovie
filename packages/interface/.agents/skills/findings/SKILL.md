@@ -13,13 +13,13 @@ When the producer can compute what would work, give it in the author's terms: a 
 
 Mark a finding as a warning only when the requested result is still usable.
 
-Stop at the first refusing stage and return its independent findings in the [static error order](../../../../../.agents/skills/development/convention.md#public-sdk). Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
+Return all independent findings of the first refusing stage in the [static error order](../../../../../.agents/skills/development/convention.md#public-sdk). Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
 
 ## Causes
 
 When an operation fails because of an upstream finding, carry that finding as typed data instead of copying its text into the reason. When an action fails through a declared hard dependency on a refused action, name that refused action, so the author repairs that one.
 
-Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose.
+Type a missing input as its own cause, naming the input the author must supply. Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose.
 
 When a required law lacks [evidence](../../../../../.agents/skills/project/SKILL.md#evidence), the finding names the unsupported request and the compiler service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
 

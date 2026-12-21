@@ -7,6 +7,8 @@ description: Checks compiler results, dependency tracking and cost through publi
 
 Prove each dependency and reuse rule with [unit tests at its owner](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Use queries whose inputs, outputs and execution counts are known independently of any motion or model library.
 
+Compare a request after an edit with a fresh request for the same inputs.
+
 | Change | What must hold |
 | --- | --- |
 | Package import alone | No family query registers and no domain table initializes until a family is requested. |

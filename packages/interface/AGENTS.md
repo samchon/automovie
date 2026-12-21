@@ -17,7 +17,7 @@ Put authorable types here under [authorable capability](../../.agents/skills/pro
 - Keep all source type-only, with zero runtime dependencies, every import inside `src/` and `export type *` in every barrel.
 - Name contract files `IAutoMovie<Name>.ts` and tag files `AutoMovie<Name>.ts`, with no package name in either prefix.
 - Keep each existing `kind` discriminant. Tag a new union with `type`.
-- When a shared contract changes, change the matching Human schema type in `packages/human/src/schema` in the same change.
+- When a Human contract with a matching `*Schema` type changes, change that type in `packages/human/src/schema` in the same change.
 
 ## Verify
 

@@ -12,7 +12,7 @@ Precompute each section's or segment's coefficients and derivatives when prepari
 
 Place spline-net controls at their Greville abscissae, the averages of their knots.
 
-Check the minimum of each arc's phase derivative numerator over the arc.
+Require each arc's phase derivative numerator to stay positive over the arc, from a lower bound under [check an interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval), such as its outward-rounded Bernstein enclosure.
 
 Bound a fitted value's extrema between stations from the endpoints, stationary points and breaks, or enclose its range over each span under [check an interval](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval).
 

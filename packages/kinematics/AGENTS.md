@@ -7,7 +7,7 @@ Apply these rules to every change in the package.
 - Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
 - Import implementation code only through the public roots of `@automovie/geometry`, `@automovie/human` and `@automovie/physics`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 - Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
-- Cite the open-source implementation and tests behind each domain algorithm, solver and numerical coefficient under [evidence](../../.agents/skills/project/SKILL.md#evidence).
+- Where an open-source implementation exists, cite the implementation and tests that the optimization research read for each domain algorithm, solver and numerical coefficient, with its revision and source location, under [evidence](../../.agents/skills/project/SKILL.md#evidence).
 
 | Task | Skill |
 | --- | --- |

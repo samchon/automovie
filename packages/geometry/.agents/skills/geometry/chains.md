@@ -12,7 +12,7 @@ For segment lengths $u,l>0$, clamp the requested distance to $d\in[\,|u-l|,\ u+l
 
 At full extension the turn is $0$ and the interior angle is $180^\circ$. At the inner reach limit the turn is $\pi$ and the interior angle is $0^\circ$. Convert units before taking the supplement. The hinge branch determines the sign of the turn after solving for its magnitude. If the target coincides with the root there is no target direction. Resolve that freedom from the reference pose or report it as undetermined. Equal lengths then give $d=0$, so skip the lift quotient.
 
-A clamped pose alone cannot certify contact.
+Return the original reach error with the clamped pose, apart from any joint limit that changes it, so a search can discard the candidate on it. A clamped pose alone cannot certify contact.
 
 Check that each segment length is positive when preparing the solver, and that the reach is non-negative at each call.
 
