@@ -232,7 +232,7 @@ export function prepareSubject(
   let standingGeometry: IRig["geometry"];
   if (first?.row.entryBase === "standing" && first.parts.some((part) =>
     part.type === "entered" || part.type === "standingEntry" || part.type === "enteredStanding" ||
-    (part.type === "stand" && !part.props.on && !part.props.sway && !part.props.side)))
+    (part.type === "stand" && !part.props.on && !part.props.side)))
     names.add("ballLeft").add("ballRight");
   if (row.measures?.length && !human) return motionFailure("motion.measure", "reference", id,
     "a measured human", "Body dimensions are unavailable for this performer.");
