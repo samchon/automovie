@@ -621,7 +621,7 @@ const DEFAULT_HAIR_PULL: NonNullable<IGrapplingStage["hairPull"]> = {
         axes: "world",
         transform: { position: { x: 0, y: 0.04, z: -0.06 }, rotation: IDENTITY },
       },
-      align: "contact",
+      align: "point",
     },
   },
 };

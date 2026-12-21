@@ -113,7 +113,28 @@ export namespace AutoMovieMotionHumanGrappling {
   export function hairPull(props: IGrab & {
     pull: IAutoMovieMotionHumanReach.IStage<string>;
   }): Play {
-    return grip("hairPull", props, [props.pull]);
+    return contactSequence("hairPull", {
+      phases: [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "ready", length: props.hold, fixed: true },
+        { name: "relax", length: props.withdraw, fixed: true },
+      ],
+      names: { relax: "strokeEnd" },
+    }, [{
+      type: "reachArm", props: {
+        side: props.side, back: "end",
+        stages: [
+          {
+            type: "goal", touch: true, start: "ready",
+            goal: {
+              effector: { type: "hand", side: props.side, surface: "indexTip" },
+              target: props.target, align: "point",
+            },
+          },
+          props.pull,
+        ],
+      },
+    }], "ready");
   }
 
   function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): Play {
