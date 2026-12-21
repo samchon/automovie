@@ -18,7 +18,8 @@ export function prepareGroundImprintMesh(
   props: IAutoMovieRenderPrepareGroundImprintProps,
 ): IAutoMovieRenderGroundImprintObject {
   const { imprint, spacing, bounds, material } = props;
-  if (!(Number.isFinite(spacing) && spacing > 0))
+  const validSpacing: boolean = spacing > 0;
+  if (!validSpacing)
     throw new Error(`Ground imprint spacing ${spacing} is not a positive length`);
   const column = (side: number, name: keyof typeof bounds): number => {
     const index: number = Math.round(side / spacing);

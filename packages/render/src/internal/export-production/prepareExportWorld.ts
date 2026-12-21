@@ -16,16 +16,26 @@ export function prepareExportWorld(
   frame: ReturnType<AutoMovieRenderExport.IClip["read"]>,
   time: number,
 ) => ArrayLike<number>[] | IAutoMovieExportError {
-  const transforms: Map<string, IExportFrameTarget> = new Map();
+  const transforms: IExportFrameTarget[] = [];
+  const targetsByParent: Map<string | null, Map<string, IExportFrameTarget>> =
+    new Map();
   const weights: number[] = [];
   for (const [slot, channel] of channels.entries()) {
     const { node, parent }: AutoMovieRenderExport.IResolvedChannel = channel;
     if (channel.path === "weights") weights.push(slot);
     else {
-      const key: string = JSON.stringify([parent, node]);
-      const target: IExportFrameTarget | undefined = transforms.get(key);
+      let byNode = targetsByParent.get(parent);
+      if (byNode === undefined) {
+        byNode = new Map();
+        targetsByParent.set(parent, byNode);
+      }
+      const target: IExportFrameTarget | undefined = byNode.get(node);
       if (target) target.slots.push(slot);
-      else transforms.set(key, { node, parent, slots: [slot] });
+      else {
+        const entry: IExportFrameTarget = { node, parent, slots: [slot] };
+        byNode.set(node, entry);
+        transforms.push(entry);
+      }
     }
   }
 
@@ -48,14 +58,14 @@ export function prepareExportWorld(
         return exportFrameError("weights." + key, time, "finite weights in mesh target order");
       values[slot] = row.slice();
     }
-    if (!transforms.size) return values;
+    if (transforms.length === 0) return values;
     const bases: Map<string, [number[], THREE.Matrix4]> = new Map();
     const local: THREE.Matrix4 = new THREE.Matrix4();
     const restored: THREE.Matrix4 = new THREE.Matrix4();
     const t: THREE.Vector3 = new THREE.Vector3();
     const q: THREE.Quaternion = new THREE.Quaternion();
     const s: THREE.Vector3 = new THREE.Vector3();
-    for (const { node, parent, slots } of transforms.values()) {
+    for (const { node, parent, slots } of transforms) {
       const matrix: number[] | undefined = frame.world.get(node);
       if (!affine(matrix))
         return exportFrameError("world." + node, time, "a finite affine world transform");
