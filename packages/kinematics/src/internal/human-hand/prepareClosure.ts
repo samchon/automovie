@@ -101,6 +101,9 @@ export function prepareClosure(
     return motionFailure("motion.hand", "reference", side, "only this hand's digits",
       "The aperture prescribes a different chain.", [action, side, "approach"]);
   const closed: Angles = {};
+  const oppose = rig !== undefined && id !== performer &&
+    target.site === (side === "left" ? "palmLeft" : "palmRight") && !part.approach && !open?.shape;
+  const thumb = `${side}ThumbMetacarpal` as const;
   const skeleton = context.rigs.get(performer)!.skeleton!;
   let nearest = Infinity;
   for (const [digit, links] of bound.value) {
@@ -115,9 +118,8 @@ export function prepareClosure(
           "The aperture exceeds a joint limit.", [action, side, "approach", record.bone]);
     }
     if (grip === "hook" && digit === "Thumb") continue;
-    const oppose = digit === "Thumb" && rig !== undefined && id !== performer &&
-      target.site === (side === "left" ? "palmLeft" : "palmRight") && !part.approach && !open?.shape;
-    const fit = curlPowerDigit(skeleton.id, links, wrist, distance, Film.FILM_REFINEMENT_ANGLE, oppose);
+    const fit = curlPowerDigit(skeleton.id, links, wrist, distance, Film.FILM_REFINEMENT_ANGLE,
+      digit === "Thumb" && oppose ? (open ? "clasp" : true) : false);
     if (!fit) return motionFailure("motion.hand", "range", digit, "admissible flexion",
       "No representable closure within this chain's range.", [action, side, digit]);
     nearest = Math.min(nearest, fit.gap);
@@ -137,6 +139,7 @@ export function prepareClosure(
   if (start < close) key(start, {});
   // Jeannerod 1984, J Mot Behav 16(3):235. Maximum aperture at 60–70%
   // of transport. Preserve the original grip.preshapePeak band centre.
+  let parting: number | undefined;
   if (opened) {
     let peak: number | undefined;
     for (const item of row.defaults) {
@@ -149,10 +152,17 @@ export function prepareClosure(
           "The peak aperture is not defined unambiguously.", [action, side, item.key]);
       peak = item.value;
     }
-    key(start + (close - start) * (peak ?? 0.65), opened);
+    // Open the web before the palms meet and retain it until the fingers
+    // separate. Explicitly keyed hand shapes keep their authored aperture.
+    const fraction = peak ?? 0.65;
+    if (oppose && closed[thumb]) {
+      key(start + (close - start) * fraction, { ...opened, [thumb]: closed[thumb] });
+      if (terminal > release) parting = terminal - (terminal - release) * fraction;
+    } else key(start + (close - start) * fraction, opened);
   }
   key(close, closed);
   if (release > close) key(release, closed);
+  if (parting !== undefined) key(parting, { [thumb]: closed[thumb]! });
   if (terminal > release) key(terminal, {});
   const track = poseKeys({ instants }, { frame: "entry", channels: [`${side}Hand`], keys },
     owner.root, entered, Object.values(chain).flat(), Sampling.prepareMinimumJerk());

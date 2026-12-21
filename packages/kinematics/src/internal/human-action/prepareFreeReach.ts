@@ -14,7 +14,7 @@ export function prepareFreeReach(
   const { freeArm, start, end, limb, action } = track;
   const { skeleton, resolve } = rig;
   if (!freeArm || !rig.human || !skeleton || !resolve || (limb !== "leftArm" && limb !== "rightArm")) return;
-  const { arrival, release, base } = freeArm;
+  const { arrival, release, base, clasp } = freeArm;
   const skeletonId = skeleton.id;
   function boundary(instant: Reader.IInstant) {
     const actor = base(instant);
@@ -29,13 +29,20 @@ export function prepareFreeReach(
   const entry = base({ filmSecond: start });
   const exit = release === end ? entry : base({ filmSecond: end, side: "left" });
   if (!entry || !exit) return;
-  const first = boundary({ filmSecond: arrival });
+  // A clasp has a spatial approach on each side of the shared pump.
+  // Only the outer half of either trip needs the joint-space bridge
+  // away from a straight elbow. Keep the fingers on their wrist paths
+  // near contact, where interpolating angles can cross the other hand.
+  const meet = clasp ? start + (arrival - start) / 2 : arrival;
+  const leave = clasp ? release + (end - release) / 2 : release;
+  if (!(meet > start) || (clasp && !(leave < end))) return;
+  const first = boundary({ filmSecond: meet });
   if (!first) return;
   const side = limb === "leftArm" ? "left" : "right";
   const unwind = track.held !== undefined;
-  const enter = prepareArmPath(side, resolve, start, arrival, entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb);
+  const enter = prepareArmPath(side, resolve, start, meet, entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb);
   const spans = [enter];
-  const stages = freeArm.stages ?? [{ start: arrival, end: release }];
+  const stages = freeArm.stages ?? [{ start: meet, end: leave }];
   let pose = first;
   for (const [index, stage] of stages.entries()) {
     const next = stages[index + 1];

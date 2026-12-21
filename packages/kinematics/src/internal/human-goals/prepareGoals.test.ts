@@ -305,6 +305,7 @@ test("clasped palms pump together in world up and stay opposed through release",
   for (const track of result.value.arms) {
     assert.equal(track.freeArm?.arrival, 1);
     assert.equal(track.freeArm?.release, 3);
+    assert.equal(track.freeArm?.clasp, true);
     assert.equal(track.freeArm?.fixed, false);
   }
   for (const t of [3, 1.75, 1.5, 1.25, 2.5, 1]) {

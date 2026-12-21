@@ -213,6 +213,24 @@ test("free reach and return fit only their contact boundaries and retain the liv
   for (const filmSecond of [1, 1.5, 2]) assert.ok(apply({ filmSecond }, subject).success);
   assert.equal(reads, 5);
   assert.equal(apply.spans, undefined);
+
+  const spatial: number[] = [];
+  const paired = prepareGoalFits([{
+    performer: "a", action: "clasp", limb: "rightArm", start: 0, end: 3,
+    freeArm: { arrival: 1, release: 2, clasp: true, base: () => subject },
+    at({ filmSecond }) {
+      spatial.push(filmSecond);
+      return { success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } };
+    },
+  }], new Map([["a", actor]]), 3);
+  assert.ok(paired.success);
+  const clasp = paired.value.get("a")!;
+  const count = resolutions;
+  for (const filmSecond of [2.75, 0.25, 0, 3, 0.25]) assert.ok(clasp({ filmSecond }, subject).success);
+  assert.equal(resolutions - count, 5);
+  assert.deepEqual(spatial, [0.5, 2.5]);
+  for (const filmSecond of [0.75, 1.5, 2.25]) assert.ok(clasp({ filmSecond }, subject).success);
+  assert.deepEqual(spatial, [0.5, 2.5, 0.75, 1.5, 2.25]);
 });
 
 test("a fixed hand offer bounds the reach and return and leaves a stationary hold", () => {

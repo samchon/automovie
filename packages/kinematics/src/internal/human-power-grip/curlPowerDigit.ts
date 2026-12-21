@@ -30,7 +30,7 @@ export function curlPowerDigit(
   wrist: Frame,
   distance: Physics.SegmentDistance,
   step: number,
-  oppose = false,
+  oppose: boolean | "clasp" = false,
 ): Pick<Motion.IPowerDigit, "joints" | "gap"> | null {
   const chain: IAutoMovieSkeleton = {
     id,
@@ -71,8 +71,12 @@ export function curlPowerDigit(
     // that pose. The final distance still measures the entire thumb.
     if (oppose && i === 0) {
       const limits = Rom.readJointRomConstraint(link.record.bone, link.record.constraint);
+      // A reciprocal clasp needs both webs open. Flex the first ray
+      // in opposition and turn it away from the partner's thumb.
       joints[i] = link.clamp({ ...joint,
-        flexion: limits?.flexion?.min ?? 0, abduction: limits?.abduction?.max ?? 0 });
+        flexion: (oppose === "clasp" ? limits?.flexion?.max : limits?.flexion?.min) ?? 0,
+        abduction: limits?.abduction?.max ?? 0,
+        twist: oppose === "clasp" ? limits?.twist?.min ?? 0 : 0 });
       continue;
     }
     const limit: number = link.maximum;

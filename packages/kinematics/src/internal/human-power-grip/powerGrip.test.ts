@@ -42,6 +42,14 @@ test("opposing thumbs retain their basal extension and measure even an embedded 
     assert.ok(fit.joints[0]!.flexion < 0 && fit.joints[0]!.abduction > 0);
     assert.equal(fit.gap, -0.01);
     assert.equal(reads, 2 + 1 + 3);
+    reads = 0;
+    const clasp = curlPowerDigit(skeleton.id, bound.value.get("Thumb")!,
+      { position: origin, rotation: Q.identity() }, () => { ++reads; return 0; }, 1, "clasp");
+    assert.ok(clasp);
+    const basal = clasp.joints[0]!;
+    assert.ok(basal.flexion > 0 && basal.abduction > 0 && basal.twist < 0);
+    assert.equal(clasp.gap, -0.01);
+    assert.equal(reads, 2 + 1 + 3);
   }
 });
 const forward = { x: 0, y: 0, z: 1 };
