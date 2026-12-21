@@ -96,7 +96,7 @@ export async function checkPropPlayback(
         feature === "geometry" && source[3] !== undefined && partIds.has(source[3]),
       )
       .map(({ destination }) => destination?.pointer)
-      .filter((pointer): pointer is string => typeof pointer === "string");
+      .filter((pointer): pointer is string => pointer !== undefined);
     assert.equal(group.length, partIds.size);
     return group;
   });

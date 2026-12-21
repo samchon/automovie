@@ -33,7 +33,7 @@ export function readExportCommand(
   }
   if (!values.module?.trim())
     throw new Error("Select an export module with --module.");
-  if (!!values.preview === (values.out !== undefined))
+  if (Boolean(values.preview) === (values.out !== undefined))
     throw new Error("Choose either --preview or --out.");
   if (values.out !== undefined)
     for (const part of values.out.split(/[\\/]/u)) validateExportName(part);
