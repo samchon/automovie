@@ -24,20 +24,22 @@ const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
  *
  * Source: the f1 reference body cut by this path's own planes over stations 24 to 44 mm, 21 sections 1 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
- * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
+ * all sections). The original fit, before shaping the pads, placed the reference skin's cut vertices
  * 0.15 mm from it on average and at most 0.74 mm. 63 independent numbers.
  */
 export const HUMAN_F1_TOE_MIDDLE: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.middle",
   ...path,
   up: humanF1PlacementDirection("toe.middle.up"),
+  // The distal contacts estimate pad fullness while preserving the first
+  // section at the web. The plantar contacts retain the support profile.
   // Signed distances from the toe hinge and transverse contacts in mm.
   ...buildHumanToeSketches(path, [
     [0.69, [5.82, 1.48], [-1.02, 6.44], [-11.14, 0.31], [-2.97, -6.31],
       [0.4855, 0.5009, 0.4994, 0.5053, 0.5243, 0.5047, 0.4968, 0.4841], [0.4735, 0.497, 0.473, 0.4223]],
-    [10.69, [4.54, 1.12], [-2.47, 7.01], [-9.74, -0.72], [-4.98, -6.76],
+    [10.69, [5.94, 1.12], [-1.77, 7.11], [-9.74, -0.72], [-4.28, -6.86],
       [0.5016, 0.5026, 0.4978, 0.4978, 0.496, 0.4997, 0.4997, 0.4979], [0.4768, 0.4729, 0.4719, 0.4824]],
-    [20.69, [3.84, 0.66], [-1.51, 5.89], [-6.78, -0.54], [-2, -6.11],
+    [20.69, [5.64, 0.66], [-0.61, 6.24], [-6.78, -0.54], [-1.1, -6.46],
       [0.4902, 0.498, 0.4977, 0.5021, 0.4995, 0.4895, 0.4951, 0.4887], [0.4585, 0.4837, 0.4913, 0.426]],
   ], 24.32),
 };
