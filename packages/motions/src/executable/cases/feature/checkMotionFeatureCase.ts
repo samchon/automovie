@@ -76,7 +76,7 @@ function judgeRefusal(
   const first = errors[0];
   const axis = !first ? undefined : "axis" in first ? first.axis :
     first.domain === "compiler" && first.producer.startsWith("motion.") &&
-    (first.kind === "reference" || first.kind === "reach" || first.kind === "range")
+    (first.kind === "reference" || first.kind === "reach" || first.kind === "range" || first.kind === "affordance")
       ? first.segments.at(-1) : undefined;
   return {
     name: `refused on ${promise.axis}`,
