@@ -374,7 +374,7 @@ export function schedulePerformance(
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({
         ...e, segments: [...path, ...e.segments],
-        act: call.program.id, ...(instances && { instance: instances.get(call)! }),
+        performer, act: call.program.id, ...(instances && { instance: instances.get(call)! }),
         ...(e.kind === "parameter" && typeof e.segments.at(-1) === "string" &&
           !("axis" in e) && { axis: e.segments.at(-1) }),
       })));

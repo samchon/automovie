@@ -16,7 +16,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import { bindPerformance } from "./bindPerformance";
 import { branchPerformance } from "./branchPerformance";
-import { prepareCueTracks } from "./prepareCueTracks";
+import { readCueTracks } from "./readCueTracks";
 import { preparePerformanceReader } from "./preparePerformanceReader";
 import { reportPerformanceFailure } from "./reportPerformanceFailure";
 import { prepareSnapshot } from "./prepareSnapshot";
@@ -191,7 +191,11 @@ export function installPerformance(
       if (!facts.success) return facts;
       const result = scope.run({ selection }, (context) =>
         snapshot(context, { type: "content", input: { selection, demand, facts: facts.value } }));
-      if (!result.success) return result;
+      // Relative schedule findings acquire their public location only after the query.
+      if (!result.success) return { ...result, errors: result.errors.map((error) =>
+        "act" in error && typeof error.act === "string" && "performer" in error && typeof error.performer === "string"
+          ? { ...error, location: { subject: error.performer, act: error.act, ...error.location } }
+          : error) };
       const bound = preparationSpan("performanceBinding", selection.id, () =>
         bindPerformance(scope, result.value, demand, recording, replay, notes));
       return bound.success ? bound : reportPerformanceFailure(scope, selection, bound);
@@ -268,7 +272,7 @@ export function installPerformance(
         const selection = select(source);
         const prefix = request.run({ selection,
           local: typeof source !== "string" && "type" in source ? source : undefined },
-          (context) => prepareCueTracks(context.member("performance", selection.id, selection.scope)?.field("cues")?.value));
+          (context) => readCueTracks(context.member("performance", selection.id, selection.scope)));
         if (!prefix.value?.length) return result;
         return { ...result, value: preparePerformanceReader({
           cues: prefix.value, events: [], actions: [], contacts: [], interactions: [], simulations: [], custody: [],

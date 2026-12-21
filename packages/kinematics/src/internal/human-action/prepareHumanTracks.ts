@@ -284,6 +284,7 @@ export function prepareHumanTracks(
         flying ||= air;
         if (!result.success) return { ...result, errors: result.errors.map((error) => ({
           performer: subject.id, act: row.program, instance, ...error,
+          location: { subject: subject.id, act: row.program, filmTime: row.entry, ...error.location },
         })) };
         if ((part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || ground || foot || air) &&
             (!bindFit("leftLeg") || !bindFit("rightLeg")))

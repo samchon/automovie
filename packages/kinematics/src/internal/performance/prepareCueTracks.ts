@@ -1,15 +1,18 @@
+import { AutoMovieGeometryRandom as Random, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionPerformance as Performance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
 
 export function prepareCueTracks(
   tracks: Context.IData<Performance["cues"]>,
+  opening?: (id: string) => IAutoMovieVector3 | undefined,
 ): IAutoMovieResult<readonly Reader.ICue[], Registry.IRelative<string>, readonly Reader.ICue[] | null> {
   const cues: Reader.ICue[] = [];
   const errors: Registry.IRelative<string>[] = [];
@@ -150,11 +153,82 @@ export function prepareCueTracks(
         rows.sort((a, b) => a[1] - b[1]).forEach(([name, time]) => add(name, time));
         break;
       }
-      case "passing":
-      case "pulse":
-        errors.push(motionFinding("motion.cues", "service", ["cues", track], source.type,
-          "a measured cue stream", "This cue requires a resolved motion or a variation law.",
-          "Supply the timed event stream."));
+      case "passing": {
+        const { speed, width, from, direction, time } = source;
+        const at = "x" in source.at ? source.at :
+          source.at.entity === undefined ? undefined : opening?.(source.at.entity);
+        if (!at) {
+          reject(["at"], "entity" in source.at ? source.at.entity ?? null : null,
+            "The passing front needs a performer with an opening position or a world point.");
+          break;
+        }
+        if (!(speed > 0 && Number.isFinite(speed))) {
+          reject(["speed"], speed, "The front must travel at a positive finite speed.");
+          break;
+        }
+        if (!(width > 0 && Number.isFinite(width))) {
+          reject(["width"], width, "The front needs a positive finite width.");
+          break;
+        }
+        const ahead = V.dot(V.subtract(at, from), direction);
+        const rise = time + Math.max(0, ahead) / speed;
+        const duration = width / speed;
+        const peak = rise + duration / 2;
+        const down = rise + duration;
+        if (!(rise < peak && peak < down && Number.isFinite(down))) {
+          reject(["time"], time, "The passing front needs three distinct finite instants.");
+          break;
+        }
+        add("rise", rise);
+        add("peak", peak);
+        add("down", down);
+        break;
+      }
+      case "pulse": {
+        const { start, end, shared, own, seed, key } = source;
+        if (!(Number.isFinite(start) && Number.isFinite(end) && end > start)) {
+          reject(["end"], end, "The pulse window needs a finite end after its start.");
+          break;
+        }
+        if (!(shared.chance >= 0 && shared.chance <= 1)) {
+          reject(["shared", "chance"], shared.chance, "A probability must lie between zero and one.");
+          break;
+        }
+        if (!(shared.rate > 0 && Number.isFinite(shared.rate))) {
+          reject(["shared", "rate"], shared.rate, "The shared rate must be positive and finite.");
+          break;
+        }
+        if (!(own.minimum > 0 && own.minimum <= own.maximum && Number.isFinite(own.maximum))) {
+          const field = own.minimum > 0 ? "maximum" : "minimum";
+          reject(["own", field], own[field], "The personal rates must be positive, finite and ordered.");
+          break;
+        }
+        let rate = shared.rate;
+        let first = start;
+        if (Random.createRandom(Random.deriveSeed(seed, key, "join")).float(0) >= shared.chance) {
+          const solo = Random.createRandom(Random.deriveSeed(seed, key, "solo"));
+          rate = own.minimum + (own.maximum - own.minimum) * solo.float(0);
+          if (source.staggered) first += solo.float(1) / rate;
+        }
+        if (first >= end) break;
+        const count = Math.ceil((end - first) * rate);
+        if (count + cues.length >= 0x1_0000_0000) {
+          reject(["end"], end, "The pulse window has more beats than an array can hold.");
+          break;
+        }
+        let previous = -Infinity;
+        for (let i = 0; i < count; i++) {
+          const instant = first + i / rate;
+          if (instant >= end) break;
+          if (!(instant > previous)) {
+            reject(["end"], end, "Consecutive pulses collapse to one film second.");
+            break;
+          }
+          add("beat", instant);
+          previous = instant;
+        }
+        break;
+      }
     }
   }
   return errors.length ? { success: false, value: cues.length ? cues : null, errors } : { success: true, value: cues };
