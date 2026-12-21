@@ -171,12 +171,12 @@ function goals() {
     end: 2,
   });
   const scored = compileMovement(
-    AutoMovieMotionProp.goals({ flight, ball: "ball", goal: "goal" }),
+    AutoMovieMotionProp.goals({ flight, ball: ball.id, goal: goalModel.id }),
     [ball, goalModel],
     performance,
   );
   const body = scored.bodies.at(-1)!;
-  const goalCue = body.instants.find(({ name }) => name.includes("goal"));
+  const goalCue = body.instants.find(({ name }) => name === `cross:${ball.id}:${goalModel.id}`);
   return {
     duration: body.end,
     read: (t: number) => ({
@@ -303,7 +303,7 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
     ).bodies.at(-1)!;
     return { duration: body.end, read: (t: number) => body.pose(t).root };
   },
-  "AutoMovieMotionProp.bake": () => deck("bake"),
+  "AutoMovieMotionProp.bake": deck.bake,
   "AutoMovieMotionProp.drag": () => {
     const hook = (id: string) => ({
       id,
@@ -412,8 +412,8 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
     if (line === undefined) throw new Error("Missing taut line reader");
     return { duration: 1.2, read: (t: number) => line.points(t) };
   },
-  "AutoMovieMotionProp.pocketed": () => deck("pocketed"),
-  "AutoMovieMotionProp.toppled": () => deck("toppled"),
+  "AutoMovieMotionProp.pocketed": deck.pocketed,
+  "AutoMovieMotionProp.toppled": deck.toppled,
   "AutoMovieMotionProp.goals": goals,
   "AutoMovieMotionProp.fractureFall": () => {
     const { root, source, geometry } = blockSource();

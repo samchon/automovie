@@ -1,6 +1,5 @@
 import { createProfileCompiler } from "../profileCompiler";
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
@@ -61,13 +60,14 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
           mutuals: [],
         })).get("p")!.actions,
       }],
-    }, { keypoints: ["p"], frames: [{ performer: "p", type: "site", path: ["crown"] }] }));
-    const placed = admitted(film.aim("p", { kind: "self", region: "crown" }, { filmSecond: 0 }));
-    const head = admitted(film.read({ filmSecond: 0 })).performers[0]!.bones![AutoMovieGeometryBoneIndex.head]!;
-    return {
-      position: placed.point,
-      rotation: head.worldRotation,
-    };
+    }, { frames: [
+      { performer: "p", type: "site", path: ["crown"] },
+      { performer: "p", type: "joint", path: ["head"] },
+    ] }));
+    const { frames } = admitted(film.read({ filmSecond: 0 })).performers[0]!;
+    const crown = frames.find(({ type }) => type === "site")!;
+    const head = frames.find(({ type }) => type === "joint")!;
+    return { position: crown.world.translation, rotation: head.world.rotation };
   } finally {
     compiler.close();
   }
