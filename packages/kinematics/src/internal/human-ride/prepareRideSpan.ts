@@ -189,8 +189,10 @@ export function prepareRideSpan(
     if (!target && !standing && (posture !== "seat" || !previous)) continue;
     if (!target && !standing && previous?.support.kind !== "ground")
       return fail("service", side, "An inherited moving rest needs its own target.");
+    const socket = previous?.socket;
+    const ball = socket === "ball" || (typeof socket === "object" && socket.type === "named" && socket.name === "ball");
     const name: string = supportSite({ type: "foot", side,
-      point: (mounted && rig.human) || previous?.socket === "ball" ? "ball" : plant?.props.point })!;
+      point: plant?.props.point ?? ((mounted && rig.human) || ball ? "ball" : undefined) })!;
     const result = rideFoot(context, row, owner, rig, side, name, target,
       target ? { kind: "prop", subject: target.entity!, point: target.site } : standing ? support : previous!.support,
       (initialSeat || mounted) && target

@@ -60,7 +60,9 @@ export function rideFoot(
     return motionFailure("motion.ride", "contact", name, "an entered plant on the named surface",
       "The foot must arrive on the support before the ride.", [action, side]);
   contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart: mode === "seated" ? target?.entity ?? null : null,
-    socket: { type: "point", point: socket.position } });
+    // Preserve material identity for subsequent rides. A bare ankle-local
+    // point cannot distinguish a ball plant from a sole on the next span.
+    socket: name === "ballLeft" || name === "ballRight" ? "ball" : { type: "point", point: socket.position } });
   if (mode === "rigid" && target) {
     checks.push((instant, root) => {
       const result = goalFrame(context, target, instant, owner);

@@ -58,9 +58,16 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   const limits = (bone: "spine" | "neck" | "head") =>
     (rig.skeleton!.bones.find((item) => item.bone === bone)?.constraint ??
       AutoMovieHumanDefaultHumanoidRom[bone])?.flexion;
+  const base = owner.motion?.pose ?? { skeleton: rig.skeleton.id, joints: [], root: null };
+  const initialJoint = (bone: "spine" | "neck" | "head") =>
+    base.joints.find((joint) => joint.bone === bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 };
+  const spine = initialJoint("spine"), neck = initialJoint("neck"), head = initialJoint("head");
+  // The measured shoulder already includes the seated flexion. Solve an
+  // increment from there and reserve the remaining neck and head extension.
   let minimum = 0;
-  let maximum = Math.min(limits("spine")?.max ?? 0,
-    -2 * Math.max(limits("neck")?.min ?? 0, limits("head")?.min ?? 0));
+  let maximum = Math.min((limits("spine")?.max ?? 0) - (spine.flexion ?? 0),
+    2 * ((neck.flexion ?? 0) - (limits("neck")?.min ?? 0)),
+    2 * ((head.flexion ?? 0) - (limits("head")?.min ?? 0)));
   for (const { props: { target, side } } of [left, right]) {
     const shoulder = bones[Index[side === "left" ? "leftUpperArm" : "rightUpperArm"]]?.worldPosition;
     const elbow = bones[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]]?.worldPosition;
@@ -86,13 +93,11 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   if (minimum > maximum) return;
   const lean = minimum === 0 ? 0 : (minimum + maximum) / 2;
   const joints = (share: number): IAutoMovieJointPose[] => [
-    { bone: "spine", flexion: lean * share, abduction: 0, twist: 0 },
-    { bone: "neck", flexion: -lean * share / 2, abduction: 0, twist: 0 },
-    { bone: "head", flexion: -lean * share / 2, abduction: 0, twist: 0 },
+    { ...spine, flexion: (spine.flexion ?? 0) + lean * share },
+    { ...neck, flexion: (neck.flexion ?? 0) - lean * share / 2 },
+    { ...head, flexion: (head.flexion ?? 0) - lean * share / 2 },
   ];
   const closed = joints(1);
-  const base = owner.motion?.pose ?? { skeleton: rig.skeleton.id, joints: [], root: null };
-  if (base.joints.some((j) => closed.some((k) => k.bone === j.bone) && (j.flexion || j.twist || j.abduction))) return;
   const pose = { ...base, joints: [...base.joints.filter((j) => !closed.some((k) => k.bone === j.bone)), ...closed] };
   const seated = { ...owner, root, motion: { pose, expression: owner.motion?.expression ?? null }, bones: rig.resolve(pose) };
   const rest = Sampling.prepareMinimumJerk();

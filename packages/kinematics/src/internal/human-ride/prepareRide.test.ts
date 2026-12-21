@@ -385,6 +385,7 @@ test("a ball plant reads the moving pedal, independent of the carried saddle", (
     ? { ...local, position: { ...local.position, y: t / 4 } } : local));
   assert.ok(result.success);
   assert.deepEqual(rideSites([ride], "bike"), ["seat", "pedal"]);
+  assert.equal(result.value.contacts.find((c) => c.part === "leftFoot")?.socket, "ball");
   const goal = result.value.arms[0]!;
   for (const filmSecond of [3, 1, 2, 3]) {
     const sample = result.value.roots.get("a")!({ filmSecond });
