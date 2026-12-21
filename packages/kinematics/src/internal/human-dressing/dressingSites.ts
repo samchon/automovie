@@ -24,6 +24,12 @@ export function dressingSites(actions: readonly IHumanAction[], id: string) {
     }
   }
   for (const { row: { performer }, parts } of actions) for (const part of parts) {
+    if (part.type === "handSeparatingZip") {
+      if (performer === id) for (const side of ["left", "right"] as const)
+        for (const site of ["grip", "thumbPad", "indexPad"] as const) sites.add(handSite(side, site));
+      for (const slider of [part.props.pin, part.props.pull])
+        for (const face of slider.pull) visit(face, performer);
+    }
     if (part.type === "handFasten") {
       if (performer === id) {
         sites.add(handSite(part.props.side, "grip"));

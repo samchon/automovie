@@ -101,6 +101,14 @@ export function bindPerformance(
   const drive = prepareDrives(snapshot, request, props.value);
   if (!drive.success) return drive;
   const drives = drive.value;
+  const { pinches } = drives;
+  // The mechanism binds the two strokes once. Both hands keep their grip
+  // until the end, even though the pin and pull run on different clocks.
+  const humans = pinches.size ? timing.humans?.map((action) =>
+    action.parts.some((part) => pinches.has(part))
+      ? { ...action, parts: action.parts.flatMap((part) => pinches.get(part) ?? [part]) }
+      : action) : timing.humans;
+  const fitted = pinches.size ? { ...snapshot, timing: { ...timing, humans } } : snapshot;
   for (const p of props.value.declarations) if (p.tracks?.length && drives.has(p.id))
     return motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
       "Self-driven tracks and placed drives cannot be resolved independently.");
@@ -169,7 +177,7 @@ export function bindPerformance(
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen, props.value, observe, sources);
+    const animation = prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, props.value, observe, sources);
     if (!animation.success) return animation;
     if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
@@ -177,7 +185,7 @@ export function bindPerformance(
   }
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
-  const resultReader = bindKinematicReader(snapshot, needed, {
+  const resultReader = bindKinematicReader(fitted, needed, {
     performers, plans, rigs, props: { ...props.value, drives }, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
   });

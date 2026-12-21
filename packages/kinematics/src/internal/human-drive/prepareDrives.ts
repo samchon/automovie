@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { bindSeparatingDrive } from "../human-dressing/bindSeparatingDrive";
 import { bindFastenerDrive } from "../human-dressing/bindFastenerDrive";
 import { bindGripMechanism } from "../human-hand/bindGripMechanism";
 import { bindHeldDrive } from "../human-hand/bindHeldDrive";
@@ -26,7 +27,7 @@ import { prepareDriveModel } from "./prepareDriveModel";
 interface IOperation {
   readonly minimumJerk?: true;
   readonly row: Reader.IAction;
-  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" | "handFasten" }>;
+  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" | "handFasten" | "handSeparatingZip" }>;
   readonly path: IDriveInput["path"];
 }
 
@@ -34,7 +35,8 @@ export function prepareDrives(
   { timing, selection }: IPerformanceSnapshot,
   request: Pick<IAutoMovieCompilerRequest, "model"> | undefined,
   props: IRetainedProps,
-): Result<IDrives, Finding, null> {
+): Result<IDrives & { pinches: ReadonlyMap<IHumanAction.Part, IHumanAction.Part[]> }, Finding, null> {
+  const pinches = new Map<IHumanAction.Part, IHumanAction.Part[]>();
   const inputs: Map<string, IOperation[]> = new Map();
   const actions: readonly IHumanAction[] = timing.humans ?? [];
   for (const [index, { row, parts, score }] of actions.entries()) {
@@ -58,8 +60,9 @@ export function prepareDrives(
     }
     for (const [i, part] of parts.entries()) {
       if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "gripDriveTool" &&
-          part.type !== "handDriveHeld" && part.type !== "handFasten") continue;
-      const prop = part.type === "handFasten"
+          part.type !== "handDriveHeld" && part.type !== "handFasten" && part.type !== "handSeparatingZip") continue;
+      const prop = part.type === "handSeparatingZip" ? part.props.pull.pull[0].entity
+        : part.type === "handFasten"
         ? (part.props.fastener.type === "zip" ? part.props.fastener.pull[0].entity : part.props.fastener.button.entity)
         : part.type === "gripDrive"
         ? (part.props.target.type === "site" ? part.props.target.entity : undefined)
@@ -82,7 +85,8 @@ export function prepareDrives(
     const subject = prop?.subject;
     if (!prop || !subject || !request) {
       const first = operations[0];
-      const path = first ? [...first.path, ...(first.part.type === "handFasten" ? ["fastener", "pull", 0, "entity"]
+      const path = first ? [...first.path, ...(first.part.type === "handSeparatingZip" ? ["pull", "pull", 0, "entity"]
+        : first.part.type === "handFasten" ? ["fastener", "pull", 0, "entity"]
         : first.part.type === "gripDrive" || first.part.type === "gripDriveTool"
         ? ["target", "entity"] : ["prop"])]
         : ["props", id, "travels"];
@@ -106,6 +110,19 @@ export function prepareDrives(
       if (part.type === "drive") {
         articulation = part.props.articulation;
         input = { row, path, keys: part.props.keys, minimumJerk };
+      } else if (part.type === "handSeparatingZip") {
+        const bound = bindSeparatingDrive(model.value, row, part.props, path);
+        if (!bound.success) {
+          errors.push(...bound.errors);
+          continue;
+        }
+        pinches.set(part, bound.value.map((stroke) => stroke.pinch));
+        for (const stroke of bound.value) {
+          const rows = joints.get(stroke.articulation) ?? [];
+          rows.push(stroke.input);
+          joints.set(stroke.articulation, rows);
+        }
+        continue;
       } else if (part.type === "handFasten") {
         const bound = bindFastenerDrive(model.value, row, part.props, path);
         if (!bound.success) {
@@ -158,6 +175,7 @@ export function prepareDrives(
   if (errors.length) return { success: false, value: null, errors };
   const { start, end } = timing.interval;
   return { success: true, value: {
+    pinches,
     crankRadius: (id, site) => radii.get(id)?.get(site),
     opposite: (id, site) => opposites.get(id)?.get(site),
     has: (id) => drives.has(id),

@@ -22,6 +22,7 @@ export function bindFastenerDrive(
   row: Reader.IAction,
   props: Extract<IHumanAction.Part, { type: "handFasten" }>["props"],
   path: IDriveInput["path"],
+  positiveStroke?: boolean,
 ): IAutoMovieResult<{ articulation: string; input: IDriveInput; opposite?: Frame }, IAutoMovieCompilerFinding, null> {
   const { fastener, time, holdEnd, direction } = props;
   const refuse = (reason: string) => motionFailure("motion.dressing", "affordance", row.action,
@@ -41,7 +42,7 @@ export function bindFastenerDrive(
     return refuse("A partial stroke requires an explicit terminal slider coordinate.");
   const slider = model.affordances.find(({ id, kind }) => id === articulation && kind === "slider");
   const parts = new Set([...joint.parts, ...slider?.parts ?? []]);
-  const forward = (direction === "open") === (fastener.type === "zip");
+  const forward = positiveStroke ?? ((direction === "open") === (fastener.type === "zip"));
   const input: IDriveInput = { row, path, minimumJerk: true, keys: [
     { time, travel: forward ? "rest" : "forwardStop" },
     { time: holdEnd, travel: forward ? "forwardStop" : "rest" },

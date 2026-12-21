@@ -6,6 +6,7 @@ import { test } from "vitest";
 import type { IDriveModel } from "../human-drive/IDriveModel";
 import { prepareDriveTrack } from "../human-drive/prepareDriveTrack";
 import { bindFastenerDrive } from "./bindFastenerDrive";
+import { bindSeparatingDrive } from "./bindSeparatingDrive";
 
 const row: Reader.IAction = {
   performer: "a", action: "zip", program: "dress", occurrence: { root: "zip", path: [], iterations: [] },
@@ -74,4 +75,40 @@ test("a spherical slider crosses a stationary aperture only with radial and axia
   assert.ok(!passage(0.013, 0, 0.003).success);
   assert.ok(!passage(0.013, 0.003, 0.006).success);
   assert.ok(!passage(0.024, 0, 0.006).success);
+});
+
+test("a separating closure proves the guide before either slider can start", () => {
+  const outward = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+  const pin = { ...model.joints[0]!, id: "pin", parts: ["pin"] };
+  const pull = { ...model.joints[0]!, axes: [{ ...pin.axes[0]!, direction: { ...origin, x: -1 } }] };
+  const pinPart = { ...model.solids!.handle![0]!, id: "pin-body" };
+  const request = {
+    side: "right", start: "start", first: "pinch", transfer: "release", finish: "end",
+    mouth: "mouth", dock: "dock", seat: "seat", pull: props.fastener,
+    pin: { articulation: "pin", pull: [{ ...thumb, site: "front" }, { ...thumb, site: "back" }] },
+  } as const;
+  function bind(radius: number, offset: number, direction: "open" | "close") {
+    return bindSeparatingDrive({
+      joints: [pin, pull], solids: { ...model.solids, pin: [pinPart] },
+      affordances: [...model.affordances,
+        { ...model.affordances[0]!, rides: "pin", id: "front" },
+        { ...model.affordances[1]!, rides: "pin", id: "back" },
+        { id: "mouth", kind: "circular-aperture", extent: null, radius,
+          frame: T.of({ ...origin, x: 0.003 }, outward) },
+        { id: "dock", kind: "socket", extent: null, rides: "pull",
+          frame: T.of({ ...origin, x: 0.003, y: offset }, outward) },
+        { id: "seat", kind: "socket", extent: null, frame: T.of({ ...origin, x: 0.029 }, outward) },
+      ],
+    }, row, { ...request, direction }, []);
+  }
+  for (const direction of ["close", "open"] as const) {
+    const bound = bind(0.006, 0, direction);
+    assert.ok(bound.success);
+    assert.deepEqual(bound.value.map(({ articulation }) => articulation),
+      direction === "close" ? ["pin", "pull"] : ["pull", "pin"]);
+    assert.deepEqual(bound.value.map(({ input }) => input.keys.map((key) => key.time)),
+      [["pinch", "release"], ["release", "end"]]);
+    assert.ok(!bind(0.0045, 0, direction).success);
+    assert.ok(!bind(0.006, 0.02, direction).success);
+  }
 });

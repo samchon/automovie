@@ -1,4 +1,4 @@
-import { AutoMovieGeometryFilmToleranceOperations as Film } from "@automovie/geometry";
+import { AutoMovieGeometryJointRomOperations as Rom } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -443,9 +443,19 @@ export function placeAction(
       return parts.some((other) => other.type === "traceAlong" &&
         other.props.effector.type === "held" && other.props.effector.prop === prop);
     });
+    if (parts.some((part) => part.type === "handFasten" || part.type === "handSeparatingZip")) {
+      defaults.push({
+        key: "contact.point", value: 0.001, unit: "m", overridden: false,
+        source: { type: "derived", formula: "One millimetre endpoint limit from prepareLimbFit", from: [] },
+      });
+      defaults.push({
+        key: "contact.turn", value: Rom.ROM_TOLERANCE, unit: "degrees", overridden: false,
+        source: { type: "derived", formula: "Angular resolution of the clinical joint solver", from: [] },
+      });
+    }
     if (coordinated) defaults.push({
-      key: "contact.touch", value: Film.FILM_SITE, unit: "m", overridden: false,
-      source: { type: "derived", formula: "Film site tolerance on the traced material point", from: [] },
+      key: "contact.touch", value: 1e-6, unit: "m", overridden: false,
+      source: { type: "derived", formula: "One micrometre touch resolution from aae68a6b2c HUMAN_ARM_TRAJECTORY_TOUCH", from: [] },
     });
     for (const [index, part] of parts.entries()) if (part.type === "add") {
       for (const [ordinal, use] of (part.defaults ?? []).entries()) {
