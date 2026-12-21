@@ -22,4 +22,4 @@ Enforce a universal rule with a hook or executable check when a program can deci
 
 ## Model configuration
 
-Keep model, effort and tools in run configuration. Consult the [GPT-6.2 prompting guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#prompting-best-practices) for model-dependent changes.
+Keep model, effort and tool settings in run configuration, never inside skills or task instructions. Write instructions that remain valid across models and runtime updates.
