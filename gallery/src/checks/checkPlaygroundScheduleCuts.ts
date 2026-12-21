@@ -166,7 +166,7 @@ function checkActionParameters(): void {
     assert.deepEqual(result.value.get("actor")?.actions, []);
   }
 
-  assert(bindSaved({ name: "crabWalk", params: { to: origin } }).success);
+  assert(bindSaved({ name: "crabWalk", params: { to: origin, count: 1, lower: 1, cycle: 1.2, lift: 0.04 } }).success);
   assert(bindSaved({
     name: "footStrike",
     params: { technique: "side", at: { kind: "none" } },
