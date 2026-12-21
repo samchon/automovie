@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -40,8 +41,43 @@ export function prepareTraceStage(
 ): IAutoMovieResult<IHandStage, IAutoMovieCompilerFinding, null> {
   const trace = stage.type === "trace" ? stage : stage.stroke;
   const unsupported = () => motionFailure("motion.reach", "service", stage.type,
-    "a uniform circle or a round trip between fixed goals", "The stroke requires a different path or contact law.",
+    "a bound circular, turning or returning stroke", "The stroke requires a different path or contact law.",
     [row.action, side, stage.start]);
+  if ((trace.type === "twist" || trace.type === "pivot") && stage.type === "stroke") {
+    if (!setup || setup.goal.effector.type !== "held" || stage.envelope === "sine2" ||
+        (stage.effector && JSON.stringify(stage.effector) !== JSON.stringify(setup.goal.effector)) ||
+        (trace.type === "pivot" ? trace.about !== "wrist" ||
+          JSON.stringify(trace.goal) !== JSON.stringify(setup.goal.target)
+          : JSON.stringify(trace.effector) !== JSON.stringify(setup.goal.effector))) return unsupported();
+    const { count } = stage;
+    if (!(start < end && Number.isSafeInteger(count) && count > 0 && Number.isFinite(trace.angle)))
+      return motionFailure("motion.reach", "range", count, "positive cycles, duration and a finite angle",
+        "The tool stroke has no finite traversal.", [row.action, side, stage.start]);
+    const bound = prepareHandStage(context, meetings, row, side, setup, start, end, departure, previous, pointing);
+    if (!bound.success) return bound;
+    const { fixed, material } = bound.value;
+    if (!fixed || !material) return unsupported();
+    // AutoMovie c86e551ac2^ repeat-placement/prepareStrokeRead. Rotate
+    // the entire rigid grip, preserving either the working point or wrist.
+    const face = Rigid.prepareCompose(fixed)(material);
+    const twist = trace.type === "twist";
+    const normal = Q.rotateVector(face.rotation, { x: 0, y: 1, z: 0 });
+    const offset = V.subtract(fixed.position, face.position);
+    const axis = twist ? normal : V.cross(offset, normal);
+    if (!(V.length(axis) > 0)) return unsupported();
+    const turn = Q.prepareAxisAngle(V.normalize(axis));
+    const { share } = Sampling.prepareMinimumJerk();
+    const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
+      const phase = t <= start || t >= end ? 0 : (((t - start) / (end - start)) * count) % 1;
+      if (phase === 0) return { success: true, value: fixed };
+      const rotation = turn(trace.angle * share(2 * Math.min(phase, 1 - phase)));
+      return { success: true, value: {
+        position: twist ? V.add(face.position, Q.rotateVector(rotation, offset)) : fixed.position,
+        rotation: Q.multiply(rotation, fixed.rotation),
+      } };
+    };
+    return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at } };
+  }
   if (trace.type === "between" && stage.type === "stroke") {
     const { from, to } = trace;
     const { count } = stage;

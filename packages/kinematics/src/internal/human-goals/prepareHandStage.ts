@@ -252,7 +252,7 @@ export function prepareHandStage(
     fixed = wrist(frame.value);
   }
   return { success: true, value: {
-    start, end, contact, limits, touch: stage.touch, fixed, independent,
+    start, end, contact, limits, touch: stage.touch, fixed, independent, material,
     wrist(instant, owner, returningStroke) {
       if (fixed) return { success: true, value: fixed };
       if (independent) return independent(instant);

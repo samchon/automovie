@@ -46,7 +46,8 @@ export function prepareReach(
   // A stroke's setup names its frame and effector. With no hold between
   // them, approach the first point of the path directly.
   const setup = first?.type === "goal" && !first.end && !first.touch && !first.fixedWrist &&
-    second?.type === "stroke" && second.stroke.type === "trace" && first.start === second.start
+    second?.type === "stroke" && (second.stroke.type === "trace" || second.stroke.type === "twist" ||
+      second.stroke.type === "pivot") && first.start === second.start
     ? first : undefined;
   const stages = setup ? props.stages.slice(1) : props.stages;
   // Fixed goals may already have recruited a planted lean on the base
@@ -74,7 +75,7 @@ export function prepareReach(
       "The arm is missing a stage or boundary instant.", [action, side]);
   const end = Math.min(back ?? row.interval.end, row.interval.end);
   const opening = stages[0]!;
-  const effector = opening.type === "goal" ? opening.goal.effector :
+  const effector = setup ? setup.goal.effector : opening.type === "goal" ? opening.goal.effector :
     opening.type === "stroke" && opening.stroke.type === "trace" ? opening.stroke.effector :
     opening.type === "trace" ? opening.effector : undefined;
   const held = effector?.type === "held" ? effector.prop : undefined;

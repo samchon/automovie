@@ -13,6 +13,8 @@ export interface IHandStage {
   readonly limits: IAutoMovieHumanLimbGoal["limits"];
   readonly touch?: true;
   readonly fixed?: IAutoMovieRigidTransform;
+  /** Wrist-relative working frame for a rigid stroke. */
+  readonly material?: IAutoMovieRigidTransform;
   readonly independent?: (instant: Reader.IInstant) => ReturnType<IHandStage["wrist"]>;
   wrist(
     instant: Reader.IInstant,

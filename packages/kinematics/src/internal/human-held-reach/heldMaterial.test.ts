@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IGoalContext } from "../human-goals/IGoalContext";
+import { prepareTraceStage } from "../human-goals/prepareTraceStage";
 import { prepareHandStage } from "../human-goals/prepareHandStage";
 import { initialCustody } from "../performance/initialCustody";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -250,5 +251,48 @@ test("refuse missing frames, invalid shares and shaft directions that cannot mat
   ]) {
     const result = heldMaterial(ctx, row, "right", stage(effector), 1, 2);
     assert.ok(!result.success && result.errors[0]?.kind === "range");
+  }
+});
+
+test("a repeated twist fixes the working face and a pivot fixes the wrist on arbitrary seeks", () => {
+  const owner: Reader.ISubject = {
+    id: "actor", root: origin, bones: null, motion: null, placement: null, frames: [], clinical: null, polygon: null,
+    velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+  };
+  const ctx = context();
+  const hold = ctx.custody![0]!;
+  const effector = { ...tool, site: "edge" };
+  const setup = stage(effector);
+  const count = 2 ** 20;
+  for (const stroke of [
+    { type: "twist", effector, angle: 90 },
+    { type: "pivot", goal: setup.goal.target, about: "wrist", angle: 90 },
+  ] as const) {
+    let reads = 0;
+    const result = prepareTraceStage({ ...ctx, custody: [{ ...hold,
+      get frame() { ++reads; return hold.frame; },
+    }] }, new Map(), row, "right", {
+      type: "stroke", start: "arrival", end: "end", stroke, effector, count,
+    }, 1, 2, 0, origin, false, owner, setup);
+    assert.ok(result.success && result.value.independent && result.value.material);
+    const sample = result.value.independent;
+    const first = sample({ filmSecond: 1 });
+    assert.ok(first.success);
+    for (const filmSecond of [2, 1.5 + 0.5 / count, 1, 1 + 0.5 / count]) {
+      const wrist = sample({ filmSecond });
+      assert.ok(wrist.success);
+      if (filmSecond === 1 || filmSecond === 2) assert.deepEqual(wrist.value, first.value);
+      else {
+        const face = Rigid.prepareCompose(wrist.value)(result.value.material);
+        if (stroke.type === "twist") {
+          assert.ok(vclose(face.position, zero, precision));
+          assert.ok(vclose(Q.rotateVector(face.rotation, forward), { ...zero, x: 1 }, precision));
+        } else {
+          assert.deepEqual(wrist.value.position, first.value.position);
+          assert.ok(face.position.y < 0);
+        }
+      }
+    }
+    assert.equal(reads, 1);
   }
 });
