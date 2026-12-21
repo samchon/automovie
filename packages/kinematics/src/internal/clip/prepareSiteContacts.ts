@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryVector3,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMath as Math3,
@@ -291,9 +290,13 @@ export function prepareSiteContacts(
               ? solve(step.effector)
               : refineContactPose(
                   step.effector,
-                  AutoMovieGeometryRigidTransform.preparePoint(
-                    step.contact.aim.support,
-                  )(step.contact.aim.local),
+                  AutoMovieGeometryVector3.add(
+                    step.contact.aim.support.position,
+                    AutoMovieGeometryQuaternion.rotateVector(
+                      step.contact.aim.support.rotation,
+                      step.contact.aim.local,
+                    ),
+                  ),
                   step.contact.site.point,
                   solve,
                 ));

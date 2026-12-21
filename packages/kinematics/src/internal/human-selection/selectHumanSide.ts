@@ -110,7 +110,9 @@ export function selectHumanSide(
     return motionFailure("motion.selection", "service", rule.type, "a resolved entry side",
       "This side needs additional placement or pose evidence.", path);
   const actor: string = rule.of ?? state.performer;
-  const subject: IHumanSelection["performers"][number] | undefined = state.performers.find((p) => p.id === actor);
+  let subject: IHumanSelection["performers"][number] | undefined;
+  for (let i = 0; i < state.performers.length; ++i)
+    if (state.performers[i]!.id === actor) { subject = state.performers[i]; break; }
   if (!subject) return motionFailure("motion.selection", "participant", actor, "a placed performer",
     "The side rule names an absent performer.", [...path, "of"]);
   let side: Side;
@@ -119,7 +121,10 @@ export function selectHumanSide(
     const dominance = subject.profile?.dominance;
     side = dominance?.[rule.limb] ?? dominance?.hand ?? "right";
   } else {
-    if (!state.props.some((prop) => prop.id === rule.prop))
+    let staged = false;
+    for (let i = 0; i < state.props.length; ++i)
+      if (state.props[i]!.id === rule.prop) { staged = true; break; }
+    if (!staged)
       return motionFailure("motion.selection", "participant", rule.prop, "a staged prop",
         "The holder rule names an absent prop.", [...path, "prop"]);
     const hands: ReturnType<IHumanSelection["hands"]> = state.hands(actor);

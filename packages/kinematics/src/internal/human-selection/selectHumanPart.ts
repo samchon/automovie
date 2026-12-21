@@ -20,7 +20,10 @@ export function selectHumanPart(
     } else if (current.type === "holdsProp") {
       const prop: string = current.prop;
       const side: "left" | "right" = current.side;
-      if (!state.props.some((item) => item.id === prop))
+      let staged = false;
+      for (let i = 0; i < state.props.length; ++i)
+        if (state.props[i]!.id === prop) { staged = true; break; }
+      if (!staged)
         return motionFailure("motion.selection", "participant", prop, "a staged prop",
           "The grip condition names an absent prop.", [...path, "prop"]);
       const branch: "operation" | "otherwise" = state.hands(state.performer)[side].has(prop) ? "operation" : "otherwise";

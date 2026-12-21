@@ -43,10 +43,13 @@ export function prepareContactAim(
   const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
     opening.rotation,
   );
-  const offset = (clip: IContactClip): IAutoMovieVector3 =>
-    AutoMovieGeometryRigidTransform.prepareLocalPoint(
-      clip.frame(chain.effector),
-    )(point(clip.bones));
+  const offset = (clip: IContactClip): IAutoMovieVector3 => {
+    const eff: IAutoMovieRigidTransform = clip.frame(chain.effector);
+    return AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(eff.rotation),
+      AutoMovieGeometryVector3.subtract(point(clip.bones), eff.position),
+    );
+  };
   const touched: IAutoMovieVector3 =
     AutoMovieGeometryRigidTransform.prepareLocalPoint(opening)(
       AutoMovieGeometryRigidTransform.preparePoint(arrived)(offset(start)),
@@ -71,8 +74,12 @@ export function prepareContactAim(
         : (contact.support?.(clip.time) ?? IDENTITY_FRAME);
     const along: IAutoMovieVector3 =
       contact.freedom === "slide"
-        ? AutoMovieGeometryRigidTransform.prepareLocalPoint(support)(
-            point(clip.bones),
+        ? AutoMovieGeometryQuaternion.rotateVector(
+            AutoMovieGeometryQuaternion.inverse(support.rotation),
+            AutoMovieGeometryVector3.subtract(
+              point(clip.bones),
+              support.position,
+            ),
           )
         : held;
     const local: IAutoMovieVector3 = {
@@ -94,7 +101,10 @@ export function prepareContactAim(
       local,
       effector: {
         position: AutoMovieGeometryVector3.subtract(
-          AutoMovieGeometryRigidTransform.preparePoint(support)(local),
+          AutoMovieGeometryVector3.add(
+            support.position,
+            AutoMovieGeometryQuaternion.rotateVector(support.rotation, local),
+          ),
           AutoMovieGeometryQuaternion.rotateVector(rotation, offset(clip)),
         ),
         rotation,

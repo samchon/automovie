@@ -84,9 +84,11 @@ export function prepareContactLimb(
   return at;
 }
 
+const UNIT_SCALE = { x: 1, y: 1, z: 1 } as const;
+
 function scaled({
   position,
   rotation,
 }: IAutoMovieRigidTransform): IAutoMovieTransform {
-  return { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } };
+  return { translation: position, rotation, scale: UNIT_SCALE };
 }

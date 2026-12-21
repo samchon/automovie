@@ -1,11 +1,11 @@
 import {
   AutoMovieGeometryVector3,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryRotationOperations as Rotation,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +23,7 @@ export function createContactTally({
   point,
   soles,
 }: IContactSite): IContactTally {
+  const effectorIndex: number = AutoMovieGeometryBoneIndex[chain.effector];
   let previous: IAutoMovieVector3 | null = null;
   const tally: IContactTally = {
     slip: 0,
@@ -35,10 +36,17 @@ export function createContactTally({
       aim: IContactAim,
       bones: IAutoMovieResolvedBones,
     ): void => {
-      const place: (world: IAutoMovieVector3) => IAutoMovieVector3 =
-        AutoMovieGeometryRigidTransform.prepareLocalPoint(aim.support);
+      const origin: IAutoMovieVector3 = aim.support.position;
+      const invRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
+        aim.support.rotation,
+      );
+      const localPoint: IAutoMovieVector3 =
+        AutoMovieGeometryQuaternion.rotateVector(
+          invRot,
+          AutoMovieGeometryVector3.subtract(point(bones), origin),
+        );
       const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-        place(point(bones)),
+        localPoint,
         aim.local,
       );
       const gap: number = AutoMovieGeometryVector3.length(miss);
@@ -58,12 +66,17 @@ export function createContactTally({
           tally.turned,
           Rotation.RAD2DEG *
             AutoMovieGeometryQuaternion.angle(
-              bones[AutoMovieGeometryBoneIndex[chain.effector]]!.worldRotation,
+              bones[effectorIndex]!.worldRotation,
               aim.effector.rotation,
             ),
         );
-      for (const read of soles)
-        tally.penetration = Math.max(tally.penetration, -place(read(bones)).y);
+      for (let i: number = 0; i < soles.length; ++i) {
+        const y: number = AutoMovieGeometryQuaternion.rotateVector(
+          invRot,
+          AutoMovieGeometryVector3.subtract(soles[i]!(bones), origin),
+        ).y;
+        if (-y > tally.penetration) tally.penetration = -y;
+      }
     },
     misses: (): boolean =>
       tally.slip > contact.budget ||
