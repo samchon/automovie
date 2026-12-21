@@ -36,9 +36,14 @@ export function drawFilmIndirectStage(
     return;
   }
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (isDrawn(object))
-      for (const entry of [object.material].flat())
-        applyFilmIndirectPatch(entry, stage.uniforms);
+    if (!isDrawn(object)) return;
+    const material: THREE.Material | THREE.Material[] = object.material;
+    if (Array.isArray(material)) {
+      for (let i: number = 0; i < material.length; ++i)
+        applyFilmIndirectPatch(material[i]!, stage.uniforms);
+    } else {
+      applyFilmIndirectPatch(material, stage.uniforms);
+    }
   });
   const { renderer, scene, camera }: typeof props = props;
   const prior: IFilmIndirectStagePrior = {

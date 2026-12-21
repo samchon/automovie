@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
+import type { IExportChannelPathTrie } from "./IExportChannelPathTrie";
+import { claimExportChannelPath } from "./claimExportChannelPath";
 import { exportFrameError } from "./exportFrameError";
 import { exportOutputTime } from "./exportOutputTime";
 import { prepareExportWorld } from "./prepareExportWorld";
@@ -20,7 +22,7 @@ export function prepareExportClip(
   let knots: Map<number, number> | undefined;
   const errors: IAutoMovieExportError[] = [];
   const channels: IAutoMovieExportSource.IChannel[] = [];
-  const seen: Set<string> = new Set();
+  const seen: IExportChannelPathTrie = { children: new Map(), paths: new Set() };
   if (!id.length) errors.push(exportFrameError("id", id, "a named occurrence"));
   if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite output interval"));
@@ -95,10 +97,15 @@ export function prepareExportClip(
     channel: IAutoMovieExportSource.IChannel,
     field: string,
   ): void {
-    const key: string = JSON.stringify([channel.source, channel.path]);
-    if (!channel.source.length || seen.has(key))
-      errors.push(exportFrameError(field + ".source", key, "a unique addressed property"));
-    seen.add(key);
+    const duplicate: boolean = !claimExportChannelPath(seen, channel.source, channel.path);
+    if (!channel.source.length || duplicate)
+      errors.push(
+        exportFrameError(
+          field + ".source",
+          JSON.stringify([channel.source, channel.path]),
+          "a unique addressed property",
+        ),
+      );
     let previous: number = -1;
     for (const [i, time] of channel.times.entries()) {
       if (time < 0 || time > duration || time <= previous)

@@ -2,32 +2,46 @@ import type { IDrawnEdges } from "./IDrawnEdges";
 
 /** Keep the submitted orientation and order of each edge's first appearance. */
 export function buildDrawnEdges(triangles: Uint32Array): IDrawnEdges {
+  const length: number = triangles.length;
   let maxIndex: number = 0;
-  for (let i: number = 0; i < triangles.length; ++i)
-    if (triangles[i]! > maxIndex) maxIndex = triangles[i]!;
+  for (let i: number = 0; i < length; ++i) {
+    const idx: number = triangles[i]!;
+    if (idx > maxIndex) maxIndex = idx;
+  }
   const stride: number = maxIndex + 1;
-  const numeric: boolean = stride <= 67_108_864;
-  const seen: Set<number | string> = new Set();
   const edges: [number, number][] = [];
-  for (let i: number = 0; i < triangles.length; i += 3) {
+  if (stride <= 67_108_864) {
+    const seen: Set<number> = new Set();
+    const visit = (p: number, q: number): void => {
+      const key: number = p < q ? p * stride + q : q * stride + p;
+      if (seen.has(key)) return;
+      seen.add(key);
+      edges.push([p, q]);
+    };
+    for (let i: number = 0; i < length; i += 3) {
+      const a: number = triangles[i]!;
+      const b: number = triangles[i + 1]!;
+      const c: number = triangles[i + 2]!;
+      visit(a, b);
+      visit(b, c);
+      visit(c, a);
+    }
+    return edges;
+  }
+  const seen: Set<string> = new Set();
+  const visit = (p: number, q: number): void => {
+    const key: string = p < q ? `${p},${q}` : `${q},${p}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    edges.push([p, q]);
+  };
+  for (let i: number = 0; i < length; i += 3) {
     const a: number = triangles[i]!;
     const b: number = triangles[i + 1]!;
     const c: number = triangles[i + 2]!;
-    const pairs: readonly (readonly [number, number])[] = [
-      [a, b],
-      [b, c],
-      [c, a],
-    ];
-    for (const [p, q] of pairs) {
-      const low: number = p < q ? p : q;
-      const high: number = p < q ? q : p;
-      const key: number | string = numeric
-        ? low * stride + high
-        : `${low},${high}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      edges.push([p, q]);
-    }
+    visit(a, b);
+    visit(b, c);
+    visit(c, a);
   }
   return edges;
 }

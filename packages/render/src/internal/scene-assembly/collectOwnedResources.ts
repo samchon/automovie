@@ -43,7 +43,13 @@ export function collectOwnedResources(
     if (!isMesh(object)) return;
     const mesh: THREE.Mesh = object;
     geometries.add(mesh.geometry);
-    for (const material of [mesh.material].flat()) materials.add(material);
+    const material: THREE.Material | THREE.Material[] = mesh.material;
+    if (Array.isArray(material)) {
+      for (let i: number = 0; i < material.length; ++i)
+        materials.add(material[i]!);
+    } else {
+      materials.add(material);
+    }
     if (mesh.customDepthMaterial !== undefined)
       materials.add(mesh.customDepthMaterial);
     if (mesh.customDistanceMaterial !== undefined)

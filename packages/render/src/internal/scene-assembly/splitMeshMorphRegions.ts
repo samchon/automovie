@@ -67,10 +67,8 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const triangleCount: number = indices.length / 3;
 
   // Targets meeting at a vertex, or on a triangle, share a region.
-  const parent: Int32Array = Int32Array.from(
-    { length: targets.length },
-    (_: unknown, t: number): number => t,
-  );
+  const parent: Int32Array = new Int32Array(targets.length);
+  for (let t: number = 0; t < targets.length; ++t) parent[t] = t;
   const find = (t: number): number => {
     while (parent[t] !== t) {
       parent[t] = parent[parent[t]!]!;
@@ -116,7 +114,15 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   }
   // Treat contact as a second support bit. It must never connect otherwise
   // disjoint regions into a single texture covering every expression.
-  const active: Set<number> = new Set(mesh.contact?.pairs.flat());
+  const active: Set<number> = new Set();
+  if (mesh.contact !== undefined) {
+    const pairs: readonly (readonly [number, number])[] = mesh.contact.pairs;
+    for (let i: number = 0; i < pairs.length; ++i) {
+      const pair: readonly [number, number] = pairs[i]!;
+      active.add(pair[0]);
+      active.add(pair[1]);
+    }
+  }
   const offset: number = regions.length + 1;
   const pieceCount: number = active.size === 0 ? offset : 2 * offset;
   const pieceOfTriangle: Int32Array = new Int32Array(triangleCount);
