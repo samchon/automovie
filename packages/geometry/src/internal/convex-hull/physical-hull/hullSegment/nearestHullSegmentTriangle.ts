@@ -5,9 +5,6 @@ import type { IHullSegmentSimplex } from "./IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "./IHullSegmentVertex";
 import { keepHullSegmentVertex } from "./keepHullSegmentVertex";
 
-/** The triangle's own weights, read before the next call overwrites them. */
-const WEIGHTS: Float64Array = new Float64Array(3);
-
 /**
  * Find the difference triangle's point nearest the origin.
  *
@@ -25,6 +22,7 @@ export function nearestHullSegmentTriangle(
   const pw: IAutoMovieVector3 = p.w;
   const qw: IAutoMovieVector3 = q.w;
   const rw: IAutoMovieVector3 = r.w;
+  const weights: Float64Array = new Float64Array(3);
   closestPointOnTriangle(
     0,
     0,
@@ -38,10 +36,10 @@ export function nearestHullSegmentTriangle(
     rw.x,
     rw.y,
     rw.z,
-    WEIGHTS,
+    weights,
   );
   out.size = 0;
-  keepHullSegmentVertex(out, p, WEIGHTS[0]!);
-  keepHullSegmentVertex(out, q, WEIGHTS[1]!);
-  keepHullSegmentVertex(out, r, WEIGHTS[2]!);
+  keepHullSegmentVertex(out, p, weights[0]!);
+  keepHullSegmentVertex(out, q, weights[1]!);
+  keepHullSegmentVertex(out, r, weights[2]!);
 }

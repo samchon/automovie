@@ -39,9 +39,6 @@ export function prepareReadPhysicalHullFacesPoint(
   return prepareNearest(hull, hull.flat ?? physicalHullFlat(hull), details);
 }
 
-// Re-entrancy-guarded overwritten leaf scratch shared across prepared hull point readers.
-let sharedDistances: Float64Array | undefined = new Float64Array(64);
-
 /** Same ordered plane and edge tests for both results. */
 function prepareNearest(
   hull: IAutoMoviePhysicalHullFaces.IHull,
@@ -52,6 +49,7 @@ function prepareNearest(
   const planes: readonly number[] = flat.planes;
   const edges: readonly number[] = flat.edges;
   const starts: readonly number[] = flat.starts;
+  let sharedDistances: Float64Array | undefined = new Float64Array(count);
   if (details === false) {
     return (p: IAutoMovieVector3): number => {
       const borrowed: Float64Array | undefined = sharedDistances;

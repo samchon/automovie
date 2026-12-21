@@ -82,9 +82,6 @@ function createScratch(capacity: number): IScoreScratch {
   };
 }
 
-let sharedScratch: IScoreScratch = createScratch(32);
-let sharedBusy: boolean = false;
-
 const HALF_DEG2RAD: number = DEG2RAD * 0.5;
 const ONE_MINUS_GAMMA: number = 1 - GAMMA;
 const ERROR_FLOOR: number = 4 * Number.MIN_VALUE;
@@ -110,6 +107,8 @@ export function prepareJointProjectionScores(
   ) => void,
   basis?: IAutoMovieJointAxes,
 ): IJointProjectionScorer {
+  let sharedScratch: IScoreScratch = createScratch(32);
+  let sharedBusy: boolean = false;
   const slot0: 0 | 1 | 2 = axisSlot(mobile[0]!);
   const frame0: IAutoMovieAxisFrame | undefined =
     slot0 === 0

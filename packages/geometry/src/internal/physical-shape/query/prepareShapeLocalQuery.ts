@@ -142,6 +142,7 @@ export function prepareShapeLocalQuery(
         widened: widened(parameter),
       };
     }
+    let sharedLocalPoint: IAutoMovieVector3 | undefined = { x: 0, y: 0, z: 0 };
     return {
       roundEnds: ends,
       distance: (a, b, taper) => {
@@ -607,9 +608,6 @@ interface IQueryLow {
   at: number;
   value: number;
 }
-
-// Re-entrancy-guarded overwritten leaf scratch for point-only distance reads.
-let sharedLocalPoint: IAutoMovieVector3 | undefined = { x: 0, y: 0, z: 0 };
 
 function zeroWidening(): number {
   return 0;

@@ -36,11 +36,6 @@ const COPLANAR_ROUNDOFF: number = 4 * PLANE_ROUNDOFF;
 /** Dimensionless guard for a barycentric solve's products and division. */
 const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
-// Reusable EPA horizon edge storage (synchronous non-reentrant solver;
-// Jolt `EPAConvexHullBuilder` keeps reusable horizon storage per solve).
-const SHARED_HORIZON = new Uint32Array(6 * INITIAL_FACES);
-const SHARED_NEG_DIR: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
 /**
  * Read how deep two overlapping convex colliders interpenetrate.
  *
@@ -58,12 +53,13 @@ export function physicalShapePenetration(
   supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3,
 ): IPhysicalShapePenetration | null {
   let unit = 1;
+  const negDir: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   function support(d: IAutoMovieVector3): IVertex {
     const a: IAutoMovieVector3 = supportA(d);
-    SHARED_NEG_DIR.x = -d.x;
-    SHARED_NEG_DIR.y = -d.y;
-    SHARED_NEG_DIR.z = -d.z;
-    const b: IAutoMovieVector3 = supportB(SHARED_NEG_DIR);
+    negDir.x = -d.x;
+    negDir.y = -d.y;
+    negDir.z = -d.z;
+    const b: IAutoMovieVector3 = supportB(negDir);
     return {
       p: { x: (a.x - b.x) / unit, y: (a.y - b.y) / unit, z: (a.z - b.z) / unit },
       a,
@@ -145,7 +141,7 @@ function expand(
   // Jolt's EPAConvexHullBuilder keeps reusable horizon and triangle storage.
   // Alternate the face lists while keeping this solver's existing order.
   let next: IFace[] = [];
-  let horizon: Uint32Array = SHARED_HORIZON;
+  let horizon: Uint32Array = new Uint32Array(6 * INITIAL_FACES);
   let nearest: IFace | null = null;
   while (faces.length > 0) {
     nearest = faces[0]!;
