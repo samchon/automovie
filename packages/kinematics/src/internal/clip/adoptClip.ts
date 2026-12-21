@@ -101,12 +101,15 @@ export function adoptClip(
   }
   const keys: IAutoMovieKeyframe[] = [];
   const rotations: IAutoMovieQuaternion[][] = [];
+  const readerCount: number = readers.length;
+  const hipsRestTranslation: IAutoMovieVector3 | undefined = root ? bones.get("hips")!.rest.translation : undefined;
   function sample(time: number): boolean {
-    const joints: IAutoMovieJointPose[] = [];
-    const samples: IAutoMovieQuaternion[] = [];
-    for (const reader of readers) {
+    const joints: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(readerCount);
+    const samples: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(readerCount);
+    for (let r: number = 0; r < readerCount; ++r) {
+      const reader: IAdoptedJoint = readers[r]!;
       const v: number[] = readNodeTrack(reader.track, time, 4);
-      const norm: number = Math.hypot(...v);
+      const norm: number = Math.hypot(v[0]!, v[1]!, v[2]!, v[3]!);
       // Reject degenerate or binary64-overflowing sampled quaternion norm.
       if (norm <= 0 || Math3.overflowsBinary64(norm)) return false;
       const q: IAutoMovieQuaternion = Q.multiply(reader.inverse,
@@ -116,14 +119,14 @@ export function adoptClip(
       if ((joint.flexion !== null && Math3.overflowsBinary64(joint.flexion)) ||
           (joint.abduction !== null && Math3.overflowsBinary64(joint.abduction)) ||
           (joint.twist !== null && Math3.overflowsBinary64(joint.twist))) return false;
-      joints.push(joint);
-      samples.push(q);
+      joints[r] = joint;
+      samples[r] = q;
     }
     let transform: IAutoMovieTransform | null = null;
     if (root) {
       const v: number[] = readNodeTrack(root, time, 3);
       transform = AutoMovieGeometryTransform.identity();
-      transform.translation = V.subtract({ x: v[0]!, y: v[1]!, z: v[2]! }, bones.get("hips")!.rest.translation);
+      transform.translation = V.subtract({ x: v[0]!, y: v[1]!, z: v[2]! }, hipsRestTranslation!);
       // Reject binary64 overflow in sampled root displacement magnitude.
       if (Math3.overflowsBinary64(V.length(transform.translation))) return false;
     }
@@ -164,21 +167,24 @@ export function adoptClip(
     for (let i: number = lo + 1; i < hi; i++) {
       const key: IAutoMovieKeyframe = keys[i]!;
       const t: number = (key.time - a.time) / (b.time - a.time);
+      const w0: number = 1 - t;
       let error: number = 0;
       if (key.pose.root) {
-        const p: IAutoMovieVector3 = V.add(V.scale(a.pose.root!.translation, 1 - t),
+        const p: IAutoMovieVector3 = V.add(V.scale(a.pose.root!.translation, w0),
           V.scale(b.pose.root!.translation, t));
         error = ratio(V.distance(p, key.pose.root.translation), translation);
       }
-      for (const [index, reader] of readers.entries()) {
+      const rotI: IAutoMovieQuaternion[] = rotations[i]!;
+      for (let index: number = 0; index < readerCount; ++index) {
+        const reader: IAdoptedJoint = readers[index]!;
         const first: IAutoMovieJointPose = a.pose.joints[index]!;
         const last: IAutoMovieJointPose = b.pose.joints[index]!;
         const q: IAutoMovieQuaternion = reader.rotation({
-          bone: reader.bone, flexion: first.flexion! * (1 - t) + last.flexion! * t,
-          abduction: first.abduction! * (1 - t) + last.abduction! * t,
-          twist: first.twist! * (1 - t) + last.twist! * t,
+          bone: reader.bone, flexion: first.flexion! * w0 + last.flexion! * t,
+          abduction: first.abduction! * w0 + last.abduction! * t,
+          twist: first.twist! * w0 + last.twist! * t,
         });
-        error = Math.max(error, ratio(Q.angle(q, rotations[i]![index]!) / Q.DEG2RAD, rotation));
+        error = Math.max(error, ratio(Q.angle(q, rotI[index]!) / Q.DEG2RAD, rotation));
       }
       if (error > worst) { worst = error; split = i; }
     }

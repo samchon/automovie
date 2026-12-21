@@ -8,6 +8,7 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRomTolerance,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -119,18 +120,23 @@ export function prepareRetargetRig(
   }
   function frames(pose: IAutoMoviePose): Map<Bone, IAutoMovieRigidTransform> {
     const output: Map<Bone, IAutoMovieRigidTransform> = new Map();
-    const joints: Map<Bone, IAutoMovieJointPose> = new Map(pose.joints.map((joint) => [joint.bone, joint]));
+    const joints: Map<Bone, IAutoMovieJointPose> = new Map();
+    for (let i = 0; i < pose.joints.length; ++i) {
+      const joint = pose.joints[i]!;
+      joints.set(joint.bone, joint);
+    }
     const root: IAutoMovieRigidTransform | null = pose.root ?
       { position: pose.root.translation, rotation: pose.root.rotation } : null;
-    for (const item of ordered) {
+    for (let i = 0; i < ordered.length; ++i) {
+      const item = ordered[i]!;
       const { bone, parent } = item;
       const base: IAutoMovieRigidTransform | null = parent === null ? root : output.get(parent)!;
       const joint: IAutoMovieJointPose | undefined = joints.get(bone);
-      const local: IAutoMovieRigidTransform = {
-        position: item.rest.translation,
-        rotation: joint ? Q.multiply(item.rest.rotation, compose.get(bone)!(joint)) : item.rest.rotation,
-      };
-      output.set(bone, base ? Rigid.prepareCompose(base)(local) : local);
+      const localRot = joint ? Q.multiply(item.rest.rotation, compose.get(bone)!(joint)) : item.rest.rotation;
+      output.set(bone, base ? {
+        position: V.add(base.position, Q.rotateVector(base.rotation, item.rest.translation)),
+        rotation: Q.multiply(base.rotation, localRot),
+      } : { position: item.rest.translation, rotation: localRot });
     }
     return output;
   }
