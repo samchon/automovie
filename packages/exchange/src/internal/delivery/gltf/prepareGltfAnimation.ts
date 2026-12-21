@@ -83,7 +83,8 @@ export function prepareGltfAnimation(
     if (errors.length) continue;
     pending.clips.push((plan): IAutoMovieExportError | null => {
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
-      const inputs: Map<string, number> = new Map();
+      const inputs: Map<number, { times: Float32Array; accessor: number }[]> =
+        new Map();
       const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
       for (const track of tracks) {
@@ -100,12 +101,27 @@ export function prepareGltfAnimation(
           if (isGltfNodePath(track.channel.path)) asset.nodes[track.node]![track.channel.path] = value;
           else track.optics!.apply(value);
         } else for (const channel of rows) {
-          const times = Float32Array.from(channel.times);
-          const signature: string = times.join(",");
-          let input: number | undefined = inputs.get(signature);
+          const timeCount: number = channel.times.length;
+          const times: Float32Array = new Float32Array(timeCount);
+          for (let k: number = 0; k < timeCount; ++k) times[k] = channel.times[k]!;
+          const hash: number = hashFloat32Times(times);
+          const bucket: { times: Float32Array; accessor: number }[] | undefined =
+            inputs.get(hash);
+          let input: number | undefined;
+          if (bucket !== undefined) {
+            for (let b: number = 0; b < bucket.length; ++b) {
+              const candidate: { times: Float32Array; accessor: number } =
+                bucket[b]!;
+              if (sameFloat32Times(candidate.times, times)) {
+                input = candidate.accessor;
+                break;
+              }
+            }
+          }
           if (input === undefined) {
             input = appendGltfAnimationStream(asset.buffer, times, "SCALAR", true);
-            inputs.set(signature, input);
+            if (bucket !== undefined) bucket.push({ times, accessor: input });
+            else inputs.set(hash, [{ times, accessor: input }]);
           }
           const target: IGltfChannelTarget = channel.type === "node"
             ? { node: channel.node, path: channel.property }
@@ -113,8 +129,21 @@ export function prepareGltfAnimation(
           const shape = target.path === "rotation" ? "VEC4" :
             target.path === "translation" || target.path === "scale" || track.channel.path === "color"
               ? "VEC3" : "SCALAR";
-          const output: number = appendGltfAnimationStream(asset.buffer,
-            Float32Array.from(channel.values.flat()), shape, false);
+          const valueRows: readonly (readonly number[])[] = channel.values;
+          const rowCount: number = valueRows.length;
+          const rowWidth: number = rowCount > 0 ? valueRows[0]!.length : 0;
+          const flatValues: Float32Array = new Float32Array(rowCount * rowWidth);
+          for (let r: number = 0, dst: number = 0; r < rowCount; ++r) {
+            const tuple: readonly number[] = valueRows[r]!;
+            for (let c: number = 0; c < rowWidth; ++c)
+              flatValues[dst++] = tuple[c]!;
+          }
+          const output: number = appendGltfAnimationStream(
+            asset.buffer,
+            flatValues,
+            shape,
+            false,
+          );
           if (input < 0 || output < 0)
             return exportError("capacity", "output", name, "Enough room for the planned animation",
               "Animation exceeds the byte budget.", "Narrow the selection.");
@@ -139,4 +168,24 @@ export function prepareGltfAnimation(
     return exportError("binding", "clips", null, "A measured channel in destination order",
       reason, "Prepare the same retained generation and bindings again.");
   }
+}
+
+function hashFloat32Times(times: Float32Array): number {
+  const words: Uint32Array = new Uint32Array(
+    times.buffer,
+    times.byteOffset,
+    times.length,
+  );
+  let hash: number = (2166136261 ^ times.length) >>> 0;
+  for (let i: number = 0; i < words.length; ++i) {
+    const word: number = times[i] === 0 ? 0 : words[i]!;
+    hash = Math.imul(hash ^ word, 16777619) >>> 0;
+  }
+  return hash;
+}
+
+function sameFloat32Times(a: Float32Array, b: Float32Array): boolean {
+  if (a.length !== b.length) return false;
+  for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
+  return true;
 }

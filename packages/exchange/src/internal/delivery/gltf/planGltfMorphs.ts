@@ -89,24 +89,73 @@ export function planGltfMorphs(
         const max: number[] = size < count
           ? [0, 0, 0]
           : [-Infinity, -Infinity, -Infinity];
-        for (let i: number = 0; i < size; ++i) {
-          let squared: number = 0;
-          for (let axis: number = 0; axis < 3; ++axis) {
-            const value: number = values[3 * i + axis]!;
-            const encoded: number = Math.fround(value);
+        if (position) {
+          let minX: number = min[0]!;
+          let minY: number = min[1]!;
+          let minZ: number = min[2]!;
+          let maxX: number = max[0]!;
+          let maxY: number = max[1]!;
+          let maxZ: number = max[2]!;
+          for (let i: number = 0; i < size; ++i) {
+            const o: number = 3 * i;
+            const vx: number = values[o]!;
+            const vy: number = values[o + 1]!;
+            const vz: number = values[o + 2]!;
+            const ex: number = Math.fround(vx);
+            const ey: number = Math.fround(vy);
+            const ez: number = Math.fround(vz);
             // Detect binary32 conversion overflow of the morph delta component.
-            if (Math.abs(encoded) === Infinity) return invalid(target.name);
-            if (position) {
-              min[axis] = Math.min(min[axis]!, encoded);
-              max[axis] = Math.max(max[axis]!, encoded);
+            if (
+              Math.abs(ex) === Infinity ||
+              Math.abs(ey) === Infinity ||
+              Math.abs(ez) === Infinity
+            )
+              return invalid(target.name);
+            minX = Math.min(minX, ex);
+            maxX = Math.max(maxX, ex);
+            minY = Math.min(minY, ey);
+            maxY = Math.max(maxY, ey);
+            minZ = Math.min(minZ, ez);
+            maxZ = Math.max(maxZ, ez);
+            const rx: number = vx - ex;
+            const ry: number = vy - ey;
+            const rz: number = vz - ez;
+            const squared: number = rx * rx + ry * ry + rz * rz;
+            if (squared > maximum) {
+              maximum = squared;
+              witness = indices?.[i] ?? i;
             }
-            const residual: number = value - encoded;
-            squared =
-              position ? squared + residual * residual : Math.max(squared, residual * residual);
           }
-          if (squared > maximum) {
-            maximum = squared;
-            witness = indices?.[i] ?? i;
+          min[0] = minX;
+          min[1] = minY;
+          min[2] = minZ;
+          max[0] = maxX;
+          max[1] = maxY;
+          max[2] = maxZ;
+        } else {
+          for (let i: number = 0; i < size; ++i) {
+            const o: number = 3 * i;
+            const vx: number = values[o]!;
+            const vy: number = values[o + 1]!;
+            const vz: number = values[o + 2]!;
+            const ex: number = Math.fround(vx);
+            const ey: number = Math.fround(vy);
+            const ez: number = Math.fround(vz);
+            // Detect binary32 conversion overflow of the morph delta component.
+            if (
+              Math.abs(ex) === Infinity ||
+              Math.abs(ey) === Infinity ||
+              Math.abs(ez) === Infinity
+            )
+              return invalid(target.name);
+            const rx: number = vx - ex;
+            const ry: number = vy - ey;
+            const rz: number = vz - ez;
+            const squared: number = Math.max(rx * rx, ry * ry, rz * rz);
+            if (squared > maximum) {
+              maximum = squared;
+              witness = indices?.[i] ?? i;
+            }
           }
         }
         maximum = Math.sqrt(maximum);

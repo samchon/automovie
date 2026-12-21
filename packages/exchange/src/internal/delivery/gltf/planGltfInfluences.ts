@@ -45,6 +45,11 @@ export function planGltfInfluences(
     );
     weights.push(new Float32Array(vertices * 4));
   }
+  const boneIndices: ArrayLike<number> = skin.boneIndices;
+  const skinWeights: ArrayLike<number> = skin.weights;
+  const indices0: Uint8Array | Uint16Array = indices[0]!;
+  const weights0: Float32Array = weights[0]!;
+  const singleBank: boolean = banks === 1;
   const joints: Uint16Array = new Uint16Array(width);
   const values: Float64Array = new Float64Array(width);
   let maximum: number = 0;
@@ -53,12 +58,13 @@ export function planGltfInfluences(
   let discarded: number = 0;
   let discardedVertex: number = 0;
   for (let vertex: number = 0; vertex < vertices; ++vertex) {
+    const base: number = vertex * width;
     let used: number = 0;
     let total: number = 0;
     for (let slot: number = 0; slot < width; ++slot) {
-      const index: number = width * vertex + slot;
-      const id: number = skin.boneIndices[index]!;
-      const value: number = skin.weights[index]!;
+      const index: number = base + slot;
+      const id: number = boneIndices[index]!;
+      const value: number = skinWeights[index]!;
       const validWeight: boolean = value >= 0 && value <= 1;
       if (
         !Number.isInteger(id) ||
@@ -94,13 +100,19 @@ export function planGltfInfluences(
       for (let i: number = 0; i < limit; ++i) total += values[i]!;
     }
     let lost: number = 0;
+    const outBase: number = vertex * 4;
     for (let i: number = 0; i < used; ++i) {
       const value: number = values[i]!;
       const encoded: number = i < limit ? Math.fround(value / total) : 0;
       if (encoded > 0) {
-        const target: number = vertex * 4 + (i & 3);
-        indices[i >> 2]![target] = joints[i]!;
-        weights[i >> 2]![target] = encoded;
+        if (singleBank) {
+          indices0[outBase + i] = joints[i]!;
+          weights0[outBase + i] = encoded;
+        } else {
+          const target: number = outBase + (i & 3);
+          indices[i >> 2]![target] = joints[i]!;
+          weights[i >> 2]![target] = encoded;
+        }
       } else lost += value;
       const delta: number = Math.abs(encoded - value);
       if (delta > maximum) {
