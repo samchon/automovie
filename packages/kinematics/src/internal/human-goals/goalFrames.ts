@@ -85,6 +85,12 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         if (row.performer === id && actions.some((other) => other.row.performer === part.props.target.entity))
           sites.add(handSite(part.props.side));
       }
+      if (row.performer === id && (part.type === "gripOn" || part.type === "custodyPlace"))
+        for (const stage of part.props.stages ?? [])
+          if (stage.type === "goal") {
+            if (stage.goal.target.type === "place" && stage.goal.target.name === "carry") skin = true;
+            visit(stage.goal.target, row.performer);
+          }
       if (part.type === "gripOn" && row.performer === id) {
         const at = part.props.use?.at;
         if (at === "mouth" || (typeof at === "object" && at.type === "mouth")) sites.add("mouth");

@@ -1,6 +1,12 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryKinematicsOperations as K, AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMoviePerformanceReader as Reader,
@@ -15,9 +21,10 @@ import { initialCustody } from "../performance/initialCustody";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "../performance/retainedProps";
-import type { Rigs } from "../performance/retainedRigs";
+import type { IRig, Rigs } from "../performance/retainedRigs";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import { prepareCustody } from "./prepareCustody";
+import { prepareCarrySocket } from "./prepareCarrySocket";
 import { transverseGrip } from "./transverseGrip";
 
 function frame(x: number, y: number, z: number): Frame {
@@ -363,6 +370,29 @@ test("a second pickup ends the rest at the new closure and uses the deposited fr
   assert.ok(plan.placed("box", { filmSecond: 7.5, side: "left" }));
   assert.equal(plan.placed("box", { filmSecond: 7.5 }), null);
   assert.ok(vclose(hand(plan, "right", 7.5).position, { x: -0.25, y: 0.5, z: 2 }, 1e-12));
+});
+
+test("carrying opens the shoulder only to the measured trunk gap and rejects a blocked arm", () => {
+  const posed = (angle: number) => K.indexResolvedBones((["hips", "rightLowerArm", "rightHand"] as const)
+    .map((bone) => ({ bone, worldPosition: frame(bone === "hips" ? 0 : angle / 100, 0, 0).position,
+      worldRotation: origin.rotation, localRotation: origin.rotation })));
+  const entered = { ...actor(0), bones: posed(0) };
+  const body = (radius: number): IRig => ({
+    ...rigs.get("a")!,
+    skeleton: { id: "carrier", bones: (["rightUpperArm", "rightLowerArm", "rightHand"] as const)
+      .map((bone) => ({ bone, parent: null, constraint: null,
+        rest: { translation: origin.position, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } } })) },
+    geometry: { joints: [], collisionExclusions: [], segments: ["hips", "rightLowerArm"].map((bone) => ({
+      bone, shapes: [{ kind: "sphere", id: bone, material: "skin", radius, transform: origin }],
+    })) },
+    resolve: (pose) => posed(pose.joints.find(({ bone }) => bone === "rightUpperArm")!.abduction!),
+  });
+  const carry = prepareCarrySocket(body(0.1), entered, "right", origin, 90);
+  assert.ok(carry.success);
+  const clearance = carry.value.position.x - 0.2;
+  assert.ok(clearance >= Film.FILM_SELF && clearance <= Film.FILM_SELF + Rom.ROM_TOLERANCE / 100);
+  assert.ok(!prepareCarrySocket(body(5), entered, "right", origin, 90).success);
+  assert.ok(!prepareCarrySocket(body(0.1), entered, "right", origin, 360).success);
 });
 
 test("a shared world path binds each station once regardless of performer order", () => {

@@ -1,9 +1,6 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryRotationOperations as Rotation,
-  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
@@ -16,6 +13,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
+import { prepareCarrySocket } from "./prepareCarrySocket";
 
 export function prepareHeldStages(
   context: ICustodyAction,
@@ -53,30 +51,18 @@ export function prepareHeldStages(
       const rig = context.rigs.get(owner.id);
       const grip = rig?.sites.get(carrySide === "left" ? "gripLeft" : "gripRight");
       const at = time !== start ? context.base(owner.id, { filmSecond: time }) : owner;
-      const bones = at?.bones;
-      const shoulder = bones?.[Index[`${carrySide}UpperArm`]]?.worldPosition;
-      const elbow = bones?.[Index[`${carrySide}LowerArm`]]?.worldPosition;
-      const hand = bones?.[Index[`${carrySide}Hand`]];
-      if (!at || !rig || !grip || grip.bone !== `${carrySide}Hand` || !shoulder || !elbow || !hand)
+      if (!at || !rig || !grip || grip.bone !== `${carrySide}Hand`)
         return motionFailure("motion.custody", "reference", target.name,
-          "measured arm bones and grip socket", "The carrying socket cannot be computed from this rig.");
-      // Right-angle forearm carry derived from this performer's measured upper/lower arm bones,
-      // with lateral trunk clearance proportional to upper-arm length so the elbow clears the ribcage.
-      const up = { x: 0, y: 1, z: 0 };
-      const ahead = { x: 0, y: 0, z: 1 };
-      const outward = carrySide === "left" ? 1 : -1;
-      const upper = V.distance(elbow, shoulder);
-      const lower = V.distance(hand.worldPosition, elbow);
-      const forearm = V.normalize(V.subtract(hand.worldPosition, elbow));
-      const basePos = V.addScaled(V.addScaled(shoulder, up, -upper), ahead, lower);
-      const forearmRadius = rig.measures?.get("forearmRadius");
-      const clearance = forearmRadius !== undefined && forearmRadius > 0 ? 1.5 * forearmRadius : 0.15 * upper;
-      const wristLocal: Frame = {
-        position: { x: basePos.x + outward * clearance, y: basePos.y, z: basePos.z },
-        rotation: Q.multiply(Rotation.prepareShortestArcFrom(forearm)(ahead), hand.worldRotation),
-      };
-      const socketWorld = Rigid.prepareCompose(at.root)(Rigid.prepareCompose(wristLocal)(grip.frame));
-      pose = goal.offset ? Rigid.prepareCompose(socketWorld)(goal.offset) : socketWorld;
+          "a measured hand socket", "The carrying socket cannot be computed from this rig.");
+      const flexion = context.row.defaults.find((item) => item.key === "carry.elbow");
+      if (flexion && (flexion.unit !== "degrees" || typeof flexion.value !== "number"))
+        return motionFailure("motion.custody", "parameter", flexion.key, "a carrying angle in degrees",
+          "The elbow default is not an angle.");
+      // The undeviated forearm points ahead, perpendicular to a hanging upper arm.
+      const socket = prepareCarrySocket(rig, at, carrySide, grip.frame,
+        typeof flexion?.value === "number" ? flexion.value : 90);
+      if (!socket.success) return socket;
+      pose = goal.offset ? Rigid.prepareCompose(socket.value)(goal.offset) : socket.value;
       carrySocket = pose;
     } else {
       const moving = context.moving(target);
