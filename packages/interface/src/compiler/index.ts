@@ -32,5 +32,6 @@ export type * from "./IAutoMovieCompilerRequest";
 export type * from "./IAutoMovieCompilerSampled";
 export type * from "./IAutoMovieCompilerScope";
 export type * from "./IAutoMovieCompilerSelection";
+export type * from "./IAutoMovieCompilerTrackClearance";
 export type * from "./IAutoMovieCompilerUse";
 export type * from "./IAutoMovieDeclaration";

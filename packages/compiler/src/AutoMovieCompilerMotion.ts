@@ -49,6 +49,10 @@ export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements 
     return this.services.motion.ballistic;
   }
 
+  public get harmonicRelease(): IAutoMovieCompilerMotion["harmonicRelease"] {
+    return this.services.motion.harmonicRelease;
+  }
+
   public get freeFallTime(): IAutoMovieCompilerMotion["freeFallTime"] {
     return this.services.motion.freeFallTime;
   }

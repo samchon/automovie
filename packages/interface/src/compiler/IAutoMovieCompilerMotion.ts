@@ -3,6 +3,7 @@ import type {
   IAutoMovieClip,
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerHarmonicRelease,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
@@ -71,7 +72,7 @@ import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
-export interface IAutoMovieCompilerMotion {
+export interface IAutoMovieCompilerMotion extends IAutoMovieCompilerHarmonicRelease {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
 
