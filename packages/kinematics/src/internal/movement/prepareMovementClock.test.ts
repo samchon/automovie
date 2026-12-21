@@ -45,7 +45,7 @@ test("spring contact exchanges energy with flight and refuses a bottomed leg", (
   const clock = prepareEntityClock({ type: "entity", course });
   assert.ok(clock);
   const body = bindEntity(clock, null);
-  assert.ok(body);
+  assert.ok(body?.root);
   assert.deepEqual(body.instants.map((i) => i.name),
     ["touchdown1", "takeoff1", "apex1", "touchdown2", "takeoff2", "apex2", "touchdown3"]);
   const launch = body.instants[1]!.time;

@@ -8,7 +8,7 @@ export function prepareHop(course: IAutoMovieMotionCourseHop) {
   const { mass, stiffness, leg, apex, count, origin, start = 0 } = course;
   const g = Gravity.STANDARD;
   if (course.distance !== 0 || !Number.isSafeInteger(count) || count < 1 ||
-      3 * count + 1 >= 2 ** 32 || ![mass, stiffness, leg, apex].every((n) => n > 0 && Number.isFinite(n)) ||
+      3 * count + 1 >= 0x1_0000_0000 || ![mass, stiffness, leg, apex].every((n) => n > 0 && Number.isFinite(n)) ||
       ![start, origin.x, origin.y + leg + apex, origin.z].every(Number.isFinite)) return null;
   const square = stiffness / mass;
   const omega = Math.sqrt(square);
