@@ -26,8 +26,10 @@ export function faceProjection(
     distance(s.innerLeft, s.innerRight),
     distance(s.mouthLeft, s.mouthRight),
   ];
+  if (width <= 0) return null;
   const inputs = spans.map((value) => value / width);
-  return inputs.every((x) => x > 0 && Number.isFinite(x))
+  // Detects arithmetic overflow when normalizing spans by the outer eye width.
+  return inputs.every((x) => x > 0 && x < Infinity)
     ? { inputs, spans }
     : null;
 }

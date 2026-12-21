@@ -283,7 +283,8 @@ export function fitRecoveryChartLeaf(
           x[2]! * y[0]! - x[0]! * y[2]!,
           x[0]! * y[1]! - x[1]! * y[0]!,
         ) / 2;
-      if (!(area > 0 && Number.isFinite(area)))
+      // Detects arithmetic overflow in the triangle cross product.
+      if (area <= 0 || area === Infinity)
         return retainFailure(refuseRecoveryAdmission(
           `$input.triangles[${index}]`, { triangle: t, area },
           "A noncollapsed registered source triangle.",

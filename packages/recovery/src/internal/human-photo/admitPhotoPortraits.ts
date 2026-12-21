@@ -37,7 +37,7 @@ export function admitPhotoPortraits(
   if (portrait) select(portrait, "$input.portrait");
   if (portrait?.neutral) {
     const { tolerance, views: extra } = portrait.neutral;
-    if (!(Number.isFinite(tolerance) && tolerance >= 0))
+    if (tolerance < 0)
       errors.push(refuseRecoveryHumanPhoto(
         "$input.portrait.neutral.tolerance", tolerance, "a finite nonnegative spread", "Supply millimetres.",
       ));

@@ -47,10 +47,7 @@ export function measureRecoveryHumanPhoto(
   null
 > {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  if (
-    input.stature !== undefined &&
-    (!Number.isFinite(input.stature) || input.stature <= 0)
-  )
+  if (input.stature !== undefined && input.stature <= 0)
     errors.push(refuseRecoveryHumanPhoto(
       "$input.stature", input.stature,
       "a finite positive stature in millimetres",

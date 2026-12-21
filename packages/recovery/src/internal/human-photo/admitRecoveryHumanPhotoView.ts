@@ -5,7 +5,6 @@ import type {
   IAutoMovieRecoveryHumanPhotoView,
 } from "@automovie/interface";
 
-import { admitRecoveryHumanPhotoCoordinate } from "./admitRecoveryHumanPhotoCoordinate";
 import { refuseRecoveryHumanPhoto } from "./refuseRecoveryHumanPhoto";
 
 /**
@@ -26,35 +25,26 @@ export function admitRecoveryHumanPhotoView(
 ): IAutoMovieRecoveryError.IAdmission[] {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (view.reference !== undefined) {
-    if (!Number.isFinite(view.reference.length) || view.reference.length <= 0)
+    if (view.reference.length <= 0)
       errors.push(refuseRecoveryHumanPhoto(
         path + ".reference.length", view.reference.length,
         "a finite positive reference length in millimetres",
         "Enter the reference object's true length.",
       ));
-    if (!Number.isFinite(view.reference.pixels) || view.reference.pixels <= 0)
+    if (view.reference.pixels <= 0)
       errors.push(refuseRecoveryHumanPhoto(
         path + ".reference.pixels", view.reference.pixels,
         "a finite positive reference length in pixels",
         "Mark both ends of the reference object on the photo.",
       ));
   }
-  const floor: number | null =
-    view.floor === undefined
-      ? null
-      : admitRecoveryHumanPhotoCoordinate(
-          view.floor.y,
-          path + ".floor.y",
-          errors,
-        );
+  const floor: number | null = view.floor === undefined ? null : view.floor.y;
   const statures: IAutoMovieRecoveryHumanPhotoHeight[] = view.heights.filter(
     (height: IAutoMovieRecoveryHumanPhotoHeight): boolean =>
       height.field === "stature",
   );
   const vertex: IAutoMovieRecoveryHumanPhotoHeight | null =
-    statures.length === 1 && Number.isFinite(statures[0]!.y)
-      ? statures[0]!
-      : null;
+    statures.length === 1 ? statures[0]! : null;
   const heights: Set<AutoMovieRecoveryHumanPhotoField> = new Set();
   for (const [index, height] of view.heights.entries()) {
     const at: string = path + ".heights[" + index + "]";
@@ -65,8 +55,6 @@ export function admitRecoveryHumanPhotoView(
         "Remove the repeated level or name its own measure.",
       ));
     heights.add(height.field);
-    if (admitRecoveryHumanPhotoCoordinate(height.y, at + ".y", errors) === null)
-      continue;
     if (floor !== null && height.y >= floor)
       errors.push(refuseRecoveryHumanPhoto(
         at + ".y", height.y,
@@ -81,17 +69,9 @@ export function admitRecoveryHumanPhotoView(
       ));
   }
   if (view.inseam !== undefined) {
-    const crotch: number | null = admitRecoveryHumanPhotoCoordinate(
-      view.inseam.crotch.y,
-      path + ".inseam.crotch.y",
-      errors,
-    );
-    const malleolus: number | null = admitRecoveryHumanPhotoCoordinate(
-      view.inseam.malleolus.y,
-      path + ".inseam.malleolus.y",
-      errors,
-    );
-    if (crotch !== null && malleolus !== null && crotch >= malleolus)
+    const crotch: number = view.inseam.crotch.y;
+    const malleolus: number = view.inseam.malleolus.y;
+    if (crotch >= malleolus)
       errors.push(refuseRecoveryHumanPhoto(
         path + ".inseam.crotch.y", crotch,
         "a crotch level above the outer ankle point's level",
@@ -108,19 +88,9 @@ export function admitRecoveryHumanPhotoView(
         "Remove the repeated width or name its own measure.",
       ));
     widths.add(width.field);
-    const left: number | null = admitRecoveryHumanPhotoCoordinate(
-      width.left,
-      at + ".left",
-      errors,
-    );
-    const right: number | null = admitRecoveryHumanPhotoCoordinate(
-      width.right,
-      at + ".right",
-      errors,
-    );
-    if (left !== null && right !== null && right <= left)
+    if (width.right <= width.left)
       errors.push(refuseRecoveryHumanPhoto(
-        at + ".right", right,
+        at + ".right", width.right,
         "a right edge right of the left edge",
         "Place each edge on its own side of the silhouette.",
       ));

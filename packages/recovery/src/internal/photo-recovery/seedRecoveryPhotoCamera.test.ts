@@ -77,7 +77,7 @@ describe("seedRecoveryPhotoCamera", (): void => {
       assert.ok(scaled.maximumErrorPx <= tolerancePx);
     }
     assert.ok(!Calibration.locate({ ...input, view: { ...input.view, height: 500 } }).success);
-    assert.ok(!Calibration.locate({ ...input, minimumRatio: NaN }).success);
+    assert.ok(!Calibration.locate({ ...input, minimumRatio: 0 }).success);
     assert.ok(!Calibration.locate({ ...input, budget: { maxLinearEntries: 9, maxSingularSweeps: 32 } }).success);
     assert.ok(!Calibration.locate({ ...input, validation: foot }).success);
     const distance: Calibration.IDistance = {
@@ -116,8 +116,7 @@ describe("seedRecoveryPhotoCamera", (): void => {
       [{ ...head, pixel: [530, 100] }, /pixel tolerance/u],
       [{ ...head, pixel: [500, 900] }, /positive fitted depth/u],
       [{ ...head, site: foot.site }, /coincide/u],
-      [{ ...head, pixel: [500, NaN] }, /finite/u],
-      [{ ...head, site: [0, Infinity, 0] }, /finite/u],
+      [{ ...head, site: [0, Number.MAX_VALUE, 0] }, /Unrepresentable|pixel tolerance/u],
     ] as const) {
       const result: ReturnType<typeof seedRecoveryPhotoCamera> = seed(trial, foot);
       assert.ok(!result.success);

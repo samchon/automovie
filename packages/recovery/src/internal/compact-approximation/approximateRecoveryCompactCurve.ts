@@ -73,7 +73,7 @@ export function approximateRecoveryCompactCurve(
   if (
     curve.knots.some(
       (t: number): boolean =>
-        !Number.isFinite(t) || t <= curve.domain.start || t >= curve.domain.end,
+        t <= curve.domain.start || t >= curve.domain.end,
     )
   )
     diagnostics.push(

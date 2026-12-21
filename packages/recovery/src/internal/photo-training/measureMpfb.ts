@@ -20,19 +20,18 @@ export function measureMpfb(
   let floor: number = Infinity;
   let crown: number = -Infinity;
   for (let i: number = 0; i < vertices.length; i += 3) {
-    if (!Number.isFinite(vertices[i]) || !Number.isFinite(vertices[i + 1]))
-      throw new Error("Expected finite MPFB body coordinates");
     floor = Math.min(floor, vertices[i + 2]!);
     crown = Math.max(crown, vertices[i + 2]!);
   }
   const height: number = crown - floor;
-  if (!(height > 0 && Number.isFinite(height)))
+  // Detects arithmetic overflow in mesh stature span.
+  if (height <= 0 || height === Infinity)
     throw new Error("Expected positive finite MPFB stature");
   const cuts: number[] = [];
   let previous: number = floor;
   for (const level of levels) {
     const cut: number = floor + level * height;
-    if (!(cut > previous && cut < crown))
+    if (cut <= previous || cut >= crown)
       throw new Error("Expected distinct ascending levels between soles and crown");
     cuts.push(cut);
     previous = cut;
@@ -67,7 +66,8 @@ export function measureMpfb(
   return rows.map((runs: IRun[], i: number): number => {
     const width: number | null = centralProfileWidth(runs);
     const ratio: number = (width ?? 0) / height;
-    if (!(ratio > 0 && Number.isFinite(ratio)))
+    // Detects arithmetic overflow in the normalized silhouette width ratio.
+    if (ratio <= 0 || ratio === Infinity)
       throw new Error(`Missing or invalid MPFB silhouette width at row ${i}`);
     return ratio;
   });
@@ -122,7 +122,8 @@ interface IRun {
 
 /** Merge one projected segment into the sorted, disjoint foreground runs. */
 function project(runs: IRun[], a: number, b: number): void {
-  if (!Number.isFinite(a) || !Number.isFinite(b))
+  // Detects arithmetic overflow in edge-plane crossing interpolation.
+  if (Math.abs(a) === Infinity || Math.abs(b) === Infinity)
     throw new Error("Non-finite MPFB section crossing");
   if (a === b) return;
   const left: number = Math.min(a, b);

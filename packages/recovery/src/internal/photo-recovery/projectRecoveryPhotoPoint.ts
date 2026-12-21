@@ -32,12 +32,6 @@ export function projectRecoveryPhotoPoint(
   freedom: "fixed" | "square" | "free",
 ): IRecoveryPhotoProjection | null {
   if (
-    !pose.rotation.every(Number.isFinite) ||
-    !pose.translation.every(Number.isFinite) ||
-    !point.every(Number.isFinite)
-  )
-    throw new Error("photo-recovery: finite pose and site required");
-  if (
     freedom === "square" &&
     (intrinsic[0] !== intrinsic[4] ||
     intrinsic[1] !== 0)

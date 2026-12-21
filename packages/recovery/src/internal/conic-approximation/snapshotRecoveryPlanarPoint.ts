@@ -4,7 +4,8 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 export function snapshotRecoveryPlanarPoint(
   [x, y]: Readonly<AutoMovieVector2Tuple>,
 ): Readonly<AutoMovieVector2Tuple> {
-  if (!Number.isFinite(x) || !Number.isFinite(y))
+  // Detects arithmetic overflow produced by the planar evaluator.
+  if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
     throw new Error("A planar position or derivative must have finite coordinates.");
   return [x, y];
 }

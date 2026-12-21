@@ -56,7 +56,8 @@ export function prepareMetaballSurface(
     const cross: Point = V.cross(V.sub(b, a), V.sub(c, a));
     const normal: Point | null = V.unit(cross);
     const weight: number = V.norm(cross) / 2;
-    if (!normal || !Number.isFinite(weight) || weight <= 0)
+    // Detects arithmetic overflow in the triangle cross-product area.
+    if (!normal || weight <= 0 || weight === Infinity)
       throw new RangeError("Degenerate triangle " + i);
     faces.push({
       a,
@@ -107,7 +108,8 @@ export function prepareMetaballSurface(
   const diagnostics: string[] = [];
   if (shells !== 1)
     diagnostics.push("Expected one closed shell per ID, found " + shells);
-  if (!(volume6 > 0) || !Number.isFinite(volume6) || !Number.isFinite(area))
+  // Detects arithmetic overflow in enclosed volume or surface area.
+  if (volume6 <= 0 || volume6 === Infinity || area === Infinity)
     diagnostics.push("Invalid volume or inward orientation.");
   const mesh: IAutoMovieMesh = {
     positions: points.flat(),

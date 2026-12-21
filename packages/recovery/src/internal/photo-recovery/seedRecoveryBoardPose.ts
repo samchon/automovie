@@ -35,11 +35,13 @@ export function seedRecoveryBoardPose(
   const [x, y] = view.corners[0]!.site;
   const sign: number = Math.sign(a[2] * x + b[2] * y + translation[2]);
   const scale: number = 2 * sign / (Math.hypot(...a) + Math.hypot(...b));
-  if (!Number.isFinite(scale) || scale === 0)
+  // Detects arithmetic overflow in the reciprocal column scale.
+  if (Math.abs(scale) === Infinity || scale === 0)
     throw recoveryPhotoNumericalError("photo-board: unresolved board distance");
   for (const vector of [a, b, translation]) {
     for (let i: number = 0; i < 3; i++) vector[i] = vector[i]! * scale;
-    if (!vector.every(Number.isFinite))
+    // Detects arithmetic overflow when scaling the board pose columns.
+    if (vector.some((value: number): boolean => Math.abs(value) === Infinity))
       throw recoveryPhotoNumericalError("photo-board: unrepresentable board frame");
   }
   const c: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(
@@ -66,7 +68,7 @@ export function seedRecoveryBoardPose(
           rotation[i * 3 +
           j]! + factor.rightColumns[l]![i]! * factor.leftColumns[l]![j]!;
   for (const { site } of view.corners)
-    if (!(rotation[6]! * site[0] + rotation[7]! * site[1] + translation[2] > 0))
+    if (rotation[6]! * site[0] + rotation[7]! * site[1] + translation[2] <= 0)
       throw recoveryPhotoNumericalError("photo-board: board crosses the camera plane");
   return { rotation, translation };
 }

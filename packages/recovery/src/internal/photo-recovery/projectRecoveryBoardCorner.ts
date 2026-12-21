@@ -58,8 +58,11 @@ export function projectRecoveryBoardCorner(
   column(iz, 0);
   column(0, iz);
   column(xz, yz);
+  // Detects arithmetic overflow in the analytic pose and lens Jacobian rows.
   if (
-    ![xRow, yRow, xLens, yLens].every((row: number[]): boolean => row.every(Number.isFinite))
+    [xRow, yRow, xLens, yLens].some((row: number[]): boolean =>
+      row.some((value: number): boolean => Math.abs(value) === Infinity),
+    )
   )
     return null;
   return { pose: [xRow, yRow], lens: [xLens, yLens] };

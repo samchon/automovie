@@ -27,7 +27,7 @@ export async function observePhotoImages(
     portrait,
     errors,
   );
-  if (stature !== undefined && !(stature > 0 && Number.isFinite(stature)))
+  if (stature !== undefined && stature <= 0)
     errors.push(refuseRecoveryHumanPhoto("$input.stature", stature, "a finite positive height", "Supply millimetres or omit stature."));
   if (errors.length) return { success: false, errors, value: null };
 

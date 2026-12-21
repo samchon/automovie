@@ -34,8 +34,6 @@ export function projectHumanPhoto(
   if (!chart.success) return chart;
   const problem: string | null = checkPhotoRotation(pose.rotation);
   if (problem) return refuse("$input.view.pose.rotation", problem);
-  if (!pose.translation.every(Number.isFinite))
-    return refuse("$input.view.pose.translation", "Supply a finite camera translation.");
   const lens: IRecoveryPhotoLens = {
     matrix: chart.value.matrix,
     distortion: null,
@@ -46,20 +44,24 @@ export function projectHumanPhoto(
     const [x, y] = observed.pixel;
     const confidence: number | null = observed.confidence;
     // Pixel centres are integral. The top-left pixel starts at (-0.5,-0.5).
-    if (!id.trim() || !(x >= -0.5 &&
-      x < width - 0.5 &&
-      y >= -0.5 &&
-      y < height - 0.5) ||
-      (confidence !== null && !(confidence >= 0 && confidence <= 1)))
+    if (!id.trim() || x < -0.5 ||
+      x >= width - 0.5 ||
+      y < -0.5 ||
+      y >= height - 0.5 ||
+      (confidence !== null && (confidence < 0 || confidence > 1)))
       return refuse("$input.view.visible", "Check the site name, corrected pixel and optional detector score.");
     const point = candidate.visible.get(id);
-    if (!point || !point.every(Number.isFinite))
+    if (!point)
       return refuse("$input.candidate.visible", "Every observed site requires a visible finite counterpart.");
     const position: AutoMovieVector3Tuple = transformRecoveryMapPoint(
       pose,
       point,
     ).camera;
-    if (!(position[2] > 0) || !position.every(Number.isFinite))
+    // Detects arithmetic overflow in the camera-frame point transform.
+    if (
+      position[2] <= 0 ||
+      position.some((v: number): boolean => Math.abs(v) === Infinity)
+    )
       return refuse("$input.candidate.visible", "A required site has no finite positive camera depth.");
     const pixel: AutoMovieVector2Tuple = sampleRecoveryPhotoLens(
       position[0] / position[2],
@@ -67,10 +69,10 @@ export function projectHumanPhoto(
       lens,
     ).pixel;
     if (
-      !(pixel[0] >= -0.5 &&
-      pixel[0] < width - 0.5 &&
-      pixel[1] >= -0.5 &&
-      pixel[1] < height - 0.5)
+      pixel[0] < -0.5 ||
+      pixel[0] >= width - 0.5 ||
+      pixel[1] < -0.5 ||
+      pixel[1] >= height - 0.5
     )
       return refuse("$input.candidate.visible", "A required projection left the image.");
     const errorPx: number = Math.hypot(pixel[0] - x, pixel[1] - y);

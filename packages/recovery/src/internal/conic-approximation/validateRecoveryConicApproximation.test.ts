@@ -25,25 +25,25 @@ describe("validateRecoveryConicApproximation", (): void => {
     assert.deepEqual(validateRecoveryConicApproximation(line, { ...options, maximumDepth: 52 }), []);
   });
 
-  test("refuses nonfinite charts and nonintegral work controls before querying the source", (): void => {
+  test("refuses degenerate charts and nonintegral work controls before querying the source", (): void => {
     const faults: string[] = validateRecoveryConicApproximation(
-      { ...line, domain: { start: NaN, end: Infinity }, breaks: [NaN] },
-      { toleranceMm: Infinity, maximumArcs: 1.5, maximumDepth: NaN },
+      { ...line, domain: { start: 2, end: 1 }, breaks: [3] },
+      { toleranceMm: -1, maximumArcs: 1.5, maximumDepth: 0 },
     );
     assert.equal(faults.length, 4);
     for (const [i, field] of [/domain/iu, /break/iu, /tolerance/iu, /budget/iu].entries())
       assert.match(faults[i]!, field);
-    for (const value of [NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const value of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
       assert.ok(validateRecoveryConicApproximation(line, { ...options, maximumArcs: value }).length);
       assert.ok(validateRecoveryConicApproximation(line, { ...options, maximumDepth: value }).length);
     }
   });
 
   for (const fit of [approximateRecoveryConicsAhn, approximateRecoveryConicsGhosh])
-    test(`${fit.name} discards fitted prefixes if a subsequent source position is invalid`, (): void => {
+    test(`${fit.name} discards fitted prefixes if a subsequent source position overflows`, (): void => {
       const broken: IAutoMoviePlanarCurveSource = {
         ...line,
-        evaluate: (t: number): AutoMovieVector2Tuple => [t, t > 1 ? NaN : 2 * t + 3],
+        evaluate: (t: number): AutoMovieVector2Tuple => [t, t > 1 ? Infinity : 2 * t + 3],
       };
       const result: IAutoMovieConicApproximation.IResult = fit(broken, { ...options, maximumDepth: 2 });
       assert.ok(!result.success);

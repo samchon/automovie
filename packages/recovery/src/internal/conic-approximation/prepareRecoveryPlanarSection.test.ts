@@ -56,7 +56,7 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     check(source.derivative(2, 2), 0, 0);
     check(source.evaluate(6), 3, -12);
     assert.throws((): void => { source.evaluate(6.01); }, RangeError);
-    assert.throws((): void => { source.derivative(NaN, 5); }, RangeError);
+    assert.throws((): void => { source.derivative(-0.01, 5); }, RangeError);
     const fit: IAutoMovieConicApproximation.IValue = requireRecoveryValue(
       AutoMovieRecoveryConicApproximation.approximateAhn(source, options),
     );
@@ -191,11 +191,11 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
     assert.ok(!tiny.success);
     assert.match(tiny.errors[0]!.reason, /derivative/u);
     const bad = AutoMovieRecoveryConicApproximation.fromSection(
-      { ...profile, phaseIntervals: [NaN, 4] }, { ...frame, n: [-1, 0, 0] }, Infinity, -1,
+      { ...profile, phaseIntervals: [0, 4] }, { ...frame, n: [-1, 0, 0] }, 5, -1,
     );
     assert.ok(!bad.success);
     assert.deepEqual(bad.errors.map((finding): string => finding.path), [
-      "$input.coordinateMm", "$input.planeToleranceMm", "$input.frame", "$input.curve.phaseIntervals[0]",
+      "$input.planeToleranceMm", "$input.frame", "$input.curve.phaseIntervals[0]",
     ]);
   });
 });

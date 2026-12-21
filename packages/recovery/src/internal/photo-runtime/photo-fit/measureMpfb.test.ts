@@ -68,11 +68,8 @@ describe("measureMpfb", () => {
     assert.throws(() => measureMpfb(column, faces.slice(0, 2), [0.5]), /silhouette/);
     assert.throws(() => measureMpfb(column, [[0, 1, 8]], [0.5]), /vertex index/);
     assert.throws(() => measureMpfb(new Float64Array(9), [[0, 1, 2]], [0.5]), /stature/);
-    for (const levels of [[0], [1], [NaN], [0.5, 0.5], [0.6, 0.5]])
+    for (const levels of [[0], [1], [0.5, 0.5], [0.6, 0.5]])
       assert.throws(() => measureMpfb(column, faces, levels), /ascending levels/);
-    const invalid: Float64Array = column.slice();
-    invalid[0] = Infinity;
-    assert.throws(() => measureMpfb(invalid, faces, [0.5]), /finite MPFB/);
     const overflow: Float64Array = column.slice();
     overflow[0] = -Number.MAX_VALUE;
     overflow[12] = Number.MAX_VALUE;

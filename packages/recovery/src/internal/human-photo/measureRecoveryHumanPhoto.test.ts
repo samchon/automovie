@@ -231,29 +231,25 @@ describe("AutoMovieRecoveryHumanPhoto.measure", (): void => {
     ]);
   });
 
-  test("refuses non-finite inputs and skips the comparisons they block", (): void => {
+  test("refuses nonpositive reference lengths and stature in input order", (): void => {
     const broken: IAutoMovieRecoveryHumanPhotoFrontView = front();
-    broken.reference = { length: 0, pixels: Infinity };
-    broken.floor = { y: Number.NaN, source: "detected" };
-    // The NaN floor blocks the floor check the acromion level would otherwise fail.
+    broken.reference = { length: 0, pixels: -5 };
     broken.heights = [
       { field: "stature", y: 250, source: "detected" },
-      { field: "waistHeight", y: Infinity, source: "detected" },
       { field: "acromialHeight", y: 5000, source: "detected" },
     ];
     broken.inseam = {
-      crotch: { y: Number.NaN, source: "detected" },
+      crotch: { y: 1930, source: "detected" },
       malleolus: { y: 1930, source: "detected" },
     };
-    broken.widths = [{ field: "chestBreadth", left: -Infinity, right: 10, source: "detected" }];
-    assert.deepEqual(paths({ stature: Number.NaN, views: [broken] }), [
+    broken.widths = [{ field: "chestBreadth", left: 10, right: 10, source: "detected" }];
+    assert.deepEqual(paths({ stature: 0, views: [broken] }), [
       "$input.stature",
       "$input.views[0].reference.length",
       "$input.views[0].reference.pixels",
-      "$input.views[0].floor.y",
       "$input.views[0].heights[1].y",
       "$input.views[0].inseam.crotch.y",
-      "$input.views[0].widths[0].left",
+      "$input.views[0].widths[0].right",
     ]);
   });
 

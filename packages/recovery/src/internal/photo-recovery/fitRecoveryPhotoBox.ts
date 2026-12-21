@@ -116,7 +116,8 @@ export function fitRecoveryPhotoBox(
       let value: number = row.target;
       for (let k: number = 0; k < change.length; k++) {
         value += row.nuisance[k]! * change[k]!;
-        if (!Number.isFinite(value))
+        // Detects arithmetic overflow in the linear residual accumulation.
+        if (Math.abs(value) === Infinity)
           throw recoveryPhotoNumericalError("photo-face: feasible residual overflow");
       }
       return value;

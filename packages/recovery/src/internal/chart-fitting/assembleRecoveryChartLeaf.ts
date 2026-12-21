@@ -214,10 +214,11 @@ export function assembleRecoveryChartLeaf(
           : binding.end === 1
             ? master.end
             : (1 - binding.end) * master.start + binding.end * master.end;
+      // Detects arithmetic overflow in linear endpoint interpolation.
       if (
         start === end ||
-        !Number.isFinite(start) ||
-        !Number.isFinite(end)
+        Math.abs(start) === Infinity ||
+        Math.abs(end) === Infinity
       )
         return refuse(
           path,

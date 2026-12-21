@@ -21,7 +21,7 @@ export async function decodeFaceFit(
 
 function vector(row: unknown, length: number): row is number[] {
   return Array.isArray(row) && row.length === length &&
-    row.every((value) => typeof value === "number" && Number.isFinite(value));
+    row.every((value) => typeof value === "number");
 }
 
 /** The unpenalized intercept is the mean fractional loss over the same training faces. */

@@ -230,7 +230,8 @@ export function approximateRecoveryConicsGhosh(
     const q: Readonly<AutoMovieVector2Tuple> = point(b);
     const chord: Readonly<AutoMovieVector2Tuple> = subtract(q, p);
     const length: number = Math.hypot(...chord);
-    if (!(length > 0 && Number.isFinite(length))) return undefined;
+    // Detects arithmetic overflow in the chord length.
+    if (length <= 0 || length === Infinity) return undefined;
     const direction: AutoMovieVector2Tuple = [
       chord[0] / length,
       chord[1] / length,
@@ -240,7 +241,8 @@ export function approximateRecoveryConicsGhosh(
     function forward(t: number, side?: "left" | "right"): boolean {
       const v: Readonly<AutoMovieVector2Tuple> = point(t, 1, side);
       const speed: number = Math.hypot(...v);
-      return Number.isFinite(speed) &&
+      // Detects arithmetic overflow in the tangent speed.
+      return speed < Infinity &&
         v[0] * direction[0] + v[1] * direction[1] > 0 &&
         Math.abs(crossRecoveryConicDirections(direction, v)) <= roundoff * speed;
     }

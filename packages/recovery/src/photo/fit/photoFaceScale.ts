@@ -25,10 +25,11 @@ export function photoFaceScale(
   if (
     millimetres === undefined ||
     span === undefined ||
-    !(millimetres > 0 &&
-    span > 0)
+    millimetres <= 0 ||
+    span <= 0
   )
     return NaN;
   const scale: number = millimetres / span;
-  return scale > 0 && Number.isFinite(scale) ? scale : NaN;
+  // Detects arithmetic overflow in the millimetres-per-pixel quotient.
+  return scale > 0 && scale < Infinity ? scale : NaN;
 }

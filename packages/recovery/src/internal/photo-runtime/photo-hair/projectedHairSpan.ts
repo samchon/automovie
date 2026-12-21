@@ -11,5 +11,6 @@ export function projectedHairSpan(
   const span = (reading.bottom - reading.top +
     1) * originalRows / workingRows *
     mmPerPixel;
-  return Number.isFinite(span) && span > 0 ? span : null;
+  // Detects arithmetic overflow in the scaled vertical hair span.
+  return span > 0 && span < Infinity ? span : null;
 }

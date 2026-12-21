@@ -44,22 +44,19 @@ export function prepareRecoveryPlanarSection(
       path, value, expected, reason, "Check the registered cubic, frame and plane in millimetres.",
     ).errors);
   }
-  if (!Number.isFinite(coordinateMm))
-    reject("$input.coordinateMm", coordinateMm, "A finite signed distance.", "Invalid station.");
-  if (!Number.isFinite(planeToleranceMm) || planeToleranceMm < 0)
+  if (planeToleranceMm < 0)
     reject("$input.planeToleranceMm", planeToleranceMm, "A finite nonnegative length.", "Invalid plane tolerance.");
   const { originMm, u, v, n } = frame;
   // Core's analytic oval chart admits axis dot products within 64 ulps
   // at one. Also verify handedness against the supplied section normal.
   const epsilon: number = 64 * Number.EPSILON;
   if (
-    !originMm.every(Number.isFinite) ||
-    !(Math.abs(AutoMovieGeometrySolidVector.dot(u, u) - 1) <= epsilon) ||
-    !(Math.abs(AutoMovieGeometrySolidVector.dot(v, v) - 1) <= epsilon) ||
-    !(Math.abs(AutoMovieGeometrySolidVector.dot(n, n) - 1) <= epsilon) ||
-    !(Math.abs(AutoMovieGeometrySolidVector.dot(u, v)) <= epsilon) ||
-    !(AutoMovieGeometrySolidVector.distance(AutoMovieGeometrySolidVector.cross(u, v), n) <=
-      epsilon)
+    Math.abs(AutoMovieGeometrySolidVector.dot(u, u) - 1) > epsilon ||
+    Math.abs(AutoMovieGeometrySolidVector.dot(v, v) - 1) > epsilon ||
+    Math.abs(AutoMovieGeometrySolidVector.dot(n, n) - 1) > epsilon ||
+    Math.abs(AutoMovieGeometrySolidVector.dot(u, v)) > epsilon ||
+    AutoMovieGeometrySolidVector.distance(AutoMovieGeometrySolidVector.cross(u, v), n) >
+      epsilon
   ) reject("$input.frame", frame, "A finite right-handed orthonormal frame.", "Invalid cutting frame.");
   if (!curve.name.trim())
     reject("$input.curve.name", curve.name, "A named cubic.", "Missing contour identity.");
@@ -70,7 +67,8 @@ export function prepareRecoveryPlanarSection(
   for (const [i, width] of curve.phaseIntervals.entries()) {
     seams.push(end);
     const next: number = end + width;
-    if (!(next > end && Number.isFinite(next)))
+    // Detects arithmetic overflow in phase accumulation.
+    if (next <= end || next === Infinity)
       reject(`$input.curve.phaseIntervals[${i}]`, width, "A positive width advancing the phase.", "Unresolved phase interval.");
     else end = next;
   }
@@ -101,11 +99,11 @@ export function prepareRecoveryPlanarSection(
       const distance: number = Math.abs(AutoMovieGeometrySolidVector.dot(delta, n));
       const x: number = AutoMovieGeometrySolidVector.dot(delta, u);
       const y: number = AutoMovieGeometrySolidVector.dot(delta, v);
+      // Detects arithmetic overflow when projecting the control point onto the plane.
       if (
-        !(distance <=
-        planeToleranceMm) ||
-        !Number.isFinite(x) ||
-        !Number.isFinite(y)
+        distance > planeToleranceMm ||
+        Math.abs(x) === Infinity ||
+        Math.abs(y) === Infinity
       )
         reject(`${path}[${j}]`, control, "A finite control inside the admitted plane band.", "Invalid section control.");
       else points.push([x, y]);
@@ -127,7 +125,8 @@ export function prepareRecoveryPlanarSection(
           jets[order - 1]!,
           1 / width,
         );
-        if (!net.every(Number.isFinite)) {
+        // Detects arithmetic overflow in the scaled Bernstein derivative.
+        if (net.some((value: number): boolean => Math.abs(value) === Infinity)) {
           valid = false;
           break;
         }

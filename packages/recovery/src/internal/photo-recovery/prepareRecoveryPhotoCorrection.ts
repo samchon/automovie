@@ -40,18 +40,19 @@ export function prepareRecoveryPhotoCorrection(
   };
   const k: readonly number[] = lens.matrix;
   if (
-    k.length !== 9 || !k.every(Number.isFinite) ||
-    !(k[0]! > 0 &&
-      k[4]! > 0 &&
-      k[3] === 0 &&
-      k[6] === 0 &&
-      k[7] === 0 &&
-      k[8] === 1) ||
-    !(Number.isFinite(tolerancePx) && tolerancePx > 0) ||
-    !(Number.isSafeInteger(maxIterations) && maxIterations > 0)
+    k.length !== 9 ||
+    k[0]! <= 0 ||
+    k[4]! <= 0 ||
+    k[3] !== 0 ||
+    k[6] !== 0 ||
+    k[7] !== 0 ||
+    k[8] !== 1 ||
+    tolerancePx <= 0 ||
+    !Number.isSafeInteger(maxIterations) ||
+    maxIterations <= 0
   ) return null;
   const bound: number = boundRecoveryPhotoDistortion(lens, radius);
-  if (!(bound < 1)) return null;
+  if (bound >= 1) return null;
   const step: typeof AutoMovieGeometryMath.adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   function up(value: number): number {
     return value < Number.MAX_VALUE ? step(value, true) : Infinity;
@@ -61,9 +62,10 @@ export function prepareRecoveryPhotoCorrection(
   const normBound: number = up(Math.max(k[0]!, k[4]!) + Math.abs(k[1]!));
   const condition: number = up(up(normBound / k[0]!) * up(normBound / k[4]!));
   const gain: number = up(condition / step(1 - bound, false));
-  if (!Number.isFinite(gain)) return null;
+  // Detects arithmetic overflow in the upper condition bound.
+  if (gain === Infinity) return null;
   const limit: number = step(tolerancePx / gain, false);
-  if (!(limit > 0)) return null;
+  if (limit <= 0) return null;
   // Use eight rounding units of trial headroom for division, scaling
   // and chart conversion. Always recheck the actual returned ray.
   const inside: number = radius * (1 - 8 * Number.EPSILON);
@@ -79,7 +81,8 @@ export function prepareRecoveryPhotoCorrection(
     let previousY: number = Infinity;
     for (let i: number = 0; i < maxIterations; i++) {
       const norm: number = Math.hypot(x, y);
-      if (!Number.isFinite(norm)) return null;
+      // Detects arithmetic overflow in the iterated normalized ray radius.
+      if (norm === Infinity) return null;
       if (norm > radius) {
         x = (x / norm) * inside;
         y = (y / norm) * inside;
@@ -92,8 +95,9 @@ export function prepareRecoveryPhotoCorrection(
       y = (py - k[5]!) / k[4]!;
       x = (px - k[2]! - k[1]! * y) / k[0]!;
       const encodedRadius: number = Math.hypot(x, y);
-      if (!(encodedRadius <= radius)) {
-        if (!Number.isFinite(encodedRadius)) return null;
+      if (encodedRadius > radius) {
+        // Detects arithmetic overflow in the round-tripped normalized radius.
+        if (encodedRadius === Infinity) return null;
         continue;
       }
       sampleRecoveryPhotoLens(x, y, lens, scratch);
@@ -101,7 +105,8 @@ export function prepareRecoveryPhotoCorrection(
         scratch.pixel[0] - pixel[0],
         scratch.pixel[1] - pixel[1],
       );
-      if (!Number.isFinite(error)) return null;
+      // Detects arithmetic overflow in the forward reprojection residual.
+      if (error === Infinity) return null;
       if (error <= limit) return [px, py];
       x = u - (scratch.u - x);
       y = v - (scratch.v - y);

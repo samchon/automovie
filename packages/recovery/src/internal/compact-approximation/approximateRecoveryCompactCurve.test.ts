@@ -36,10 +36,11 @@ describe("approximateRecoveryCompactCurve", (): void => {
     },
   };
 
-  test("admits only finite observation knots and integral callback budgets", (): void => {
+  test("admits only interior observation knots and integral callback budgets", (): void => {
     for (const settings of [
-      { curve: { ...cubic, knots: [NaN] }, limits: options },
-      { curve: cubic, limits: { ...options, maximumQueries: Infinity } },
+      { curve: { ...cubic, knots: [0] }, limits: options },
+      { curve: { ...cubic, knots: [1] }, limits: options },
+      { curve: cubic, limits: { ...options, maximumQueries: 0 } },
       { curve: cubic, limits: { ...options, maximumQueries: 1.5 } },
     ]) {
       const result: IAutoMovieCompactCurveApproximation.IResult =

@@ -14,8 +14,9 @@ export function correctFaceSpans(
     const missing = weights.reduce((sum, w, j) => sum + w * row[j], model.intercept[i]);
     // The lost fraction 1 - projected/spatial is in [0,1). Do not
     // extrapolate beyond the largest loss seen on the training meshes.
-    if (!(missing >= 0 && missing <= model.maximum[i])) return null;
+    if (missing < 0 || missing > model.maximum[i]) return null;
     const value = projection.spans[i] / (1 - missing);
-    return Number.isFinite(value) ? value : null;
+    // Detects arithmetic overflow when dividing by the remaining visible fraction.
+    return value < Infinity ? value : null;
   });
 }

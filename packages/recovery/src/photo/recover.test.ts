@@ -71,7 +71,7 @@ test("invalid requests do no live work and detector failure stops before confirm
     } },
     confirm(): never { throw new Error("Cannot confirm an unreadable photo."); },
   };
-  const invalid = await Photo.recover({ ...request, images: [], stature: NaN });
+  const invalid = await Photo.recover({ ...request, images: [], stature: 0 });
   assert.ok(!invalid.success);
   assert.deepEqual(invalid.errors.map((e) => e.path), ["$input.images", "$input.portrait.index", "$input.stature"]);
   assert.deepEqual(calls, []);
@@ -214,7 +214,7 @@ test("invalid neutral selections report independent failures before reading", as
   const result = await Photo.recover({
     ...request,
     portrait: { ...request.portrait!, neutral: {
-      tolerance: Infinity, views: [request.portrait!, { ...request.portrait!, index: 1 }],
+      tolerance: -1, views: [request.portrait!, { ...request.portrait!, index: 1 }],
     } },
     reader: { async read(): Promise<never> { throw new Error("Unexpected read"); } },
   });

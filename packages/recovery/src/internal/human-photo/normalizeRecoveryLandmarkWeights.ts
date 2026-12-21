@@ -77,12 +77,7 @@ export function normalizeRecoveryLandmarkWeights(
     const x: number = input.points2d[2 * i]!;
     const y: number = input.points2d[2 * i + 1]!;
     const w: number = input.weights[i]!;
-    if (
-      Math.abs(x) < Infinity &&
-      Math.abs(y) < Infinity &&
-      w >= MIN_NORMAL_F32 &&
-      w < Infinity
-    ) {
+    if (w >= MIN_NORMAL_F32) {
       validIndices.push(i);
       validWeights.push(w);
       if (x < minX) minX = x;

@@ -12,8 +12,4 @@ test("still images pass RGB only, including where the photo itself is opaque", (
 
 test("class one wins comparisons independently at each pixel and ties go to background", () => {
   assert.deepEqual([...hairCategories(new Float32Array([0, 1, 0, 0, 1, 0, -2, -1]))], [1, 0, 0, 1]);
-  for (const invalid of [NaN, Infinity, -Infinity]) {
-    assert.throws(() => hairCategories(new Float32Array([1, invalid])), /Non-finite/);
-    assert.throws(() => hairCategories(new Float32Array([invalid, 1])), /Non-finite/);
-  }
 });

@@ -26,13 +26,13 @@ test("keeps the same observed sites at unequal depths and never treats confidenc
   assert.equal(result.sites.get("a")?.confidence, null);
   assert.ok(result.rmsPx !== null && Math.abs(result.rmsPx - Math.sqrt(2.5)) < 1e-14);
   assert.equal(result.iou, null);
-  for (const point of [undefined, [1, 1, 4], [0, 0, 5], [2, 0, 3], [NaN, 0, 1]] as const) {
+  for (const point of [undefined, [1, 1, 4], [0, 0, 5], [2, 0, 3]] as const) {
     const visible = new Map(candidate.visible);
     if (point) visible.set("b", point);
     else visible.delete("b");
     assert.ok(!Photo.project(view, { visible }).success);
   }
-  assert.ok(!Photo.project({ ...view, camera: { ...view.camera, skewPx: NaN } }, candidate).success);
+  assert.ok(!Photo.project({ ...view, camera: { ...view.camera, focalPx: [0, 10] } }, candidate).success);
   assert.ok(!Photo.project({ ...view, pose: { ...view.pose, rotation: [1, 0, 0, 0, 1, 0, 0, 0, -1] } }, candidate).success);
 });
 

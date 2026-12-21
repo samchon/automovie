@@ -29,7 +29,8 @@ export function evaluateRecoveryPhotoTrial(
       const norm: number = Math.hypot(dx, dy);
       const squared: number = (norm / lossPx) ** 2;
       cost += 0.5 * lossPx * lossPx * Math.log1p(squared);
-      if (!Number.isFinite(cost)) return null;
+      // Detects arithmetic overflow in the accumulated Huber cost.
+      if (cost === Infinity) return null;
       maximumErrorPx = Math.max(maximumErrorPx, norm);
       residuals.push(dx, dy, squared);
       group.push(ray);

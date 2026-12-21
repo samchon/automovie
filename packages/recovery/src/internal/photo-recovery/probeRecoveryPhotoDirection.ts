@@ -31,7 +31,8 @@ export function probeRecoveryPhotoDirection(
     largest = Math.max(largest, Math.abs(value));
     return value;
   });
-  if (largest === 0 || !Number.isFinite(largest)) return null;
+  // Detects arithmetic overflow in the directional response norm.
+  if (largest === 0 || largest === Infinity) return null;
   let product: number = 0;
   let squared: number = 0;
   for (const [i, value] of response.entries()) {
@@ -43,11 +44,13 @@ export function probeRecoveryPhotoDirection(
     lower,
     Math.min(upper, -product / squared / largest),
   );
-  if (!Number.isFinite(t) || t === 0) return null;
+  // Detects arithmetic overflow in the 1D line-search step.
+  if (Math.abs(t) === Infinity || t === 0) return null;
   const trial: number[] = [];
   for (const [k, radius] of radii.entries()) {
     const value: number = current[k]! + t * direction[k]!;
-    if (!Number.isFinite(value)) return null;
+    // Detects arithmetic overflow in the trial nuisance coordinate.
+    if (Math.abs(value) === Infinity) return null;
     trial.push(
       radius === null ? value : Math.max(-radius, Math.min(radius, value)),
     );

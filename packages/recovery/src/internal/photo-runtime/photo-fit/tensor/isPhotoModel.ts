@@ -20,6 +20,7 @@ function matrix(value: unknown, rows: number): boolean {
 }
 
 function vector(value: unknown, length: number): value is number[] {
+  // Detects float32 conversion overflow on untrusted JSON numbers.
   return Array.isArray(value) && value.length === length &&
-    value.every((x: unknown): boolean => typeof x === "number" && Number.isFinite(Math.fround(x)));
+    value.every((x: unknown): boolean => typeof x === "number" && Math.abs(Math.fround(x)) !== Infinity);
 }

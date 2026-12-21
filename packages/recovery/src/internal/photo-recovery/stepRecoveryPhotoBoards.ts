@@ -18,7 +18,12 @@ export function stepRecoveryPhotoBoards(
     matrix[1] = matrix[1]! + step[2]!;
     matrix[2] = matrix[2]! + step[3]!;
     matrix[5] = matrix[5]! + step[4]!;
-    if (!matrix.every(Number.isFinite) || matrix[0]! <= 0 || matrix[4]! <= 0)
+    // Detects arithmetic overflow after exponential focal-length update.
+    if (
+      matrix.some((value: number): boolean => Math.abs(value) === Infinity) ||
+      matrix[0]! <= 0 ||
+      matrix[4]! <= 0
+    )
       return null;
     const distortion: [number, number, number, number] | null = lens.distortion === null
       ? null
@@ -28,7 +33,12 @@ export function stepRecoveryPhotoBoards(
           lens.distortion[2] + step[7]!,
           lens.distortion[3] + step[8]!,
         ];
-    if (distortion !== null && !distortion.every(Number.isFinite)) return null;
+    // Detects arithmetic overflow in the updated distortion coefficients.
+    if (
+      distortion !== null &&
+      distortion.some((value: number): boolean => Math.abs(value) === Infinity)
+    )
+      return null;
     lens = { matrix, distortion };
   }
   const poses: IAutoMovieRecoveryMapPose[] = [];
@@ -38,9 +48,10 @@ export function stepRecoveryPhotoBoards(
       pose,
       step.slice(offset, offset + 6),
     );
+    // Detects arithmetic overflow in the stepped camera pose.
     if (
-      !trial.rotation.every(Number.isFinite) ||
-      !trial.translation.every(Number.isFinite)
+      trial.rotation.some((value: number): boolean => Math.abs(value) === Infinity) ||
+      trial.translation.some((value: number): boolean => Math.abs(value) === Infinity)
     )
       return null;
     poses.push(trial);

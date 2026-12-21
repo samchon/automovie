@@ -15,10 +15,7 @@ export function mpfbControls(
   for (const [i, modifier] of PHOTO_MPFB_MODIFIERS.entries()) {
     const value: number = controls[i]!;
     const error: number = errors[i]!;
-    if (!(value >= 0 &&
-      value <= 1 &&
-      Number.isFinite(error) &&
-      error >= 0))
+    if (value < 0 || value > 1 || error < 0)
       return null;
     rows.push({ modifier, initial: value, value, error });
   }

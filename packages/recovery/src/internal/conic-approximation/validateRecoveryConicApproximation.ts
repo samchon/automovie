@@ -12,22 +12,18 @@ export function validateRecoveryConicApproximation(
   options: IAutoMovieConicApproximation.IOptions,
 ): string[] {
   const errors: string[] = [];
-  if (
-    !Number.isFinite(curve.domain.start) ||
-    !Number.isFinite(curve.domain.end) ||
-    curve.domain.start >= curve.domain.end
-  )
+  if (curve.domain.start >= curve.domain.end)
     errors.push("Source domain must be strictly increasing.");
   if (
     curve.breaks.some(
       (t: number): boolean =>
-        !Number.isFinite(t) || t <= curve.domain.start || t >= curve.domain.end,
+        t <= curve.domain.start || t >= curve.domain.end,
     )
   )
     errors.push(
       "Every supplied break must lie strictly inside the source domain.",
     );
-  if (!Number.isFinite(options.toleranceMm) || options.toleranceMm <= 0)
+  if (options.toleranceMm <= 0)
     errors.push("toleranceMm must be positive.");
   if (
     !Number.isSafeInteger(options.maximumArcs) ||

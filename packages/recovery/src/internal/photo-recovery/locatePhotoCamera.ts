@@ -29,10 +29,10 @@ export function locatePhotoCamera(
   if (!chart.success) return chart;
   for (const [i, { pixel: [x, y] }] of [...anchors, validation].entries())
     if (
-      !(x >= -0.5 &&
-      x < view.width - 0.5 &&
-      y >= -0.5 &&
-      y < view.height - 0.5)
+      x < -0.5 ||
+      x >= view.width - 0.5 ||
+      y < -0.5 ||
+      y >= view.height - 0.5
     )
       return refuse(i === 2 ? "$input.validation.pixel" : `$input.anchors[${i}].pixel`,
         "Use a pixel inside this corrected view.");
@@ -41,14 +41,15 @@ export function locatePhotoCamera(
     (v: number, i: number): number => v - p.site[i]!,
   );
   const length: number = Math.hypot(...baseline);
-  if (!(Number.isFinite(length) && length > 0))
+  // Detects arithmetic overflow in anchor baseline length.
+  if (length <= 0 || length === Infinity)
     return refuse("$input.anchors", "Use two distinct anchors with finite separation.");
   if (suppliedDistance) {
     const { distanceM, uncertaintyM, revision } = suppliedDistance;
-    if (!revision.trim() || !(Number.isFinite(distanceM) && distanceM > 0) ||
-      !(uncertaintyM === null ||
-        (uncertaintyM >= 0 &&
-        uncertaintyM < distanceM)) ||
+    if (!revision.trim() || distanceM <= 0 ||
+      (uncertaintyM !== null &&
+        (uncertaintyM < 0 ||
+        uncertaintyM >= distanceM)) ||
       Math.abs(distanceM - length) > (uncertaintyM ?? 0))
       return refuse("$input.suppliedDistance", "Check the measurement revision, distance and error bound against the anchor sites.");
   }
@@ -63,7 +64,7 @@ export function locatePhotoCamera(
   // For two unit columns the Gram eigenvalues are 1 ± |cos(angle)|.
   // Express their singular ratio without subtracting nearly equal values.
   const ratio: number = sine / (1 + Math.abs(a * d + b * e + c * f));
-  if (!(ratio >= minimumRatio && ratio > 0))
+  if (ratio < minimumRatio || ratio <= 0)
     return refuse("$input.validation.site", "Use an independent site away from the anchor line.");
   const seed: ReturnType<typeof seedRecoveryPhotoCamera> = seedRecoveryPhotoCamera(
     chart.value,
@@ -80,7 +81,11 @@ export function locatePhotoCamera(
     pose,
     validation.site,
   ).camera;
-  if (!(position[2] > 0) || !position.every(Number.isFinite))
+  // Detects arithmetic overflow in the camera-frame point transform.
+  if (
+    position[2] <= 0 ||
+    position.some((v: number): boolean => Math.abs(v) === Infinity)
+  )
     return refuse("$input.validation", "Check the depth of the independent site.");
   const [x, y] = sampleRecoveryPhotoLens(
     position[0] / position[2],
@@ -94,7 +99,8 @@ export function locatePhotoCamera(
     x - validation.pixel[0],
     y - validation.pixel[1],
   );
-  if (!(validationErrorPx <= tolerancePx))
+  // Detects arithmetic overflow in the reprojection error.
+  if (validationErrorPx > tolerancePx || validationErrorPx === Infinity)
     return refuse("$input.validation", "The orientation and translation miss the independent site.");
   return {
     success: true,

@@ -25,7 +25,8 @@ export async function fitProjectionStatistics(
     for (let j = 0; j < features; ++j) {
       const x: number = widths[j];
       const width: number = Math.fround(x);
-      if (!(width > 0 && Number.isFinite(width)))
+      // Detects float32 conversion overflow.
+      if (width <= 0 || width === Infinity)
         throw new Error(`Invalid projection width at row ${i}, column ${j}.`);
       const delta: number = x - mean[j];
       mean[j] += delta / (i + 1);
@@ -33,8 +34,7 @@ export async function fitProjectionStatistics(
     }
     for (let j = 0; j < outputs; ++j) {
       const y: number = controls[j];
-      if (!(y >= 0 &&
-        y <= 1))
+      if (y < 0 || y > 1)
         throw new Error(`Invalid MPFB control at row ${i}, column ${j}.`);
       intercept[j] += (y - intercept[j]) / (i + 1);
     }

@@ -96,9 +96,10 @@ export function* streamRecoveryChartFitRows(
         (sum: number, value: number): number => sum + value,
         0,
       );
+      // Detects arithmetic overflow in the directional operator weights.
       if (
-        !Number.isFinite(mass) ||
-        !coefficients.every((value: number): boolean => Number.isFinite(value)) ||
+        Math.abs(mass) === Infinity ||
+        coefficients.some((value: number): boolean => Math.abs(value) === Infinity) ||
         !coefficients.some((value: number): boolean => value !== 0)
       ) {
         yield refuse(

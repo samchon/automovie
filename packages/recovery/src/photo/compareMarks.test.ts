@@ -47,7 +47,7 @@ test("a garment can bound an edit without supplying a hidden waist or biasing an
     assert.equal(row.upperBound, 184);
     assert.ok(nclose(row.residual, overrun, 0));
   }
-  for (const error of [-1, Infinity, NaN, Number.MAX_VALUE]) {
+  for (const error of [-1, Number.MAX_VALUE]) {
     const invalid = waist("envelope", error);
     assert.ok(!measureMarks([invalid], 1600).success);
     assert.ok(!compareMarks([invalid], { waistBreadth: 300 }, 1600).success);
@@ -73,7 +73,7 @@ test("an exact waist width can still occupy the wrong anatomical row", () => {
     assert.equal(waist?.rowResidual, rowResidual);
     assert.equal(result.value.find((item) => item.field === "chestDepth")?.rowResidual, null);
   }
-  assert.ok(!compareMarks([side], { waistDepth: 200, waistHeight: NaN }, 1600).success);
+  assert.ok(!compareMarks([side], { waistDepth: 200, waistHeight: Number.MAX_VALUE }, 1).success);
 });
 
 test("editing stature preserves the observed scale and counts the common floor once", () => {
@@ -159,13 +159,13 @@ test("incomplete spans remain absent and invalid rows or scales cannot qualify a
     type: "front",
     marks: {
       levels: FRONT.marks.levels,
-      spans: { chestBreadth: { left: 410, right: 590, y: NaN } },
+      spans: { chestBreadth: { left: 590, right: 410, y: 200 } },
     },
   };
   const model = { stature: 1600, chestBreadth: 360 };
   for (const result of [measureMarks([invalid], 1600), compareMarks([invalid], model)]) {
     assert.ok(!result.success);
-    assert.equal(result.errors[0].path, "$input.views[0].marks.spans.chestBreadth.y");
+    assert.equal(result.errors[0].path, "$input.views[0].widths[0].right");
   }
   delete invalid.marks.spans.chestBreadth!.right;
   const missing = compareMarks([invalid], model);

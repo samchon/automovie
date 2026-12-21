@@ -27,10 +27,9 @@ export function preparePhotoCalibration(
   if (!mode.trim() || !Number.isSafeInteger(width * height))
     return refuse("$input.mode", "Identify a capture mode and representable pixel grid.");
   if (
-    !(Number.isFinite(tolerancePx) &&
-    tolerancePx > 0 &&
-    Number.isSafeInteger(maxIterations) &&
-    maxIterations > 0)
+    tolerancePx <= 0 ||
+    !Number.isSafeInteger(maxIterations) ||
+    maxIterations <= 0
   )
     return refuse("$input", "Specify a positive finite inversion tolerance and a positive integer iteration limit.");
   const result: ReturnType<typeof calibrateRecoveryPhotoBoards> =
