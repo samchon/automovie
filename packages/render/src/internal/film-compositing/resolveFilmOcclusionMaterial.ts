@@ -5,7 +5,6 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/
 import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
 import type { ILeafFlutter } from "../leaf-flutter/ILeafFlutter";
 import { applyLeafFlutterMaterial } from "../leaf-flutter/applyLeafFlutterMaterial";
-import { leafKind } from "../leaf-flutter/leafKind";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { applyMaskCoverage } from "../material-textures/applyMaskCoverage";
 import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
@@ -51,8 +50,16 @@ export function resolveFilmOcclusionMaterial(
     byMode = new Map<string, THREE.MeshNormalMaterial>();
     stage.normalVariants.set(cycle, byMode);
   }
-  let key: string = `${dual}:${eight}:${sparse}` +
-    (leaves === null ? "" : `:leaves${leafKind(leaves)}`);
+  let leafSuffix: string = "";
+  if (leaves !== null) {
+    let leafId: number | undefined = stage.leafIds.get(leaves);
+    if (leafId === undefined) {
+      leafId = stage.leafIds.size + 1;
+      stage.leafIds.set(leaves, leafId);
+    }
+    leafSuffix = `:leaves${leafId}`;
+  }
+  let key: string = `${dual}:${eight}:${sparse}${leafSuffix}`;
   let slots: Map<THREE.Material, THREE.MeshNormalMaterial> | undefined;
   if (mask !== undefined) {
     key +=

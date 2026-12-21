@@ -1,4 +1,6 @@
-import * as THREE from "three";
+import type * as THREE from "three";
+
+import type { IRigidTopologyCache } from "./IRigidTopologyCache";
 
 /**
  * The drawn triangle list of one geometry in its own space.
@@ -26,4 +28,7 @@ export interface ICollisionTopology {
    * directions.
    */
   readonly closed: boolean;
+
+  /** Lazily populated local-space BVH, component, edge and directed-cycle cache. */
+  rigidCache?: IRigidTopologyCache;
 }

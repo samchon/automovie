@@ -31,6 +31,7 @@ export function encloseSkinPose(
   const morphMargin: number | null = computeMorphDisplacementBound(
     geometry,
     mesh.morphTargetInfluences,
+    pose,
   );
   if (morphMargin === null) {
     // Active absolute stock morphs or non-finite weights need exact CPU evaluation.

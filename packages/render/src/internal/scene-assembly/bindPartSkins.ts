@@ -31,10 +31,20 @@ export function bindPartSkins(
   if (skins.length === 0) return;
   group.updateMatrixWorld(true);
   const proxies: Map<string, THREE.Bone> = new Map();
-  const skeletons: Map<string, THREE.Skeleton> = new Map();
+  const skeletons: {
+    readonly joints: readonly string[];
+    readonly binds: readonly IAutoMovieTransform[];
+    readonly skeleton: THREE.Skeleton;
+  }[] = [];
   for (const { part, mesh, skin } of skins) {
-    const key: string = JSON.stringify([skin.joints, skin.binds]);
-    let skeleton: THREE.Skeleton | undefined = skeletons.get(key);
+    let skeleton: THREE.Skeleton | undefined;
+    for (let s: number = 0; s < skeletons.length; ++s) {
+      const entry = skeletons[s]!;
+      if (samePartSkinKey(entry.joints, entry.binds, skin.joints, skin.binds)) {
+        skeleton = entry.skeleton;
+        break;
+      }
+    }
     if (skeleton === undefined) {
       const bones: THREE.Bone[] = skin.joints.map(
         (joint: string): THREE.Bone => {
@@ -75,9 +85,39 @@ export function bindPartSkins(
             .invert(),
       );
       skeleton = own(new THREE.Skeleton(bones, inverses));
-      skeletons.set(key, skeleton);
+      skeletons.push({ joints: skin.joints, binds: skin.binds, skeleton });
     }
     mesh.bind(skeleton, mesh.matrixWorld);
     mesh.userData.automoviePartSkin = true;
   }
+}
+
+function samePartSkinKey(
+  jointsA: readonly string[],
+  bindsA: readonly IAutoMovieTransform[],
+  jointsB: readonly string[],
+  bindsB: readonly IAutoMovieTransform[],
+): boolean {
+  if (jointsA.length !== jointsB.length || bindsA.length !== bindsB.length)
+    return false;
+  for (let i: number = 0; i < jointsA.length; ++i)
+    if (jointsA[i] !== jointsB[i]) return false;
+  for (let i: number = 0; i < bindsA.length; ++i) {
+    const a: IAutoMovieTransform = bindsA[i]!;
+    const b: IAutoMovieTransform = bindsB[i]!;
+    if (
+      a.translation.x !== b.translation.x ||
+      a.translation.y !== b.translation.y ||
+      a.translation.z !== b.translation.z ||
+      a.rotation.x !== b.rotation.x ||
+      a.rotation.y !== b.rotation.y ||
+      a.rotation.z !== b.rotation.z ||
+      a.rotation.w !== b.rotation.w ||
+      a.scale.x !== b.scale.x ||
+      a.scale.y !== b.scale.y ||
+      a.scale.z !== b.scale.z
+    )
+      return false;
+  }
+  return true;
 }

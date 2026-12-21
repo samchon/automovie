@@ -6,6 +6,7 @@ import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPosePosition } from "./ISkinPosePosition";
 import type { ISkinPoseSkin } from "./ISkinPoseSkin";
+import type { SkinPoseAttribute } from "./SkinPoseAttribute";
 
 /**
  * The CPU pose of one skinned mesh: posed positions under a complete
@@ -117,4 +118,19 @@ export interface ISkinPose {
 
   /** Per-pose reusable 8-slot weight scratch for {@link evaluateSkinPose}. */
   readonly weights8: Float64Array;
+
+  /** Per-pose cached per-target radii for the active sparse morph layout. */
+  sparseMorphRadii:
+    | {
+        readonly layout: ISparseMorphLayout;
+        readonly version: number;
+        readonly radii: Float64Array;
+      }
+    | null;
+
+  /** Per-pose cached per-target maxima for stock morph position attributes. */
+  readonly stockMorphRadii: Map<
+    SkinPoseAttribute,
+    { readonly version: number; readonly radius: number }
+  >;
 }

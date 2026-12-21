@@ -1,7 +1,6 @@
 import type * as THREE from "three";
 
 import { digestRasterBytes } from "../raster-processing/digestRasterBytes";
-import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 
 /**
  * Digest the connectivity a surface point depends on: the vertex count and the
@@ -9,26 +8,13 @@ import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBuffer
  * index.
  *
  * Moving vertices keeps an indexed geometry's digest; welding, cutting or
- * remeshing changes it. One digest is kept per geometry until its buffer is
- * replaced or uploaded again.
+ * remeshing changes it.
  */
 export function digestSurfaceTopology(geometry: THREE.BufferGeometry): string {
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.getAttribute("position");
   const source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.index ?? position;
-  const version: number = isInterleavedBufferAttribute(source)
-    ? source.data.version
-    : (source as THREE.BufferAttribute).version;
-  const kept: ITopologyDigest | undefined = DIGESTS.get(geometry);
-  if (
-    kept !== undefined &&
-    kept.source === source &&
-    kept.array === source.array &&
-    kept.version === version &&
-    kept.vertices === position.count
-  )
-    return kept.digest;
 
   let bytes: Uint8Array;
   if (source === position) {
@@ -46,24 +32,5 @@ export function digestSurfaceTopology(geometry: THREE.BufferGeometry): string {
       stored[i + 1] = source.getX(i);
     bytes = new Uint8Array(stored.buffer);
   }
-  const digest: string = digestRasterBytes(bytes);
-  DIGESTS.set(geometry, {
-    source,
-    array: source.array,
-    version,
-    vertices: position.count,
-    digest,
-  });
-  return digest;
+  return digestRasterBytes(bytes);
 }
-
-/** One geometry's digest with the buffer it was read from. */
-interface ITopologyDigest {
-  readonly source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
-  readonly array: ArrayLike<number>;
-  readonly version: number;
-  readonly vertices: number;
-  readonly digest: string;
-}
-
-const DIGESTS: WeakMap<THREE.BufferGeometry, ITopologyDigest> = new WeakMap();

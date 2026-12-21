@@ -27,10 +27,6 @@ import { updateDynamicAabbLeaf } from "./updateDynamicAabbLeaf";
 
 const DYNAMIC_FAT_MARGIN: number = 0.02;
 const STAGE_FIXED: number = 2;
-const SCRATCH_ASM_INV: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_ASM_CUR: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_ASM_FIRST: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_ASM_MOTION: THREE.Matrix4 = new THREE.Matrix4();
 
 /**
  * Incrementally synchronize a persistent collision world with the currently
@@ -350,16 +346,21 @@ function sameAssemblyMatrices(entry: IPersistentAssemblyEntry): boolean {
   // `readCollisionAssemblyGroups.ts` / MuJoCo `body_weldid`).
   if (entry.hinged || Math.abs(entry.root.matrixWorld.determinant()) <= 1e-18)
     return false;
-  SCRATCH_ASM_INV.copy(entry.root.matrixWorld).invert();
-  const first: readonly number[] = SCRATCH_ASM_FIRST.elements;
+  const asmInv: THREE.Matrix4 = new THREE.Matrix4()
+    .copy(entry.root.matrixWorld)
+    .invert();
+  const asmCur: THREE.Matrix4 = new THREE.Matrix4();
+  const asmFirst: THREE.Matrix4 = new THREE.Matrix4();
+  const asmMotion: THREE.Matrix4 = new THREE.Matrix4();
+  const first: readonly number[] = asmFirst.elements;
   for (let i: number = 0; i < entry.bound.length; ++i) {
     const member: IBoundAssemblyPart = entry.bound[i]!;
-    SCRATCH_ASM_CUR.multiplyMatrices(SCRATCH_ASM_INV, member.part.matrixWorld);
+    asmCur.multiplyMatrices(asmInv, member.part.matrixWorld);
     if (i === 0) {
-      SCRATCH_ASM_FIRST.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
+      asmFirst.multiplyMatrices(asmCur, member.inverseBuilt);
     } else {
-      SCRATCH_ASM_MOTION.multiplyMatrices(SCRATCH_ASM_CUR, member.inverseBuilt);
-      const moved: readonly number[] = SCRATCH_ASM_MOTION.elements;
+      asmMotion.multiplyMatrices(asmCur, member.inverseBuilt);
+      const moved: readonly number[] = asmMotion.elements;
       for (let j: number = 0; j < 16; ++j) {
         const a: number = first[j]!;
         const b: number = moved[j]!;

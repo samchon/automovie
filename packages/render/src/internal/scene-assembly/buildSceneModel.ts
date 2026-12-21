@@ -216,7 +216,11 @@ export function buildSceneModel(
       // Establish them once before adding any skin instead of revisiting the
       // growing part graph for every mesh.
       group.updateMatrixWorld(true);
-      const skeletons: Map<string, THREE.Skeleton> = new Map();
+      const skeletons: {
+        readonly dualQuaternion: boolean;
+        readonly joints: readonly AutoMovieSkinJoint[];
+        readonly skeleton: THREE.Skeleton;
+      }[] = [];
 
       const definitions: Map<string, IAutoMovieMaterial> = new Map(
         model.materials.map(
@@ -445,8 +449,21 @@ export function buildSceneModel(
           applySceneObjectTransform(mesh, part.transform);
 
         if (isAutoMovieSkinnedMesh(mesh) && skin !== null) {
-          const palette: string = `${dualQuaternion}:${JSON.stringify(skin.joints)}`;
-          let skeleton: THREE.Skeleton | undefined = skeletons.get(palette);
+          let skeleton: THREE.Skeleton | undefined;
+          for (let s: number = 0; s < skeletons.length; ++s) {
+            const entry = skeletons[s]!;
+            if (
+              entry.dualQuaternion === dualQuaternion &&
+              entry.joints.length === skin.joints.length &&
+              entry.joints.every(
+                (joint: AutoMovieSkinJoint, j: number): boolean =>
+                  joint === skin.joints[j],
+              )
+            ) {
+              skeleton = entry.skeleton;
+              break;
+            }
+          }
           if (skeleton === undefined) {
             const jointBones: THREE.Bone<THREE.Object3DEventMap>[] =
               skin.joints.map(
@@ -465,7 +482,7 @@ export function buildSceneModel(
                 },
               );
             skeleton = own(buildSkinSkeleton(jointBones, dualQuaternion));
-            skeletons.set(palette, skeleton);
+            skeletons.push({ dualQuaternion, joints: skin.joints, skeleton });
           }
           group.add(mesh);
 

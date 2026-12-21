@@ -7,10 +7,6 @@ import { countCrossings } from "./countCrossings";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { safeCoordinates } from "./safeCoordinates";
 
-const SCRATCH_INV: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_REL: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_PT: THREE.Vector3 = new THREE.Vector3();
-
 /**
  * Certify that every connected component of rigid surface `mover` lies strictly
  * outside closed rigid surface `holder`, given their surfaces are already
@@ -47,11 +43,14 @@ export function isLocalRigidSurfaceOutside(
   )
     return false;
 
-  const invHolder: THREE.Matrix4 = SCRATCH_INV.copy(holderWorld).invert();
-  const rel: THREE.Matrix4 = SCRATCH_REL.multiplyMatrices(
+  const invHolder: THREE.Matrix4 = new THREE.Matrix4()
+    .copy(holderWorld)
+    .invert();
+  const rel: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
     invHolder,
     moverWorld,
   );
+  const scratchPt: THREE.Vector3 = new THREE.Vector3();
   const moverCache: ReturnType<typeof readRigidTopologyCache> =
     readRigidTopologyCache(moverTopology);
   const holderCache: ReturnType<typeof readRigidTopologyCache> =
@@ -64,7 +63,7 @@ export function isLocalRigidSurfaceOutside(
 
   for (let i: number = 0; i < components.length; ++i) {
     const rep: number = components[i]!;
-    const pt: THREE.Vector3 = SCRATCH_PT.copy(
+    const pt: THREE.Vector3 = scratchPt.copy(
       moverSurface.values[rep]!,
     ).applyMatrix4(rel);
     if (

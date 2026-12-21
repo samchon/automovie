@@ -17,4 +17,6 @@ export function resetSkinPose(pose: ISkinPose): void {
   pose.palettePending = true;
   pose.enclosure = undefined;
   pose.envelopeMorphMargin = 0;
+  pose.sparseMorphRadii = null;
+  pose.stockMorphRadii.clear();
 }

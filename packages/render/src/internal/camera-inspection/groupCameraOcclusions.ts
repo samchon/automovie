@@ -7,11 +7,17 @@ export function groupCameraOcclusions(
   rate: number,
 ): IAutoMovieCameraError[] {
   const groups: IAutoMovieCameraError[] = [];
-  const indexes: Map<string, number> = new Map();
+  const indexes: Map<string, Map<string | undefined, number>> = new Map();
   for (const sample of samples) {
     const second: number = sample.location!.filmTime!;
-    const key: string = JSON.stringify([sample.path, sample.blocker]);
-    const index: number | undefined = indexes.get(key);
+    let byBlocker: Map<string | undefined, number> | undefined = indexes.get(
+      sample.path,
+    );
+    if (byBlocker === undefined) {
+      byBlocker = new Map();
+      indexes.set(sample.path, byBlocker);
+    }
+    const index: number | undefined = byBlocker.get(sample.blocker);
     const prior: IAutoMovieCameraError | undefined = index === undefined
       ? undefined
       : groups[index];
@@ -26,7 +32,7 @@ export function groupCameraOcclusions(
       groups[index!] =
         { ...stronger, span: { start: prior.span!.start, end: second } };
     } else {
-      indexes.set(key, groups.length);
+      byBlocker.set(sample.blocker, groups.length);
       groups.push({ ...sample, span: { start: second, end: second } });
     }
   }

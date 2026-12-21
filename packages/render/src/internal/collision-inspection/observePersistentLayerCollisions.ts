@@ -21,7 +21,6 @@ import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
-import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { compareCodeUnits } from "./compareCodeUnits";
@@ -32,9 +31,6 @@ import { observeSweptCollision } from "./observeSweptCollision";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "./readCollisionAllowance";
 import { resolveCollisionHit } from "./resolveCollisionHit";
-
-const SCRATCH_INV: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_REL: THREE.Matrix4 = new THREE.Matrix4();
 
 /**
  * Evaluate only dirty overlapping broadphase pairs in a synchronized persistent
@@ -275,11 +271,11 @@ function readPersistentLayerCollisions(
     const surfB: ICollisionPartSurface | undefined = second.surface;
     const snapA: IRigidSurfaceSnapshot | undefined =
       surfA !== undefined && surfA.owns === undefined
-        ? RIGID_SURFACE_SNAPSHOTS.get(surfA)
+        ? surfA.rigidSnapshot
         : undefined;
     const snapB: IRigidSurfaceSnapshot | undefined =
       surfB !== undefined && surfB.owns === undefined
-        ? RIGID_SURFACE_SNAPSHOTS.get(surfB)
+        ? surfB.rigidSnapshot
         : undefined;
     // The margin both rigid proofs below failed at, so the witness search
     // does not run them again.
@@ -617,9 +613,9 @@ function tryReuseCoMovingClearance(
   )
     return false;
   if (Math.abs(snapA.world.determinant()) <= 1e-18) return false;
-  SCRATCH_INV.copy(snapA.world).invert();
-  SCRATCH_REL.multiplyMatrices(SCRATCH_INV, snapB.world);
-  return sameRelativeMatrix(pair.relElements, SCRATCH_REL.elements);
+  const inv: THREE.Matrix4 = new THREE.Matrix4().copy(snapA.world).invert();
+  const rel: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, snapB.world);
+  return sameRelativeMatrix(pair.relElements, rel.elements);
 }
 
 function storeRigidClearanceProof(
@@ -645,9 +641,9 @@ function storeRigidClearanceProof(
   pair.scaleBx = sxB;
   pair.scaleBy = syB;
   pair.scaleBz = szB;
-  SCRATCH_INV.copy(snapA.world).invert();
-  SCRATCH_REL.multiplyMatrices(SCRATCH_INV, snapB.world);
+  const inv: THREE.Matrix4 = new THREE.Matrix4().copy(snapA.world).invert();
+  const rel: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, snapB.world);
   if (pair.relElements === null)
-    pair.relElements = new Float64Array(SCRATCH_REL.elements);
-  else pair.relElements.set(SCRATCH_REL.elements);
+    pair.relElements = new Float64Array(rel.elements);
+  else pair.relElements.set(rel.elements);
 }

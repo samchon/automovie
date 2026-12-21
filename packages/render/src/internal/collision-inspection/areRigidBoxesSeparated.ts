@@ -13,9 +13,6 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * `B⁻¹ · A` (and vice-versa) and converts `worldMargin` to a conservative
  * local-axis bound using the row Euclidean norms of the inverse transform.
  */
-const SCRATCH_INV: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_REL: THREE.Matrix4 = new THREE.Matrix4();
-
 export function areRigidBoxesSeparated(
   localA: THREE.Box3,
   worldA: THREE.Matrix4,
@@ -24,8 +21,8 @@ export function areRigidBoxesSeparated(
   worldMargin: number,
 ): boolean {
   if (localA.isEmpty() || localB.isEmpty()) return false;
-  const inv: THREE.Matrix4 = SCRATCH_INV;
-  const rel: THREE.Matrix4 = SCRATCH_REL;
+  const inv: THREE.Matrix4 = new THREE.Matrix4();
+  const rel: THREE.Matrix4 = new THREE.Matrix4();
 
   function separatedInTargetFrame(
     sourceLocal: THREE.Box3,

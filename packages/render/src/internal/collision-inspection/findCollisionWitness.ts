@@ -6,7 +6,6 @@ import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
-import { RIGID_SURFACE_SNAPSHOTS } from "./RIGID_SURFACE_SNAPSHOTS";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
@@ -48,9 +47,9 @@ export function findCollisionWitness(
     secondSurface.owns === undefined
   ) {
     const snapA: IRigidSurfaceSnapshot | undefined =
-      RIGID_SURFACE_SNAPSHOTS.get(firstSurface);
+      firstSurface.rigidSnapshot;
     const snapB: IRigidSurfaceSnapshot | undefined =
-      RIGID_SURFACE_SNAPSHOTS.get(secondSurface);
+      secondSurface.rigidSnapshot;
     if (
       snapA !== undefined &&
       snapB !== undefined &&

@@ -13,7 +13,6 @@ import type { CollisionSolidResult } from "../collision-inspection/CollisionSoli
 import type { IFindCollisionWitnessProps } from "../collision-inspection/IFindCollisionWitnessProps";
 import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCacheEntry";
 import type { IRigidSurfaceSnapshot } from "../collision-inspection/IRigidSurfaceSnapshot";
-import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
@@ -203,11 +202,11 @@ export function observeLayer(
         : undefined;
     const snapA: IRigidSurfaceSnapshot | undefined =
       firstSurf !== undefined && firstSurf.owns === undefined
-        ? RIGID_SURFACE_SNAPSHOTS.get(firstSurf)
+        ? firstSurf.rigidSnapshot
         : undefined;
     const snapB: IRigidSurfaceSnapshot | undefined =
       secondSurf !== undefined && secondSurf.owns === undefined
-        ? RIGID_SURFACE_SNAPSHOTS.get(secondSurf)
+        ? secondSurf.rigidSnapshot
         : undefined;
     const cached: IRigidPairCacheEntry | undefined =
       cacheKey !== undefined && snapA !== undefined && snapB !== undefined

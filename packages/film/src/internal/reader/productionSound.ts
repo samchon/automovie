@@ -30,13 +30,17 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const failures: readonly IAutoMovieConstraintError[] = profile ? soundPropagationProfileFindings(profile) : [];
   for (const finding of failures) errors.push({ ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile") });
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;
-  const counts: Map<string, number> = new Map();
+  const counts: Map<string, Map<string, number>> = new Map();
   for (const event of production.events) {
     if (event.action || event.cue || event.interaction || event.frame === null) continue;
-    const key: string = JSON.stringify([event.entryId, event.id]);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    let byEvent: Map<string, number> | undefined = counts.get(event.entryId);
+    if (byEvent === undefined) {
+      byEvent = new Map();
+      counts.set(event.entryId, byEvent);
+    }
+    byEvent.set(event.id, (byEvent.get(event.id) ?? 0) + 1);
   }
-  const ordinals: Map<string, number> = new Map();
+  const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   for (const event of production.events) {
     if (event.action || event.cue || event.interaction || event.frame === null || failures.length) continue;
     const { frame, shotId: shot, id } = event;
@@ -66,14 +70,27 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
       }
       propagation = arrival.value;
     }
-    const key: string = JSON.stringify([event.entryId, id]);
     let soundId: string = `${entry}:${shot}:${id}`;
     let seedKey: string = `${production.sequenceId}|${entry}|${shot}|${id}|${frame}`;
-    if (counts.get(key)! > 1) {
+    if ((counts.get(event.entryId)?.get(id) ?? 0) > 1) {
       const origin: string = event.footfall ? "footfall" : "event";
-      const group: string = JSON.stringify([origin, entry, shot, id]);
-      const ordinal: number = ordinals.get(group) ?? 0;
-      ordinals.set(group, ordinal + 1);
+      let byEntry: Map<number, Map<string, Map<string, number>>> | undefined = ordinals.get(origin);
+      if (byEntry === undefined) {
+        byEntry = new Map();
+        ordinals.set(origin, byEntry);
+      }
+      let byShot: Map<string, Map<string, number>> | undefined = byEntry.get(entry);
+      if (byShot === undefined) {
+        byShot = new Map();
+        byEntry.set(entry, byShot);
+      }
+      let byId: Map<string, number> | undefined = byShot.get(shot);
+      if (byId === undefined) {
+        byId = new Map();
+        byShot.set(shot, byId);
+      }
+      const ordinal: number = byId.get(id) ?? 0;
+      byId.set(id, ordinal + 1);
       // Generated ids start with a bracket, outside the numeric entry namespace.
       soundId = JSON.stringify([origin, entry, shot, id, ordinal]);
       seedKey = JSON.stringify([production.sequenceId, soundId, frame]);

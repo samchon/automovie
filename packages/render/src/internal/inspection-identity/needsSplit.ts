@@ -2,7 +2,6 @@ import { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
-import { RIGID_SURFACE_SNAPSHOTS } from "../collision-inspection/RIGID_SURFACE_SNAPSHOTS";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
@@ -57,8 +56,8 @@ export function needsSplit(
     surfA1?.snapshot === true &&
     surfB0?.snapshot === true &&
     surfB1?.snapshot === true &&
-    (!RIGID_SURFACE_SNAPSHOTS.has(surfA0) ||
-      !RIGID_SURFACE_SNAPSHOTS.has(surfB0)) &&
+    (surfA0.rigidSnapshot === undefined ||
+      surfB0.rigidSnapshot === undefined) &&
     isDeformingPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, 0)
   )
     return false;

@@ -8,16 +8,6 @@ import { createTriangleDistanceScratch } from "./createTriangleDistanceScratch";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { triangleDistance } from "./triangleDistance";
 
-const SCRATCH_INV_A: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_REL: THREE.Matrix4 = new THREE.Matrix4();
-const SCRATCH_SA0: THREE.Vector3 = new THREE.Vector3();
-const SCRATCH_SA1: THREE.Vector3 = new THREE.Vector3();
-const SCRATCH_SA2: THREE.Vector3 = new THREE.Vector3();
-const SCRATCH_TB0: THREE.Vector3 = new THREE.Vector3();
-const SCRATCH_TB1: THREE.Vector3 = new THREE.Vector3();
-const SCRATCH_TB2: THREE.Vector3 = new THREE.Vector3();
-const SCRATCH_TRI: ITriangleDistanceScratch = createTriangleDistanceScratch();
-
 /**
  * Prove that two rigidly placed closed triangle surfaces are strictly farther
  * than `worldMargin` apart using their cached local-space BVHs, without posing
@@ -60,8 +50,15 @@ export function areLocalRigidSurfacesSeparated(
   )
     return null;
 
-  const invA: THREE.Matrix4 = SCRATCH_INV_A.copy(worldA).invert();
-  const rel: THREE.Matrix4 = SCRATCH_REL.multiplyMatrices(invA, worldB);
+  const invA: THREE.Matrix4 = new THREE.Matrix4().copy(worldA).invert();
+  const rel: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(invA, worldB);
+  const scratchSa0: THREE.Vector3 = new THREE.Vector3();
+  const scratchSa1: THREE.Vector3 = new THREE.Vector3();
+  const scratchSa2: THREE.Vector3 = new THREE.Vector3();
+  const scratchTb0: THREE.Vector3 = new THREE.Vector3();
+  const scratchTb1: THREE.Vector3 = new THREE.Vector3();
+  const scratchTb2: THREE.Vector3 = new THREE.Vector3();
+  const scratchTri: ITriangleDistanceScratch = createTriangleDistanceScratch();
   const ie: readonly number[] = invA.elements;
   const re: readonly number[] = rel.elements;
 
@@ -235,23 +232,23 @@ export function areLocalRigidSurfacesSeparated(
           }
           if (!loadedA) {
             const ia: number = entryA.ordinal * 3;
-            SCRATCH_SA0.copy(valsA[trisA[ia]!]!).applyMatrix4(worldA);
-            SCRATCH_SA1.copy(valsA[trisA[ia + 1]!]!).applyMatrix4(worldA);
-            SCRATCH_SA2.copy(valsA[trisA[ia + 2]!]!).applyMatrix4(worldA);
+            scratchSa0.copy(valsA[trisA[ia]!]!).applyMatrix4(worldA);
+            scratchSa1.copy(valsA[trisA[ia + 1]!]!).applyMatrix4(worldA);
+            scratchSa2.copy(valsA[trisA[ia + 2]!]!).applyMatrix4(worldA);
             loadedA = true;
           }
           const ib: number = entryB.ordinal * 3;
-          SCRATCH_TB0.copy(valsB[trisB[ib]!]!).applyMatrix4(worldB);
-          SCRATCH_TB1.copy(valsB[trisB[ib + 1]!]!).applyMatrix4(worldB);
-          SCRATCH_TB2.copy(valsB[trisB[ib + 2]!]!).applyMatrix4(worldB);
+          scratchTb0.copy(valsB[trisB[ib]!]!).applyMatrix4(worldB);
+          scratchTb1.copy(valsB[trisB[ib + 1]!]!).applyMatrix4(worldB);
+          scratchTb2.copy(valsB[trisB[ib + 2]!]!).applyMatrix4(worldB);
           const dist: number = triangleDistance(
-            SCRATCH_SA0,
-            SCRATCH_SA1,
-            SCRATCH_SA2,
-            SCRATCH_TB0,
-            SCRATCH_TB1,
-            SCRATCH_TB2,
-            SCRATCH_TRI,
+            scratchSa0,
+            scratchSa1,
+            scratchSa2,
+            scratchTb0,
+            scratchTb1,
+            scratchTb2,
+            scratchTri,
             worldMargin,
           );
           if (dist <= worldMargin) return false;

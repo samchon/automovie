@@ -255,7 +255,7 @@ export function prepareGltfMaterial(
     };
     // Three r187 caches textures by source and sampler, then assigns sRGB
     // on the shared texture. Split identical filters across decode spaces.
-    const key: string = JSON.stringify([state, space]);
+    const key: string = `${state.wrapS}:${state.wrapT}:${state.magFilter}:${state.minFilter}:${space}`;
     let sampling: number | undefined = samplers.get(key);
     if (sampling === undefined) {
       sampling = asset.samplers.length;
