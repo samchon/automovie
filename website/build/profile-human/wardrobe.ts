@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
 import { createProfileCompiler } from "../profileCompiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
@@ -86,7 +86,7 @@ function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   const wear = shell.affordance("wear");
   const sites: IAutoMovieAffordance[] = [{
     ...wear,
-    frame: AutoMovieArchetypeFrame.facing(wear.frame.translation, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }),
+    frame: AutoMovieGeometryTransform.facing(wear.frame.translation, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }),
   }];
   function widen(point: IAutoMovieVector3): IAutoMovieVector3 {
     return { x: 1.15 * point.x, y: point.y, z: 1.15 * point.z };
@@ -102,8 +102,8 @@ function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   );
   for (const [id, sign] of [["brace", 1], ["hold", -1]] as const) {
     const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.09, z: 0.03 };
-    const frame = AutoMovieArchetypeFrame.facing(position, { x: sign, y: 0.25, z: 0 }, { x: 0, y: -0.35, z: -1 });
-    const axis = AutoMovieArchetypeFrame.axis(frame, "x");
+    const frame = AutoMovieGeometryTransform.facing(position, { x: sign, y: 0.25, z: 0 }, { x: 0, y: -0.35, z: -1 });
+    const axis = AutoMovieGeometryTransform.axis(frame, "x");
     const radius = 0.013;
     const halfLength = 0.055;
     sites.push({
@@ -124,7 +124,7 @@ function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   }
   return rigProp("helmet", entry, sites, shapes, {
     points: Object.fromEntries(sites.map((item) => [
-      item.id, { point: item.frame.translation, normal: AutoMovieArchetypeFrame.axis(item.frame, "y") },
+      item.id, { point: item.frame.translation, normal: AutoMovieGeometryTransform.axis(item.frame, "y") },
     ])),
   });
 }
@@ -139,7 +139,7 @@ function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
   const affordances: IAutoMovieAffordance[] = ribbon.affordances.filter(({ kind }) => kind !== "handle");
   const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = Object.fromEntries(
     affordances.map((item) => [
-      item.id, { point: item.frame.translation, normal: AutoMovieArchetypeFrame.axis(item.frame, "y") },
+      item.id, { point: item.frame.translation, normal: AutoMovieGeometryTransform.axis(item.frame, "y") },
     ]),
   );
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -148,7 +148,7 @@ function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
   for (const [id, sign] of [["holdLeft", 1], ["holdRight", -1]] as const) {
     const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.11, z: 0.03 };
     const turn = AutoMovieGeometryQuaternion.multiply(yaw(sign * 25), pitch);
-    const frame = AutoMovieArchetypeFrame.facing(
+    const frame = AutoMovieGeometryTransform.facing(
       position,
       AutoMovieGeometryQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
       AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
@@ -163,10 +163,10 @@ function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
       id: `${id}-bar`, kind: "capsule", material: "plastic", radius, halfLength,
       transform: {
         position,
-        rotation: AutoMovieGeometryMath.rotationBetween(up, AutoMovieArchetypeFrame.axis(frame, "x")),
+        rotation: AutoMovieGeometryMath.rotationBetween(up, AutoMovieGeometryTransform.axis(frame, "x")),
       },
     });
-    points[id] = { point: position, normal: AutoMovieArchetypeFrame.axis(frame, "y") };
+    points[id] = { point: position, normal: AutoMovieGeometryTransform.axis(frame, "y") };
   }
   return rigProp("loop", pose(0, crown.position.y - 0.06, 0.24), affordances, shapes, { points });
 }

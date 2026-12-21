@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeMarks } from "@automovie/archetypes";
+import { AutoMovieGeometryAffordanceMarks } from "@automovie/geometry";
 import type { IAutoMovieError, IAutoMovieMark, IAutoMovieResult } from "@automovie/interface";
 import {
   AutoMovieRenderInspection,
@@ -21,12 +21,15 @@ import { GalleryArchetype } from "./GalleryArchetype";
  * camera.
  *
  * Everything drawn comes from the packages. A model is built by `render`'s
- * `buildModel`, the affordance marks by `AutoMovieArchetypeMarks` and drawn by
- * `render`'s inspection, and the canvas loop is `viewer`'s
+ * `buildModel`, the affordance marks by `AutoMovieGeometryAffordanceMarks` and
+ * drawn by `render`'s inspection, and the canvas loop is `viewer`'s
  * `AutoMovieViewer.mount`. This module owns only the camera's orbit and where
  * the affordance ids are placed over the canvas.
  */
 export namespace GalleryStage {
+  /** Maximum affordance mark arrow length, metres, matching the geometry default. */
+  const DEFAULT_MARK_ARROW: number = 0.12;
+
   /**
    * Side in metres of one cell of the floor grid for a subject of a size: a
    * quarter metre under furniture and vehicles, five centimetres under what is
@@ -384,23 +387,22 @@ export namespace GalleryStage {
     model.object.name = "subject";
     const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
     // An arrow a fifth of the model's diagonal, never longer than the
-    // package's own, so a mug's contacts are not drawn larger than the mug.
+    // default 0.12 m mark arrow, so a mug's contacts are not drawn larger than the mug.
     const arrow: number = Math.max(
       0.01,
       Math.min(
-        AutoMovieArchetypeMarks.ARROW,
+        DEFAULT_MARK_ARROW,
         0.2 * box.getSize(new THREE.Vector3()).length(),
       ),
     );
     const value: IArchetypeView = {
       content: {
         object: model.object,
-        marks: AutoMovieArchetypeMarks.of(
-          "subject",
-          built.archetype.affordances,
-          undefined,
+        marks: AutoMovieGeometryAffordanceMarks.of({
+          path: "subject",
+          affordances: built.archetype.affordances,
           arrow,
-        ),
+        }),
         anchors: built.archetype.affordances.map((affordance) => ({
           id: affordance.id,
           at: new THREE.Vector3(

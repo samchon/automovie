@@ -1,5 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import {
   AutoMovieArchetypeBicycle,
   AutoMovieArchetypeBoat,
@@ -9,7 +12,6 @@ import {
   AutoMovieArchetypeChariot,
   AutoMovieArchetypeDinghy,
   AutoMovieArchetypeDiscus,
-  AutoMovieArchetypeFrame,
   AutoMovieArchetypeHammerThrow,
   AutoMovieArchetypeHorseCart,
   AutoMovieArchetypeJavelin,
@@ -1421,7 +1423,10 @@ function terminalSole(
     { x: 0, y: 1, z: 0 },
   );
   return (
-    AutoMovieArchetypeFrame.point(frame, part.transform.translation).y -
+    AutoMovieGeometryRigidTransform.preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    })(part.transform.translation).y -
     (Math.abs(axis.y) * shape.height) / 2 -
     shape.radius * (shape.type === "capsule" ? 1 : Math.hypot(axis.x, axis.z))
   );
