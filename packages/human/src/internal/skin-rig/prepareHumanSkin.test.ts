@@ -729,11 +729,11 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       "bodyWeights",
       "bodyCorrectives",
     ]);
-    // The archive names the shared network instead of storing it.
+    // The archive omits the package's corrective network and restores it from the template.
     const { correctives }: IAutoMovieMeshSkin = skin;
     assert.ok(correctives !== undefined && correctives.moved.length > 0);
     assert.deepEqual(restored.bodyMesh.skin?.correctives, correctives);
-    assert.equal(
+    assert.deepEqual(
       restored.bodyMesh.skin?.correctives?.network,
       correctives.network,
     );
