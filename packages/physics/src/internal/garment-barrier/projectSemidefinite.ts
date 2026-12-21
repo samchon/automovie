@@ -49,7 +49,7 @@ export function projectSemidefinite(
           a[n * p + q] = 0;
           continue;
         }
-        if (!(size > threshold)) continue;
+        if (size <= threshold) continue;
         const gap: number = values[q]! - values[p]!;
         let t: number;
         if (Math.abs(gap) + small === Math.abs(gap)) t = off / gap;
@@ -62,15 +62,39 @@ export function projectSemidefinite(
         const s: number = t * c;
         const tau: number = s / (1 + c);
         const shift: number = t * off;
-        a[n * p + q] = 0;
+        const pRow: number = n * p;
+        const qRow: number = n * q;
+        a[pRow + q] = 0;
         values[2 * n + p]! -= shift;
         values[2 * n + q]! += shift;
         values[p]! -= shift;
         values[q]! += shift;
-        for (let j: number = 0; j < p; ++j) rotate(a, n * j + p, n * j + q, s, tau);
-        for (let j: number = p + 1; j < q; ++j) rotate(a, n * p + j, n * j + q, s, tau);
-        for (let j: number = q + 1; j < n; ++j) rotate(a, n * p + j, n * q + j, s, tau);
-        for (let j: number = 0; j < n; ++j) rotate(vectors, n * j + p, n * j + q, s, tau);
+        for (let j: number = 0; j < p; ++j) {
+          const jRow: number = n * j;
+          const g: number = a[jRow + p]!;
+          const h: number = a[jRow + q]!;
+          a[jRow + p] = g - s * (h + g * tau);
+          a[jRow + q] = h + s * (g - h * tau);
+        }
+        for (let j: number = p + 1; j < q; ++j) {
+          const g: number = a[pRow + j]!;
+          const h: number = a[n * j + q]!;
+          a[pRow + j] = g - s * (h + g * tau);
+          a[n * j + q] = h + s * (g - h * tau);
+        }
+        for (let j: number = q + 1; j < n; ++j) {
+          const g: number = a[pRow + j]!;
+          const h: number = a[qRow + j]!;
+          a[pRow + j] = g - s * (h + g * tau);
+          a[qRow + j] = h + s * (g - h * tau);
+        }
+        for (let j: number = 0; j < n; ++j) {
+          const jRow: number = n * j;
+          const g: number = vectors[jRow + p]!;
+          const h: number = vectors[jRow + q]!;
+          vectors[jRow + p] = g - s * (h + g * tau);
+          vectors[jRow + q] = h + s * (g - h * tau);
+        }
       }
     for (let p: number = 0; p < n; ++p) {
       values[n + p]! += values[2 * n + p]!;
@@ -89,13 +113,4 @@ export function projectSemidefinite(
       a[n * j + i] = sum;
     }
   return true;
-}
-
-function rotate(
-  a: Float64Array, i: number, j: number, s: number, tau: number,
-): void {
-  const g: number = a[i]!;
-  const h: number = a[j]!;
-  a[i] = g - s * (h + g * tau);
-  a[j] = h + s * (g - h * tau);
 }

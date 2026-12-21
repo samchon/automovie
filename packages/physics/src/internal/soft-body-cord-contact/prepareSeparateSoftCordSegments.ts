@@ -1,6 +1,5 @@
 import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
 import type { ISoftCordBuffers } from "./ISoftCordBuffers";
-import { prepareSoftCordPoint } from "./prepareSoftCordPoint";
 
 const closestPackedSegments = AutoMovieGeometrySegmentGeometryOperations.closestPackedSegments;
 
@@ -15,68 +14,101 @@ export function prepareSeparateSoftCordSegments(
   const shares: Float64Array = new Float64Array(2);
   return (moment: ISoftCordBuffers, a: number, b: number): boolean => {
     const { predicted, position, inverseMass }: typeof moment = moment;
-    closestPackedSegments(
-      predicted,
-      a * 3,
-      a * 3 + 3,
-      predicted,
-      b * 3,
-      b * 3 + 3,
-      shares,
-    );
+    const a0: number = a * 3;
+    const a1: number = a0 + 3;
+    const b0: number = b * 3;
+    const b1: number = b0 + 3;
+    closestPackedSegments(predicted, a0, a1, predicted, b0, b1, shares);
     const s: number = shares[0]!;
     const t: number = shares[1]!;
-    const pointA: (
-      buffer: Float64Array<ArrayBufferLike>,
-      axis: number,
-    ) => number = prepareSoftCordPoint(a, s);
-    const pointB: (
-      buffer: Float64Array<ArrayBufferLike>,
-      axis: number,
-    ) => number = prepareSoftCordPoint(b, t);
-    const dx: number = pointA(predicted, 0) - pointB(predicted, 0);
-    const dy: number = pointA(predicted, 1) - pointB(predicted, 1);
-    const dz: number = pointA(predicted, 2) - pointB(predicted, 2);
+    const restS: number = 1 - s;
+    const restT: number = 1 - t;
+    const dx: number =
+      predicted[a0]! * restS + predicted[a1]! * s -
+      (predicted[b0]! * restT + predicted[b1]! * t);
+    const dy: number =
+      predicted[a0 + 1]! * restS + predicted[a1 + 1]! * s -
+      (predicted[b0 + 1]! * restT + predicted[b1 + 1]! * t);
+    const dz: number =
+      predicted[a0 + 2]! * restS + predicted[a1 + 2]! * s -
+      (predicted[b0 + 2]! * restT + predicted[b1 + 2]! * t);
     const length: number = Math.hypot(dx, dy, dz);
     if (length >= reach || length === 0) return false;
-    const n: number[] = [dx / length, dy / length, dz / length];
+    const nx: number = dx / length;
+    const ny: number = dy / length;
+    const nz: number = dz / length;
 
     // The four particles with their gradient weights along n.
-    const ids: readonly number[] = [a, a + 1, b, b + 1];
-    const weights: readonly number[] = [1 - s, s, -(1 - t), -t];
-    const denominator: number = ids.reduce(
-      (sum: number, id: number, i: number): number =>
-        sum + inverseMass[id] * weights[i]! * weights[i]!,
-      0,
-    );
+    const w0: number = restS;
+    const w1: number = s;
+    const w2: number = -restT;
+    const w3: number = -t;
+    const m0: number = inverseMass[a]!;
+    const m1: number = inverseMass[a + 1]!;
+    const m2: number = inverseMass[b]!;
+    const m3: number = inverseMass[b + 1]!;
+    const denominator: number =
+      m0 * w0 * w0 + m1 * w1 * w1 + m2 * w2 * w2 + m3 * w3 * w3;
     if (denominator === 0) return true;
     const depth: number = reach - length;
     const normal: number = depth / denominator;
-    for (const [i, id] of ids.entries())
-      for (let axis: number = 0; axis < 3; ++axis)
-        predicted[id * 3 + axis] +=
-          inverseMass[id] * weights[i]! * normal * n[axis]!;
+    const c0: number = m0 * w0 * normal;
+    const c1: number = m1 * w1 * normal;
+    const c2: number = m2 * w2 * normal;
+    const c3: number = m3 * w3 * normal;
+    predicted[a0]! += c0 * nx;
+    predicted[a0 + 1]! += c0 * ny;
+    predicted[a0 + 2]! += c0 * nz;
+    predicted[a1]! += c1 * nx;
+    predicted[a1 + 1]! += c1 * ny;
+    predicted[a1 + 2]! += c1 * nz;
+    predicted[b0]! += c2 * nx;
+    predicted[b0 + 1]! += c2 * ny;
+    predicted[b0 + 2]! += c2 * nz;
+    predicted[b1]! += c3 * nx;
+    predicted[b1 + 1]! += c3 * ny;
+    predicted[b1 + 2]! += c3 * nz;
 
     // Coulomb friction on the closest points' relative tangential travel.
-    const travel: number[] = [0, 1, 2].map(
-      (axis: number): number =>
-        pointA(predicted, axis) -
-        pointA(position, axis) -
-        (pointB(predicted, axis) - pointB(position, axis)),
-    );
-    const along: number =
-      travel[0]! * n[0]! + travel[1]! * n[1]! + travel[2]! * n[2]!;
-    const tangent: number[] = travel.map(
-      (v: number, axis: number): number => v - along * n[axis]!,
-    );
-    const slide: number = Math.hypot(tangent[0]!, tangent[1]!, tangent[2]!);
+    const tx: number =
+      predicted[a0]! * restS + predicted[a1]! * s -
+      (position[a0]! * restS + position[a1]! * s) -
+      (predicted[b0]! * restT + predicted[b1]! * t -
+        (position[b0]! * restT + position[b1]! * t));
+    const ty: number =
+      predicted[a0 + 1]! * restS + predicted[a1 + 1]! * s -
+      (position[a0 + 1]! * restS + position[a1 + 1]! * s) -
+      (predicted[b0 + 1]! * restT + predicted[b1 + 1]! * t -
+        (position[b0 + 1]! * restT + position[b1 + 1]! * t));
+    const tz: number =
+      predicted[a0 + 2]! * restS + predicted[a1 + 2]! * s -
+      (position[a0 + 2]! * restS + position[a1 + 2]! * s) -
+      (predicted[b0 + 2]! * restT + predicted[b1 + 2]! * t -
+        (position[b0 + 2]! * restT + position[b1 + 2]! * t));
+    const along: number = tx * nx + ty * ny + tz * nz;
+    const sx: number = tx - along * nx;
+    const sy: number = ty - along * ny;
+    const sz: number = tz - along * nz;
+    const slide: number = Math.hypot(sx, sy, sz);
     if (slide === 0) return true;
     const keep: number =
       slide < friction * depth ? 1 : Math.min((friction * depth) / slide, 1);
-    for (const [i, id] of ids.entries())
-      for (let axis: number = 0; axis < 3; ++axis)
-        predicted[id * 3 + axis] -=
-          (inverseMass[id] * weights[i]! * keep * tangent[axis]!) / denominator;
+    const f0: number = (m0 * w0 * keep) / denominator;
+    const f1: number = (m1 * w1 * keep) / denominator;
+    const f2: number = (m2 * w2 * keep) / denominator;
+    const f3: number = (m3 * w3 * keep) / denominator;
+    predicted[a0]! -= f0 * sx;
+    predicted[a0 + 1]! -= f0 * sy;
+    predicted[a0 + 2]! -= f0 * sz;
+    predicted[a1]! -= f1 * sx;
+    predicted[a1 + 1]! -= f1 * sy;
+    predicted[a1 + 2]! -= f1 * sz;
+    predicted[b0]! -= f2 * sx;
+    predicted[b0 + 1]! -= f2 * sy;
+    predicted[b0 + 2]! -= f2 * sz;
+    predicted[b1]! -= f3 * sx;
+    predicted[b1 + 1]! -= f3 * sy;
+    predicted[b1 + 2]! -= f3 * sz;
     return true;
   };
 }

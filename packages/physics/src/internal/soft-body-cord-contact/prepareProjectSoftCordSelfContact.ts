@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import type { ISoftCordBuffers } from "./ISoftCordBuffers";
-import { appendCordCandidates } from "./appendCordCandidates";
 import { cordCellNeighbours } from "./cordCellNeighbours";
 import { cordGridOrigin } from "./cordGridOrigin";
 import {
@@ -11,6 +10,14 @@ import {
 } from "./prepareSeparateSoftCordSegments";
 import { softCordCellIndex } from "./softCordCellIndex";
 import { softCordParticleDistance } from "./softCordParticleDistance";
+
+function cordCellHash(x: number, y: number, z: number, mask: number): number {
+  const h: number =
+    (Math.imul(x | 0, 73856093) ^
+      Math.imul(y | 0, 19349663) ^
+      Math.imul(z | 0, 83492791)) >>> 0;
+  return h & mask;
+}
 
 /**
  * Prepare the projection of detected nonadjacent cord-segment penetrations
@@ -68,6 +75,25 @@ export function prepareProjectSoftCordSelfContact(
   const reach: number = 2 * props.radius;
   const separate: (moment: ISoftCordBuffers, a: number, b: number) => boolean =
     prepareSeparateSoftCordSegments(reach, props.friction);
+  // Flat open-addressed spatial hash table with generation-stamped O(1) clear
+  // and intrusive linked-list buckets (zero allocations per substep).
+  let capacity: number = 16;
+  const minCapacity: number = Math.max(16, segments * 4);
+  while (capacity < minCapacity) capacity *= 2;
+  const mask: number = capacity - 1;
+  const keyX: Float64Array = new Float64Array(capacity);
+  const keyY: Float64Array = new Float64Array(capacity);
+  const keyZ: Float64Array = new Float64Array(capacity);
+  const stamps: Uint32Array = new Uint32Array(capacity);
+  const head: Int32Array = new Int32Array(capacity);
+  const tail: Int32Array = new Int32Array(capacity);
+  const nextSeg: Int32Array = new Int32Array(Math.max(0, segments));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const zs: number[] = [];
+  const candidates: number[] = [];
+  let generation: number = 0;
+
   return (
     moment: Pick<
       IAutoMovieProjectSoftCordSelfContact.IProps,
@@ -88,34 +114,38 @@ export function prepareProjectSoftCordSelfContact(
     const originX: number = cordGridOrigin(predicted[0]!, cell, segments);
     const originY: number = cordGridOrigin(predicted[1]!, cell, segments);
     const originZ: number = cordGridOrigin(predicted[2]!, cell, segments);
+
+    if (generation === 0xffffffff) {
+      stamps.fill(0);
+      generation = 0;
+    }
+    const stamp: number = ++generation;
+
     // Every candidate's coordinates are read before any pair is separated.
-    const grid: Map<number, Map<number, Map<number, number[]>>> = new Map();
+    // Inserting in ascending order `2..segments-1` keeps every bucket sorted.
     for (let b: number = 2; b < segments; ++b) {
       const x: number = softCordCellIndex(predicted, cell, b, 0, originX);
       const y: number = softCordCellIndex(predicted, cell, b, 1, originY);
       const z: number = softCordCellIndex(predicted, cell, b, 2, originZ);
-      let rows: Map<number, Map<number, number[]>> | undefined = grid.get(x);
-      if (rows === undefined) {
-        rows = new Map();
-        grid.set(x, rows);
+      let slot: number = cordCellHash(x, y, z, mask);
+      while (stamps[slot] === stamp) {
+        if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) break;
+        slot = (slot + 1) & mask;
       }
-      let slices: Map<number, number[]> | undefined = rows.get(y);
-      if (slices === undefined) {
-        slices = new Map();
-        rows.set(y, slices);
+      nextSeg[b] = -1;
+      if (stamps[slot] !== stamp) {
+        stamps[slot] = stamp;
+        keyX[slot] = x;
+        keyY[slot] = y;
+        keyZ[slot] = z;
+        head[slot] = b;
+        tail[slot] = b;
+      } else {
+        nextSeg[tail[slot]!] = b;
+        tail[slot] = b;
       }
-      let bucket: number[] | undefined = slices.get(z);
-      if (bucket === undefined) {
-        bucket = [];
-        slices.set(z, bucket);
-      }
-      bucket.push(b);
     }
 
-    const xs: number[] = [];
-    const ys: number[] = [];
-    const zs: number[] = [];
-    const candidates: number[] = [];
     let contacts: number = 0;
     for (let a: number = 0; a + 2 < segments; ++a) {
       const minimum: number = a + 2;
@@ -123,40 +153,46 @@ export function prepareProjectSoftCordSelfContact(
       cordCellNeighbours(softCordCellIndex(predicted, cell, a, 1, originY), ys);
       cordCellNeighbours(softCordCellIndex(predicted, cell, a, 2, originZ), zs);
       candidates.length = 0;
-      let first: readonly number[] | undefined;
-      for (const x of xs) {
-        const rows: Map<number, Map<number, number[]>> | undefined =
-          grid.get(x);
-        if (rows === undefined) continue;
-        for (const y of ys) {
-          const slices: Map<number, number[]> | undefined = rows.get(y);
-          if (slices === undefined) continue;
-          for (const z of zs) {
-            const bucket: number[] | undefined = slices.get(z);
-            if (bucket === undefined || bucket[bucket.length - 1]! < minimum)
-              continue;
-            if (first === undefined) {
-              first = bucket;
+      let firstSlot: number = -1;
+      for (let ix: number = 0; ix < xs.length; ++ix) {
+        const x: number = xs[ix]!;
+        for (let iy: number = 0; iy < ys.length; ++iy) {
+          const y: number = ys[iy]!;
+          for (let iz: number = 0; iz < zs.length; ++iz) {
+            const z: number = zs[iz]!;
+            let slot: number = cordCellHash(x, y, z, mask);
+            let found: number = -1;
+            while (stamps[slot] === stamp) {
+              if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
+                found = slot;
+                break;
+              }
+              slot = (slot + 1) & mask;
+            }
+            if (found === -1 || tail[found]! < minimum) continue;
+            if (firstSlot === -1) {
+              firstSlot = found;
               continue;
             }
-            if (candidates.length === 0)
-              appendCordCandidates(first, minimum, candidates);
-            appendCordCandidates(bucket, minimum, candidates);
+            if (candidates.length === 0) {
+              for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+                if (cur >= minimum) candidates.push(cur);
+            }
+            for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
+              if (cur >= minimum) candidates.push(cur);
           }
         }
       }
-      if (first === undefined) continue;
+      if (firstSlot === -1) continue;
       if (candidates.length === 0) {
-        // The only contributing bucket already stores the eligible suffix
-        // in the required segment order.
-        let start: number = first.length - 1;
-        while (start > 0 && first[start - 1]! >= minimum) --start;
-        for (let i: number = start; i < first.length; ++i)
-          if (separate(moment, a, first[i]!)) ++contacts;
+        // The only contributing bucket already stores segments in ascending order.
+        for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+          if (cur >= minimum && separate(moment, a, cur)) ++contacts;
         continue;
       }
-      candidates.sort((a: number, b: number): number => a - b);
-      for (const b of candidates) if (separate(moment, a, b)) ++contacts;
+      candidates.sort((u: number, v: number): number => u - v);
+      for (let i: number = 0; i < candidates.length; ++i)
+        if (separate(moment, a, candidates[i]!)) ++contacts;
     }
     return contacts;
   };

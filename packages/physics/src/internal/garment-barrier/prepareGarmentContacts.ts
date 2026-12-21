@@ -153,6 +153,7 @@ export function prepareGarmentContacts(props: {
     }
   }
   const y: Float64Array = new Float64Array(9);
+  const quad: [number, number, number, number] = [0, 0, 0, 0];
   const advanceScratch = {
     gradient: new Float64Array(9),
     startPose: new Float64Array(9),
@@ -160,16 +161,24 @@ export function prepareGarmentContacts(props: {
     motion: new Float64Array(9),
     diff: new Float64Array(18),
   };
+  let batchCapacity: number = 64;
+  let batchEdges: Uint8Array = new Uint8Array(batchCapacity);
+  let batchVerts: Int32Array = new Int32Array(batchCapacity * 4);
+  let batchOffsets: Float64Array = new Float64Array(batchCapacity);
   return {
     positions,
     steps,
     collect: (): IGarmentPair[] => {
       const pairs: IGarmentPair[] = [];
       visit(false, (edges, a, b, c, d, offset, limit): void => {
-        const vertices: readonly [number, number, number, number] = [a, b, c, d];
-        readGarmentPair(edges, vertices, positions, y);
+        quad[0] = a;
+        quad[1] = b;
+        quad[2] = c;
+        quad[3] = d;
+        readGarmentPair(edges, quad, positions, y);
         const type: number = classifyGarmentPair(edges, y);
-        if (measureGarmentPair(edges, type, y) >= (offset + activation) ** 2) return;
+        const radius: number = offset + activation;
+        if (measureGarmentPair(edges, type, y) >= radius * radius) return;
         let parallel: number = 0;
         if (edges) {
           const x: number = y[1]! * y[5]! - y[2]! * y[4]!;
@@ -177,7 +186,7 @@ export function prepareGarmentContacts(props: {
           const w: number = y[0]! * y[4]! - y[1]! * y[3]!;
           if (x * x + z * z + w * w < limit) parallel = limit;
         }
-        pairs.push({ vertices, edges, type, offset, parallel });
+        pairs.push({ vertices: [a, b, c, d], edges, type, offset, parallel });
       });
       return pairs;
     },
@@ -185,26 +194,26 @@ export function prepareGarmentContacts(props: {
       for (let i: number = 0; i < (moving ? ends.length : 3 * count); ++i)
         ends[i] = positions[i]! + limit * steps[i]!;
       let time: number = limit;
-      const batch: {
-        readonly edges: boolean;
-        readonly vertices: readonly [number, number, number, number];
-        readonly offset: number;
-      }[] = [];
+      let batchCount: number = 0;
       const flush = (): void => {
-        if (batch.length === 0 || time <= 0) {
-          batch.length = 0;
+        if (batchCount === 0 || time <= 0) {
+          batchCount = 0;
           return;
         }
         const filtered = collisionFreeStepSize(
-          batch.length,
+          batchCount,
           (index: number, tmax: number) => {
-            const candidate = batch[index]!;
+            const base: number = index * 4;
+            quad[0] = batchVerts[base]!;
+            quad[1] = batchVerts[base + 1]!;
+            quad[2] = batchVerts[base + 2]!;
+            quad[3] = batchVerts[base + 3]!;
             const next: number = advanceGarmentPair(
-              candidate.edges,
-              candidate.vertices,
+              batchEdges[index] === 1,
+              quad,
               positions,
               steps,
-              candidate.offset,
+              batchOffsets[index]!,
               tmax,
               advanceScratch,
             );
@@ -213,11 +222,31 @@ export function prepareGarmentContacts(props: {
           time,
         );
         time = filtered.alphaMax;
-        batch.length = 0;
+        batchCount = 0;
       };
       visit(true, (edges, a, b, c, d, offset): void => {
         if (time <= 0) return;
-        batch.push({ edges, vertices: [a, b, c, d], offset });
+        if (batchCount === batchCapacity) {
+          const nextCap: number = batchCapacity * 2;
+          const nextEdges: Uint8Array = new Uint8Array(nextCap);
+          nextEdges.set(batchEdges);
+          const nextVerts: Int32Array = new Int32Array(nextCap * 4);
+          nextVerts.set(batchVerts);
+          const nextOffsets: Float64Array = new Float64Array(nextCap);
+          nextOffsets.set(batchOffsets);
+          batchCapacity = nextCap;
+          batchEdges = nextEdges;
+          batchVerts = nextVerts;
+          batchOffsets = nextOffsets;
+        }
+        batchEdges[batchCount] = edges ? 1 : 0;
+        const base: number = batchCount * 4;
+        batchVerts[base] = a;
+        batchVerts[base + 1] = b;
+        batchVerts[base + 2] = c;
+        batchVerts[base + 3] = d;
+        batchOffsets[batchCount] = offset;
+        ++batchCount;
       }, (feature): void => {
         flush();
         // A pair whose boxes stay apart until the earliest contact cannot come sooner.
