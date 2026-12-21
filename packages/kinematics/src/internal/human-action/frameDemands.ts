@@ -61,13 +61,22 @@ export function frameDemands(
       }
     }
     for (const [key, child] of Object.entries(value)) {
-      if (props && typeof child === "string" && (key === "prop" || key === "entity" ||
+      if (props && typeof child === "string" && !(key === "subject" && names.has(child)) &&
+          (key === "prop" || key === "entity" ||
           key === "subject" || key === "carrier" || key === "obstacle" || key === "object" ||
           key === "staff" || key === "textile" || key === "board" || key === "garment" || key === "item" ||
           key === "keyboard" || key === "held" || key === "bow")) props.add(child);
       if (typeof child === "string" && (key === "entity" || key === "performer" ||
           key === "partner" || key === "subject") && names.has(child)) selected.add(child);
       else if (typeof child === "object") {
+        // A planted elbow offsets each forearm axis from its own supporting face.
+        if (key === "roles" && "elbows" in value && Array.isArray(child))
+          for (const role of child) {
+            if (typeof role?.subject !== "string" || !names.has(role.subject)) continue;
+            const dimensions = measures.get(role.subject) ?? new Set<keyof IAutoMovieBodyMeasure>();
+            dimensions.add("forearmRadius");
+            measures.set(role.subject, dimensions);
+          }
         // Shared placement is evaluated in the first role's frame, even for a later role.
         const owner = key === "at" && "roles" in value && Array.isArray(value.roles)
           ? value.roles[0]?.subject : undefined;
