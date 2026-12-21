@@ -493,6 +493,7 @@ export function prepareReach(
   // the shoulder-to-wrist chord across all decisive contact/stroke extrema
   // (ozz-animation@744eb9d ik_two_bone_job.cc:231-279 + projected LM).
   let swivelDegrees = 0;
+  let stageSwivels: number[] | undefined;
   let approachBow: { readonly normal: Frame["position"]; readonly distance: number } | undefined;
   if (!elbow && rig?.skeleton && rig.resolve) {
     const actor = context.base(performer, { filmSecond: ready });
@@ -608,7 +609,55 @@ export function prepareReach(
         keys: swivelKeys,
         ...(selfContactBones.length ? { contactBones: selfContactBones } : {}),
       });
-      if (solved.success) swivelDegrees = solved.value.swivelDegrees;
+      if (solved.success) {
+        swivelDegrees = solved.value.swivelDegrees;
+      } else if (prepared.length >= 2) {
+        // When distinct stages (e.g. side hang -> behind-the-back clasp) cannot
+        // share one constant swivel, solve each stage's swivel independently and
+        // blend smoothly on S^1 between consecutive stages.
+        const perStage: number[] = [];
+        let anyNonZero = false;
+        for (let si = 0; si < prepared.length; ++si) {
+          const st = prepared[si]!;
+          const stKeys: IArmSwivelKey[] = [];
+          const pushSt = (inst: Reader.IInstant): void => {
+            const stActor = context.base(performer, inst) ?? actor;
+            if (!stActor?.bones) return;
+            const sample = st.independent ? st.independent(inst) : st.wrist(inst, stActor);
+            if (!sample.success) return;
+            stKeys.push({
+              instant: inst,
+              owner: stActor,
+              wrist: () => ({ success: true, value: sample.value }),
+              contact: st.contact,
+              limits: st.limits,
+              counterpart: counterpartAt(inst),
+            });
+          };
+          pushSt({ filmSecond: st.start });
+          if (st.end > st.start && !st.fixed) {
+            pushSt({ filmSecond: (st.start + st.end) / 2 });
+            pushSt({ filmSecond: st.end, side: "left" });
+          }
+          const stStage = stages[si];
+          const stTarget = stStage?.type === "goal" ? stStage.goal.target : undefined;
+          const stBone = stTarget?.type === "site" && (!stTarget.entity || stTarget.entity === performer)
+            ? rig.sites.get(stTarget.site)?.bone : undefined;
+          const stSolved = stKeys.length
+            ? solveArmSwivelConstraint({
+              rig,
+              row,
+              side,
+              keys: stKeys,
+              ...(stBone ? { contactBone: stBone } : {}),
+            })
+            : undefined;
+          const deg = stSolved?.success ? stSolved.value.swivelDegrees : 0;
+          if (Math.abs(deg) > Film.FILM_REFINEMENT_ANGLE) anyNonZero = true;
+          perStage.push(deg);
+        }
+        if (anyNonZero) stageSwivels = perStage;
+      }
       // When a spatial approach sweeps toward a partner body site (e.g. a palm
       // bearing on a partner's waist), bow the approach outward along the
       // site's outward normal via sin^2(pi*tau) if the straight chord grazes
@@ -777,6 +826,24 @@ export function prepareReach(
         }
       }
       let activeSwivel = swivelDegrees;
+      if (stageSwivels) {
+        if (i === 0) {
+          activeSwivel = stageSwivels[0]!;
+        } else if (i < prepared.length) {
+          const prevDeg = stageSwivels[i - 1]!;
+          const nextDeg = stageSwivels[i]!;
+          const prevEnd = prepared[i - 1]!.end;
+          const nextStart = prepared[i]!.start;
+          if (t < nextStart && nextStart > prevEnd) {
+            const u = share(Math.max(0, (t - prevEnd) / (nextStart - prevEnd)));
+            activeSwivel = prevDeg + MathOps.shortestDegrees(nextDeg - prevDeg) * u;
+          } else {
+            activeSwivel = nextDeg;
+          }
+        } else {
+          activeSwivel = stageSwivels[stageSwivels.length - 1]!;
+        }
+      }
       if (hasHeld && ready > start && t < ready) {
         const startSwivel = enteredElbow
           ? measureSwivelOffsetDegrees(owner, side, pose.position, enteredElbow)

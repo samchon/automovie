@@ -416,13 +416,49 @@ export function prepareHandStage(
         const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
         const rotAt = (deg: number): Frame["rotation"] =>
           deg === 0 ? baseRot : Q.multiply(baseRot, spinY(deg));
+        const selfContactBone = rig.sites.get(target.site)?.bone;
+        const rawSelfGeo = rig.geometry ?? rig.segments ?? rig.profile;
+        const selfArmBones = new Set<string>([
+          `${side}UpperArm`, `${side}LowerArm`, `${side}Hand`,
+          ...Object.values(digitChains(side)).flat(),
+        ]);
+        const selfGeo = rawSelfGeo && selfContactBone
+          ? {
+            ...rawSelfGeo,
+            collisionExclusions: [
+              ...(rawSelfGeo.collisionExclusions ?? []),
+              { a: `${side}Hand`, b: selfContactBone, reason: "authored self-body contact" },
+              ...Object.values(digitChains(side)).flat().map((b) => ({
+                a: b, b: selfContactBone, reason: "authored self-body contact",
+              })),
+            ],
+          }
+          : rawSelfGeo;
+        const selfPairs = selfGeo ? preparePairs(selfGeo, null, selfArmBones, true) : undefined;
+        const selfSlots = selfGeo
+          ? selfGeo.segments.filter((s) => s.shapes.length).map(({ bone }) => ({
+            bone, index: Index[bone as AutoMovieHumanoidBone],
+          }))
+          : [];
+        const selfClearLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
         const violationAt = (deg: number): number => {
           contactRotation = rotAt(deg);
           const w = wrist(goal.value);
-          return limbFitViolation(fit(actor.root, pose, bones, {
+          const fitted = fit(actor.root, pose, bones, {
             point: w.position, rotation: w.rotation, bend,
             reach: "exact", contact, limits,
-          }, action));
+          }, action);
+          const romViol = limbFitViolation(fitted);
+          const fittedBones = fitted.value?.bones;
+          if (!fittedBones || !selfPairs) return romViol;
+          const frames = new Map<string, Frame>();
+          for (const { bone, index } of selfSlots) {
+            const b = fittedBones[index];
+            if (b) frames.set(bone, Rigid.bone(b));
+          }
+          const depth = selfPairs(frames, frames)?.depth ?? 0;
+          const selfViol = depth > selfClearLimit ? (depth - selfClearLimit) * 1000 : 0;
+          return romViol + selfViol;
         };
         if (violationAt(0) > 0) {
           const solvedDeg = solveContactSpin(-180, 180, 0, violationAt);
@@ -435,7 +471,6 @@ export function prepareHandStage(
               const v = violationAt(deg);
               if (v < bestViol) { bestViol = v; bestDeg = deg; }
             }
-            const selfContactBone = rig.sites.get(target.site)?.bone;
             const coupled = solveArmSwivelConstraint({
               rig,
               row,

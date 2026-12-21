@@ -161,8 +161,11 @@ export function prepareCustody(
     if (target.type === "proportional")
       return moving(target.of) || moving(target.toward) || moving(target.x?.from) ||
         moving(target.y?.from) || moving(target.z?.from);
-    if (target.type === "root" || target.type === "site" || target.type === "link")
-      return target.entity === undefined || !declarations.has(target.entity);
+    if (target.type === "root" || target.type === "site" || target.type === "link") {
+      if (target.entity === undefined) return true;
+      const decl = declarations.get(target.entity);
+      return !decl || decl.worn !== undefined || mounted(target.entity) || held.has(target.entity);
+    }
     return true;
   }
 

@@ -55,6 +55,7 @@ function mapTermination(termination: K.DigitTaskDescentTermination): AutoMovieSo
 function manifoldBranchCount(manifold: CoupledGripManifold): number {
   if (manifold.kind === "half") return manifold.diameter !== undefined ? 4 : 2;
   if (manifold.kind === "round") return manifold.includeAxial ? 4 : 2;
+  if (manifold.kind === "precisionRound") return 4;
   return 1;
 }
 
@@ -123,9 +124,13 @@ function buildAttachment(
   if (manifold.kind === "precisionRound") {
     const theta = xi[0] ?? 0;
     const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(theta);
+    const wrap = branch === 0 ? Q.identity()
+      : branch === 1 ? { x: 0, y: 0, z: 1, w: 0 }
+      : branch === 2 ? transverseWrap(1)
+      : transverseWrap(-1);
     return {
       position: handle.position,
-      rotation: Q.multiply(handle.rotation, roll),
+      rotation: Q.multiply(handle.rotation, Q.multiply(roll, wrap)),
     };
   }
   // Sphere / ball: unit quaternion SO(3) manifold block `[x, y, z, w]`
@@ -354,7 +359,9 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         continue;
       }
       const wrist = parent(key.carrySocket ?? key.place(attachment));
-      const isCarryKey = key.carrySocket !== undefined || (liftKeyCount >= 3 && k === liftKeyCount - 1);
+      const isCarryKey = key.carrySocket !== undefined ||
+        (liftKeyCount >= 3 && k === liftKeyCount - 1) ||
+        (liftKeyCount === 2 && manifold.kind === "precisionRound" && k === 1);
       evalOne(key.actor, wrist, grip.position, isCarryKey ? carrySwivelDeg : swivelDeg, k, key.time, isLift);
     }
 
@@ -482,7 +489,9 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
   const isBall = manifold.kind === "ball";
   const hasAlong = manifoldHasAlong(manifold);
   const maxAlongCm = hasAlong && manifold.kind === "round" ? manifold.maxAlong! * 100 : 0;
-  const hasCarry = liftKeyCount >= 3 || keys.some((k) => k.carrySocket !== undefined);
+  const hasCarry = liftKeyCount >= 3 ||
+    (liftKeyCount === 2 && manifold.kind === "precisionRound") ||
+    keys.some((k) => k.carrySocket !== undefined);
   const xiTangentDim = manifoldDim(manifold);
   const xiAmbientDim = isBall ? 4 : xiTangentDim;
   const hasPres = presentation !== undefined;
@@ -728,6 +737,8 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         poses: verified.poses,
         ...(solvedSpins ? { solvedSpins } : {}),
         ...(Math.abs(swivel) > Film.FILM_REFINEMENT_ANGLE ? { swivelDeg: swivel } : {}),
+        ...(hasCarry && liftKeyCount === 2 && Math.abs(carrySwivel - swivel) > Film.FILM_REFINEMENT_ANGLE
+          ? { endSwivelDeg: carrySwivel } : {}),
         lmIterations: totalIterations,
       };
     }

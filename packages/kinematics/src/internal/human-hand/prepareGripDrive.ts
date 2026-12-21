@@ -152,9 +152,28 @@ export function prepareGripDrive(
   const radius: number | undefined = turn && drives.crankRadius(prop, target.site);
   const armOffset = radius === undefined ? undefined : { x: radius, y: 0, z: 0 };
   // A supplied rig can put its operating site on the driven link itself.
-  // That frame includes travel already, unlike a fixed model pivot.
+  // That frame includes travel already, unlike a fixed model pivot. Detect both
+  // explicit `rides` and rigged prismatic links whose carrier frame already
+  // translates relative to the prop root across the driven stroke.
   const affordance = context.props.participants?.get(prop)?.affordances?.find((site) => site.id === target.site);
-  const riding = affordance?.rides === target.site;
+  const fromTime = row.instants.find((item) => item.name === driveStart)?.filmSecond ?? close;
+  const toTime = row.instants.find((item) => item.name === holdEnd)?.filmSecond ?? open;
+  const alreadyMoves = affordance?.rides !== target.site && mechanism.type === "slide" && carrier !== undefined && (() => {
+    const instA: Reader.IInstant = { filmSecond: fromTime };
+    const instB: Reader.IInstant = { filmSecond: Math.min(toTime, row.interval.end), side: toTime === open ? "left" : "right" };
+    const rootA = carrier(prop, undefined, instA);
+    const rootB = carrier(prop, undefined, instB);
+    const siteA = carrier(prop, target.site, instA);
+    const siteB = carrier(prop, target.site, instB);
+    if (!rootA || !rootB || !siteA || !siteB) return false;
+    const travelA = drives.pose(prop, instA, rootA)?.travels[target.site];
+    const travelB = drives.pose(prop, instB, rootB)?.travels[target.site];
+    if (travelA === undefined || travelB === undefined || Math.abs(travelB - travelA) <= 1e-4) return false;
+    const localA = Rigid.prepareRelative(rootA)(siteA).position;
+    const localB = Rigid.prepareRelative(rootB)(siteB).position;
+    return V.distance(localA, localB) > 1e-4;
+  })();
+  const riding = affordance?.rides === target.site || alreadyMoves;
   let wrap: Frame | undefined;
   if ((mechanism.type === "swing" && !pressing && affordance?.kind === "handle") ||
       (mechanism.type === "slide" && !pressing && (affordance?.kind === "handle" || affordance?.kind === "slider"))) {
@@ -162,8 +181,8 @@ export function prepareGripDrive(
     const grip = rig?.sites.get(side === "left" ? "gripLeft" : "gripRight");
     const owner = context.base(performer, { filmSecond: close });
     if (rig?.human && grip && owner && carrier) {
-      const from = row.instants.find((item) => item.name === driveStart)?.filmSecond ?? close;
-      const to = row.instants.find((item) => item.name === holdEnd)?.filmSecond ?? open;
+      const from = fromTime;
+      const to = toTime;
       // Check both holds and the speed and acceleration extrema of the stroke.
       const peak = Math.sqrt(3) / 6;
       const times = new Set([close, from, ...[0.5 - peak, 0.5, 0.5 + peak].map((u) => from + (to - from) * u), to, open]);

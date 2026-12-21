@@ -12,6 +12,7 @@ export type SelectLiftGripResult =
     readonly poses: IAutoMoviePose[];
     readonly solvedSpins?: ReadonlyMap<object, number>;
     readonly swivelDeg?: number;
+    readonly endSwivelDeg?: number;
   }
   | { readonly status: "missingEvidence"; readonly target: string; readonly reason: string }
   | {

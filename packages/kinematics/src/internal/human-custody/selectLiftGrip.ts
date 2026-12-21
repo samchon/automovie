@@ -30,6 +30,7 @@ import { prepareRigidPath } from "./prepareRigidPath";
 import type { SelectLiftGripResult } from "./SelectLiftGripResult";
 import { solveCoupledGrip } from "./solveCoupledGrip";
 import { transverseGrip } from "./transverseGrip";
+import { transverseWrap } from "./transverseWrap";
 
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
@@ -162,8 +163,20 @@ export function selectLiftGrip(
       }).position : { x: 0, y: 1, z: 0 };
       const baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
       const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-      for (const deg of [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90, 90, -90])
-        options.push({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) });
+      const flips: readonly Frame["rotation"][] = [
+        Q.identity(),
+        { x: 0, y: 0, z: 1, w: 0 },
+        transverseWrap(1),
+        transverseWrap(-1),
+      ];
+      for (const flip of flips) {
+        for (const deg of [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90, 90, -90]) {
+          options.push({
+            position: handle.position,
+            rotation: Q.multiply(handle.rotation, Q.multiply(roll(deg), flip)),
+          });
+        }
+      }
     }
   }
   const shoulderPos = owner.bones?.[Index[`${side}UpperArm`]]?.worldPosition;
@@ -474,6 +487,7 @@ export function selectLiftGrip(
       poses: coupled.poses,
       ...(coupled.solvedSpins ? { solvedSpins: coupled.solvedSpins } : {}),
       ...(coupled.swivelDeg !== undefined ? { swivelDeg: coupled.swivelDeg } : {}),
+      ...(coupled.endSwivelDeg !== undefined ? { endSwivelDeg: coupled.endSwivelDeg } : {}),
     };
   }
   if (coupled.status === "missingEvidence") return coupled;

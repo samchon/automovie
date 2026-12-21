@@ -12,6 +12,7 @@ export type ICoupledGripResult =
     readonly poses: IAutoMoviePose[];
     readonly solvedSpins?: ReadonlyMap<object, number>;
     readonly swivelDeg?: number;
+    readonly endSwivelDeg?: number;
     readonly lmIterations: number;
   }
   | {

@@ -2,7 +2,9 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
@@ -120,23 +122,33 @@ export function prepareHeldMove(
         relative ? Rigid.prepareCompose(actor.root)(pose) : pose;
       const wristAt = (actor: Reader.ISubject, pose: Frame): Frame =>
         parent(Rigid.prepareCompose(propWorld(actor, pose))(grip.local));
-      const solveAt = (actor: Reader.ISubject, pose: Frame) => {
-        const wrist = wristAt(actor, pose);
+      const prevBend = hold.paths.at(-1)?.bend;
+      const solveAt = (actor: Reader.ISubject, pose: Frame, instant?: Reader.IInstant) => {
+        const gripWorld = Rigid.prepareCompose(propWorld(actor, pose))(grip.local);
+        const wrist = parent(gripWorld);
+        const elbowBone = actor.bones![elbow]!;
+        const fallbackPole = Rigid.preparePoint(actor.root)(elbowBone.worldPosition);
+        const pole = (instant && prevBend?.(instant, actor, gripWorld)) ?? fallbackPole;
         return fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] },
           actor.bones!, {
             point: wrist.position, rotation: wrist.rotation,
-            bend: Rigid.preparePoint(actor.root)(actor.bones![elbow]!.worldPosition),
+            bend: pole,
             reach: "exact", contact: socket.frame.position,
           }, row.action);
       };
-      if (relative && keys[0]!.time < keys[1]!.time && keys[1]!.time <= row.interval.end) {
+      if (keys[0]!.time < keys[1]!.time && keys[1]!.time <= row.interval.end) {
         const closeOwner = base(row.performer, { filmSecond: keys[1]!.time, side: "left" });
-        if (owner.bones?.[elbow] && closeOwner?.bones?.[elbow]) {
-          const opening = solveAt(owner, keys[0]!.pose);
+        const sameRoot = closeOwner !== undefined &&
+          V.distance(owner.root.position, closeOwner.root.position) <= 1e-6 &&
+          Q.angle(owner.root.rotation, closeOwner.root.rotation) <= 1e-6;
+        if ((relative || (first > start && sameRoot)) && owner.bones?.[elbow] && closeOwner?.bones?.[elbow]) {
+          const opening = solveAt(owner, keys[0]!.pose, { filmSecond: keys[0]!.time });
           const closure = opening.success ? solveAt(closeOwner, keys[1]!.pose) : undefined;
-          if (opening.success && closure?.success)
+          if (opening.success && closure?.success) {
             carry = { start: keys[0]!.time, end: keys[1]!.time,
               opening: opening.value.pose, closure: closure.value.pose };
+            if (prevBend) solvedBend = prevBend;
+          }
         }
       }
       // Check every authored key (plus early chord samples when spatial travel
@@ -147,10 +159,17 @@ export function prepareHeldMove(
       for (const k of keys) {
         if (k.time <= row.interval.end) samples.push(k);
       }
-      if (!carry && pathRead && keys[0]!.time < keys[1]!.time && keys[1]!.time <= row.interval.end) {
-        for (const u of [0.1, 0.2, 0.25, 0.3, 0.4, 0.5]) {
-          const t = keys[0]!.time + (keys[1]!.time - keys[0]!.time) * u;
-          samples.push({ time: t, pose: pathRead(t) });
+      if (pathRead) {
+        const firstSeg = carry ? 1 : 0;
+        for (let seg = firstSeg; seg + 1 < keys.length; ++seg) {
+          const a = keys[seg]!;
+          const b = keys[seg + 1]!;
+          if (a.time >= b.time || b.time > row.interval.end) continue;
+          const fracs = seg === 0 ? [0.1, 0.2, 0.25, 0.3, 0.4, 0.5] : [0.25, 0.5, 0.75];
+          for (const u of fracs) {
+            const t = a.time + (b.time - a.time) * u;
+            samples.push({ time: t, pose: pathRead(t) });
+          }
         }
       }
       let anyFail = false;
@@ -159,7 +178,7 @@ export function prepareHeldMove(
         const instant: Reader.IInstant = s.time === start ? { filmSecond: s.time } : { filmSecond: s.time, side: "left" };
         const actor = s.time === start ? owner : (base(row.performer, instant) ?? base(row.performer, { filmSecond: s.time }));
         if (!actor?.bones?.[elbow]) continue;
-        const res = solveAt(actor, s.pose);
+        const res = solveAt(actor, s.pose, s.time === start ? instant : undefined);
         const nearLimit = res.success && res.value.observation.positionErrorMetres > Film.FILM_REFINEMENT * 0.5;
         if (!res.success || nearLimit) anyFail = true;
         if (s.time > start || !res.success || nearLimit) {
@@ -173,11 +192,14 @@ export function prepareHeldMove(
         }
       }
       if (anyFail && swivelKeys.length > 0) {
+        const contactBone = ownBodyFrame && frame.type === "site"
+          ? rig.sites.get(frame.site)?.bone : undefined;
         let solved = solveArmSwivelConstraint({
           rig,
           row,
           side: grip.side,
           keys: swivelKeys,
+          ...(contactBone ? { contactBone } : {}),
         });
         const { share } = Sampling.prepareMinimumJerk();
         const span = Math.max(1e-6, keys[1]!.time - start);
@@ -202,6 +224,7 @@ export function prepareHeldMove(
               row,
               side: grip.side,
               keys: swivelKeys,
+              ...(contactBone ? { contactBone } : {}),
               extra: {
                 seed: [0, 0],
                 project: ([f, a]) => [
@@ -243,6 +266,7 @@ export function prepareHeldMove(
               const s = collarScale(instant.filmSecond);
               return s === 0 ? undefined : { flexion: collarSolved.flexion * s, abduction: collarSolved.abduction * s };
             };
+            if (carry) carry = { ...carry, collar: true };
           }
         }
       }

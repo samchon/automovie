@@ -21,6 +21,7 @@ import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
  */
 export function prepareCollarReach(
   context: IGoalContext, track: IGoalTrack, side: AutoMovieHumanSide, arrival: number, release: number,
+  contactBone?: string,
 ): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = track;
   const instant = { filmSecond: arrival };
@@ -80,6 +81,7 @@ export function prepareCollarReach(
     row: reachRow,
     side,
     keys,
+    ...(contactBone ? { contactBone } : {}),
     extra: {
       seed: [0, 0],
       project: ([protract, lift]) => [
@@ -186,6 +188,7 @@ export function prepareCollarReach(
           row: reachRow,
           side,
           keys,
+          ...(contactBone ? { contactBone } : {}),
           extra: {
             seed: [0, 0, clampedTwist, clampedBend],
             project: ([protract, lift, trunkTwist, trunkBend]) => [

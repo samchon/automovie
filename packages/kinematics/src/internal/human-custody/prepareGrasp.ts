@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -112,12 +113,16 @@ export function prepareGrasp(
   let fitted: IAutoMoviePose | undefined;
   let carry: IHold["paths"][number]["carry"];
   let solvedSwivelDeg: number | undefined;
+  let solvedEndSwivelDeg: number | undefined;
   const stationary = request.take === false && !held && !live && !drive && !bar && !stages?.length;
   const free = (request.take || stationary) && !live && !drive && !bar && !request.use && !request.freedom && handle === raw;
   const opposed = request.take && !request.use && !request.freedom && handle === raw &&
     site?.kind === "handle" && site.symmetry === "none" &&
     (site.grip === "hook" || site.grip === "two-hand" || site.grip === "precision" || site.grip === "power");
-  const precision = free && (site?.grip === "precision" || site?.grip === "lateral") && (site.symmetry === "round" || site.symmetry === "half");
+  const precision = free && (
+    ((site?.grip === "precision" || site?.grip === "lateral") && (site.symmetry === "round" || site.symmetry === "half")) ||
+    (site?.kind === "rein" && site.symmetry === "round")
+  );
   const solids = props.participants?.get(prop)?.shapes;
   const solid = solids?.length === 1
     ? solids[0]
@@ -128,7 +133,7 @@ export function prepareGrasp(
   const radius = solid?.kind === "sphere" ? solid.radius : sphere?.radius;
   const ball = free && site?.kind === "handle" && site.symmetry === "round" && radius !== undefined &&
     radius > 0 && site.aperture === 2 * radius && centre !== undefined && V.equals(centre, raw.position);
-  const diameter = free && !ball && (site?.kind === "handle" || site?.kind === "rein") && site.symmetry === "round" &&
+  const diameter = free && !ball && site?.kind === "handle" && site.symmetry === "round" &&
     (site.grip === "power" || site.grip === "hook") && site.aperture && site.aperture > 0 ? site.aperture : undefined;
   const opposedCarry = site?.kind === "handle" && site.symmetry === "none" && (opposed || request.use)
     ? target.site : undefined;
@@ -205,6 +210,7 @@ export function prepareGrasp(
       handle = choice.handle;
       fitted = choice.poses[0];
       solvedSwivelDeg = choice.swivelDeg;
+      solvedEndSwivelDeg = choice.endSwivelDeg;
       if (choice.solvedSpins && context.solvedSpins) {
         for (const [stage, angle] of choice.solvedSpins) context.solvedSpins.set(stage, angle);
       }
@@ -526,9 +532,19 @@ export function prepareGrasp(
     seated = { ...posed, root };
   }
   const gripParent = Rigid.prepareParent(grip.frame);
-  const solvedBend = solvedSwivelDeg !== undefined
-    ? (_instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) =>
-      rotateSwivelPole(actor, side, gripParent(gripWorld).position, solvedSwivelDeg!)
+  const { share: swivelShare } = Sampling.prepareMinimumJerk();
+  const rampStart = prepared?.value[0]?.time;
+  const rampEnd = prepared?.value.length === 2 ? prepared.value[1]!.time : undefined;
+  const solvedBend = solvedSwivelDeg !== undefined || solvedEndSwivelDeg !== undefined
+    ? (instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) => {
+      const startDeg = solvedSwivelDeg ?? 0;
+      let deg = startDeg;
+      if (solvedEndSwivelDeg !== undefined && rampStart !== undefined && rampEnd !== undefined && rampEnd > rampStart) {
+        const u = swivelShare(Math.max(0, Math.min(1, (instant.filmSecond - rampStart) / (rampEnd - rampStart))));
+        deg = startDeg + MathOps.shortestDegrees(solvedEndSwivelDeg - startDeg) * u;
+      }
+      return rotateSwivelPole(actor, side, gripParent(gripWorld).position, deg);
+    }
     : undefined;
   const clearPropShapes = course?.prop === prop ? props.participants?.get(prop)?.shapes : undefined;
   const approach = prepareApproach(context, side, start, time, targetFrame,
