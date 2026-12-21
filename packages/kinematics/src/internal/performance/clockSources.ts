@@ -208,7 +208,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       need("hipHeight");
     }
     if (part.type === "pressSites" && part.props.arms !== "kept") {
-      const target = part.props.contacts[0]?.target;
+      const target = part.props.contacts?.[0]?.target;
       if (target && "type" in target && target.type === "site" && target.entity) select(target.entity);
       need("hipHeight");
     }
@@ -231,7 +231,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
         project({ entity: land.entity, site: land.type === "site" ? land.site : undefined });
     }
     if (part.type === "support" && !part.props.stances && part.props.keys?.length)
-      for (const { kind, target, effector, end } of part.props.contacts) {
+      for (const { kind, target, effector, end } of part.props.contacts ?? []) {
         if (effector.type === "foot" && (!end || end === "end") &&
             target && !("kind" in target) && target.type !== "seat") {
           const targets = landings.get(actor) ?? new Set<Target>();
@@ -280,7 +280,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
         need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
       });
       if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases) {
-        if (typeof length === "number" || binding?.lengths?.[name] !== undefined ||
+        if (!length || typeof length === "number" || binding?.lengths?.[name] !== undefined ||
             (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
         const frames = aimedFrames(length);
         if (frames) {

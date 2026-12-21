@@ -187,3 +187,72 @@ test("restored archive memos verify per-memo input edges incrementally across po
     second.close();
   }
 });
+
+test("composite query keys with interned or specified values restore on the first reload", async (): Promise<void> => {
+  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
+  let buildCalls: number = 0;
+  let directCalls: number = 0;
+  let compositeCalls: number = 0;
+  const storage: IAutoMovieCompilerStorage = {
+    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> { return files.get(address) ?? null; },
+    async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
+      files.set(request.address, { bytes: request.bytes, size: request.bytes.length, generation: String(files.size + 1) });
+      return true;
+    },
+  };
+  async function run(): Promise<string> {
+    const db: IDatabase = createDatabase({ identity: () => identity });
+    try {
+      db.submit("", [program("a", "alpha")]);
+      db.register<string, { readonly name: string }, string, "content">({
+        name: "test.baseSlice", keying: "content",
+        execute: (_ctx, key) => ({ success: true, value: { name: key.input } }),
+      });
+      const base = db.register<string, { readonly slice: { readonly name: string } }, string, "content">({
+        name: "test.base", keying: "content",
+        execute: (ctx, key) => {
+          ++buildCalls;
+          const slice = { name: String(ctx.member("program", key.input)?.field("name")?.value ?? "") };
+          ctx.specify?.("test.baseSlice", key.input, { success: true, value: slice });
+          return { success: true, value: { slice } };
+        },
+      });
+      const direct = db.register<{ readonly name: string }, string, string, "content">({
+        name: "test.direct", keying: "content",
+        execute: (_ctx, key) => {
+          ++directCalls;
+          return { success: true, value: `direct:${key.input.name}` };
+        },
+      });
+      const composite = db.register<{ readonly slice: { readonly name: string }; readonly tag: string }, string, string, "content">({
+        name: "test.composite", keying: "content",
+        execute: (_ctx, key) => {
+          ++compositeCalls;
+          return { success: true, value: `composite:${key.input.slice.name}:${key.input.tag}` };
+        },
+      });
+      const outer = db.register<string, string, string, "content">({
+        name: "test.outer", keying: "content", opaque: true,
+        execute: (ctx, key) => {
+          const b = base(ctx, { type: "content", input: key.input });
+          if (!b.success) return b;
+          const d = direct(ctx, { type: "content", input: b.value.slice });
+          if (!d.success) return d;
+          const c = composite(ctx, { type: "content", input: { slice: b.value.slice, tag: "v1" } });
+          if (!c.success) return c;
+          return { success: true, value: `${d.value}|${c.value}` };
+        },
+      });
+      const adopted = await archive(db, "", () => identity, target, storage, () =>
+        db.bind("", [])({}, (ctx) => outer(ctx, { type: "content", input: "a" })));
+      if (!adopted.success) assert.fail(JSON.stringify(adopted.errors));
+      return adopted.value.type;
+    } finally {
+      db.close();
+    }
+  }
+  assert.equal(await run(), "rebuilt");
+  assert.deepEqual({ buildCalls, directCalls, compositeCalls }, { buildCalls: 1, directCalls: 1, compositeCalls: 1 });
+  assert.equal(await run(), "restored");
+  assert.deepEqual({ buildCalls, directCalls, compositeCalls }, { buildCalls: 1, directCalls: 1, compositeCalls: 1 });
+});

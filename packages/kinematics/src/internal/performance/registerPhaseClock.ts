@@ -12,6 +12,18 @@ import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { indexBeatCues } from "./indexBeatCues";
 
+/** Default phase durations in seconds for declared human timing keys. */
+const DEFAULT_PHASE_SECONDS: Readonly<Record<string, number>> = {
+  // Johansson & Westling (1984), Exp Brain Res 56:550: precision grip load phase (0.15 s).
+  "grip.load": 0.15,
+  // Finger closure on contact after hand arrival.
+  "grip.closure": 0.15,
+  // Finger opening at grip release.
+  "grip.open": 0.2,
+  // Hand-over overlap from receiver grip closure to giver release onset.
+  "handover.overlap": 0.1,
+};
+
 function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
   const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
   return preparePhaseClock(input.sequence, {
@@ -26,9 +38,8 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
     },
     quantity: (length) => {
       if (length.type === "default") {
-        // Johansson & Westling (1984), Exp Brain Res 56:550: precision grip load phase (0.15 s).
-        if (length.key === "grip.load" && length.load === undefined) return 0.15;
-        return null;
+        if (length.load !== undefined) return null;
+        return Object.hasOwn(DEFAULT_PHASE_SECONDS, length.key) ? DEFAULT_PHASE_SECONDS[length.key]! : null;
       }
       if (length.type !== "range") return null;
       const proficiency = input.proficiency ?? input.defender?.proficiency;

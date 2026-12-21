@@ -359,7 +359,7 @@ export function prepareComposition(
     item.type === "typing" || item.type === "voice" || (item.type === "pressSites" && item.props.arms !== "kept"));
   const scoresClock = passage && timedParts.has(passage);
   const typingReach = (props: Extract<IHumanAction.Part, { type: "typing" | "pressSites" }>["props"]): number | undefined => {
-    const target = "contacts" in props ? props.contacts[0]?.target : undefined;
+    const target = "contacts" in props ? props.contacts?.[0]?.target : undefined;
     const keyboard = "text" in props ? props.keyboard :
       target && "type" in target && target.type === "site" ? target.entity : undefined;
     if (!keyboard) return undefined;
@@ -508,7 +508,7 @@ export function prepareComposition(
     lastFootfall: travel.footfalls.at(-1)?.time ?? 0, arrive: travel.seconds,
   };
   function bindLength(length: Context.IData<Phases.Length>): Context.IData<Phases.Length> {
-    if (typeof length === "number") return length;
+    if (!length || typeof length === "number") return length;
     if (length.type === "part") return { ...length, of: bindLength(length.of) };
     if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
     if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
@@ -583,7 +583,7 @@ export function prepareComposition(
     declared = { ...declared, phases };
   }
   const responder = selection && declared.phases.some(({ length }) =>
-    typeof length !== "number" && length.type === "reaction")
+    length !== undefined && typeof length !== "number" && length.type === "reaction")
     ? selection.performers.find(({ id }) => id === input.performer) : undefined;
   const defender = responder?.profile && responder.seed !== undefined ? {
     proficiency: responder.profile.skills?.defend ?? responder.profile.proficiency,

@@ -50,7 +50,9 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     let normalize: (() => IAutoMovieCompilerRegistry.IKey<unknown>) | undefined;
     if (argument) input = argument.inputDigest ??= digest(key.input);
     else {
-      const encoded: IEncoding = encode(key.input, store.handles, store.values);
+      // Honor explicit context.intern() tokens while hashing implicit saveMemo /
+      // context.specify outputs by canonical value so composite keys match across archive restores.
+      const encoded: IEncoding = encode(key.input, store.handles, store.values, true);
       input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
       if (encoded.shared && !encoded.interns)
         normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });

@@ -97,7 +97,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
       check();
       if (request.store.values.has(value)) return value;
       request.store.values.set(value, {
-        digest: key, inputDigest: key, result: { success: true, value },
+        digest: key, inputDigest: key, explicit: true, result: { success: true, value },
         bytes: 0, owners: new Map(), references: 1, durability: 2,
       });
       return value;
@@ -123,7 +123,7 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
       if (argument) {
         inputDigest = argument.inputDigest ??= digest(input);
       } else {
-        const encoded: IEncoding = encode(input, store.handles, store.values);
+        const encoded: IEncoding = encode(input, store.handles, store.values, true);
         inputDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
         if (encoded.shared && !encoded.interns) keyInput = decode(encoded.bytes);
         else if (encoded.unordered) keyInput = orderMaps(input);

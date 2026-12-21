@@ -47,7 +47,7 @@ export function measureAimedSites(
   let pair: { from: Point; to: Point; reach: number } | undefined;
   for (const [i, phase] of sequence.phases.entries()) {
     const { length } = phase;
-    if (typeof length === "number" ||
+    if (!length || typeof length === "number" ||
         (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
     const frames = aimedFrames(length);
     if (frames) {

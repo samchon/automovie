@@ -187,4 +187,14 @@ test("keypoints demand retains resolved bones across bindKinematicReader and sel
   assert.ok(stripped.success);
   const sampleStripped = stripped.value.read({ filmSecond: 0.5 });
   assert.ok(sampleStripped.success && sampleStripped.value.performers[0]!.bones === null);
+
+  const framed = selectWindow(recorded.value, {
+    performers: ["a"],
+    frames: [{ type: "joint", performer: "a", path: ["hips"] }],
+  }, true, false);
+  assert.ok(framed.success);
+  const sampleFramed = framed.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleFramed.success);
+  assert.deepEqual(sampleFramed.value.performers[0]!.frames.map((row) => row.path), [["hips"]]);
+  assert.equal(sampleFramed.value.performers[0]!.frames[0]!.world.translation.y, 1);
 });

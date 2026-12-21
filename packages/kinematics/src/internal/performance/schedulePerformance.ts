@@ -160,7 +160,7 @@ export function schedulePerformance(
     const beats = new Map<string, number>();
     let cycle: ReturnType<typeof motionFailure> | undefined;
     function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
-      if (typeof length === "number") return;
+      if (!length || typeof length === "number") return;
       if (length.type === "range") {
         ranged = true;
       } else if (length.type === "until" || length.type === "reaction") {
@@ -225,7 +225,7 @@ export function schedulePerformance(
       }
     }
     for (const [i, phase] of input.sequence.phases.entries())
-      if (typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
+      if (phase.length && typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
     if (cycle) return cycle;
     const proficiency = ranged && !input.defender && activePerformer
       ? selection?.performers.find(({ id }) => id === activePerformer)?.profile?.proficiency : undefined;

@@ -237,7 +237,7 @@ export function placeAction(
               (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined);
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
-            p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
+            p.props.contacts?.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
         const { intercept } = prepared.value;
         const marks = crawl?.type === "crawl" ? crawlInstants(crawl.props, phases.instants) : [];
         if (!marks) {

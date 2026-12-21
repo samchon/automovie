@@ -7,7 +7,8 @@ import { compareKeys } from "./compareKeys";
 export function encode(
   value: unknown,
   handles?: WeakSet<object>,
-  interns?: WeakMap<object, { readonly digest: string; readonly inputDigest?: string }>,
+  interns?: WeakMap<object, { readonly digest: string; readonly inputDigest?: string; readonly explicit?: true }>,
+  explicitOnly?: boolean,
 ): IEncoding {
   let bytes: Uint8Array = new Uint8Array(128);
   let view: DataView = new DataView(bytes.buffer);
@@ -103,9 +104,11 @@ export function encode(
     }
     if (handles?.has(item)) throw new Error("A query handle escaped its request");
     const interned = interns?.get(item);
-    if (interned) {
+    if (interned && (!explicitOnly || interned.explicit)) {
       tag(12);
-      string(interned.inputDigest ?? interned.digest);
+      // Always emit the immutable intern digest, never the lazily populated inputDigest,
+      // so composite query keys are order-independent across cold builds and archive restores.
+      string(interned.digest);
       (referenced ??= new Set()).add(item);
       return;
     }

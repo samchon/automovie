@@ -326,7 +326,7 @@ describe("retargetMotion contacts", () => {
   test("rejects structural errors before terrain reads", () => {
     const motion = take();
     motion.keyframes[1]!.pose.joints = [joint("head", 1, 0, 0), joint("head", 2, 0, 0)];
-    motion.keyframes[2]!.pose.root!.translation.z = NaN;
+    motion.keyframes[2]!.pose.root!.scale.z = 0;
     const result = retarget(source, target, motion, { contacts: {
       groundY(): number { throw new Error("Invalid clips bypass terrain."); },
     } });
@@ -334,7 +334,7 @@ describe("retargetMotion contacts", () => {
     assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(e => e.path), [
       "$input.motion.keyframes[1].pose.joints[1].bone",
-      "$input.motion.keyframes[2].pose.root.translation.z",
+      "$input.motion.keyframes[2].pose.root.scale.z",
     ]);
   });
 });
