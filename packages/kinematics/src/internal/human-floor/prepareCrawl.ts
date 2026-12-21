@@ -77,7 +77,8 @@ export function prepareCrawl(
     const foot = rigSite(rig, bones, side + "Foot")?.position;
     if (!shoulder || !thigh || !knee || !foot) return fail("Missing limb origins.");
     // Project a horizontal trunk onto the entry heading. The bridge extends
-    // the thigh behind the feet. Joint limits project the orthogonal seed.
+    // the thigh behind the feet. Bisect extension and neutral for the bridge
+    // shoulder seed so the projected solver starts away from its limit.
     const reach = up ? thigh.y - shoulder.y - V.distance(thigh, knee) : shoulder.y - thigh.y;
     preferred[`${side}UpperLeg`] = [up ? 0 : 90, 0, 0];
     preferred[`${side}LowerLeg`] = [90, 0, 0];
@@ -105,12 +106,28 @@ export function prepareCrawl(
   if (!first.accepted) return fail("Cannot settle at " + first.where + ", error " + first.miss + " m.");
   const entry: ITravelPose = { root: placement, joints: entered, limbs: {}, velocity: null, angularVelocity: zero };
   const settled: ITravelPose = { ...entry, root: first.root, joints: first.joints };
-  const lower = prepareFloorTransfer(start, palms, entry, settled, hip);
+  const prepare = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk());
+  let landing = settled;
+  let descend: ((second: number) => ITravelPose) | undefined;
+  if (palms < down && interval.end > start) {
+    const hands = tasks.filter((task) => task.bearing.part.endsWith("Hand"));
+    const hit = fit(hands, 0, seed, seed, false, false);
+    const place = Rigid.prepareCompose(hit.root);
+    if (!hit.accepted || tasks.some(({ shin }) => shin && shin.lowest(place(shin.read(hit.bones))) < floor))
+      return fail("The shank cannot clear the ground at palm contact.");
+    landing = { ...entry, root: hit.root, joints: hit.joints };
+    if (interval.end > palms) {
+      descend = prepare(
+        { position: hit.root.position, second: palms, yaw: 0, x: hit.x },
+        { position: first.root.position, second: down, yaw: 0, x: first.x }, hands);
+      if (!descend) return fail("Cannot retain palm contact while lowering onto the knees.");
+    }
+  }
+  const lower = prepareFloorTransfer(start, palms, entry, landing, hip);
   const cycle = count ? (end - down) / count : 0;
   const spans: ((second: number) => ITravelPose)[] = [];
   const latter = (index: number) => paired ? index % 2 === 1 : index === 1 || index === 2;
   if (gait && interval.end > down) {
-    const prepare = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk());
     let prior: IStanceKey = { position: first.root.position, second: 0, yaw: 0, x: first.x };
     for (const quarter of [1, 2, 3, 4]) {
       const goals = tasks.map((task, i) => {
@@ -137,7 +154,7 @@ export function prepareCrawl(
   const rise = paired ? prepareFloorTransfer(end, stop, finish, translate({ ...entry, root,
     joints: model.unpack(model.angles(0, 0, {}, true)) }, count), hip) : undefined;
   const contacts: Reader.IContact[] = [];
-  const knots = [start, palms, down];
+  const knots = palms === down ? [start, down] : [start, palms, down];
   for (const [i, task] of tasks.entries()) {
     const { part: limb, region } = task.bearing;
     const foot = limb.endsWith("Foot");
@@ -159,6 +176,7 @@ export function prepareCrawl(
   return { success: true, value: { contacts, knots, footfalls: [],
     at(second) {
       if (second <= palms) return lower(second);
+      if (second < down && descend) return descend(second);
       if (second <= down || !gait) return settled;
       if (second >= end) return rise ? rise(second) : finish;
       const index = Math.min(count - 1, Math.floor((second - down) / cycle));

@@ -47,7 +47,9 @@ function perform(
       },
       actions: track.actions,
     }],
-  }, { frames: [{ type: "site", performer: "actor", path: ["seat"] }] });
+  }, { frames: ["seat", "palmLeft", "palmRight"].map((site) => ({
+    type: "site" as const, performer: "actor", path: [site],
+  })) });
   if (!result.success) assert.fail(JSON.stringify(result.errors));
   return result.value;
 }
@@ -80,6 +82,33 @@ test("fixed palm and knee transfer times lead into three diagonal crawl cycles",
   assert.ok(cue(crawl, "leftHandLiftoff2") < cue(crawl, "leftHandLiftoff3"));
   for (const part of ["leftHand", "rightHand"])
     assert.ok(reader.contacts.some((item) => item.part === part && item.support.kind === "ground"));
+  assert.equal(crawl.exitBase, "kneeling");
+  assert.notEqual(height(reader, 2), height(reader, 3));
+  for (const time of [2, 2.5, 3, 3.5]) {
+    const pose = reader.read({ filmSecond: time });
+    if (!pose.success) assert.fail(JSON.stringify(pose.errors));
+    for (const frame of pose.value.performers[0]!.frames.slice(1))
+      assert.ok(Math.abs(frame.world.translation.y) <= 0.002, JSON.stringify(frame));
+  }
+});
+
+test("translated crawl cycles retain their phase on reverse reads and follow the entered heading", () => {
+  const reader = perform([AutoMovieMotionHumanFloor.crawl({
+    kind: "knees", count: 12, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2,
+  })], [], { position: { x: 2, y: 1, z: 3 },
+    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } });
+  const read = (filmSecond: number) => {
+    const sample = reader.read({ filmSecond });
+    if (!sample.success) assert.fail(JSON.stringify(sample.errors));
+    return sample.value.performers[0]!.frames[0]!.world.translation;
+  };
+  for (const offset of [0, 0.3, 0.6, 0.9, 1.2]) {
+    const last = read(1 + 11 * 1.2 + offset);
+    const first = read(1 + offset);
+    assert.ok(Math.abs(last.x - first.x - 11 * 0.35) < 1e-12);
+    assert.ok(Math.abs(last.y - first.y) < 1e-12);
+    assert.ok(Math.abs(last.z - first.z) < 1e-12);
+  }
 });
 
 test("the three forms of travel on hands and feet reach their travel phase", () => {
