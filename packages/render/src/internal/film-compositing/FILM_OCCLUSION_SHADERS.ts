@@ -42,6 +42,8 @@ void main() {
 	float pixels = uProjection[ 1 ][ 1 ] * uRadius * scale * 0.5 * uResolution.y;
 	float turn = bayer( ivec2( gl_FragCoord.xy ) ) + uSample * 2.399963229728653 / PI;
 	float visibility = 0.0;
+	float unoccluded = 0.0;
+	float facing = dot( n, v );
 	for ( int slice = 0; slice < 4; ++ slice ) {
 		float phi = PI * ( float( slice ) + turn ) / 4.0;
 		vec2 direction = vec2( cos( phi ), sin( phi ) );
@@ -52,6 +54,13 @@ void main() {
 		float length_ = length( projected );
 		float cosN = clamp( dot( projected, v ) / max( length_, 1e-6 ), -1.0, 1.0 );
 		float angleN = sign( dot( ortho, projected ) ) * acos( cosN );
+		// Integrating the same slice at its two tangent horizons gives
+		// cos(N) + N sin(N). Four discrete slices need not average to one.
+		unoccluded += length_ * ( cos( angleN ) + angleN * sin( angleN ) );
+		// Texel rounding moves a sample off this slice. Project it back
+		// parallel to the surface tangent, preserving its normal height.
+		// Scale both terms by n.v to avoid dividing at grazing incidence.
+		vec3 tangent = facing * axis - dot( n, axis ) * v;
 		float high = cos( angleN + PI / 2.0 );
 		float low = cos( angleN - PI / 2.0 );
 		for ( int step_ = 0; step_ < 8; ++ step_ ) {
@@ -63,8 +72,12 @@ void main() {
 			vec3 d1 = viewAt( vUv - offset ) - p;
 			float l0 = length( d0 );
 			float l1 = length( d1 );
-			if ( onScreen( vUv + offset ) && l0 > 1e-6 && l0 < uRadius ) high = max( high, dot( d0, v ) / l0 );
-			if ( onScreen( vUv - offset ) && l1 > 1e-6 && l1 < uRadius ) low = max( low, dot( d1, v ) / l1 );
+			vec3 s0 = facing * d0 - dot( d0, axis ) * tangent;
+			vec3 s1 = facing * d1 - dot( d1, axis ) * tangent;
+			if ( onScreen( vUv + offset ) && l0 > 1e-6 && l0 < uRadius && facing > 0.0 )
+				high = max( high, dot( normalize( s0 ), v ) );
+			if ( onScreen( vUv - offset ) && l1 > 1e-6 && l1 < uRadius && facing > 0.0 )
+				low = max( low, dot( normalize( s1 ), v ) );
 		}
 		float h0 = - acos( clamp( low, -1.0, 1.0 ) );
 		float h1 = acos( clamp( high, -1.0, 1.0 ) );
@@ -74,7 +87,7 @@ void main() {
 		float arc1 = ( cos( angleN ) + 2.0 * h1 * sin( angleN ) - cos( 2.0 * h1 - angleN ) ) / 4.0;
 		visibility += length_ * ( arc0 + arc1 );
 	}
-	outColor = vec4( clamp( visibility / 4.0, 0.0, 1.0 ), 0.0, 0.0, 1.0 );
+	outColor = vec4( clamp( visibility / unoccluded, 0.0, 1.0 ), 0.0, 0.0, 1.0 );
 }
 `,
     blur: /* glsl */ `precision highp float;
