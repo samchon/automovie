@@ -149,20 +149,34 @@ export function preparePlacement(
     const atLand = base(row.performer, { filmSecond: time });
     const elbowIndex = Index[`${side}LowerArm`];
     const middle = atLand?.bones?.[elbowIndex];
-    if (affordance?.kind === "handle" && (affordance.symmetry === "round" || affordance.symmetry === "half") &&
+    if (affordance?.kind === "handle" && affordance.symmetry !== "none" &&
         rig?.skeleton && gripSite && fit && atLand?.bones && middle) {
       const parent = Rigid.prepareParent(gripSite.frame);
       const landPose = atLand.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
       const bend = Rigid.preparePoint(atLand.root)(middle.worldPosition);
-      const checkPoses: Frame[] = setback > 0
-        ? [
-          { position: V.subtract(pose.position, V.scale(direction, setback)), rotation: pose.rotation },
-          pose,
-          ...(retreat > 0 ? [{ position: V.subtract(pose.position, V.scale(direction, retreat)), rotation: pose.rotation }] : []),
-        ]
-        : [pose];
+      // Setback and withdrawal are independent. The hand must keep its
+      // attachment attitude through the latter even after a direct approach.
+      const offset = (distance: number): Frame => ({
+        position: V.subtract(pose.position, V.scale(direction, distance)), rotation: pose.rotation,
+      });
       const shoulderPos = atLand.bones[Index[`${side}UpperArm`]]?.worldPosition;
       const elbowStepLimit = shoulderPos ? 0.25 * V.distance(shoulderPos, middle.worldPosition) : Infinity;
+      // Both spans run on the same line. Sample outwards from the landing
+      // and include both endpoints, even when only one span is nonzero.
+      const checkPoses: Frame[] = [pose];
+      const hand = atLand.bones[Index[`${side}Hand`]];
+      const reach = shoulderPos && hand ? V.distance(shoulderPos, middle.worldPosition) +
+        V.distance(middle.worldPosition, hand.worldPosition) : 0;
+      let previous = 0;
+      for (const distance of [Math.min(setback, retreat), Math.max(setback, retreat)]) {
+        if (distance === previous) continue;
+        const span = distance - previous;
+        const count = elbowStepLimit > 0 && distance <= 2 * reach
+          ? Math.max(1, Math.ceil(span / elbowStepLimit)) : 1;
+        for (let i = 1; i < count; ++i) checkPoses.push(offset(previous + span * (i / count)));
+        checkPoses.push(offset(distance));
+        previous = distance;
+      }
       const fitsCandidate = (local: Frame): boolean => {
         let prevElbow: Frame["position"] | undefined;
         for (const frame of checkPoses) {
@@ -192,12 +206,17 @@ export function preparePlacement(
           candidates = [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90].map((deg) => ({
             position: lead.local.position, rotation: Q.multiply(lead.local.rotation, roll(deg)),
           }));
-        } else {
-          // symmetry === "half": half-turn about handle +X and axis-aligned palm wraps only.
+        } else if (affordance.symmetry === "half") {
           candidates = [
             { position: lead.local.position, rotation: Q.multiply(lead.local.rotation, { x: 1, y: 0, z: 0, w: 0 }) },
             ...handleWraps(side, lead.local),
           ];
+        } else {
+          // An unprofiled station supplies a centre and face, without a
+          // shaft to roll around. Oppose that face at the measured centre.
+          candidates = handleWraps(side, lead.local, {
+            world: Rigid.prepareCompose(pose)(lead.local), elbow: bend,
+          });
         }
         for (const candidate of candidates) {
           if (fitsCandidate(candidate)) {
