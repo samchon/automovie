@@ -160,7 +160,7 @@ export function placeAction(
       const landing: Reader.IAnchor | undefined = row.instants.find((a) => a.name === step.times.trailContact);
       return landing && landing.filmSecond <= row.interval.end ? step.exit : undefined;
     }
-    return travel && row.entry + (travelOffset + travel.seconds) <= row.interval.end ? travel.exit : undefined;
+    return travel && !travel.refusal && row.entry + (travelOffset + travel.seconds) <= row.interval.end ? travel.exit : undefined;
   }
   const pendingBodies: IEntityClock[] = [];
   const evaluateFlight = prepareFlightLaws();
@@ -221,11 +221,21 @@ export function placeAction(
         const restore = prepared.value.parts.some((p) => p.type === "standUp" || p.type === "lieOn" ||
           (p.type === "support" && p.props.stances && p.props.ends === "standing"));
         const crawl = prepared.value.parts.find((p) => p.type === "crawl");
+        const slideStanding = prepared.value.aerial?.slide
+          ? {
+            position: {
+              x: prepared.value.aerial.exit.position.x,
+              y: prepared.value.aerial.slide.groundY,
+              z: prepared.value.aerial.exit.position.z,
+            },
+            rotation: prepared.value.aerial.entry.rotation,
+          }
+          : undefined;
         const standingEntry = restore
           ? (localRoot ?? lastMatching((item) => item.row.performer === performer &&
               item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry
-          : prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
-              (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined;
+          : slideStanding ?? (prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
+              (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined);
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
@@ -399,10 +409,13 @@ export function placeAction(
     if (aerial) {
       const flight = parts.find((part) => part.type === "flight" || part.type === "flightFall");
       const land = parts.find((part) => part.type === "flightLand");
+      const glide = parts.find((part) => part.type === "glide" && part.props.on.type === "body");
       const reached = (name: string): boolean => internal.instants.some((a) =>
         a.name === name && a.filmSecond <= row.interval.end);
       if (land && reached(land.props.time))
         exit = land.props.feet === "back" || land.props.feet === "chest" ? "lying" : "standing";
+      else if (glide?.type === "glide" && glide.props.on.type === "body" && reached(glide.props.on.start))
+        exit = "lying";
       else if (flight && reached(flight.props.start)) exit = "airborne";
     }
     // A pose contribution reports uses of its own. It cannot supply inputs to

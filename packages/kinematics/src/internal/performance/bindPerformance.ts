@@ -171,10 +171,23 @@ export function bindPerformance(
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
   const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
   let end = interval.end;
-  for (const { row, force } of timing.humans ?? []) {
-    if (!force?.refusal || row.entry + force.push > row.interval.end) continue;
-    errors.push(force.refusal);
-    end = Math.min(end, row.entry + force.push);
+  for (const { row, force, travel, travelOffset = 0 } of timing.humans ?? []) {
+    if (force?.refusal && row.entry + force.push <= row.interval.end) {
+      errors.push(force.refusal);
+      end = Math.min(end, row.entry + force.push);
+    }
+    if (travel?.refusal) {
+      const stopAt = row.entry + travelOffset + travel.seconds;
+      if (notes) {
+        notes.push({
+          ...travel.refusal.motion,
+          performer: row.performer,
+          act: row.program,
+          location: { ...travel.refusal.motion.location, subject: row.performer, filmTime: stopAt },
+        });
+      } else errors.push(travel.refusal.finding);
+      end = Math.min(end, stopAt);
+    }
   }
   if (end < interval.start) return { success: false, value: null, errors };
   for (const action of passages) {
@@ -185,5 +198,6 @@ export function bindPerformance(
   const window = domains || passages.length || limited !== demand
     ? selectWindow(reader, limited, !recording, !!passages.length) : native;
   if (!window.value) return window;
-  return errors.length ? { success: false, errors, value: window.value } : window;
+  const blocked = notes?.some((note) => note.severity === "error") ?? false;
+  return errors.length || blocked ? { success: false, errors, value: window.value } : window;
 }

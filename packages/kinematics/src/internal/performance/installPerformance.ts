@@ -224,8 +224,17 @@ export function installPerformance(
       diagnostic(source, demand) {
         const notes: Motion.IPlacedError[] = [];
         const result = build(source, demand, false, notes);
-        const warned = notes.length
-          ? { warnings: [...(result.warnings ?? []), ...notes] as readonly Motion.IFinding[] } : {};
+        const motionErrors = notes.filter((note) => note.severity === "error");
+        const motionWarnings = notes.filter((note) => note.severity !== "error");
+        const warned = motionWarnings.length
+          ? { warnings: [...(result.warnings ?? []), ...motionWarnings] as readonly Motion.IFinding[] } : {};
+        if (motionErrors.length) {
+          const combined: readonly Motion.IFinding[] = [
+            ...motionErrors,
+            ...(result.success ? [] : result.errors),
+          ];
+          return { success: false, value: result.value, errors: combined, ...warned };
+        }
         if (!result.success && typeof source !== "string" && "type" in source) {
           const anchors: Motion.IPlacedError[] = [];
           const instances = new Map<number, number[]>();

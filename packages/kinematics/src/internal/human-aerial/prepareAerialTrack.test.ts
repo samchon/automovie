@@ -21,6 +21,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareAerialClock } from "./prepareAerialClock";
 import { prepareAerialTrack } from "./prepareAerialTrack";
+import { prepareAerialTurn } from "./prepareAerialTurn";
 
 const entry: Frame = { position: { x: 1, y: 0, z: 2 }, rotation: Q.identity() };
 // Roundoff from clinical FK, film time translation and metre-scale curves.
@@ -188,4 +189,87 @@ test("vertical drag changes sign at the apex and never depends on seek order", (
   assert.ok(nclose(at(top, true).velocity!.y, 0, tolerance));
   assert.ok(at(top / 2, false).velocity!.y > 0);
   assert.ok(nclose(at(end, true).root.position.y, 0, tolerance));
+});
+
+test("a body-landing sagittal quarter-turn dive times exterior contact and decelerates under ground friction", () => {
+  const velocity = { x: 1.2, y: 1.36, z: 0 };
+  const parts: IHumanAction.Part[] = [
+    { type: "flightTakeoff", props: { start: "start", time: "flight", feet: "both", launch: velocity, arms: false } },
+    { type: "flight", props: { start: "flight", end: "touchdown", launch: velocity, landing: "body",
+      turns: { axis: "sagittal", somersaults: -0.25 }, shape: { trunk: { pitch: 0 } } } },
+    { type: "glide", props: { on: { type: "body", part: "rightSide", approach: "flight",
+      start: "touchdown", end: "end", friction: 0.55 } } },
+  ];
+  assert.ok(!prepareAerialClock({ entry, parts, pushSeconds: 0.15 }).success);
+  let reads = 0;
+  const base = athlete(() => ++reads);
+  const rig: IRig = {
+    ...base,
+    geometry: {
+      joints: [],
+      segments: [{
+        bone: "hips",
+        shapes: [{
+          id: "torso", kind: "sphere",
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+          radius: 0.2, material: "",
+        }],
+      }],
+    },
+    segments: {
+      id: "keeper", mass: 75, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "Keeper test",
+      segments: [{
+        bone: "hips", mass: 75, neutral: { position: { x: 0, y: 1, z: 0 }, rotation: Q.identity() },
+        centerOfMass: { x: 0, y: 0, z: 0 }, shapes: [],
+        inertia: { x: 10, y: 2, z: 10 }, inertiaRotation: Q.identity(),
+      }],
+      joints: [],
+    },
+  };
+  const clock = prepareAerialClock({
+    entry, parts, pushSeconds: 0.15, settleSeconds: 0.62, rig, center: { x: 0, y: 1, z: 0 },
+  });
+  assert.ok(clock.success, clock.success ? undefined : JSON.stringify(clock.errors));
+  assert.ok(clock.value.slide);
+  assert.ok(clock.value.seconds > 0.45 && clock.value.seconds < 0.7);
+  reads = 0;
+  const times = { start: 0, flight: 0.15, touchdown: 0.15 + clock.value.seconds, end: 0.15 + clock.value.seconds + 0.62 };
+  const track = prepareAerialTrack(clock.value, rig, action(parts, times), []);
+  assert.ok(track.success, track.success ? undefined : JSON.stringify(track.errors));
+  const { at, contacts } = track.value;
+  assert.ok(contacts.some((c) => c.kind === "lie" && c.start === times.touchdown));
+  const atTouch = at(times.touchdown, false);
+  const atEnd = at(times.end, true);
+  // Touchdown hips sit one body radius (0.2 m) above ground; slide continues horizontally along +X and stops.
+  assert.ok(nclose(atTouch.root.position.y, 0.2, 1e-6));
+  assert.ok(atTouch.root.position.x - entry.position.x > 0.5);
+  assert.ok(atEnd.root.position.x > atTouch.root.position.x + 0.1);
+  assert.ok(nclose(atEnd.velocity!.x, 0, 1e-9));
+  const preparedReads = reads;
+  for (let i = 60; i >= 0; --i) assert.ok(Number.isFinite(at(times.end * i / 60, false).root.position.x));
+  assert.equal(reads, preparedReads);
+});
+
+test("prepareAerialTurn damped LM converges on a coupled pitch and half-turn arrival without re-reading mass history", () => {
+  let historyCalls = 0;
+  const inertia = { xx: 12, yy: 2.5, zz: 13, xy: 0.4, xz: -0.3, yz: 0.5 };
+  const solve = (rhs: { x: number; y: number; z: number }) => {
+    // Symmetric positive definite inverse via diagonal-dominant approximation for unit test
+    const det = inertia.xx * inertia.yy * inertia.zz;
+    assert.ok(det > 0);
+    return { x: rhs.x / inertia.xx, y: rhs.y / inertia.yy, z: rhs.z / inertia.zz };
+  };
+  const history = (_time: number) => {
+    ++historyCalls;
+    return { centre: { x: 0, y: 0.9, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, relative: { x: 0, y: 0, z: 0 }, solve };
+  };
+  const arrival = Q.multiply(
+    Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(160),
+    Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(180),
+  );
+  const turn = prepareAerialTurn(history, { arrival }, Q.identity(), [0, 0.5]);
+  assert.ok(turn !== null);
+  const end = turn.at(0.5);
+  assert.ok(Q.angle(end.rotation, arrival) <= 0.1 * Q.DEG2RAD);
+  assert.equal(historyCalls, 61);
 });

@@ -1,5 +1,7 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +25,11 @@ export interface ITravelClock {
   /** Peak lift constrained by the measured unloaded ankle at trailing toe-off. */
   readonly delayedLift?: boolean;
   readonly advance: number;
+  /** Blocking witness retained alongside a feasible moving preview prefix. */
+  readonly refusal?: {
+    readonly finding: Registry.IRelative<string>;
+    readonly motion: Motion.IPlacedError;
+  };
   // World route stations, before applying the rig's individual ankle offsets.
   readonly footfalls: readonly {
     readonly leave: number;

@@ -292,8 +292,24 @@ export function prepareComposition(
         span += length;
       }
     }
+    const glide = parts.find((p) => p.type === "glide" && p.props.on.type === "body");
+    let settleSeconds: number | undefined;
+    if (glide?.type === "glide" && glide.props.on.type === "body") {
+      const startName = glide.props.on.start;
+      const phase = sequence.phases.find((p) => {
+        const names = sequence.names?.[p.name];
+        return p.name === startName || (typeof names === "string" ? names === startName : names?.includes(startName));
+      });
+      if (phase) {
+        const length = lengths && Object.hasOwn(lengths, phase.name) ? lengths[phase.name] : phase.length;
+        if (typeof length === "number") settleSeconds = length;
+      }
+    }
     const planned = prepareAerialClock({ parts, entry: frame, performer: input.performer,
-      station, measure, pushSeconds, velocity: shared?.previousAerial?.velocity });
+      station, measure, pushSeconds, settleSeconds,
+      rig: shared?.call.bar?.()?.rig,
+      center: facts?.balances?.find((b) => b.actor === input.performer)?.center,
+      velocity: shared?.previousAerial?.velocity });
     if (!planned.success) return planned;
     aerial = planned.value;
   }
@@ -362,9 +378,14 @@ export function prepareComposition(
   }
   const timed = turn ?? resolved.find((part) => part.type === "stepLocomote");
   if (timed) {
+    const act = shared?.call.program.id ?? "navigate";
+    const instance = (selection?.previous.filter((item) =>
+      item.row.performer === input.performer && item.row.program === act).length ?? 0) + 1;
     const bound = prepareWindowTravel(timed, phases.value, entry?.(), {
       hipHeight: measure("hipHeight"), thigh: measure("thigh"), shank: measure("shank"),
-    });
+      stature: measure("stature"), shoulderHalfWidth: measure("shoulderHalfWidth"),
+      upperArmRadius: measure("upperArmRadius"),
+    }, { performer: input.performer, act, instance });
     if (!bound.success) return bound;
     const replacement = bound.value.route;
     resolved = resolved.map((part) => part === timed ? replacement : part);
@@ -375,14 +396,18 @@ export function prepareComposition(
   const travelOffset = route && phases.value.instants.find((a) => a.name === route.props.start)?.filmSecond;
   if (route && travelAnchors) {
     const arrival = phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
-    if (travelOffset === undefined || arrival === undefined || travelOffset + travelAnchors.arrive !== arrival ||
+    const blockedTravel = !!travel?.refusal;
+    if (travelOffset === undefined || arrival === undefined ||
+        (blockedTravel ? travelOffset + travelAnchors.arrive > arrival : travelOffset + travelAnchors.arrive !== arrival) ||
         (leadStart !== undefined && request.start + travelOffset !== leadStart))
       return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
         "The placed phase clock does not cover exactly the requested steps.");
     const linked = leadStart !== undefined || parts.some((part) => part.type === "meetingLink" &&
       part.props.holds.some((hold) => hold.effector.type === "forearm"));
-    const anchors = { lastFootfall: travelOffset + travelAnchors.lastFootfall, arrive: arrival,
-      ...(linked && { drape: travelOffset }) };
+    const anchors = blockedTravel
+      ? { lastFootfall: travelOffset + travelAnchors.lastFootfall }
+      : { lastFootfall: travelOffset + travelAnchors.lastFootfall, arrive: arrival,
+        ...(linked && { drape: travelOffset }) };
     operation = {
       seconds: phases.value.seconds, anchors,
       events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),
@@ -433,6 +458,27 @@ export function prepareComposition(
         "A simultaneous or truncated passage cannot be placed on this clock.");
     operation = { ...score, seconds: phases.value.seconds };
   }
+  if (aerial && !operation) {
+    const flightStart = flight ? phases.value.instants.find((a) => a.name === flight.props.start)?.filmSecond : undefined;
+    const anchors: Record<string, number> = {};
+    const events: { name: string; filmSecond: number }[] = [];
+    const seen = new Set(phases.value.events.map((e) => e.name));
+    if (push) {
+      const takeoffAt = phases.value.instants.find((a) => a.name === push.props.time)?.filmSecond;
+      if (takeoffAt !== undefined && !seen.has("takeoff")) {
+        anchors.takeoff = takeoffAt;
+        events.push({ name: "takeoff", filmSecond: takeoffAt });
+      }
+    }
+    if (flightStart !== undefined && aerial.anchors.apex !== undefined && !seen.has("apex")) {
+      const apexAt = flightStart + aerial.anchors.apex;
+      if (apexAt <= phases.value.seconds) {
+        anchors.apex = apexAt;
+        events.push({ name: "apex", filmSecond: apexAt });
+      }
+    }
+    if (events.length) operation = { seconds: phases.value.seconds, anchors, events };
+  }
   if (operation) {
     phases = mergeOperationClock(phases.value, operation, !!binding?.omitPhaseEvents);
     if (!phases.success) return phases;
@@ -461,8 +507,9 @@ export function prepareComposition(
   if (!operation && timing.type === "sequence" && phases.value.seconds === 0)
     return motionFailure("motion.phase", "timing", 0, "a positive sequence duration",
       "Every phase in the sequence has zero length.", ["timing", "props", "phases"]);
+  const blockedTravelEnd = travel?.refusal && travelOffset !== undefined ? travelOffset + travel.seconds : undefined;
   const failure = force?.refusal ? command.law.onBaseFailure : undefined;
-  const omit = failure?.policy === "omit";
+  const omit = failure?.policy === "omit" || blockedTravelEnd !== undefined;
   const decisive: string | undefined = omit ? undefined : binding?.decisive ?? policy.decisive;
   if (decisive && !phases.value.instants.some((row) => row.name === decisive))
     return motionFailure("motion.phase", "reference", decisive, "a decisive instant on this clock",
@@ -480,13 +527,15 @@ export function prepareComposition(
     cues.push({ entity, name, time: instant.filmSecond });
   }
   const value: IAutoMovieMotionHumanPrepared = {
-    end: force?.refusal ? force.push : phases.value.seconds, decisive,
+    end: force?.refusal ? force.push : blockedTravelEnd ?? phases.value.seconds, decisive,
     interrupts: omit ? {} : binding?.interrupts ?? policy.interrupts ?? {},
     ...(!omit && { family: binding?.family ?? policy.family,
       accepts: binding?.accepts ?? policy.accepts, overlay: policy.overlay, physical: policy.physical,
       physicalWindow: policy.physicalWindow, yields: binding?.yields ?? policy.yields }),
     events: failure?.events === "none" || (!operation && !shuffle && !closure && binding?.omitPhaseEvents) ? [] :
-      phases.value.events.filter((row) => failure?.events !== "throughEnd" || row.filmSecond <= force!.push)
+      phases.value.events.filter((row) =>
+        (failure?.events !== "throughEnd" || row.filmSecond <= force!.push) &&
+        (blockedTravelEnd === undefined || (row.filmSecond <= blockedTravelEnd && row.name !== "arrive")))
         .map((row) => ({ name: row.name, time: row.filmSecond })),
     tracks: [], inputs: [], contacts: [], claims: [], defaults: [], variations: [], holds: [], wears: [],
     mounts: [], drives: [], launches: [], cues, weapons: [], limits: [], forces: [], flights: 0,

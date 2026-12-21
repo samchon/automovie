@@ -174,8 +174,16 @@ export function prepareAerialTrack(
     if (!rotation) return fail("turns", "No conserved momentum meets the requested touchdown angles.", "reach");
     for (const time of rotation.times) knots.add(time);
   }
+  const slide = clock.slide;
+  if (slide && touch < cut) {
+    if (touch + slide.stopSeconds < cut) knots.add(touch + slide.stopSeconds);
+    contacts.push({
+      performer: row.performer, action: row.action, part: "back", kind: "lie",
+      start: touch, end: cut, support: { kind: "ground", height: slide.groundY }, counterpart: null,
+    });
+  }
   if (bones) {
-    if (posture) {
+    if (posture && !slide) {
       const arrival = posture.read(touch, true);
       if (!arrival.frame || !(Q.angle(arrival.frame.rotation, exit.rotation) <= Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD))
         return fail("keys", "The arriving posture changes the measured support frame.", "support");
@@ -193,6 +201,20 @@ export function prepareAerialTrack(
   function at(second: number, left: boolean): ITravelPose {
     const time: number = Math.min(cut, Math.max(second, start));
     if (takeoff && (time < release! || (time === release && left))) return takeoff.at(time, left);
+    if (slide && (time > touch! || (time === touch && !left))) {
+      const u = Math.min(Math.max(0, time - touch!), slide.stopSeconds);
+      const decel = slide.friction * gravity;
+      const dist = slide.speed * u - 0.5 * decel * u * u;
+      const speed = u < slide.stopSeconds ? slide.speed - decel * u : 0;
+      const touchJoints = posture ? posture.read(touch!, true).joints : [];
+      return {
+        root: { position: V.addScaled(slide.touchdownRoot, slide.direction, dist), rotation: slide.arrivalRotation },
+        velocity: V.scale(slide.direction, speed),
+        angularVelocity: zero,
+        joints: touchJoints,
+        limbs: {},
+      };
+    }
     if (recovery && (time > touch! || (time === touch && (!left || !flight)))) {
       const state = recovery.at(time, left);
       return posture ? { ...state, joints: posture.read(touch!, true).joints } : state;

@@ -27,10 +27,13 @@ export function prepareAerialTurn(
   entry: Rotation,
   boundaries: readonly number[],
 ) {
+  const axes = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })("axis" in turns && turns.axis === "sagittal" ? 90 : 0);
+  const directions = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
+    .map((v) => Q.rotateVector(axes, v));
   const tau = 2 * Math.PI;
   const target: Triple = [0, 0, 0];
   const arrival = "arrival" in turns ? turns.arrival : entry;
-  const relative = Q.multiply(Q.inverse(entry), arrival);
+  let relative = Q.multiply(Q.inverse(entry), arrival);
   if ("arrival" in turns) {
     // Express a partial turn in the integrator's Rx Rz Ry chart. At an
     // inversion the root and the centre of mass exchange vertical order.
@@ -45,11 +48,12 @@ export function prepareAerialTurn(
     if (turns.somersaults === "hipFirst") return null;
     target[0] = turns.somersaults * tau;
     target[2] = (turns.twists ?? 0) * tau;
+    relative = Q.multiply(
+      Q.prepareAxisAngle(directions[0]!)(turns.somersaults * 360),
+      Q.prepareAxisAngle(directions[1]!)((turns.twists ?? 0) * 360),
+    );
   }
   if (!target.every(Number.isFinite)) return null;
-  const axes = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })("axis" in turns && turns.axis === "sagittal" ? 90 : 0);
-  const directions = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
-    .map((v) => Q.rotateVector(axes, v));
   const table: Parameters<typeof integrateAerialTurn>[0][number][] = [];
   const first = boundaries[0]!, last = boundaries.at(-1)!;
   const duration = last - first;
@@ -90,11 +94,55 @@ export function prepareAerialTurn(
     return { ...result, values, residual, error: Math.hypot(...residual) };
   }
   // A partial turn can begin near a singular shooting direction. Try the
-  // pitch/twist plane without the transverse component of the linear seed.
-  // Both solves reuse the same mass table and the same touchdown tests.
+  // pitch/twist plane without the transverse component of the linear seed,
+  // then Ceres 70d6efc7c7 Levenberg-Marquardt damping on the normal equations
+  // when undamped Newton stalls near a Jacobian fold. All solves reuse the
+  // same mass table and the same touchdown tests.
   const solved = shoot(seed);
-  if (solved || !("arrival" in turns) || !seed[2]) return solved;
-  return shoot([seed[0], seed[1], 0]);
+  if (solved || !("arrival" in turns)) return solved;
+  return (seed[2] ? shoot([seed[0], seed[1], 0]) : null) ?? damped(seed);
+  function damped(initial: Triple) {
+    let current = trial(initial);
+    let lambda = 1e-2;
+    const dot = (u: readonly number[], v: readonly number[]) => u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!;
+    for (let n = 0; n <= 30; ++n) {
+      if (!Number.isFinite(current.error)) return null;
+      const terminal = current.records[current.records.length - 1]!;
+      if (current.error <= Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD &&
+          V.distance(Q.rotateVector(terminal.q, terminal.centre),
+            Q.rotateVector(relative, terminal.centre)) <= Tolerance.FILM_REFINEMENT)
+        return readAerialTurn(current.records, entry, arrival);
+      if (n === 30) return null;
+      const [a, b, c] = current.jacobian;
+      const g: Triple = [dot(a!, current.residual), dot(b!, current.residual), dot(c!, current.residual)];
+      const d0 = Math.max(1e-12, dot(a!, a!));
+      const d1 = Math.max(1e-12, dot(b!, b!));
+      const d2 = Math.max(1e-12, dot(c!, c!));
+      const m01 = dot(a!, b!), m02 = dot(a!, c!), m12 = dot(b!, c!);
+      let accepted = false;
+      for (let k = 0; k < 12; ++k) {
+        const step = Solid.solve3(
+          [d0 * (1 + lambda), m01, m02],
+          [m01, d1 * (1 + lambda), m12],
+          [m02, m12, d2 * (1 + lambda)],
+          g,
+        );
+        if (step) {
+          const next = trial([current.values[0] - step[0], current.values[1] - step[1],
+            current.values[2] - step[2]]);
+          if (next.error < current.error) {
+            current = next;
+            lambda = Math.max(1e-7, lambda / 3);
+            accepted = true;
+            break;
+          }
+        }
+        lambda *= 4;
+      }
+      if (!accepted) return null;
+    }
+    return null;
+  }
   function shoot(initial: Triple) {
     let current = trial(initial);
     for (let n = 0; n <= 12; ++n) {

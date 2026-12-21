@@ -72,6 +72,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const need = dimensionsOf(actor);
     if (part.type === "tumble" && part.props.axis === "transverse") {
       tumblers.add(actor);
+      travelers.add(actor);
       if (!names.has(actor)) names.set(actor, new Set());
     }
     if (part.type === "answerForce") {
@@ -83,6 +84,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       travelers.add(actor);
       need("hipHeight");
       need("legLength");
+      if (part.props.within) {
+        need("stature");
+        need("shoulderHalfWidth");
+        need("upperArmRadius");
+      }
     }
     if (part.type === "travel") {
       travelers.add(actor);
@@ -106,6 +112,12 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       select(part.props.obstacle, "edge");
       select(part.props.obstacle, "top");
       for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
+    }
+    if (part.type === "flight" && part.props.landing === "body") {
+      tumblers.add(actor);
+      responses.add(actor);
+      travelers.add(actor);
+      if (!names.has(actor)) names.set(actor, new Set());
     }
     if (part.type === "flightFall") {
       drops.add(actor);
