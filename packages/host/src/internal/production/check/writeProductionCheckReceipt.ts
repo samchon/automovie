@@ -48,6 +48,7 @@ async function publish(
         throw new AggregateError(
           [error, cleanup],
           "Verification receipt publication and cleanup both failed.",
+          { cause: error },
         );
     }
     throw error;
