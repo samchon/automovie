@@ -491,25 +491,40 @@ function planTensor(
   }
   if (key === "weights" && fitsUnitInterval(field))
     return { field, dtype: "U16", length, encoding: "u16-norm" };
-  if (key === "colors" && length % 3 === 0 && fitsUnitInterval(field)) {
-    const vertices: number = length / 3;
+  if (key === "colors" && length % 3 === 0) {
+    let inUnit: boolean = true;
     let nonWhite: number = 0;
-    for (let v: number = 0; v < vertices; ++v)
+    for (let i: number = 0; i < length; i += 3) {
+      const r: number | null = field[i]!;
+      const g: number | null = field[i + 1]!;
+      const b: number | null = field[i + 2]!;
       if (
-        field[3 * v] !== 1 ||
-        field[3 * v + 1] !== 1 ||
-        field[3 * v + 2] !== 1
-      )
-        ++nonWhite;
-    if (nonWhite * 8 < length)
-      return {
-        field,
-        dtype: "U8",
-        length: nonWhite * 8,
-        encoding: "sparse-u8-rgb",
-        count: length,
-      };
-    return { field, dtype: "U8", length, encoding: "u8-norm" };
+        r === null ||
+        g === null ||
+        b === null ||
+        r < 0 ||
+        r > 1 ||
+        g < 0 ||
+        g > 1 ||
+        b < 0 ||
+        b > 1
+      ) {
+        inUnit = false;
+        break;
+      }
+      if (r !== 1 || g !== 1 || b !== 1) ++nonWhite;
+    }
+    if (inUnit) {
+      if (nonWhite * 8 < length)
+        return {
+          field,
+          dtype: "U8",
+          length: nonWhite * 8,
+          encoding: "sparse-u8-rgb",
+          count: length,
+        };
+      return { field, dtype: "U8", length, encoding: "u8-norm" };
+    }
   }
   if (key === "normals") {
     if (isMeshNormals && length % 3 === 0 && allUnitNormals(field))

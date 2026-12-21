@@ -287,9 +287,11 @@ export function prepareHumanSkin(
   // to keep the two sides of the fissure independent.
   // The conic realization shares indices across actual seams. Two retained
   // rows at the same place can be opposite sides of a closed aperture.
-  const shared: Int32Array | undefined = registered
-    ? Int32Array.from({ length: vertexCount }, (_, index: number): number => index)
-    : undefined;
+  let shared: Int32Array | undefined;
+  if (registered) {
+    shared = new Int32Array(vertexCount);
+    for (let i: number = 0; i < vertexCount; ++i) shared[i] = i;
+  }
   const { micro, nano } = shared
     ? { micro: shared, nano: shared }
     : prepareHumanSkinWelds(mesh.positions);

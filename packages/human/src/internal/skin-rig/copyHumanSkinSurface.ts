@@ -47,14 +47,26 @@ export function copyHumanSkinSurface(
     if (station < minimum[owner]!) minimum[owner] = station;
     if (station > maximum[owner]!) maximum[owner] = station;
   }
+  const srcPositions: ArrayLike<number> = source.positions;
+  const srcIndices: ArrayLike<number> = source.indices;
+  const srcCoords: ArrayLike<number> = source.coordinates;
+  const idxLen: number = srcIndices.length;
   let positions: number[];
   let indices: number[];
   let coordinates: number[];
   if (used === count) {
-    positions = Array.from(source.positions);
-    indices = Array.from(source.indices);
-    coordinates = Array.isArray(source.coordinates) ? source.coordinates : Array.from(source.coordinates);
-    for (let i: number = 0; i < 3 * count; i += 3)
+    const posLen: number = 3 * count;
+    positions = new Array<number>(posLen);
+    for (let i: number = 0; i < posLen; ++i) positions[i] = srcPositions[i]!;
+    indices = new Array<number>(idxLen);
+    for (let i: number = 0; i < idxLen; ++i) indices[i] = srcIndices[i]!;
+    if (Array.isArray(srcCoords)) {
+      coordinates = srcCoords;
+    } else {
+      coordinates = new Array<number>(posLen);
+      for (let i: number = 0; i < posLen; ++i) coordinates[i] = srcCoords[i]!;
+    }
+    for (let i: number = 0; i < posLen; i += 3)
       measure(coordinates[i]!, coordinates[i + 1]!);
   } else {
     positions = new Array<number>(3 * used);
@@ -68,17 +80,19 @@ export function copyHumanSkinSurface(
       remap[v] = next;
       const from: number = 3 * v;
       const to: number = 3 * next++;
-      const owner: number = source.coordinates[from]!;
-      const station: number = source.coordinates[from + 1]!;
+      const owner: number = srcCoords[from]!;
+      const station: number = srcCoords[from + 1]!;
       measure(owner, station);
-      positions[to] = source.positions[from]!;
-      positions[to + 1] = source.positions[from + 1]!;
-      positions[to + 2] = source.positions[from + 2]!;
+      positions[to] = srcPositions[from]!;
+      positions[to + 1] = srcPositions[from + 1]!;
+      positions[to + 2] = srcPositions[from + 2]!;
       coordinates[to] = owner;
       coordinates[to + 1] = station;
-      coordinates[to + 2] = source.coordinates[from + 2]!;
+      coordinates[to + 2] = srcCoords[from + 2]!;
     }
-    indices = Array.from(source.indices, (v: number): number => remap[v]!);
+    indices = new Array<number>(idxLen);
+    for (let i: number = 0; i < idxLen; ++i)
+      indices[i] = remap[srcIndices[i]!]!;
   }
   const spans: Float64Array = maximum;
   for (let owner: number = 0; owner < spans.length; ++owner)

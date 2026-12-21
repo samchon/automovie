@@ -25,13 +25,22 @@ export function splitHumanMouthLining(input: {
   boneIndices: number[];
 }): void {
   const { positions, coordinates, owners, head, jaw, boneIndices } = input;
+  const ownerMask: Uint8Array = new Uint8Array(owners.length);
+  let hasLiningOwner: boolean = false;
+  for (let i: number = 0; i < owners.length; ++i) {
+    if (HUMAN_MOUTH_LINING_OWNERS.has(owners[i]!)) {
+      ownerMask[i] = 1;
+      hasLiningOwner = true;
+    }
+  }
+  if (!hasLiningOwner) return;
   const height: ReturnType<typeof prepareHumanOcclusalHeight> =
     prepareHumanOcclusalHeight(input.mouth);
   const count: number = positions.length / 3;
   const stride: number = count === 0 ? 0 : boneIndices.length / count;
   for (let v: number = 0; v < count; ++v) {
     const at: number = 3 * v;
-    if (!HUMAN_MOUTH_LINING_OWNERS.has(owners[coordinates[at]!]!)) continue;
+    if (ownerMask[coordinates[at]!] !== 1) continue;
     const x: number = positions[at]! * 1000;
     const z: number = Math.abs(positions[at + 2]! * 1000);
     if (positions[at + 1]! * 1000 >= height(x, z)) continue;
