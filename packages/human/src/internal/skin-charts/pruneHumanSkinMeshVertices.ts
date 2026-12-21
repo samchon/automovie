@@ -40,7 +40,8 @@ export function pruneHumanSkinMeshVertices(
   const colors: number[] | Float32Array | undefined = buffers?.colors ?? mesh.colors;
   const relief: number[] | Float32Array | undefined =
     buffers?.reliefWeights ?? mesh.reliefWeights;
-  const indices: number[] | Uint32Array | null = buffers?.indices ?? mesh.indices;
+  const indices: number[] | Uint16Array | Uint32Array | null =
+    buffers?.indices ?? mesh.indices;
 
   if (positions.length % 3 !== 0)
     throw new RangeError("pruneHumanSkinMeshVertices: positions must be triples.");
@@ -175,7 +176,7 @@ export function pruneHumanSkinMeshVertices(
         };
 
   // Remap retained triangles and drop any triangle touching a pruned vertex.
-  let prunedIndices: number[] | Uint32Array | null = null;
+  let prunedIndices: number[] | Uint16Array | Uint32Array | null = null;
   let retainedTriangles: Int32Array = new Int32Array(0);
   let droppedTriangles: number = 0;
   if (indices !== null) {
@@ -196,7 +197,9 @@ export function pruneHumanSkinMeshVertices(
     retainedTriangles = Int32Array.from(keptFaces);
     prunedIndices = Array.isArray(indices)
       ? mappedCorners
-      : Uint32Array.from(mappedCorners);
+      : indices instanceof Uint16Array
+        ? Uint16Array.from(mappedCorners)
+        : Uint32Array.from(mappedCorners);
   }
 
   const prunedPositions: number[] | Float32Array = sliceAttribute(positions, 3);
@@ -253,7 +256,9 @@ export function pruneHumanSkinMeshVertices(
     ...(prunedUvs instanceof Float32Array ? { uvs: prunedUvs } : {}),
     ...(prunedColors instanceof Float32Array ? { colors: prunedColors } : {}),
     ...(prunedRelief instanceof Float32Array ? { reliefWeights: prunedRelief } : {}),
-    ...(prunedIndices instanceof Uint32Array ? { indices: prunedIndices } : {}),
+    ...(prunedIndices instanceof Uint16Array || prunedIndices instanceof Uint32Array
+      ? { indices: prunedIndices }
+      : {}),
   };
   if (Object.keys(typedBuffers).length > 0)
     attachPreparedMeshBuffers(prunedMesh, typedBuffers);
