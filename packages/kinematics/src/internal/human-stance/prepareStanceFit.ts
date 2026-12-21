@@ -176,6 +176,32 @@ export function prepareStanceFit(
               error = Math.max(error, Math.abs(residual));
               if (flat || Math.abs(gap) <= precision) points.push(p);
             }
+            if (bearing.site.startsWith("toe")) {
+              let half = (rig.measures?.get("footBreadth") ?? 0) / 2;
+              if (!(half > 0)) {
+                const toeBone = bearing.part === "leftFoot" ? "leftToes" : "rightToes";
+                const segs = (rig.geometry ?? rig.segments ?? rig.profile)?.segments;
+                for (const boneName of [toeBone, bearing.part] as const) {
+                  const shapes = segs?.find((s) => s.bone === boneName)?.shapes;
+                  for (const shape of shapes ?? []) {
+                    const core = Geometry.modelSolidCore(shape);
+                    let lateral = core.radius;
+                    for (const p of core.points) lateral = Math.max(lateral, Math.abs(p.x) + core.radius);
+                    if (lateral > half) half = lateral;
+                  }
+                }
+              }
+              if (half > 0) {
+                const sideAxis = Q.rotateVector(actual.rotation, { x: 1, y: 0, z: 0 });
+                const horiz = Math.hypot(sideAxis.x, sideAxis.z);
+                if (horiz > 1e-6) {
+                  const dx = (sideAxis.x / horiz) * half;
+                  const dz = (sideAxis.z / horiz) * half;
+                  points.push({ x: goal.x + dx, y: goal.y, z: goal.z + dz },
+                    { x: goal.x - dx, y: goal.y, z: goal.z - dz });
+                }
+              }
+            }
           }
         }
         if (error > miss) {

@@ -51,15 +51,17 @@ export function stanceEntry(
     }
     if (travel) {
       const at = (t: number): number => row.entry + (travelOffset + t);
-      for (const fall of travel.footfalls)
-        if (at(fall.leave) < stop && stop <= at(fall.time)) feet.delete(`${fall.side}Foot`);
+      if (stop < at(travel.seconds))
+        for (const fall of travel.footfalls)
+          if (at(fall.leave) < stop && stop <= at(fall.time)) feet.delete(`${fall.side}Foot`);
       return feet;
     }
     if (step) {
       const swings: ReturnType<typeof stepWindows> = stepWindows(step, row);
       if (!swings) return undefined;
-      for (const { side, leave, touch } of [swings.lead, swings.trail])
-        if (leave < stop && stop <= touch) feet.delete(`${side}Foot`);
+      if (stop < swings.trail.touch)
+        for (const { side, leave, touch } of [swings.lead, swings.trail])
+          if (leave < stop && stop <= touch) feet.delete(`${side}Foot`);
       return feet;
     }
     const times: Map<string, number> = new Map(row.instants.map((item) => [item.name, item.filmSecond]));

@@ -74,6 +74,21 @@ test("an upright landing projects both measured soles once and never borrows a c
   assert.equal(reads, 0);
   assert.deepEqual(standingExit(item, input)?.position, { x: 1, y: 0.25, z: 3.875 });
   assert.equal(reads, 1);
+  const support = item.parts[0]!;
+  assert.ok(support.type === "support");
+  const fullTurn: IHumanAction = { ...item, parts: [{ type: "support", props: {
+    ...support.props,
+    keys: [{ time: "end", posture: { pitch: 0, roll: 0, yaw: -360, lift: 0, joints: {} } }],
+  } }] };
+  assert.deepEqual(standingExit(fullTurn, input), { position: { x: 1, y: 0.25, z: 3.875 }, rotation: frame.rotation });
+  const halfTurn: IHumanAction = { ...item, parts: [{ type: "support", props: {
+    ...support.props,
+    keys: [{ time: "end", posture: { pitch: 0, roll: 0, yaw: 180, lift: 0, joints: {} } }],
+  } }] };
+  const turned = standingExit(halfTurn, input);
+  assert.ok(turned);
+  assert.ok(nclose(turned.position.x, 1, 1e-12) && nclose(turned.position.y, 0.25, 1e-12) &&
+    nclose(turned.position.z, 4.125, 1e-12));
   assert.equal(standingExit(item, { ...input, facts: undefined }), undefined);
 });
 

@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPartSupport as Support,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { thighSocket } from "../human-goals/thighSocket";
@@ -30,7 +31,7 @@ import { supportSwing } from "../human-support/supportSwing";
 import { supportWindows } from "../human-support/supportWindows";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
-import { rigSite } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceKey } from "./IStanceKey";
 import type { IStanceTask } from "./IStanceTask";
 import { prepareCrossingSwing } from "./prepareCrossingSwing";
@@ -143,7 +144,7 @@ export function prepareStanceTrack(
   const task = (bearing: IBearing): IStanceTask =>
     floorKnees.get(bearing) ?? { bearing, target: bearing.frame, tangent: tangents.get(bearing) };
   const tucked = new Set<IBearing>();
-  const swings = new Map<number, (progress: number) => IStanceTask>();
+  const swings = new Map<number, (progress: number, end?: { root: ITravelPose["root"]; bones: ReturnType<NonNullable<IRig["resolve"]>> }) => IStanceTask>();
   const top = input.crossing && bearings.find((b) => b.part.endsWith("Hand") && b.frame)?.frame?.position.y;
   const lunges = new Map<number, Joints.Angles>();
   for (const knee of bearings) {
@@ -187,8 +188,10 @@ export function prepareStanceTrack(
           return key.posture === "entered" && t !== undefined && item.start <= t && t <= item.end;
         });
         if (returns) {
-          const position = world(rigSite(rig, bones, item.site)!).position;
-          item.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
+          const placed = world(rigSite(rig, bones, item.site)!);
+          if (tucked.size && item.site.startsWith("sole"))
+            tangents.set(item, Q.rotateVector(placed.rotation, { x: 0, y: 0, z: 1 }));
+          item.frame = { position: { ...placed.position, y: floor }, rotation: Q.identity() };
           item.support = { kind: "ground", height: floor };
         }
       }
@@ -348,17 +351,26 @@ export function prepareStanceTrack(
         const wait = (FOOT_BEARING + GeometryFilm.FILM_SLIP) / lift;
         if (!(wait < 1)) return fail("range", tip.site, "The foot cannot clear its bearing band.", second);
         const reverse = tip === from;
-        const path = (u: number): IStanceTask => {
+        const path = (u: number, landing?: Vector): IStanceTask => {
           const p = reverse ? 1 - u : u;
           const t = Math.max(0, Math.min(1, (p - wait / 2) / (1 - wait)));
-          const position = V.addScaled(entered.position, V.subtract(landed.position, entered.position), rest.share(t));
+          const origin = landing ?? entered.position;
+          const position = V.addScaled(origin, V.subtract(landed.position, origin), rest.share(t));
           position.y += 4 * lift * p * (1 - p);
           return { bearing: tip, target: { position, rotation: landed.rotation }, moving: true,
-            tangent: Q.rotateVector(entered.rotation, { x: 0, y: 0, z: 1 }) };
+            ...(p <= 0.5 && !landing ? { tangent: Q.rotateVector(entered.rotation, { x: 0, y: 0, z: 1 }) } : {}) };
         };
-        tasks.push(path(0.5));
+        const apexTask = path(0.5);
+        tasks.push(apexTask);
         swings.set(second, (u) => path(u / 2));
-        swings.set(to.start, (u) => path((u + 1) / 2));
+        swings.set(to.start, (u, settled) => {
+          if (!reverse || !settled) return path((u + 1) / 2);
+          const actualEnd = Rigid.preparePoint(settled.root)(rigSite(rig, settled.bones, tip.site)!.position);
+          const base = path((u + 1) / 2, actualEnd);
+          const baseMid = path(0.5, actualEnd).target!.position;
+          const drift = V.subtract(apexTask.target!.position, baseMid);
+          return { ...base, target: { ...base.target!, position: V.addScaled(base.target!.position, drift, 1 - u) } };
+        });
         continue;
       }
       const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
@@ -438,7 +450,7 @@ export function prepareStanceTrack(
       const swing = swings.get(second);
       const before = previous.second;
       const approach = braces.filter(({ task }) => task.bearing.start === second || task.bearing.end === before);
-      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u)]
+      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u, solved)]
         : approach.length ? (u, tasks) => u === 0.5 ? [...tasks, ...approach.map((b) => b.approach)] : tasks
           : undefined);
       if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
@@ -464,7 +476,18 @@ export function prepareStanceTrack(
         id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "support", part, on]),
         velocity: { x: 0, y: 0, z: 0 } });
   }
+  const single: ITravelPose | undefined = !spans.length && previous ? (() => {
+    const turn = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(previous.yaw);
+    const tilt = Q.multiply(turn, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(previous.x[0]!));
+    return {
+      root: { position: previous.position,
+        rotation: Q.multiply(root.rotation, Q.multiply(tilt, Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(previous.x[1]!))) },
+      velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 },
+      joints: model.unpack(previous.x), limbs: {},
+    };
+  })() : undefined;
   function at(second: number, left: boolean): ITravelPose {
+    if (single) return single;
     let lo = 0, hi = spans.length;
     while (hi - lo > 1) {
       const mid = Math.floor((lo + hi) / 2);

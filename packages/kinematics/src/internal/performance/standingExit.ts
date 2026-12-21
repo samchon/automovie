@@ -20,24 +20,26 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
   const key = keys?.at(-1);
   if (!key) return;
   const posture = supportPosture(key, new Map(), new Map());
-  if (!posture || posture.pitch || posture.yaw || posture.roll) return;
+  if (!posture || posture.pitch || posture.roll || !Number.isFinite(posture.yaw)) return;
   const final = stances?.at(-1)?.contacts ?? contacts?.filter((c) =>
     !c.end || (c.end === "end" && c.effector.type === "foot"));
   if (final?.length !== 2 || !["left", "right"].every((side) => final.some(({ effector }) =>
     effector.type === "foot" && effector.side === side && (!effector.point || effector.point === "sole")))) return;
+  const rotation = posture.yaw % 360 === 0 ? standingEntry.rotation
+    : Q.multiply(standingEntry.rotation, Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(posture.yaw));
   // Returning a lifted foot to its own entered sole and retaining the
   // opposite plant is an identity translation. No new FK is needed.
   if (final.every(({ effector, target }) => !target ||
       (effector.type === "foot" && "type" in target && target.type === "site" &&
         (target.entity ?? row.performer) === row.performer &&
-        target.site === (effector.side === "left" ? "soleLeft" : "soleRight")))) return standingEntry;
+        target.site === (effector.side === "left" ? "soleLeft" : "soleRight"))))
+    return rotation === standingEntry.rotation ? standingEntry : { position: standingEntry.position, rotation };
   const entry = call.bar?.();
   const bones = entry?.bones;
   if (!entry || !bones) return;
   const actor = { id: row.performer, root: standingEntry, bones, frames: [] };
   const measures = new Map(call.facts?.measures.filter((m) => m.actor === actor.id).map((m) => [m.name, m.value]));
   const rigs = new Map([[actor.id, { ...entry.rig, measures }]]);
-  const { rotation } = standingEntry;
   let sum = { x: 0, y: 0, z: 0 };
   for (const { effector, target } of final) {
     if (effector.type !== "foot" || !target || "kind" in target || target.type === "seat") return;
@@ -47,8 +49,8 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
       if (id === actor.id && site) {
         const local = rigSite(entry.rig, bones, site);
         if (local) return { success: true, value: {
-          position: V.add(standingEntry.position, Q.rotateVector(rotation, local.position)),
-          rotation: Q.multiply(rotation, local.rotation),
+          position: V.add(standingEntry.position, Q.rotateVector(standingEntry.rotation, local.position)),
+          rotation: Q.multiply(standingEntry.rotation, local.rotation),
         } };
       }
       const found = call.facts?.stations.find((s) => s.id === id && s.site === site);
