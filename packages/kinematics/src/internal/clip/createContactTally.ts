@@ -42,7 +42,7 @@ export function createContactTally({
         aim.local,
       );
       const gap: number = AutoMovieGeometryVector3.length(miss);
-      if (!(gap <= tally.gap)) {
+      if (gap > tally.gap) {
         tally.gap = gap;
         tally.time = clip.time;
       }

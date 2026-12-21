@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type { IPathKnot } from "./IPathKnot";
 import type { IPathTiming } from "./IPathTiming";
 import type { ISpeedStage } from "./ISpeedStage";
@@ -19,20 +20,19 @@ export function preparePathTiming(
   end: number,
 ): ITimed<IPathTiming> | ITimingFailure {
   const last: number = knots.length - 1;
-  if (last < 1 || !(start >= 0 && end >= 0 && Number.isFinite(start + end)))
+  // Reject arithmetic overflow when combining boundary speeds.
+  if (last < 1 || start < 0 || end < 0 || Math3.overflowsBinary64(start + end))
     return { success: false, type: "input", index: -1 };
   for (let index: number = 0; index <= last; index++) {
-    const { position, minimum, maximum, limits } = knots[index];
-    if (!(Number.isFinite(position) && minimum >= 0 && maximum >= minimum &&
-      Number.isFinite(maximum))) return { success: false, type: "input", index };
-    if (!Number.isFinite(maximum * maximum) || (minimum > 0 && minimum * minimum === 0))
+    const { minimum, maximum, limits } = knots[index]!;
+    if (minimum < 0 || maximum < minimum) return { success: false, type: "input", index };
+    // Reject binary64 overflow or underflow when squaring knot speed bounds.
+    if (Math3.overflowsBinary64(maximum * maximum) || (minimum > 0 && minimum * minimum === 0))
       return { success: false, type: "uncertain", index };
     for (const row of limits)
-      if (!(row.minimum <= row.maximum &&
-        [row.minimum, row.maximum, row.tangent, row.curvature].every(Number.isFinite)))
-        return { success: false, type: "input", index };
+      if (row.minimum > row.maximum) return { success: false, type: "input", index };
   }
-  if (end < knots[last].minimum || end > knots[last].maximum)
+  if (end < knots[last]!.minimum || end > knots[last]!.maximum)
     return { success: false, type: "timing", index: last };
   if ((start > 0 && start * start === 0) || (end > 0 && end * end === 0))
     return { success: false, type: "uncertain", index: -1 };
@@ -41,7 +41,7 @@ export function preparePathTiming(
   let high: number = low;
   for (let i: number = last - 1; i >= 0; i--) {
     const result: ITimed<ISpeedStage> | ITimingFailure =
-      speedStage(knots[i], knots[i + 1], low, high, i);
+      speedStage(knots[i]!, knots[i + 1]!, low, high, i);
     if (!result.success) return result;
     stages[i] = result.value;
     low = result.value.low;
@@ -50,27 +50,32 @@ export function preparePathTiming(
   const initial: number = start * start;
   if (initial < low || initial > high)
     return { success: false, type: "timing", index: 0 };
-  const fast: number[] = [initial];
-  const slow: number[] = [initial];
+  const fast: number[] = new Array<number>(knots.length);
+  const slow: number[] = new Array<number>(knots.length);
+  fast[0] = initial;
+  slow[0] = initial;
   for (let i: number = 0; i < last; i++) {
-    const stage: ISpeedStage = stages[i];
+    const stage: ISpeedStage = stages[i]!;
+    const fastPrev: number = fast[i]!;
+    const slowPrev: number = slow[i]!;
     let fastest: number = Infinity;
     let slowest: number = 0;
     for (const line of stage.upper)
-      fastest = Math.min(fastest, line.slope * fast[i] + line.offset);
+      fastest = Math.min(fastest, line.slope * fastPrev + line.offset);
     for (const line of stage.lower)
-      slowest = Math.max(slowest, line.slope * slow[i] + line.offset);
-    if (!(slowest <= fastest && Number.isFinite(fastest)))
+      slowest = Math.max(slowest, line.slope * slowPrev + line.offset);
+    // Reject inverted or overflowing forward-pass squared-speed bounds.
+    if (slowest > fastest || Math3.overflowsBinary64(fastest))
       return { success: false, type: "uncertain", index: i };
-    fast.push(fastest);
-    slow.push(slowest);
+    fast[i + 1] = fastest;
+    slow[i + 1] = slowest;
   }
   if (fast[last] !== end * end || slow[last] !== end * end)
     return { success: false, type: "uncertain", index: last };
   const minimum: number = pathSeconds(knots, fast);
   const maximum: number = pathSeconds(knots, slow);
   if (minimum === Infinity) return { success: false, type: "timing", index: -1 };
-  if (!(minimum > 0 && maximum >= minimum))
+  if (minimum <= 0 || maximum < minimum)
     return { success: false, type: "uncertain", index: -1 };
   return { success: true, value: { knots, fast, slow, minimum, maximum } };
 }

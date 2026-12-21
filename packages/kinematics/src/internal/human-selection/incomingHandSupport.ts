@@ -9,7 +9,7 @@ export function incomingHandSupport(
 ): void {
   // Match admitHands at a shared boundary. Contacts bear on the incoming
   // limit, whereas a custody change at the boundary has already occurred.
-  if (!(row.entry < entry && entry <= row.interval.end)) return;
+  if (entry <= row.entry || entry > row.interval.end) return;
   function covers(start?: string, end?: string): boolean {
     const from: number | undefined = start === undefined ? row.entry :
       row.instants.find((item) => item.name === start)?.filmSecond;

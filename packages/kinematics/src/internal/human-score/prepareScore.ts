@@ -46,14 +46,14 @@ const CLEAR_LIMIT = Tolerance.FILM_SELF / 2;
 /** Build a surface-aligned basis with +Y along `up` and +Z projected along `heading`. */
 function surfaceBasis(up: Point, heading: Point, fallback: Rotation): Rotation {
   const nLen = V.length(up);
-  if (!(nLen > 1e-6)) return fallback;
+  if (nLen <= 1e-6) return fallback;
   const n = V.scale(up, 1 / nLen);
   const proj = V.addScaled(heading, n, -V.dot(heading, n));
   const pLen = V.length(proj);
-  if (!(pLen > 1e-6)) return fallback;
+  if (pLen <= 1e-6) return fallback;
   const fwd = V.scale(proj, 1 / pLen);
   const along = V.cross(n, fwd);
-  if (!(V.length(along) > 1e-6)) return fallback;
+  if (V.length(along) <= 1e-6) return fallback;
   return Transform.facing({ x: 0, y: 0, z: 0 }, n, along).rotation;
 }
 
@@ -227,7 +227,7 @@ export function prepareScore(
           for (const { solve, point } of solvers) {
             const extra = solve({ ...pose, root: { translation: actor.root.position, rotation: actor.root.rotation,
               scale: { x: 1, y: 1, z: 1 } } }, point);
-            if (!(extra.residual <= 0.001)) return false;
+            if (extra.residual > 0.001) return false;
             const names = new Set(extra.joints.map(({ bone }) => bone));
             for (const bone of names) usedDigits.push(bone);
             pose = { ...pose, joints: [...pose.joints.filter(({ bone }) => !names.has(bone)), ...extra.joints] };

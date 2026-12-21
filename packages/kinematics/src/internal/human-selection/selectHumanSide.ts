@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -84,7 +85,8 @@ export function selectHumanSide(
       };
       const a = remaining("left", left.value);
       const b = remaining("right", right.value);
-      if (a === undefined || b === undefined || !Number.isFinite(a - b))
+      // Reject arithmetic overflow in the remaining-reach difference.
+      if (a === undefined || b === undefined || Math3.overflowsBinary64(a - b))
         return motionFailure("motion.selection", "reference", surface, "measured hand sites on both arms",
           "The requested surface has no comparable reach.", path);
       if (a !== b) return { success: true, value: a > b ? "left" : "right" };
@@ -96,7 +98,8 @@ export function selectHumanSide(
     if (!place.success) return motionFailure("motion.selection", "reference", rule.type,
       "a resolved target at entry", place.errors[0]!.reason, [...path, "target"]);
     const local = Rigid.prepareLocalPoint(actorRoot)(place.value.position);
-    if (!local.x || !Number.isFinite(local.x)) {
+    // Reject arithmetic overflow when transforming the target into actor-local coordinates.
+    if (!local.x || Math3.overflowsBinary64(local.x)) {
       return motionFailure("motion.selection", "side", rule.type, "an off-center target to choose a side",
         "The target has no finite lateral displacement.", path);
     }
