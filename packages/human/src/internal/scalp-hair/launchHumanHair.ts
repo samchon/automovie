@@ -53,10 +53,12 @@ export function launchHumanHair(
   const left: number = -normal[2];
   const back: number = -normal[0];
   const up: number = normal[1];
+  // Spiral tangentially around the crown whorl instead of radiating straight
+  // outward so short cuts do not open a bare cowlick dot at the whorl centre.
   const raw: AutoMovieVector3Tuple = [
-    0.45 * sweep * side * front + whorl * (0.7 * du - 0.3 * dv) / away +
+    0.45 * sweep * side * front + whorl * (0.2 * du - 0.8 * dv) / away +
     (0.45 + 0.35 * spike) * left,
-    0.3 * front + whorl * (0.7 * dv + 0.3 * du) / away +
+    0.3 * front + whorl * (0.2 * dv + 0.8 * du) / away +
     (0.4 + 0.3 * spike) * back,
     spike * (0.75 * clamp(sz + 0.25) + 0.25 * up) +
     (1 - spike) * (0.4 * up - 0.55 * (1 - 0.6 * crown)),

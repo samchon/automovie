@@ -47,15 +47,14 @@ export function combHumanHair(
     normal,
   );
   // A standing lock needs a footprint even when the launch points straight
-  // out. Project a continuous crown-to-forehead flow plus gravity onto the
-  // tangent plane so cards lie broad-side over the scalp without an anterior
-  // direction flip or lateral bald channel.
+  // out. Project a single face-to-nape flow vector onto the tangent plane so
+  // its source singularity lies below the forehead hairline (on the face) and
+  // its sink below the nape, leaving the entire scalp free of divergence bands
+  // and crown bald dots.
   if (flow.spike > 0) {
-    const forwardBias: number =
-      0.55 * smooth((normal[0] + 0.35) / 0.6) * Math.max(0, normal[1]);
     const aim: AutoMovieVector3Tuple = Vector.combine([
-      [1, [forwardBias, -0.65, 0]],
-      [1, heading],
+      [1, [-0.97, -0.24, 0]],
+      [0.15, heading],
     ]);
     const projected: AutoMovieVector3Tuple = Vector.sub(
       aim,
@@ -63,7 +62,7 @@ export function combHumanHair(
     );
     const tangent: AutoMovieVector3Tuple =
       Vector.unit(projected) ??
-      Vector.unit(Vector.sub([1, 0, 0], Vector.scale(normal, normal[0]))) ??
+      Vector.unit(Vector.sub([0, -1, 0], Vector.scale(normal, -normal[1]))) ??
       heading;
     const yaw: number = 0.22 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
     heading = Vector.combine([
