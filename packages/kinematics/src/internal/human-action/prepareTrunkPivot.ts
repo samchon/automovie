@@ -74,9 +74,15 @@ export function prepareTrunkPivot(
     let targetDrop = drop;
     if (knee > 0 && targetDrop === 0) {
       const rad = knee * Q.DEG2RAD;
-      const mean = legs.reduce((acc, leg) =>
-        acc + leg.length - Math.sqrt(Math.max(0, leg.thigh * leg.thigh + leg.calf * leg.calf + 2 * leg.thigh * leg.calf * Math.cos(rad))), 0) / legs.length;
-      if (Number.isFinite(mean) && mean > 0) targetDrop = mean;
+      // The requested angle fixes the final chord. Subtract the entered
+      // horizontal offset before comparing heights on already bent legs.
+      const drops = legs.map((leg) => {
+        const d = V.subtract(leg.hip, leg.foot);
+        const chord2 = leg.thigh ** 2 + leg.calf ** 2 + 2 * leg.thigh * leg.calf * Math.cos(rad);
+        return d.y - Math.sqrt(chord2 - d.x ** 2 - d.z ** 2);
+      });
+      if (!drops.every(Number.isFinite)) return stance();
+      targetDrop = (drops[0]! + drops[1]!) / 2;
     }
     const weight = poseCurve(track.times.map((second) => ({
       second, value: second >= full && second <= release ? 1 : 0,
@@ -100,7 +106,7 @@ export function prepareTrunkPivot(
         const hipOff = Q.rotateVector(rotation, leg.hip);
         const delta = V.subtract(V.add(position, hipOff), leg.foot);
         const horiz2 = delta.x * delta.x + delta.z * delta.z;
-        const limit = leg.length * (1 - 1e-6);
+        const limit = Math3.adjacentFloat64(leg.length, false);
         if (horiz2 >= limit * limit) return undefined;
         const maxH = Math.sqrt(limit * limit - horiz2);
         const excess = delta.y - maxH;
@@ -218,6 +224,10 @@ export function prepareTrunkPivot(
   const toe = bones[Index.leftToes]?.worldPosition;
   const lever = raised && toe ? V.subtract(toe, foot) : undefined;
   if (raised && (!lever || !(lever.z > 0 && shank > ankle))) return stance();
+  // Join flat-foot and full dorsiflexion with a tangent quadratic.
+  // The largest symmetric interval contained in the stroke keeps both
+  // endpoint angles and removes the velocity jump at heel release.
+  const blend = raised ? Math.min(ankle, shank - ankle) : 0;
   for (const side of sides) {
     const a = bones[Index[`${side}UpperLeg`]]?.worldPosition;
     const b = bones[Index[`${side}LowerLeg`]]?.worldPosition;
@@ -265,13 +275,15 @@ export function prepareTrunkPivot(
     const position = V.add(V.subtract(pivot, tilted), { x: 0, y: dy, z: dz });
     const spin = pitch * Q.DEG2RAD;
     let { vy, vz } = leg;
-    const heel = Math.max(0, shank * u - ankle);
-    if (lever && (heel > 0 || (shank * u === ankle && (left ? rate < 0 : rate > 0)))) {
+    const excess = shank * u - ankle;
+    const share = blend > 0 ? Math.min(1, Math.max(0, (excess + blend) / (2 * blend))) : Number(excess > 0);
+    const heel = share === 1 ? excess : blend * share * share;
+    if (lever && heel > 0) {
       const rotated = Q.rotateVector(turn(heel), lever);
       position.y += lever.y - rotated.y;
       position.z += lever.z - rotated.z;
-      vy += s * rotated.z;
-      vz -= s * rotated.y;
+      vy += share * s * rotated.z;
+      vz -= share * s * rotated.y;
     }
     if (lever) for (const side of sides)
       sample.joints.push({ bone: `${side}Toes`, flexion: heel, abduction: 0, twist: 0 });
