@@ -44,27 +44,36 @@ export function prepareJointCorrectiveConfidence(
   }
   const cosine2 = HUMAN_BODY_MATCH_COSINE * HUMAN_BODY_MATCH_COSINE;
   return (vertex, corners, shares): number => {
-    let pelvis = 0;
-    let right = 0, left = 0, rightShoulder = 0, leftShoulder = 0, trunk = 0;
     const first = vertex * stride;
-    const end = first + stride;
-    for (let k = first; k < end; ++k) {
-      const w = weights[k]!;
-      if (w === 0) continue;
-      switch (groups[slots[k]!]) {
-        case 1: right += w; break;
-        case 2: left += w; break;
-        case 3: rightShoulder += w; break;
-        case 4: leftShoulder += w; break;
-        case 5: trunk += w; break;
-        case 6: pelvis += w; break;
-        default: break;
+    let mass: number;
+    let gain: number;
+    const w0 = weights[first]!;
+    if (w0 === 1) {
+      if (groups[slots[first]!] === 0) return 1;
+      mass = 1;
+      gain = 1;
+    } else {
+      let pelvis = 0;
+      let right = 0, left = 0, rightShoulder = 0, leftShoulder = 0, trunk = 0;
+      const end = first + stride;
+      for (let k = first; k < end; ++k) {
+        const w = weights[k]!;
+        if (w === 0) continue;
+        switch (groups[slots[k]!]) {
+          case 1: right += w; break;
+          case 2: left += w; break;
+          case 3: rightShoulder += w; break;
+          case 4: leftShoulder += w; break;
+          case 5: trunk += w; break;
+          case 6: pelvis += w; break;
+          default: break;
+        }
       }
+      mass = Math.min(1, right + left + rightShoulder + leftShoulder + trunk + pelvis);
+      if (!mass) return 1;
+      const overlap = armOverlap(right, trunk + rightShoulder) + armOverlap(left, trunk + leftShoulder);
+      gain = overlap === 0 ? 1 : Math.exp(-8 * overlap);
     }
-    const overlap = armOverlap(right, trunk + rightShoulder) + armOverlap(left, trunk + leftShoulder);
-    const mass = Math.min(1, right + left + rightShoulder + leftShoulder + trunk + pelvis);
-    if (!mass) return 1;
-    const gain = overlap === 0 ? 1 : Math.exp(-8 * overlap);
     const j0 = 3 * corners[0]!;
     const j1 = 3 * corners[1]!;
     const j2 = 3 * corners[2]!;

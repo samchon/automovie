@@ -28,14 +28,14 @@ export function decodeHumanBodyCorrectiveSource(
   let at: number = 0;
   for (let unit: number = 0; unit < groups.length; ++unit) {
     const group: number = groups[unit]!;
-    for (
-      let k: number = reachStarts[group]!;
-      k < reachStarts[group + 1]!;
-      ++k, ++bit
-    ) {
+    const rEnd: number = reachStarts[group + 1]!;
+    for (let k: number = reachStarts[group]!; k < rEnd; ++k, ++bit) {
       if (((present[bit >> 3]! >> (bit & 7)) & 1) === 0) continue;
-      for (let axis: number = 0; axis < 3; ++axis)
-        columns[at++] = 3 * reach[k]! + axis;
+      const base: number = 3 * reach[k]!;
+      columns[at] = base;
+      columns[at + 1] = base + 1;
+      columns[at + 2] = base + 2;
+      at += 3;
     }
     starts[unit + 1] = at;
   }
