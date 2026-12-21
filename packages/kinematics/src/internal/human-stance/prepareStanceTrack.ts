@@ -485,7 +485,7 @@ export function prepareStanceTrack(
     const foot = part === "leftFoot" || part === "rightFoot";
     const inherited = on === start ? input.entry.find((c) => c.part === part && c.region === region) : undefined;
     contacts.push({ performer, action, part, region, start: on, end, support: item.support!, counterpart: null,
-      kind: foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
+      kind: item.pivot ? "pivot" : foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
       socket: foot ? (item.site.startsWith("sole") && rig.sites.get(item.site)?.bone === part
         ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
         : item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
