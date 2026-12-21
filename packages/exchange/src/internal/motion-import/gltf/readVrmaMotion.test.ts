@@ -55,11 +55,38 @@ describe("readVrmaMotion", (): void => {
     const [a, b]: IAutoMovieMotionImport.IPrepared[] = [vrma, glb].map((source) =>
       AutoMovieIngestMotion.prepare({ source, take: "clip_0", mapping: source.mapping, skeleton: "s", motionId: "m" }),
     );
+    assert.deepEqual(a!.source, b!.source);
     assert.deepEqual(a!.motion, b!.motion);
     assert.deepEqual(a!.omitted, [
       { node: "node_17", path: "translation", reason: "expression" },
       { node: "node_19", path: "rotation", reason: "lookAt" },
     ]);
+    // Reversing mapping order or shuffling VRMC_vrm_animation bone keys must keep source and motion identical.
+    const reversed: IAutoMovieMotionImport.IPrepared = AutoMovieIngestMotion.prepare({
+      source: vrma,
+      take: "clip_0",
+      mapping: [...vrma.mapping].reverse(),
+      skeleton: "s",
+      motionId: "m",
+    });
+    assert.deepEqual(reversed.source, b!.source);
+    assert.deepEqual(reversed.motion, b!.motion);
+    const shuffledVrma: IAutoMovieMotionImport = AutoMovieIngestMotion.readVrma(
+      declare((extension: Extension, bones: Bones): void => {
+        extension.humanoid = {
+          humanBones: Object.fromEntries(Object.entries(bones).reverse()),
+        };
+      }),
+    );
+    const shuffled: IAutoMovieMotionImport.IPrepared = AutoMovieIngestMotion.prepare({
+      source: shuffledVrma,
+      take: "clip_0",
+      mapping: shuffledVrma.mapping,
+      skeleton: "s",
+      motionId: "m",
+    });
+    assert.deepEqual(shuffled.source, b!.source);
+    assert.deepEqual(shuffled.motion, b!.motion);
   });
 
   test("leaves the eyes to the gaze", (): void => {
