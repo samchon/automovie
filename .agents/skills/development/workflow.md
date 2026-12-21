@@ -22,7 +22,7 @@ A round is one finished pass of checks: a type check with the tests, renders and
 
 Group the findings by cause as [repair](repair.md#before-editing) describes. Investigate and fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
 
-When a round finds a failure that the previous batch caused, or a cause that batch claimed to fix returns, the cause was misidentified. Return that cause to research and redesign its fix at its owner instead of patching the new symptom.
+When a round finds a failure that the previous batch caused, or a cause that batch claimed to fix returns, the cause was misidentified. Return that cause to research and make the redesigned fix at the defective logic, as [repair](repair.md#the-fix) requires, never as a patch around the new symptom.
 
 ## Prescribed methods
 
