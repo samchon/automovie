@@ -663,7 +663,10 @@ test("a carrier follows the walking hands and stays put at release", () => {
     start: "start", end: "end", release: "end",
     path: [{ time: "start", pose: { type: "root", entity: "box" } }, { time: "end", pose: frame(0, 1, 2) }],
   } }]);
-  const result = prepare([push("R", 10)]);
+  const approach = action("approach", 2, 3, [{ type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "R" }, side: "right", time: "end", take: false,
+  } }]);
+  const result = prepare([approach, push("R", 10)]);
   assert.ok(result.success);
   const plan = result.value;
   assert.equal(plan.contacts.length, 2);

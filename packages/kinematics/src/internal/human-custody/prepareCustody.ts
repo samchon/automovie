@@ -333,7 +333,16 @@ export function prepareCustody(
       const initialFrame = attached >= 0 ? resolveAttached(prop, closeTime!) : rest?.pose ?? item.frame;
       if (!initialFrame) return motionFailure("motion.custody", "reference", prop,
         "a measured placement at closure", "The attached prop has no available frame at closure.");
-      const result = prepareGrasp(context, part.props, prior, initialFrame, custody, contacts, terminal);
+      // A continuing grip switches from the stationary carrier to the driven
+      // one at the next handle window. Never leave two owners on the hand.
+      const continuation = take === false && release === undefined && closeTime !== undefined
+        ? actions.find(({ row: next, parts }) => next.performer === performer && next.entry >= closeTime &&
+          parts.some((p) => p.type === "custodyPush" && p.props.carrier === prop &&
+            p.props.handles.some((h) => h.side === side && h.site === target.site))) : undefined;
+      const push = continuation?.parts.find((p) => p.type === "custodyPush" && p.props.carrier === prop);
+      const until = push?.type === "custodyPush"
+        ? continuation?.row.instants.find((i) => i.name === push.props.start)?.filmSecond : undefined;
+      const result = prepareGrasp(context, part.props, prior, initialFrame, custody, contacts, until ?? terminal);
       if (!result.success) return result;
       if (result.value && !prior) {
         if (attached >= 0) {

@@ -88,7 +88,10 @@ export function preparePush(
     const socket = rig.sites.get((palm ? "palm" : "grip") + (side === "left" ? "Left" : "Right"));
     if (!local || !socket) return motionFailure("motion.custody", "reference", site,
       "a measured handle and hand", "The contact has no material frame.");
-    const selected = selectLiftGrip(context, rig, side, owner, socket.frame, local, keys, false, undefined, true);
+    const surface = props.participants?.get(carrier)?.affordances?.find((item) => item.id === site);
+    const diameter = !palm && surface?.symmetry === "round" ? surface.aperture : undefined;
+    const selected = selectLiftGrip(context, rig, side, owner, socket.frame, local, keys, false, diameter,
+      palm || surface?.symmetry === "none");
     if (rig.human && !selected) return motionFailure("motion.custody", "reach", site,
       "one wrap throughout travel", "The measured arm cannot maintain the handle.");
     const handle = selected?.handle ?? local;
