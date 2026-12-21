@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -15,15 +16,17 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { capturePoint } from "../audit/capturePoint";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseCurve } from "../human-action/poseCurve";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
+import { FOOT_BEARING } from "./FOOT_BEARING";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
-import { supportBalance } from "./supportBalance";
+import { supportCentre } from "./supportCentre";
 import { supportSocket } from "./supportSocket";
 import { supportPosture } from "./supportPosture";
 
@@ -131,6 +134,17 @@ export function prepareSeating(
       contact: sole.position, planted: true };
     const landed: Frame = { rotation: root.rotation,
       position: V.subtract(destination, Q.rotateVector(root.rotation, socket.position)) };
+    if (part.type === "support") {
+      const thigh = bones[Index[`${side}UpperLeg`]];
+      if (!thigh) return fail("reference", "Missing hip for the planted leg.");
+      const reach = V.distance(thigh.worldPosition, knee.worldPosition) +
+        V.distance(knee.worldPosition, ankle.position);
+      const chord = V.distance(Rigid.preparePoint(landed)(thigh.worldPosition), goal.position);
+      if (chord > reach + Film.FILM_SITE)
+        return motionFailure("motion.seat", "reach", chord, "a seat within the planted leg span",
+          `The ${side} ankle is ${chord} m from the seated hip with a leg span of ${reach} m.`,
+          ["props", "contacts", part.props.contacts!.findIndex((c) => c.effector.type === "pelvis"), "target"]);
+    }
     const solved = fit(landed, pose, bones, plant, action);
     if (!solved.success) return { ...solved, value: null };
     for (const joint of solved.value.pose.joints) if (joint.bone.startsWith(side)) final.set(joint.bone, joint);
@@ -154,41 +168,55 @@ export function prepareSeating(
   const spine = (["spine", "chest"] as const).flatMap((bone) => rig.parents.has(bone)
     ? [{ joint: final.get(bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 },
       share: bone === "spine" ? 0.28 : 0.08 }] : []);
-  const pelvic = 1 - spine.reduce((sum, item) => sum + item.share, 0);
+  const spinal = spine.reduce((sum, item) => sum + item.share, 0);
+  let pelvic = 1 - spinal;
+  const rest = Sampling.prepareMinimumJerk();
   const flex = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   if ((rising || shifting) && from > start && (rig.segments ?? rig.profile)?.segments.length) {
-    const points = ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"].flatMap((name) => {
+    const soles = ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"].flatMap((name) => {
       const site = rigSite(rig, bones, name);
       return site ? [world(site).position] : [];
     });
+    const floor = Math.min(...soles.map((p) => p.y));
+    const points = soles.filter((point) => point.y - floor <= FOOT_BEARING);
     if (points.length < 3) return fail("reference", "Missing footprint for the transfer of weight.");
     // Evaluate the same planted legs used during playback. Tilting the
     // entire entered body would rotate both feet about the seat.
-    const outside = (degrees: number) => {
-      const rotation = Q.multiply(root.rotation, flex(degrees * pelvic));
+    let hipLimit = Infinity;
+    const centre = (degrees: number, fitted = false) => {
+      const hips = Math.min(degrees * pelvic, hipLimit);
+      const back = fitted ? degrees : spinal ? (degrees - hips) / spinal : 0;
+      const rotation = Q.multiply(root.rotation, flex(hips));
       const frame = { position: V.subtract(origin, Q.rotateVector(rotation, socket.position)), rotation };
       let candidate: IAutoMoviePose = { ...pose, joints: [
         ...joints.filter((j) => j.bone !== "spine" && j.bone !== "chest"),
-        ...spine.map(({ joint, share }) => ({ ...joint, flexion: (joint.flexion ?? 0) + share * degrees })),
+        ...spine.map(({ joint, share }) => ({ ...joint, flexion: (joint.flexion ?? 0) + share * back })),
       ] };
       let resolved = rig.resolve!(candidate);
       for (const place of plants) {
         const fitted = place(frame, candidate, resolved);
-        if (!fitted.success) return Infinity;
+        if (!fitted.success) return undefined;
         candidate = fitted.value.pose;
         resolved = fitted.value.bones;
       }
-      return supportBalance(rig, frame, resolved, points) ?? Infinity;
+      return supportCentre(rig, frame, resolved);
+    };
+    const hull = Geometry.prepareConvexHull2D()(points);
+    const distanceToFeet = Geometry.preparePointHullDistance(hull);
+    const outside = (degrees: number) => {
+      const c = centre(degrees);
+      return c ? distanceToFeet(c) : Infinity;
     };
     if (outside(0) > 0) {
       // Stop at horizontal or the first spinal limit. Fit the hips under
       // the ankle constraints since their available travel changes with tilt.
-      let limit = 90;
+      let backLimit = Infinity;
       for (const { joint, share } of spine) {
         const item = rig.skeleton.bones.find((b) => b.bone === joint.bone);
         const range = (item?.constraint ?? (rig.human ? Rom[joint.bone] : undefined))?.flexion;
-        if (range) limit = Math.min(limit, (range.max - (joint.flexion ?? 0)) / share);
+        if (range) backLimit = Math.min(backLimit, (range.max - (joint.flexion ?? 0)) / share);
       }
+      let limit = Math.min(90, backLimit);
       let lo = 0, hi = limit;
       // The centre crosses the footprint before an excessive lean can
       // take it beyond the toes. Bracket the first crossing from upright.
@@ -209,27 +237,66 @@ export function prepareSeating(
             else { lower = mid; distance = trial; }
           }
           hi = lower;
-          if (distance !== 0) return fail("balance", "The hip reaches its limit before seat release.");
+          if (distance !== 0) {
+            // The measured hip limit constrains pelvic motion only.
+            // Transfer the remaining inclination to the available
+            // spinal joints in their original proportion.
+            if (!(spinal > 0) || Number.isFinite(hipLimit) || !Number.isFinite(outside(lower)))
+              return fail("balance", "The planted legs cannot sustain the seat release.");
+            hipLimit = lower * pelvic;
+            limit = Math.min(90, hipLimit + spinal * backLimit);
+          }
         }
         if (distance === 0) break;
         lo = hi;
       }
-      if (!(lo < hi)) return fail("balance", "No planted lean supports the pelvis at seat release.");
+      const dynamic = !(lo < hi);
       while (hi - lo > Film.FILM_REFINEMENT_ANGLE) {
         const mid = (lo + hi) / 2;
         if (outside(mid) > 0) lo = mid;
         else hi = mid;
       }
-      pitch.push({ second: from, value: hi });
+      if (hi * pelvic > hipLimit) {
+        // Interpolate the fitted release pose as one motion. Clamping
+        // a moving pelvis during playback would introduce a speed jump.
+        pelvic = hipLimit / hi;
+        for (const link of spine) link.share *= (1 - pelvic) / spinal;
+      }
+      if (dynamic) {
+        // The seated centre can remain behind the heels even at maximum
+        // flexion. Solve forward momentum at release, with the feet still
+        // pinned. The hip and spine cross mid-flexion at peak speed.
+        const middle = V.scale(points.reduce((s, p) => V.add(s, p)), 1 / points.length);
+        const half = Math.min(from - start, to - from);
+        const speed = rest.rate(0.5);
+        const h = Math.cbrt(Number.EPSILON) / Q.DEG2RAD;
+        let best: { peak: number; duration: number; rate: number } | undefined;
+        for (let peak = hi; peak > 2 * h; peak -= step) {
+          const mid = peak / 2;
+          const a = centre(mid - h, true), c = centre(mid, true), b = centre(mid + h, true);
+          if (!a || !c || !b) continue;
+          const slope = V.scale(V.subtract(b, a), 1 / (2 * h));
+          const unit = capturePoint(c, slope, c.y - floor);
+          if (!unit) continue;
+          const d = V.subtract(unit, c);
+          const rate = ((middle.x - c.x) * d.x + (middle.z - c.z) * d.z) / (d.x * d.x + d.z * d.z);
+          const duration = speed * mid / rate;
+          if (!(duration > 0 && duration <= half && from + duration < to) || (best && rate >= best.rate)) continue;
+          const cp = capturePoint(c, V.scale(slope, rate), c.y - floor);
+          if (cp && distanceToFeet(cp) === 0) best = { peak, duration, rate };
+        }
+        if (!best) return fail("balance", "No planted lean reaches the footprint at seat release.");
+        if (from - best.duration > start) pitch.push({ second: from - best.duration, value: 0 });
+        pitch.push({ second: from + best.duration, value: best.peak });
+      } else pitch.push({ second: from, value: hi });
     }
   }
   const settle = shifting ? end : !rising && pitch.length > 1
     ? Math.min(end, ...row.instants.map((i) => i.filmSecond).filter((s) => s > to)) : to;
   // Keep the centre forward until the seat takes the load. Releasing
   // the lean before touchdown pulls the capture point behind the heels.
-  if (to < settle) pitch.push({ second: to, value: pitch.at(-1)!.value });
+  if (to < settle && pitch.at(-1)!.second < to) pitch.push({ second: to, value: pitch.at(-1)!.value });
   pitch.push({ second: settle, value: 0 });
-  const rest = Sampling.prepareMinimumJerk();
   const angle = poseCurve(pitch, rest);
   const delta = V.subtract(destination, origin);
   // Rearward travel counters the forward lean while the vertical drop
