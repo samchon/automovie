@@ -19,7 +19,7 @@ Compare each assignment's timeline with the [workflow](../development/workflow.m
 
 ## Team checks
 
-Run these checks at each time the supervisor's schedule sets.
+Run these checks every 10 minutes on the schedule the supervisor starts.
 
 1. Reconcile all starts, resumptions and stops since the last check, including missed intervals. Confirm starts and resumptions from new activity.
 2. For each subagent that stopped since the last check, verify from its final report, commits, checks and artifacts that its assignment meets the acceptance criteria. Report each incomplete assignment with the missing work and its evidence.

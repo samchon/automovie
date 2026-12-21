@@ -10,7 +10,7 @@ Start with what must work for the user. Split a mission only where each owner ca
 
 Keep a shared cause, contract or mutable input with one owner across producers and consumers. If the owners would repeatedly need each other's decisions, combine their assignments and use fewer agents.
 
-Count every role against the user's cap unless the user specifies an exception.
+Count every role against the user's cap unless the user specifies an exception. When the user leaves team size open, use up to eight workers.
 
 - When the roster has a design owner, the agent that decides the API and design of the other workers' outcomes, brief it also as the [auditor](auditor.md) of their commits and of the [team checks](auditor.md#team-checks). Start a separate auditor only on the user's order.
 - Name agents by subject without prefixes.
@@ -54,7 +54,7 @@ If a brief omitted evidence or narrowed the mission, restore the missing context
 
 Send the full shared check results when each round finishes. Return findings to their owners and track [repairs](worker.md#verification) through verification. Resume deferred work when its inputs arrive.
 
-When an agent holds the audit duty, start its [team check](auditor.md#team-checks) schedule while subagents run, at the interval its brief states. Start any other recurring schedule only when authorized.
+When an agent holds the audit duty, start its [team check](auditor.md#team-checks) schedule while subagents run. Start any other recurring schedule only when authorized.
 
 Have claims checked against diffs, commits, checks, logs and processes. Reconcile audit findings with the integrated result.
 
