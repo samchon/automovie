@@ -30,7 +30,7 @@ const BAR_TOP: number = ArchetypeRegistry.build(
   3,
 ).affordance("top").frame.translation.y;
 const PIANO = ArchetypeRegistry.build("createUprightPiano", PIANO_PARAMS, 1);
-const PIANO_Z: number = 0.38 + PIANO.affordance("keybed").frame.translation.z;
+const PIANO_Z: number = 0.22 + PIANO.affordance("keybed").frame.translation.z;
 const PAPER = { type: "site", entity: "paper", site: "face" } as const;
 const READY: IAutoMovieVector3 = { x: -0.035, y: 0.025, z: 0.025 };
 const SCREEN = { type: "site", entity: "phone", site: "screen" } as const satisfies IAutoMovieMotionFrameTargetSite;
