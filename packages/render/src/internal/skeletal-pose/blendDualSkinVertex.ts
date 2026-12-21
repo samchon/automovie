@@ -62,37 +62,89 @@ export function blendDualSkinVertex(
     py = qy;
     pz = qz;
   }
-  let p: number = a;
-  let best: number = wa;
-  if (wb > best) {
-    best = wb;
-    p = b;
+  let rx: number;
+  let ry: number;
+  let rz: number;
+  let rw: number;
+  let dx: number;
+  let dy: number;
+  let dz: number;
+  let dw: number;
+  if (wb === 0 && wc === 0 && wd === 0) {
+    rx = wa * t[a + 16]!;
+    ry = wa * t[a + 17]!;
+    rz = wa * t[a + 18]!;
+    rw = wa * t[a + 19]!;
+    dx = wa * t[a + 20]!;
+    dy = wa * t[a + 21]!;
+    dz = wa * t[a + 22]!;
+    dw = wa * t[a + 23]!;
+  } else {
+    let p: number = a;
+    let best: number = wa;
+    if (wb > best) {
+      best = wb;
+      p = b;
+    }
+    if (wc > best) {
+      best = wc;
+      p = c;
+    }
+    if (wd > best) p = d;
+    if (wa !== 0) {
+      const ka: number = a === p ? wa : dualSkinHemisphereSign(t, a, p) * wa;
+      rx = ka * t[a + 16]!;
+      ry = ka * t[a + 17]!;
+      rz = ka * t[a + 18]!;
+      rw = ka * t[a + 19]!;
+      dx = ka * t[a + 20]!;
+      dy = ka * t[a + 21]!;
+      dz = ka * t[a + 22]!;
+      dw = ka * t[a + 23]!;
+    } else {
+      rx = 0;
+      ry = 0;
+      rz = 0;
+      rw = 0;
+      dx = 0;
+      dy = 0;
+      dz = 0;
+      dw = 0;
+    }
+    if (wb !== 0) {
+      const kb: number = b === p ? wb : dualSkinHemisphereSign(t, b, p) * wb;
+      rx += kb * t[b + 16]!;
+      ry += kb * t[b + 17]!;
+      rz += kb * t[b + 18]!;
+      rw += kb * t[b + 19]!;
+      dx += kb * t[b + 20]!;
+      dy += kb * t[b + 21]!;
+      dz += kb * t[b + 22]!;
+      dw += kb * t[b + 23]!;
+    }
+    if (wc !== 0) {
+      const kc: number = c === p ? wc : dualSkinHemisphereSign(t, c, p) * wc;
+      rx += kc * t[c + 16]!;
+      ry += kc * t[c + 17]!;
+      rz += kc * t[c + 18]!;
+      rw += kc * t[c + 19]!;
+      dx += kc * t[c + 20]!;
+      dy += kc * t[c + 21]!;
+      dz += kc * t[c + 22]!;
+      dw += kc * t[c + 23]!;
+    }
+    if (wd !== 0) {
+      const kd: number = d === p ? wd : dualSkinHemisphereSign(t, d, p) * wd;
+      rx += kd * t[d + 16]!;
+      ry += kd * t[d + 17]!;
+      rz += kd * t[d + 18]!;
+      rw += kd * t[d + 19]!;
+      dx += kd * t[d + 20]!;
+      dy += kd * t[d + 21]!;
+      dz += kd * t[d + 22]!;
+      dw += kd * t[d + 23]!;
+    }
   }
-  if (wc > best) {
-    best = wc;
-    p = c;
-  }
-  if (wd > best) p = d;
-  const ka: number = dualSkinHemisphereSign(t, a, p) * wa;
-  const kb: number = dualSkinHemisphereSign(t, b, p) * wb;
-  const kc: number = dualSkinHemisphereSign(t, c, p) * wc;
-  const kd: number = dualSkinHemisphereSign(t, d, p) * wd;
-  let rx: number =
-    ka * t[a + 16]! + kb * t[b + 16]! + kc * t[c + 16]! + kd * t[d + 16]!;
-  let ry: number =
-    ka * t[a + 17]! + kb * t[b + 17]! + kc * t[c + 17]! + kd * t[d + 17]!;
-  let rz: number =
-    ka * t[a + 18]! + kb * t[b + 18]! + kc * t[c + 18]! + kd * t[d + 18]!;
-  let rw: number =
-    ka * t[a + 19]! + kb * t[b + 19]! + kc * t[c + 19]! + kd * t[d + 19]!;
-  let dx: number =
-    ka * t[a + 20]! + kb * t[b + 20]! + kc * t[c + 20]! + kd * t[d + 20]!;
-  let dy: number =
-    ka * t[a + 21]! + kb * t[b + 21]! + kc * t[c + 21]! + kd * t[d + 21]!;
-  let dz: number =
-    ka * t[a + 22]! + kb * t[b + 22]! + kc * t[c + 22]! + kd * t[d + 22]!;
-  let dw: number =
-    ka * t[a + 23]! + kb * t[b + 23]! + kc * t[c + 23]! + kd * t[d + 23]!;
   const norm: number = Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
   rx /= norm;
   ry /= norm;
