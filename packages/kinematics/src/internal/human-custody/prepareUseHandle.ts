@@ -44,12 +44,12 @@ export function prepareUseHandle(
     return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
       "The gripping surface cannot be placed.", ["target"]);
   const fit = prepareLimbFit(rig, `${side}Arm`);
-  if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand || use.line === "along")
+  if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand)
     return motionFailure("motion.custody", "service", use.line, "a measured arm presenting a tool",
       "The requested presentation needs another placement law.", ["use"]);
   const at = typeof use.at === "object" ? use.at.region ?? use.at.type : use.at;
   const place = at && at !== "ahead" ? rigSite(rig, bones, at) : undefined;
-  if ((at && at !== "ahead" && !place) || (use.line === "worn" && !place))
+  if ((at && at !== "ahead" && !place) || ((use.line === "worn" || use.line === "along") && !place))
     return motionFailure("motion.custody", "reference", at ?? "worn", "a measured use site on the wearer",
       "The presentation site is unavailable.", ["use", "at"]);
   const up = { x: 0, y: 1, z: 0 };
@@ -85,9 +85,9 @@ export function prepareUseHandle(
   const entered = V.subtract(pole, shoulderWorld);
   const elbowIndex = Index[`${side}LowerArm`];
   const stageFrames = keys && context
-    ? keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose: frame }, index) => ({
+    ? keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose: frame, carrySocket }, index) => ({
       place: Rigid.prepareCompose(frame),
-      actor: index === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" }),
+      carrySocket, actor: index === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" }),
     }))
     : undefined;
   const placeNormal = place && Q.rotateVector(place.rotation, up);
@@ -148,7 +148,7 @@ export function prepareUseHandle(
     ? extraFrames.map(({ time, pose: frame }) => ({
       place: Rigid.prepareCompose(frame),
       actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
-    })).filter(({ actor }) => !!actor?.bones?.[elbowIndex])
+    }))
     : [];
   // For a round wearable (explicitly declared via use.round), compute the closed-form
   // seat yaw putting the handle toward the operating shoulder in the seat plane.
@@ -164,7 +164,7 @@ export function prepareUseHandle(
     }
     return [0, 180];
   })() : undefined;
-  let fallback: { handle: Frame; pose: IAutoMoviePose; poses: IAutoMoviePose[] } | undefined;
+
   for (const angle of rotations) {
     const spin = roll(angle);
     const position = Q.rotateVector(spin, { x: 0, y: diameter / 2, z: 0 });
@@ -189,50 +189,36 @@ export function prepareUseHandle(
         }
       } else {
         const relative = Rigid.prepareCompose(grip)(Rigid.inverse(attachment));
-        const line = Q.rotateVector(Q.multiply(neutral, relative.rotation), shaft);
-        const orientation = Q.multiply(Rotation.prepareShortestArcFrom(line)(direction), neutral);
-        const target = place ? V.subtract(place.position,
-          Q.rotateVector(orientation, Rigid.preparePoint(relative)(tip.position))) : presented;
-        const key = toWorld({ position: target, rotation: orientation });
-        reachesUse = fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole, reach: "exact" }, action).success;
-        // When presenting a surface at a named body site across the body (e.g. a camera
-        // screen at the nose bridge), admit the upright opposed contact frame so +Y stays up
-        // while the working surface strictly opposes the face site normal.
-        if (!reachesUse && acrossProp) {
-          const faceKey = toWorld(joint(Rigid.prepareCompose(acrossProp)(attachment)));
-          reachesUse = fit(root, pose, bones, { rotation: faceKey.rotation, point: faceKey.position, bend: usePole, reach: "exact" }, action).success;
+        const working = Rigid.prepareCompose(relative)(tip);
+        const line = Q.rotateVector(relative.rotation, shaft);
+        const normal = Q.rotateVector(working.rotation, up);
+        // A surface stroke constrains the working normal. Other uses constrain
+        // the handle-to-tip ray. Only rotation around that axis remains free.
+        const along = use.line === "along";
+        const localAxis = along ? normal : line;
+        const worldAxis = along ? V.scale(placeNormal!, -1) : direction;
+        const aligned = Q.multiply(Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(worldAxis), neutral);
+        const orientations = [aligned];
+        if (place) {
+          // Match a second measured ray in the plane normal to the constrained
+          // axis. A degenerate projection supplies no further roll information.
+          const aim = (local: Frame["position"], target: Frame["position"]) => {
+            if (V.length(V.cross(localAxis, local)) > 1e-6 && V.length(V.cross(worldAxis, target)) > 1e-6)
+              orientations.push(Rotation.aimPlane(localAxis, local, worldAxis, target, 0));
+          };
+          if (!along && placeNormal) aim(normal, V.scale(placeNormal, -1));
+          for (const anchor of [bend, shoulder]) aim(working.position, V.subtract(place.position, anchor));
+
+          const enteredLocal = Q.multiply(Q.inverse(root.rotation), wrist.rotation);
+          aim(working.position, Q.rotateVector(enteredLocal, working.position));
         }
-        // When presenting an upright vessel rim square to a face site (e.g. a mug lip
-        // at the mouth), test the prop's entered upright orientation first (preserving
-        // authored lip-toward-mouth staging) plus the closed-form upright yaw aligning
-        // the hand's distal axis with the forearm approaching the mouth.
-        if (!reachesUse && use.line === "square" && place) {
-          const upYaw = Q.prepareAxisAngle(up);
-          const enteredRel = Q.multiply(Q.inverse(root.rotation), entry.rotation);
-          const enteredFwd = Q.rotateVector(enteredRel, ahead);
-          const enteredYaw = Math.hypot(enteredFwd.x, enteredFwd.z) > 1e-6
-            ? Math.atan2(enteredFwd.x, enteredFwd.z) / Q.DEG2RAD : 0;
-          const yaws: number[] = [enteredYaw, 0];
-          const gripLen = V.length(grip.position);
-          if (gripLen > 1e-6) {
-            const distalInProp = Q.rotateVector(joint(attachment).rotation, V.scale(grip.position, 1 / gripLen));
-            if (Math.hypot(distalInProp.x, distalInProp.z) > 1e-6) {
-              const distalAngle = Math.atan2(distalInProp.x, distalInProp.z);
-              for (const anchor of [bend, shoulder]) {
-                const forearmDir = V.subtract(place.position, anchor);
-                if (Math.hypot(forearmDir.x, forearmDir.z) > 1e-6)
-                  yaws.push((Math.atan2(forearmDir.x, forearmDir.z) - distalAngle) / Q.DEG2RAD);
-              }
-            }
-          }
-          for (const yaw of yaws) {
-            const propRot = yaw === 0 ? Q.identity() : upYaw(yaw);
-            const propPos = V.subtract(place.position, Q.rotateVector(propRot, tip.position));
-            const faceKey = toWorld(joint(Rigid.prepareCompose({ position: propPos, rotation: propRot })(attachment)));
-            if (fit(root, pose, bones, { rotation: faceKey.rotation, point: faceKey.position, bend: usePole, reach: "exact" }, action).success) {
-              reachesUse = true;
-              break;
-            }
+        for (const orientation of orientations) {
+          const target = place ? V.subtract(place.position, Q.rotateVector(orientation, working.position)) : presented;
+          const key = toWorld({ position: target, rotation: orientation });
+          if (fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole,
+            reach: "exact", contact: working.position }, action).success) {
+            reachesUse = true;
+            break;
           }
         }
       }
@@ -244,56 +230,34 @@ export function prepareUseHandle(
       const closure = fit(root, pose, bones, { point: wrist.position, rotation: wrist.rotation, bend: closurePole,
         reach: "exact", contact: grip.position }, action);
       if (!closure.success) continue;
-      if (stageFrames && stageFrames.length > 1) {
-        const poses: IAutoMoviePose[] = [closure.value.pose];
-        let fitsAll = true;
-        for (let i = 1; i < stageFrames.length; ++i) {
-          const { place: stagePlace, actor } = stageFrames[i]!;
-          const middle = actor?.bones?.[elbowIndex];
-          if (!actor?.bones || !middle) { fitsAll = false; break; }
-          const stageWrist = joint(stagePlace(attachment));
-          const stageResult = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-            actor.bones, { point: stageWrist.position, rotation: stageWrist.rotation, reach: "exact",
-              bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action);
-          if (!stageResult.success) { fitsAll = false; break; }
-          poses.push(stageResult.value.pose);
-        }
-        if (!fitsAll) continue;
-        const candidate = { handle: attachment, pose: closure.value.pose, poses };
-        if (!fallback) fallback = candidate;
-        if (!extras.length) return { success: true, value: candidate };
-        let fitsExtra = true;
-        for (const { place: extraPlace, actor } of extras) {
-          const middle = actor!.bones![elbowIndex]!;
-          const extraWrist = joint(extraPlace(attachment));
-          if (!fit(actor!.root, actor!.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-            actor!.bones!, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",
-              bend: Rigid.preparePoint(actor!.root)(middle.worldPosition), contact: grip.position }, action).success) {
-            fitsExtra = false;
-            break;
-          }
-        }
-        if (fitsExtra) return { success: true, value: candidate };
-        continue;
+      const poses: IAutoMoviePose[] = [closure.value.pose];
+      let valid = true;
+      for (const stage of stageFrames?.slice(1) ?? []) {
+        const { actor } = stage;
+        const middle = actor?.bones?.[elbowIndex];
+        if (!actor?.bones || !middle) { valid = false; break; }
+        const stageWrist = joint(stage.carrySocket ?? stage.place(attachment));
+        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          actor.bones, { point: stageWrist.position, rotation: stageWrist.rotation, reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action);
+        if (!result.success) { valid = false; break; }
+        poses.push(result.value.pose);
       }
-      const candidate = { handle: attachment, pose: closure.value.pose, poses: [closure.value.pose] };
-      if (!fallback) fallback = candidate;
-      if (!extras.length) return { success: true, value: candidate };
-      let fitsExtra = true;
+      if (!valid) continue;
       for (const { place: extraPlace, actor } of extras) {
-        const middle = actor!.bones![elbowIndex]!;
+        const middle = actor?.bones?.[elbowIndex];
+        if (!actor?.bones || !middle) { valid = false; break; }
         const extraWrist = joint(extraPlace(attachment));
-        if (!fit(actor!.root, actor!.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-          actor!.bones!, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",
-            bend: Rigid.preparePoint(actor!.root)(middle.worldPosition), contact: grip.position }, action).success) {
-          fitsExtra = false;
+        if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          actor.bones, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action).success) {
+          valid = false;
           break;
         }
       }
-      if (fitsExtra) return { success: true, value: candidate };
+      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses } };
     }
   }
-  if (fallback) return { success: true, value: fallback };
   return motionFailure("motion.custody", "reach", use.tip, "one grasp reaching both closure and presentation",
     "The measured arm cannot use this tool from the available grips.", ["use"]);
 }
