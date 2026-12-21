@@ -78,7 +78,7 @@ export const SCENE_FINGERS: IScene = scene(
     person("pia", "f2", -1, 0, 0, [
       act("everydaySit", { seat: seat("piano-seat"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.5 }),
       act("play", {
-        instrument: { type: "keys", prop: "piano", travel: PIANO.dimensions.dip! },
+        instrument: { type: "keys", prop: "piano", zero: 20, travel: PIANO.dimensions.dip! },
         sides: ["right"],
         duration: 1.7,
         notes: [

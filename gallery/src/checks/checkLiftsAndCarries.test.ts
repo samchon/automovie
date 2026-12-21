@@ -55,7 +55,7 @@ describe("lifts and carries", () => {
     let windows: number = 0;
     for (const helper of ["gia", "hux"]) {
       const walk = readPerformance.actions(performance, helper, false).find(
-        ({ program }) => program === "supportingWalk",
+        ({ program }) => program === "supportWalk",
       );
       assert.ok(walk, `${helper} walks the injured walker`);
       const body = readPerformance.bodyOf(composition, helper);
