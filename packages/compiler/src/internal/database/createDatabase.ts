@@ -130,12 +130,16 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         forest = prepared.forest;
         namespace += prepared.suffix;
       } else if (bound.length || site.local) {
-        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(admission);
+        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = admission.length
+          ? structuredClone(admission) : [];
         const identities: unknown[] = [];
         const local: IRoot | undefined = site.local && snapshotRoot(emptyForest(), site.local, site.segments ?? [], errors, 0);
         const overlaid: readonly IRoot[] = local ? [...bound, local] : bound;
-        for (const root of overlaid)
-          identities.push([...root.node.fields].map(([name, field]) => [name, field.digest]));
+        for (let i: number = 0; i < overlaid.length; ++i) {
+          const entries: [string, string][] = [];
+          for (const [name, field] of overlaid[i]!.node.fields) entries.push([name, field.digest]);
+          identities.push(entries);
+        }
         if (errors.length) return { success: false, value: null, errors };
         forest = overlayForest(base, overlaid);
         const suffix: string = digest(identities);

@@ -10,7 +10,7 @@ export function writeHistory(
   target?: Uint8Array,
 ): number {
   const view = target && new DataView(target.buffer, target.byteOffset, target.byteLength);
-  const encoder = new TextEncoder();
+  let encoder: TextEncoder | undefined;
   let at = 0;
   function count(value: number): void {
     view?.setUint32(at, value);
@@ -21,6 +21,23 @@ export function writeHistory(
     at += 8;
   }
   function text(value: string): void {
+    let ascii = true;
+    const len = value.length;
+    for (let i = 0; i < len; ++i) {
+      if (value.charCodeAt(i) >= 0x80) {
+        ascii = false;
+        break;
+      }
+    }
+    if (ascii) {
+      count(len);
+      if (target) {
+        for (let i = 0; i < len; ++i) target[at + i] = value.charCodeAt(i);
+      }
+      at += len;
+      return;
+    }
+    encoder ??= new TextEncoder();
     const bytes = encoder.encode(value);
     count(bytes.length);
     target?.set(bytes, at);

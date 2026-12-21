@@ -1,5 +1,7 @@
 import {
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader as Reader,
@@ -28,7 +30,13 @@ export function readSupport(
     const result = sampleProp(reader, sample, { filmSecond: sample.filmSecond }, support.subject, support.point);
     if (result && "rotation" in result) frame = result;
   } else {
-    const other = sample.performers.find((s) => s.id === support.subject);
+    let other: Reader.ISubject | undefined;
+    for (let i = 0; i < sample.performers.length; ++i) {
+      if (sample.performers[i]!.id === support.subject) {
+        other = sample.performers[i]!;
+        break;
+      }
+    }
     if (!other) return null;
     const peer = humanSignature(other, rigsOf(reader)?.get(other.id));
     frame = support.bone ? peer.joints.get(support.bone) : peer.site(support.region!);
@@ -47,19 +55,39 @@ export function readSupport(
       if (choice) anchor = choice.socket;
     } else {
       const ankle = signature.joints.get(part);
-      if (ankle) point = Rigid.preparePoint(ankle)(socket.type === "point" ? socket.point : socket);
+      if (ankle) {
+        const localPoint = socket.type === "point" ? socket.point : socket;
+        point = V.add(ankle.position, Q.rotateVector(ankle.rotation, localPoint));
+      }
     }
   } else point = signature.site(part)?.position;
-  const world = Rigid.preparePoint(frame);
-  let patch = material?.patch?.length ? material.patch.map(world) :
-    material ? [world(material.point)] : support.kind === "ground" && support.point ? [world(support.point)] :
-    point ? [point] : [];
+  let patch: Vector[];
+  if (material?.patch?.length) {
+    const world = Rigid.preparePoint(frame);
+    patch = new Array<Vector>(material.patch.length);
+    for (let i = 0; i < material.patch.length; ++i) patch[i] = world(material.patch[i]!);
+  } else if (material) {
+    patch = [V.add(frame.position, Q.rotateVector(frame.rotation, material.point))];
+  } else if (support.kind === "ground" && support.point) {
+    patch = [V.add(frame.position, Q.rotateVector(frame.rotation, support.point))];
+  } else {
+    patch = point ? [point] : [];
+  }
   if (!material && !(support.kind === "ground" && support.point) &&
       (contact.kind === "plant" || contact.kind === "pivot") &&
       (part === "leftFoot" || part === "rightFoot") && !frame.rotation.x && !frame.rotation.z) {
     const sole = signature.sockets(side);
-    const bearing = sole?.filter((p) => Math.abs(p.y - frame.position.y) <= FOOT_BEARING);
-    if (bearing?.length) patch = bearing.map((p) => ({ ...p, y: frame.position.y }));
+    if (sole) {
+      const floorY = frame.position.y;
+      let projected: Vector[] | undefined;
+      for (let i = 0; i < sole.length; ++i) {
+        const p = sole[i]!;
+        if (Math.abs(p.y - floorY) <= FOOT_BEARING) {
+          (projected ??= []).push({ x: p.x, y: floorY, z: p.z });
+        }
+      }
+      if (projected) patch = projected;
+    }
   }
   return { frame, point, anchor, local: point && local(point), patch };
 }
