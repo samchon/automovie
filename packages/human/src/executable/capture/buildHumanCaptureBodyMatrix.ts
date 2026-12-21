@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { prepareHipCrossingInspection } from "../../internal/self-contact/prepareHipCrossingInspection";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureActionFrame } from "./IHumanCaptureActionFrame";
 import type { IHumanCaptureActionScene } from "./IHumanCaptureActionScene";
@@ -88,6 +89,8 @@ export function buildHumanCaptureBodyMatrix(
   );
   let frameRegion: ReturnType<typeof prepareHumanCaptureRegion> | undefined;
   let placed: IHumanCaptureAction | undefined;
+  let hip: ReturnType<typeof prepareHipCrossingInspection> | undefined;
+  let findings: ReturnType<NonNullable<typeof hip>["inspect"]> | undefined;
   return {
     frames,
     samples,
@@ -107,6 +110,19 @@ export function buildHumanCaptureBodyMatrix(
     width: input.raster,
     height: input.raster,
     marks: (): readonly IAutoMovieMark[] => [],
+    ...(kind === "hip-flexion" ? {
+      inspectPlaced: ({ time }) => {
+        if (!placed) throw new Error("Hip pose has not been placed.");
+        hip ??= prepareHipCrossingInspection(prepared);
+        findings ??= hip.inspect(placed.sample.pose, placed.name);
+        return {
+          scope: `${input.person}@hip-flexion`, time, findings,
+          coverage: [{
+            check: "human.hip-crossings", key: placed.name, required: false, success: true,
+          }],
+        };
+      },
+    } : {}),
     seek: async (seconds: number): Promise<void> => {
       const index: number = Math.max(
         0,
@@ -114,6 +130,7 @@ export function buildHumanCaptureBodyMatrix(
       );
       const { action, view }: (typeof frames)[number] = frames[index]!;
       if (placed !== action) {
+        findings = undefined;
         placed = undefined;
         instance.applyPose(action.sample.pose);
         root.updateMatrixWorld(true);
@@ -137,6 +154,9 @@ export function buildHumanCaptureBodyMatrix(
       }
       place(aim, distance, view, region === null ? undefined : fullDistance);
     },
-    dispose: input.dispose,
+    dispose: () => {
+      hip?.dispose();
+      input.dispose();
+    },
   };
 }
