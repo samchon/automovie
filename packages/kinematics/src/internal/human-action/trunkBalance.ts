@@ -151,7 +151,7 @@ export function trunkBalance(
     .filter((t) => t < 1).map((t) => ({ t, u: share(t), du: rate(t) }));
   const eps = Math.cbrt(Number.EPSILON);
 
-  function evaluate(state: ITrunkBalanceState, refine = false): ITrunkBalanceResult {
+  function evaluate(state: ITrunkBalanceState, c1: Vector, path: ReturnType<typeof prepareArmPath> | undefined, refine: boolean): ITrunkBalanceResult {
     let excess = 0;
     let spread = 0;
     const check = (com: Vector, vel: Vector) => {
@@ -164,21 +164,6 @@ export function trunkBalance(
       const dist = Math.abs(cp.z - centerZ);
       if (dist > spread) spread = dist;
     };
-    let path: ReturnType<typeof prepareArmPath> | undefined;
-    if (fit && reachingArm?.rotation) {
-      const sample = posture!(state, 1);
-      if (!sample) return { excess: Infinity, spread: Infinity };
-      const { frame, pose } = sample;
-      const posed = resolve!(pose);
-      const bend = enteredLimbPole({ root: frame, bones: posed }, `${reachingArm.side}Arm`);
-      if (!bend) return { excess: Infinity, spread: Infinity };
-      const result = fit(frame, pose, posed, { point: reachingArm.wrist, rotation: reachingArm.rotation,
-        bend, reach: "exact" }, "trunk");
-      if (!result.success) return { excess: Infinity, spread: Infinity };
-      path = prepareArmPath(reachingArm.side, resolve!, 0, 1, pose, result.value.pose);
-    }
-    const c1 = comAt(state, 1, path);
-    if (!c1) return { excess: Infinity, spread: Infinity };
     check(c1, { x: 0, y: 0, z: 0 });
     for (const { t, u, du } of refine ? detailed : probes) {
       const c = comAt(state, u, path, t);
@@ -197,7 +182,23 @@ export function trunkBalance(
   }).filter((t) => t < 1).map((t) => ({ t, u: share(t), du: rate(t) }));
   const height = bones[Index.leftUpperLeg]!.worldPosition.y - bones[Index.leftFoot]!.worldPosition.y;
   return function score(state: ITrunkBalanceState, refine = false): ITrunkBalanceResult {
-    let best = evaluate(state, refine);
+    // All intermediate ankle corrections share the same fitted wrist and peak centre.
+    let path: ReturnType<typeof prepareArmPath> | undefined;
+    if (fit && reachingArm?.rotation) {
+      const sample = posture!(state, 1);
+      if (!sample) return { excess: Infinity, spread: Infinity };
+      const { frame, pose } = sample;
+      const posed = resolve!(pose);
+      const bend = enteredLimbPole({ root: frame, bones: posed }, `${reachingArm.side}Arm`);
+      if (!bend) return { excess: Infinity, spread: Infinity };
+      const result = fit(frame, pose, posed, { point: reachingArm.wrist, rotation: reachingArm.rotation,
+        bend, reach: "exact" }, "trunk");
+      if (!result.success) return { excess: Infinity, spread: Infinity };
+      path = prepareArmPath(reachingArm.side, resolve!, 0, 1, pose, result.value.pose);
+    }
+    const c1 = comAt(state, 1, path);
+    if (!c1) return { excess: Infinity, spread: Infinity };
+    let best = evaluate(state, c1, path, refine);
     if (!refine || !Number.isFinite(best.excess)) return best;
     // Bound the derivative of the quadratic correction by each joint's
     // minimum travel rate so the ankle and hip stay between their endpoints.
@@ -208,7 +209,7 @@ export function trunkBalance(
       const base = best.bendDeg ?? 0;
       for (const bendDeg of [base - step, base + step]) {
         if (Math.abs(bendDeg) > limit) continue;
-        const next = evaluate({ ...state, bendDeg }, true);
+        const next = evaluate({ ...state, bendDeg }, c1, path, true);
         if (next.excess < best.excess || (next.excess === best.excess && next.spread < best.spread)) best = next;
       }
     }

@@ -136,8 +136,13 @@ export function prepareGripLowering(
         best = { depth: trial.depth, pitch: trial.pitch, pos: trial.pos, excess: score.excess, spread: score.spread, u, functional };
       }
     };
-    const uSteps = 20;
-    const pSteps = allowLean ? 20 : 0;
+    // Bound the chord sagitta of the planted leg and shoulder arcs by
+    // the site tolerance, then refine the feasible cell below.
+    const cells = (angle: number, radius: number) => Math.max(1, Math.ceil(angle /
+      (2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)))));
+    const uSteps = cells(fullKnee, thigh + calf);
+    const pSteps = allowLean ? cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0)) : 0;
+    if (!Number.isFinite(uSteps + pSteps)) return;
     for (let iu = 1; iu <= uSteps; ++iu) {
       const u = iu / uSteps;
       const cap = poseAt(u, Infinity).maxPitch;
@@ -217,7 +222,7 @@ export function prepareGripLowering(
   if (distance(shoulder.y, shoulder.z) <= a + b + hand) return;
   // Use the same functional elbow margin as prepareReachLean. The grip
   // solver still has to satisfy the full oriented wrist frame.
-  const radius = diameter ? reach : Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(30 * Q.DEG2RAD)) + hand;
+  const radius = diameter ? reach : armReachRadius(a, b, { type: "bend", least: 30 }) + hand;
   const links = [V.subtract(spine, hip), V.subtract(chest, spine), V.subtract(shoulder, chest)];
   // Fold the knee to a right angle as the hip reaches its flexion limit.
   // Use the two-link triangle in prepareTrunkPivot and the 64:28:8
