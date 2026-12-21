@@ -81,9 +81,9 @@ export function alignBearing(
   }
   const project = (x: readonly number[]) => [
     ...models.flatMap((m, i) => m.project(values(x, i)).slice(2)),
-    clampTilt(x[tilt]!, 45),
-    clampTilt(x[tilt + 1]!, 45),
-    clampTilt(x[tilt + 2]!, 90),
+    clampTilt(x[tilt]!, 180),
+    clampTilt(x[tilt + 1]!, 180),
+    clampTilt(x[tilt + 2]!, 180),
   ];
   function evaluate(x: readonly number[]) {
     const pair = [bearer, borne].map((body, i) => {

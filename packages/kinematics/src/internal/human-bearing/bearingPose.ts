@@ -105,10 +105,11 @@ export function bearingPose(
     const wrist = Rigid.prepareParent(hand.frame);
     const spinTurn = Q.prepareAxisAngle(normal);
     const resting = world(elbow.worldPosition);
+    const upperSpan = V.distance(shoulder.worldPosition, elbow.worldPosition);
     const forwardWorld = Q.rotateVector(owner.root.rotation, forward);
     const bends = [
       resting,
-      V.add(V.addScaled(joint, up, -0.4), V.scale(forwardWorld, 0.3)),
+      V.add(V.addScaled(joint, up, -upperSpan), V.scale(forwardWorld, upperSpan)),
     ];
     const choices: IArmChoice[] = [];
     let failure: IAutoMovieResult<never, IAutoMovieCompilerFinding, null> | undefined;
