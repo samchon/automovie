@@ -30,4 +30,4 @@ Check the conditions the method assumes, such as a fixed topology, a straight pa
 
 ## Order
 
-Keep the declared order in every sum and tie. Floating-point addition is not associative. Never let read order, worker count, hash order or completion order change a result.
+Keep the declared order in every sum and tie. Never let read order, worker count, hash order or completion order change a result.
