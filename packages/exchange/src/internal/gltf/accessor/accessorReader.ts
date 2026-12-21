@@ -1,3 +1,4 @@
+import { GLTF_LITTLE_ENDIAN } from "../../delivery/gltf/GLTF_LITTLE_ENDIAN";
 import { object } from "../properties/object";
 import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
 import type { IAccessorSource } from "./IAccessorSource";
@@ -41,33 +42,68 @@ export function accessorReader(
     ((bufferView.byteOffset as number | undefined) ?? 0) +
     ((accessor.byteOffset as number | undefined) ?? 0);
   const bytes: Uint8Array = source.payloads[bufferView.buffer as number]!;
-  const data: DataView = new DataView(
-    bytes.buffer,
-    bytes.byteOffset,
-    bytes.byteLength,
-  );
   const scale: number =
     accessor.normalized === true && type !== 5126
       ? type === 5121
         ? 1 / 255
         : 1 / 65535
       : 1;
-  function offset(element: number, component: number): number {
-    return base + element * stride + component * size;
-  }
-  if (type === 5126)
-    return (element: number, component: number): number =>
-      data.getFloat32(offset(element, component), true);
   if (type === 5121) {
     if (scale === 1)
       return (element: number, component: number): number =>
-        data.getUint8(offset(element, component));
+        bytes[base + element * stride + component]!;
     return (element: number, component: number): number =>
-      data.getUint8(offset(element, component)) * scale;
+      bytes[base + element * stride + component]! * scale;
   }
+  const alignedOffset: number = bytes.byteOffset + base;
+  if (
+    type === 5126 &&
+    GLTF_LITTLE_ENDIAN &&
+    base >= 0 &&
+    base <= bytes.byteLength &&
+    (alignedOffset & 3) === 0 &&
+    (stride & 3) === 0
+  ) {
+    const floats: Float32Array = new Float32Array(
+      bytes.buffer,
+      alignedOffset,
+      Math.floor((bytes.byteLength - base) / 4),
+    );
+    const elemStride: number = stride >>> 2;
+    return (element: number, component: number): number =>
+      floats[element * elemStride + component]!;
+  }
+  if (
+    type === 5123 &&
+    GLTF_LITTLE_ENDIAN &&
+    base >= 0 &&
+    base <= bytes.byteLength &&
+    (alignedOffset & 1) === 0 &&
+    (stride & 1) === 0
+  ) {
+    const shorts: Uint16Array = new Uint16Array(
+      bytes.buffer,
+      alignedOffset,
+      Math.floor((bytes.byteLength - base) / 2),
+    );
+    const elemStride: number = stride >>> 1;
+    if (scale === 1)
+      return (element: number, component: number): number =>
+        shorts[element * elemStride + component]!;
+    return (element: number, component: number): number =>
+      shorts[element * elemStride + component]! * scale;
+  }
+  const data: DataView = new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  );
+  if (type === 5126)
+    return (element: number, component: number): number =>
+      data.getFloat32(base + element * stride + component * size, true);
   if (scale === 1)
     return (element: number, component: number): number =>
-      data.getUint16(offset(element, component), true);
+      data.getUint16(base + element * stride + component * size, true);
   return (element: number, component: number): number =>
-    data.getUint16(offset(element, component), true) * scale;
+    data.getUint16(base + element * stride + component * size, true) * scale;
 }
