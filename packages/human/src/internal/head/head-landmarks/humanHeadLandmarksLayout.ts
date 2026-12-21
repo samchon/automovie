@@ -289,7 +289,7 @@ export function humanHeadLandmarksLayout(
       height: e.palpebralFissureHeight * k,
       inner,
       span: length / 2,
-      seat: 0,
+      pupilHeight: eye,
     };
   }
   const lead: number = prn[0] - along(prn[1]);
@@ -470,11 +470,15 @@ function canthi(
   }
   const first: number = crossing(start, end);
   const second: number = crossing(end, start + 2 * Math.PI);
-  const opening: number = Math.abs(
-    series(face.margin[1]!, first) - series(face.margin[1]!, second),
-  );
+  const a: number = series(face.margin[1]!, first);
+  const b: number = series(face.margin[1]!, second);
+  const opening: number = Math.abs(a - b);
   if (!(opening > 0))
     throw new Error("The lid margin has no vertical opening at the pupil");
+  if (!(face.marginRatio > 0 && Number.isFinite(face.marginRatio)))
+    throw new Error("The lower to upper lid distance ratio must be positive and finite");
+  // The Fourier origin need not bisect the two pupil crossings.
+  const pupil: number = Math.max(a, b) - opening / (1 + face.marginRatio);
   const dx: number = plan.scale *
     (series(face.margin[0]!, outer) -
     series(face.margin[0]!, inner));
@@ -483,6 +487,7 @@ function canthi(
   for (const side of ["left", "right"] as const) {
     const eye: IAutoMovieHumanHeadEyeOpening = plan[side];
     eye.verticalSpan = eye.height / opening;
+    eye.pupilHeight = plan.eye + pupil * eye.verticalSpan;
     const fixed: number = Math.hypot(dx, dy * eye.verticalSpan);
     if (!(eye.length > fixed && hi > lo))
       throw new Error("Fissure length cannot span the lid margin's fixed chord components");

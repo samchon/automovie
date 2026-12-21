@@ -62,8 +62,12 @@ export namespace IAutoMovieHumanHeadPrior {
     /** Lid margin's centre behind the nasion's skin. */
     eyeRecess: number;
 
-    /** Globe centre above the margin's. */
-    globeRise: number;
+    /**
+     * Lower to upper lid distance ratio at the pupil, MRD2 divided by MRD1.
+     *
+     * @exclusiveMinimum 0
+     */
+    marginRatio: number;
 
     /** Globe radius, millimetres. */
     radius: number;

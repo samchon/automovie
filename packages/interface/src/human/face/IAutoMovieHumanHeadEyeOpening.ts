@@ -27,6 +27,6 @@ export interface IAutoMovieHumanHeadEyeOpening {
   /** The two phases in radians where the margin crosses the pupil's vertical plane. */
   pupilPhases?: readonly [number, number];
 
-  /** How far the socket falls to seat the eye. */
-  seat: number;
+  /** Globe axis height in the head's +Y frame, in calibration millimetres. */
+  pupilHeight: number;
 }

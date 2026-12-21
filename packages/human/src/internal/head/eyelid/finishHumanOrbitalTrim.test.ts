@@ -10,10 +10,34 @@ import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHuma
 import { AutoMovieHumanEyeGlobe } from "../../../generation/head/eye/AutoMovieHumanEyeGlobe";
 import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
 import { copyHumanSkinSurface } from "../../skin-rig/copyHumanSkinSurface";
 import { prepareLocateHumanSkinPoint } from "../../skin-rig/prepareLocateHumanSkinPoint";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+
+test("each pupil divides its own vertical fissure at the reference margin ratio", () => {
+  const params = structuredClone(M_AVERAGE.params);
+  params.head.face.eyePair.left.palpebralFissureHeight = 7;
+  params.head.face.eyePair.right.palpebralFissureHeight = 11;
+  const source = AutoMovieHumanBodyLaw.prepareSources(params).headSource();
+  assert.ok(source.success);
+  const head = source.value;
+  const plan = head.source.layout;
+  for (const eye of head.eyes) {
+    const opening = plan[eye.side];
+    const aperture = AutoMovieHumanHeadEyeMargin.margin(
+      plan, HUMAN_HEAD_PRIOR_PRIOR.face, eye, opening, eye.side === "left" ? 1 : -1,
+    );
+    const offsets = opening.pupilPhases!.map((phase) =>
+      humanLoftApertureEvaluate(aperture, phase)[1] - eye.centre[1],
+    );
+    // Rana 2023, as used by the source fissure. Both distances are in mm.
+    const ratio: number = -Math.max(...offsets) / Math.min(...offsets);
+    assert.ok(Math.abs(ratio - 3.5 / 5.2) < 1e-10, eye.side + " " + ratio);
+  }
+});
 
 test("the upper and lower lids wrap the globe up to its projected silhouette at the pupil", () => {
   const source = AutoMovieHumanBodyLaw.prepareSources(F_AVERAGE.params).headSource();

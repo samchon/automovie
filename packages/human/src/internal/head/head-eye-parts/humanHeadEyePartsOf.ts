@@ -176,7 +176,7 @@ function openings(
   );
   const chordPupil: number =
     (1 - pupilShare) * first[1] + pupilShare * last[1];
-  const ratio: number = 5.2 / 3.5;
+  const ratio: number = HUMAN_HEAD_PRIOR_PRIOR.face.marginRatio;
   const lowerControl: number =
     (chordPupil + photoUpper * ratio) / (3 * pupil * (1 - pupil));
   const lower: ICubic = [0, lowerControl, lowerControl, 0];
