@@ -11,6 +11,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { bindGripMechanism } from "../human-hand/bindGripMechanism";
 import { bindHeldDrive } from "../human-hand/bindHeldDrive";
+import { bindToolDrive } from "../human-hand/bindToolDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -24,7 +25,7 @@ import { prepareDriveModel } from "./prepareDriveModel";
 interface IOperation {
   readonly minimumJerk?: true;
   readonly row: Reader.IAction;
-  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "handDriveHeld" }>;
+  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" }>;
   readonly path: IDriveInput["path"];
 }
 
@@ -55,9 +56,11 @@ export function prepareDrives(
       }
     }
     for (const [i, part] of parts.entries()) {
-      if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "handDriveHeld") continue;
-      const prop = part.type !== "gripDrive" ? part.props.prop :
-        part.props.target.type === "site" ? part.props.target.entity : undefined;
+      if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "gripDriveTool" &&
+          part.type !== "handDriveHeld") continue;
+      const prop = part.type === "gripDrive"
+        ? (part.props.target.type === "site" ? part.props.target.entity : undefined)
+        : part.type === "gripDriveTool" ? part.props.target.entity : part.props.prop;
       if (prop === undefined) continue;
       const rows: IOperation[] = inputs.get(prop) ?? [];
       rows.push({ row, part, path: ["actions", index, "parts", i, "props"] });
@@ -75,7 +78,8 @@ export function prepareDrives(
     const subject = prop?.subject;
     if (!prop || !subject || !request) {
       const first = operations[0];
-      const path = first ? [...first.path, ...(first.part.type !== "gripDrive" ? ["prop"] : ["target", "entity"])]
+      const path = first ? [...first.path, ...(first.part.type === "gripDrive" || first.part.type === "gripDriveTool"
+        ? ["target", "entity"] : ["prop"])]
         : ["props", id, "travels"];
       errors.push(...motionFailure("motion.drive", prop ? "service" : "reference", id,
         "a staged prop with an articulated model", "The drive has no bound model.", path).errors);
@@ -99,6 +103,13 @@ export function prepareDrives(
         input = { row, path, keys: part.props.keys, minimumJerk };
       } else if (part.type === "handDriveHeld") {
         const bound = bindHeldDrive(model.value, row, part.props, path);
+        if (!bound.success) {
+          errors.push(...bound.errors);
+          continue;
+        }
+        ({ articulation, input } = bound.value);
+      } else if (part.type === "gripDriveTool") {
+        const bound = bindToolDrive(model.value, row, part.props, path);
         if (!bound.success) {
           errors.push(...bound.errors);
           continue;
