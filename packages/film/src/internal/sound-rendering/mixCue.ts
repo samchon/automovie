@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import {
   IAutoMovieProductionSoundCue,
   IAutoMovieProductionSoundPlan,
@@ -6,9 +7,32 @@ import {
 
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import type { ISoundSampleClock } from "./ISoundSampleClock";
-import { accumulateMixSample } from "./accumulateMixSample";
 import { noiseStream } from "./noiseStream";
 import { seededNoise } from "./seededNoise";
+
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
+const TWO_PI: number = 2 * Math.PI;
+/** Resync trigonometric phasors every 1024 samples to keep double-precision phase exact in Float32 PCM. */
+const PHASOR_BLOCK: number = 1024;
+
+function addStereoSample(
+  pcm: Float32Array<ArrayBufferLike>,
+  out: number,
+  value: number,
+): void {
+  pcm[out] += value;
+  const left: number = pcm[out]!;
+  pcm[out + 1] += value;
+  const right: number = pcm[out + 1]!;
+  if (overflowsBinary64(left))
+    throw new Error(
+      `Production sound generated production mix overflows the Float32 range at index ${out}.`,
+    );
+  if (overflowsBinary64(right))
+    throw new Error(
+      `Production sound generated production mix overflows the Float32 range at index ${out + 1}.`,
+    );
+}
 
 /**
  * Mix one cue into the stereo master.
@@ -38,60 +62,179 @@ export function mixCue(
   if (cue.gain === 0) return;
   const start: number = range.presentation.start;
   const length: number = range.presentation.end - start;
+  if (length <= 0) return;
   const fadeIn: number = sampleAtFrame(cue.fadeInFrames);
   const fadeOut: number = sampleAtFrame(cue.fadeOutFrames);
-  // Everything constant across the cue, read once. A film-length cue runs this
-  // loop tens of millions of times, so a value derived inside it is derived per
-  // sample: at half an hour that is the difference between a mix that costs its
-  // buffer and one that costs several.
-  const played: Float32Array | undefined = source;
-  const stream: IAutoMovieRandom = noiseStream(cue.seed);
   const cueGain: number = cue.gain;
   const sourceStart: number = range.source.start;
   const sourceEnd: number = range.source.end;
-  const bus: IAutoMovieProductionSoundCue["bus"] = cue.bus;
-  const hasEnvelope: boolean = scoreEnvelope !== undefined;
-  const playedLimit: number =
-    played !== undefined ? Math.min(sourceEnd, played.length) : 0;
-  for (let index: number = 0; index < length; ++index) {
-    const fadeInGain: number =
-      fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1;
-    const remain: number = length - index;
-    const fadeOutGain: number =
-      fadeOut === 0 ? 1 : remain < fadeOut ? remain / fadeOut : 1;
-    const fade: number = fadeInGain * fadeOutGain;
-    // The trim is read at unit rate from its own start tick. Its source and
-    // presentation intervals carry the same frame count through the same
-    // nearest-tick rule, so they agree to within one sample of grid phase; the
-    // last presentation sample reads the asset only while the trim and the
-    // generation both still reach it, and is silent otherwise. A stretch that
-    // reconciled the two by resampling would be a rate change the author never
-    // asked for, and a read past the trim would leave the declared source.
-    const at: number = sourceStart + index;
-    let signal: number;
-    if (played !== undefined) {
-      signal = at < playedLimit ? played[at]! : 0;
-    } else {
-      // Derived only where it is used: a cue playing its asset never needs the
-      // stand-in, and a film-length cue that computed one anyway would pay for
-      // a sound nobody hears.
-      const t: number = at / sampleRate;
-      signal =
-        bus === "music"
-          ? Math.sin(2 * Math.PI * 110 * t) * 0.18 +
-            Math.sin(2 * Math.PI * 165 * t) * 0.12 +
-            Math.sin(2 * Math.PI * 220 * t) * 0.08
-          : bus === "ambience"
-            ? seededNoise(stream, at) * 0.09 +
-              Math.sin(2 * Math.PI * 48 * t) * 0.04
-            : bus === "effects"
-              ? seededNoise(stream, at) * 0.16
-              : Math.sin(2 * Math.PI * 175 * t) * 0.08;
+
+  if (source !== undefined) {
+    const playedLimit: number = Math.min(sourceEnd, source.length);
+    const activeLength: number = Math.min(
+      length,
+      Math.max(0, playedLimit - sourceStart),
+    );
+    if (activeLength <= 0) return;
+    if (fadeIn === 0 && fadeOut === 0 && scoreEnvelope === undefined) {
+      for (let index: number = 0; index < activeLength; ++index)
+        addStereoSample(
+          pcm,
+          (start + index) * 2,
+          source[sourceStart + index]! * cueGain,
+        );
+      return;
     }
-    const scoreGain: number = hasEnvelope ? (scoreEnvelope![start + index] ?? 1) : 1;
-    const value: number = signal * cueGain * fade * scoreGain;
-    const out: number = (start + index) * 2;
-    accumulateMixSample(pcm, out, value);
-    accumulateMixSample(pcm, out + 1, value);
+    const envLen: number = scoreEnvelope?.length ?? 0;
+    for (let index: number = 0; index < activeLength; ++index) {
+      const fadeInGain: number =
+        fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1;
+      const remain: number = length - index;
+      const fadeOutGain: number =
+        fadeOut === 0 ? 1 : remain < fadeOut ? remain / fadeOut : 1;
+      const pos: number = start + index;
+      const scoreGain: number =
+        scoreEnvelope !== undefined && pos < envLen ? scoreEnvelope[pos]! : 1;
+      addStereoSample(
+        pcm,
+        pos * 2,
+        source[sourceStart + index]! *
+          cueGain *
+          (fadeInGain * fadeOutGain) *
+          scoreGain,
+      );
+    }
+    return;
+  }
+
+  const bus: IAutoMovieProductionSoundCue["bus"] = cue.bus;
+  const envLen: number = scoreEnvelope?.length ?? 0;
+  const hasFades: boolean = fadeIn !== 0 || fadeOut !== 0;
+
+  if (bus === "effects") {
+    const stream: IAutoMovieRandom = noiseStream(cue.seed);
+    for (let index: number = 0; index < length; ++index) {
+      const fade: number = hasFades
+        ? (fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1) *
+          (fadeOut === 0
+            ? 1
+            : length - index < fadeOut
+              ? (length - index) / fadeOut
+              : 1)
+        : 1;
+      const pos: number = start + index;
+      const scoreGain: number =
+        scoreEnvelope !== undefined && pos < envLen ? scoreEnvelope[pos]! : 1;
+      addStereoSample(
+        pcm,
+        pos * 2,
+        seededNoise(stream, sourceStart + index) *
+          0.16 *
+          cueGain *
+          fade *
+          scoreGain,
+      );
+    }
+    return;
+  }
+
+  if (bus === "music") {
+    const w110: number = (TWO_PI * 110) / sampleRate;
+    const w165: number = (TWO_PI * 165) / sampleRate;
+    const cos110: number = Math.cos(w110);
+    const sin110: number = Math.sin(w110);
+    const cos165: number = Math.cos(w165);
+    const sin165: number = Math.sin(w165);
+    for (let block: number = 0; block < length; block += PHASOR_BLOCK) {
+      const blockEnd: number = Math.min(length, block + PHASOR_BLOCK);
+      const at0: number = sourceStart + block;
+      let s1: number = Math.sin(w110 * at0);
+      let c1: number = Math.cos(w110 * at0);
+      let s2: number = Math.sin(w165 * at0);
+      let c2: number = Math.cos(w165 * at0);
+      for (let index: number = block; index < blockEnd; ++index) {
+        const signal: number =
+          s1 * 0.18 + s2 * 0.12 + 2 * s1 * c1 * 0.08;
+        const fade: number = hasFades
+          ? (fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1) *
+            (fadeOut === 0
+              ? 1
+              : length - index < fadeOut
+                ? (length - index) / fadeOut
+                : 1)
+          : 1;
+        const pos: number = start + index;
+        const scoreGain: number =
+          scoreEnvelope !== undefined && pos < envLen ? scoreEnvelope[pos]! : 1;
+        addStereoSample(pcm, pos * 2, signal * cueGain * fade * scoreGain);
+        const nextS1: number = s1 * cos110 + c1 * sin110;
+        c1 = c1 * cos110 - s1 * sin110;
+        s1 = nextS1;
+        const nextS2: number = s2 * cos165 + c2 * sin165;
+        c2 = c2 * cos165 - s2 * sin165;
+        s2 = nextS2;
+      }
+    }
+    return;
+  }
+
+  if (bus === "ambience") {
+    const stream: IAutoMovieRandom = noiseStream(cue.seed);
+    const w48: number = (TWO_PI * 48) / sampleRate;
+    const cos48: number = Math.cos(w48);
+    const sin48: number = Math.sin(w48);
+    for (let block: number = 0; block < length; block += PHASOR_BLOCK) {
+      const blockEnd: number = Math.min(length, block + PHASOR_BLOCK);
+      const at0: number = sourceStart + block;
+      let s: number = Math.sin(w48 * at0);
+      let c: number = Math.cos(w48 * at0);
+      for (let index: number = block; index < blockEnd; ++index) {
+        const signal: number =
+          seededNoise(stream, sourceStart + index) * 0.09 + s * 0.04;
+        const fade: number = hasFades
+          ? (fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1) *
+            (fadeOut === 0
+              ? 1
+              : length - index < fadeOut
+                ? (length - index) / fadeOut
+                : 1)
+          : 1;
+        const pos: number = start + index;
+        const scoreGain: number =
+          scoreEnvelope !== undefined && pos < envLen ? scoreEnvelope[pos]! : 1;
+        addStereoSample(pcm, pos * 2, signal * cueGain * fade * scoreGain);
+        const nextS: number = s * cos48 + c * sin48;
+        c = c * cos48 - s * sin48;
+        s = nextS;
+      }
+    }
+    return;
+  }
+
+  const w175: number = (TWO_PI * 175) / sampleRate;
+  const cos175: number = Math.cos(w175);
+  const sin175: number = Math.sin(w175);
+  for (let block: number = 0; block < length; block += PHASOR_BLOCK) {
+    const blockEnd: number = Math.min(length, block + PHASOR_BLOCK);
+    const at0: number = sourceStart + block;
+    let s: number = Math.sin(w175 * at0);
+    let c: number = Math.cos(w175 * at0);
+    for (let index: number = block; index < blockEnd; ++index) {
+      const fade: number = hasFades
+        ? (fadeIn === 0 ? 1 : index < fadeIn ? index / fadeIn : 1) *
+          (fadeOut === 0
+            ? 1
+            : length - index < fadeOut
+              ? (length - index) / fadeOut
+              : 1)
+        : 1;
+      const pos: number = start + index;
+      const scoreGain: number =
+        scoreEnvelope !== undefined && pos < envLen ? scoreEnvelope[pos]! : 1;
+      addStereoSample(pcm, pos * 2, s * 0.08 * cueGain * fade * scoreGain);
+      const nextS: number = s * cos175 + c * sin175;
+      c = c * cos175 - s * sin175;
+      s = nextS;
+    }
   }
 }
