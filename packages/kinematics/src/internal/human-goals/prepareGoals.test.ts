@@ -17,6 +17,7 @@ import { mergeGrips } from "../human-action/mergeGrips";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
+import { goalFrame } from "./goalFrame";
 import { goalLinks } from "./goalLinks";
 import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
 import { segmentSocket } from "./segmentSocket";
@@ -812,6 +813,25 @@ test("a sourced touch distance and the requested ball constrain the same palm in
     assert.ok(!constrained(0.002, invalid).success);
   }
   assert.ok(!constrained(0.001, 1, "s").success);
+});
+
+test("a pole can project a driven shoulder origin without reading its unsettled axes or elbow", () => {
+  const bones = actor("a").bones!.slice();
+  bones[Index.rightUpperArm] = { bone: "rightUpperArm", worldPosition: forward,
+    worldRotation: rotation, localRotation: rotation };
+  const owner = { ...actor("a"), bones };
+  const window = [{ start: 0, end: 2 }];
+  const context = {
+    actors: new Set(["a"]), rigs, props, terminal: 2, base: () => owner, declarations: new Map(),
+    driven: new Map([["a", new Map([["rightUpperArm", window], ["rightLowerArm", window]])]]),
+  };
+  const read = (target: Target) => goalFrame(context, target, { filmSecond: 1 }, owner);
+  const shoulder = { type: "link", link: "rightUpperArm" } as const;
+  const pole = { type: "proportional", of: { type: "root" }, z: { from: shoulder } } as const;
+  const result = read(pole);
+  assert.ok(result.success && vclose(result.value.position, forward, precision));
+  assert.ok(!read(shoulder).success);
+  assert.ok(!read({ ...pole, z: { from: { type: "link", link: "rightLowerArm" } } }).success);
 });
 
 test("a nested partner link moves the wrist and requests a joint without a material site", () => {

@@ -175,7 +175,8 @@ export function prepareHandContacts(
         const custody = admitHandCustody(context, row, part.props);
         if (!custody.success) return custody;
       }
-      const entry = context.base(performer, { filmSecond: start });
+      const entry = (context.traceEntry ?? context.base)(performer, { filmSecond: start });
+      if (entry && "success" in entry) return entry;
       if (!entry) return motionFailure("motion.hand", "reference", performer, "an entered hand",
         "The finger sequence cannot read the wrist.", [action, side]);
       const entered = overlay(list, entry.motion?.pose.joints ?? [], start, false);

@@ -27,7 +27,7 @@ export function goalFrame(
     target.of.type === "link" && (target.of.link === "leftUpperArm" || target.of.link === "rightUpperArm" ||
       target.of.link === "leftUpperLeg" || target.of.link === "rightUpperLeg")
     ? target.of.link : undefined;
-  return resolveFrame(owner, target, (id, name) => {
+  return resolveFrame(owner, target, (id, name, originOnly) => {
     let frame: Frame | undefined;
     if (actors.has(id)) {
       const actor = owner.id === id ? owner : base(id, instant);
@@ -42,6 +42,8 @@ export function goalFrame(
           : b.startsWith("right") && (b.endsWith("Leg") || b.endsWith("Foot") || b.endsWith("Toes")) ? "rightLeg"
           : undefined;
         const settled = (actor?.limbs.some((row) => row.limb === limbOf(bone)) ?? false) ||
+          (originOnly && name === bone && (bone === "leftUpperArm" || bone === "rightUpperArm" ||
+            bone === "leftUpperLeg" || bone === "rightUpperLeg")) ||
           (proximalPositionOnly !== undefined && name === proximalPositionOnly);
         const t = instant.filmSecond;
         const left = instant.side === "left" || (instant.side === undefined && t === context.terminal);

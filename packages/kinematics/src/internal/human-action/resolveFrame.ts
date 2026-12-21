@@ -65,7 +65,7 @@ function extended(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames
 export function resolveFrame(
   actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">,
   target: Target,
-  locate: (id: string, name?: string) => Result,
+  locate: (id: string, name?: string, originOnly?: boolean) => Result,
   rigs?: Rigs,
   props?: Partial<IRetainedProps> & {
     depthAt?: (id: string, site: string) => number | undefined;
@@ -341,7 +341,10 @@ export function resolveFrame(
           distance += amount * sphere.radius;
         }
         if (length.from) {
-          const source = resolveFrame(actor, length.from, locate, rigs, props, against);
+          // A coordinate projection consumes the link origin, never its axes.
+          const source = length.from.type === "link"
+            ? locate(length.from.entity ?? actor.id, length.from.link, true)
+            : resolveFrame(actor, length.from, locate, rigs, props, against);
           if (!source.success) return source;
           distance += Q.rotateVector(Q.inverse(basis), V.subtract(source.value.position, base.value.position))[key];
         }

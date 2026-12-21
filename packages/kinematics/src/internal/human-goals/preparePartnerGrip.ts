@@ -45,7 +45,7 @@ export function preparePartnerGrip(
   if (!partner || partner === row.performer || target.type !== "site" ||
       grip.take || grip.stages?.length || grip.along !== undefined || target.along || grip.offset ||
       grip.elbow || grip.digits || grip.beneath || grip.recourse?.length || grip.carrierRecourse?.length ||
-      grip.arrive === "moving" || grip.place || grip.freedom || grip.grip || grip.use)
+      grip.arrive === "moving" || grip.place || (target.site === palm && grip.freedom) || grip.grip || grip.use)
     return motionFailure("motion.grip", "service", partner ?? null,
       "a direct grip on a declared partner site or a same-side palm clasp",
       "This grip requires another contact or transfer law.");
@@ -63,26 +63,26 @@ export function preparePartnerGrip(
       !(begin < arrival && arrival < departure && departure < end))
     return motionFailure("motion.grip", "timing", time, "one approach, grip and withdrawal",
       "The partner grip requires a complete contact window.");
-  const rig = context.rigs.get(row.performer);
-  const thumb = `${side}ThumbMetacarpal` as const;
-  const bone = rig?.skeleton?.bones.find((item) => item.bone === thumb);
-  const extension = (bone?.constraint ?? Range[thumb])?.flexion?.min;
-  if (!bone || extension === undefined || extension >= 0)
-    return motionFailure("motion.grip", "reference", side, "an opposable thumb",
-      "The partner grip needs a measured thumb base.");
-  const collar = `${side}Shoulder` as const;
-  const joint = rig?.skeleton?.bones.find((item) => item.bone === collar);
-  const flexion = (joint?.constraint ?? Range[collar])?.flexion;
-  const resolve = rig?.resolve;
-  if (!joint || !flexion || !resolve || !rig?.skeleton)
-    return motionFailure("motion.grip", "reference", side, "a measured shoulder and palm",
-      "The gripping arm has no clavicle.");
-  const skeleton = rig.skeleton.id;
-  // Keep the shoulder halfway into its forward range, leaving room
-  // to follow the returning arm as well as the pull.
-  const spread = { bone: thumb, flexion: extension, abduction: 0, twist: 0 };
-  const shoulder = { bone: collar, flexion: flexion.max / 2, abduction: 0, twist: 0 };
   if (clasp) {
+    const rig = context.rigs.get(row.performer);
+    const thumb = `${side}ThumbMetacarpal` as const;
+    const bone = rig?.skeleton?.bones.find((item) => item.bone === thumb);
+    const extension = (bone?.constraint ?? Range[thumb])?.flexion?.min;
+    if (!bone || extension === undefined || extension >= 0)
+      return motionFailure("motion.grip", "reference", side, "an opposable thumb",
+        "The partner grip needs a measured thumb base.");
+    const collar = `${side}Shoulder` as const;
+    const joint = rig?.skeleton?.bones.find((item) => item.bone === collar);
+    const flexion = (joint?.constraint ?? Range[collar])?.flexion;
+    const resolve = rig?.resolve;
+    if (!joint || !flexion || !resolve || !rig?.skeleton)
+      return motionFailure("motion.grip", "reference", side, "a measured shoulder and palm",
+        "The gripping arm has no clavicle.");
+    const skeleton = rig.skeleton.id;
+    // Keep the shoulder halfway into its forward range, leaving room
+    // to follow the returning arm as well as the pull.
+    const spread = { bone: thumb, flexion: extension, abduction: 0, twist: 0 };
+    const shoulder = { bone: collar, flexion: flexion.max / 2, abduction: 0, twist: 0 };
     const site = rig.sites.get(palm);
     const otherSite = otherRig.sites.get(palm);
     if (!site || site.bone !== `${side}Hand` || !otherSite || otherSite.bone !== `${side}Hand`)
@@ -421,30 +421,20 @@ export function preparePartnerGrip(
       },
     } };
   }
-  // Open the web between thumb and index while the palm bears across
-  // the arm. Rolling the wrist by the opposite angle preserves the
-  // extended thumb's direction as the fingers turn onto the cylinder.
-  const rotation = Q.multiply(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-extension),
-    Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(side === "right" ? 90 : -90));
+  // A direct partner contact uses the same wrist fit as any other
+  // live material site. Keep the authored spin domain and the fitted pose.
   const result = prepareReach(context, meetings, row, {
     side, start, back, stages: [{
       type: "goal", start: time, end: release, touch: true,
       goal: { effector: { type: "hand", side, surface: "palm" }, target, align: "contact",
-        offset: { position: { x: 0, y: 0, z: 0 }, rotation }, track: "live", delay: 0 },
+        freedom: grip.freedom, track: "live", delay: 0 },
     }],
   });
   if (!result.success) return result;
   return { success: true, value: {
     arm: {
       ...result.value, bearing: true,
-      freeArm: { collar: true, thumb: true, arrival, release: departure, base: (instant) => context.base(row.performer, instant) },
-      at(instant, owner) {
-        const goal = result.value.at(instant, owner);
-        if (!goal.success || !goal.value) return goal;
-        const base = owner.motion?.pose ?? { skeleton, root: null, joints: [] };
-        const pose = { ...base, joints: [...base.joints.filter((item) => item.bone !== collar && item.bone !== thumb), shoulder, spread] };
-        return { success: true, value: { ...goal.value, fitted: { pose, bones: resolve(pose) } } };
-      },
+      freeArm: result.value.freeArm ?? { arrival, release: departure, base: (instant) => context.base(row.performer, instant) },
     },
     contact: {
       performer: row.performer, action: row.action, part: `${side}Hand`,
