@@ -108,6 +108,7 @@ export function prepareHumanLidSurface(
   prepareHumanLidSeam(margins, points, blink, matched, splits, opening, shelf);
   const width: number = side.contact * Math.PI / 180;
   const blinkPitch: number = (blink - 0.5) * width;
+  const stripCarry: [vertex: number, start: number, weight: number][] = [];
   prepareHumanLidShelf(
     points,
     columns,
@@ -116,7 +117,9 @@ export function prepareHumanLidSurface(
     width,
     host,
     margin?.anterior,
+    stripCarry,
   );
+  const carryStarts: number[] = [...new Set(stripCarry.map(([, s]) => s))];
   // The first return row of the generated lining runs straight back
   // from each contact. Preserve that correspondence through closure.
   const returns: [number, number][] = [];
@@ -262,6 +265,24 @@ export function prepareHumanLidSurface(
       for (const [v, width] of opening)
         samples.get(v)!.point[1] += Math.sign(width) * inset * close;
     if (closure === 1) {
+      // Record analytic pre-contact positions for separate-strip posterior
+      // anchors so the tear-film inset and chord splits carry smoothly off
+      // the posterior edge without folding the first strip row behind the pocket.
+      const preContact: Map<number, AutoMovieVector3Tuple> = new Map();
+      for (const v of carryStarts) {
+        const point: IHumanLidPoint = points.get(v)!;
+        const latitude: number = point.latitude + close * point.spread;
+        const pz: number = Math.sin(latitude);
+        const elevation: number =
+          point.elevation + closure * point.turn + close * point.roll -
+            common * turn(pz);
+        const cos: number = Math.cos(latitude);
+        const px: number = cos * Math.cos(elevation);
+        const py: number = cos * Math.sin(elevation);
+        const distance: number =
+          radius(px, py, pz) + point.gap + close * point.lift;
+        preContact.set(v, [px * distance, py * distance, pz * distance]);
+      }
       // Offset both sides of the contact equally. Leave each shared
       // canthus untouched and split chords afterwards.
       for (const [v, source] of matched) {
@@ -277,6 +298,14 @@ export function prepareHumanLidSurface(
         const x: AutoMovieVector3Tuple = samples.get(a)!.point;
         const y: AutoMovieVector3Tuple = samples.get(b)!.point;
         for (let i: number = 0; i < 3; ++i) p[i] = x[i]! + f * (y[i]! - x[i]!);
+      }
+      for (const [v, start, weight] of stripCarry) {
+        const before: AutoMovieVector3Tuple = preContact.get(start)!;
+        const after: AutoMovieVector3Tuple = samples.get(start)!.point;
+        const p: AutoMovieVector3Tuple = samples.get(v)!.point;
+        p[0] += weight * (after[0] - before[0]);
+        p[1] += weight * (after[1] - before[1]);
+        p[2] += weight * (after[2] - before[2]);
       }
     }
     if (closure !== 0 || pitch !== 0)

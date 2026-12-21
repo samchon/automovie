@@ -12,11 +12,12 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * by opening the shelf towards the anterior edge.
  *
  * ESTIMATE. Scale the opening by the projected anterior offset of a
- * rounded margin. Depth along the line of sight controls lift. Use the
- * local aperture as its signed fraction of the central opening.
- * Linear ruling in clearance and cylindrical arc length preserves the
- * order of the material samples all the way to the rim. The study does
- * not supply a roll angle or validate this proportional profile.
+ * rounded margin on a continuous chart, or by the measured radial depth
+ * between independent charts so separate strips keep their anterior rims
+ * clear at closure. Use the local aperture as its signed fraction of the
+ * central opening. Linear ruling in clearance and cylindrical arc length
+ * preserves the order of the material samples all the way to the rim. The
+ * study does not supply a roll angle or validate this proportional profile.
  *
  * @param points Skin positions and the posterior blink binding.
  * @param columns Vertices grouped by their port angle.
@@ -25,6 +26,9 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * @param width Opening over the pupil, radians.
  * @param host Vertices on the skin side of the strip.
  * @param anterior Front edge station when the strip and pocket share one chart.
+ * @param carry Optional output receiving `[vertex, start, 1 - t]` entries for
+ *   interior rows of a separate strip so closure contact offsets carry smoothly
+ *   off the posterior margin.
  */
 export function prepareHumanLidShelf(
   points: ReadonlyMap<number, IHumanLidPoint>,
@@ -34,6 +38,7 @@ export function prepareHumanLidShelf(
   width: number,
   host: ReadonlySet<number>,
   anterior?: number,
+  carry?: [vertex: number, start: number, weight: number][],
 ): void {
   function rest(v: number): AutoMovieVector3Tuple {
     return points.get(v)!.rest;
@@ -87,11 +92,14 @@ export function prepareHumanLidShelf(
     const thickness: number = lengths[edge]!;
     const depth: number = edge === 0 ? last.gap - first.gap :
       Math.max(points.get(arc[edge]!)!.gap - first.gap, thickness / 2);
-    // Use the model's anterior offset to roll a sampled shelf. Near
-    // either lateral pole bound the angular speed by twice the rate at
-    // the equator, where a fixed transverse shift has its least turn.
-    const angle: number = humanEyelidRule.offset / 1000 * opening.get(start)! /
-      (width * Math.max(radial, Math.hypot(...first.rest) / 2));
+    // Use the measured strip depth on a separate chart so the upper and lower
+    // orbital rims stay clear across the shelf thickness at closure, and the
+    // model's anterior offset on a continuous rounded margin. Near either
+    // lateral pole bound the angular speed by twice the rate at the equator.
+    const angle: number = edge === 0
+      ? depth * opening.get(start)! / (width * radial)
+      : humanEyelidRule.offset / 1000 * opening.get(start)! /
+        (width * Math.max(radial, Math.hypot(...first.rest) / 2));
     for (let i: number = 1; i < arc.length; ++i) {
       const point: IHumanLidPoint = points.get(arc[i]!)!;
       const t: number = lengths[i]! / length;
@@ -105,6 +113,8 @@ export function prepareHumanLidShelf(
         // The posterior edge takes the paired clearance. Taper its
         // change to zero at the skin end of the separate strip.
         point.lift = first.gap + first.lift + t * (depth - first.lift) - point.gap;
+        if (carry !== undefined && i < arc.length - 1)
+          carry.push([arc[i]!, start, 1 - t]);
         continue;
       }
       // Keep a single shelf chord rigid. On a rounded margin the shelf
