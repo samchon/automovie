@@ -214,7 +214,7 @@ export function prepareAerialClock(
   let slide: IAerialClock["slide"];
   let exit: Frame = { position: V.add(final.position, arrivalOffset), rotation: arrivalRotation };
   if (bodyLanding && bodyGlide) {
-    const friction = bodyGlide.friction ?? 0.5;
+    const friction = bodyGlide.friction;
     if (!(friction > 0 && Number.isFinite(friction)))
       return fail("friction", "Ground slide friction must be positive and finite.", "range");
     const horiz = { x: final.velocity.x, y: 0, z: final.velocity.z };

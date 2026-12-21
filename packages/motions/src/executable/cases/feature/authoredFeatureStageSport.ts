@@ -319,13 +319,12 @@ const RACKET_PROFILES: Readonly<Record<AutoMovieMotionHumanRacketStroke, IRacket
   },
   squashDrive: {
     reach: [0.54, -0.42, 0.53],
-    drive: [-0.25, 0.08, 0.42],
-    finish: [0.35, -0.35, 0.45],
+    drive: [-0.25, 0.08, 0.54],
     face: [0, 0.12, 1],
     axis: [1, 0.07, -0.1],
-    beats: [0.36, 0.19, 0.75],
+    beats: [0.36, 0.19, 0.37],
     chamber: [21, 23, 14],
-    hit: [-4, -7, 12],
+    hit: [-4, -7, 20],
   },
   padelGlassReturn: {
     reach: [0.5, -0.24, 0.42],
@@ -343,36 +342,20 @@ function racketSwing(
 ): Omit<AutoMovieMotionHumanSport.IRacketStroke, "kind" | "hand" | "implement"> {
   const [prepare, attack, recover] = profile.beats;
   const out = -1;
-  // Without an oblique-canted racket, gripRight has +X along the fingers, +Y
-  // out of the palm and +Z along the thumb. Align +X with the shoulder-to-mark
-  // reach at each key and keep the thumb up (+Y) for horizontal strokes or
-  // inward (+X) for overhead strokes so the wrist stays neutral through swing.
-  const thumb = profile.axis[1] > 0.8
-    ? { x: -out, y: 0, z: 0 }
-    : { x: 0, y: 1, z: 0 };
-  const mark = (offset: readonly [number, number, number]): IAutoMovieMotionFrameTarget => {
-    const fx = { x: out * (offset[0] - 0.25), y: offset[1], z: offset[2] };
-    // Y = Z x X gives the palm normal perpendicular to both arm (+X) and thumb (+Z).
-    const fy = {
-      x: thumb.y * fx.z - thumb.z * fx.y,
-      y: thumb.z * fx.x - thumb.x * fx.z,
-      z: thumb.x * fx.y - thumb.y * fx.x,
-    };
-    const facing: IAutoMovieMotionFrameTargetProportional.IFacing = {
-      y: fy,
-      z: thumb,
-      exact: "y",
-    };
-    return {
-      type: "proportional",
-      of: SHOULDERS,
-      axes: "heading",
-      x: armLengths(out * offset[0]),
-      y: armLengths(offset[1]),
-      z: armLengths(offset[2]),
-      facing,
-    };
+  const facing: IAutoMovieMotionFrameTargetProportional.IFacing = {
+    y: { x: out * profile.face[0], y: profile.face[1], z: profile.face[2] },
+    z: { x: out * profile.axis[0], y: profile.axis[1], z: profile.axis[2] },
+    exact: "y",
   };
+  const mark = (offset: readonly [number, number, number]): IAutoMovieMotionFrameTarget => ({
+    type: "proportional",
+    of: SHOULDERS,
+    axes: "heading",
+    x: armLengths(out * offset[0]),
+    y: armLengths(offset[1]),
+    z: armLengths(offset[2]),
+    facing,
+  });
   const along = (share: -1 | 0 | 1): readonly [number, number, number] => [
     profile.reach[0] + share * profile.drive[0],
     profile.reach[1] + share * profile.drive[1],
@@ -398,14 +381,14 @@ function racketSwing(
       {
         time: "ready",
         posture: {
-          trunk: { yaw: -profile.chamber[0] * 0.5, pitch: Math.min(6, Math.max(0, profile.chamber[2] * 0.5)) },
+          trunk: { yaw: -profile.chamber[0] * 0.5, pitch: Math.max(0, profile.chamber[2] * 0.5) },
           both: { hip: 20, knee: 25 },
         },
       },
       {
         time: "stroke",
         posture: {
-          trunk: { yaw: -profile.hit[0] * 0.5, pitch: Math.min(6, Math.max(0, profile.hit[2] * 0.5)) },
+          trunk: { yaw: -profile.hit[0] * 0.5, pitch: Math.max(0, profile.hit[2] * 0.5) },
           both: { hip: 20, knee: 25 },
         },
       },

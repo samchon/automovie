@@ -14,13 +14,11 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { barExit } from "../human-bar/barExit";
 import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
 import { crawlInstants } from "../human-floor/crawlInstants";
-import { crawlExit } from "../human-floor/crawlExit";
 import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
@@ -30,8 +28,8 @@ import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
+import { actionRootExit } from "./actionRootExit";
 import { prepareComposition } from "./prepareComposition";
-import { standingExit } from "./standingExit";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
 export function placeAction(
@@ -137,30 +135,7 @@ export function placeAction(
     const priorRoot: IHumanAction | undefined = localRoot ?? lastMatching((item) =>
       item.row.performer === performer && item.row.overlay === null &&
       item.row.interval.end <= cursor && movesRoot(item));
-    if (!priorRoot) return call.entry?.();
-    const { row, step, travel, travelOffset = 0 } = priorRoot;
-    if (priorRoot.tumble) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
-      ? priorRoot.tumble.exit : undefined;
-    if (priorRoot.parts[0]?.type === "crawl" || priorRoot.parts[0]?.type === "crawlDown") return crawlExit(priorRoot);
-    if (priorRoot.standingEntry && row.exitBase === "standing") return standingExit(priorRoot, call);
-    if (priorRoot.barEntry && row.exitBase === "hanging") {
-      const entry = call.bar?.();
-      if (!entry) return undefined;
-      const exit = barExit(priorRoot, entry.rig, priorRoot.barEntry, entry.joints, (id, site) =>
-        call.facts?.stations.find((item) => item.id === id && item.site === site)?.frame);
-      if (exit.success) return exit.value;
-      for (const error of exit.errors) errors.push(motionFailure(error.producer, error.kind, row.action,
-        error.expected, error.reason, error.segments).errors[0]!);
-      return undefined;
-    }
-    if (priorRoot.climb) return row.entry + priorRoot.climb.arrival <= row.interval.end
-      ? priorRoot.climb.exit : undefined;
-    if (priorRoot.aerial) return completedAerial(priorRoot)?.exit;
-    if (step) {
-      const landing: Reader.IAnchor | undefined = row.instants.find((a) => a.name === step.times.trailContact);
-      return landing && landing.filmSecond <= row.interval.end ? step.exit : undefined;
-    }
-    return travel && !travel.refusal && row.entry + (travelOffset + travel.seconds) <= row.interval.end ? travel.exit : undefined;
+    return priorRoot ? actionRootExit(priorRoot, call, errors) : call.entry?.();
   }
   const pendingBodies: IEntityClock[] = [];
   const evaluateFlight = prepareFlightLaws();

@@ -195,4 +195,43 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
     resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1, stationary: false },
   });
   assert.ok(!moving.success);
+
+  // Negative and varied inputs: negative gap, unmeasured handing, missing orientation for side,
+  // missing resolved target, measured handing, and elevated world point with gap.
+  assert.ok(!prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: -0.1 } } },
+    resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1 },
+  }).success);
+  assert.ok(!prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: "handing" } } },
+    resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1 },
+  }).success);
+  const handing = prepareTravelClock({
+    entry, measure: { ...measure, upperArm: 0.3, forearm: 0.27 },
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: "handing" } } },
+    resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1 },
+  });
+  assert.ok(handing.success && handing.value.exit.position.z > 1.5 && handing.value.exit.position.z < 2.2);
+  assert.ok(!prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: propTarget, gap: { distance: 0.5, from: "front" } } },
+    resolved: { target: { position: { x: 0, y: 1.1, z: 2.0 } }, sternum: 0.1 },
+  }).success);
+  assert.ok(!prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: { ...route, arrivalFacing: undefined, target: personTarget, gap: { distance: "personal" } } },
+  }).success);
+  const pointWithGap = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route, arrivalFacing: undefined,
+      target: { kind: "point", frame: "world", at: { x: 0, y: 1.2, z: 3.0 } },
+      gap: { distance: 0.5 },
+    } },
+    resolved: { sternum: 0.1 },
+  });
+  assert.ok(pointWithGap.success);
+  assert.ok(vclose(pointWithGap.value.exit.position, { x: 0, y: 0, z: 2.4 }, 1e-12));
 });

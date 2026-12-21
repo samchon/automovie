@@ -116,3 +116,13 @@ test("blocked navigate destination returns a moving prefix and structured motion
   const endZ = track.value.at(clock.seconds).root.position.z;
   assert.ok(endZ - startZ > 1.4 && endZ - startZ < 1.6);
 });
+
+test("planWalkableRoute requires authored clearance or measured body width and never invents a fallback", () => {
+  const { clearance: _omitted, ...unmeasuredFloor } = floor;
+  const refused = planWalkableRoute(pt(0, 0), [pt(0, 6)], unmeasuredFloor, {});
+  assert.equal(refused.feasible, false);
+  const measured = planWalkableRoute(pt(0, 0), [pt(0, 6)], unmeasuredFloor, {
+    shoulderHalfWidth: 0.2, upperArmRadius: 0.05, stature: 1.75,
+  });
+  assert.equal(measured.feasible, true);
+});

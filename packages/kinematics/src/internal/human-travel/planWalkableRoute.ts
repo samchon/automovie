@@ -97,14 +97,15 @@ export function planWalkableRoute(
 ): WalkableRoutePlan {
   const y = floor.ground ?? entry.y;
   const legacy = floor as WalkableFloor & { readonly radius?: number; readonly height?: number };
-  const radius = floor.clearance ?? legacy.radius ??
-    ((measure?.shoulderHalfWidth ?? 0.2) + (measure?.upperArmRadius ?? 0.05));
+  const measuredRadius = measure?.shoulderHalfWidth !== undefined && measure?.upperArmRadius !== undefined
+    ? measure.shoulderHalfWidth + measure.upperArmRadius : undefined;
+  const radius = floor.clearance ?? legacy.radius ?? measuredRadius;
   const height = legacy.height ?? measure?.stature ?? Infinity;
-  if (!(radius > 0 && Number.isFinite(radius)) || floor.area.outer.points.length < 3) {
+  if (!(radius !== undefined && radius > 0 && Number.isFinite(radius)) || floor.area.outer.points.length < 3) {
     const requested = path.at(-1) ?? entry;
     return {
       feasible: false, prefix: [], stop: entry, witness: { ...entry, y }, requested,
-      reason: "The walkable floor has no valid boundary or clearance.",
+      reason: "The walkable floor requires a valid boundary and measured clearance.",
     };
   }
 

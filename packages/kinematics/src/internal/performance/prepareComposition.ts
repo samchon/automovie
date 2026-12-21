@@ -22,9 +22,9 @@ import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { followTravelClock } from "../human-travel/followTravelClock";
-import { crawlExit } from "../human-floor/crawlExit";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { prepareWindowTravel } from "../human-travel/prepareWindowTravel";
+import { actionRootExit } from "./actionRootExit";
 import { rigSite } from "./retainedRigs";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
@@ -124,32 +124,9 @@ export function prepareComposition(
         const item = history[i]!;
         if (item.row.performer !== target.subject || item.row.overlay !== null) continue;
         if (item.row.interval.end <= request.start) {
-          if (item.tumble && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end) {
-            otherRoot = item.tumble.exit;
-            break;
-          }
-          if (item.parts[0]?.type === "crawl" || item.parts[0]?.type === "crawlDown") {
-            otherRoot = crawlExit(item);
-            if (otherRoot) break;
-          }
-          if (item.climb && item.row.entry + item.climb.arrival <= item.row.interval.end) {
-            otherRoot = item.climb.exit;
-            break;
-          }
-          if (item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end) {
-            otherRoot = item.aerial.exit;
-            break;
-          }
-          if (item.step) {
-            const landing = item.row.instants.find((a) => a.name === item.step!.times.trailContact);
-            if (landing && landing.filmSecond <= item.row.interval.end) {
-              otherRoot = item.step.exit;
-              break;
-            }
-          }
-          if (item.travel && !item.travel.refusal &&
-              item.row.entry + ((item.travelOffset ?? 0) + item.travel.seconds) <= item.row.interval.end) {
-            otherRoot = item.travel.exit;
+          const exit = shared ? actionRootExit(item, shared.call) : undefined;
+          if (exit) {
+            otherRoot = exit;
             break;
           }
         } else if (item.travel || item.step || item.climb || item.aerial || item.tumble) {
@@ -453,7 +430,7 @@ export function prepareComposition(
   }
   const timed = windowed ?? resolved.find((part) => part.type === "stepLocomote");
   if (timed) {
-    const act = shared?.call.program.id ?? "navigate";
+    const act = shared?.call.program.id ?? command.id;
     const instance = (selection?.previous.filter((item) =>
       item.row.performer === input.performer && item.row.program === act).length ?? 0) + 1;
     const travelContext = timed.type === "travel" ? resolveTravelContext(timed) : undefined;
