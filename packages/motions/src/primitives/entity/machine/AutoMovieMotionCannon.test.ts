@@ -131,7 +131,7 @@ describe("AutoMovieMotionCannon", () => {
       // 0.05 s after the shot leaves at 0.2 s it has fallen g t^2 / 2 at most.
       const flight = distance(centre(0.2), centre(0.25));
       return {
-        speed: Math.abs(flight - speed * 0.05) <= 9.80665 * 0.05 ** 2 / 2 + RIGID,
+        speed: Math.abs(flight - speed * 0.05) <= 9.80665 * 0.05 * 0.05 / 2 + RIGID,
         above: Array.from({ length: 281 }, (_, i) => 0.2 + i / 100).every((t) => centre(t).y >= CALIBRE / 2 - RIGID),
         flight,
       };

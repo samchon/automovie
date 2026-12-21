@@ -7,6 +7,8 @@ import type { IAutoMovieMotionHumanResponse as Response } from "@automovie/inter
 
 import { readHumanNormalQuantile } from "./readHumanNormalQuantile";
 
+const REACTION_SIGMA: number = Math.sqrt(Math.log(1 + 0.207 * 0.207));
+
 /** A keyed cue response. The stream and warning belong to the triggering event. */
 export function responseDelay(
   latency: Response.Latency, seed: string | undefined, morale = 1, anticipation = 0,
@@ -29,7 +31,6 @@ export function responseDelay(
   const draw: number = Random.createRandom(seed).float(0);
   const tail: number = 0.022750131948179195;
   const z: number = readHumanNormalQuantile(tail + draw * (1 - 2 * tail));
-  const sigma: number = Math.sqrt(Math.log(1 + 0.207 ** 2));
   const lead = 0.05 * UnitStep.smoothstep(anticipation);
-  return Math.max(0.1, mean * Math.exp(sigma * z - sigma * sigma / 2) * (1.3 + (1 - 1.3) * morale) - lead);
+  return Math.max(0.1, mean * Math.exp(REACTION_SIGMA * z - REACTION_SIGMA * REACTION_SIGMA / 2) * (1.3 + (1 - 1.3) * morale) - lead);
 }

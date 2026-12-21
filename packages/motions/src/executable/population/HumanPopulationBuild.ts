@@ -69,7 +69,8 @@ export namespace HumanPopulationBuild {
     anchor: (a: HumanPopulationAnchors.IAnchor) => number,
   ): void {
     const k: BodyK = sex === "female" ? 0 : 1;
-    const bmi: number = x.mass / (x.stature / 1000) ** 2;
+    const statureM: number = x.stature / 1000;
+    const bmi: number = x.mass / (statureM * statureM);
 
     anatomy.sex =
       sex === "female" ? AutoMovieHumanSex.Female : AutoMovieHumanSex.Male;

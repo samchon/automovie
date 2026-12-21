@@ -205,9 +205,10 @@ export namespace HumanPopulationEnds {
           index: HumanPopulationConditional.index("stature"),
           value: stature,
         });
+      const statureM: number = stature / 1000;
       known.push({
         index: HumanPopulationConditional.index("mass"),
-        value: (mean + d.bmi * sd) * (stature / 1000) ** 2,
+        value: (mean + d.bmi * sd) * (statureM * statureM),
       });
     }
     fix("bicepsFlexed", d.muscle);
