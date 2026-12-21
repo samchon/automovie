@@ -146,6 +146,8 @@ export function prepareSubject(
   const ownActions = actions.filter((action) => action.row.performer === id);
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
     part.type === "standUp" || part.type === "scoot" ||
+    (part.type === "support" && part.props.contacts?.some(({ target }) =>
+      target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
     (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
       (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower")))) ||
     (part.type === "flight" && part.props.turns &&
@@ -329,6 +331,33 @@ export function prepareSubject(
   if (keypoints) for (const name of projected.keys())
     if (!requests.some((frame) => frame.type === "joint" && frame.path.length === 1 && frame.path[0] === name))
       requests.push({ performer: id, type: "joint", path: [name] });
+  const transfer = actions.some(({ parts, row }) => parts.some((part) =>
+    part.type === "ride" && part.props.transfer && (human ? row.performer === id : part.props.site.entity === id)));
+  const seatPoints = new Set<string | undefined>();
+  if (!human) for (const action of actions) for (const part of action.parts) {
+    if (part.type !== "support") continue;
+    for (const { target } of part.props.contacts ?? [])
+      if (target && "type" in target && target.type === "seat" && target.seat.carrier === id)
+        seatPoints.add(target.seat.point);
+  }
+  if (!human && (seatPoints.size || transfer)) {
+    const stations = request.model.product(model, { type: "affordances" });
+    if (!stations.success) return stations;
+    const saddleDepths = new Map<string, number>();
+    const roundHandles = new Set<string>();
+    for (const site of stations.value) {
+      if (site.kind === "seat") {
+        if (site.depth !== undefined) saddleDepths.set(site.id, site.depth);
+        if (!seatPoints.has(undefined) && !seatPoints.has(site.id)) continue;
+        for (const name of [site.id, ...Object.values(site.footrests ?? {}), ...Object.values(site.handholds ?? {})]) {
+          if (!name || names.has(name)) continue;
+          names.add(name);
+          requests.push({ performer: id, type: "site", path: [name] });
+        }
+      } else if (site.kind === "handle" && site.symmetry === "round") roundHandles.add(site.id);
+    }
+    retained = { parents: new Map(), sites, ...retained, saddleDepths, roundHandles, affordances: stations.value };
+  }
   if (requests.length) {
     for (const frame of requests) {
       if (frame.type !== "part" && frame.path.length !== 1)
@@ -379,18 +408,6 @@ export function prepareSubject(
         "No frame belongs to that subject and path.");
       frames.push({ ...frame, world });
     }
-  }
-  const transfer = actions.some(({ parts, row }) => parts.some((part) =>
-    part.type === "ride" && part.props.transfer && (human ? row.performer === id : part.props.site.entity === id)));
-  if (transfer && !human) {
-    const stations = request.model.product(model, { type: "affordances" });
-    if (!stations.success) return stations;
-    const saddleDepths = new Map<string, number>();
-    const roundHandles = new Set<string>();
-    for (const site of stations.value)
-      if (site.kind === "seat" && site.depth !== undefined) saddleDepths.set(site.id, site.depth);
-      else if (site.kind === "handle" && site.symmetry === "round") roundHandles.add(site.id);
-    retained = { parents: new Map(), sites, saddleDepths, roundHandles };
   }
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
   const balance = demand.mass?.includes(id) && demand.shapes?.includes(id);

@@ -101,6 +101,9 @@ export function bindPerformance(
   const drive = prepareDrives(snapshot, request, props.value);
   if (!drive.success) return drive;
   const drives = drive.value;
+  const actorAffordances = new Map([...rigs].flatMap(([id, rig]) =>
+    rig.affordances ? [[id, rig.affordances] as const] : []));
+  const retained = { ...props.value, drives, actorAffordances };
   const { pinches } = drives;
   // The mechanism binds the two strokes once. Both hands keep their grip
   // until the end, even though the pin and pull run on different clocks.
@@ -116,11 +119,17 @@ export function bindPerformance(
     p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
   const sites = props.value.sites;
   const sources = new Map(performers.map((actor) => [actor.id, actor]));
-  function entityMovesBefore(item: NonNullable<typeof timing.entities>[number], until: number, origin: IAutoMovieRigidTransform): boolean {
+  function entityMovesBefore(item: NonNullable<typeof timing.entities>[number], until: number,
+    origin: IAutoMovieRigidTransform, site?: string): boolean {
     if (!(item.clock.start < until)) return false;
     const { source, channels, wings } = item.clock;
+    const material = site && actorAffordances.get(item.performer)?.find((entry) => entry.id === site);
+    // Pinocchio b4a2283 include/pinocchio/src/algorithm/frames.hxx:34,50
+    // and unittest/frames.cpp:137-142. Only the parent carries the local
+    // frame. Without IAutoMovieAffordance.rides that parent is the model.
+    const fixedInModel = site === undefined || (material && !material.rides);
     if (source.type === "entity" && source.course?.type === "placement" && !source.course.carrier &&
-        !wings && channels.every((c) => c.moves.every((m) => !(m.start < until)))) {
+        !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => !(m.start < until))))) {
       const p = source.course.placement;
       const sign: number = Q.dot(p.rotation, origin.rotation) < 0 ? -1 : 1;
       return !V.equals(p.position, origin.position) ||
@@ -129,16 +138,18 @@ export function bindPerformance(
     }
     return true;
   }
-  function station(id: string, site: string | undefined, until: number) {
+  function station(id: string, site: string | undefined, until: number, start = timing.interval.start) {
     const actor = sources.get(id);
     if (actor && !rigs.get(id)?.human &&
-        !timing.entities?.some((item) => item.performer === id && entityMovesBefore(item, until, actor.root)) &&
+        !timing.entities?.some((item) => item.performer === id && entityMovesBefore(item, until, actor.root, site)) &&
         !timing.tracks.some((item) => item.performer === id && item.start < until) &&
         !timing.humans?.some((item) => item.row.performer === id && item.row.entry < until)) {
       if (site === undefined) return actor.root;
       const frame = actor.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
       return frame && { position: frame.world.translation, rotation: frame.world.rotation };
     }
+    if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
+      return drives.at(id, site, { filmSecond: start });
     const frame = fixed.get(id);
     if (!frame || site === undefined) return frame;
     const local = sites.get(id)?.get(site);
@@ -177,7 +188,7 @@ export function bindPerformance(
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, props.value, observe, sources);
+    const animation = prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, retained, observe, sources);
     if (!animation.success) return animation;
     if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
@@ -186,7 +197,7 @@ export function bindPerformance(
   const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
   const resultReader = bindKinematicReader(fitted, needed, {
-    performers, plans, rigs, props: { ...props.value, drives }, pending, station, groups: groups?.value ?? undefined,
+    performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
   });
   if (!resultReader.success || snapshot.releaseOnly) return resultReader;

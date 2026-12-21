@@ -90,7 +90,7 @@ export function prepareHumanTracks(
   rig: IRig | undefined,
   actions: readonly IHumanAction[],
   pending?: Set<IHumanAction.Part>,
-  station?: (id: string, site: string | undefined, until: number) => ReturnType<NonNullable<Parameters<typeof prepareSupport>[6]>>,
+  station?: (id: string, site: string | undefined, until: number, from?: number) => ReturnType<NonNullable<Parameters<typeof prepareSupport>[6]>>,
   frozen?: typeof station,
   props?: IRetainedProps,
   observe?: Parameters<typeof prepareLook>[8],
@@ -128,7 +128,7 @@ export function prepareHumanTracks(
     const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const entered = [...joints.values()];
     const placement = root;
-    const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end));
+    const fixed = station && ((id: string, site?: string) => station(id, site, row.interval.end, row.interval.start));
     const firstContact = contacts.length;
     let touchdowns: Reader.IContact[] | undefined;
     let flying = false;
