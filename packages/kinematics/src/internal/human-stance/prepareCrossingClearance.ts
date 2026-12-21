@@ -62,7 +62,7 @@ export function prepareCrossingClearance(input: ISupportInput) {
           return;
         }
         if (solid.kind === "box" && (a.endsWith("Leg") || a.includes("Thumb"))) {
-          const plane = prepareRimPlane(limb, frames.get(a)!, solid, placement);
+          const plane = prepareRimPlane(limb, solid, placement);
           active.set(rigidKey, (frame, pose) => plane(Rigid.prepareCompose(frame)(Rigid.bone(pose[i]!))));
           return;
         }
