@@ -68,6 +68,7 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   let maximum = Math.min((limits("spine")?.max ?? 0) - (spine.flexion ?? 0),
     2 * ((neck.flexion ?? 0) - (limits("neck")?.min ?? 0)),
     2 * ((head.flexion ?? 0) - (limits("head")?.min ?? 0)));
+  const wraps = new Map<string, ReturnType<typeof overhand>>();
   for (const { props: { target, side } } of [left, right]) {
     const shoulder = bones[Index[side === "left" ? "leftUpperArm" : "rightUpperArm"]]?.worldPosition;
     const elbow = bones[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]]?.worldPosition;
@@ -77,7 +78,20 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
     if (!bar || !shoulder || !elbow || !hand || !grip) return;
     // A driven station supplies the grip frame itself. A round carrier
     // handle supplies an axis about which the palm can roll.
-    const orientation = Q.multiply(bar.rotation, drive ? Q.inverse(grip.frame.rotation) : overhand(side));
+    let wrap = drive ? Q.inverse(grip.frame.rotation) : overhand(side);
+    if (working && !drive && target.type === "site" && carrier?.roundHandles?.has(target.site)) {
+      // A round loom fixes its transverse axis but allows roll. Rotate
+      // the wrist offset towards the shoulder in the normal plane of
+      // that axis, minimising the squared reach at entry.
+      const offset = Q.rotateVector(wrap, grip.frame.position);
+      const toward = Rigid.prepareLocalPoint(bar)(Rigid.preparePoint(root)(shoulder));
+      const sine = offset.z * toward.y - offset.y * toward.z;
+      const cosine = -(offset.y * toward.y + offset.z * toward.z);
+      if (sine || cosine) wrap = Q.multiply(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+        Math.atan2(sine, cosine) / Q.DEG2RAD), wrap);
+    }
+    wraps.set(side, wrap);
+    const orientation = Q.multiply(bar.rotation, wrap);
     const wrist = local(V.subtract(bar.position, Q.rotateVector(orientation, grip.frame.position)));
     const p = V.subtract(shoulder, pivot), t = V.subtract(wrist, pivot);
     const reach = V.distance(shoulder, elbow) + V.distance(elbow, hand);
@@ -101,7 +115,7 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   const pose = { ...base, joints: [...base.joints.filter((j) => !closed.some((k) => k.bone === j.bone)), ...closed] };
   const seated = { ...owner, root, motion: { pose, expression: owner.motion?.expression ?? null }, bones: rig.resolve(pose) };
   const rest = Sampling.prepareMinimumJerk();
-  return { id, seated, overhand, at(second: number) {
+  return { id, seated, overhand: (side: "left" | "right") => wraps.get(side)!, at(second: number) {
     return second >= close ? closed : joints(rest.share((second - row.entry) / (close - row.entry)));
   } };
 }
