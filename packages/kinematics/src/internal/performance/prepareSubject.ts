@@ -78,6 +78,7 @@ export function prepareSubject(
   readonly rig?: IRig;
   readonly subject: Reader.ISubject;
   readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
+  readonly model: Model.ISource | IAutoMovieModelPublication;
 }, IAutoMovieCompilerFinding, null> {
   const { id, source, pose } = row;
   let model: Model.ISource | IAutoMovieModelPublication;
@@ -507,7 +508,7 @@ export function prepareSubject(
     }
   }
   return { success: true, value: {
-    shapes, rig: retained,
+    shapes, rig: retained, model,
     subject: {
       id, root, placement: source.type === "placement" ? source : null, frames, motion, clinical, bones, polygon: null,
       velocity: null, angularVelocity: null,

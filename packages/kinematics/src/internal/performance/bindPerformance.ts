@@ -6,10 +6,13 @@ import {
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieModelPublication,
+  IAutoMovieMotionMoved as Moved,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -21,11 +24,13 @@ import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
 import { prepareGazeDwell } from "../human-action/prepareGazeDwell";
+import type { IBearingCourse } from "../human-support/IBearingCourse";
 import { motionFailure } from "../motion/motionFailure";
 import { prepareDomains } from "../playback/prepareDomains";
 import type { installReplay } from "../playback/installReplay";
 import { selectWindow } from "./selectWindow";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import type { ISolvedPerformance } from "./ISolvedPerformance";
 import { MotionEnvelope } from "./MotionEnvelope";
 import { prepareEntityTracks } from "./prepareEntityTracks";
 import { preparePropSites } from "./preparePropSites";
@@ -36,6 +41,7 @@ import { prepareSubject } from "./prepareSubject";
 import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
+import type { IRetainedProps } from "./retainedProps";
 import { type IRig, rigSite } from "./retainedRigs";
 
 export function bindPerformance(
@@ -45,14 +51,63 @@ export function bindPerformance(
   recording: boolean = false,
   replay?: ReturnType<typeof installReplay>,
   notes?: Motion.IPlacedError[],
+  precomputed?: bindPerformance.IPrecomputed,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
+  const solved = bindPerformance.solve(request, snapshot, demand, recording, replay, precomputed);
+  if (!solved.success) return solved;
+  if (notes && solved.value.notes.length) notes.push(...solved.value.notes);
+  const { reader, errors, travelErrors, end, hasDomains, hasPassages } = solved.value;
+  const effectiveErrors = notes ? errors : [...errors, ...travelErrors];
+  const interval: Reader["interval"] = demand.interval ?? snapshot.timing.interval;
+  if (end < interval.start) return { success: false, value: null, errors: [...effectiveErrors] };
+  const limited = end < interval.end ? { ...demand, interval: { start: interval.start, end } } : demand;
+  const window = hasDomains || hasPassages || limited !== demand
+    ? selectWindow(reader, limited, !recording, hasPassages) : { success: true as const, value: reader };
+  if (!window.value) return window;
+  const blocked = notes?.some((note) => note.severity === "error") ?? false;
+  return effectiveErrors.length || blocked ? { success: false, errors: [...effectiveErrors], value: window.value } : window;
+}
+
+export namespace bindPerformance {
+  export interface IPrecomputedSubject {
+    readonly subject: Reader.ISubject;
+    readonly rig?: IRig;
+    readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
+    readonly model: Model.ISource | IAutoMovieModelPublication;
+  }
+
+  export interface IPrecomputedTracks {
+    readonly tracks: readonly { readonly body: Moved.IBody; readonly stop: number; readonly action: string }[];
+    readonly animation: NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>;
+    readonly pendingKeys: readonly string[];
+    readonly peaks: readonly { readonly occurrenceKey: string; readonly event: Reader.IEvent }[];
+    readonly bearingCourseEntries?: readonly (readonly [string, IBearingCourse])[];
+  }
+
+  export interface IPrecomputed {
+    readonly subjects: ReadonlyMap<string, IPrecomputedSubject>;
+    readonly props: IRetainedProps;
+    readonly drives: NonNullable<ReturnType<typeof prepareDrives>["value"]>;
+    readonly pinchesByKey?: ReadonlyMap<string, readonly IHumanAction.Part[]>;
+    readonly tracks: ReadonlyMap<string, IPrecomputedTracks>;
+    readonly digest: (value: unknown) => string;
+  }
+
+  export function solve(
+    request: IAutoMovieCompilerRequest,
+    snapshot: IPerformanceSnapshot,
+    demand: Reader.IRequest,
+    recording: boolean = false,
+    replay?: ReturnType<typeof installReplay>,
+    precomputed?: IPrecomputed,
+  ): IAutoMovieResult<ISolvedPerformance, IAutoMovieCompilerFinding, null> {
   const { timing, environment, selection } = snapshot;
   const interval: Reader["interval"] = demand.interval ?? timing.interval;
   if (!(interval.start >= timing.interval.start && interval.end <= timing.interval.end && interval.end >= interval.start))
     return motionFailure("motion.window", "range", null,
       "an interval covered by the performance", "The requested interval is outside playback.");
   let placements: readonly IAutoMovieEnvironment.IPlacement[] = [];
-  if (environment && snapshot.performers.some((p) => p.source.type === "placement")) {
+  if (!precomputed && environment && snapshot.performers.some((p) => p.source.type === "placement")) {
     const compiled: ReturnType<IAutoMovieCompilerEnvironment["compile"]> = request.environment.compile({
       target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
         : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
@@ -74,6 +129,7 @@ export function bindPerformance(
   const performers: Reader.ISubject[] = [];
   const rigs = new Map<string, IRig>();
   const shapes: IAutoMovieEnvironmentCollisionShape[] = [];
+  const subjectsMap = new Map<string, IPrecomputedSubject>();
   const used: Set<string> = new Set();
   for (const row of snapshot.performers) {
     if (row.source.type === "placement") {
@@ -82,12 +138,21 @@ export function bindPerformance(
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
     }
+    const cached = precomputed?.subjects.get(row.id);
+    if (cached) {
+      if (cached.rig) rigs.set(row.id, cached.rig);
+      performers.push(cached.subject);
+      shapes.push(...cached.shapes);
+      subjectsMap.set(row.id, cached);
+      continue;
+    }
     const prepared = preparationSpan("subjectBinding", row.id, () =>
-      prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id)));
+      prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id)), request);
     if (!prepared.success) return prepared;
     if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
     performers.push(prepared.value.subject);
     shapes.push(...prepared.value.shapes);
+    subjectsMap.set(row.id, prepared.value);
   }
   const simulations: Reader.ISimulation[] = [];
   for (const [i, window] of snapshot.simulations.entries()) {
@@ -100,21 +165,30 @@ export function bindPerformance(
       continue;
     }
   }
-  const props = preparePropSites(request, snapshot);
+  const props = precomputed ? { success: true as const, value: precomputed.props } : preparePropSites(request, snapshot);
   if (!props.success) return props;
-  const drive = prepareDrives(snapshot, request, props.value);
+  const drive = precomputed ? { success: true as const, value: precomputed.drives } : prepareDrives(snapshot, request, props.value);
   if (!drive.success) return drive;
   const drives = drive.value;
   const actorAffordances = new Map([...rigs].flatMap(([id, rig]) =>
     rig.affordances ? [[id, rig.affordances] as const] : []));
-  const retained = { ...props.value, drives, actorAffordances };
+  const bearingCourses = props.value.bearingCourses ? new Map(props.value.bearingCourses) : undefined;
+  const retained = { ...props.value, ...(bearingCourses ? { bearingCourses } : {}), drives, actorAffordances };
   const { pinches } = drives;
+  const pinchesByKey = precomputed?.pinchesByKey;
   // The mechanism binds the two strokes once. Both hands keep their grip
   // until the end, even though the pin and pull run on different clocks.
-  const humans = pinches.size ? timing.humans?.map((action) =>
-    action.parts.some((part) => pinches.has(part))
-      ? { ...action, parts: action.parts.flatMap((part) => pinches.get(part) ?? [part]) }
-      : action) : timing.humans;
+  const humans = pinchesByKey?.size && precomputed
+    ? timing.humans?.map((action) => {
+      const expanded = action.parts.flatMap((part, partIndex) =>
+        pinchesByKey.get(precomputed.digest([action.row.occurrence, partIndex])) ?? [part]);
+      return expanded.length !== action.parts.length || expanded.some((p, i) => p !== action.parts[i])
+        ? { ...action, parts: expanded } : action;
+    })
+    : pinches.size ? timing.humans?.map((action) =>
+      action.parts.some((part) => pinches.has(part))
+        ? { ...action, parts: action.parts.flatMap((part) => pinches.get(part) ?? [part]) }
+        : action) : timing.humans;
   // A target-dependent peak becomes known only when the posed chain is fitted.
   const peaks = new Map<Reader.IAction["occurrence"], Reader.IEvent[]>();
   function publish(row: Reader.IAction, instant: Reader.IAnchor): void {
@@ -222,18 +296,63 @@ export function bindPerformance(
     const frame = sample.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
     return frame && { position: frame.world.translation, rotation: frame.world.rotation };
   }
+  const notesCollected: Motion.IPlacedError[] = [];
   const supports = { ...retained, carrier };
+  const partByKey = precomputed && humans?.length ? new Map<string, IHumanAction.Part>() : undefined;
+  const rowByOccurrenceKey = precomputed && humans?.length ? new Map<string, Reader.IAction>() : undefined;
+  const occurrenceByKey = precomputed ? new Map<string, Reader.IAction["occurrence"]>() : undefined;
+  if (precomputed && humans?.length) {
+    for (const action of humans) {
+      const occKey = precomputed.digest(action.row.occurrence);
+      rowByOccurrenceKey!.set(occKey, action.row);
+      for (const [partIndex, part] of action.parts.entries())
+        partByKey!.set(precomputed.digest([action.row.occurrence, partIndex]), part);
+    }
+  }
+  if (precomputed) {
+    for (const row of timing.actions)
+      occurrenceByKey!.set(precomputed.digest(row.occurrence), row.occurrence);
+  }
   for (const i of order) {
     const row = performers[i]!;
+    const cachedTrack = precomputed?.tracks.get(row.id);
+    const rig = rigs.get(row.id);
+    if (cachedTrack) {
+      for (const key of cachedTrack.pendingKeys) {
+        const matched = partByKey?.get(key);
+        if (matched) pending.add(matched);
+      }
+      for (const { occurrenceKey, event } of cachedTrack.peaks) {
+        const occurrence = occurrenceByKey?.get(occurrenceKey);
+        if (!occurrence) continue;
+        const events = peaks.get(occurrence) ?? [];
+        events.push(event);
+        peaks.set(occurrence, events);
+      }
+      if (cachedTrack.bearingCourseEntries && bearingCourses && rowByOccurrenceKey) {
+        for (const [occKey, course] of cachedTrack.bearingCourseEntries) {
+          const actionRow = rowByOccurrenceKey.get(occKey);
+          if (actionRow) bearingCourses.set(actionRow, course);
+        }
+      }
+      if (cachedTrack.animation.warnings.length) notesCollected.push(...cachedTrack.animation.warnings);
+      const effectiveRig = rig && cachedTrack.animation.airborne.length
+        ? { ...rig, airborne: cachedTrack.animation.airborne } : rig;
+      if (effectiveRig) rigs.set(row.id, effectiveRig);
+      plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, cachedTrack.tracks, effectiveRig,
+        cachedTrack.animation, gazes.get(row.id));
+      continue;
+    }
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
-    const rig = rigs.get(row.id);
     const animation = preparationSpan("humanTracks", row.id, () =>
-      prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, supports, observe, sources, publish));
+      prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, supports, observe, sources, publish), request);
     if (!animation.success) return animation;
-    if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
-    if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
-    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value,
+    if (animation.value.warnings.length) notesCollected.push(...animation.value.warnings);
+    const effectiveRig = rig && animation.value.airborne.length
+      ? { ...rig, airborne: animation.value.airborne } : rig;
+    if (effectiveRig) rigs.set(row.id, effectiveRig);
+    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, effectiveRig, animation.value,
       gazes.get(row.id));
   }
   if (snapshot.gazes) {
@@ -339,14 +458,29 @@ export function bindPerformance(
     performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
   });
-  if (!resultReader.success || snapshot.releaseOnly) return resultReader;
+  if (!resultReader.success) return resultReader;
+  if (snapshot.releaseOnly) {
+    return {
+      success: true,
+      value: {
+        snapshot: fitted, reader: resultReader.value, plans, rigs, retained, subjects: subjectsMap,
+        notes: notesCollected, errors: [], travelErrors: [], end: timing.interval.end,
+        hasDomains: false, hasGroups: false, hasPassages: false, pendingCount: pending.size,
+      },
+    };
+  }
   const native = domains ? prepareDomains(request, snapshot, resultReader.value, replay) : resultReader;
-  if (!native.value) return native;
+  if (!native.value) {
+    return native.success
+      ? motionFailure("motion.domains", "service", selection.id, "a bound domain reader", "Domain preparation returned no reader.")
+      : { ...native, value: null };
+  }
   const reader = native.value;
   if (!groups && !domains)
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
   const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
-  let end = interval.end;
+  const travelErrors: IAutoMovieCompilerFinding[] = [];
+  let end = timing.interval.end;
   for (const { row, force, travel, travelOffset = 0 } of timing.humans ?? []) {
     if (force?.refusal && row.entry + force.push <= row.interval.end) {
       errors.push(force.refusal);
@@ -354,26 +488,27 @@ export function bindPerformance(
     }
     if (travel?.refusal) {
       const stopAt = row.entry + travelOffset + travel.seconds;
-      if (notes) {
-        notes.push({
-          ...travel.refusal.motion,
-          performer: row.performer,
-          act: row.program,
-          location: { ...travel.refusal.motion.location, subject: row.performer, filmTime: stopAt },
-        });
-      } else errors.push(travel.refusal.finding);
+      notesCollected.push({
+        ...travel.refusal.motion,
+        performer: row.performer,
+        act: row.program,
+        location: { ...travel.refusal.motion.location, subject: row.performer, filmTime: stopAt },
+      });
+      travelErrors.push(travel.refusal.finding);
       end = Math.min(end, stopAt);
     }
   }
-  if (end < interval.start) return { success: false, value: null, errors };
   for (const action of passages) {
     const proof = prepareKeepClear(action, reader, { snapshot, request });
     if (!proof.success) errors.push(...proof.errors);
   }
-  const limited = end < interval.end ? { ...demand, interval: { start: interval.start, end } } : demand;
-  const window = domains || passages.length || limited !== demand
-    ? selectWindow(reader, limited, !recording, !!passages.length) : native;
-  if (!window.value) return window;
-  const blocked = notes?.some((note) => note.severity === "error") ?? false;
-  return errors.length || blocked ? { success: false, errors, value: window.value } : window;
+  return {
+    success: true,
+    value: {
+      snapshot: fitted, reader, plans, rigs, retained, subjects: subjectsMap,
+      notes: notesCollected, errors, travelErrors, end,
+      hasDomains: domains, hasGroups: !!groups, hasPassages: !!passages.length, pendingCount: pending.size,
+    },
+  };
+  }
 }

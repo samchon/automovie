@@ -172,9 +172,23 @@ export function bindKinematicReader(
             position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
           } });
       }
+      function cloneSubjectSample(subject: Reader.ISubject): Reader.ISubject {
+        return {
+          ...subject,
+          root: { position: { ...subject.root.position }, rotation: { ...subject.root.rotation } },
+          frames: structuredClone(subject.frames),
+          motion: subject.motion ? structuredClone(subject.motion) : null,
+          bones: subject.bones ? structuredClone(subject.bones) : null,
+          polygon: subject.polygon ? structuredClone(subject.polygon) : null,
+          velocity: subject.velocity ? { ...subject.velocity } : null,
+          angularVelocity: subject.angularVelocity ? { ...subject.angularVelocity } : null,
+          travel: structuredClone(subject.travel),
+          limbs: structuredClone(subject.limbs),
+        };
+      }
       return { success: true, value: {
-        filmSecond, performers: output ? output.map((i) => structuredClone(project(i)))
-          : structuredClone(sampled.map((_, i) => project(i))),
+        filmSecond, performers: output ? output.map((i) => cloneSubjectSample(project(i)))
+          : sampled.map((_, i) => cloneSubjectSample(project(i))),
         shapes: sampled.flatMap((row) => shaped.has(row.subject.id) ? row.shapes.map(publishShape) : []),
         flights: flights?.read(instant) ?? [], inHand, effects: [],
         groupContacts: groups?.read(instant, sampled) ?? [],

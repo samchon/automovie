@@ -47,7 +47,7 @@ export namespace AutoMovieKinematicsMotion {
     const bindPerformance = installPerformance(registry, clock);
     const bindSimulation = installSimulation(registry);
     return (request) => {
-      const { diagnostic, ...performance } = bindPerformance(request);
+      const { diagnostic, performers, ...performance } = bindPerformance(request);
       const { simulate, simulation } = bindSimulation(request);
       return {
         inspection: { ...AutoMoviePhysicsInspection, simulation },
@@ -74,7 +74,7 @@ export namespace AutoMovieKinematicsMotion {
         ...performance,
         prepare: diagnostic,
         ...installRecording(request, performance.prepare),
-        ...installAudit(performance),
+        ...installAudit({ prepare: performance.prepare, performers }),
         judge(source, condition) {
           if (movements(source)) return judgeCondition(null, source.flatMap((row) => row.bodies), condition);
           const reader = performance.prepare(source);

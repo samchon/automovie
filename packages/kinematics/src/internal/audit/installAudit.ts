@@ -6,7 +6,6 @@ import type { installPerformance } from "../performance/installPerformance";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { assess } from "./assess";
 import { auditCast } from "./auditCast";
-import { auditTimes } from "./auditTimes";
 import { boneExtent } from "./boneExtent";
 import { compareFrames } from "./compareFrames";
 import { continuity } from "./continuity";
@@ -24,7 +23,9 @@ import { samplePeak } from "./samplePeak";
 import { stabilityMargin } from "./stabilityMargin";
 
 export function installAudit(
-  performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare">,
+  performance: Pick<ReturnType<ReturnType<typeof installPerformance>>, "prepare"> & {
+    readonly performers?: ReturnType<ReturnType<typeof installPerformance>>["performers"];
+  },
 ): Pick<Motion, "distancePeaks" | "peakSpeed" | "powerGrip" | "release" | "dispersion" | "boneExtent" | "boundWindow" | "inspect" | "audit" | "compareFrames" | "humanInspection" | "penetration" | "rigidGap" |
   "continuity" | "humanVerdicts" | "rangePeak" | "plantPeaks" | "stabilityMargin"> {
   return {
@@ -69,20 +70,22 @@ export function installAudit(
       return assess(result.value!, input);
     },
     audit(source, rate) {
-      const prepared = performance.prepare(source);
-      if (!prepared.success) return prepared;
-      let reader: Reader = prepared.value;
-      if (typeof source === "string" || !("read" in source)) {
-        const grid = auditTimes(reader, rate, reader.interval);
-        if (!grid) return motionFailure("motion.audit", "range", null, "a covered positive-rate grid",
-          "The sampling interval or rate is invalid.");
-        const members = new Set<string>();
-        for (const filmSecond of grid) {
-          const sample = reader.read({ filmSecond });
-          if (!sample.success) return sample;
-          for (const row of sample.value.performers) members.add(row.id);
-        }
-        const ids = [...members];
+      let reader: Reader;
+      if (typeof source !== "string" && "read" in source) {
+        reader = source;
+      } else if (performance.performers) {
+        const listed = performance.performers(source);
+        if (!listed.success) return listed;
+        const { ids, humans } = listed.value;
+        const shaped = performance.prepare(source, { shapes: ids, keypoints: ids, mass: humans });
+        if (!shaped.success) return shaped;
+        reader = shaped.value;
+      } else {
+        const plain = performance.prepare(source);
+        if (!plain.success) return plain;
+        const opening = plain.value.read({ filmSecond: plain.value.interval.start });
+        if (!opening.success) return opening;
+        const ids = opening.value.performers.map((row) => row.id);
         const shaped = performance.prepare(source, { shapes: ids, keypoints: ids, mass: ids });
         if (!shaped.success) return shaped;
         reader = shaped.value;

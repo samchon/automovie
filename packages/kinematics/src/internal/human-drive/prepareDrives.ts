@@ -16,6 +16,7 @@ import { bindHeldDrive } from "../human-hand/bindHeldDrive";
 import { bindToolDrive } from "../human-hand/bindToolDrive";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
+import { projectDrivesInput } from "../performance/projectDrivesInput";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IDriveInput } from "./IDriveInput";
 import type { IDriveModel } from "./IDriveModel";
@@ -32,13 +33,21 @@ interface IOperation {
 }
 
 export function prepareDrives(
-  { timing, selection }: IPerformanceSnapshot,
+  snapshot: IPerformanceSnapshot,
   request: Pick<IAutoMovieCompilerRequest, "model"> | undefined,
   props: IRetainedProps,
 ): Result<IDrives & { pinches: ReadonlyMap<IHumanAction.Part, IHumanAction.Part[]> }, Finding, null> {
+  return prepareDrives.fromSlice(projectDrivesInput(snapshot), request, props);
+}
+
+export namespace prepareDrives {
+  export function fromSlice(
+    { actions, selection, interval }: projectDrivesInput.ISlice,
+    request: Pick<IAutoMovieCompilerRequest, "model"> | undefined,
+    props: IRetainedProps,
+  ): Result<IDrives & { pinches: ReadonlyMap<IHumanAction.Part, IHumanAction.Part[]> }, Finding, null> {
   const pinches = new Map<IHumanAction.Part, IHumanAction.Part[]>();
   const inputs: Map<string, IOperation[]> = new Map();
-  const actions: readonly IHumanAction[] = timing.humans ?? [];
   for (const [index, { row, parts, score }] of actions.entries()) {
     if (score) {
       const byKey = new Map<string, IAutoMovieMotionHumanDriveKey[]>();
@@ -173,14 +182,15 @@ export function prepareDrives(
     else errors.push(...result.errors);
   }
   if (errors.length) return { success: false, value: null, errors };
-  const { start, end } = timing.interval;
+  const start = interval?.start ?? 0;
+  const end = interval?.end ?? 0;
   return { success: true, value: {
     pinches,
     crankRadius: (id, site) => radii.get(id)?.get(site),
     opposite: (id, site) => opposites.get(id)?.get(site),
     has: (id) => drives.has(id),
-    rests: (id, site, interval) => interval.start >= start && interval.end <= end &&
-      interval.start <= interval.end && !!drives.get(id)?.rests(site, interval),
+    rests: (id, site, span) => interval !== undefined && span.start >= start && span.end <= end &&
+      span.start <= span.end && !!drives.get(id)?.rests(site, span),
     station: (id, site) => drives.get(id)?.station(site),
     at(id, site, instant, root) {
       const drive: IDrivenProp | undefined = drives.get(id);
@@ -194,10 +204,11 @@ export function prepareDrives(
       return drive && frame ? { root: structuredClone(frame), links: {}, travels: drive.travels(instant.filmSecond) }
         : undefined;
     },
-    bound(id, interval) {
-      if (!(interval.start >= start && interval.end <= end &&
-          interval.start <= interval.end)) return null;
-      return drives.get(id)?.bound(interval) ?? null;
+    bound(id, span) {
+      if (interval === undefined || !(span.start >= start && span.end <= end &&
+          span.start <= span.end)) return null;
+      return drives.get(id)?.bound(span) ?? null;
     },
   } };
+  }
 }

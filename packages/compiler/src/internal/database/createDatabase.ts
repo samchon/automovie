@@ -240,7 +240,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
   ): (context: IAutoMovieCompilerQueryContext,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null> {
-    idle();
+    if (writing) idle();
     // A pinned view may first access this family after close. Let its request
     // report stale before dispatch, without repopulating the closed registry.
     if (closed) return (): never => { throw new Error("Closed compiler session"); };

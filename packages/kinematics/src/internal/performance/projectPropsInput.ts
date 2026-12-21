@@ -1,0 +1,45 @@
+import { crossedSurface } from "../human-support/crossedSurface";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+
+/**
+ * Project only the prop declarations and prop-referencing action parts from a snapshot
+ * so unrelated performer edits backdate `motion.propSites`.
+ */
+export function projectPropsInput(
+  snapshot: IPerformanceSnapshot,
+): projectPropsInput.ISlice {
+  const pickups: { readonly entity: string; readonly site: string }[] = [];
+  const physical: string[] = [];
+  let hasHeldSupport = false;
+  for (const { parts } of snapshot.timing.humans ?? []) {
+    for (const part of parts) {
+      if (part.type === "gripOn" && part.props.take && !part.props.use && !part.props.freedom
+          && part.props.target.type === "site" && part.props.target.entity) {
+        pickups.push({ entity: part.props.target.entity, site: part.props.target.site });
+      }
+      const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
+      if (entity) physical.push(entity);
+      if (part.type === "support" && part.props.contacts?.some((c) => c.effector.type === "held"))
+        hasHeldSupport = true;
+    }
+  }
+  return {
+    selection: snapshot.selection,
+    props: snapshot.props,
+    ...(snapshot.round?.length ? { round: snapshot.round } : {}),
+    pickups,
+    physical: [...new Set(physical)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0),
+    hasHeldSupport,
+  };
+}
+
+export namespace projectPropsInput {
+  export interface ISlice {
+    readonly selection: IPerformanceSnapshot["selection"];
+    readonly props: IPerformanceSnapshot["props"];
+    readonly round?: readonly string[];
+    readonly pickups: readonly { readonly entity: string; readonly site: string }[];
+    readonly physical: readonly string[];
+    readonly hasHeldSupport: boolean;
+  }
+}
