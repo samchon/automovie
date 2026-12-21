@@ -12,26 +12,52 @@ export function prepareSeparateSoftCordSegments(
   friction: number,
 ): (moment: ISoftCordBuffers, a: number, b: number) => boolean {
   const shares: Float64Array = new Float64Array(2);
+  // Conservative axis-aligned separation margin accounting for interpolation
+  // roundoff when rejecting pairs strictly farther apart than `reach`.
+  const reachBound: number = reach * (1 + 4 * Number.EPSILON);
   return (moment: ISoftCordBuffers, a: number, b: number): boolean => {
     const { predicted, position, inverseMass }: typeof moment = moment;
     const a0: number = a * 3;
     const a1: number = a0 + 3;
     const b0: number = b * 3;
     const b1: number = b0 + 3;
+    const ax0: number = predicted[a0]!;
+    const ax1: number = predicted[a1]!;
+    const bx0: number = predicted[b0]!;
+    const bx1: number = predicted[b1]!;
+    const aMinX: number = ax0 < ax1 ? ax0 : ax1;
+    const aMaxX: number = ax0 > ax1 ? ax0 : ax1;
+    const bMinX: number = bx0 < bx1 ? bx0 : bx1;
+    const bMaxX: number = bx0 > bx1 ? bx0 : bx1;
+    if (bMinX - aMaxX > reachBound || aMinX - bMaxX > reachBound) return false;
+    const ay0: number = predicted[a0 + 1]!;
+    const ay1: number = predicted[a1 + 1]!;
+    const by0: number = predicted[b0 + 1]!;
+    const by1: number = predicted[b1 + 1]!;
+    const aMinY: number = ay0 < ay1 ? ay0 : ay1;
+    const aMaxY: number = ay0 > ay1 ? ay0 : ay1;
+    const bMinY: number = by0 < by1 ? by0 : by1;
+    const bMaxY: number = by0 > by1 ? by0 : by1;
+    if (bMinY - aMaxY > reachBound || aMinY - bMaxY > reachBound) return false;
+    const az0: number = predicted[a0 + 2]!;
+    const az1: number = predicted[a1 + 2]!;
+    const bz0: number = predicted[b0 + 2]!;
+    const bz1: number = predicted[b1 + 2]!;
+    const aMinZ: number = az0 < az1 ? az0 : az1;
+    const aMaxZ: number = az0 > az1 ? az0 : az1;
+    const bMinZ: number = bz0 < bz1 ? bz0 : bz1;
+    const bMaxZ: number = bz0 > bz1 ? bz0 : bz1;
+    if (bMinZ - aMaxZ > reachBound || aMinZ - bMaxZ > reachBound) return false;
     closestPackedSegments(predicted, a0, a1, predicted, b0, b1, shares);
     const s: number = shares[0]!;
     const t: number = shares[1]!;
     const restS: number = 1 - s;
     const restT: number = 1 - t;
-    const dx: number =
-      predicted[a0]! * restS + predicted[a1]! * s -
-      (predicted[b0]! * restT + predicted[b1]! * t);
-    const dy: number =
-      predicted[a0 + 1]! * restS + predicted[a1 + 1]! * s -
-      (predicted[b0 + 1]! * restT + predicted[b1 + 1]! * t);
-    const dz: number =
-      predicted[a0 + 2]! * restS + predicted[a1 + 2]! * s -
-      (predicted[b0 + 2]! * restT + predicted[b1 + 2]! * t);
+    const dx: number = ax0 * restS + ax1 * s - (bx0 * restT + bx1 * t);
+    const dy: number = ay0 * restS + ay1 * s - (by0 * restT + by1 * t);
+    const dz: number = az0 * restS + az1 * s - (bz0 * restT + bz1 * t);
+    if (Math.abs(dx) >= reach || Math.abs(dy) >= reach || Math.abs(dz) >= reach)
+      return false;
     const length: number = Math.hypot(dx, dy, dz);
     if (length >= reach || length === 0) return false;
     const nx: number = dx / length;

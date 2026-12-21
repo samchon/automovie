@@ -103,6 +103,52 @@ export function prepareGarmentContacts(props: {
   for (let i: number = 0; i < clothEdges.length; ++i)
     if (free(clothEdges[i]!)) clothEdgeFree[i] = 1;
 
+  let curAccept: (
+    edges: boolean, a: number, b: number, c: number, d: number,
+    offset: number, parallel: number,
+  ) => void = (): void => {};
+  let curP: number = 0;
+  let curPHeld: boolean = false;
+  let curF0: number = 0;
+  let curF1: number = 0;
+  let curF2: number = 0;
+  let curA: number = 0;
+  let curB: number = 0;
+  let curLoose: boolean = false;
+  let curLenScale: number = 0;
+  const noopShorten = (): void => {};
+  const visitFreePointFace = (slot: number): void => {
+    const face: IndexedClothFeature = skinFaces[slot]!;
+    const a: number = face[0]!;
+    curAccept(false, curP, a, face[1]!, face[2]!, clearances[a]!, 0);
+  };
+  const visitFreeFacePoint = (slot: number): void => {
+    const p: number = skinPoints[slot]![0]!;
+    curAccept(false, p, curF0, curF1, curF2, clearances[p]!, 0);
+  };
+  const visitClothPointFace = (slot: number): void => {
+    const face: IndexedClothFeature = clothFaces[slot]!;
+    const a: number = face[0]!;
+    const b: number = face[1]!;
+    const c: number = face[2]!;
+    if (meets(curP, a) || meets(curP, b) || meets(curP, c) || (curPHeld && clothFaceFree[slot] === 0))
+      return;
+    curAccept(false, curP, a, b, c, thickness, 0);
+  };
+  const visitClothEdgeSkin = (slot: number): void => {
+    const se: IndexedClothFeature = skinEdges[slot]!;
+    const c: number = se[0]!;
+    curAccept(true, curA, curB, c, se[1]!, clearances[c]!, curLenScale * skinLengths[slot]!);
+  };
+  const visitClothEdgeSelf = (slot: number): void => {
+    const ce: IndexedClothFeature = clothEdges[slot]!;
+    const c: number = ce[0]!;
+    const d: number = ce[1]!;
+    if (meets(curA, c) || meets(curA, d) || meets(curB, c) || meets(curB, d) ||
+        !(curLoose || clothEdgeFree[slot] === 1)) return;
+    curAccept(true, curA, curB, c, d, thickness, curLenScale * lengths[slot]!);
+  };
+
   /** Visit every pair whose boxes meet, with its offset and rest product. */
   function visit(
     sweep: boolean,
@@ -111,8 +157,9 @@ export function prepareGarmentContacts(props: {
       offset: number, parallel: number,
     ) => void,
     /** Cut the travel of a feature before its box is drawn. */
-    shorten: (feature: IndexedClothFeature) => void = (): void => {},
+    shorten: (feature: IndexedClothFeature) => void = noopShorten,
   ): void {
+    curAccept = accept;
     const mode = sweep ? "swept" : "still";
     const faces: IndexedClothSweptQuery = refitFaces(moments[mode]);
     const edges: IndexedClothSweptQuery = refitEdges(moments[mode]);
@@ -121,61 +168,34 @@ export function prepareGarmentContacts(props: {
     const nearPoints: IndexedClothSweptQuery = skinPointTree(mode);
     for (let idx: number = 0; idx < freePoints.length; ++idx) {
       const point: IndexedClothFeature = freePoints[idx]!;
-      const p: number = point[0]!;
+      curP = point[0]!;
       shorten(point);
-      nearFaces(point, 0, (slot: number): void => {
-        const face: IndexedClothFeature = skinFaces[slot]!;
-        const a: number = face[0]!;
-        accept(false, p, a, face[1]!, face[2]!, clearances[a]!, 0);
-      });
+      nearFaces(point, 0, visitFreePointFace);
     }
     for (let idx: number = 0; idx < freeFaces.length; ++idx) {
       const face: IndexedClothFeature = freeFaces[idx]!;
-      const f0: number = face[0]!;
-      const f1: number = face[1]!;
-      const f2: number = face[2]!;
+      curF0 = face[0]!;
+      curF1 = face[1]!;
+      curF2 = face[2]!;
       shorten(face);
-      nearPoints(face, 0, (slot: number): void => {
-        const p: number = skinPoints[slot]![0]!;
-        accept(false, p, f0, f1, f2, clearances[p]!, 0);
-      });
+      nearPoints(face, 0, visitFreeFacePoint);
     }
     for (let idx: number = 0; idx < clothPoints.length; ++idx) {
       const point: IndexedClothFeature = clothPoints[idx]!;
       shorten(point);
-      const p: number = point[0]!;
-      const pHeld: boolean = isHeld[p] === 1;
-      faces(point, 0, (slot: number): void => {
-        const face: IndexedClothFeature = clothFaces[slot]!;
-        const a: number = face[0]!;
-        const b: number = face[1]!;
-        const c: number = face[2]!;
-        if (meets(p, a) || meets(p, b) || meets(p, c) || (pHeld && clothFaceFree[slot] === 0))
-          return;
-        accept(false, p, a, b, c, thickness, 0);
-      });
+      curP = point[0]!;
+      curPHeld = isHeld[curP] === 1;
+      faces(point, 0, visitClothPointFace);
     }
     for (let i: number = 0; i < clothEdges.length; ++i) {
       const edge: IndexedClothFeature = clothEdges[i]!;
-      const a: number = edge[0]!;
-      const b: number = edge[1]!;
-      const loose: boolean = clothEdgeFree[i] === 1;
-      const lenScale: number = 1e-3 * lengths[i]!;
+      curA = edge[0]!;
+      curB = edge[1]!;
+      curLoose = clothEdgeFree[i] === 1;
+      curLenScale = 1e-3 * lengths[i]!;
       shorten(edge);
-      if (loose)
-        nearEdges(edge, 0, (slot: number): void => {
-          const se: IndexedClothFeature = skinEdges[slot]!;
-          const c: number = se[0]!;
-          accept(true, a, b, c, se[1]!, clearances[c]!, lenScale * skinLengths[slot]!);
-        });
-      edges(edge, i + 1, (slot: number): void => {
-        const ce: IndexedClothFeature = clothEdges[slot]!;
-        const c: number = ce[0]!;
-        const d: number = ce[1]!;
-        if (meets(a, c) || meets(a, d) || meets(b, c) || meets(b, d) ||
-            !(loose || clothEdgeFree[slot] === 1)) return;
-        accept(true, a, b, c, d, thickness, lenScale * lengths[slot]!);
-      });
+      if (curLoose) nearEdges(edge, 0, visitClothEdgeSkin);
+      edges(edge, i + 1, visitClothEdgeSelf);
     }
   }
   const y: Float64Array = new Float64Array(9);
@@ -214,81 +234,97 @@ export function prepareGarmentContacts(props: {
     }
     return clearResult;
   };
+  let collectPairs: IGarmentPair[] = [];
+  const collectAccept = (
+    edges: boolean, a: number, b: number, c: number, d: number,
+    offset: number, limit: number,
+  ): void => {
+    quad[0] = a;
+    quad[1] = b;
+    quad[2] = c;
+    quad[3] = d;
+    readGarmentPair(edges, quad, positions, y);
+    const type: number = classifyGarmentPair(edges, y);
+    const radius: number = offset + activation;
+    if (measureGarmentPair(edges, type, y) >= radius * radius) return;
+    let parallel: number = 0;
+    if (edges) {
+      const x: number = y[1]! * y[5]! - y[2]! * y[4]!;
+      const z: number = y[2]! * y[3]! - y[0]! * y[5]!;
+      const w: number = y[0]! * y[4]! - y[1]! * y[3]!;
+      if (x * x + z * z + w * w < limit) parallel = limit;
+    }
+    collectPairs.push({ vertices: [a, b, c, d], edges, type, offset, parallel });
+  };
+  let advanceTime: number = 0;
+  let advanceBatchCount: number = 0;
+  const flushAdvance = (): void => {
+    if (advanceBatchCount === 0 || advanceTime <= 0) {
+      advanceBatchCount = 0;
+      return;
+    }
+    const filtered = collisionFreeStepSize(
+      advanceBatchCount,
+      evaluateCandidate,
+      advanceTime,
+    );
+    advanceTime = filtered.alphaMax;
+    advanceBatchCount = 0;
+  };
+  const advanceAccept = (
+    edges: boolean, a: number, b: number, c: number, d: number, offset: number,
+  ): void => {
+    if (advanceTime <= 0) return;
+    if (advanceBatchCount === batchCapacity) {
+      const nextCap: number = batchCapacity * 2;
+      const nextEdges: Uint8Array = new Uint8Array(nextCap);
+      nextEdges.set(batchEdges);
+      const nextVerts: Int32Array = new Int32Array(nextCap * 4);
+      nextVerts.set(batchVerts);
+      const nextOffsets: Float64Array = new Float64Array(nextCap);
+      nextOffsets.set(batchOffsets);
+      batchCapacity = nextCap;
+      batchEdges = nextEdges;
+      batchVerts = nextVerts;
+      batchOffsets = nextOffsets;
+    }
+    batchEdges[advanceBatchCount] = edges ? 1 : 0;
+    const base: number = advanceBatchCount * 4;
+    batchVerts[base] = a;
+    batchVerts[base + 1] = b;
+    batchVerts[base + 2] = c;
+    batchVerts[base + 3] = d;
+    batchOffsets[advanceBatchCount] = offset;
+    ++advanceBatchCount;
+  };
+  const advanceShorten = (feature: IndexedClothFeature): void => {
+    flushAdvance();
+    // A pair whose boxes stay apart until the earliest contact cannot come sooner.
+    for (let k: number = 0; k < feature.length; ++k) {
+      const at: number = 3 * feature[k]!;
+      ends[at] = positions[at]! + advanceTime * steps[at]!;
+      ends[at + 1] = positions[at + 1]! + advanceTime * steps[at + 1]!;
+      ends[at + 2] = positions[at + 2]! + advanceTime * steps[at + 2]!;
+    }
+  };
   return {
     positions,
     steps,
     collect: (): IGarmentPair[] => {
       const pairs: IGarmentPair[] = [];
-      visit(false, (edges, a, b, c, d, offset, limit): void => {
-        quad[0] = a;
-        quad[1] = b;
-        quad[2] = c;
-        quad[3] = d;
-        readGarmentPair(edges, quad, positions, y);
-        const type: number = classifyGarmentPair(edges, y);
-        const radius: number = offset + activation;
-        if (measureGarmentPair(edges, type, y) >= radius * radius) return;
-        let parallel: number = 0;
-        if (edges) {
-          const x: number = y[1]! * y[5]! - y[2]! * y[4]!;
-          const z: number = y[2]! * y[3]! - y[0]! * y[5]!;
-          const w: number = y[0]! * y[4]! - y[1]! * y[3]!;
-          if (x * x + z * z + w * w < limit) parallel = limit;
-        }
-        pairs.push({ vertices: [a, b, c, d], edges, type, offset, parallel });
-      });
+      collectPairs = pairs;
+      visit(false, collectAccept);
       return pairs;
     },
     advance: (limit: number): number => {
-      for (let i: number = 0; i < (moving ? ends.length : 3 * count); ++i)
+      const endCount: number = moving ? ends.length : 3 * count;
+      for (let i: number = 0; i < endCount; ++i)
         ends[i] = positions[i]! + limit * steps[i]!;
-      let time: number = limit;
-      let batchCount: number = 0;
-      const flush = (): void => {
-        if (batchCount === 0 || time <= 0) {
-          batchCount = 0;
-          return;
-        }
-        const filtered = collisionFreeStepSize(
-          batchCount,
-          evaluateCandidate,
-          time,
-        );
-        time = filtered.alphaMax;
-        batchCount = 0;
-      };
-      visit(true, (edges, a, b, c, d, offset): void => {
-        if (time <= 0) return;
-        if (batchCount === batchCapacity) {
-          const nextCap: number = batchCapacity * 2;
-          const nextEdges: Uint8Array = new Uint8Array(nextCap);
-          nextEdges.set(batchEdges);
-          const nextVerts: Int32Array = new Int32Array(nextCap * 4);
-          nextVerts.set(batchVerts);
-          const nextOffsets: Float64Array = new Float64Array(nextCap);
-          nextOffsets.set(batchOffsets);
-          batchCapacity = nextCap;
-          batchEdges = nextEdges;
-          batchVerts = nextVerts;
-          batchOffsets = nextOffsets;
-        }
-        batchEdges[batchCount] = edges ? 1 : 0;
-        const base: number = batchCount * 4;
-        batchVerts[base] = a;
-        batchVerts[base + 1] = b;
-        batchVerts[base + 2] = c;
-        batchVerts[base + 3] = d;
-        batchOffsets[batchCount] = offset;
-        ++batchCount;
-      }, (feature): void => {
-        flush();
-        // A pair whose boxes stay apart until the earliest contact cannot come sooner.
-        for (const i of feature)
-          for (let at: number = 3 * i; at < 3 * i + 3; ++at)
-            ends[at] = positions[at]! + time * steps[at]!;
-      });
-      flush();
-      return time;
+      advanceTime = limit;
+      advanceBatchCount = 0;
+      visit(true, advanceAccept, advanceShorten);
+      flushAdvance();
+      return advanceTime;
     },
   };
 }

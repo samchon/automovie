@@ -1,4 +1,7 @@
-import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentFabric,
   IAutoMovieGeometryError,
@@ -14,6 +17,7 @@ import type { IFabricStrainLimit } from "./IFabricStrainLimit";
 import { strainPenalty } from "./strainPenalty";
 import { yarnStress } from "./yarnStress";
 
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
 /**
@@ -101,10 +105,10 @@ export function prepareFabricPotential(
         ? nx * normal.x + ny * normal.y + nz * normal.z
         : square;
       if (
-        !(oriented > 0 &&
-        Number.isFinite(oriented) &&
-        square > 0 &&
-        Number.isFinite(square))
+        oriented <= 0 ||
+        overflowsBinary64(oriented) ||
+        square <= 0 ||
+        overflowsBinary64(square)
       ) {
         errors.push(...refuseGeometry("measurement", "Collapsed or inverted fabric element", {
           path: `faces[${i}]`, value: oriented,
@@ -161,48 +165,63 @@ export function prepareFabricPotential(
       angles[j] = bends[j]!.angle(xyz);
     if (gradient) moments.fill(0);
     let boundaryBending: number = 0;
-    for (const [i, weights] of curvature.entries()) {
+    for (let i: number = 0; i < curvature.length; ++i) {
+      const weights: readonly IFabricCurvature[] = curvature[i]!;
       const stiffness: number = fabric.bending * elements[i]!.area;
       let a: number = 0;
       let b: number = 0;
       let c: number = 0;
-      for (const { bend, xx, xy, yy } of weights) {
-        a += xx * angles[bend]!;
-        b += xy * angles[bend]!;
-        c += yy * angles[bend]!;
+      for (let w: number = 0; w < weights.length; ++w) {
+        const weight: IFabricCurvature = weights[w]!;
+        const angle: number = angles[weight.bend]!;
+        a += weight.xx * angle;
+        b += weight.xy * angle;
+        c += weight.yy * angle;
       }
       const energy: number = stiffness * (a * a + 2 * b * b + c * c) / 2;
       bending += energy;
       if (boundary[i]) boundaryBending += energy;
       if (!gradient) continue;
-      for (const { bend, xx, xy, yy } of weights)
-        moments[bend]! += stiffness * (xx * a + 2 * xy * b + yy * c);
+      for (let w: number = 0; w < weights.length; ++w) {
+        const weight: IFabricCurvature = weights[w]!;
+        moments[weight.bend]! += stiffness * (weight.xx * a + 2 * weight.xy * b + weight.yy * c);
+      }
     }
-    for (const [j, bend] of bends.entries()) {
+    for (let j: number = 0; j < bends.length; ++j) {
+      const bend: IFabricBend = bends[j]!;
       const angle: number = angles[j]!;
-      if (!gradient && Math.abs(angle) < Math.PI) continue;
+      const validAngle: boolean = Math.abs(angle) < Math.PI && !overflowsBinary64(angle);
+      if (!gradient && validAngle) continue;
       const derivative: ArrayLike<number> | null = gradient
         ? bend.gradient(xyz, scratch)
         : null;
-      if (!gradient || !derivative || !(Math.abs(angle) < Math.PI)) {
+      if (!gradient || !derivative || !validAngle) {
         errors.push(
           ...refuseGeometry("measurement", "Unresolved fabric hinge", { value: bend.vertices }).errors,
         );
         continue;
       }
       const moment: number = moments[j]!;
-      for (const [i, vertex] of bend.vertices.entries()) {
-        gradient[3 * vertex]! += moment * derivative[3 * i]!;
-        gradient[3 * vertex + 1]! += moment * derivative[3 * i + 1]!;
-        gradient[3 * vertex + 2]! += moment * derivative[3 * i + 2]!;
+      const bendVerts = bend.vertices;
+      for (let i: number = 0; i < bendVerts.length; ++i) {
+        const v3: number = 3 * bendVerts[i]!;
+        const d3: number = 3 * i;
+        gradient[v3]! += moment * derivative[d3]!;
+        gradient[v3 + 1]! += moment * derivative[d3 + 1]!;
+        gradient[v3 + 2]! += moment * derivative[d3 + 2]!;
       }
     }
     if (errors.length) return { success: false, errors, value: null };
-    if (
-      !Number.isFinite(membrane + bending) ||
-      (gradient &&
-      !gradient.every(Number.isFinite))
-    )
+    let unrepresentable: boolean = overflowsBinary64(membrane + bending);
+    if (!unrepresentable && gradient) {
+      for (let i: number = 0; i < gradient.length; ++i) {
+        if (overflowsBinary64(gradient[i]!)) {
+          unrepresentable = true;
+          break;
+        }
+      }
+    }
+    if (unrepresentable)
       return refuseGeometry("measurement", "Unrepresentable fabric energy or reaction");
     return { success: true, value: { membrane, bending, boundaryBending } };
   }

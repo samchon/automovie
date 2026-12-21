@@ -136,8 +136,12 @@ function separate(
   const square: number = measureGarmentPair(edges, type, pose);
   if (!edges || square - least > 0) return square;
   let ends: number = measureGarmentPair(true, 0, pose);
-  for (const candidate of [1, 3, 4])
-    ends = Math.min(ends, measureGarmentPair(true, candidate, pose));
+  const c1: number = measureGarmentPair(true, 1, pose);
+  if (c1 < ends) ends = c1;
+  const c3: number = measureGarmentPair(true, 3, pose);
+  if (c3 < ends) ends = c3;
+  const c4: number = measureGarmentPair(true, 4, pose);
+  if (c4 < ends) ends = c4;
   return ends;
 }
 
@@ -147,22 +151,34 @@ function boundMotion(
   vertices: readonly number[],
   steps: ArrayLike<number>,
 ): number {
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  for (const i of vertices) {
-    x += steps[3 * i]! / 4;
-    y += steps[3 * i + 1]! / 4;
-    z += steps[3 * i + 2]! / 4;
-  }
-  let first: number = 0;
-  let second: number = 0;
-  for (let k: number = 0; k < 4; ++k) {
-    const i: number = 3 * vertices[k]!;
-    const square: number = (steps[i]! - x) ** 2 + (steps[i + 1]! - y) ** 2 +
-      (steps[i + 2]! - z) ** 2;
-    if (k < (edges ? 2 : 1)) first = Math.max(first, square);
-    else second = Math.max(second, square);
-  }
+  const i0: number = 3 * vertices[0]!;
+  const i1: number = 3 * vertices[1]!;
+  const i2: number = 3 * vertices[2]!;
+  const i3: number = 3 * vertices[3]!;
+  const x: number =
+    steps[i0]! / 4 + steps[i1]! / 4 + steps[i2]! / 4 + steps[i3]! / 4;
+  const y: number =
+    steps[i0 + 1]! / 4 + steps[i1 + 1]! / 4 + steps[i2 + 1]! / 4 + steps[i3 + 1]! / 4;
+  const z: number =
+    steps[i0 + 2]! / 4 + steps[i1 + 2]! / 4 + steps[i2 + 2]! / 4 + steps[i3 + 2]! / 4;
+  const dx0: number = steps[i0]! - x;
+  const dy0: number = steps[i0 + 1]! - y;
+  const dz0: number = steps[i0 + 2]! - z;
+  const s0: number = dx0 * dx0 + dy0 * dy0 + dz0 * dz0;
+  const dx1: number = steps[i1]! - x;
+  const dy1: number = steps[i1 + 1]! - y;
+  const dz1: number = steps[i1 + 2]! - z;
+  const s1: number = dx1 * dx1 + dy1 * dy1 + dz1 * dz1;
+  const dx2: number = steps[i2]! - x;
+  const dy2: number = steps[i2 + 1]! - y;
+  const dz2: number = steps[i2 + 2]! - z;
+  const s2: number = dx2 * dx2 + dy2 * dy2 + dz2 * dz2;
+  const dx3: number = steps[i3]! - x;
+  const dy3: number = steps[i3 + 1]! - y;
+  const dz3: number = steps[i3 + 2]! - z;
+  const s3: number = dx3 * dx3 + dy3 * dy3 + dz3 * dz3;
+  const first: number = edges ? (s0 > s1 ? s0 : s1) : s0;
+  let second: number = s2 > s3 ? s2 : s3;
+  if (!edges && s1 > second) second = s1;
   return Math.sqrt(first) + Math.sqrt(second);
 }

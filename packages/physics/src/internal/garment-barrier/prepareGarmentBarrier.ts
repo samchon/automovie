@@ -117,7 +117,8 @@ export function prepareGarmentBarrier(activation: number): {
   return {
     energy: (pairs, positions): number | null => {
       let sum: number = 0;
-      for (const pair of pairs) {
+      for (let pi: number = 0; pi < pairs.length; ++pi) {
+        const pair: IGarmentPair = pairs[pi]!;
         readGarmentPair(pair.edges, pair.vertices, positions, y);
         const { offset, parallel } = pair;
         const d: number = measureGarmentPair(pair.edges, pair.type, y) - offset * offset;
@@ -137,7 +138,8 @@ export function prepareGarmentBarrier(activation: number): {
       return sum;
     },
     differentiate: (pairs, positions, force, block): boolean => {
-      for (const { edges, vertices, type, offset, parallel } of pairs) {
+      for (let pi: number = 0; pi < pairs.length; ++pi) {
+        const { edges, vertices, type, offset, parallel } = pairs[pi]!;
         readGarmentPair(edges, vertices, positions, y);
         const d: number = differentiateGarmentPair(edges, type, y, gradient,
           block ? hessian : null, diffScratch) - offset * offset;
@@ -175,23 +177,27 @@ export function prepareGarmentBarrier(activation: number): {
           ? (edges ? parallelProjection.edges : parallelProjection.point)
           : (edges ? projections.edges : projections.point)[type]!;
         const pairBasis = edges ? garmentPairBasis.edges : garmentPairBasis.point;
-        for (const i of selected.active) {
-          let fx: number = 0;
-          let fy: number = 0;
-          let fz: number = 0;
-          for (let k: number = 0; k < 3; ++k) {
-            const weight: number = pairBasis[k]![i]!;
-            fx += weight * gradient[3 * k]!;
-            fy += weight * gradient[3 * k + 1]!;
-            fz += weight * gradient[3 * k + 2]!;
-          }
-          force(vertices[i]!, fx, fy, fz);
+        const bRow0 = pairBasis[0]!;
+        const bRow1 = pairBasis[1]!;
+        const bRow2 = pairBasis[2]!;
+        const active = selected.active;
+        const activeLen: number = active.length;
+        for (let ai: number = 0; ai < activeLen; ++ai) {
+          const i: number = active[ai]!;
+          const w0: number = bRow0[i]!;
+          const w1: number = bRow1[i]!;
+          const w2: number = bRow2[i]!;
+          force(
+            vertices[i]!,
+            w0 * gradient[0]! + w1 * gradient[3]! + w2 * gradient[6]!,
+            w0 * gradient[1]! + w1 * gradient[4]! + w2 * gradient[7]!,
+            w0 * gradient[2]! + w1 * gradient[5]! + w2 * gradient[8]!,
+          );
         }
         if (!block) continue;
         restrict(selected.frameFlat, selected.chunks);
         const dimension: number = 3 * selected.chunks;
         if (!projectSemidefinite(dimension, relative, vectors, values)) return false;
-        const activeLen: number = selected.active.length;
         const chunks: number = selected.chunks;
         const basisFlat: Float64Array = selected.basisFlat;
         for (let i: number = 0; i < activeLen; ++i) {

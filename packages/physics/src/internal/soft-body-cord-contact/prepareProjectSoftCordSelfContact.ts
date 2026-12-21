@@ -2,6 +2,7 @@ import type {
   IAutoMovieProjectSoftCordSelfContact,
 } from "@automovie/interface";
 
+import { CORD_GRID_CELL_LIMIT } from "./CORD_GRID_CELL_LIMIT";
 import type { ISoftCordBuffers } from "./ISoftCordBuffers";
 import { cordCellNeighbours } from "./cordCellNeighbours";
 import { cordGridOrigin } from "./cordGridOrigin";
@@ -152,42 +153,84 @@ export function prepareProjectSoftCordSelfContact(
       }
     }
 
+    const fastLimit: number = CORD_GRID_CELL_LIMIT - 2;
     let contacts: number = 0;
     for (let a: number = 0; a + 2 < segments; ++a) {
       const minimum: number = a + 2;
-      cordCellNeighbours(softCordCellIndex(predicted, cell, a, 0, originX), xs);
-      cordCellNeighbours(softCordCellIndex(predicted, cell, a, 1, originY), ys);
-      cordCellNeighbours(softCordCellIndex(predicted, cell, a, 2, originZ), zs);
+      const cx: number = softCordCellIndex(predicted, cell, a, 0, originX);
+      const cy: number = softCordCellIndex(predicted, cell, a, 1, originY);
+      const cz: number = softCordCellIndex(predicted, cell, a, 2, originZ);
       let candCount: number = 0;
       let firstSlot: number = -1;
-      for (let ix: number = 0; ix < xs.length; ++ix) {
-        const x: number = xs[ix]!;
-        const hx: number = Math.imul(x | 0, 73856093);
-        for (let iy: number = 0; iy < ys.length; ++iy) {
-          const y: number = ys[iy]!;
-          const hxy: number = hx ^ Math.imul(y | 0, 19349663);
-          for (let iz: number = 0; iz < zs.length; ++iz) {
-            const z: number = zs[iz]!;
-            let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
-            let found: number = -1;
-            while (stamps[slot] === stamp) {
-              if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
-                found = slot;
-                break;
+      if (
+        Math.abs(cx) < fastLimit &&
+        Math.abs(cy) < fastLimit &&
+        Math.abs(cz) < fastLimit
+      ) {
+        const xEnd: number = cx + 1;
+        const yEnd: number = cy + 1;
+        const zEnd: number = cz + 1;
+        for (let x: number = cx - 1; x <= xEnd; ++x) {
+          const hx: number = Math.imul(x | 0, 73856093);
+          for (let y: number = cy - 1; y <= yEnd; ++y) {
+            const hxy: number = hx ^ Math.imul(y | 0, 19349663);
+            for (let z: number = cz - 1; z <= zEnd; ++z) {
+              let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
+              let found: number = -1;
+              while (stamps[slot] === stamp) {
+                if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
+                  found = slot;
+                  break;
+                }
+                slot = (slot + 1) & mask;
               }
-              slot = (slot + 1) & mask;
-            }
-            if (found === -1 || tail[found]! < minimum) continue;
-            if (firstSlot === -1) {
-              firstSlot = found;
-              continue;
-            }
-            if (candCount === 0) {
-              for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+              if (found === -1 || tail[found]! < minimum) continue;
+              if (firstSlot === -1) {
+                firstSlot = found;
+                continue;
+              }
+              if (candCount === 0) {
+                for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+                  if (cur >= minimum) candBuf[candCount++] = cur;
+              }
+              for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
                 if (cur >= minimum) candBuf[candCount++] = cur;
             }
-            for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
-              if (cur >= minimum) candBuf[candCount++] = cur;
+          }
+        }
+      } else {
+        cordCellNeighbours(cx, xs);
+        cordCellNeighbours(cy, ys);
+        cordCellNeighbours(cz, zs);
+        for (let ix: number = 0; ix < xs.length; ++ix) {
+          const x: number = xs[ix]!;
+          const hx: number = Math.imul(x | 0, 73856093);
+          for (let iy: number = 0; iy < ys.length; ++iy) {
+            const y: number = ys[iy]!;
+            const hxy: number = hx ^ Math.imul(y | 0, 19349663);
+            for (let iz: number = 0; iz < zs.length; ++iz) {
+              const z: number = zs[iz]!;
+              let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
+              let found: number = -1;
+              while (stamps[slot] === stamp) {
+                if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
+                  found = slot;
+                  break;
+                }
+                slot = (slot + 1) & mask;
+              }
+              if (found === -1 || tail[found]! < minimum) continue;
+              if (firstSlot === -1) {
+                firstSlot = found;
+                continue;
+              }
+              if (candCount === 0) {
+                for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+                  if (cur >= minimum) candBuf[candCount++] = cur;
+              }
+              for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
+                if (cur >= minimum) candBuf[candCount++] = cur;
+            }
           }
         }
       }

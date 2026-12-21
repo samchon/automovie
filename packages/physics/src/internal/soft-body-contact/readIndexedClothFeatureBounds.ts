@@ -19,21 +19,43 @@ export function readIndexedClothFeatureBounds(
     return;
   }
   const first: number = 3 * feature[0]!;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    const a: number = position[first + axis]!;
-    const b: number = predicted[first + axis]!;
-    bounds[base + axis] = a < b ? a : b;
-    bounds[base + 3 + axis] = a > b ? a : b;
-  }
+  const ax0: number = position[first]!;
+  const bx0: number = predicted[first]!;
+  let minX: number = ax0 < bx0 ? ax0 : bx0;
+  let maxX: number = ax0 > bx0 ? ax0 : bx0;
+  const ay0: number = position[first + 1]!;
+  const by0: number = predicted[first + 1]!;
+  let minY: number = ay0 < by0 ? ay0 : by0;
+  let maxY: number = ay0 > by0 ? ay0 : by0;
+  const az0: number = position[first + 2]!;
+  const bz0: number = predicted[first + 2]!;
+  let minZ: number = az0 < bz0 ? az0 : bz0;
+  let maxZ: number = az0 > bz0 ? az0 : bz0;
   for (let k: number = 1; k < length; ++k) {
     const at: number = 3 * feature[k]!;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const a: number = position[at + axis]!;
-      const b: number = predicted[at + axis]!;
-      if (a < bounds[base + axis]!) bounds[base + axis] = a;
-      if (b < bounds[base + axis]!) bounds[base + axis] = b;
-      if (a > bounds[base + 3 + axis]!) bounds[base + 3 + axis] = a;
-      if (b > bounds[base + 3 + axis]!) bounds[base + 3 + axis] = b;
-    }
+    const ax: number = position[at]!;
+    const bx: number = predicted[at]!;
+    if (ax < minX) minX = ax;
+    if (bx < minX) minX = bx;
+    if (ax > maxX) maxX = ax;
+    if (bx > maxX) maxX = bx;
+    const ay: number = position[at + 1]!;
+    const by: number = predicted[at + 1]!;
+    if (ay < minY) minY = ay;
+    if (by < minY) minY = by;
+    if (ay > maxY) maxY = ay;
+    if (by > maxY) maxY = by;
+    const az: number = position[at + 2]!;
+    const bz: number = predicted[at + 2]!;
+    if (az < minZ) minZ = az;
+    if (bz < minZ) minZ = bz;
+    if (az > maxZ) maxZ = az;
+    if (bz > maxZ) maxZ = bz;
   }
+  bounds[base] = minX;
+  bounds[base + 1] = minY;
+  bounds[base + 2] = minZ;
+  bounds[base + 3] = maxX;
+  bounds[base + 4] = maxY;
+  bounds[base + 5] = maxZ;
 }

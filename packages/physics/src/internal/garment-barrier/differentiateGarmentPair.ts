@@ -100,25 +100,23 @@ function differentiateHeight(
   scratch?: Float64Array,
 ): number {
   const buffer: Float64Array = scratch ?? new Float64Array(18);
-  const slope: Float64Array = buffer.subarray(0, 9);
-  const height: Float64Array = buffer.subarray(9, 18);
-  const c: number = differentiateGarmentCross(y, slope, hessian);
+  const c: number = differentiateGarmentCross(y, buffer, hessian);
   for (let i: number = 0; i < 3; ++i) {
     const j: number = (i + 1) % 3;
     const k: number = (i + 2) % 3;
-    height[i] = y[3 + j]! * y[6 + k]! - y[3 + k]! * y[6 + j]!;
-    height[3 + i] = y[6 + j]! * y[k]! - y[6 + k]! * y[j]!;
-    height[6 + i] = y[j]! * y[3 + k]! - y[k]! * y[3 + j]!;
+    buffer[9 + i] = y[3 + j]! * y[6 + k]! - y[3 + k]! * y[6 + j]!;
+    buffer[12 + i] = y[6 + j]! * y[k]! - y[6 + k]! * y[j]!;
+    buffer[15 + i] = y[j]! * y[3 + k]! - y[k]! * y[3 + j]!;
   }
-  const a: number = height[6]! * y[6]! + height[7]! * y[7]! + height[8]! * y[8]!;
+  const a: number = buffer[15]! * y[6]! + buffer[16]! * y[7]! + buffer[17]! * y[8]!;
   const r: number = a / c;
   for (let i: number = 0; i < 9; ++i)
-    gradient[i] = r * (2 * height[i]! - r * slope[i]!);
+    gradient[i] = r * (2 * buffer[9 + i]! - r * buffer[i]!);
   if (!hessian) return r * a;
   for (let i: number = 0; i < 9; ++i)
     for (let j: number = 0; j < 9; ++j)
       hessian[9 * i + j] = -r * r * hessian[9 * i + j]! +
-        2 * (height[i]! - r * slope[i]!) * (height[j]! - r * slope[j]!) / c;
+        2 * (buffer[9 + i]! - r * buffer[i]!) * (buffer[9 + j]! - r * buffer[j]!) / c;
   // The second derivative of the height is the cross product matrix of
   // the remaining vector between each pair of vectors.
   for (let i: number = 0; i < 3; ++i) {

@@ -11,7 +11,7 @@ export function differentiateGarmentCross(
   gradient: Float64Array,
   hessian: Float64Array | null,
 ): number {
-  gradient.fill(0);
+  gradient.fill(0, 0, 9);
   if (hessian) hessian.fill(0);
   let uu: number = 0;
   let uw: number = 0;
