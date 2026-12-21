@@ -34,6 +34,7 @@ export function humanHeadTapeBrowMaximum(
   seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
   mode: IAutoMovieHumanHeadTapeBrow.Mode = "complete",
   symmetry: "none" | "sagittal" = "none",
+  allowLowerBoundary: boolean = false,
 ): IAutoMovieHumanHeadTape.IPath {
   if (
     reader.source.domain[0] > first ||
@@ -257,7 +258,7 @@ export function humanHeadTapeBrowMaximum(
       throw new Error(
         "No original upper-head brow path passes the actual ear attachments",
       );
-    if (selected.coordinates[1] <= 2e-7)
+    if (!allowLowerBoundary && selected.coordinates[1] <= 2e-7)
       throw new Error(
         "Head brow tape maximum reaches its upper-head source ownership boundary",
       );

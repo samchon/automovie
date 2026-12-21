@@ -10,12 +10,15 @@ import { humanHeadTapeBrowMaximum } from "../head-tape-brow/humanHeadTapeBrowMax
 import { humanHeadTapeSourceOf } from "../head-tape-source/humanHeadTapeSourceOf";
 
 /**
- * Close the retained1.6..6 cranial diagonal-transfer family on its actual
+ * Close the retained 1.6..6 cranial diagonal-transfer family on its actual
  * tape. The factory must preserve all four guide curves, public calipers and
  * the original neck/face field below nasion while changing cranial fullness.
  * Ear attachment points must come from that unchanged material region.
  * Existing G supplies the fixed anterior-seat convention independently of the
- * tape target; Me bounds upper-source ownership, not a tape measure.
+ * tape target, and posterior tape search stays on the cranial vault above
+ * nasion (the occiput station where cranial fullness varies), avoiding
+ * downward-tilted oblique cuts across the tape-invariant face/neck below
+ * nasion.
  *
  * Cost: every residual is a member whose path maximum needs many complete
  * path measurements. The closure therefore tracks the maximum by
@@ -109,12 +112,13 @@ function solve(
     ): IAutoMovieHumanHeadTape.IPath {
       return humanHeadTapeBrowMaximum(
         reader,
-        member.plan.menton,
+        member.plan.nasion,
         member.plan.landmarks.glabella[1],
         attachments,
         (upper ?? best)?.path.coordinates,
         search,
         symmetry,
+        true,
       );
     }
     let path: IAutoMovieHumanHeadTape.IPath = maximum(
@@ -163,18 +167,20 @@ function solve(
     );
   }
 
-  // The published path is the complete search's maximum on the selected
-  // member, whatever search tracked it during the closure.
+  // The published path is the complete search's strictly interior maximum
+  // on the selected member, whatever search tracked it during the closure.
   const certified: IAutoMovieHumanHeadTape.IPath =
-    mode === "complete"
+    mode === "complete" && selected.path.coordinates[1] > 2e-7
       ? selected.path
       : humanHeadTapeBrowMaximum(
           humanHeadTapeSourceOf(selected.part),
-          selected.plan.menton,
+          selected.plan.nasion,
           selected.plan.landmarks.glabella[1],
           attachments,
           selected.path.coordinates,
           "complete",
+          symmetry,
+          false,
         );
   if (Math.abs(certified.lengthMm - plan.tape) > allowance) return null;
   return {
