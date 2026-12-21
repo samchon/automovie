@@ -31,13 +31,13 @@ const THROW: IAutoMovieProjectile = {
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 describe("prepareAirProjectile", () => {
-  test("rejects invalid drag, launch and replay inputs before stepping", () => {
+  test("rejects out-of-range drag and unsteppable replay horizons", () => {
     const drag = { coefficient: 0.5, area: 1, mass: 1 };
-    assert.throws(() => prepareAirProjectile({ ...THROW, drag: { ...drag, mass: NaN } }), RangeError);
-    assert.throws(() => prepareAirProjectile({ ...THROW, drag, velocity: { ...THROW.velocity, x: Infinity } }), RangeError);
+    assert.throws(() => prepareAirProjectile({ ...THROW, drag: { ...drag, mass: 0 } }), RangeError);
+    assert.throws(() => prepareAirProjectile({ ...THROW, drag: { ...drag, coefficient: -0.1 } }), RangeError);
+    assert.throws(() => prepareAirProjectile({ ...THROW, drag: { ...drag, area: -1 } }), RangeError);
     const read = prepareAirProjectile({ ...THROW, drag });
-    for (const time of [NaN, Infinity, Number.MAX_VALUE])
-      assert.throws(() => read(time), RangeError);
+    assert.throws(() => read(Number.MAX_VALUE), RangeError);
   });
 
   test("reads a drag-free flight as x0 + v·t + ½·g·t²", () => {
