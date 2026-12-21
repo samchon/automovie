@@ -4,6 +4,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IBodyGeometry } from "./IBodyGeometry";
 
 export interface IClockFacts {
+  readonly hinges?: readonly { id: string; site: string; radius: number }[];
   readonly withers?: Readonly<Record<string, number>>;
   readonly targets?: readonly { id: string; site?: string; frame: Frame; aperture?: number; fixed: boolean }[];
   readonly forces?: IPerformanceSnapshot["forces"];

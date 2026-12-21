@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieResult } from "@automovie/interface";
 
+import { hingeArm } from "../human-hand/hingeArm";
 import { humanSocket } from "./humanSocket";
 import { carrierGeometry } from "./carrierGeometry";
 import type { IClockFacts } from "./IClockFacts";
@@ -74,6 +75,7 @@ export function prepareClockFacts(
     if (!value.success) return value;
     measures.push({ actor, name, value: value.value });
   }
+  const hinges: NonNullable<IClockFacts["hinges"]>[number][] = [];
   const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
   for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed } of sources.props) {
     if (fixed) stations.push({ id, frame });
@@ -81,6 +83,15 @@ export function prepareClockFacts(
     if (!model || (!selected.length && !allSites)) continue;
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;
+    const loaded = sources.hinges.find((item) => item.id === id);
+    if (loaded) {
+      const joints = request.model.product(model, { type: "joints" });
+      if (!joints.success) return joints;
+      for (const site of sites.value) if (loaded.sites.includes(site.id)) {
+        const arm = hingeArm(joints.value, site);
+        if (arm) hinges.push({ id, site: site.id, radius: arm.radius });
+      }
+    }
     const place = Rigid.prepareCompose(frame);
     for (const site of sites.value) if (allSites || selected.includes(site.id)) {
       const station = {
@@ -96,6 +107,6 @@ export function prepareClockFacts(
     }
   }
   return { success: true, value: { measures, stations, ...(sources.animals.length && { withers }),
-    ...(targets.length && { targets }), ...(bars.length && { bars }),
+    ...(hinges.length && { hinges }), ...(targets.length && { targets }), ...(bars.length && { bars }),
     ...(balances.length && { balances, forces: sources.forces }) } };
 }
