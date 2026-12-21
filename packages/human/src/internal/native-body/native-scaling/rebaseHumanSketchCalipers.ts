@@ -11,7 +11,7 @@ export function rebaseHumanSketchCalipers<Key extends string>(
   input: Record<Key, Size>,
   before: Record<Key, Size>,
   after: Record<Key, Size>,
-  keys: readonly Key[],
+  keys: readonly NoInfer<Key>[],
 ): Record<Key, Size> {
   const result = { ...input };
   for (const key of keys) {
