@@ -19,6 +19,8 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "st
     beforeHands: input.beforeHands,
     siteBone: input.siteBone,
     spawn: input.spawn,
+    entry: input.entry,
+    station: input.station,
     get previous() { return input.previous; },
     hands(performer: string): ReturnType<typeof enteredHands> {
       let value: ReturnType<typeof enteredHands> | undefined = hands.get(performer);

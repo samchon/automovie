@@ -134,3 +134,25 @@ test("only a retained strike at the named performer supplies a struck region or 
   assert.equal(pick(median, attack("sternum")).value, misfire);
   assert.equal(pick(median, attack("sternum", undefined, 0.5)).success, false);
 });
+
+test("toward selects the entered lateral side of a resolved target and refuses centered targets", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const selection = entry({
+    entry: () => origin,
+    station: (id, site) => id === "car" && site === "leftSeat"
+      ? { position: { x: 0.6, y: 0.5, z: 0 }, rotation: origin.rotation }
+      : id === "car" && site === "rightSeat"
+      ? { position: { x: -0.6, y: 0.5, z: 0 }, rotation: origin.rotation }
+      : id === "car" && site === "center"
+      ? { position: { x: 0, y: 0.5, z: 1 }, rotation: origin.rotation }
+      : undefined,
+  });
+  function pick(by: IAutoMovieMotionHumanSideRule) {
+    return selectHumanBinding({ sided: { by, left: misfire, right: discharge } }, selection);
+  }
+  assert.equal(pick({ type: "toward", target: { type: "site", entity: "car", site: "leftSeat" } }).value, misfire);
+  assert.equal(pick({ type: "toward", target: { type: "site", entity: "car", site: "leftSeat" }, other: true }).value, discharge);
+  assert.equal(pick({ type: "toward", target: { type: "site", entity: "car", site: "rightSeat" } }).value, discharge);
+  assert.equal(pick({ type: "toward", target: { type: "site", entity: "car", site: "center" } }).success, false);
+  assert.equal(pick({ type: "toward", target: { type: "site", entity: "car", site: "missing" } }).success, false);
+});

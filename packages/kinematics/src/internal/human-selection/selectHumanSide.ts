@@ -1,12 +1,17 @@
+import {
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { resolveFrame } from "../human-action/resolveFrame";
 import type { IHumanSelection } from "./IHumanSelection";
 
 export function selectHumanSide(
@@ -22,6 +27,25 @@ export function selectHumanSide(
         "Both feet are level along the heading.", path);
     }
     return { success: true, value: rule.foot === "rear" ? (lead === "left" ? "right" : "left") : lead };
+  }
+  if (rule.type === "toward") {
+    const actorRoot: Frame | undefined = state.entry?.(state.performer);
+    if (!actorRoot) return motionFailure("motion.selection", "service", rule.type, "a resolved entry placement",
+      "This side needs the entered placement.", path);
+    const place = resolveFrame({ id: state.performer, root: actorRoot, bones: null, frames: [] }, rule.target, (id, site) => {
+      const frame = (site === undefined ? state.entry?.(id) : undefined) ?? state.station?.(id, site);
+      return frame ? { success: true, value: frame } : motionFailure("motion.selection", "reference", id,
+        "a placed target", "The target is unavailable at entry.", path);
+    });
+    if (!place.success) return motionFailure("motion.selection", "reference", rule.type,
+      "a resolved target at entry", place.errors[0]!.reason, [...path, "target"]);
+    const local = Rigid.prepareLocalPoint(actorRoot)(place.value.position);
+    if (!local.x || !Number.isFinite(local.x)) {
+      return motionFailure("motion.selection", "side", rule.type, "an off-center target to choose a side",
+        "The target has no finite lateral displacement.", path);
+    }
+    const toward: Side = local.x > 0 ? "left" : "right";
+    return { success: true, value: rule.other ? (toward === "left" ? "right" : "left") : toward };
   }
   if (rule.type !== "dominant" && rule.type !== "holder")
     return motionFailure("motion.selection", "service", rule.type, "a resolved entry side",

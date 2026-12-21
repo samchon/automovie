@@ -14,6 +14,7 @@ import type {
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import type { ITravelClock } from "./ITravelClock";
+import { runningDistance } from "./runningDistance";
 import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelLeg } from "./ITravelLeg";
 import type { ITravelPose } from "./ITravelPose";
@@ -82,7 +83,7 @@ export function prepareRunningTrack(
     if (i && t < footfalls[i - 1]!.time) --i;
     else if (i < last && t >= footfalls[i]!.time) ++i;
     const local = t - i * period;
-    let distance = (i - duty) * advance + speed * local;
+    const distance = runningDistance(clock, duty, i, t);
     let velocity = speed;
     let height: number, vertical: number;
     const baseY = i === 0 ? entry.position.y : exit.position.y;
@@ -97,7 +98,6 @@ export function prepareRunningTrack(
       const u = Math.min(1, (!i ? local : clock.seconds - t) / stance);
       const direction = !i ? 1 : -1;
       const cube = u * u * u;
-      distance = (!i ? 0 : last * advance) + direction * duty * advance * cube * (2 - u);
       velocity = speed * u * u * (3 - 2 * u);
       const v0 = !i ? launch0 : launch;
       // Quartic rest contact brings the knee's square-root extension

@@ -16,6 +16,7 @@ import type {
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import type { ITravelClock } from "./ITravelClock";
+import { travelBearingWait } from "./travelBearingWait";
 import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelPose } from "./ITravelPose";
 import type { ITravelTrack } from "./ITravelTrack";
@@ -48,7 +49,7 @@ export function prepareTravelTurn(
   const legs = { left, right };
   const yaw = Q.prepareSlerp(entry.rotation, exit.rotation);
   const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const wait = 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) / 2;
+  const wait = travelBearingWait(lift);
   const arc = degrees * Math.PI / 180;
   const enteredRootOffset = entryPose ? V.subtract(entryPose.root.position, origin) : undefined;
   const enteredFootPos = entryPose ? {

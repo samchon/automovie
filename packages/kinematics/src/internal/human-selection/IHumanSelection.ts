@@ -24,6 +24,8 @@ export interface IHumanSelection {
   hands(performer: string): IEnteredHands;
   stance?(performer: string): AutoMovieHumanSide | undefined;
   spawn?(performer: string): IAutoMovieRigidTransform | undefined;
+  entry?(performer: string): IAutoMovieRigidTransform | undefined;
+  station?(id: string, site?: string): IAutoMovieRigidTransform | undefined;
   against(key: Performance.IActionKey): readonly IHumanAction[];
   siteBone?(performer: string, site: string): AutoMovieHumanoidBone | undefined;
 }

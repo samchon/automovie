@@ -16,6 +16,7 @@ import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { ITravelClock } from "./ITravelClock";
+import { travelBearingWait } from "./travelBearingWait";
 import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelLeg } from "./ITravelLeg";
 import type { ITravelPose } from "./ITravelPose";
@@ -132,8 +133,7 @@ function bind(
   const enteredJoints = entryPose?.joints.filter((j) => !/Leg|Foot|Toes/.test(j.bone)) ?? [];
   // Invert the vertical cubic once for the whole route. The flat foot
   // translates only between the two exits from the bearing band.
-  const wait = clock.lift > FOOT_BEARING
-    ? 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / clock.lift) / 3) / 2 : 0;
+  const wait = travelBearingWait(clock.lift);
   const transfer = 1 - 2 * wait;
   const rise = clock.lift - FOOT_BEARING;
   for (const [i, { side, point, time, leave }] of steps.entries()) {
