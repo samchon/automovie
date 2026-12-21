@@ -106,7 +106,7 @@ export function simulateRigidScene(
   if (depth === undefined || depth < 0 || depth >= radius || (material.compliance > 0 && depth <= 0))
     return refuse("body", "maximumCompression", "The soft skin must leave a positive rigid core.");
   if (body.targets.length !== steps + 1 || body.targets.some((target) => !Object.hasOwn(target.segments, bone) ||
-      Object.keys(target.segments).length !== 1 || !(target.strength >= 0 && target.strength <= 1) ||
+      Object.keys(target.segments).length !== 1 || target.strength < 0 || target.strength > 1 ||
       target.dynamicSegments?.some((item) => item !== bone)))
     return refuse("target", "targets", "Supply one complete target at every cache instant.");
   const collector = new AutoMovieGeometryViolationCollector();
@@ -151,7 +151,19 @@ export function simulateRigidScene(
     entries.push(event);
   }
   function save(time: number): void {
-    frames.push({ time, bodies: { [id]: { [bone]: structuredClone(state) } } });
+    frames.push({
+      time,
+      bodies: {
+        [id]: {
+          [bone]: {
+            position: { ...state.position },
+            rotation: { ...state.rotation },
+            velocity: { ...state.velocity },
+            angularVelocity: { ...state.angularVelocity },
+          },
+        },
+      },
+    });
   }
   function onFloor(p: Vector): boolean {
     return p.x - radius >= min.x && p.x + radius <= max.x && p.z - radius >= min.z && p.z + radius <= max.z;
@@ -218,7 +230,7 @@ export function simulateRigidScene(
         previous.separation = Math.min(previous.separation, separation);
         previous.compression = Math.max(previous.compression, compression);
       } else contacts.push({
-        id: JSON.stringify([id, bone, shape.id, tick]), source: "solver", start, end,
+        id: `${id}:${bone}:${shape.id}:${tick}`, source: "solver", start, end,
         a: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
         b: { body: id, bone, shape: shape.id, material: material.id },
         normal, point, separation, compression, impulse, samples: [sample],

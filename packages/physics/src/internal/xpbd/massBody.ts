@@ -1,8 +1,7 @@
-import { AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBody } from "./IBody";
-import { representable } from "./representable";
 
 export function massBody(
   source: Pick<IBody, "center" | "orientation" | "mass" | "friction" | "restitution" | "shape" | "halfExtents">,
@@ -12,12 +11,16 @@ export function massBody(
   const { mass, orientation, friction } = source;
   const issues = new AutoMovieGeometryViolationCollector();
   issues.unitQuaternion("orientation", orientation, "principal frame");
-  if (issues.items.length || !representable(orientation) || !(Math.abs(orientation.w) <= Number.MAX_VALUE) ||
-      !representable(source.center) || !(friction >= 0 && friction <= Number.MAX_VALUE))
+  if (issues.items.length || friction < 0)
     throw new RangeError("Invalid centre, friction or principal frame.");
   if (source.restitution !== 0) throw new RangeError("This XPBD contact pass requires zero restitution.");
-  if (mass !== null && ![mass, inertia.x, inertia.y, inertia.z].every(
-    (n) => n > 0 && n <= Number.MAX_VALUE && 1 / n <= Number.MAX_VALUE,
+  // Box inertia computation can overflow binary64 for large extents, and
+  // subnormal masses or moments overflow their reciprocals.
+  if (mass !== null && (
+    mass <= 0 || AutoMovieGeometryMath.overflowsBinary64(1 / mass) ||
+    inertia.x <= 0 || AutoMovieGeometryMath.overflowsBinary64(inertia.x) || AutoMovieGeometryMath.overflowsBinary64(1 / inertia.x) ||
+    inertia.y <= 0 || AutoMovieGeometryMath.overflowsBinary64(inertia.y) || AutoMovieGeometryMath.overflowsBinary64(1 / inertia.y) ||
+    inertia.z <= 0 || AutoMovieGeometryMath.overflowsBinary64(inertia.z) || AutoMovieGeometryMath.overflowsBinary64(1 / inertia.z)
   )) throw new RangeError("Mass, principal moments and their reciprocals must be positive and representable.");
   const zero: Vector = { x: 0, y: 0, z: 0 };
   return {

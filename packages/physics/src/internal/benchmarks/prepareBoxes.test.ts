@@ -11,17 +11,17 @@ const box: IBox = {
 };
 const floor: IBox = { ...box, mass: null, center: { ...zero, y: -0.5 }, halfExtents: { x: 30, y: 0.5, z: 30 } };
 
-test("reject unrepresentable clocks, mass blocks and prescribed velocities before stepping", () => {
+test("reject out-of-range clocks, mass blocks and overflowing reciprocals before stepping", () => {
   const input = { gravity: zero, timestep: 1, steps: 1, boxes: [box], velocities: [] };
-  for (const timestep of [Infinity, Number.MIN_VALUE])
+  for (const timestep of [0, -1, Number.MIN_VALUE])
     assert.throws(() => prepareBoxes({ ...input, timestep }), RangeError);
   for (const bad of [
-    { center: { ...zero, z: Infinity } }, { friction: Infinity }, { mass: Number.MIN_VALUE },
-    { mass: Infinity }, { halfExtents: { ...box.halfExtents, y: 1e200 } },
+    { friction: -1 }, { mass: 0 }, { mass: Number.MIN_VALUE },
+    { halfExtents: { ...box.halfExtents, x: 0 } },
+    { halfExtents: { ...box.halfExtents, y: 1e200 } },
   ]) assert.throws(() => prepareBoxes({ ...input, boxes: [{ ...box, ...bad }] }), RangeError);
-  assert.throws(() => prepareBoxes({ ...input, gravity: { ...zero, x: Infinity } }), RangeError);
   assert.throws(() => prepareBoxes({ ...input, velocities: [
-    { step: 0, box: 0, velocity: { ...zero, z: Infinity } },
+    { step: 1, box: 0, velocity: zero },
   ] }), RangeError);
 });
 

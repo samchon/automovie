@@ -7,9 +7,12 @@ import type {
 
 import { evaluateSupportMargin } from "../center-of-mass/evaluateSupportMargin";
 import { resolveCapturePoint } from "../center-of-mass/resolveCapturePoint";
-import { representable } from "../xpbd/representable";
 import { insetSupport } from "./insetSupport";
 import { placementError } from "./placementError";
+
+function overflowsVector(v: Vector): boolean {
+  return G.overflowsBinary64(v.x) || G.overflowsBinary64(v.y) || G.overflowsBinary64(v.z);
+}
 
 // IHMC 4d2cfcc capturePoint/CapturePointTools.java:46-50,248-255
 // and CapturePointToolsTest.java:23-48,116-173. Project onto world XZ.
@@ -20,10 +23,8 @@ export const assessBalance: IAutoMovieCompilerInspection["balance"] = (input) =>
     ({ success: false, value: null, errors: [placementError(path, null, expected)] });
   const phases: Map<string, number> = new Map(pattern.limbs.map(({ bone, phase }) => [bone, phase]));
   if (gravity <= 0 || maximumStep <= 0 || margin < 0 || inset < 0 || swingDuration < 0 ||
-      !representable(center) || !representable(velocity) || (spin && !representable(spin)) ||
-      (pressure && !representable(pressure)) || !pattern.limbs.length ||
+      !pattern.limbs.length ||
       pattern.limbs.some(({ phase }) => phase < 0 || phase >= 1) ||
-      supports.some((patch) => !representable(patch.position) || !patch.points.every(representable)) ||
       phases.size !== pattern.limbs.length || new Set(supports.map((patch) => patch.bone)).size !== supports.length ||
       supports.some(({ bone }) => !phases.has(bone)) || !Number.isInteger(pattern.minimumSupports) ||
       pattern.minimumSupports < 0 || pattern.minimumSupports > phases.size)
@@ -46,7 +47,8 @@ export const assessBalance: IAutoMovieCompilerInspection["balance"] = (input) =>
       z: resolved.value.capturePoint.z + (spin?.z ?? 0),
     };
   }
-  if (!representable(capturePoint))
+  // Adding velocity/spin offsets to capturePoint can overflow binary64.
+  if (overflowsVector(capturePoint))
     return invalid("balance.capturePoint", "representable pendulum frequency and horizontal capture");
   const points: Vector[] = supports.flatMap((patch) => patch.points.map((p) => ({ ...p })));
   const evaluation = evaluateSupportMargin(capturePoint, points, margin);
@@ -69,7 +71,8 @@ export const assessBalance: IAutoMovieCompilerInspection["balance"] = (input) =>
   const target: Vector = swingDuration && pressure
     ? { ...V.addScaled(pressure, V.subtract(capturePoint, pressure), Math.exp(omega * swingDuration)), y: floor }
     : capturePoint;
-  if (!representable(target)) return invalid("balance.step", "a representable landing position");
+  // Exponential capture-point divergence over swingDuration can overflow binary64.
+  if (overflowsVector(target)) return invalid("balance.step", "a representable landing position");
   const grounded = supports.filter((patch) => patch.points.length);
   if (grounded.length <= pattern.minimumSupports) return result("unrecoverable");
   const direction: Vector = V.horizontal(V.subtract(target, center));

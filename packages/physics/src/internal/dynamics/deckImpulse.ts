@@ -20,7 +20,7 @@ export function deckImpulse(
     return V.dot(normal, V.add(body.velocity, V.cross(body.spin, Q.rotateVector(body.orientation, local))));
   }
   const closing = rate(incoming[a.index]!, localA) - rate(incoming[b.index]!, localB);
-  if (!(closing > 0)) return;
+  if (closing <= 0) return;
   const difference = restitution * closing - (rate(b, localB) - rate(a, localA));
   const ta = V.cross(Q.rotateVector(a.orientation, localA), normal);
   const tb = V.cross(Q.rotateVector(b.orientation, localB), normal);

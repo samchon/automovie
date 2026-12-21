@@ -1,6 +1,11 @@
 // Adapted from Newton f895949f, Copyright (c) 2025 The Newton Developers.
 // SPDX-License-Identifier: Apache-2.0
-import { AutoMovieGeometryPhysics as Geometry, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { prepareSweepAndPrune } from "../spatial-search/prepareSweepAndPrune";
@@ -11,7 +16,6 @@ import { boxWitnesses } from "./boxWitnesses";
 import { contactDelta } from "./contactDelta";
 import { integrateBox } from "./integrateBox";
 import { jointDelta } from "./jointDelta";
-import { representable } from "./representable";
 
 // Newton newton/tests/test_rigid_contact.py:911-921 generates material
 // contacts before prediction. Keep the witnesses fixed over all iterations.
@@ -19,7 +23,8 @@ export function prepareBoxStep(
   bodies: IBody[], gravity: Vector, dt: number, iterations: number,
   links: readonly ILink[] = [], excluded: ReadonlySet<number> = new Set(),
 ): () => IContact[] {
-  if (!(dt > 0 && dt <= Number.MAX_VALUE && 1 / dt <= Number.MAX_VALUE) || !representable(gravity))
+  // A subnormal timestep overflows its reciprocal 1 / dt.
+  if (dt <= 0 || AutoMovieGeometryMath.overflowsBinary64(1 / dt))
     throw new RangeError("The native timestep, its reciprocal and gravity must be representable.");
   // Newton xpbd/kernels.py:1883-1901,2352-2379 and test_solver_xpbd.py:2715-2755.
   // Sweep per shape, but accumulate impulses and Jacobi weights per mass.
@@ -36,21 +41,39 @@ export function prepareBoxStep(
   const basis: Vector[] = [{ ...zero, x: 1 }, { ...zero, y: 1 }, { ...zero, z: 1 }];
   function updateBounds(index: number): void {
     const { body: { center, orientation, axes }, extent: e } = colliders[index]!;
+    const base: number = 6 * index;
     if (!e) {
       const { min, max } = readBounds[index]!({ position: center, rotation: orientation });
-      bounds.set([min.x, min.y, min.z, max.x, max.y, max.z], 6 * index);
+      bounds[base] = min.x;
+      bounds[base + 1] = min.y;
+      bounds[base + 2] = min.z;
+      bounds[base + 3] = max.x;
+      bounds[base + 4] = max.y;
+      bounds[base + 5] = max.z;
       return;
     }
-    for (let i: number = 0; i < 3; ++i) axes[i] = Q.rotateVector(orientation, basis[i]!);
-    for (let i: number = 0; i < 3; ++i) {
-      const offset: number = 6 * index + i;
-      const extent: number = Math.abs(V.component(axes[0]!, i)) * e.x +
-        Math.abs(V.component(axes[1]!, i)) * e.y + Math.abs(V.component(axes[2]!, i)) * e.z;
-      if (!(Math.abs(V.component(center, i)) + extent <= Number.MAX_VALUE))
-        throw new RangeError("The placed box exceeds the representable world.");
-      bounds[offset] = V.component(center, i) - extent;
-      bounds[offset + 3] = V.component(center, i) + extent;
-    }
+    const ax0: Vector = Q.rotateVector(orientation, basis[0]!);
+    const ax1: Vector = Q.rotateVector(orientation, basis[1]!);
+    const ax2: Vector = Q.rotateVector(orientation, basis[2]!);
+    axes[0] = ax0;
+    axes[1] = ax1;
+    axes[2] = ax2;
+    const ex: number = Math.abs(ax0.x) * e.x + Math.abs(ax1.x) * e.y + Math.abs(ax2.x) * e.z;
+    const ey: number = Math.abs(ax0.y) * e.x + Math.abs(ax1.y) * e.y + Math.abs(ax2.y) * e.z;
+    const ez: number = Math.abs(ax0.z) * e.x + Math.abs(ax1.z) * e.y + Math.abs(ax2.z) * e.z;
+    // Far centres plus rotated extents can overflow binary64 world bounds.
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(Math.abs(center.x) + ex) ||
+      AutoMovieGeometryMath.overflowsBinary64(Math.abs(center.y) + ey) ||
+      AutoMovieGeometryMath.overflowsBinary64(Math.abs(center.z) + ez)
+    )
+      throw new RangeError("The placed box exceeds the representable world.");
+    bounds[base] = center.x - ex;
+    bounds[base + 1] = center.y - ey;
+    bounds[base + 2] = center.z - ez;
+    bounds[base + 3] = center.x + ex;
+    bounds[base + 4] = center.y + ey;
+    bounds[base + 5] = center.z + ez;
   }
   for (const [i, { body }] of colliders.entries()) if (!body.inverseMass) updateBounds(i);
   return (): IContact[] => {

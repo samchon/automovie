@@ -1,11 +1,22 @@
 // Adapted from Newton f895949f, Copyright (c) 2025 The Newton Developers.
 // SPDX-License-Identifier: Apache-2.0
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBody } from "./IBody";
 import { principalProduct as product } from "./principalProduct";
-import { representable } from "./representable";
+
+function validComputedNumber(n: number): boolean {
+  return (n >= 0 || n < 0) && !AutoMovieGeometryMath.overflowsBinary64(n);
+}
+
+function validComputedVector(v: Vector): boolean {
+  return validComputedNumber(v.x) && validComputedNumber(v.y) && validComputedNumber(v.z);
+}
 
 // newton/_src/solvers/solver.py:101-145 and xpbd/kernels.py:706-769.
 // Free motion and Jacobi corrections both advance the mass centre.
@@ -38,7 +49,15 @@ export function integrateBox(body: IBody, dt: number, gravity?: Vector): void {
     x: q.x + 0.5 * dt * dq.x, y: q.y + 0.5 * dt * dq.y,
     z: q.z + 0.5 * dt * dq.z, w: q.w + 0.5 * dt * dq.w,
   });
-  if (!representable(body.center) || !representable(body.velocity) || !representable(body.spin) ||
-      !representable(body.orientation) || !(Math.abs(body.orientation.w) <= 1))
-    throw new RangeError("The integrated body exceeded the representable state.");
+  // Explicit gyroscopic integration and quaternion normalization can overflow
+  // binary64 or yield NaN under stiff impulses.
+  if (
+    validComputedVector(body.center) &&
+    validComputedVector(body.velocity) &&
+    validComputedVector(body.spin) &&
+    validComputedVector(body.orientation) &&
+    Math.abs(body.orientation.w) <= 1
+  )
+    return;
+  throw new RangeError("The integrated body exceeded the representable state.");
 }
