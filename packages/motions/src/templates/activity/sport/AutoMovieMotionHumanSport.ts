@@ -615,6 +615,9 @@ export namespace AutoMovieMotionHumanSport {
   export function kickBall(
     props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
   ): Play {
+    const instep = props.foot === "left" ? "instepLeft" : "instepRight";
+    // Keep the instep level (+Y dorsum up, +Z toes forward) with a forward
+    // knee pole and a 45-degree upward-forward swing follow-through.
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
@@ -626,10 +629,36 @@ export namespace AutoMovieMotionHumanSport {
       names: { strokeEnd: "relax" },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
     }, {
-      start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
+      start: "start",
+      windupTime: "strokeStart",
+      windup: {
+        target: {
+          type: "proportional",
+          of: { type: "site", site: instep },
+          axes: "heading",
+          y: { shares: { footLength: 0.5 } },
+          z: { shares: { footLength: 0.5 } },
+        },
+      },
+      bend: {
+        type: "pole",
+        target: {
+          type: "proportional",
+          of: { type: "site", site: instep },
+          axes: "heading",
+          y: { shares: { hipHeight: 0.5 } },
+          z: { shares: { stature: 1 } },
+        },
+      },
+      limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
-      speed: props.contactSpeed, follow: props.follow,
+      speed: props.contactSpeed,
+      follow: props.follow,
+      through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
       ...(props.follow > 0 && { braking: "rational" as const }),
+    }, undefined, {
+      y: { x: 0, y: -1, z: 0 },
+      z: { x: 0, y: 0, z: 1 },
     });
   }
 
