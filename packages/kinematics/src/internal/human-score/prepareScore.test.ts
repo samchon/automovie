@@ -328,4 +328,64 @@ describe("prepareScore", () => {
     const tipWorld = Rigid.preparePoint(Rigid.bone(handBone))(angledRig.sites.get("thumbTipRight")!.frame.position);
     assert.ok(V.distance(tipWorld, keyFrame(0.3).position) <= 0.001);
   });
+
+  test("frets a two-finger chord on a forward-facing neck within fingertip tolerance", () => {
+    const { rig, actor } = makeArmRig();
+    const score = prepareVoiceClock({
+      instrument: {
+        type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 20, stop: "right", sound: "none",
+        strings: [{ site: "string3", pitch: 55 }, { site: "string2", pitch: 59 }],
+      },
+      notes: [
+        { pitch: 59, time: 0.4, duration: 0.4, side: "right", digit: "indexTip", fretTiming: { site: "string3", stop: 0.3, sound: 0.4 } },
+        { pitch: 64, time: 0.4, duration: 0.4, side: "right", digit: "middleTip", fretTiming: { site: "string2", stop: 0.3, sound: 0.4 } },
+      ],
+      sides: ["right"],
+      start: "start",
+      time: "play",
+    }, { start: 0, time: 0, duration: 1 });
+    assert.ok(score.success);
+    const row: Reader.IAction = {
+      performer: "a", action: "play", program: "play", occurrence: { root: "play", path: [], iterations: [] },
+      role: null, overlay: null, entry: 0, interval: { start: 0, end: 1 }, entryBase: "standing", exitBase: "standing",
+      defaults: [], variations: [], requested: undefined, decisive: null, events: [],
+      instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 1 }],
+    };
+    const root: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity };
+    // Fretboard normal faces +Z (forward); strings run along +X; frets cross +X.
+    const neckRot = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+    const siteMap: Record<string, Frame> = {
+      string3: { position: { x: -0.15, y: 1.25, z: 0.36 }, rotation: neckRot },
+      string2: { position: { x: -0.15, y: 1.23, z: 0.36 }, rotation: neckRot },
+      fret4: { position: { x: -0.22, y: 1.24, z: 0.36 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+      fret5: { position: { x: -0.20, y: 1.24, z: 0.36 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90) },
+    };
+    const context: IGoalContext = {
+      actors: new Set(["a"]),
+      rigs: new Map([["a", rig]]),
+      declarations: new Map([["guitar", { id: "guitar", frame: siteMap.string3!, fixed: false, points: {} }]]),
+      driven: new Map(),
+      terminal: 1,
+      base: () => actor(root),
+      props: {
+        declarations: [{ id: "guitar", frame: siteMap.string3!, fixed: false, points: {} }],
+        sites: new Map(),
+        carrier: (id, site) => (id === "guitar" && site !== undefined ? siteMap[site] : undefined),
+      },
+    };
+    const prepared = prepareScore(context, row, score.value);
+    if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+    const [track] = prepared.value.arms;
+    assert.ok(track?.pickup);
+    const basePose = { skeleton: rig.skeleton!.id, root: null, joints: [] };
+    const atStop = track.pickup(0.4, basePose, root);
+    const indexTip = Rigid.preparePoint(Rigid.bone(atStop.bones[Index.rightIndexDistal]!))(
+      rig.sites.get("indexTipRight")!.frame.position,
+    );
+    const middleTip = Rigid.preparePoint(Rigid.bone(atStop.bones[Index.rightMiddleDistal]!))(
+      rig.sites.get("middleTipRight")!.frame.position,
+    );
+    assert.ok(V.distance(indexTip, { x: -0.22, y: 1.25, z: 0.36 }) <= 0.001);
+    assert.ok(V.distance(middleTip, { x: -0.20, y: 1.23, z: 0.36 }) <= 0.001);
+  });
 });
