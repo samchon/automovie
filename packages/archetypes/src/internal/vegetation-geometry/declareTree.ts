@@ -140,6 +140,7 @@ export function declareTree(
                 {
                   id: "branch",
                   kind: "bar",
+                  symmetry: "round",
                   materialPart: "branch",
                   at: {
                     part: null,
@@ -193,6 +194,7 @@ export function declareTree(
             {
               id: "bole" as const,
               kind: "bar" as const,
+              symmetry: "round" as const,
               at: {
                 part: "trunk",
                 facing: {

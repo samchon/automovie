@@ -195,6 +195,7 @@ export function createNecklaceArchetype(
       {
         id: "holdLeft",
         kind: "handle",
+        symmetry: "round",
         at: round(hold),
         grip: "lateral",
         aperture,
@@ -202,6 +203,7 @@ export function createNecklaceArchetype(
       {
         id: "holdRight",
         kind: "handle",
+        symmetry: "round",
         at: round(-hold),
         grip: "lateral",
         aperture,

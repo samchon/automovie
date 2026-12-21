@@ -73,7 +73,7 @@ export function declareParallelBars(
     sites: sides.map(({ name, bar }) => ({
       id: bar,
       kind: "bar",
-      ...(dips ? { symmetry: "round" as const } : {}),
+      symmetry: dips ? "round" : "half",
       at: {
         part: `bar-${name}`,
         axes: "model",

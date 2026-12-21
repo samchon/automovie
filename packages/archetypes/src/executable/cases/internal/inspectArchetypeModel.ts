@@ -36,7 +36,9 @@ export function inspectArchetypeModel(
       }
     }
   }
-  for (const { id, kind, width, depth, height, length } of model.affordances) {
+  for (const { id, kind, symmetry, width, depth, height, length } of model.affordances) {
+    if ((kind === "bar" || kind === "handle" || kind === "rein") && symmetry === undefined)
+      findings.push('"' + id + '": ' + kind + " affordance is missing declared symmetry");
     const linear = ["bar", "handle", "ledge", "rein"].includes(kind);
     const area = ["seat", "surface", "pedal", "stirrup", "aperture", "cavity"].includes(kind);
     const across = linear ? length : area ? width : undefined;

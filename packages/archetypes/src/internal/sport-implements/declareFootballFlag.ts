@@ -36,7 +36,15 @@ export function declareFootballFlag(
     ],
     sites: [
       { id: "socket", kind: "socket", at: { part: null } },
-      { id: "grip", kind: "handle", at: { part: "strip" } },
+      {
+        id: "grip",
+        kind: "handle",
+        symmetry: "half",
+        at: { part: "strip" },
+        grip: "precision",
+        aperture: FOOTBALL_FLAG_THICKNESS,
+        length: FOOTBALL_FLAG_LENGTH,
+      },
       {
         id: "tip",
         kind: "socket",

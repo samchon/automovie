@@ -57,6 +57,7 @@ export function createDrumstick(
       {
         id: "grip",
         kind: "handle",
+        symmetry: "round",
         at: {
           part: "shaft",
           align: { y: "min" },
@@ -69,6 +70,7 @@ export function createDrumstick(
       {
         id: "face",
         kind: "surface",
+        direction: "normal",
         at: {
           part: "bead",
           align: { z: "max" },

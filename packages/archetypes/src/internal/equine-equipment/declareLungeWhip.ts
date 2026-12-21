@@ -44,6 +44,7 @@ export function declareLungeWhip(
       {
         id: "grip",
         kind: "handle",
+        symmetry: "round",
         at: {
           part: "handle",
           axes: "model",
