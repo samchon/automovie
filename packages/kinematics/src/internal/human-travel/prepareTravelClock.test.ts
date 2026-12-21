@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import type { ITravelInput } from "./ITravelInput";
 import { prepareTravelClock } from "./prepareTravelClock";
+import { scaleTravelClock } from "./scaleTravelClock";
 
 const entry: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -34,6 +35,25 @@ test("a 60 cm walk on the input clock includes a full closing step", () => {
     assert.ok(nclose(foot.leave, [0.1, 0.6, 1.1][i]!, rounding));
     assert.ok(nclose(foot.point.z, [0.3, 0.6, 0.6][i]!, rounding));
   }
+});
+
+test("a quarter-step double support keeps its own subdivision when rescaled", () => {
+  const { steps, ...route } = part.props;
+  assert.ok(steps);
+  const measure = { hipHeight: 1 };
+  const plan = prepareTravelClock({ entry, measure,
+    part: { type: "travel", props: { ...route, gait: { swing: 0.75, lift: 0.04 } } } });
+  assert.ok(plan.success);
+  assert.equal(plan.value.lift, 0.04);
+  const scaled = scaleTravelClock(plan.value, 3);
+  assert.ok(scaled.success);
+  const { footfalls } = scaled.value;
+  for (const [i, step] of footfalls.entries()) {
+    assert.deepEqual(step.leaveFraction, [4 * i + 1, 4 * footfalls.length]);
+    assert.equal(step.leave, 3 * (4 * i + 1) / (4 * footfalls.length));
+  }
+  for (const gait of [{ swing: 0 }, { swing: 1.01 }, { lift: 0 }])
+    assert.ok(!prepareTravelClock({ entry, measure, part: { type: "travel", props: { ...route, gait } } }).success);
 });
 
 test("a reversed heading keeps its world floor and splits a partial advance evenly", () => {

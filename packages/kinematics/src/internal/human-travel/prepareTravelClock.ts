@@ -101,8 +101,15 @@ export function prepareTravelClock(
     if (route[key] !== undefined) unsupported(key, route[key], "This route needs an additional movement law.");
   if (route.track && resolved?.stationary === false)
     unsupported("track", route.track, "The destination must be stationary.");
-  if (route.gait && Object.values(route.gait).some((item) => item !== undefined))
-    unsupported("gait", route.gait, "A styled gait cannot be combined with the regular step plan.");
+  if (route.gait) {
+    const { swing, lift, ...style } = route.gait;
+    if (Object.values(style).some((item) => item !== undefined) ||
+        ((authored || pace?.duty !== undefined) && (swing !== undefined || lift !== undefined)))
+      unsupported("gait", route.gait, "The style competes with the selected step law.");
+    else if ((swing !== undefined && !(swing > 0 && swing <= 1)) ||
+        (lift !== undefined && !(lift > 0 && Number.isFinite(lift))))
+      unsupported("gait", route.gait, "Walking needs positive lift and a swing in (0, 1].");
+  }
   if (route.armSwing !== undefined && !(route.armSwing >= 0 && route.armSwing <= 2))
     unsupported("armSwing", route.armSwing, "Arm swing must be in [0, 2].");
   if (route.elbows !== undefined && !(route.elbows >= 0 && route.elbows <= 30))
@@ -344,7 +351,7 @@ export function prepareTravelClock(
         if (!scaled)
           return motionFailure(owner, "timing", agreed, "distinct swing boundaries",
             "The placed window cannot resolve the individual footfalls.");
-        for (const step of scaled.footfalls)
+        for (const { leaveFraction: _lf, timeFraction: _tf, ...step } of scaled.footfalls)
           outSteps.push({ ...step, leave: cursor + step.leave, time: step.time === scaled.seconds ? end : cursor + step.time });
         outSpans.push(scaled);
         cursor = end;
@@ -375,7 +382,10 @@ function straight(
     // Grieve & Gear (1966). Fit a whole number of steps inside the reach limit.
     const length = stride * hip! * Math.min(LONGEST, 1.2 * Math.sqrt(Math.sqrt(froude)));
     count = Math.max(1, Math.round(distance / length), Math.ceil(distance / (stride * hip! * LONGEST)));
-    let lift = hip! * LIFT;
+    let lift = hip! * (route.gait?.lift ?? LIFT);
+    if (!(lift > FOOT_BEARING && Number.isFinite(lift)))
+      return motionFailure(owner, "reach", lift, "lift above the sole bearing band",
+        "The swing cannot separate the foot from the floor.", ["props", "gait", "lift"]);
     const { thigh, shank } = measure ?? {};
     if (thigh !== undefined || shank !== undefined) {
       const flat = flatStep(thigh!, shank!);
@@ -390,6 +400,9 @@ function straight(
         count = Math.max(count, Math.ceil(distance * (2 * bound) / flat.length));
       } else {
         count = Math.max(count, Math.ceil(distance / flat.length));
+        if (route.gait?.lift !== undefined && lift > flat.lift)
+          return motionFailure(owner, "reach", lift, "lift within the available ankle range",
+            "The prescribed lift exceeds the trailing ankle clearance.", ["props", "gait", "lift"]);
         lift = Math.min(lift, flat.lift);
         delayedLift = true;
       }
@@ -398,7 +411,7 @@ function straight(
     if (agreed !== undefined && distance / count / period > Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!))
       return motionFailure(owner, "timing", agreed, "an attainable walking duration",
         "The shared clock requires a speed beyond fast walking.");
-    steps = { length, period, swing: 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
+    steps = { length, period, swing: route.gait?.swing ?? 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
   }
   const advance: number = distance / count;
   const contacts = together ? count * 2 : count + 1;
@@ -408,16 +421,20 @@ function straight(
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
       "The route exceeds the step or time range.", ["props", "steps"]);
   const footfalls: ITravelClock["footfalls"][number][] = [];
+  // Keep an exact subdivision when double support occupies one beat.
+  const divisions = Math.round(1 / (1 - steps.swing));
+  const subdivided = !duty && Number.isSafeInteger(divisions * contacts) && 1 - 1 / divisions === steps.swing;
   let side: AutoMovieHumanSide = steps.lead;
   for (let i = 0; i < contacts; ++i) {
     const start: number = i * steps.period;
-    const rational = agreed !== undefined && !duty && !together && steps.swing === 0.8;
-    const timeFraction: readonly [number, number] | undefined = rational ? [i + 1, contacts] : undefined;
-    const leaveFraction: readonly [number, number] | undefined = rational ? [5 * i + 1, 5 * contacts] : undefined;
+    const timeFraction: readonly [number, number] | undefined = duty ? undefined : [i + 1, contacts];
+    const leaveFraction: readonly [number, number] | undefined = subdivided
+      ? [divisions * i + 1, divisions * contacts] : !duty && steps.swing === 1 ? [i, contacts] : undefined;
     const time: number = i + 1 === contacts ? seconds
-      : rational ? (seconds * (i + 1)) / contacts : (i + 1) * steps.period;
+      : agreed !== undefined && timeFraction ? seconds * timeFraction[0] / timeFraction[1] : (i + 1) * steps.period;
     const leave: number = duty ? i === 0 ? 0 : (i - 1 + 2 * duty) * steps.period
-      : rational ? (seconds * (5 * i + 1)) / (5 * contacts) : start + (1 - steps.swing) * steps.period;
+      : agreed !== undefined && leaveFraction ? seconds * leaveFraction[0] / leaveFraction[1]
+      : start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
     if (!(leave < apex && apex < time && (duty || steps.swing === 1 || leave > start) &&
         3 / (time - leave) <= Number.MAX_VALUE))

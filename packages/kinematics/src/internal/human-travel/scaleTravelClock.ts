@@ -24,23 +24,14 @@ export function scaleTravelClock(
     elapsed += span.seconds;
     const end = elapsed === plan.seconds ? seconds : seconds * (elapsed / plan.seconds);
     const duration = end - start;
-    const uniformSingle = source.length === 1 && !span.duty && !span.turn && span.footfalls.length > 0 &&
-      Math.abs(span.seconds - span.footfalls.length * span.period) <= 8 * Number.EPSILON * Math.max(1, span.seconds);
-    const footfalls = span.footfalls.map((step, i) => {
-      const count = span.footfalls.length;
-      const rationalSwing = uniformSingle &&
-        Math.abs((step.time - step.leave) / span.period - 0.8) <= 8 * Number.EPSILON;
-      const leaveFraction: readonly [number, number] | undefined = rationalSwing ? [5 * i + 1, 5 * count] : undefined;
-      const timeFraction: readonly [number, number] | undefined = uniformSingle ? [i + 1, count] : undefined;
-      const leave = rationalSwing ? (duration * (5 * i + 1)) / (5 * count) : duration * (step.leave / span.seconds);
+    const footfalls = span.footfalls.map((step) => {
+      const { leaveFraction, timeFraction, ...base } = step;
+      const leave = leaveFraction ? duration * leaveFraction[0] / leaveFraction[1] : duration * (step.leave / span.seconds);
       const time = step.time === span.seconds ? duration
-        : uniformSingle ? (duration * (i + 1)) / count : duration * (step.time / span.seconds);
-      if (source.length > 1) steps.push({ ...step, leave: start + leave, time: time === duration ? end : start + time });
-      return {
-        ...step, leave, time,
-        ...(leaveFraction ? { leaveFraction } : {}),
-        ...(timeFraction ? { timeFraction } : {}),
-      };
+        : timeFraction ? duration * timeFraction[0] / timeFraction[1] : duration * (step.time / span.seconds);
+      // Fractions belong to the local span, whose origin differs from the enclosing path.
+      if (source.length > 1) steps.push({ ...base, leave: start + leave, time: time === duration ? end : start + time });
+      return { ...step, leave, time };
     });
     if (!footfalls.every((step) => step.leave < step.time && 3 / (step.time - step.leave) <= Number.MAX_VALUE))
       return motionFailure("motion.travel", "timing", seconds, "distinct swing boundaries",
