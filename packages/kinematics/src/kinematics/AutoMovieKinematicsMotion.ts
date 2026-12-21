@@ -14,6 +14,7 @@ import { judgeCondition } from "../internal/audit/judgeCondition";
 import { prepareClip } from "../internal/clip/prepareClip";
 import { presentation } from "../internal/effect-runtime/presentation";
 import { pinStance } from "../internal/motion-planting/pinStance";
+import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
 import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
@@ -56,6 +57,7 @@ export namespace AutoMovieKinematicsMotion {
         prepareScene,
         ballistic,
         harmonicRelease,
+        prepareEntityDraw,
         freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
         pinStance,
         garment,
