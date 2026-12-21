@@ -10,7 +10,8 @@ interface IChange {
 /** Plan closed contact windows on the increasing cast grid, including shared handoffs. */
 export function planBearings(reader: Reader, grid: number[]) {
   const start = grid[0]!, end = grid[grid.length - 1]!;
-  const index = new Map(grid.map((time, i) => [time, i]));
+  const index = new Map<number, number>();
+  for (let i = 0; i < grid.length; ++i) index.set(grid[i]!, i);
   const changes = new Map<string, Map<number, IChange>>();
   const extra = new Set<number>();
   const missing = new Map<string, number>();
@@ -66,16 +67,29 @@ export function planBearings(reader: Reader, grid: number[]) {
   for (const [id, schedule] of changes) {
     const events = [...schedule].sort(([a], [b]) => a - b);
     const active = new Set<number>();
-    const intervals = events.map(([time, event], i) => {
-      for (const c of event.enter) active.add(c);
+    const intervals = new Array<{ time: number; at: Reader.IContact[]; after: Reader.IContact[] }>(events.length);
+    for (let i = 0; i < events.length; ++i) {
+      const [time, event] = events[i]!;
+      for (let k = 0; k < event.enter.length; ++k) active.add(event.enter[k]!);
       // Preserve source order and multiplicity even when the same contact is repeated.
       const order = [...active].sort((a, b) => a - b);
-      const at = order.map((key) => reader.contacts[key]!);
-      for (const c of event.leave) active.delete(c);
-      const after = event.leave.length ? order.filter((key) => active.has(key)).map((key) => reader.contacts[key]!) : at;
+      const at: Reader.IContact[] = new Array(order.length);
+      for (let k = 0; k < order.length; ++k) at[k] = reader.contacts[order[k]!]!;
+      for (let k = 0; k < event.leave.length; ++k) active.delete(event.leave[k]!);
+      let after: Reader.IContact[];
+      if (event.leave.length) {
+        after = [];
+        for (let k = 0; k < order.length; ++k) {
+          const key = order[k]!;
+          if (active.has(key)) after.push(reader.contacts[key]!);
+        }
+      } else {
+        after = at;
+      }
       const next = events[i + 1];
       if (next && after.length === 2 && after[0]!.part !== after[1]!.part &&
-          after.every((c) => c.part === "leftFoot" || c.part === "rightFoot")) {
+          (after[0]!.part === "leftFoot" || after[0]!.part === "rightFoot") &&
+          (after[1]!.part === "leftFoot" || after[1]!.part === "rightFoot")) {
         // The grid contains every contact endpoint. A simultaneous change
         // adds a third bearing there, leaving only interior mass samples.
         const first = index.get(time)! + Number(event.leave.length > 0);
@@ -92,8 +106,8 @@ export function planBearings(reader: Reader, grid: number[]) {
           } else if (last < first) missing.set(id, time);
         }
       }
-      return { time, at, after };
-    });
+      intervals[i] = { time, at, after };
+    }
     let cursor = 0;
     tracks.set(id, (time) => {
       while (cursor < intervals.length && intervals[cursor]!.time < time) ++cursor;

@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
@@ -15,6 +16,14 @@ import { prepareBarRig } from "./prepareBarRig";
 import { readCalls } from "./readCalls";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
+
+function cloneFrame(frame: Frame): Frame {
+  const p = frame.position, r = frame.rotation;
+  return {
+    position: { x: p.x, y: p.y, z: p.z },
+    rotation: { x: r.x, y: r.y, z: r.z, w: r.w },
+  };
+}
 
 export function readTiming(
   context: Context,
@@ -33,7 +42,9 @@ export function readTiming(
   const members = root.child("performers")!;
   const bars = new Map(facts?.bars?.map((data) => [data.actor, data]));
   const entries = new Map<string, ReturnType<NonNullable<IPerformanceCall["bar"]>>>();
-  const performerIndex = new Map(list.performers.map((id, index) => [id, index]));
+  const entryFrames = new Map<string, Frame | undefined>();
+  const performerIndex = new Map<string, number>();
+  for (let i = 0; i < list.performers.length; ++i) performerIndex.set(list.performers[i]!, i);
   function performerBar(actor: string): ReturnType<NonNullable<IPerformanceCall["bar"]>> {
     const data = bars.get(actor);
     if (!data) return undefined;
@@ -45,21 +56,28 @@ export function readTiming(
     const rig = prepareBarRig(data);
     const joints = pose?.joints ?? [];
     let bones: IAutoMovieResolvedBones | undefined;
+    const resolve = rig.resolve;
     const entry = {
       rig, joints,
       get bones() {
-        bones ??= rig.resolve!({ skeleton: data.skeleton.id, root: null, joints: [...joints] });
+        if (!bones && resolve) bones = resolve({ skeleton: data.skeleton.id, root: null, joints: [...joints] });
         return bones;
       },
     };
     entries.set(actor, entry);
     return entry;
   }
-  function performerEntry(actor: string) {
+  function performerEntry(actor: string): Frame | undefined {
+    if (entryFrames.has(actor)) {
+      const cached = entryFrames.get(actor);
+      return cached ? cloneFrame(cached) : undefined;
+    }
     const index = performerIndex.get(actor);
     if (index === undefined) return undefined;
     const source = members.child(index)!.child("source")!;
-    return source.child("type")?.value === "spawn" ? source.child("frame")?.value : undefined;
+    const frame = source.child("type")?.value === "spawn" ? source.child("frame")?.value : undefined;
+    entryFrames.set(actor, frame);
+    return frame ? cloneFrame(frame) : undefined;
   }
   const calls = list.calls.map((call) => ({ ...call, facts,
     bar: () => performerBar(call.performer),
@@ -71,11 +89,29 @@ export function readTiming(
   // Read the initial grips lazily, without projecting prop models or tracks.
   let props: IHumanSelection["props"] | undefined;
   return schedulePerformance(context, clock, list.performers, calls, list.cues, {
-    performers: list.performers.map((id, index) => ({
-      id,
-      get profile() { return members.child(index)!.child("profile")?.value; },
-      get seed() { return members.child(index)!.child("seed")?.value; },
-    })),
+    performers: list.performers.map((id, index) => {
+      let hasProfile = false;
+      let profileValue: IHumanSelection["performers"][number]["profile"];
+      let hasSeed = false;
+      let seedValue: IHumanSelection["performers"][number]["seed"];
+      return {
+        id,
+        get profile() {
+          if (!hasProfile) {
+            hasProfile = true;
+            profileValue = members.child(index)!.child("profile")?.value;
+          }
+          return profileValue;
+        },
+        get seed() {
+          if (!hasSeed) {
+            hasSeed = true;
+            seedValue = members.child(index)!.child("seed")?.value;
+          }
+          return seedValue;
+        },
+      };
+    }),
     get props() {
       if (props) return props;
       const rows = root.child("props");

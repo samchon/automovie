@@ -22,8 +22,11 @@ export function prepareContinuity(
     if (displayed) return displayed(subject, filmSecond);
     const row = reader.read({ filmSecond });
     if (!row.success) return null;
-    const performer = row.value.performers.find((p) => p.id === subject);
-    return performer ? worldJoints(performer) : null;
+    const performers = row.value.performers;
+    for (let i = 0; i < performers.length; ++i) {
+      if (performers[i]!.id === subject) return worldJoints(performers[i]!);
+    }
+    return null;
   }
   function record(check: string, bone: string, time: number, value: number, limit: number): void {
     const key = check + "/" + bone;
