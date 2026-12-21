@@ -1,5 +1,9 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
+import type { IManifoldBlock } from "./IManifoldBlock";
+import { differenceManifold } from "./differenceManifold";
+import { retractManifold } from "./retractManifold";
+
 /** Default Ceres relative finite-difference step size (`ceres-solver@70d6efc7c7`, `numeric_diff_options.h:46`). */
 const DEFAULT_RELATIVE_STEP_SIZE: number = 1e-6;
 
@@ -8,6 +12,8 @@ const DEFAULT_RELATIVE_STEP_SIZE: number = 1e-6;
  * Uses either an explicit absolute half-width `step` or Ceres relative step
  * `relativeStepSize * max(1, |x_i|)` (`ceres-solver@70d6efc7c7`,
  * `include/ceres/numeric_diff_options.h:46`).
+ * When `manifolds` is supplied, probes along tangent basis directions via
+ * `retractManifold` / `differenceManifold` (`include/ceres/manifold.h:126-180`).
  */
 export function prepareJacobian(
   n: number,
@@ -20,6 +26,7 @@ export function prepareJacobian(
   current?: readonly number[],
   coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
   relativeStepSize?: number,
+  manifolds?: readonly IManifoldBlock[],
 ) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
@@ -28,22 +35,58 @@ export function prepareJacobian(
     current?: readonly number[],
     coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
     relativeStepSize?: number,
+    manifolds?: readonly IManifoldBlock[],
   ): number[][] => {
     const trial: number[] = new Array<number>(n);
     const up: number[] = new Array<number>(n);
     const down: number[] = new Array<number>(n);
-    for (let i: number = 0; i < n; ++i) {
-      const value: number = x[i]!;
-      trial[i] = value;
-      up[i] = value;
-      down[i] = value;
+    if (manifolds === undefined) {
+      for (let i: number = 0; i < n; ++i) {
+        const value: number = x[i]!;
+        trial[i] = value;
+        up[i] = value;
+        down[i] = value;
+      }
     }
+    const tangentProbe: number[] =
+      manifolds !== undefined ? new Array<number>(n).fill(0) : [];
     const columns: (readonly number[] | null)[] = new Array<readonly number[] | null>(
       n,
     );
     let rows: number = current?.length ?? -1;
 
     function difference(i: number): number[] | null {
+      if (manifolds !== undefined) {
+        const halfWidth: number =
+          relativeStepSize !== undefined
+            ? relativeStepSize
+            : step !== undefined
+              ? step
+              : DEFAULT_RELATIVE_STEP_SIZE;
+        tangentProbe[i] = halfWidth;
+        const projectedUp: readonly number[] = project(
+          retractManifold(x, tangentProbe, manifolds),
+        );
+        tangentProbe[i] = -halfWidth;
+        const projectedDown: readonly number[] = project(
+          retractManifold(x, tangentProbe, manifolds),
+        );
+        tangentProbe[i] = 0;
+        const span: number = differenceManifold(
+          projectedUp,
+          projectedDown,
+          manifolds,
+          n,
+        )[i]!;
+        if (span === 0) return null;
+        const a: readonly number[] = f(projectedUp);
+        const b: readonly number[] = f(projectedDown);
+        const length: number = a.length;
+        const column: number[] = new Array<number>(length);
+        for (let k: number = 0; k < length; ++k)
+          column[k] = (a[k]! - b[k]!) / span;
+        return column;
+      }
       const xi: number = x[i]!;
       const halfWidth: number =
         relativeStepSize !== undefined

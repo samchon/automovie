@@ -9,9 +9,12 @@ import type { DigitTaskDescentTermination } from "./DigitTaskDescentTermination"
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
 import type { ILinearization } from "./ILinearization";
+import type { IManifoldBlock } from "./IManifoldBlock";
 import { damped } from "./damped";
+import { differenceManifold } from "./differenceManifold";
 import { gram } from "./gram";
 import { prepareJacobian } from "./prepareJacobian";
+import { retractManifold } from "./retractManifold";
 import { squared } from "./squared";
 import { times } from "./times";
 
@@ -140,6 +143,8 @@ export function prepareDescendDigitTasks(
     const maxConsecutiveInvalidSteps: number =
       props.maxConsecutiveInvalidSteps ?? DEFAULT_MAX_CONSECUTIVE_INVALID_STEPS;
     const maxIterations: number = props.maxIterations ?? Infinity;
+    const manifolds: readonly IManifoldBlock[] | undefined = props.manifolds;
+    const prepareCallback: IDigitTaskDescentProps["prepare"] = props.prepare;
 
     let iterations: number = 0;
     let acceptedSteps: number = 0;
@@ -152,7 +157,10 @@ export function prepareDescendDigitTasks(
 
     function readCounted(
       at: readonly number[],
+      needJacobian: boolean,
+      isNewPoint: boolean,
     ): IAutoMovieFitDigitDescent.IReading {
+      prepareCallback?.(at, needJacobian, isNewPoint);
       ++residualEvaluations;
       return props.read(at);
     }
@@ -192,7 +200,15 @@ export function prepareDescendDigitTasks(
 
     try {
       let x: number[] = [...project(props.start)];
-      const opening: IAutoMovieFitDigitDescent.IReading = readCounted(x);
+      const deferOpeningJacobian: boolean =
+        n === 0 ||
+        (props.skipFinalJacobian === true &&
+          (props.admitted !== undefined || maxIterations <= 0));
+      const opening: IAutoMovieFitDigitDescent.IReading = readCounted(
+        x,
+        !deferOpeningJacobian,
+        true,
+      );
       let r1: number[] = [...opening.primary];
       let ineq: number[] =
         opening.inequalities !== undefined ? [...opening.inequalities] : [];
@@ -223,7 +239,11 @@ export function prepareDescendDigitTasks(
         return resultOf(x, r1, r2, ineq, [], "maxIterations", false);
 
       function together(at: readonly number[]): number[] {
-        const reading: IAutoMovieFitDigitDescent.IReading = readCounted(at);
+        const reading: IAutoMovieFitDigitDescent.IReading = readCounted(
+          at,
+          false,
+          true,
+        );
         return reading.inequalities !== undefined &&
           reading.inequalities.length !== 0
           ? [...reading.primary, ...reading.inequalities, ...reading.secondary]
@@ -248,12 +268,14 @@ export function prepareDescendDigitTasks(
             at,
             reading.jacobianColumns?.(),
             current,
-            props.projectCoordinate,
+            manifolds === undefined ? props.projectCoordinate : undefined,
             props.relativeStepSize,
+            manifolds,
           )
         );
       }
 
+      if (deferOpeningJacobian) prepareCallback?.(x, true, false);
       let J: number[][] = jacobian(x, opening);
       let J1: number[][] = J.slice(0, r1.length);
       let JIneq: number[][] =
@@ -371,8 +393,17 @@ export function prepareDescendDigitTasks(
         // Projected gradient max-norm (Ceres solver.h:313) & Kanzow-Yamashita-Fukushima active set.
         const free: number[] = [];
         maxProjectedGradient = 0;
-        let projectedAll: number[] | null = null;
-        if (props.projectCoordinate === undefined) {
+        if (manifolds !== undefined) {
+          let gSq: number = 0;
+          for (let i: number = 0; i < n; ++i) {
+            if (active[i] === 0) continue;
+            const g: number = hasSecondaryGradient
+              ? secondaryGradient[i]!
+              : primaryGradient[i]!;
+            gSq += g * g;
+          }
+          const gNorm: number = Math.sqrt(gSq);
+          const probeScale: number = gNorm > 0.5 ? 0.5 / gNorm : 1;
           for (let i: number = 0; i < n; ++i) {
             const g: number =
               active[i] === 0
@@ -380,26 +411,61 @@ export function prepareDescendDigitTasks(
                 : hasSecondaryGradient
                   ? secondaryGradient[i]!
                   : primaryGradient[i]!;
-            probe[i] = x[i]! - g;
+            probe[i] = -probeScale * g;
           }
-          projectedAll = project(probe);
-        }
-        for (let i: number = 0; i < n; ++i) {
-          if (active[i] === 0) continue;
-          const g: number = hasSecondaryGradient
-            ? secondaryGradient[i]!
-            : primaryGradient[i]!;
-          if (g === 0) {
-            free.push(i);
-            continue;
+          const projectedProbe: number[] = project(
+            retractManifold(x, probe, manifolds),
+          );
+          const tangentDiff: number[] = differenceManifold(
+            projectedProbe,
+            x,
+            manifolds,
+            n,
+          );
+          for (let i: number = 0; i < n; ++i) {
+            if (active[i] === 0) continue;
+            const g: number = hasSecondaryGradient
+              ? secondaryGradient[i]!
+              : primaryGradient[i]!;
+            if (g === 0) {
+              free.push(i);
+              continue;
+            }
+            const pg: number = Math.abs(tangentDiff[i]!) / probeScale;
+            if (pg > maxProjectedGradient) maxProjectedGradient = pg;
+            if (pg > 0) free.push(i);
           }
-          const projectedValue: number =
-            props.projectCoordinate !== undefined
-              ? props.projectCoordinate(i, x[i]! - g)
-              : projectedAll![i]!;
-          const pg: number = Math.abs(x[i]! - projectedValue);
-          if (pg > maxProjectedGradient) maxProjectedGradient = pg;
-          if (pg > 0) free.push(i);
+        } else {
+          let projectedAll: number[] | null = null;
+          if (props.projectCoordinate === undefined) {
+            for (let i: number = 0; i < n; ++i) {
+              const g: number =
+                active[i] === 0
+                  ? 0
+                  : hasSecondaryGradient
+                    ? secondaryGradient[i]!
+                    : primaryGradient[i]!;
+              probe[i] = x[i]! - g;
+            }
+            projectedAll = project(probe);
+          }
+          for (let i: number = 0; i < n; ++i) {
+            if (active[i] === 0) continue;
+            const g: number = hasSecondaryGradient
+              ? secondaryGradient[i]!
+              : primaryGradient[i]!;
+            if (g === 0) {
+              free.push(i);
+              continue;
+            }
+            const projectedValue: number =
+              props.projectCoordinate !== undefined
+                ? props.projectCoordinate(i, x[i]! - g)
+                : projectedAll![i]!;
+            const pg: number = Math.abs(x[i]! - projectedValue);
+            if (pg > maxProjectedGradient) maxProjectedGradient = pg;
+            if (pg > 0) free.push(i);
+          }
         }
 
         // Ceres GradientToleranceReached (trust_region_minimizer.cc:688-702).
@@ -744,28 +810,57 @@ export function prepareDescendDigitTasks(
         let accepted: boolean = false;
         let stepNorm: number = 0;
         let maxAbsStep: number = 0;
+        let projectedClipped: boolean = false;
+        const actualH: number[] = new Array<number>(m);
+        let actualFullStep: number[] = new Array<number>(n);
         const minBacktrack: number = step ?? parameterTolerance;
 
         for (;;) {
-          for (let i: number = 0; i < n; ++i) {
-            const a: number = freePlaces[i]!;
-            stepInput[i] = a < 0 ? x[i]! : x[i]! + scale * h[a]!;
+          if (manifolds !== undefined) {
+            for (let i: number = 0; i < n; ++i) {
+              const a: number = freePlaces[i]!;
+              stepInput[i] = a < 0 ? 0 : scale * h[a]!;
+            }
+            const projected: readonly number[] = project(
+              retractManifold(x, stepInput, manifolds),
+            );
+            trial = projected.slice();
+            if (hasOverflow(trial))
+              return resultOf(x, r1, r2, ineq, J1, "nonfinite", false);
+            actualFullStep = differenceManifold(trial, x, manifolds, n);
+          } else {
+            for (let i: number = 0; i < n; ++i) {
+              const a: number = freePlaces[i]!;
+              stepInput[i] = a < 0 ? x[i]! : x[i]! + scale * h[a]!;
+            }
+            const projected: readonly number[] = project(stepInput);
+            trial = projected.slice();
+            if (hasOverflow(trial))
+              return resultOf(x, r1, r2, ineq, J1, "nonfinite", false);
+            for (let i: number = 0; i < n; ++i)
+              actualFullStep[i] = trial[i]! - x[i]!;
           }
-          const projected: readonly number[] = project(stepInput);
-          trial = projected.slice();
-          if (hasOverflow(trial))
-            return resultOf(x, r1, r2, ineq, J1, "nonfinite", false);
           let dxSq: number = 0;
           maxAbsStep = 0;
+          projectedClipped = false;
           for (let i: number = 0; i < n; ++i) {
-            const d: number = trial[i]! - x[i]!;
+            const d: number = actualFullStep[i]!;
             const absD: number = Math.abs(d);
             if (absD > maxAbsStep) maxAbsStep = absD;
             dxSq += d * d;
           }
+          for (let p: number = 0; p < m; ++p) {
+            const d: number = actualFullStep[free[p]!]!;
+            actualH[p] = d;
+            if (
+              Math.abs(d - scale * h[p]!) >
+              1e-12 * Math.max(1, Math.abs(scale * h[p]!))
+            )
+              projectedClipped = true;
+          }
           stepNorm = Math.sqrt(dxSq);
 
-          tried = readCounted(trial);
+          tried = readCounted(trial, false, true);
           t1 = tried.primary.slice();
           tIneq =
             tried.inequalities !== undefined ? [...tried.inequalities] : [];
@@ -788,10 +883,12 @@ export function prepareDescendDigitTasks(
             ? 0.5 * (t1Squared + tIneqSquared)
             : 0.5 * t2Squared;
           actualCostChange = currentCost - trialCost;
+          // Evaluate predicted decrease on the actual projected displacement
+          // (trial - x) so box-bound clipping does not understate rho.
           const scaledModel: number =
-            scale === 1
+            !projectedClipped && scale === 1
               ? modelCostChange
-              : predictedDecrease(h.map((v: number): number => v * scale));
+              : predictedDecrease(actualH);
           rho = scaledModel > 0 ? actualCostChange / scaledModel : -Infinity;
           accepted = !served
             ? rho > minRelativeDecrease
@@ -813,8 +910,7 @@ export function prepareDescendDigitTasks(
         if (accepted) {
           ++acceptedSteps;
           consecutiveInvalidSteps = 0;
-          const fullH: number[] = new Array<number>(n);
-          for (let i: number = 0; i < n; ++i) fullH[i] = trial[i]! - x[i]!;
+          const fullH: number[] = actualFullStep.slice();
           x = trial;
           r1 = t1;
           ineq = tIneq;
@@ -842,6 +938,7 @@ export function prepareDescendDigitTasks(
             (linearization.convergenceStep !== null &&
               maxAbsStep <= linearization.convergenceStep);
           const doneByFunction: boolean =
+            !projectedClipped &&
             (r2.length === 0 || served) &&
             actualCostChange <= functionTolerance * currentCost;
 
@@ -858,6 +955,7 @@ export function prepareDescendDigitTasks(
           if (doneReason !== null) {
             if (props.skipFinalJacobian === true)
               return resultOf(x, r1, r2, ineq, [], doneReason, false);
+            prepareCallback?.(x, true, false);
             J = jacobian(x, tried);
             J1 = J.slice(0, r1.length);
             return resultOf(x, r1, r2, ineq, J1, doneReason, false);
@@ -866,11 +964,13 @@ export function prepareDescendDigitTasks(
           if (iterations >= maxIterations) {
             if (props.skipFinalJacobian === true)
               return resultOf(x, r1, r2, ineq, [], "maxIterations", false);
+            prepareCallback?.(x, true, false);
             J = jacobian(x, tried);
             J1 = J.slice(0, r1.length);
             return resultOf(x, r1, r2, ineq, J1, "maxIterations", false);
           }
 
+          prepareCallback?.(x, true, false);
           J = jacobian(x, tried);
           J1 = J.slice(0, r1.length);
           JIneq =

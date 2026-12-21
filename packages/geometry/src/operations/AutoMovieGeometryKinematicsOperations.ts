@@ -8,8 +8,21 @@ import type { DigitTaskDescentTermination as internalDigitTaskDescentTermination
 import type { IDigitTaskDescentMetrics as internalIDigitTaskDescentMetrics } from "../internal/kinematics/digit-fit/IDigitTaskDescentMetrics";
 import type { IDigitTaskDescentProps as DigitTaskProps } from "../internal/kinematics/digit-fit/IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult as DigitTaskResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
+import type { IManifoldBlock as internalIManifoldBlock } from "../internal/kinematics/digit-fit/IManifoldBlock";
+import type { IManifoldCustomBlock as internalIManifoldCustomBlock } from "../internal/kinematics/digit-fit/IManifoldCustomBlock";
+import type { IManifoldEuclideanBlock as internalIManifoldEuclideanBlock } from "../internal/kinematics/digit-fit/IManifoldEuclideanBlock";
+import type { IManifoldSe3Block as internalIManifoldSe3Block } from "../internal/kinematics/digit-fit/IManifoldSe3Block";
+import type { IManifoldSo3Block as internalIManifoldSo3Block } from "../internal/kinematics/digit-fit/IManifoldSo3Block";
+import { differenceManifold as internalDifferenceManifold } from "../internal/kinematics/digit-fit/differenceManifold";
 import { prepareDescendDigitTasks as descendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
 import { prepareFitDigitDescent as fitDigitDescent } from "../internal/kinematics/digit-fit/prepareFitDigitDescent";
+import { retractManifold as internalRetractManifold } from "../internal/kinematics/digit-fit/retractManifold";
+import type { IShellKeyframeStripOptions as internalIShellKeyframeStripOptions } from "../internal/kinematics/shell-metric/IShellKeyframeStripOptions";
+import type { IShellKeyframeStripResult as internalIShellKeyframeStripResult } from "../internal/kinematics/shell-metric/IShellKeyframeStripResult";
+import type { IShellPointBound as internalIShellPointBound } from "../internal/kinematics/shell-metric/IShellPointBound";
+import { measureRigidTransformShellError as internalMeasureRigidTransformShellError } from "../internal/kinematics/shell-metric/measureRigidTransformShellError";
+import { measureShellPointError as internalMeasureShellPointError } from "../internal/kinematics/shell-metric/measureShellPointError";
+import { stripKeyframesByShellError as internalStripKeyframesByShellError } from "../internal/kinematics/shell-metric/stripKeyframesByShellError";
 import type { IArticulatedJacobianConfig as internalIArticulatedJacobianConfig } from "../internal/kinematics/jacobian/IArticulatedJacobianConfig";
 import type { IArticulatedJacobianEvaluation as internalIArticulatedJacobianEvaluation } from "../internal/kinematics/jacobian/IArticulatedJacobianEvaluation";
 import type { IArticulatedJacobianMassSegment as internalIArticulatedJacobianMassSegment } from "../internal/kinematics/jacobian/IArticulatedJacobianMassSegment";
@@ -113,6 +126,55 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export type IDigitTaskDescentMetrics = internalIDigitTaskDescentMetrics;
   export type IDigitTaskDescentProps = DigitTaskProps;
   export type IDigitTaskDescentResult = DigitTaskResult;
+  export type IManifoldBlock = internalIManifoldBlock;
+  export type IManifoldCustomBlock = internalIManifoldCustomBlock;
+  export type IManifoldEuclideanBlock = internalIManifoldEuclideanBlock;
+  export type IManifoldSe3Block = internalIManifoldSe3Block;
+  export type IManifoldSo3Block = internalIManifoldSo3Block;
+  /**
+   * Apply Ceres-style manifold retraction `Plus(x, delta)` across configured
+   * Euclidean, `SO(3)`, `SE(3)`, or custom manifold blocks.
+   *
+   * Source: `ceres-solver/ceres-solver@70d6efc7c7` (BSD-3-Clause),
+   * `include/ceres/manifold.h:126-180`.
+   */
+  export const retractManifold = internalRetractManifold;
+  /**
+   * Apply Ceres-style inverse manifold retraction `Minus(y, x)` across
+   * configured Euclidean, `SO(3)`, `SE(3)`, or custom manifold blocks.
+   *
+   * Source: `ceres-solver/ceres-solver@70d6efc7c7` (BSD-3-Clause),
+   * `include/ceres/manifold.h:126-200`.
+   */
+  export const differenceManifold = internalDifferenceManifold;
+
+  export type IShellPointBound = internalIShellPointBound;
+  export type IShellKeyframeStripOptions = internalIShellKeyframeStripOptions;
+  export type IShellKeyframeStripResult = internalIShellKeyframeStripResult;
+  /**
+   * Exact maximum Euclidean displacement (metres) between two rigid transforms
+   * on an object-space sphere of radius `shellRadius`.
+   *
+   * Source: `nfrechette/acl@8cd67970a1` (MIT),
+   * `includes/acl/compression/transform_metrics.h:162-212`.
+   */
+  export const measureRigidTransformShellError = internalMeasureRigidTransformShellError;
+  /**
+   * Worst-case object-space shell-point displacement (metres) across a pose of
+   * world rigid transforms and per-bone shell radii.
+   *
+   * Source: `nfrechette/acl@8cd67970a1` (MIT),
+   * `includes/acl/compression/transform_metrics.h:40-212`.
+   */
+  export const measureShellPointError = internalMeasureShellPointError;
+  /**
+   * Certified ascending-error keyframe stripper guaranteeing worst-case
+   * object-space shell displacement `<= toleranceMetres` across every sample.
+   *
+   * Source: `nfrechette/acl@8cd67970a1` (MIT),
+   * `includes/acl/compression/impl/keyframe_stripping.h:40-130`.
+   */
+  export const stripKeyframesByShellError = internalStripKeyframesByShellError;
 
   /** Bind the projection and optional difference width for repeated task-priority fits.
    * Each solve returns its projected coordinates, primary/secondary/inequality

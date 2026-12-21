@@ -251,4 +251,184 @@ describe("prepareDescendDigitTasks", () => {
     assert.ok(Math.abs(interior.values[1]! - 4) <= 1e-6);
     assert.equal(interior.metrics.maxInequalityViolation, 0);
   });
+
+  test("evaluates rho on the projected displacement when a box bound clips the step", () => {
+    // x0 is bounded in [0, 1], x1 is unbounded.
+    // Primary: r = [x0 + x1 - 15, 0.01 * (x0 - 10)].
+    // Starting at [0.9999, 0], the unprojected Gauss-Newton step shoots x0 -> 10,
+    // which project() clips to 1.0 (dx0 = 0.0001). Measuring predictedDecrease on
+    // the projected step accepts the bound-hit move and slides x1 -> 14 cleanly.
+    const projectBox = (v: readonly number[]): number[] => [
+      Math.max(0, Math.min(1, v[0]!)),
+      v[1]!,
+    ];
+    const solve = prepareDescendDigitTasks(2, projectBox);
+    const res = solve({
+      start: [0.9999, 0],
+      read: ([x0, x1]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [x0! + x1! - 15, 0.01 * (x0! - 10)],
+        secondary: [],
+        jacobian: () => [
+          [1, 1],
+          [0.01, 0],
+        ],
+      }),
+      tolerance: () => 1e-6,
+      maxIterations: 20,
+    });
+    assert.ok(Math.abs(res.values[0]! - 1) <= 1e-6, `x0=${res.values[0]}`);
+    assert.ok(Math.abs(res.values[1]! - 14) <= 1e-5, `x1=${res.values[1]}`);
+    assert.ok(Math.abs(res.primary[0]!) <= 1e-5, `r0=${res.primary[0]}`);
+    assert.ok(res.metrics.iterations <= 10, `iterations=${res.metrics.iterations}`);
+  });
+
+  test("invokes Ceres EvaluationCallback once per unique point and reuses accepted trial state", () => {
+    const events: {
+      readonly x: number;
+      readonly needJacobian: boolean;
+      readonly isNewPoint: boolean;
+    }[] = [];
+    let fkCount: number = 0;
+    let cachedX: number = 0;
+    let cachedSin: number = 0;
+    let cachedCos: number = 0;
+    const solve = prepareDescendDigitTasks(1, (v) => [...v]);
+    const res = solve({
+      start: [0.2],
+      prepare: (at, needJacobian, isNewPoint): void => {
+        events.push({ x: at[0]!, needJacobian, isNewPoint });
+        if (isNewPoint) {
+          ++fkCount;
+          cachedX = at[0]!;
+          cachedSin = Math.sin(cachedX);
+          cachedCos = Math.cos(cachedX);
+        }
+      },
+      read: (): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [cachedSin - 0.8],
+        secondary: [],
+        jacobian: () => [[cachedCos]],
+      }),
+      tolerance: () => 1e-10,
+      maxIterations: 20,
+    });
+    assert.ok(Math.abs(Math.sin(res.values[0]!) - 0.8) <= 1e-9);
+    // Opening evaluation requests Jacobian on a new point in a single prepare call.
+    assert.equal(events[0]!.needJacobian, true);
+    assert.equal(events[0]!.isNewPoint, true);
+    // Every accepted trial promotes via (needJacobian=true, isNewPoint=false)
+    // without incrementing FK count.
+    const promoted = events.filter((e) => e.needJacobian && !e.isNewPoint);
+    assert.ok(promoted.length >= 1);
+    assert.equal(fkCount, res.metrics.residualEvaluations);
+  });
+
+  test("optimizes SO(3) and SE(3) rotations via manifold retraction without gimbal lock", () => {
+    // Rotate a pair of orthonormal frame axes from identity to a 90-deg pitch
+    // plus 60-deg roll target (where Euler angles hit gimbal lock) using an
+    // SO(3) quaternion manifold (ambient 4, tangent 3).
+    const normalizeQuat = (v: readonly number[]): number[] => {
+      const len: number = Math.hypot(v[0]!, v[1]!, v[2]!, v[3]!);
+      return [v[0]! / len, v[1]! / len, v[2]! / len, v[3]! / len];
+    };
+    const rotateVec = (
+      q: readonly number[],
+      vx: number,
+      vy: number,
+      vz: number,
+    ): [number, number, number] => {
+      const qx: number = q[0]!;
+      const qy: number = q[1]!;
+      const qz: number = q[2]!;
+      const qw: number = q[3]!;
+      const tx: number = 2 * (qy * vz - qz * vy);
+      const ty: number = 2 * (qz * vx - qx * vz);
+      const tz: number = 2 * (qx * vy - qy * vx);
+      return [
+        vx + qw * tx + (qy * tz - qz * ty),
+        vy + qw * ty + (qz * tx - qx * tz),
+        vz + qw * tz + (qx * ty - qy * tx),
+      ];
+    };
+    const targetQ: readonly number[] = normalizeQuat([0.5, 0.5, 0.3, 0.64]);
+    const targetX = rotateVec(targetQ, 1, 0, 0);
+    const targetY = rotateVec(targetQ, 0, 1, 0);
+
+    const solveSo3 = prepareDescendDigitTasks(3, normalizeQuat);
+    const resSo3 = solveSo3({
+      start: [0, 0, 0, 1],
+      manifolds: [{ type: "so3", ambientOffset: 0 }],
+      read: (q): IAutoMovieFitDigitDescent.IReading => {
+        const rx = rotateVec(q, 1, 0, 0);
+        const ry = rotateVec(q, 0, 1, 0);
+        return {
+          primary: [
+            rx[0] - targetX[0],
+            rx[1] - targetX[1],
+            rx[2] - targetX[2],
+            ry[0] - targetY[0],
+            ry[1] - targetY[1],
+            ry[2] - targetY[2],
+          ],
+          secondary: [],
+        };
+      },
+      tolerance: () => 1e-8,
+      stopAtTolerance: true,
+      maxIterations: 30,
+    });
+    assert.ok(resSo3.metrics.primaryNorm <= 1e-8, `so3 norm=${resSo3.metrics.primaryNorm}`);
+    const qNorm: number = Math.hypot(
+      resSo3.values[0]!,
+      resSo3.values[1]!,
+      resSo3.values[2]!,
+      resSo3.values[3]!,
+    );
+    assert.ok(Math.abs(qNorm - 1) <= 1e-12);
+
+    // SE(3) coupled translation + rotation (ambient 7, tangent 6).
+    const projectSe3 = (v: readonly number[]): number[] => {
+      const len: number = Math.hypot(v[3]!, v[4]!, v[5]!, v[6]!);
+      return [
+        v[0]!,
+        v[1]!,
+        v[2]!,
+        v[3]! / len,
+        v[4]! / len,
+        v[5]! / len,
+        v[6]! / len,
+      ];
+    };
+    const solveSe3 = prepareDescendDigitTasks(6, projectSe3);
+    const resSe3 = solveSe3({
+      start: [0, 0, 0, 0, 0, 0, 1],
+      manifolds: [{ type: "se3", ambientOffset: 0 }],
+      read: (v): IAutoMovieFitDigitDescent.IReading => {
+        const q = [v[3]!, v[4]!, v[5]!, v[6]!];
+        const rx = rotateVec(q, 1, 0, 0);
+        const ry = rotateVec(q, 0, 1, 0);
+        return {
+          primary: [
+            v[0]! - 1.5,
+            v[1]! + 0.75,
+            v[2]! - 2.25,
+            rx[0] - targetX[0],
+            rx[1] - targetX[1],
+            rx[2] - targetX[2],
+            ry[0] - targetY[0],
+            ry[1] - targetY[1],
+            ry[2] - targetY[2],
+          ],
+          secondary: [],
+        };
+      },
+      tolerance: () => 1e-8,
+      stopAtTolerance: true,
+      maxIterations: 30,
+    });
+    assert.ok(resSe3.metrics.primaryNorm <= 1e-8, `se3 norm=${resSe3.metrics.primaryNorm}`);
+    assert.ok(Math.abs(resSe3.values[0]! - 1.5) <= 1e-8);
+    assert.ok(Math.abs(resSe3.values[1]! + 0.75) <= 1e-8);
+    assert.ok(Math.abs(resSe3.values[2]! - 2.25) <= 1e-8);
+  });
 });
