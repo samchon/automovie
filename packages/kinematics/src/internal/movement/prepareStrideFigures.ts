@@ -57,6 +57,7 @@ export function prepareStrideFigures(
     {
       readonly decompose: ReturnType<typeof JointRot.prepareDecomposeJointRotation>;
       readonly compose: ReturnType<typeof JointRot.prepareJointToQuaternionOnBasis>;
+      readonly flex: (angleDeg: number) => Rotation;
       readonly locked: {
         readonly flexion: number | null;
         readonly abduction: number | null;
@@ -77,12 +78,17 @@ export function prepareStrideFigures(
     clinicalBlenders.set(name, {
       decompose: JointRot.prepareDecomposeJointRotation(axes),
       compose: JointRot.prepareJointToQuaternionOnBasis(axes),
+      flex: Q.prepareAxisAngle(axes.flexion),
       locked: {
         flexion: lockVal("flexion"),
         abduction: lockVal("abduction"),
         twist: lockVal("twist"),
       },
     });
+  }
+  function flexTurn(link: string, angle: number): Rotation {
+    const clinical = clinicalBlenders.get(link);
+    return clinical ? clinical.flex(angle) : pitch(angle);
   }
   function blend(pose: IFigurePose, link: string, goal: Rotation, weight: number): void {
     const clinical = clinicalBlenders.get(link);
@@ -305,7 +311,7 @@ export function prepareStrideFigures(
         rotations.set(link, (t) => {
           const u = cycle((t - start) / duration - phase - flexed);
           const angle = flexion + (extension - flexion) * share(u <= span ? u / span : (1 - u) / (1 - span));
-          return pitch(joint.angle === "slope" ? slope - angle : (Math.sign(bend!) || 1) * (180 - angle) - bend!);
+          return flexTurn(link, joint.angle === "slope" ? slope - angle : (Math.sign(bend!) || 1) * (180 - angle) - bend!);
         });
       }
       for (const [link, angles] of Object.entries(figure.turns ?? {})) {

@@ -137,37 +137,43 @@ export function prepareClinicalLimb(
         if (!removed) return steps;
       }
     }
+    let lmLambda: number = 0;
     for (let i = 0; i < maxIterations; ++i) {
       if (squared <= floor) break;
       const baseColumns = directions.map((axis, j) =>
         V.cross(axis, V.subtract(end, pivots[j]!)),
       );
       const previous = angles.slice();
+      const prevSquared = squared;
       const baseDamping = Math.max(floor, squared);
-      const steps = solveDampedSteps(baseColumns, previous, baseDamping);
       let improved = false;
-      for (let u = 1; u >= Number.EPSILON; u /= 2) {
-        let changed = false;
-        for (const [j, { min, max }] of axes.entries()) {
-          angles[j] = Math.max(min, Math.min(max, previous[j]! + u * steps[j]!));
-          if (angles[j] !== previous[j]) changed = true;
-        }
-        if (!changed) break;
-        const candidate = forward();
-        const error = V.subtract(point, candidate);
-        const nextSquared = V.dot(error, error);
-        if (nextSquared < squared) {
-          end = candidate;
-          residual = error;
-          squared = nextSquared;
-          improved = true;
-          break;
+      if (lmLambda === 0) {
+        const steps = solveDampedSteps(baseColumns, previous, baseDamping);
+        for (let u = 1; u >= 1 / 8; u /= 2) {
+          let changed = false;
+          for (const [j, { min, max }] of axes.entries()) {
+            angles[j] = Math.max(min, Math.min(max, previous[j]! + u * steps[j]!));
+            if (angles[j] !== previous[j]) changed = true;
+          }
+          if (!changed) break;
+          const candidate = forward();
+          const error = V.subtract(point, candidate);
+          const nextSquared = V.dot(error, error);
+          if (nextSquared < squared) {
+            end = candidate;
+            residual = error;
+            squared = nextSquared;
+            improved = true;
+            break;
+          }
         }
       }
       if (!improved) {
         for (let j = 0; j < previous.length; ++j) angles[j] = previous[j]!;
+        const startLambda =
+          lmLambda > 0 ? lmLambda : Math.max(baseDamping * 4, floor * 16);
         for (
-          let lambda = Math.max(baseDamping * 4, floor * 16);
+          let lambda = startLambda;
           lambda <= maxLambda;
           lambda *= 4
         ) {
@@ -177,17 +183,21 @@ export function prepareClinicalLimb(
             angles[j] = Math.max(min, Math.min(max, previous[j]! + lmSteps[j]!));
             if (angles[j] !== previous[j]) changed = true;
           }
-          if (changed) {
-            const candidate = forward();
-            const error = V.subtract(point, candidate);
-            const nextSquared = V.dot(error, error);
-            if (nextSquared < squared) {
-              end = candidate;
-              residual = error;
-              squared = nextSquared;
-              improved = true;
-              break;
-            }
+          if (!changed) {
+            for (let j = 0; j < previous.length; ++j) angles[j] = previous[j]!;
+            break;
+          }
+          const candidate = forward();
+          const error = V.subtract(point, candidate);
+          const nextSquared = V.dot(error, error);
+          if (nextSquared < squared) {
+            end = candidate;
+            residual = error;
+            squared = nextSquared;
+            improved = true;
+            const nextLambda = lambda / 3;
+            lmLambda = nextLambda <= baseDamping ? 0 : nextLambda;
+            break;
           }
           for (let j = 0; j < previous.length; ++j) angles[j] = previous[j]!;
         }
@@ -195,6 +205,9 @@ export function prepareClinicalLimb(
       if (!improved) {
         end = forward();
         residual = V.subtract(point, end);
+        break;
+      }
+      if (squared > floor && prevSquared - squared <= 1e-8 * prevSquared) {
         break;
       }
     }

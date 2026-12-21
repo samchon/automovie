@@ -154,6 +154,10 @@ export function prepareStrideLimb(
   ): IAutoMovieQuaternion {
     return Q.multiply(Q.multiply(Q.inverse(basis), q), basis);
   }
+  const foldLink: string | undefined =
+    swingFold && chain.length >= 4 && swingFold.link === chain[foldIndex]
+      ? chain[foldIndex]
+      : undefined;
   return Object.assign(
     function target(
       t: number,
@@ -161,6 +165,7 @@ export function prepareStrideLimb(
       up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 },
       localPoint?: (point: IAutoMovieVector3) => IAutoMovieVector3,
       initialClinicalAngles?: Readonly<Partial<Record<string, readonly number[]>>>,
+      readStanceFold?: (boundaryTime: number) => number | undefined,
     ) {
     const index = changes
       ? routeIndex(changes, t, (row) => row.start)
@@ -190,7 +195,8 @@ export function prepareStrideLimb(
         planted?.z ??
         station + speed! * (duration / 2 - (t - on) + smooth(swing) * clock.period),
     };
-    const folded = (row ? row.fold * (swingFold?.direction ?? 1) : peak) * lift;
+    const peakTurn = row ? row.fold * (swingFold?.direction ?? 1) : peak;
+    const folded = peakTurn * lift;
     const override = figure?.(t, id, step, folded);
     const destination = override?.tip ?? step;
     const tip = toBody ? toBody(destination) : destination;
@@ -205,10 +211,34 @@ export function prepareStrideLimb(
     const pivot = offset
       ? V.add(parent.position, Q.rotateVector(blade, arm))
       : top.position;
-    const turn = override?.fold ?? folded;
+    let turn = override?.fold ?? folded;
+    let continuousFold = false;
+    if (
+      clinical &&
+      flex &&
+      foldLink &&
+      readStanceFold &&
+      swing > 0 &&
+      swing < 1 &&
+      peakTurn !== 0 &&
+      (override === undefined || override.fold === folded)
+    ) {
+      const offAngle = readStanceFold(off);
+      const nextAngle = readStanceFold(next);
+      const a = offAngle ?? nextAngle;
+      const b = nextAngle ?? offAngle;
+      if (a !== undefined && b !== undefined) {
+        const base = a + (b - a) * smooth(swing);
+        const blended = base + (peakTurn - base) * lift;
+        turn = range
+          ? Math.max(range.min, Math.min(range.max, blended))
+          : blended;
+        continuousFold = true;
+      }
+    }
     if (turn && (!flex || (range && (turn < range.min || turn > range.max))))
       return null;
-    const angle = turn ? flex!(turn) : null;
+    const angle = turn || continuousFold ? flex!(turn) : null;
     const solver =
       !clinical && angle
         ? prepareLimbIK(
@@ -233,21 +263,21 @@ export function prepareStrideLimb(
     const depth: number = Math.sqrt((maximum - lateral) * (maximum + lateral));
     const sink: number = Math.max(0, -vertical - depth);
     const maxDrop: number = Math.max(0, -vertical);
-    // Warm-start from the preceding solved stride key when available so
-    // adjacent keys stay on the same continuous limb branch without jitter.
-    const seed: number[] = [];
+    // Keep warm-start seed immutable across intermediate drop rounds so an
+    // unreachable shallow drop neither corrupts nor discards branch continuity.
+    const warmSeed: number[] = [];
     if (clinical && initialClinicalAngles) {
       let hasSeed = false;
       for (const spec of clinical.chainSpec) {
         const prev = initialClinicalAngles[spec.id];
         if (prev && prev.length === spec.turns.length) {
-          for (const val of prev) seed.push(val);
+          for (const val of prev) warmSeed.push(val);
           hasSeed = true;
         } else {
-          for (let k = 0; k < spec.turns.length; ++k) seed.push(0);
+          for (let k = 0; k < spec.turns.length; ++k) warmSeed.push(0);
         }
       }
-      if (!hasSeed) seed.length = 0;
+      if (!hasSeed) warmSeed.length = 0;
     }
     function apply(
       drop: number,
@@ -259,33 +289,43 @@ export function prepareStrideLimb(
         const fixed: Record<string, IAutoMovieQuaternion> = {};
         if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
         if (angle) fixed[chain[foldIndex]!] = angle;
-        const hadWarmSeed = seed.length > 0;
+        const targetPoint = V.addScaled(tip, up, drop);
+        const attemptSeed = warmSeed.length > 0 ? warmSeed.slice() : undefined;
         let error = clinical(
-          V.addScaled(tip, up, drop),
+          targetPoint,
           rotations,
           fixed,
-          seed,
+          attemptSeed,
           clinicalAngles,
         );
-        if (error && hadWarmSeed) {
-          seed.length = 0;
-          error = clinical(
-            V.addScaled(tip, up, drop),
-            rotations,
-            fixed,
-            seed,
-            clinicalAngles,
-          );
-        }
         if (!error) return { ok: true, correction: 0 };
         // Intersect the reachable set's tangent at the closest point with
         // the vertical through the target. A compensating root drop can
         // only close a gap whose normal has a downward component.
-        const downward = -V.dot(error, up);
-        const correction =
+        let downward = -V.dot(error, up);
+        let correction =
           downward > 0 ? V.dot(error, error) / downward : Infinity;
         if (correction > 0 && correction < -V.dot(point, up)) {
           return { ok: true, correction };
+        }
+        // Only fall back to a rest cold start when the warm seed cannot be
+        // resolved by a downward drop (e.g. trapped against a joint stop).
+        if (warmSeed.length > 0) {
+          const coldError = clinical(
+            targetPoint,
+            rotations,
+            fixed,
+            undefined,
+            clinicalAngles,
+          );
+          if (!coldError) return { ok: true, correction: 0 };
+          error = coldError;
+          downward = -V.dot(error, up);
+          correction =
+            downward > 0 ? V.dot(error, error) / downward : Infinity;
+          if (correction > 0 && correction < -V.dot(point, up)) {
+            return { ok: true, correction };
+          }
         }
         return {
           ok: false,
@@ -324,6 +364,7 @@ export function prepareStrideLimb(
     {
       isClinical: Boolean(clinical),
       clinicalSpec: clinical ? clinical.chainSpec : [],
+      foldLink,
     },
   );
 }

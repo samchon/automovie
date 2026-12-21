@@ -386,7 +386,7 @@ export function prepareReachLean(
           const score = openingBalance ? openingBalance(state) : peak;
           if (!Number.isFinite(score.excess) || !Number.isFinite(score.spread)) return;
           const candidate: ICandidate = { state, excess: score.excess, spread: score.spread, extended };
-          const key = JSON.stringify([mode, yaw, extended]);
+          const key = `${mode}:${yaw}:${extended ? 1 : 0}`;
           if (better(candidate, branches.get(key))) branches.set(key, candidate);
           if (better(candidate, best)) best = candidate;
         };

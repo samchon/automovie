@@ -212,11 +212,57 @@ export function prepareStridePose(
     readPerformance,
   );
 
+  const canonicalCycle: boolean = steady && !load && !figures && clock.period > 0;
+  const stanceFolds = new Map<string, { time: number; angle: number }[]>();
+  function normalizeBoundary(t: number): number {
+    if (!canonicalCycle) return t;
+    const elapsed = t - clock.start;
+    const wrapped = ((elapsed % clock.period) + clock.period) % clock.period;
+    return clock.start + (clock.period - wrapped <= 1e-9 ? 0 : wrapped);
+  }
+  function recordStanceFolds(
+    t: number,
+    clinicalAngles: Readonly<Partial<Record<string, readonly number[]>>>,
+  ): void {
+    const keyTime = normalizeBoundary(t);
+    for (let idx = 0; idx < limbs.length; ++idx) {
+      const foldLink = limbs[idx]!.foldLink;
+      if (!foldLink) continue;
+      const vals = clinicalAngles[foldLink];
+      if (!vals || vals.length === 0) continue;
+      const id = effectorIds[idx]!;
+      let list = stanceFolds.get(id);
+      if (!list) {
+        list = [];
+        stanceFolds.set(id, list);
+      }
+      const existing = list.find((row) => Math.abs(row.time - keyTime) <= 1e-7);
+      if (existing) existing.angle = vals[0]!;
+      else list.push({ time: keyTime, angle: vals[0]! });
+    }
+  }
+  const stanceFoldReaders = effectorIds.map((id) => (boundaryTime: number): number | undefined => {
+    const list = stanceFolds.get(id);
+    if (!list || list.length === 0) return undefined;
+    const keyTime = normalizeBoundary(boundaryTime);
+    let best: number | undefined;
+    let bestGap = 1e-6;
+    for (const row of list) {
+      const gap = Math.abs(row.time - keyTime);
+      if (gap < bestGap) {
+        bestGap = gap;
+        best = row.angle;
+      }
+    }
+    return best;
+  });
+
   // Solve one decisive instant during preparation; returns refusal finding on
   // infeasibility without throwing RangeError.
   function solveAt(
     t: number,
     warmAngles?: Readonly<Partial<Record<string, readonly number[]>>>,
+    useStanceFolds: boolean = true,
   ): IAutoMovieResult<
     { readonly key: IPreparedKey; readonly fitted: Pose },
     IAutoMovieCompilerFinding,
@@ -234,7 +280,16 @@ export function prepareStridePose(
       ? Rigid.prepareLocalDirection(body.root)({ x: 0, y: 1, z: 0 })
       : undefined;
     const local = steady ? undefined : Rigid.prepareLocalPoint(frame);
-    const targets = limbs.map((read) => read(t, toBody, up, local, warmAngles));
+    const targets = limbs.map((read, idx) =>
+      read(
+        t,
+        toBody,
+        up,
+        local,
+        warmAngles,
+        useStanceFolds ? stanceFoldReaders[idx] : undefined,
+      ),
+    );
     let drop: number = 0;
     let upperDrop: number = Infinity;
     for (let idx = 0; idx < targets.length; ++idx) {
@@ -495,13 +550,57 @@ export function prepareStridePose(
     };
   }
 
+  // Pre-solve stance lift-off and touchdown boundaries so each clinical limb's
+  // free carpus/hock stance angle is known before solving interior swing keys,
+  // making swingFold C1-continuous across stance/swing transitions.
+  const boundaryTimes = new Set<number>();
+  if (canonicalCycle) {
+    for (const foot of clock.strides[0]!.footfalls) {
+      for (const m of [foot.touchdown, foot.touchdown + foot.duty]) {
+        const wrapped = m - Math.floor(m);
+        const t = clock.start + wrapped * period;
+        if (t >= clock.start && t <= clock.end) boundaryTimes.add(t);
+      }
+    }
+  } else if (clock.contacts) {
+    for (const limbContacts of clock.contacts) {
+      for (const c of limbContacts) {
+        for (const t of [c.start, c.start + c.duration]) {
+          if (t >= domainStart && t <= domainEnd) boundaryTimes.add(t);
+        }
+      }
+    }
+  } else if (period > 0) {
+    const strideCount = Math.max(
+      1,
+      Math.ceil((domainEnd - domainStart) / period),
+    );
+    for (let s = 0; s < strideCount; ++s) {
+      const baseT = domainStart + s * period;
+      for (const foot of clock.strides[0]!.footfalls) {
+        for (const frac of [foot.touchdown, foot.touchdown + foot.duty]) {
+          const t = baseT + frac * period;
+          if (t >= domainStart && t <= domainEnd) boundaryTimes.add(t);
+        }
+      }
+    }
+  }
+  const orderedBoundaries = [...boundaryTimes].sort((a, b) => a - b);
+  let prevBoundaryAngles: Readonly<Partial<Record<string, readonly number[]>>> | undefined;
+  for (const t of orderedBoundaries) {
+    const solved = solveAt(t, prevBoundaryAngles, false);
+    if (!solved.success) return solved;
+    recordStanceFolds(t, solved.value.key.clinicalAngles);
+    prevBoundaryAngles = solved.value.key.clinicalAngles;
+  }
+
   const orderedTimes = [...seedTimes].sort((a, b) => a - b);
   const solvedKeys: IPreparedKey[] = [];
   for (const t of orderedTimes) {
     const prevAngles = solvedKeys.length
       ? solvedKeys[solvedKeys.length - 1]!.clinicalAngles
       : undefined;
-    const solved = solveAt(t, prevAngles);
+    const solved = solveAt(t, prevAngles, true);
     if (!solved.success) return solved;
     solvedKeys.push(solved.value.key);
   }
@@ -578,52 +677,51 @@ export function prepareStridePose(
     return { root, links, travels };
   }
 
-  // Adaptive span refinement during preparation: insert solved midpoints where
-  // interpolated pre-figure stride effectors deviate from solved contacts by more than FILM_REFINEMENT.
-  let keys: IPreparedKey[] = solvedKeys;
-  for (;;) {
-    const next: IPreparedKey[] = [keys[0]!];
-    let split = false;
-    for (let i = 0; i + 1 < keys.length; ++i) {
-      const a = keys[i]!;
-      const b = keys[i + 1]!;
-      const dt = b.time - a.time;
-      if (dt > MAX_KEY_SUBDIVISION) {
-        const mid = a.time + dt * 0.5;
-        const interp = interpolateFittedPair(a, b, 0.5, mid);
-        const midAngles: Record<string, readonly number[]> = Object.create(null);
-        for (const id of orderedLinks) {
-          const angA = a.clinicalAngles[id];
-          const angB = b.clinicalAngles[id];
-          if (angA && angB && angA.length === angB.length) {
-            midAngles[id] = angA.map((val, k) => 0.5 * (val + angB[k]!));
-          } else if (angA) {
-            midAngles[id] = angA;
-          }
-        }
-        const solvedMid = solveAt(mid, midAngles);
-        if (!solvedMid.success) return solvedMid;
-        const posedInterp = rig.pose(interp);
-        const posedSolved = rig.pose(solvedMid.value.fitted);
-        let maxErr = Math.abs(
-          interp.root.position.y - solvedMid.value.fitted.root.position.y,
-        );
-        for (const id of effectorIds) {
-          const pA = posedInterp.effectors[id]!.position;
-          const pB = posedSolved.effectors[id]!.position;
-          const err = V.distance(pA, pB);
-          if (err > maxErr) maxErr = err;
-        }
-        if (maxErr > Film.FILM_REFINEMENT) {
-          next.push(solvedMid.value.key);
-          split = true;
+  // Adaptive span refinement during preparation: test each span once using an
+  // explicit worklist stack so already-converged intervals are never re-solved.
+  const refinedKeys: IPreparedKey[] = [solvedKeys[0]!];
+  const stack: { readonly a: IPreparedKey; readonly b: IPreparedKey }[] = [];
+  for (let i = solvedKeys.length - 2; i >= 0; --i) {
+    stack.push({ a: solvedKeys[i]!, b: solvedKeys[i + 1]! });
+  }
+  while (stack.length > 0) {
+    const { a, b } = stack.pop()!;
+    const dt = b.time - a.time;
+    if (dt > MAX_KEY_SUBDIVISION) {
+      const mid = a.time + dt * 0.5;
+      const interp = interpolateFittedPair(a, b, 0.5, mid);
+      const midAngles: Record<string, readonly number[]> = Object.create(null);
+      for (const id of orderedLinks) {
+        const angA = a.clinicalAngles[id];
+        const angB = b.clinicalAngles[id];
+        if (angA && angB && angA.length === angB.length) {
+          midAngles[id] = angA.map((val, k) => 0.5 * (val + angB[k]!));
+        } else if (angA) {
+          midAngles[id] = angA;
         }
       }
-      next.push(b);
+      const solvedMid = solveAt(mid, midAngles);
+      if (!solvedMid.success) return solvedMid;
+      const posedInterp = rig.pose(interp);
+      const posedSolved = rig.pose(solvedMid.value.fitted);
+      let maxErr = Math.abs(
+        interp.root.position.y - solvedMid.value.fitted.root.position.y,
+      );
+      for (const id of effectorIds) {
+        const pA = posedInterp.effectors[id]!.position;
+        const pB = posedSolved.effectors[id]!.position;
+        const err = V.distance(pA, pB);
+        if (err > maxErr) maxErr = err;
+      }
+      if (maxErr > Film.FILM_REFINEMENT) {
+        stack.push({ a: solvedMid.value.key, b });
+        stack.push({ a, b: solvedMid.value.key });
+        continue;
+      }
     }
-    keys = next;
-    if (!split) break;
+    refinedKeys.push(b);
   }
+  let keys: IPreparedKey[] = refinedKeys;
 
   // Strip redundant interior stride keys while certifying worst-case
   // object-space shell error across root and all effectors <= FILM_REFINEMENT
