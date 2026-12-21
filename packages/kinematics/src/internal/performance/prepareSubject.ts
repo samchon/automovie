@@ -40,6 +40,7 @@ import { isBar } from "../human-bar/isBar";
 import { barSites } from "../human-bar/barSites";
 import { isHanging } from "../human-action/isHanging";
 import { supportSites } from "../human-support/supportSites";
+import { crawlGait } from "../human-floor/crawlGait";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
 import { goalFrames } from "../human-goals/goalFrames";
@@ -141,6 +142,9 @@ export function prepareSubject(
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
   const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
+    part.type === "standUp" || part.type === "scoot" ||
+    (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
+      (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower")))) ||
     (part.type === "flight" && part.props.turns &&
       (part.props.turns.somersaults !== 0 || (part.props.turns.twists ?? 0) !== 0)) ||
     part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
@@ -149,6 +153,10 @@ export function prepareSubject(
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
+  if (ownActions.some((item) => item.ladder))
+    for (const site of ["gripLeft", "gripRight", "palmLeft", "palmRight", "soleLeft", "soleRight",
+      "heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
+      names.add(site);
   for (const action of ownActions) {
     const receiver = action.intercept?.part.props.receiver;
     if (receiver?.type === "palms" || receiver?.type === "surface") names.add("palmLeft").add("palmRight");
@@ -208,14 +216,13 @@ export function prepareSubject(
   if (human) for (const frame of requests)
     if (frame.type === "display-site" && terminal.test(frame.path[0])) names.add(frame.path[0]);
   const first = human && ownActions.find(({ row }) => row.overlay === null);
-  // A passive upper-arm target starts at the wearer's side. A T-pose
-  // would move the named surface by an entire upper-arm radius and swing.
+  // A passive body target starts in the standing resting pose (arms at sides).
+  // A T-pose would move arm and torso surfaces away from their resting locations.
   const gripped = actions.some(({ parts }) => parts.some((part) => part.type === "gripOn" &&
-    part.props.target.type === "site" && part.props.target.entity === id &&
-    (part.props.target.site === "upperArmLeft" || part.props.target.site === "upperArmRight")));
+    part.props.target.type === "site" && part.props.target.entity === id));
   const resting = !pose && first?.row.entryBase === "standing" && (gripped || first.parts.some((part) =>
     part.type === "stand" || part.type === "standingEntry" || part.type === "enteredStanding" ||
-    part.type === "travel" || part.type === "stepLocomote" ||
+    part.type === "travel" || part.type === "stepLocomote" || part.type === "climb" ||
     part.type === "trunkCrouch" || (part.type === "support" &&
       (part.props.ends === "seated" || part.props.contacts?.some((c) => c.effector.type === "knee" && !c.target)))));
   let standingBody: IAutoMovieModelProducts.IHumanSegments | undefined;
@@ -393,7 +400,7 @@ export function prepareSubject(
       hipHeight: measures.get("hipHeight"), stature: measures.get("stature") };
   }
   const floor = ownActions.some((action) => !!action.score || action.parts.some((part) =>
-    part.type === "crawlDown" || part.type === "crawl" && part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees" ||
+    part.type === "crawlDown" || (part.type === "crawl" && crawlGait(part.props).knees) ||
     part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn"));
   if ((shaped || mass || physical || hip || floor || goals.skin) && retained && human && bones) {
     if (physical) {

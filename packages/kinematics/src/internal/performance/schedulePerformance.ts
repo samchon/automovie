@@ -148,7 +148,9 @@ export function schedulePerformance(
           return;
         }
         const rows = lookup(length.against);
-        if (length.type === "until" && rows.length === 0) {
+        // An indexed peer can still be inside the same pending agreement.
+        // Preserve its own refusal and measure the role with the available rows.
+        if (length.type === "until" && !target) {
           cycle = motionFailure("motion.schedule", "reference", action, "a placed action to wait for",
             "The referenced action has not been placed.", [...path, "against"]);
           return;

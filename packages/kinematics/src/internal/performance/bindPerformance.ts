@@ -1,4 +1,8 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
@@ -8,6 +12,7 @@ import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareKeepClear } from "../human-clearance/prepareKeepClear";
@@ -103,10 +108,23 @@ export function bindPerformance(
     p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
   const sites = props.value.sites;
   const sources = new Map(performers.map((actor) => [actor.id, actor]));
+  function entityMovesBefore(item: NonNullable<typeof timing.entities>[number], until: number, origin: IAutoMovieRigidTransform): boolean {
+    if (!(item.clock.start < until)) return false;
+    const { source, channels, wings } = item.clock;
+    if (source.type === "entity" && source.course?.type === "placement" && !source.course.carrier &&
+        !wings && channels.every((c) => c.moves.every((m) => !(m.start < until)))) {
+      const p = source.course.placement;
+      const sign: number = Q.dot(p.rotation, origin.rotation) < 0 ? -1 : 1;
+      return !V.equals(p.position, origin.position) ||
+        p.rotation.x !== sign * origin.rotation.x || p.rotation.y !== sign * origin.rotation.y ||
+        p.rotation.z !== sign * origin.rotation.z || p.rotation.w !== sign * origin.rotation.w;
+    }
+    return true;
+  }
   function station(id: string, site: string | undefined, until: number) {
     const actor = sources.get(id);
     if (actor && !rigs.get(id)?.human &&
-        !timing.entities?.some((item) => item.performer === id && item.clock.start < until) &&
+        !timing.entities?.some((item) => item.performer === id && entityMovesBefore(item, until, actor.root)) &&
         !timing.tracks.some((item) => item.performer === id && item.start < until) &&
         !timing.humans?.some((item) => item.row.performer === id && item.row.entry < until)) {
       if (site === undefined) return actor.root;

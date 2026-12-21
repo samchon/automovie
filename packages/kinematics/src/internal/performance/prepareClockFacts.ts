@@ -75,17 +75,23 @@ export function prepareClockFacts(
     measures.push({ actor, name, value: value.value });
   }
   const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
-  for (const { id, frame, model, sites: selected, fixed, targets: aimed } of sources.props) {
+  for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed } of sources.props) {
     if (fixed) stations.push({ id, frame });
     if (aimed.includes(undefined)) targets.push({ id, frame, fixed });
-    if (!model || !selected.length) continue;
+    if (!model || (!selected.length && !allSites)) continue;
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;
     const place = Rigid.prepareCompose(frame);
-    for (const site of sites.value) if (selected.includes(site.id)) {
-      const station = { id, site: site.id, frame: place({ position: site.frame.translation, rotation: site.frame.rotation }) };
-      if (fixed) stations.push(site.depth === undefined ? station : { ...station, depth: site.depth });
-      if (aimed.includes(site.id)) targets.push({ ...station, fixed,
+    for (const site of sites.value) if (allSites || selected.includes(site.id)) {
+      const station = {
+        id, site: site.id,
+        frame: place({ position: site.frame.translation, rotation: site.frame.rotation }),
+        ...(site.depth === undefined ? {} : { depth: site.depth }),
+        ...(site.aperture === undefined ? {} : { aperture: site.aperture }),
+        ...(site.length === undefined ? {} : { length: site.length }),
+      };
+      if (fixed) stations.push(station);
+      if (aimed.includes(site.id)) targets.push({ id, site: site.id, frame: station.frame, fixed,
         ...(site.aperture === undefined ? {} : { aperture: site.aperture }) });
     }
   }

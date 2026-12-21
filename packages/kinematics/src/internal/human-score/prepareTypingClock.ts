@@ -34,17 +34,21 @@ const pressHold = 0.11625;
 const keyTravel = 0.004;
 
 export function prepareTypingClock(
-  props: Extract<IHumanAction.Part, { type: "typing" }>["props"],
+  props: Extract<IHumanAction.Part, { type: "typing" | "pressSites" }>["props"],
   profile: Context.IData<IAutoMovieProficiency> | undefined,
   seed: string | undefined,
   windowStart?: number,
   reachMetres?: number,
 ): IAutoMovieResult<IScoreClock, Registry.IRelative<string>, null> {
-  const { text, hands, pauseAfter: pause, keyboard } = props;
-  if (!text.length || !keyboard || (windowStart === undefined && props.start !== "start"))
-    return motionFailure("motion.typing", "parameter", text, "text on a keyboard at entry",
+  const text = "text" in props ? props.text : undefined;
+  const pause = "text" in props ? props.pauseAfter : undefined;
+  const first = "contacts" in props ? props.contacts[0]?.target : undefined;
+  const keyboard = "text" in props ? props.keyboard :
+    first && "type" in first && first.type === "site" ? first.entity : undefined;
+  if (text === "" || !keyboard || (windowStart === undefined && props.start !== "start"))
+    return motionFailure("motion.typing", "parameter", text ?? null, "a row of sites on one instrument",
       "A typing passage requires a keyboard, a starting instant and at least one key.");
-  if (pause && !(Number.isSafeInteger(pause.key) && pause.key > 0 && pause.key < text.length &&
+  if (pause && !(Number.isSafeInteger(pause.key) && pause.key > 0 && pause.key < text!.length &&
       pause.duration >= 0 && Number.isFinite(pause.duration)))
     return motionFailure("motion.typing", "parameter", pause.key, "a nonnegative pause between characters",
       "The pause must follow a key other than the last one.", ["pauseAfter"]);
@@ -72,15 +76,41 @@ export function prepareTypingClock(
   // measurePhase.ts aimed transport). The shortest fitted reach is 170 mm.
   const amplitude = Math.max(170, (reachMetres ?? 0) * 1000);
   const transport = (-306.07 + 297.27 * Math.log10(amplitude)) / 1000;
-  const descent = keyTravel * secondsPerMetre;
-  const strokes: { index: number; side: "left" | "right"; digit: IScoreClock.IContact["digit"]; site: string; down: number }[] = [];
-  let cursor = start + transport + descent;
-  for (const [index, site] of [...text].entries()) {
-    const finger = columns.find((item) => item[2].includes(site));
-    if (!finger) return motionFailure("motion.typing", "parameter", site, "a lowercase QWERTY key",
-      "The keyboard has no such key.", ["text", index]);
-    const side = hands && hands !== "both" ? hands : finger[0];
-    const digit = side === finger[0] ? finger[1] : "indexTip";
+  const strokes: Pick<IScoreClock.IContact, "index" | "side" | "digit" | "site" | "down" | "travel">[] = [];
+  let cursor = start + transport;
+  const sequence = "text" in props ? [...props.text] : props.contacts;
+  for (const [index, item] of sequence.entries()) {
+    let side: IScoreClock.IContact["side"];
+    let digit: IScoreClock.IContact["digit"];
+    let site: string;
+    let travel: number;
+    if (typeof item === "string") {
+      site = item;
+      const finger = columns.find((column) => column[2].includes(site));
+      if (!finger) return motionFailure("motion.typing", "parameter", site, "a lowercase QWERTY key",
+        "The keyboard has no such key.", ["text", index]);
+      const hands = "text" in props ? props.hands : undefined;
+      side = hands && hands !== "both" ? hands : finger[0];
+      digit = side === finger[0] ? finger[1] : "indexTip";
+      travel = keyTravel;
+    } else {
+      const hand = item.side ?? ("contacts" in props ? props.side : undefined);
+      const target = item.target;
+      if (!hand || !item.digit || !("type" in target) || target.type !== "site" ||
+          target.entity !== keyboard || target.along || item.time !== undefined || item.drive ||
+          item.touch !== undefined || item.rest !== undefined || item.hold !== undefined)
+        return motionFailure("motion.hand", "service", index, "paced sites with assigned fingers",
+          "The row requires a different contact assignment or a timed stroke.", ["contacts", index]);
+      side = hand;
+      digit = item.digit;
+      site = target.site;
+      travel = item.travel ?? keyTravel;
+      if (!(travel >= 0 && Number.isFinite(travel) && (item.after ?? 0) >= 0))
+        return motionFailure("motion.hand", "parameter", index, "nonnegative travel and delay",
+          "A site has invalid stroke parameters.", ["contacts", index]);
+      cursor += item.after ?? 0;
+    }
+    if (!index) cursor += travel * secondsPerMetre;
     if (index > 0) {
       const draw = Math.sqrt(-2 * Math.log(Math.max(Number.EPSILON, random.float(2 * index)))) *
         Math.cos(2 * Math.PI * random.float(2 * index + 1));
@@ -92,14 +122,15 @@ export function prepareTypingClock(
           "The typing interval is not representable.", ["text", index]);
       cursor = next;
     }
-    strokes.push({ index, side, digit, site, down: cursor });
+    strokes.push({ index, side, digit, site, down: cursor, travel });
   }
   const contacts: IScoreClock.IContact[] = [];
   const anchors: Record<string, number> = {};
   const events: { name: string; filmSecond: number }[] = [];
   let seconds = start;
   for (let i = 0; i < strokes.length; ++i) {
-    const { index, side, digit, site, down } = strokes[i]!;
+    const { index, side, digit, site, down, travel } = strokes[i]!;
+    const descent = travel * secondsPerMetre;
     const touch = down - descent;
     const nextSameSide = strokes.slice(i + 1).find((item) => item.side === side);
     const maxLift = nextSameSide
@@ -107,10 +138,11 @@ export function prepareTypingClock(
       : Infinity;
     const lift = Math.max(down, Math.min(down + pressHold, maxLift));
     const rest = lift + descent;
-    if (!(touch >= start && touch < down && down <= lift && lift < rest && Number.isFinite(rest)))
+    if (!(touch >= start && (travel ? touch < down && lift < rest : touch === down && lift === rest) &&
+          down <= lift && Number.isFinite(rest)))
       return motionFailure("motion.typing", "timing", down, "ordered key depression and release",
         "The typing key stroke cannot fit its depression and return.", ["text", index]);
-    contacts.push({ index, side, digit, site, travel: keyTravel, touch, down, lift, rest });
+    contacts.push({ index, side, digit, site, travel, touch, down, lift, rest });
     const name = "press" + (index + 1);
     anchors[name] = down;
     events.push({ name, filmSecond: down });

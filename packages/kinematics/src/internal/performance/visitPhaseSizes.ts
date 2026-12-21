@@ -2,15 +2,17 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanPhases as Phases,
   IAutoMovieMotionHumanPhasesScaled,
+  IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
 import type { IPhaseRequest } from "./IPhaseRequest";
 
-/** Read only the dimensions used by phases without a bound replacement. */
+/** Visit dimensions and action references of phases without a bound replacement. */
 export function visitPhaseSizes(
   sequence: IPhaseRequest["sequence"],
   lengths: Readonly<Partial<Record<string, number>>> | undefined,
-  need: (by: IAutoMovieMotionHumanPhasesScaled["by"]) => void,
+  need?: (by: IAutoMovieMotionHumanPhasesScaled["by"]) => void,
+  reference?: (key: Performance.IActionKey) => void,
 ): void {
   function visit(length?: Context.IData<Phases.Length>): void {
     if (!length || typeof length === "number") return;
@@ -32,19 +34,24 @@ export function visitPhaseSizes(
       case "range":
       case "scattered":
       case "transport": return;
-      case "scaled": if (length.duration > 0) need(length.by); break;
+      case "scaled": if (length.duration > 0) need?.(length.by); break;
       case "longest": length.of.forEach(visit); break;
       case "part": visit(length.of); visit(length.share); break;
       case "split": visit(length.of); visit(length.lead); break;
-      case "sided": visit(length.left); visit(length.right); break;
+      case "sided":
+        if (length.by.type === "incoming") reference?.(length.by.against);
+        visit(length.left);
+        visit(length.right);
+        break;
       case "oneFooted": visit(length.then); visit(length.otherwise); break;
-      case "reaction": visit(length.movement); break;
+      case "reaction": reference?.(length.against); visit(length.movement); break;
       case "film": visit(length.before); break;
-      case "until": visit(length.before); visit(length.after); break;
+      case "until": reference?.(length.against); visit(length.before); visit(length.after); break;
       case "entered": {
         visit(length.otherwise);
         const { interval } = length;
         if (typeof interval === "object" && "limb" in interval) {
+          if (interval.side.type === "incoming") reference?.(interval.side.against);
           visit(interval.same);
           visit(interval.alternating);
         } else visit(interval);

@@ -1,10 +1,4 @@
-import type {
-  IAutoMovieIntent,
-  IAutoMovieIntentUntilAnchorEvent,
-  IAutoMovieIntentUntilEvent,
-  IAutoMovieIntentUntilProximity,
-  IAutoMovieIntentUntilShare,
-} from "@automovie/interface";
+import type { IAutoMovieIntent } from "@automovie/interface";
 
 /** Normalization of intent schedule cuts. */
 export namespace AutoMovieKinematicsScheduleCut {
@@ -16,9 +10,11 @@ export namespace AutoMovieKinematicsScheduleCut {
    * @throws {TypeError} When the value is malformed, mixed, or ambiguous.
    */
   export function normalize(value: unknown): IAutoMovieIntent.IUntil {
-    if (typeof value !== "object" || value === null || Array.isArray(value))
-      throw new TypeError("Invalid schedule cut: expected an object");
-    const record: Record<string, unknown> = value as Record<string, unknown>;
+    if (isCut(value)) return value;
+    throw new TypeError("Invalid schedule cut: expected one exact tagged variant");
+  }
+
+  function isCut(value: unknown): value is IAutoMovieIntent.IUntil {
     function hasKeys(
       props: Record<string, unknown>,
       required: readonly string[],
@@ -99,12 +95,9 @@ export namespace AutoMovieKinematicsScheduleCut {
         isTarget(input.target)
       );
     }
-    function owns(key: string): boolean {
-      return Object.hasOwn(record, key);
-    }
-    const variant: string | undefined =
-      owns("type") && typeof record.type === "string" ? record.type : undefined;
-    switch (variant) {
+    if (!isRecord(value)) return false;
+    const record = value;
+    switch (record.type) {
       case undefined:
         break;
       case "share":
@@ -112,14 +105,14 @@ export namespace AutoMovieKinematicsScheduleCut {
           hasKeys(record, ["type", "ratio"]) &&
           typeof record.ratio === "number"
         )
-          return record as unknown as IAutoMovieIntentUntilShare;
+          return true;
         break;
       case "event":
         if (
           hasKeys(record, ["type", "event"]) &&
           typeof record.event === "string"
         )
-          return record as unknown as IAutoMovieIntentUntilEvent;
+          return true;
         break;
       case "anchor-event":
         if (
@@ -128,17 +121,15 @@ export namespace AutoMovieKinematicsScheduleCut {
           typeof record.of === "string" &&
           (record.index === undefined || typeof record.index === "number")
         )
-          return record as unknown as IAutoMovieIntentUntilAnchorEvent;
+          return true;
         break;
       case "proximity":
         if (
           hasKeys(record, ["type", "proximity"]) &&
           isProximity(record.proximity)
         )
-          return record as unknown as IAutoMovieIntentUntilProximity;
+          return true;
     }
-    throw new TypeError(
-      "Invalid schedule cut: expected one exact tagged variant",
-    );
+    return false;
   }
 }

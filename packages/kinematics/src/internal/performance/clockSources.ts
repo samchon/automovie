@@ -1,6 +1,8 @@
 import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanInput,
+  IAutoMovieMotionHumanSideRule,
   IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext as Context,
@@ -30,6 +32,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const landings = new Map<string, Set<Target>>();
   const travelers = new Set<string>();
   const stations = new Map<string, Set<string>>();
+  const allSites = new Set<string>();
   const approaches = new Map<string, Set<Model.IHumanoidSite["site"]>>();
   const initial = new Map<string, Set<string | undefined>>();
   function needSocket(who: string, site: Model.IHumanoidSite["site"]): void {
@@ -46,24 +49,36 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (site !== undefined) sites.add(site);
     stations.set(id, sites);
   }
-  function station(target?: Target, actor?: string): void {
+  function station(target?: Target, actor?: string, initialFrame: boolean = false): void {
     if (!target) return;
+    if (target.type === "between") {
+      station(target.a, actor, initialFrame);
+      station(target.b, actor, initialFrame);
+    }
+    if (target.type === "kept") {
+      station(target.of, actor, initialFrame);
+      station(target.from, actor, initialFrame);
+      station(target.to, actor, initialFrame);
+    }
     if (target.type === "proportional") {
-      station(target.toward, actor);
+      station(target.toward, actor, initialFrame);
       for (const length of [target.x, target.y, target.z]) if (length) {
-        station(length.from, actor);
+        station(length.from, actor, initialFrame);
         if (actor && length.shares)
           for (const name of Object.keys(length.shares) as (keyof typeof length.shares)[])
             if (length.shares[name]) dimensionsOf(length.person ?? actor)(name);
       }
     }
     if (target.type === "surfacePatch" && target.placement.type === "depth")
-      station(target.placement.from, actor);
+      station(target.placement.from, actor, initialFrame);
     if (target.type === "offset" || target.type === "extended" || target.type === "proportional" ||
         target.type === "surfacePatch")
-      if ("type" in target.of) return station(target.of, actor);
-    if ((target.type === "site" || target.type === "root") && target.entity)
-      select(target.entity, target.type === "site" ? target.site : undefined);
+      if ("type" in target.of) return station(target.of, actor, initialFrame);
+    if ((target.type === "site" || target.type === "root") && target.entity) {
+      const site: string | undefined = target.type === "site" ? target.site : undefined;
+      select(target.entity, site);
+      if (initialFrame) project({ entity: target.entity, site });
+    }
   }
   function dimensionsOf(actor: string) {
     return (name: keyof IAutoMovieBodyMeasure | "legLength") => {
@@ -75,7 +90,37 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       names.set(actor, selected);
     };
   }
+  function visitRule(rule: Context.IData<IAutoMovieMotionHumanSideRule>, actor: string): void {
+    if (rule.type === "toward") station(rule.target, actor, true);
+    if ("otherwise" in rule && rule.otherwise) visitRule(rule.otherwise, actor);
+  }
+  function visitBinding(binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>, actor: string): void {
+    if (!binding) return;
+    for (const part of Object.values(binding.operands ?? {})) visit(actor, part);
+    for (const group of Object.values(binding.groups ?? {})) for (const part of group) visit(actor, part);
+    if (binding.sided) {
+      visitRule(binding.sided.by, actor);
+      visitBinding(binding.sided.left, actor);
+      visitBinding(binding.sided.right, actor);
+    }
+    if (binding.against) {
+      visitBinding(binding.against.then, actor);
+      visitBinding(binding.against.otherwise, actor);
+    }
+    if (binding.instead) visitBinding(binding.instead.play, actor);
+  }
   function visit(actor: string, part: IHumanAction.Part): void {
+    if (part.type === "sided") {
+      visitRule(part.by, actor);
+      visit(actor, part.left);
+      visit(actor, part.right);
+      return;
+    }
+    if (part.type === "holdsProp" || part.type === "freeHand") {
+      visit(actor, part.operation);
+      if (part.type === "holdsProp" && part.otherwise) visit(actor, part.otherwise);
+      return;
+    }
     const need = dimensionsOf(actor);
     if (part.type === "tumble" && part.props.axis === "transverse") {
       tumblers.add(actor);
@@ -105,7 +150,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
       if (part.props.gap !== undefined) {
         needSocket(actor, "sternum");
-        if (part.props.gap.distance === "handing") {
+        if (typeof part.props.gap.distance === "object") {
           need("upperArm");
           need("forearm");
         }
@@ -121,17 +166,28 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
             needSocket(target.subject, target.region);
           else if (!names.has(target.subject)) names.set(target.subject, new Set());
         }
-      } else if ((target.type === "site" || target.type === "root") && target.entity) {
-        station(target, actor);
-        project({ entity: target.entity, site: target.type === "site" ? target.site : undefined });
-      }
+      } else station(target, actor, true);
     }
     if (part.type === "stepClimb") {
       need("heel");
       need("footLength");
     }
+    if (part.type === "climb" && part.props.route.type === "ladder") {
+      allSites.add(part.props.route.ladder);
+      select(part.props.route.ladder);
+      if (part.props.route.landing) select(part.props.route.landing.prop, part.props.route.landing.point);
+      for (const name of [
+        "stature", "hipHeight", "legLength", "shoulderHalfWidth", "shoulderHeight", "handBreadth",
+        "upperArm", "forearm", "footLength", "footBreadth", "heel",
+      ] as const) need(name);
+    }
     if (part.type === "typing" && part.props.keyboard) {
       select(part.props.keyboard);
+      need("hipHeight");
+    }
+    if (part.type === "pressSites" && part.props.arms !== "kept") {
+      const target = part.props.contacts[0]?.target;
+      if (target && "type" in target && target.type === "site" && target.entity) select(target.entity);
       need("hipHeight");
     }
     if (part.type === "stepOver") {
@@ -148,6 +204,9 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type === "flightFall") {
       drops.add(actor);
       station(part.props.land);
+      const land = part.props.land;
+      if (land && (land.type === "site" || land.type === "root") && land.entity)
+        project({ entity: land.entity, site: land.type === "site" ? land.site : undefined });
     }
     if (part.type === "support" && !part.props.stances && part.props.keys?.length)
       for (const { kind, target, effector, end } of part.props.contacts) {
@@ -165,6 +224,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type !== "flight") return;
     const { launch, land, point } = part.props;
     station(land);
+    if (land && (land.type === "site" || land.type === "root") && land.entity)
+      project({ entity: land.entity, site: land.type === "site" ? land.site : undefined });
     station(point);
     if (!launch || !("type" in launch) || launch.type !== "course") return;
     if (launch.start !== "support") station(launch.start);
@@ -185,8 +246,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     for (const item of action.bindings) if (item.type === "human") {
-      for (const part of Object.values(item.binding?.operands ?? {})) if (part) visit(performer, part);
-      for (const group of Object.values(item.binding?.groups ?? {})) for (const part of group ?? []) visit(performer, part);
+      visitBinding(item.binding, performer);
     }
     for (const command of program.commands) if (command.type === "compose") {
       const item = action.bindings.find((row) => row.name === command.input);
@@ -246,13 +306,25 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   });
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
-    if (!prop || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
-    const targets = prop.held ? undefined : initial.get(id);
-    if (!prop.fixed && !targets) return [];
-    const sites = new Set(stations.get(id));
-    for (const site of targets ?? []) if (site !== undefined) sites.add(site);
-    return [{ id, frame: prop.frame, sites: [...sites], fixed: !!prop.fixed, targets: [...targets ?? []],
-      model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
+    if (prop) {
+      if (prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
+      const targets = prop.held ? undefined : initial.get(id);
+      if (!prop.fixed && !targets) return [];
+      const sites = new Set(stations.get(id));
+      for (const site of targets ?? []) if (site !== undefined) sites.add(site);
+      const loadAll = allSites.has(id);
+      return [{ id, frame: prop.frame, sites: [...sites], allSites: loadAll, fixed: !!prop.fixed, targets: [...targets ?? []],
+        model: (sites.size || loadAll) && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
+    }
+    const targets = initial.get(id);
+    if (!targets?.size) return [];
+    const source = root.child("performers")?.named(id)?.child("source")?.value;
+    if (source?.type !== "spawn") return [];
+    const sites = new Set<string>();
+    for (const site of targets) if (site !== undefined) sites.add(site);
+    const subject = model(source.subject, { type: "performer", id });
+    return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets],
+      model: sites.size && (subject.target === "model" || subject.target === "supplied-model") ? subject : undefined }];
   });
   const catches = list.calls.flatMap((call) => {
     const request = interceptRequest(call, 0, context);
