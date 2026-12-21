@@ -1,6 +1,4 @@
-import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
-
-import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
+import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { DIALOGUE_LEVELLING_RANGE_DB } from "./DIALOGUE_LEVELLING_RANGE_DB";
 import type { ILevelProductionDialogueLineProps } from "./ILevelProductionDialogueLineProps";
 import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialogueLineResult";
@@ -25,15 +23,14 @@ import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialo
 export function levelProductionDialogueLine(
   props: ILevelProductionDialogueLineProps,
 ): ILevelProductionDialogueLineResult {
-  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(2);
-  const placed: Float32Array = new Float32Array(props.samples.length * 2);
-  for (let index: number = 0; index < props.samples.length; ++index) {
-    const value: number = props.samples[index]! * props.fade(index);
+  const samples: ArrayLike<number> = props.samples;
+  const placed: Float32Array = new Float32Array(samples.length * 2);
+  for (let index: number = 0; index < samples.length; ++index) {
+    const value: number = samples[index]! * props.fade(index);
     placed[index * 2] = value;
     placed[index * 2 + 1] = value;
   }
-  meter.push(placed);
-  const measured: number | null = meter.measure().integratedLufs;
+  const measured: number | null = measureIntegratedLoudness(placed);
   if (measured === null)
     throw new Error(
       `Dialogue line "${props.id}" measures below the −70 LUFS absolute gate as placed; it cannot be levelled to ${props.targetLufs} LUFS.`,

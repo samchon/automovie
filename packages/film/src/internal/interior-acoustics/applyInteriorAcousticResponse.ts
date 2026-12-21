@@ -25,7 +25,7 @@ export function applyInteriorAcousticResponse(
     throw new Error("acoustic response PCM must not be empty");
 
   if (!props.response.success)
-    return { ...props.response, value: Float32Array.from(props.samples) };
+    return { ...props.response, value: props.samples.slice() };
   const response = props.response.value;
   const warnings: readonly IAutoMovieConstraintError[] = props.response.warnings ??
     [];
@@ -45,7 +45,7 @@ export function applyInteriorAcousticResponse(
   ): IAutoMovieResult.IFailure<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
     return {
       success: false,
-      value: Float32Array.from(props.samples),
+      value: props.samples.slice(),
       errors: [
         productionSoundFinding(
           "range",
@@ -62,7 +62,7 @@ export function applyInteriorAcousticResponse(
   if (response.type !== "available")
     throw new Error("A successful acoustic response needs consumable room parameters");
   if (response.path === "outdoor")
-    return accept(Float32Array.from(props.samples));
+    return accept(props.samples.slice());
   if (response.path === "different-room") {
     const gain: number | null = response.transmissionGain;
     if (gain !== null && gain >= 0 && gain <= 1) {
