@@ -1,5 +1,3 @@
-import { AutoMovieGeometryConicFieldJet } from "../../../geometry/curve/AutoMovieGeometryConicFieldJet";
-import { AutoMovieGeometryConicPreparation } from "../../../geometry/curve/AutoMovieGeometryConicPreparation";
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewSectionField } from "../../../geometry/surface/AutoMovieGeometryViewSectionField";
@@ -13,10 +11,12 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
+import { buildNumberConicGeometry } from "../../conic/engineConicPreparation/buildNumberConicGeometry";
 import type { IChainFieldInput1 } from "../../conic/engineViewChain/IChainFieldInput1";
 import { jet1Into as chainJet1Into } from "../../conic/engineViewChain/jet1Into";
 import type { IPreparedConicJet1 } from "../../conic/engineViewSectionReading/IPreparedConicJet1";
 import { evaluate1 } from "../../conic/engineViewSectionReading/evaluate1";
+import { evaluate1ConicDirect } from "../../conic/engineViewSectionReading/evaluate1ConicDirect";
 import { evaluate1ConicPrepared } from "../../conic/engineViewSectionReading/evaluate1ConicPrepared";
 import { prepare1Conic } from "../../conic/engineViewSectionReading/prepare1Conic";
 
@@ -36,8 +36,9 @@ const lists = AutoMovieGeometryLoftSectionNativeOperations.lists;
  * Prepare a native section's first-order (`D1`) jet reader `(p, s, t)`.
  *
  * On four-quarter conic sections (`!declares(inputs)`), evaluates `[r, r_s,
- * r_phi]` via scalar `evaluate1` without allocating 6-element AD jets or
- * computing second-order derivatives.
+ * r_phi]` via scalar `evaluate1ConicDirect` on the first phase read (zero
+ * typed-array allocations for single-phase Newton probes) and lazily builds
+ * `prepare1Conic` for multi-phase station rings.
  */
 export function jet1(
   inputs: IAutoMovieLoftViewRead.IJets,
@@ -159,28 +160,18 @@ export function jet1(
     shoulders[2]![0],
     shoulders[3]![0],
   ];
-  const curvatures: [number, number, number, number] =
-    AutoMovieGeometryConicPreparation.curvatures(
-      AutoMovieGeometryConicFieldJet.NUMBER,
-      e0,
-      r0,
-    );
-  const geometry: IAutoMovieViewConic.ICurve =
-    AutoMovieGeometryConicPreparation.geometry(
-      AutoMovieGeometryConicFieldJet.NUMBER,
-      e0,
-      r0,
-      curvatures,
-    );
+  const { geometry } = buildNumberConicGeometry(e0, r0);
   if (geometry.failure !== null)
     return refuseGeometry(
       "surface",
       `Native physical source2: ${geometry.failure}`,
     );
 
-  // Hoist station-only quarter weights, scales, and normalized extents once
-  // outside the per-phase closure; lazily build full AD only on G2 Hermite rays.
-  const preparedConic: IPreparedConicJet1 = prepare1Conic(extents, shoulders);
+  // Evaluate the first phase read directly on stack locals without allocating
+  // the 8-slot typed-array table; build prepare1Conic lazily if this station
+  // is sampled at multiple phases (such as grid tessellation rings).
+  let conicReads: number = 0;
+  let preparedConic: IPreparedConicJet1 | null = null;
   let lazyFull: IAutoMovieViewSectionField.IPrepared | null = null;
   let verified: boolean = false;
   return {
@@ -196,7 +187,15 @@ export function jet1(
       if (!ray.success) return ray;
       let radial: ReturnType<typeof evaluate1>;
       if (ray.value.kind === "conic") {
-        radial = evaluate1ConicPrepared(preparedConic, ray.value);
+        if (preparedConic !== null) {
+          radial = evaluate1ConicPrepared(preparedConic, ray.value);
+        } else if (conicReads === 0) {
+          conicReads = 1;
+          radial = evaluate1ConicDirect(extents, shoulders, ray.value);
+        } else {
+          preparedConic = prepare1Conic(extents, shoulders);
+          radial = evaluate1ConicPrepared(preparedConic, ray.value);
+        }
       } else {
         if (lazyFull === null) {
           const prepared: IAutoMovieViewSectionField.IPreparation =

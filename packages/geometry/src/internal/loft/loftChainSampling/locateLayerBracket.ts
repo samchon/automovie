@@ -1,16 +1,17 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
-
 /** Locate the right-hand interval, clamping to the end spans for cap queries. */
 export function locateLayerBracket(
   layers: readonly IAutoMovieLoftChain.ILayer[],
   station: number,
 ): [number, number] {
-  const lo: number = prepareSegment(
-    layers.length,
-    (index: number): number => layers[index]!.y,
-    "next",
-  )(station);
-  return [lo, Math.min(lo + 1, layers.length - 1)];
+  const count: number = layers.length;
+  let low: number = 0;
+  let high: number = count - 2;
+  while (low < high) {
+    const mid: number = low + Math.ceil((high - low) / 2);
+    if (layers[mid]!.y <= station) low = mid;
+    else high = mid - 1;
+  }
+  return [low, low + 1 < count ? low + 1 : count - 1];
 }
