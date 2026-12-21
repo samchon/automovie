@@ -431,4 +431,37 @@ describe("prepareDescendDigitTasks", () => {
     assert.ok(Math.abs(resSe3.values[1]! + 0.75) <= 1e-8);
     assert.ok(Math.abs(resSe3.values[2]! - 2.25) <= 1e-8);
   });
+
+  test("solves coupled multi-inequality active-set QP directly without crossing satisfied barriers", () => {
+    // Primary pulls (x0, x1) toward (4, 3), subject to:
+    //   c0: x0 + x1 - 3 <= 0   (currently satisfied at start [0, 0] with margin -3)
+    //   c1: x0 - 1 <= 0        (currently satisfied at start [0, 0] with margin -1)
+    //   c2: -x1 <= 0           (inactive)
+    // Exact KKT constrained minimizer of 0.5*((x0-4)^2 + (x1-3)^2) s.t. x0 <= 1, x0 + x1 <= 3:
+    //   x0 = 1, x1 = 2 (duals: lam0 = 1 > 0, lam1 = 2 > 0).
+    // With DAQP active-set QP, the solver hits the exact KKT optimum without
+    // overshooting into violation on linear constraints.
+    const solve = prepareDescendDigitTasks(2, identity);
+    const res = solve({
+      start: [0, 0],
+      read: ([x0, x1]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [x0! - 4, x1! - 3],
+        inequalities: [x0! + x1! - 3, x0! - 1, -x1!],
+        secondary: [],
+        jacobian: () => [
+          [1, 0],
+          [0, 1],
+          [1, 1],
+          [1, 0],
+          [0, -1],
+        ],
+      }),
+      tolerance: () => 1e-6,
+      maxIterations: 20,
+    });
+    assert.ok(Math.abs(res.values[0]! - 1) <= 1e-6, `x0=${res.values[0]}`);
+    assert.ok(Math.abs(res.values[1]! - 2) <= 1e-6, `x1=${res.values[1]}`);
+    assert.ok(res.metrics.maxInequalityViolation <= 1e-9);
+    assert.ok(res.metrics.iterations <= 5, `iterations=${res.metrics.iterations}`);
+  });
 });

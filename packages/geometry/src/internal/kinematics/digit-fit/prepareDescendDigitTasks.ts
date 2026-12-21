@@ -1,11 +1,14 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import type { IIncrementalLdlFactor } from "../../dense-linear-algebra/IIncrementalLdlFactor";
 import { prepareDenseCholesky } from "../../dense-linear-algebra/prepareDenseCholesky";
 import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
+import { prepareIncrementalLdl } from "../../dense-linear-algebra/prepareIncrementalLdl";
 import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
 
 import type { DigitTaskDescentTermination } from "./DigitTaskDescentTermination";
+import type { IActiveSetLdpResult } from "./IActiveSetLdpResult";
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult } from "./IDigitTaskDescentResult";
 import type { ILinearization } from "./ILinearization";
@@ -15,6 +18,7 @@ import { differenceManifold } from "./differenceManifold";
 import { gram } from "./gram";
 import { prepareJacobian } from "./prepareJacobian";
 import { retractManifold } from "./retractManifold";
+import { solveActiveSetLdp } from "./solveActiveSetLdp";
 import { squared } from "./squared";
 import { times } from "./times";
 
@@ -105,6 +109,12 @@ export function prepareDescendDigitTasks(
   const sharedSecondaryGradient: Float64Array = new Float64Array(n);
   const sharedPlaces: number[] = new Array<number>(n);
   const sharedProbe: number[] = new Array<number>(n);
+  const sharedGramActive: Int32Array = new Int32Array(n);
+  const sharedGramValues: Float64Array = new Float64Array(n);
+  const sharedPurePrimaryGradient: Float64Array = new Float64Array(n);
+  let sharedLdl: IIncrementalLdlFactor | undefined;
+  let sharedLdlDim: number = 0;
+  let sharedLdlCap: number = 0;
   return (props: IDigitTaskDescentProps): IDigitTaskDescentResult => {
     const ownShared: boolean = !sharedBusy;
     if (ownShared) sharedBusy = true;
@@ -126,6 +136,37 @@ export function prepareDescendDigitTasks(
       : new Float64Array(n);
     const places: number[] = ownShared ? sharedPlaces : new Array<number>(n);
     const probe: number[] = ownShared ? sharedProbe : new Array<number>(n);
+    const gramActive: Int32Array = ownShared
+      ? sharedGramActive
+      : new Int32Array(n);
+    const gramValues: Float64Array = ownShared
+      ? sharedGramValues
+      : new Float64Array(n);
+    const purePrimaryGradient: Float64Array = ownShared
+      ? sharedPurePrimaryGradient
+      : new Float64Array(n);
+
+    function acquireLdl(
+      dim: number,
+      maxActive: number,
+    ): IIncrementalLdlFactor {
+      if (ownShared) {
+        if (
+          sharedLdl === undefined ||
+          sharedLdlDim !== dim ||
+          sharedLdlCap < maxActive
+        ) {
+          sharedLdl = prepareIncrementalLdl({
+            maxDimension: dim,
+            maxActive,
+          });
+          sharedLdlDim = dim;
+          sharedLdlCap = maxActive;
+        }
+        return sharedLdl;
+      }
+      return prepareIncrementalLdl({ maxDimension: dim, maxActive });
+    }
 
     const parameterTolerance: number =
       props.parameterTolerance ?? DEFAULT_PARAMETER_TOLERANCE;
@@ -359,8 +400,10 @@ export function prepareDescendDigitTasks(
             : [...J1, ...activeInequalities.map((k: number): number[] => JIneq[k]!)];
 
         const primaryRows: number[][] = [];
+        const purePrimaryRows: number[][] = [];
         active.fill(0);
         primaryGradient.fill(0);
+        purePrimaryGradient.fill(0);
         for (let r: number = 0; r < effectiveJacobian.length; ++r) {
           const row: number[] = effectiveJacobian[r]!;
           let present: boolean = false;
@@ -373,6 +416,28 @@ export function prepareDescendDigitTasks(
               primaryGradient[i]! + slope * effectivePrimary[r]!;
           }
           if (present) primaryRows.push(row);
+        }
+        if (ineq.length > 0) {
+          for (let r: number = 0; r < J1.length; ++r) {
+            const row: number[] = J1[r]!;
+            let present: boolean = false;
+            for (let i: number = 0; i < n; ++i) {
+              const slope: number = row[i]!;
+              if (slope === 0) continue;
+              present = true;
+              purePrimaryGradient[i] =
+                purePrimaryGradient[i]! + slope * r1[r]!;
+            }
+            if (present) purePrimaryRows.push(row);
+          }
+          // Ensure variables appearing only in inactive inequalities stay in
+          // the free set when inequalities are present.
+          for (let k: number = 0; k < JIneq.length; ++k) {
+            const row: number[] = JIneq[k]!;
+            for (let i: number = 0; i < n; ++i) {
+              if (row[i] !== 0) active[i] = 1;
+            }
+          }
         }
         const hasSecondaryGradient: boolean = useSecondary && served;
         if (useSecondary) {
@@ -502,12 +567,34 @@ export function prepareDescendDigitTasks(
         for (let place: number = 0; place < freeCount; ++place)
           right[place] = -primaryGradient[free[place]!]!;
 
-        const G: number[][] = gram(primaryRows, free);
+        const G: number[][] = gram(primaryRows, free, gramActive, gramValues);
         // Ceres Marquardt diagonal scaling (levenberg_marquardt_strategy.cc:82-95).
         const diagonal: number[] = new Array<number>(freeCount);
         for (let p: number = 0; p < freeCount; ++p) {
           const entry: number = G[p]![p]!;
           diagonal[p] = Math.min(maxDiagonal, Math.max(minDiagonal, entry));
+        }
+
+        let primaryOnlyGram: number[][];
+        let primaryOnlyDiagonal: number[];
+        let primaryOnlyRight: number[];
+        if (ineq.length > 0 && activeInequalities.length > 0) {
+          primaryOnlyGram = gram(purePrimaryRows, free, gramActive, gramValues);
+          primaryOnlyDiagonal = new Array<number>(freeCount);
+          for (let p: number = 0; p < freeCount; ++p) {
+            const entry: number = primaryOnlyGram[p]![p]!;
+            primaryOnlyDiagonal[p] = Math.min(
+              maxDiagonal,
+              Math.max(minDiagonal, entry),
+            );
+          }
+          primaryOnlyRight = new Array<number>(freeCount);
+          for (let place: number = 0; place < freeCount; ++place)
+            primaryOnlyRight[place] = -purePrimaryGradient[free[place]!]!;
+        } else {
+          primaryOnlyGram = G;
+          primaryOnlyDiagonal = diagonal;
+          primaryOnlyRight = right;
         }
 
         let local: number[];
@@ -547,6 +634,9 @@ export function prepareDescendDigitTasks(
           gram: G,
           diagonal,
           right,
+          primaryOnlyGram,
+          primaryOnlyDiagonal,
+          primaryOnlyRight,
           secondary,
         };
       }
@@ -572,6 +662,9 @@ export function prepareDescendDigitTasks(
           gram: G,
           diagonal,
           right,
+          primaryOnlyGram,
+          primaryOnlyDiagonal,
+          primaryOnlyRight,
           secondary: J2f,
         }: ILinearization = linearization;
 
@@ -590,24 +683,77 @@ export function prepareDescendDigitTasks(
         if (d2Overflow)
           return resultOf(x, r1, r2, ineq, J1, "minRadius", false);
 
-        // Primary damped system: (G + diag(D^2)) h1 = -g1.
-        const choleskyPrimary: ((rhs: readonly number[]) => number[]) | null =
-          prepareDenseCholesky(G, d2, choleskyLower);
-        const solvePrimary: ((rhs: readonly number[]) => number[]) | null =
-          choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
-        if (solvePrimary === null) {
-          ++rejectedSteps;
-          ++consecutiveInvalidSteps;
-          if (consecutiveInvalidSteps >= maxConsecutiveInvalidSteps)
-            return resultOf(x, r1, r2, ineq, J1, "singular", true);
-          radius = radius / decreaseFactor;
-          decreaseFactor *= 2;
-          if (radius <= minRadius)
-            return resultOf(x, r1, r2, ineq, J1, "minRadius", false);
-          continue;
+        // When linearized inequalities exist, solve the strictly convex active-set
+        // QP subproblem via DAQP incremental LDL^T (prepareIncrementalLdl) over
+        // the pure primary Hessian H1 = J1^T J1 + diag(D1^2), falling back to the
+        // penalized active-set system only when local linearizations conflict.
+        let ldpSolved: boolean = false;
+        let h1: number[] = [];
+        let choleskyPrimary: ((rhs: readonly number[]) => number[]) | null = null;
+        let solvePrimary: ((rhs: readonly number[]) => number[]) | null = null;
+        let activeGram: number[][] = G;
+        let activeD2: number[] = d2;
+
+        if (ineq.length > 0) {
+          const d2Pure: number[] = new Array<number>(m);
+          let d2PureOverflow: boolean = false;
+          for (let p: number = 0; p < m; ++p) {
+            const v: number = primaryOnlyDiagonal[p]! / radius;
+            // Detects the solver's own arithmetic overflow.
+            if (overflowsBinary64(v)) {
+              d2PureOverflow = true;
+              break;
+            }
+            d2Pure[p] = v;
+          }
+          if (!d2PureOverflow) {
+            const choleskyPure: ((rhs: readonly number[]) => number[]) | null =
+              prepareDenseCholesky(primaryOnlyGram, d2Pure, choleskyLower);
+            if (choleskyPure !== null) {
+              const hUnc: number[] = choleskyPure(primaryOnlyRight);
+              const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
+                m,
+                Math.max(m + 2, ineq.length + 1),
+              );
+              const ldp: IActiveSetLdpResult = solveActiveSetLdp(
+                m,
+                choleskyLower,
+                hUnc,
+                JIneq,
+                free,
+                ineq,
+                ldlWorkspace,
+              );
+              if (ldp.status === "optimal") {
+                ldpSolved = true;
+                h1 = ldp.h;
+                choleskyPrimary = choleskyPure;
+                solvePrimary = choleskyPure;
+                activeGram = primaryOnlyGram;
+                activeD2 = d2Pure;
+              }
+            }
+          }
         }
 
-        const h1: number[] = solvePrimary(right);
+        if (!ldpSolved) {
+          // Primary damped system: (G + diag(D^2)) h1 = -g1.
+          choleskyPrimary = prepareDenseCholesky(G, d2, choleskyLower);
+          solvePrimary = choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
+          if (solvePrimary === null) {
+            ++rejectedSteps;
+            ++consecutiveInvalidSteps;
+            if (consecutiveInvalidSteps >= maxConsecutiveInvalidSteps)
+              return resultOf(x, r1, r2, ineq, J1, "singular", true);
+            radius = radius / decreaseFactor;
+            decreaseFactor *= 2;
+            if (radius <= minRadius)
+              return resultOf(x, r1, r2, ineq, J1, "minRadius", false);
+            continue;
+          }
+          h1 = solvePrimary(right);
+        }
+
         let h: number[] = h1;
         if (J2f.length !== 0) {
           const j2Rows: number = J2f.length;
@@ -622,7 +768,7 @@ export function prepareDescendDigitTasks(
               const row: number[] = J2f[k]!;
               const solved: number[] = choleskyPrimary(row);
               for (let c: number = 0; c < m; ++c)
-                solved[c] = solved[c]! * d2[c]!;
+                solved[c] = solved[c]! * activeD2[c]!;
               M[k] = solved;
               let s: number = 0;
               for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
@@ -631,7 +777,12 @@ export function prepareDescendDigitTasks(
             const negGrad: number[] = times(M, local, b);
             for (let i: number = 0; i < negGrad.length; ++i)
               negGrad[i] = -negGrad[i]!;
-            const secondaryGram: number[][] = gram(M, local);
+            const secondaryGram: number[][] = gram(
+              M,
+              local,
+              gramActive,
+              gramValues,
+            );
             const d2Sec: number[] = new Array<number>(m);
             for (let c: number = 0; c < m; ++c)
               d2Sec[c] =
@@ -650,7 +801,8 @@ export function prepareDescendDigitTasks(
                 : solveDenseSystem(damped(secondaryGram, d2Sec), negGrad);
             if (z !== null) {
               const weighted: number[] = new Array<number>(m);
-              for (let c: number = 0; c < m; ++c) weighted[c] = d2[c]! * z[c]!;
+              for (let c: number = 0; c < m; ++c)
+                weighted[c] = activeD2[c]! * z[c]!;
               const nz: number[] = choleskyPrimary(weighted);
               const combined: number[] = new Array<number>(m);
               for (let a: number = 0; a < m; ++a)
@@ -661,8 +813,8 @@ export function prepareDescendDigitTasks(
             const P: number[][] = new Array<number[]>(m);
             const colBuf: number[] = new Array<number>(m);
             for (let c: number = 0; c < m; ++c) {
-              for (let r: number = 0; r < m; ++r) colBuf[r] = G[r]![c]!;
-              P[c] = solvePrimary(colBuf);
+              for (let r: number = 0; r < m; ++r) colBuf[r] = activeGram[r]![c]!;
+              P[c] = solvePrimary!(colBuf);
             }
             const N: number[][] = new Array<number[]>(m);
             for (let a: number = 0; a < m; ++a) {
@@ -689,7 +841,12 @@ export function prepareDescendDigitTasks(
             const negGrad: number[] = times(M, local, b);
             for (let i: number = 0; i < negGrad.length; ++i)
               negGrad[i] = -negGrad[i]!;
-            const secondaryGram: number[][] = gram(M, local);
+            const secondaryGram: number[][] = gram(
+              M,
+              local,
+              gramActive,
+              gramValues,
+            );
             const d2Sec: number[] = new Array<number>(m);
             for (let c: number = 0; c < m; ++c)
               d2Sec[c] =
@@ -717,6 +874,24 @@ export function prepareDescendDigitTasks(
               h = combined;
             }
           }
+          // Project combined primary+secondary step onto linearized inequalities
+          // via DAQP incremental LDL^T so the secondary task never violates them.
+          if (ineq.length > 0 && choleskyPrimary !== null) {
+            const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
+              m,
+              Math.max(m + 2, ineq.length + 1),
+            );
+            const projectedSec: IActiveSetLdpResult = solveActiveSetLdp(
+              m,
+              choleskyLower,
+              h,
+              JIneq,
+              free,
+              ineq,
+              ldlWorkspace,
+            );
+            if (projectedSec.status === "optimal") h = projectedSec.h;
+          }
         }
 
         if (hasOverflow(h)) {
@@ -732,16 +907,38 @@ export function prepareDescendDigitTasks(
         }
 
         // Ceres model_cost_change = -(J * h)^T (r + 0.5 * J * h)
-        // (trust_region_minimizer.cc:431-445).
+        // (trust_region_minimizer.cc:431-445), extended with exact one-sided
+        // linearized inequality merit decrease when inequalities are present.
         function predictedDecrease(candidateH: readonly number[]): number {
           let change: number = 0;
           if (!served) {
-            for (let r: number = 0; r < effectiveJacobian.length; ++r) {
-              const row: readonly number[] = effectiveJacobian[r]!;
-              let jh: number = 0;
-              for (let p: number = 0; p < m; ++p)
-                jh += row[free[p]!]! * candidateH[p]!;
-              change -= jh * (effectivePrimary[r]! + 0.5 * jh);
+            if (ineq.length === 0) {
+              for (let r: number = 0; r < effectiveJacobian.length; ++r) {
+                const row: readonly number[] = effectiveJacobian[r]!;
+                let jh: number = 0;
+                for (let p: number = 0; p < m; ++p)
+                  jh += row[free[p]!]! * candidateH[p]!;
+                change -= jh * (effectivePrimary[r]! + 0.5 * jh);
+              }
+            } else {
+              for (let r: number = 0; r < J1.length; ++r) {
+                const row: readonly number[] = J1[r]!;
+                let jh: number = 0;
+                for (let p: number = 0; p < m; ++p)
+                  jh += row[free[p]!]! * candidateH[p]!;
+                change -= jh * (r1[r]! + 0.5 * jh);
+              }
+              for (let k: number = 0; k < ineq.length; ++k) {
+                const row: readonly number[] = JIneq[k]!;
+                let jh: number = 0;
+                for (let p: number = 0; p < m; ++p)
+                  jh += row[free[p]!]! * candidateH[p]!;
+                const cur: number = ineq[k]!;
+                const curPos: number = cur > 0 ? cur : 0;
+                const next: number = cur + jh;
+                const nextPos: number = next > 0 ? next : 0;
+                change += 0.5 * (curPos * curPos - nextPos * nextPos);
+              }
             }
           } else {
             for (let r: number = 0; r < J2f.length; ++r) {
