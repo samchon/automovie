@@ -12,7 +12,17 @@ import {
 } from "@automovie/interface";
 
 import { prepareHelperLocals as prepareHelperLocalsOwner } from "../internal/helper-joints/prepareHelperLocals";
+import type { ISkinContactBinding as internalISkinContactBinding } from "../internal/skinning/ISkinContactBinding";
+import type { ISkinContactRequest as internalISkinContactRequest } from "../internal/skinning/ISkinContactRequest";
+import type { ISkinEnvelopeInput as internalISkinEnvelopeInput } from "../internal/skinning/ISkinEnvelopeInput";
+import type { ISkinEnvelopeResult as internalISkinEnvelopeResult } from "../internal/skinning/ISkinEnvelopeResult";
+import type { ISkinEnvelopeWorkspace as internalISkinEnvelopeWorkspace } from "../internal/skinning/ISkinEnvelopeWorkspace";
+import type { ISkinRestSphere as internalISkinRestSphere } from "../internal/skinning/ISkinRestSphere";
+import { computePoseEnvelope as computePoseEnvelopeOwner } from "../internal/skinning/computePoseEnvelope";
+import { createSkinEnvelopeWorkspace as createSkinEnvelopeWorkspaceOwner } from "../internal/skinning/createSkinEnvelopeWorkspace";
 import { prepareMorphTargetWeights as prepareMorphTargetWeightsOwner } from "../internal/skinning/prepareMorphTargetWeights";
+import { prepareRestSphere as prepareRestSphereOwner } from "../internal/skinning/prepareRestSphere";
+import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinning/prepareSkinContact";
 import { prepareSkinCorrectives as prepareSkinCorrectivesOwner } from "../internal/skinning/prepareSkinCorrectives";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
@@ -162,5 +172,49 @@ export namespace AutoMovieGeometrySkinning {
       sourcePosedLocal,
       helper,
     );
+  }
+
+  export type ISkinRestSphere = internalISkinRestSphere;
+  export type ISkinEnvelopeWorkspace = internalISkinEnvelopeWorkspace;
+  export type ISkinEnvelopeInput = internalISkinEnvelopeInput;
+  export type ISkinEnvelopeResult = internalISkinEnvelopeResult;
+  export type ISkinContactRequest = internalISkinContactRequest;
+  export type ISkinContactBinding = internalISkinContactBinding;
+
+  /** Compute the AABB-centred bounding sphere of packed rest positions `[x, y, z, ...]`. */
+  export function prepareRestSphere(
+    positions: ArrayLike<number>,
+    count: number,
+  ): ISkinRestSphere {
+    return prepareRestSphereOwner(positions, count);
+  }
+
+  /** Allocate a caller-owned reusable scratch workspace for {@link computePoseEnvelope}. */
+  export function createSkinEnvelopeWorkspace(
+    initialJoints?: number,
+  ): ISkinEnvelopeWorkspace {
+    return createSkinEnvelopeWorkspaceOwner(initialJoints);
+  }
+
+  /**
+   * Compute the posed joint-only culling sphere using a caller-owned workspace,
+   * returning `null` if no joints are used or dual-quaternion pairwise
+   * alignment falls at or below `minimumAlignment`.
+   */
+  export function computePoseEnvelope(
+    input: ISkinEnvelopeInput,
+    workspace: ISkinEnvelopeWorkspace,
+  ): ISkinEnvelopeResult | null {
+    return computePoseEnvelopeOwner(input, workspace);
+  }
+
+  /**
+   * Prepare pure-geometry rest-pose implicit skin contact and corrective
+   * displacement bindings without Three.js coupling.
+   */
+  export function prepareSkinContact(
+    request: ISkinContactRequest,
+  ): ISkinContactBinding {
+    return prepareSkinContactOwner(request);
   }
 }

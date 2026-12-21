@@ -1,3 +1,7 @@
+import type { IMeshChartAssignment as internalIMeshChartAssignment } from "../internal/mesh-inspection/IMeshChartAssignment";
+import type { IMeshChartOverlap as internalIMeshChartOverlap } from "../internal/mesh-inspection/IMeshChartOverlap";
+import type { IMeshChartPartitionResult as internalIMeshChartPartitionResult } from "../internal/mesh-inspection/IMeshChartPartitionResult";
+import { validateMeshChartPartition as internalValidateMeshChartPartition } from "../internal/mesh-inspection/validateMeshChartPartition";
 import type { IAngleWeightedVertexNormalsInput as internalIAngleWeightedVertexNormalsInput } from "../internal/mesh-normals/IAngleWeightedVertexNormalsInput";
 import type { IAngleWeightedVertexNormalsResult as internalIAngleWeightedVertexNormalsResult } from "../internal/mesh-normals/IAngleWeightedVertexNormalsResult";
 import { computeAngleWeightedVertexNormals as internalComputeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";
@@ -16,6 +20,17 @@ import { weldedDegenerateTriangles as internalWeldedDegenerateTriangles } from "
 
 /** Shared mesh inspection operations. */
 export namespace AutoMovieGeometryMeshInspectionOperations {
+  export type IMeshChartAssignment = internalIMeshChartAssignment;
+  export type IMeshChartOverlap = internalIMeshChartOverlap;
+  export type IMeshChartPartitionResult = internalIMeshChartPartitionResult;
+  /**
+   * Verify that face-chart assignments form an exact disjoint, exhaustive
+   * partition of `[0, faceCount - 1]`.
+   *
+   * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+   * `gnm/shape/gnm_udim.py:87-127`.
+   */
+  export const validateMeshChartPartition = internalValidateMeshChartPartition;
   export type IAngleWeightedVertexNormalsInput = internalIAngleWeightedVertexNormalsInput;
   export type IAngleWeightedVertexNormalsResult = internalIAngleWeightedVertexNormalsResult;
   /** Compute chord-arcsin angle-weighted unit vertex normals on triangle meshes. */

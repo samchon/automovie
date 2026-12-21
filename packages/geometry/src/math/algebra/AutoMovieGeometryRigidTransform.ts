@@ -4,6 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { composeRootPivot as composeRootPivotRigidTransform } from "../../internal/rigid-transforms/composeRootPivot";
 import {
   bone as boneRigidTransform,
   inverse as inverseRigidTransform,
@@ -160,5 +161,27 @@ export namespace AutoMovieGeometryRigidTransform {
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieRigidTransform {
     return boneRigidTransform(bone);
+  }
+
+  /**
+   * Compose an external world rigid transform `(R_ext, t_ext)` on the left of a
+   * root pose `(R_0, t_0)` whose rotation pivots about bind-pose root joint
+   * `bindPivot` (`j_0`): `R_0' = R_ext * R_0`, `t_0' = R_ext * (t_0 + j_0) -
+   * j_0 + t_ext`.
+   *
+   * Source: `google/GNM@786bc242b0c3` (Apache-2.0),
+   * `gnm/prediction/fitter/math.py:300-355`.
+   *
+   * @param root The articulated root pose `(R_0, t_0)`.
+   * @param external The external world rigid transform `(R_ext, t_ext)`.
+   * @param bindPivot The bind-pose root joint offset `j_0` in metres.
+   * @returns The exact composed root pose in binary64.
+   */
+  export function composeRootPivot(
+    root: IAutoMovieRigidTransform,
+    external: IAutoMovieRigidTransform,
+    bindPivot: IAutoMovieVector3,
+  ): IAutoMovieRigidTransform {
+    return composeRootPivotRigidTransform(root, external, bindPivot);
   }
 }
