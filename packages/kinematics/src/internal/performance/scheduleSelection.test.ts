@@ -446,3 +446,19 @@ test("late actions seek the same beat track without rescanning expired beats", (
   assert.deepEqual(result.value.actions.map((a) => a.interval.end), actors.map((_, i) => 901 + i));
   assert.ok(reads < 3 * cues.length, String(reads));
 });
+
+test("an internal pin preserves the source clock and all coincident events after a nonzero opening", () => {
+  const before = call("a", { timing: { phases: [{ name: "wait", length: 3.3 }] }, groups: { parts: [] } }, 0);
+  const wave = call("a", { timing: { phases: [
+    { name: "up", length: 0.35 }, { name: "stroke", length: 0.30 }, { name: "fall", length: 0.2 },
+  ], names: { fall: "strokeEnd" } }, groups: { parts: [] } }, 0);
+  for (const at of [5.470000000000001, 4.6]) {
+    const answer = schedulePerformance(context, clock, ["a"], [before, { ...wave, ordinal: 1,
+      action: { ...wave.action, id: "wave", at: undefined, pins: [{ name: "strokeEnd", at }] } }], []);
+    assert.ok(answer.success);
+    const row = answer.value.actions[1]!;
+    assert.equal(row.entry, at - (0.35 + 0.3));
+    assert.equal(row.instants.find((x) => x.name === "strokeEnd")?.filmSecond, at);
+    assert.equal(row.events.find((x) => x.name === "strokeEnd")?.filmSecond, at);
+  }
+});

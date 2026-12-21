@@ -47,6 +47,7 @@ export function placeAction(
   previous: readonly IHumanAction[] = humans,
   successor?: IPerformanceCall,
   selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
+  alignment?: { readonly targets: ReadonlyMap<string, number>; readonly leads: Map<string, number>; readonly bind: boolean },
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -61,11 +62,27 @@ export function placeAction(
     decisive?: string,
     intercept?: IHumanAction["intercept"],
   ): void {
+    // Preserve the original phase offset. Subtracting the film entry
+    // back out of a rounded absolute time can change that offset.
+    let pinned: Map<number, number> | undefined;
+    if (alignment && !intercept && start === cursor) {
+      for (const { name, filmSecond } of instants) {
+        const target = alignment.targets.get(name);
+        if (target === undefined) continue;
+        if (!alignment.bind) alignment.leads.set(name, filmSecond);
+        else if (filmSecond === alignment.leads.get(name) && target - filmSecond === cursor &&
+            filmSecond > 0 && cursor + filmSecond < end && target < end) {
+          // A + B may round differently from C even when C - B is A.
+          // Use the authored clock for every alias of that interior key.
+          (pinned ??= new Map()).set(filmSecond, target);
+        }
+      }
+    }
     function absolute(name: string, second: number): number {
       if (intercept && second === intercept.clock.approach) return intercept.clock.caught;
       if (intercept && (name === "end" || second === intercept.clock.approach + intercept.give))
         return intercept.clock.secured;
-      return cursor + second;
+      return pinned?.get(second) ?? cursor + second;
     }
     const anchors: Reader.IAnchor[] = instants.map(({ name, filmSecond }) => ({ name, filmSecond: absolute(name, filmSecond) }));
     rows.push({

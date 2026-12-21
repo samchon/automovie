@@ -271,12 +271,14 @@ export function schedulePerformance(
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
     const pendingHumans: IHumanAction[] = [];
+    const alignment = targets && action.at === undefined && !targets.has("start")
+      ? { targets, leads: new Map<string, number>(), bind: false } : undefined;
     function attempt(entry: number): ReturnType<typeof placeAction> {
       progress?.({ type: "action", performer, act: action.id });
       const began = progress ? performance.now() : 0;
       try {
         return placeAction(context, measure, call, entry,
-          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state);
+          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state, alignment);
       } finally {
         progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
       }
@@ -286,19 +288,20 @@ export function schedulePerformance(
     // absolute cues, hand selection and moving targets see the actual entry.
     let placed = attempt(start);
     let measured = placed.success && targets ? pinTimes(placed.value, targets) : undefined;
-    if (measured && targets && action.at === undefined && !targets.has("start") &&
+    if (measured && targets && alignment &&
         !(parent?.action.interruptedBy && action.overlay === undefined)) {
       for (const [name, target] of targets) {
         const instant = measured.get(name);
         if (instant === undefined) return refuse("reference", "The pin needs one named instant.", "pins");
         if (instant === target) continue;
-        const aligned = target - (instant - start);
+        const aligned = target - (alignment.leads.get(name) ?? (instant - start));
         if (aligned < opening || !Number.isFinite(aligned))
           return refuse("timing", "The pinned approach would overlap its predecessor.", "pins");
         pendingTracks.length = 0;
         pendingEntities.length = 0;
         pendingHumans.length = 0;
         starts.set(call, aligned);
+        alignment.bind = true;
         placed = attempt(aligned);
         if (placed.success) measured = pinTimes(placed.value, targets);
         break;
