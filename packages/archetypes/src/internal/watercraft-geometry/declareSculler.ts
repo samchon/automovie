@@ -217,6 +217,7 @@ export function declareSculler(
         depth,
         width,
         workingSeat: true,
+        footrests: { left: `${station}LeftFoot`, right: `${station}RightFoot` },
       },
       ...sculls.flatMap(({ name, sign }): IAutoMovieModelSite<Affordance>[] => [
         {
