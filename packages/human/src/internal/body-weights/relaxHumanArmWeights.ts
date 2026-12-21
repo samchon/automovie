@@ -13,12 +13,24 @@ export function relaxHumanArmWeights(
   weights: number[],
 ): void {
   const { palette, rows, coincident, positions } = binding;
-  const arm = palette.map((name) =>
-    name.startsWith("rightUpperArm") ? 1 : name.startsWith("leftUpperArm") ? -1 : 0);
-  if (!arm.some(Boolean)) return;
-  const shoulder = palette.map((name) =>
-    name === "rightShoulder" ? 1 : name === "leftShoulder" ? -1 : 0);
-  const trunk = palette.map((name) => name === "chest" || name === "upperChest" || name === "spine");
+  // Compact single-table slot classification:
+  // 1 = rightUpperArm*, -1 = leftUpperArm*, 2 = rightShoulder, -2 = leftShoulder, 3 = trunk
+  const slotKind: Int8Array = new Int8Array(palette.length);
+  let hasArm: boolean = false;
+  for (let i: number = 0; i < palette.length; ++i) {
+    const name = palette[i]!;
+    if (name.startsWith("rightUpperArm")) {
+      slotKind[i] = 1;
+      hasArm = true;
+    } else if (name.startsWith("leftUpperArm")) {
+      slotKind[i] = -1;
+      hasArm = true;
+    } else if (name === "rightShoulder") slotKind[i] = 2;
+    else if (name === "leftShoulder") slotKind[i] = -2;
+    else if (name === "chest" || name === "upperChest" || name === "spine")
+      slotKind[i] = 3;
+  }
+  if (!hasArm) return;
   const count = coincident.length;
   if (!count) return;
   const stride = weights.length / count;
@@ -27,23 +39,35 @@ export function relaxHumanArmWeights(
   const vertices: number[] = [];
   const sides: number[] = [];
   const carriers: number[] = [];
+  const rowStarts = rows.starts;
+  let hasAlias: boolean = false;
   for (let v = 0; v < count; ++v) {
-    if (coincident[v] !== v) continue;
-    const first = stride * v, last = first + stride;
+    if (coincident[v] !== v) {
+      hasAlias = true;
+      continue;
+    }
+    const first = stride * v;
+    const w0 = weights[first]!;
+    if (w0 === 1 && slotKind[slots[first]!] === 0) {
+      boundary[v] = -1;
+      continue;
+    }
+    const last = first + stride;
     let left = 0, right = 0, chest = 0, leftShoulder = 0, rightShoulder = 0;
     for (let k = first; k < last; ++k) {
-      const slot = slots[k]!;
       const w = weights[k]!;
-      if (arm[slot] === 1) right += w;
-      else if (arm[slot] === -1) left += w;
-      else if (trunk[slot]) chest += w;
-      else if (shoulder[slot] === 1) rightShoulder += w;
-      else if (shoulder[slot] === -1) leftShoulder += w;
+      if (w === 0) continue;
+      const kind = slotKind[slots[k]!]!;
+      if (kind === 1) right += w;
+      else if (kind === -1) left += w;
+      else if (kind === 3) chest += w;
+      else if (kind === 2) rightShoulder += w;
+      else if (kind === -2) leftShoulder += w;
     }
     const side = positions[v * 3 + 2]! > 0 ? 1 : -1;
     const own = side === 1 ? right : left;
     const carrier = chest + (side === 1 ? rightShoulder : leftShoulder);
-    if (rows.starts[v]! < 0 || own <= 0 || carrier <= 0) {
+    if (rowStarts[v]! < 0 || own <= 0 || carrier <= 0) {
       // Fixed neighbours constrain the same conditional share as mobile
       // rows. A wholly unrelated row supplies no arm or trunk boundary.
       boundary[v] = own + carrier > 0 ? own / (own + carrier) : -1;
@@ -80,19 +104,24 @@ export function relaxHumanArmWeights(
     const own = boundary[v]!, carrier = carriers[i]!;
     const total = own + carrier;
     const next = Math.max(0, Math.min(1, values[i]!));
+    const armTarget = total * next;
+    const carrierTarget = total * (1 - next);
+    const shoulderKind = side === 1 ? 2 : -2;
     const start = stride * v, end = start + stride;
     for (let k = start; k < end; ++k) {
-      const slot = slots[k]!;
-      if (arm[slot] === side) weights[k] = (weights[k]! / own) * (total * next);
-      else if (trunk[slot] || shoulder[slot] === side)
-        weights[k] = (weights[k]! / carrier) * (total * (1 - next));
+      const kind = slotKind[slots[k]!]!;
+      if (kind === side) weights[k] = (weights[k]! / own) * armTarget;
+      else if (kind === 3 || kind === shoulderKind)
+        weights[k] = (weights[k]! / carrier) * carrierTarget;
     }
   }
   // Packing has already scattered seam aliases. Copy the new influences
   // in their identical slot order before the independent facial passes.
-  for (let v = 0; v < count; ++v) {
-    const first = coincident[v]!;
-    if (first !== v && rowOf[first]! >= 0)
-      for (let k = 0; k < stride; ++k) weights[v * stride + k] = weights[first * stride + k]!;
+  if (hasAlias) {
+    for (let v = 0; v < count; ++v) {
+      const first = coincident[v]!;
+      if (first !== v && rowOf[first]! >= 0)
+        for (let k = 0; k < stride; ++k) weights[v * stride + k] = weights[first * stride + k]!;
+    }
   }
 }

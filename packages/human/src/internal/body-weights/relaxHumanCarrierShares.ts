@@ -47,12 +47,30 @@ export function relaxHumanCarrierShares(
     connect(i, b, tangent / u);
     connect(i, c, tangent / v);
   }
-  for (let h = 0; h < indices.length; h += 3) {
-    const a = coincident[indices[h]!]!, b = coincident[indices[h + 1]!]!, c = coincident[indices[h + 2]!]!;
-    if (rowOf[a]! < 0 && rowOf[b]! < 0 && rowOf[c]! < 0) continue;
-    corner(a, b, c);
-    corner(b, c, a);
-    corner(c, a, b);
+  let identityCoincident: boolean = true;
+  for (let v: number = 0; v < coincident.length; ++v) {
+    if (coincident[v] !== v) {
+      identityCoincident = false;
+      break;
+    }
+  }
+  const idxLen: number = indices.length;
+  if (identityCoincident) {
+    for (let h = 0; h < idxLen; h += 3) {
+      const a = indices[h]!, b = indices[h + 1]!, c = indices[h + 2]!;
+      if (rowOf[a]! < 0 && rowOf[b]! < 0 && rowOf[c]! < 0) continue;
+      corner(a, b, c);
+      corner(b, c, a);
+      corner(c, a, b);
+    }
+  } else {
+    for (let h = 0; h < idxLen; h += 3) {
+      const a = coincident[indices[h]!]!, b = coincident[indices[h + 1]!]!, c = coincident[indices[h + 2]!]!;
+      if (rowOf[a]! < 0 && rowOf[b]! < 0 && rowOf[c]! < 0) continue;
+      corner(a, b, c);
+      corner(b, c, a);
+      corner(c, a, b);
+    }
   }
   const edgeCount: number = coefficients.length;
   const edgeDst: Int32Array = new Int32Array(edgeCount);

@@ -32,28 +32,36 @@ export function smoothHumanBodyWeights(
   const { starts, neighbours } = listNeighbours(indices, coincident);
 
   const reached: Uint8Array = new Uint8Array(vertexCount);
-  for (const v of missing) reached[v] = 1;
-  const stack: number[] = [];
-  for (const seed of missing) {
+  for (let i: number = 0; i < missing.length; ++i) reached[missing[i]!] = 1;
+  const stack: Int32Array = new Int32Array(vertexCount);
+  const limit2: number = limit * limit;
+  const limitLow2: number = limit2 * (1 - 1e-12);
+  const limitHigh2: number = limit2 * (1 + 1e-12);
+  for (let sIdx: number = 0; sIdx < missing.length; ++sIdx) {
+    const seed: number = missing[sIdx]!;
     const x: number = positions[3 * seed]!;
     const y: number = positions[3 * seed + 1]!;
     const z: number = positions[3 * seed + 2]!;
-    stack.push(seed);
-    while (stack.length !== 0) {
-      const v: number = stack.pop()!;
-      for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) {
+    let top: number = 1;
+    stack[0] = seed;
+    while (top !== 0) {
+      const v: number = stack[--top]!;
+      const kEnd: number = starts[v + 1]!;
+      for (let k: number = starts[v]!; k < kEnd; ++k) {
         const n: number = neighbours[k]!;
-        if (
-          reached[n] === 1 ||
-          Math.hypot(
-            x - positions[3 * n]!,
-            y - positions[3 * n + 1]!,
-            z - positions[3 * n + 2]!,
-          ) >= limit
-        )
-          continue;
+        if (reached[n] === 1) continue;
+        const n3: number = 3 * n;
+        const dx: number = x - positions[n3]!;
+        if (dx >= limit || dx <= -limit) continue;
+        const dy: number = y - positions[n3 + 1]!;
+        if (dy >= limit || dy <= -limit) continue;
+        const dz: number = z - positions[n3 + 2]!;
+        if (dz >= limit || dz <= -limit) continue;
+        const d2: number = dx * dx + dy * dy + dz * dz;
+        if (d2 > limitHigh2) continue;
+        if (d2 >= limitLow2 && Math.hypot(dx, dy, dz) >= limit) continue;
         reached[n] = 1;
-        stack.push(n);
+        stack[top++] = n;
       }
     }
   }
@@ -210,6 +218,16 @@ export function smoothHumanBodyWeights(
       const k0: number = nbrStarts[i]!;
       const k1: number = nbrStarts[i + 1]!;
       const scale: number = STRENGTH / (k1 - k0);
+      if (o1 - o0 === 1) {
+        let sum: number = keep * vals[o0]!;
+        for (let k: number = k0; k < k1; ++k) {
+          const m: number = nbrRows[k]!;
+          const m0: number = rowOff[m]!;
+          if (m0 < rowOff[m + 1]!) sum += scale * vals[m0]!;
+        }
+        vals[o0] = sum;
+        continue;
+      }
       for (let p: number = o0; p < o1; ++p)
         acc[slotIds[p]!] = keep * vals[p]!;
       for (let k: number = k0; k < k1; ++k) {
@@ -268,35 +286,71 @@ function listNeighbours(
 ): { starts: Int32Array; neighbours: Int32Array } {
   const count: number = coincident.length;
   const degrees: Int32Array = new Int32Array(count + 1);
-  const ends: Int32Array = new Int32Array(2 * indices.length);
+  const idxLen: number = indices.length;
+  const ends: Int32Array = new Int32Array(2 * idxLen);
   let length: number = 0;
-  for (let i: number = 0; i < indices.length; ++i) {
+  for (let i: number = 0; i < idxLen; i += 3) {
     const a: number = coincident[indices[i]!]!;
-    const b: number = coincident[indices[i % 3 === 2 ? i - 2 : i + 1]!]!;
-    if (a === b) continue;
-    ends[length++] = a;
-    ends[length++] = b;
-    degrees[a + 1] = degrees[a + 1]! + 1;
-    degrees[b + 1] = degrees[b + 1]! + 1;
+    const b: number = coincident[indices[i + 1]!]!;
+    const c: number = coincident[indices[i + 2]!]!;
+    if (a !== b) {
+      ends[length++] = a;
+      ends[length++] = b;
+      degrees[a + 1] = degrees[a + 1]! + 1;
+      degrees[b + 1] = degrees[b + 1]! + 1;
+    }
+    if (b !== c) {
+      ends[length++] = b;
+      ends[length++] = c;
+      degrees[b + 1] = degrees[b + 1]! + 1;
+      degrees[c + 1] = degrees[c + 1]! + 1;
+    }
+    if (c !== a) {
+      ends[length++] = c;
+      ends[length++] = a;
+      degrees[c + 1] = degrees[c + 1]! + 1;
+      degrees[a + 1] = degrees[a + 1]! + 1;
+    }
   }
   for (let v: number = 0; v < count; ++v)
     degrees[v + 1] = degrees[v + 1]! + degrees[v]!;
   const cursor: Int32Array = degrees.slice(0, count);
   const all: Int32Array = new Int32Array(length);
-  for (let i: number = 0; i < length; ++i) {
-    const v: number = ends[i]!;
-    all[cursor[v]!] = ends[i ^ 1]!;
-    cursor[v] = cursor[v]! + 1;
+  for (let i: number = 0; i < length; i += 2) {
+    const u: number = ends[i]!;
+    const w: number = ends[i + 1]!;
+    const pu: number = cursor[u]!;
+    all[pu] = w;
+    cursor[u] = pu + 1;
+    const pw: number = cursor[w]!;
+    all[pw] = u;
+    cursor[w] = pw + 1;
   }
   const starts: Int32Array = new Int32Array(count + 1);
   let written: number = 0;
   for (let v: number = 0; v < count; ++v) {
     const begin: number = degrees[v]!;
     const end: number = degrees[v + 1]!;
-    const own: Int32Array = all.subarray(begin, end);
-    if (own.length > 1) own.sort();
-    for (let k: number = 0; k < own.length; ++k)
-      if (k === 0 || own[k] !== own[k - 1]) all[written++] = own[k]!;
+    for (let i: number = begin + 1; i < end; ++i) {
+      const key: number = all[i]!;
+      let j: number = i - 1;
+      while (j >= begin && all[j]! > key) {
+        all[j + 1] = all[j]!;
+        --j;
+      }
+      all[j + 1] = key;
+    }
+    if (begin < end) {
+      let prev: number = all[begin]!;
+      all[written++] = prev;
+      for (let k: number = begin + 1; k < end; ++k) {
+        const cur: number = all[k]!;
+        if (cur !== prev) {
+          all[written++] = cur;
+          prev = cur;
+        }
+      }
+    }
     starts[v + 1] = written;
   }
   return { starts, neighbours: all.subarray(0, written) };
