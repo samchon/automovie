@@ -31,6 +31,85 @@ import type { IGoalTrack } from "./IGoalTrack";
 import { handSite } from "./handSite";
 import { meetingPalm } from "./meetingPalm";
 
+type BracedMeeting = Extract<
+  Extract<IHumanAction.Part, { type: "reachArm" }>["props"]["brace"],
+  object
+>["goal"]["target"] extends infer T
+  ? T extends { type: "meeting"; meeting: infer M }
+    ? M extends { elbows: unknown }
+      ? M
+      : never
+    : never
+  : never;
+
+function samePad(a: Contest.IParamsPad, b: Contest.IParamsPad): boolean {
+  return a.prop === b.prop && a.point === b.point;
+}
+
+function sameBracedRole(
+  a: BracedMeeting["roles"][number],
+  b: BracedMeeting["roles"][number],
+): boolean {
+  return a.name === b.name && a.subject === b.subject && a.side === b.side;
+}
+
+function sameBracedMeeting(a: BracedMeeting, b: BracedMeeting): boolean {
+  if (a === b) return true;
+  if (
+    a.kind !== b.kind ||
+    !samePad(a.surface, b.surface) ||
+    !samePad(a.elbows.first, b.elbows.first) ||
+    !samePad(a.elbows.second, b.elbows.second) ||
+    a.over.x !== b.over.x ||
+    a.over.y !== b.over.y ||
+    a.over.z !== b.over.z ||
+    a.roles.length !== b.roles.length
+  )
+    return false;
+  for (let i = 0; i < a.roles.length; ++i)
+    if (!sameBracedRole(a.roles[i]!, b.roles[i]!)) return false;
+  return true;
+}
+
+function tagString(value: string): string {
+  return `${value.length}:${value}`;
+}
+
+function tagNumber(value: number): string {
+  return value === 0 ? "0" : String(value);
+}
+
+function bracedMeetingKey(
+  meeting: BracedMeeting,
+  arrival: number,
+  release: number,
+  keys: readonly { time: number; degrees: number }[],
+): string {
+  const parts: string[] = [
+    tagString(meeting.kind),
+    tagString(meeting.surface.prop),
+    tagString(meeting.surface.point),
+    tagString(meeting.elbows.first.prop),
+    tagString(meeting.elbows.first.point),
+    tagString(meeting.elbows.second.prop),
+    tagString(meeting.elbows.second.point),
+    tagNumber(meeting.over.x),
+    tagNumber(meeting.over.y),
+    tagNumber(meeting.over.z),
+    String(meeting.roles.length),
+  ];
+  for (const r of meeting.roles) {
+    parts.push(
+      tagString(r.name),
+      tagString(r.subject),
+      typeof r.side === "string" ? tagString(r.side) : tagString(r.side.type),
+    );
+  }
+  parts.push(tagNumber(arrival), tagNumber(release), String(keys.length));
+  for (const k of keys) parts.push(tagNumber(k.time), tagNumber(k.degrees));
+  return parts.join("|");
+}
+
 /** Hold the elbow centres on the pad plane and turn both wrists about
  * their common line. See aae68a6b2c^ prepareTabletopArmWrestle.place
  * for the wrist-centred forearm circle and prepareArmWrestleRole.turnHand.
@@ -73,12 +152,12 @@ export function prepareBracedMeeting(
     const goal = stage.goal.target;
     const base = goal.type === "turn" ? goal.of : goal;
     if (base.type !== "meeting" || base.role !== role.name || base.contact === "elbow" ||
-        JSON.stringify(base.meeting) !== JSON.stringify(meeting))
+        !("elbows" in base.meeting) || !sameBracedMeeting(base.meeting, meeting))
       return fail("Each stage must preserve the same clasp.");
     if (goal.type === "turn" && (goal.from.type !== "meeting" || goal.to.type !== "meeting" ||
         goal.from.contact !== "elbow" || goal.to.contact !== "elbow" ||
-        JSON.stringify(goal.from.meeting) !== JSON.stringify(meeting) ||
-        JSON.stringify(goal.to.meeting) !== JSON.stringify(meeting) ||
+        !("elbows" in goal.from.meeting) || !sameBracedMeeting(goal.from.meeting, meeting) ||
+        !("elbows" in goal.to.meeting) || !sameBracedMeeting(goal.to.meeting, meeting) ||
         goal.from.role !== first.name || goal.to.role !== second.name))
       return fail("A turn must follow the directed line between the two planted elbows.");
     const degrees: number = goal.type === "turn" ? goal.degrees : 0;
@@ -92,7 +171,7 @@ export function prepareBracedMeeting(
   }
   if (keys[0]?.time !== arrival || keys.at(-1)?.time !== release)
     return fail("The hand stages must cover the entire brace.");
-  const key: string = JSON.stringify([meeting, arrival, release, keys]);
+  const key: string = bracedMeetingKey(meeting, arrival, release, keys);
   const awaiting = pending.get(key);
   if (awaiting) {
     const counterpart = awaiting.get(row.performer);

@@ -23,6 +23,50 @@ import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
 
+function tagString(value: string): string {
+  return `${value.length}:${value}`;
+}
+
+function tagOptionalNumber(value: number | undefined): string {
+  if (value === undefined) return "u";
+  return value === 0 ? "0" : String(value);
+}
+
+function tagValue(value: unknown): string {
+  if (value === undefined) return "u";
+  if (value === null) return "n";
+  if (typeof value === "boolean") return value ? "t" : "f";
+  if (typeof value === "number") return `d:${value === 0 ? "0" : String(value)}`;
+  if (typeof value === "string") return `s:${tagString(value)}`;
+  if (Array.isArray(value)) return `a:${value.length}:[${value.map(tagValue).join(",")}]`;
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).filter((k) => record[k] !== undefined).sort();
+  return `o:${keys.length}:{${keys.map((k) => `${tagString(k)}=${tagValue(record[k])}`).join(",")}}`;
+}
+
+function sameStructure(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; ++i)
+      if (!sameStructure(a[i], b[i])) return false;
+    return true;
+  }
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  let countA = 0;
+  for (const k of Object.keys(ra)) {
+    if (ra[k] === undefined) continue;
+    ++countA;
+    if (!Object.hasOwn(rb, k) || rb[k] === undefined || !sameStructure(ra[k], rb[k])) return false;
+  }
+  let countB = 0;
+  for (const k of Object.keys(rb))
+    if (rb[k] !== undefined) ++countB;
+  return countA === countB;
+}
+
 export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
@@ -84,7 +128,16 @@ export function prepareMeetings(
       let measured: Frame["rotation"] | undefined;
       if (!ordinary.at) {
         const surface = effector.type === "hand" ? effector.surface ?? "palm" : "palm";
-        const key = JSON.stringify([autoPlace, start, first.subject, first.side, second.subject, second.side, surface, clasps]);
+        const key = [
+          autoPlace ? `${autoPlace.height}|${autoPlace.facing}|${autoPlace.roll ?? ""}` : "u",
+          tagOptionalNumber(start),
+          tagString(first.subject),
+          tagValue(first.side),
+          tagString(second.subject),
+          tagValue(second.side),
+          tagString(surface),
+          clasps ? "1" : "0",
+        ].join("|");
         const resolved = placed.get(key) ?? (autoPlace ? placeMeeting(context, start, autoPlace, first, second, surface, clasps) : undefined);
         if (!resolved) return motionFailure("motion.meeting", "reach", role, "two reachable hands on the meeting band",
           "The meeting needs two measured arms and a shared reachable height band.", [row.action, role]);
@@ -125,14 +178,23 @@ export function prepareMeetings(
       if (pump && (pump.stroke.type !== "meeting" ||
           pump.effector?.type !== "hand" || (pump.effector.surface ?? "palm") !== "palm" ||
           pump.events !== undefined || pump.envelope === "sine2" ||
-          JSON.stringify(pump.stroke.meeting.frames[role]) !== JSON.stringify(target) ||
+          !sameStructure(pump.stroke.meeting.frames[role], target) ||
           !Number.isFinite(pump.stroke.amplitude) || !Number.isSafeInteger(pump.count) || pump.count <= 0 ||
           stop === undefined || stop <= start || stop > end))
         return motionFailure("motion.meeting", "conflict", role, "a palm pump within the clasp",
           "The stroke must follow the meeting on its contact window.", [row.action, role]);
-      const key = JSON.stringify([meeting.kind, meeting.roles.map(({ name, subject, side }) =>
-        [name, subject, side]), start, end, stop, pump?.count,
-        pump?.stroke.type === "meeting" ? pump.stroke.amplitude : undefined]);
+      const roleKey = meeting.roles
+        .map(({ name, subject, side }) => `${tagString(name)}:${tagString(subject)}:${tagValue(side)}`)
+        .join(",");
+      const key = [
+        tagString(meeting.kind),
+        roleKey,
+        tagOptionalNumber(start),
+        tagOptionalNumber(end),
+        tagOptionalNumber(stop),
+        tagOptionalNumber(pump?.count),
+        tagOptionalNumber(pump?.stroke.type === "meeting" ? pump.stroke.amplitude : undefined),
+      ].join("|");
       const pair = pairs.get(key) ?? new Map<string, Frame>();
       const reference = pair.values().next().value;
       const sign = reference && Q.dot(reference.rotation, rotation) < 0 ? -1 : 1;
