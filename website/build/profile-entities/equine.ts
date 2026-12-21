@@ -264,7 +264,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       acts: [
         {
           forms: [AutoMovieMotionEquine.rest({ ...horsePhases(s), side: "left", forward: 0.05 })],
-          often: { type: "rate", rate: 10 },
+          often: { type: "rate", rate: 20 },
         },
       ],
     }),
@@ -370,7 +370,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquineFace.lip({ ...horsePhases(s), action: "curl", degrees: 45 }),
   ),
   "AutoMovieMotionEquineFace.muzzle": horseAct((s) =>
-    AutoMovieMotionEquineFace.muzzle({ ...horsePhases(s), point: { x: 0.3, y: 0.8, z: 0.6 } }),
+    AutoMovieMotionEquineFace.muzzle({ ...horsePhases(s), point: { x: 0.12, y: 1.5, z: 1.42 } }),
   ),
   "AutoMovieMotionEquineFace.respond": horseAct((s) =>
     AutoMovieMotionEquineFace.respond({
