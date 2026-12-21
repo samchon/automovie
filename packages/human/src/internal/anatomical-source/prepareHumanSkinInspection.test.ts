@@ -11,10 +11,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanCaptureSkinFallback } from "../../executable/capture/IHumanCaptureSkinFallback";
-import { loadHumanCaptureSkin } from "../../executable/capture/loadHumanCaptureSkin";
 import type { IHumanContactSource } from "../self-contact/IHumanContactSource";
-import { createSyntheticHumanConstructionParams } from "../test/skin-rig/createSyntheticHumanConstructionParams";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IHumanContactInspection } from "../self-contact/IHumanContactInspection";
 import type { IHumanContactTrace } from "../self-contact/IHumanContactTrace";
@@ -24,44 +21,33 @@ import { readHumanContactWitness } from "../self-contact/readHumanContactWitness
 import { makeCylinderPart } from "../test/geometry/makeCylinderPart";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
-import { digestSkinArgument } from "../skin-rig/archive/digestSkinArgument";
 import { prepareHumanSkinInspection } from "./prepareHumanSkinInspection";
 
 const options: Skin.IPrepareOptions = {
   ...createHumanSkinTubeFace(), contact: false,
 };
 
-test("the directed skin corners recover the actual source declaration only in the live invocation", async (): Promise<void> => {
+test("the directed skin corners recover the actual source declaration only in the live invocation", (): void => {
   const part: IAutoMovieViewPart = makeCylinderPart(
     // The outer arc meets the tube skeleton's registered flank at z = 125 mm.
     "trunk", [0, 950, 100], [0, 1040, 100], [1, 0, 0], 25, [0, 40, 90],
   );
   const root: IAutoMovieConstructionSource = { type: "source", name: part.name, source: "shell" };
   let reads: number = 0;
+  let reader: Realization.ITriangleReader | undefined;
   const frames: ReturnType<typeof createHumanSkinTubeFrames> = createHumanSkinTubeFrames();
-  const sources: IHumanContactSource[] = [];
-  const skin: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin({
-    revision: "cylinder", chord: 0.001, piecesChord: 0.001,
-    specimenDigest: digestSkinArgument(part),
-    construction: createSyntheticHumanConstructionParams(),
-  }, {
-    entry: "unused",
-    inspect: (source: IHumanContactSource): void => { sources.push(source); },
-    fallback: (captured: Skin.IPrepareSpec, onMesh?: Realization.IProps["onMesh"]): IHumanCaptureSkinFallback => {
-      const real: Realization.IRealization = AutoMovieGeometryConstruction.realize({ name: "shell", root }, {
-        sources: new Map([["shell", part]]), chord: captured.chord,
-        onMesh: (mesh: Realization.IMesh, read: Realization.ITriangleReader): void =>
-          onMesh?.(mesh, (ordinal: number): ReturnType<Realization.ITriangleReader> => {
-            ++reads;
-            return read(ordinal);
-          }),
-      });
-      return { mesh: real.mesh, frames, options };
+  const real: Realization.IRealization = AutoMovieGeometryConstruction.realize({ name: "shell", root }, {
+    sources: new Map([["shell", part]]), chord: 0.001,
+    onMesh: (_mesh: Realization.IMesh, read: Realization.ITriangleReader): void => {
+      reader = (ordinal: number): ReturnType<Realization.ITriangleReader> => {
+        ++reads;
+        return read(ordinal);
+      };
     },
   });
-  assert.equal(sources.length, 1);
-  const source: IHumanContactSource = sources[0]!;
-  assert.equal(source.prepared, skin);
+  assert.ok(reader !== undefined);
+  const source: IHumanContactSource = prepareHumanSkinInspection(real.mesh, reader, frames, options);
+  const skin: IAutoMovieHumanPreparedSkin = source.prepared;
   const query: IHumanSelfContact = prepareHumanSelfContact(skin, source);
   const instance: IAutoMovieHumanSkinInstance = skin.instantiate();
   try {

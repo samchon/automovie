@@ -1,8 +1,6 @@
 import type {
-  IAutoMovieConstructionRealization,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSkinPreparationStage,
   IAutoMovieMark,
 } from "@automovie/interface";
 import type {
@@ -12,8 +10,6 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
-import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
-import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
 import { M_AVERAGE_PARAMETERS } from "./M_AVERAGE_PARAMETERS";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
@@ -21,16 +17,13 @@ import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigu
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
-import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import { editNativeSections } from "./capture/editNativeSections";
 import { handSourceFigure } from "./capture/handSourceFigure";
 import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { nativeCapture } from "./capture/nativeCapture";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
-import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { registeredCaptureFigure } from "./capture/registeredCaptureFigure";
-import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 
@@ -47,9 +40,7 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * neutral, seated and sprint poses. Use the beauty pass for garment colour.
  * Each posed subject binds
  * its skin once. `f1@pose-matrix` and `f1@pose-closeups` use the driven
- * body for the ROM sweep and joint close-ups. `f1@pose-matrix-corrective`
- * is the earlier rig's DQ baseline for `f1@pose-matrix-lbs` and
- * `f1@pose-matrix-nocorrective`. `f1@body-matrix` and `f1@body-closeups` seek the
+ * body for the ROM sweep and joint close-ups. `f1@body-matrix` and `f1@body-closeups` seek the
  * same way across the whole-body comparison (#5118) that
  * `listHumanCaptureBodyFrames` lists, one frame per second. Whole-body
  * views use a fixed distance that includes raised hands. Each closeup
@@ -187,41 +178,16 @@ function commission(
 }
 
 /**
- * Start the skin load from its pre-realization spec alone, so a warm cache
- * hit runs no construction or realization in the page at all.
+ * Load the prepared skin archive from its pre-realization spec alone, so a warm
+ * cache hit runs no construction or realization at all.
  */
 function loadMatrixInputs(
   person: string,
   pose: string,
-  phase: (name: string) => void,
-  inspect?: (source: IHumanContactSource) => void,
 ): Promise<IAutoMovieHumanPreparedSkin> {
   return loadHumanCaptureSkin(humanCaptureSkinSpec(person, pose), {
     entry: "src/executable/prepareHumanSkinArchive.ts",
-    inspect,
-    fallback: (
-      captured: IHumanSkinPreparationSpec,
-      onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
-    ): IHumanCaptureSkinFallback => constructSkinInputs(captured, phase, onMesh),
   });
-}
-
-/** Realize the body and pieces once, when only the page itself can prepare. */
-function constructSkinInputs(
-  spec: IHumanSkinPreparationSpec,
-  phase: (name: string) => void,
-  onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
-): IHumanCaptureSkinFallback {
-  return constructHumanSkinArchiveInputs(
-    readHumanCapturePerson(spec.revision).assembly,
-    spec,
-    {
-      phase,
-      onMesh,
-      onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
-        console.info("human.skin.stage " + JSON.stringify(stage)),
-    },
-  );
 }
 
 async function buildPoseMatrix(
@@ -229,27 +195,17 @@ async function buildPoseMatrix(
   pose: string,
 ): Promise<IAutoMovieRenderDrawScene> {
   const start: number = performance.now();
-  // A warm cache load runs no realization at all; a cold one realizes inside
-  // the loader's fallback. Mark phase entry so a timeout still identifies
-  // the last operation that started.
   function phase(name: string): void {
     console.info("human.skin.stage " + JSON.stringify({
       phase: name,
       subjectElapsedMs: performance.now() - start,
     }));
   }
-  let source: IHumanContactSource | undefined;
   const prepared: IAutoMovieHumanPreparedSkin = await loadMatrixInputs(
     person,
     pose,
-    phase,
-    pose === "contact-matrix" || pose === "contact-matrix-before"
-      ? (live: IHumanContactSource): void => {
-          source = live;
-        }
-      : undefined,
   );
-  return buildPreparedPoseMatrix(person, pose, prepared, phase, { source });
+  return buildPreparedPoseMatrix(person, pose, prepared, phase);
 }
 
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
