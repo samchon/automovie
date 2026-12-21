@@ -10,11 +10,11 @@ One pass over the whole scope exposes the shared causes and side effects that fi
 
 ## Working record
 
-Keep the working record where the assignment or the project's instructions name it, otherwise outside the checkout. Writing it requires no review or approval before the next step.
+Keep each assignment's working record in the gitignored `.wiki/` folder at the repository root. Writing it requires no review or approval before the next step.
 
 Add entries in time order. Mark a superseded hypothesis or design as superseded with the evidence against it, and keep its text. Cite a record that another skill prescribes, such as a capture record, instead of copying its entries.
 
-Start the record with one summary of the current state, adopted decisions, open questions and next step. Update the summary whenever one of them changes. A reader or successor acts from the summary and reads the entries only for their evidence.
+Start the record with one summary of the current state, adopted decisions, open questions and next step. Update the summary whenever one of them changes. A successor, or an agent after compaction, resumes from the summary and reads the entries only for their evidence.
 
 ## Rounds
 

@@ -13,7 +13,7 @@ Respect the user's choice of roles and subagent count. Give each author a comple
 
 Assign disjoint write scopes. Keep one writer per changing body and one owner each for a film's screenplay, composition and camera.
 
-Give each author the original requirements, source material, decisions, prior attempts and observations that bear on the assignment. Include failed checks and conflicting evidence. Name where each author keeps its [working record](../development/workflow.md#working-record). Pass on changes as they arrive. A summary may guide the author to the sources but cannot replace them.
+Give each author the original requirements, source material, decisions, prior attempts and observations that bear on the assignment. Include failed checks and conflicting evidence. Pass on changes as they arrive. A summary may guide the author to the sources but cannot replace them.
 
 State the acceptance criteria, the methods the user or director prescribes and the decisions reserved for them. Authors follow the [prescribed methods](../development/workflow.md#prescribed-methods) and choose only what they leave open. Authors coordinate dependencies directly with each other.
 

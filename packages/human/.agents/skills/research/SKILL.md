@@ -9,7 +9,7 @@ Establish the anatomical cause, owning builder and mathematical or geometric met
 
 ## Establishing the case
 
-For a defect, reproduce the first failed invariant or visible symptom. Record inputs, contributing factors and affected neighbours in the [working record](../../../../../.agents/skills/development/workflow.md#working-record).
+For a defect, reproduce the first failed invariant or visible symptom. Record inputs, contributing factors and affected neighbours.
 
 For new anatomy, identify measurable controls and the surface or connection that can carry them.
 
