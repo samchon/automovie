@@ -165,7 +165,7 @@ export function prepareHumanAudit(
     if (full && !solved && previousJoints && priorTime !== undefined && time > priorTime) {
       const suspended = !bearing.some((c) => c.support.kind === "ground" && c.start < time) &&
         bearing.some((c) => c.kind === "bear" && c.support.kind === "person" &&
-          (c.part === "hips" || c.part === "spine" || c.part === "chest"));
+          (c.part === "chest" || c.part === "back" || c.part === "seat"));
       for (const side of ["Left", "Right"] as const) {
         const part = side === "Left" ? "leftFoot" : "rightFoot";
         const now = signature.point(part), was = previousJoints.get(part)?.position;
