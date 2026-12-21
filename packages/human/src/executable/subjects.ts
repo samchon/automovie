@@ -121,13 +121,21 @@ export function subjects(props?: unknown): Readonly<
     "f1-registered@inputs": {
       create: async () => neutralScene(native("f1-registered").inputs()),
     },
-    "f1-registered@body-matrix": {
-      create: async () => {
-        const person = "f1-registered";
-        const { prepared } = bindRegisteredHumanSkin(native(person).construct(), person);
-        return buildPreparedPoseMatrix(person, "body-matrix", prepared, () => {});
-      },
-    },
+    ...Object.fromEntries(
+      ["body-matrix", "hair-matrix", "blink-matrix", "expression-matrix", "mouth-matrix"].map(
+        (pose: string): [string, IAutoMovieRenderDrawSubject] => [
+          `f1-registered@${pose}`,
+          {
+            create: async (): Promise<IAutoMovieRenderDrawScene> => {
+              const person: string = "f1-registered";
+              const { prepared }: ReturnType<typeof bindRegisteredHumanSkin> =
+                bindRegisteredHumanSkin(native(person).construct(), person);
+              return buildPreparedPoseMatrix(person, pose, prepared, () => {});
+            },
+          },
+        ],
+      ),
+    ),
     ...Object.fromEntries(
       AutoMovieHumanCaptureSubjects.list().map(
         (name: string): [string, IAutoMovieRenderDrawSubject] => [
