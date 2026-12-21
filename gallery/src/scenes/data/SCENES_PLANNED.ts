@@ -187,7 +187,7 @@ const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   ],
 };
 
-const HELP_UP_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+const HELP_UP_HELPER_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
   contacts: [
     { effector: { type: "foot", side: "left" } },
     { effector: { type: "foot", side: "right" } },
@@ -196,6 +196,34 @@ const HELP_UP_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
     { time: "start", posture: "entered", stop: true },
     { time: "standing", posture: "entered", stop: true },
     { time: "end", posture: "entered", stop: true },
+  ],
+  ends: "standing",
+};
+
+const HELP_UP_HELPED_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+  stances: [
+    {
+      time: "clasp",
+      contacts: [
+        { effector: { type: "pelvis" } },
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+        { effector: { type: "hand", side: "left" } },
+      ],
+    },
+    {
+      time: "standing",
+      contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+      ],
+    },
+  ],
+  keys: [
+    { time: "start", posture: "entered" },
+    { time: "clasp", posture: { both: { hip: 90, knee: 90 } } },
+    { time: "standing", posture: { trunk: { pitch: 0 } } },
+    { time: "end", posture: { trunk: { pitch: 0 } } },
   ],
   ends: "standing",
 };
@@ -1361,7 +1389,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           hold: 1.2,
           withdraw: 0.45,
           side: "right",
-          support: { helper: HELP_UP_SUPPORT, helped: HELP_UP_SUPPORT },
+          support: { helper: HELP_UP_HELPER_SUPPORT, helped: HELP_UP_HELPED_SUPPORT },
         },
       }),
       mutual({
