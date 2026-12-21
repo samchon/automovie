@@ -88,7 +88,7 @@ export function registeredToePalette(
     // Keep the common carrier through the last attached section. The
     // free pad takes the full rotation by the middle of the exposed ray.
     let gain = 1;
-    if (Number.isFinite(start) && span > 0) {
+    if (start > -Infinity && span > 0) {
       const u = Math.min(1, Math.max(0, 2 * (coordinates[3 * row + 1]! - start) / span));
       gain = u * u * (3 - 2 * u);
     }

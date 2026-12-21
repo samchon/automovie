@@ -21,12 +21,6 @@ export function readHumanJawPose(
   const opening: number = pose.opening ?? 0;
   const lateral: number = pose.lateralExcursion ?? 0;
   const forward: number = pose.protrusion ?? 0;
-  if (
-    !Number.isFinite(opening) ||
-    !Number.isFinite(lateral) ||
-    !Number.isFinite(forward)
-  )
-    throw new RangeError("Jaw pose distances must be finite.");
   if (jaw.type === "central-edge-ruler-v2") {
     if (opening < 0 || opening > jaw.travel)
       throw new RangeError("Opening exceeds the registered range.");

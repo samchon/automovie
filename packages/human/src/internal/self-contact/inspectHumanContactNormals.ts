@@ -23,7 +23,8 @@ export function inspectHumanContactNormals(
     const w: number = edited[offset + 2]!;
     const a: number = Math.hypot(x, y, z);
     const b: number = Math.hypot(u, v, w);
-    if (!Number.isFinite(a) || !Number.isFinite(b) || a === 0 || b === 0)
+    // Detects arithmetic overflow in Euclidean normal magnitudes.
+    if (a === Infinity || b === Infinity || a === 0 || b === 0)
       return null;
     if (x / a !== u / b || y / a !== v / b || z / a !== w / b) changed = true;
   }

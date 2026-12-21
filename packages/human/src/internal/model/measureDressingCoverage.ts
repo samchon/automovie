@@ -41,7 +41,8 @@ export function measureDressingCoverage(
     const entries: IClothFace[] = [];
     for (let j = 0; j < triangles.length; j += 3) {
       const cloth = triangle(buffers[layer]!, triangles, j);
-      if (!cloth.every(Number.isFinite)) return null;
+      // Detects float32 conversion overflow in the garment draw buffer.
+      for (let k = 0; k < 9; ++k) if (Math.abs(cloth[k]!) === Infinity) return null;
       const { low, high } = box(cloth);
       entries.push({
         cloth, low, high, ordinal: j,
@@ -57,7 +58,7 @@ export function measureDressingCoverage(
     function refuse(reason: string): IAutoMovieGarmentStretchFit.IRegion {
       return { name, success: false, required: 0, uncovered: 0, unresolved: 0, reason };
     }
-    if (!(minimum >= 0 && maximum >= minimum && Number.isFinite(maximum))) return refuse("Invalid standoff.");
+    if (minimum < 0 || maximum < minimum || maximum === Infinity) return refuse("Invalid standoff.");
     if (skin.length !== wearer.positions.length || layers.length !== buffers.length) return refuse("Incompatible draw buffers.");
     const eligible: number[] = [];
     for (const [i, layer] of layers.entries()) if (region.by.includes(layer.name)) eligible.push(i);
@@ -86,7 +87,8 @@ export function measureDressingCoverage(
       const v: number = face[7]! - face[1]!;
       const w: number = face[8]! - face[2]!;
       const area: number = Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) / 2;
-      if (!(area > 0 && Number.isFinite(area))) return refuse("Degenerate posed skin face.");
+      // Detects arithmetic overflow in the posed triangle area.
+      if (area <= 0 || area === Infinity) return refuse("Degenerate posed skin face.");
       for (const patch of patches) required += area * patch.fraction();
       const pending: NonNullable<ReturnType<typeof garmentProjection>>[] = [];
       const bounds = box(face);
@@ -118,7 +120,8 @@ export function measureDressingCoverage(
         }
       }
     }
-    if (!(required > 0 && Number.isFinite(required))) return refuse("No measurable required area.");
+    // Detects arithmetic overflow in the integrated required area.
+    if (required <= 0 || required === Infinity) return refuse("No measurable required area.");
     return { name, success: uncovered === 0 && unresolved === 0, required, uncovered, unresolved, reason: null };
   }
   const regions: IAutoMovieGarmentStretchFit.IRegion[] = coverage.regions.map(measure);

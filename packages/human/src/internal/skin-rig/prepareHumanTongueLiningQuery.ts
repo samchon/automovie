@@ -153,12 +153,8 @@ function instantiateOpenSheetQuery(
       const spans: number = aa * bb;
       const shared: number = abac * abac;
       const det: number = spans - shared;
-      if (
-        !Number.isFinite(spans) ||
-        !Number.isFinite(shared) ||
-        det <= 0 ||
-        !Number.isFinite(det)
-      )
+      // Detects arithmetic overflow in the triangle Gram determinant.
+      if (spans === Infinity || shared === Infinity || det === Infinity || det <= 0)
         throw new Error(
           `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${t}, determinant ${det}.`,
         );
@@ -623,10 +619,11 @@ function instantiateOpenSheetQuery(
           (py - bestPy) * bestNy +
           (pz - bestPz) * bestNz,
       ) * distance;
+    // Detects arithmetic overflow in the squared surface distance.
     if (
       !hasBest ||
-      !Number.isFinite(distance) ||
-      !Number.isFinite(signedDistance)
+      distance === Infinity ||
+      Math.abs(signedDistance) === Infinity
     )
       throw new Error("Signed mesh query arithmetic must remain finite.");
 
@@ -661,10 +658,11 @@ function instantiateOpenSheetQuery(
           (py - bestPy) * bestNy +
           (pz - bestPz) * bestNz,
       ) * distance;
+    // Detects arithmetic overflow in the squared surface distance.
     if (
       !hasBest ||
-      !Number.isFinite(distance) ||
-      !Number.isFinite(signedDistance)
+      distance === Infinity ||
+      Math.abs(signedDistance) === Infinity
     )
       throw new Error("Signed mesh query arithmetic must remain finite.");
     recentTri = bestTri;
@@ -695,7 +693,7 @@ function instantiateOpenSheetQuery(
     if (ex * ex + ey * ey + ez * ez === Infinity)
       throw new Error("Signed mesh query arithmetic must remain finite.");
 
-    const bounded: boolean = Number.isFinite(maxDistance);
+    const bounded: boolean = maxDistance < Infinity;
     const guarded: number = bounded ? maxDistance + 1e-12 : Infinity;
     bestDist2 = bounded ? guarded * guarded : Infinity;
     bestTri = Infinity;

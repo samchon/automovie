@@ -315,8 +315,6 @@ export function createHumanSkinInstance(
   ): string | null {
     let active: boolean = false;
     for (const [name, value] of Object.entries(weights)) {
-      if (!Number.isFinite(value))
-        return `expression weight "${name}" is not finite`;
       if (value !== 0 && !supportsHumanJawChannel(prepared.jaw, name))
         return `expression weight "${name}" requires registered jaw guidance`;
       if (value !== 0 && prepared.jaw.type !== "chord" &&
@@ -601,10 +599,6 @@ function cloneHelperPose(pose: IAutoMovieHelperPose): IAutoMovieHelperPose {
   };
 }
 
-function isFiniteNumber(value: number | null | undefined): boolean {
-  return value === null || value === undefined || Number.isFinite(value);
-}
-
 function validatePoseAdmission(
   pose: IAutoMoviePose,
   skeletonId: string,
@@ -613,22 +607,7 @@ function validatePoseAdmission(
   if (pose.skeleton !== skeletonId)
     return `pose targets skeleton "${pose.skeleton}", expected "${skeletonId}"`;
   if (pose.root !== null) {
-    const t: IAutoMovieVector3 = pose.root.translation;
     const r: IAutoMovieQuaternion = pose.root.rotation;
-    const s: IAutoMovieVector3 = pose.root.scale;
-    if (
-      !Number.isFinite(t.x) ||
-      !Number.isFinite(t.y) ||
-      !Number.isFinite(t.z) ||
-      !Number.isFinite(r.x) ||
-      !Number.isFinite(r.y) ||
-      !Number.isFinite(r.z) ||
-      !Number.isFinite(r.w) ||
-      !Number.isFinite(s.x) ||
-      !Number.isFinite(s.y) ||
-      !Number.isFinite(s.z)
-    )
-      return "pose root contains non-finite transform components";
     const norm: number = Math.hypot(r.x, r.y, r.z, r.w);
     if (norm < 1e-6) return "pose root rotation has zero norm";
   }
@@ -639,12 +618,6 @@ function validatePoseAdmission(
       return `pose references unknown bone "${joint.bone}"`;
     if (seen.has(joint.bone)) return `pose duplicates joint "${joint.bone}"`;
     seen.add(joint.bone);
-    if (
-      !isFiniteNumber(joint.flexion) ||
-      !isFiniteNumber(joint.abduction) ||
-      !isFiniteNumber(joint.twist)
-    )
-      return `pose joint "${joint.bone}" has non-finite angle`;
     const rom: IAutoMovieBone["constraint"] = bone.constraint;
     if (rom !== null) {
       if (

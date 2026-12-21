@@ -68,8 +68,7 @@ export function encodeHumanParameterRig(
       case "number": {
         writeU8(5);
         const at: number = reserve(8);
-        if (item === item) view.setFloat64(at, item, true);
-        else view.setBigUint64(at, 0x7ff8000000000000n, true);
+        view.setFloat64(at, item, true);
         return;
       }
       case "string":
