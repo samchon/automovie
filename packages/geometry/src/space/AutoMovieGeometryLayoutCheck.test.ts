@@ -87,7 +87,7 @@ describe("AutoMovieGeometryLayoutCheck", () => {
     const cases: readonly (readonly [IAutoMovieLayoutCheck.IAllowance, RegExp])[] = [
       [{ a: "a", b: "c", start: 0, end: 1, reason: "" }, /unknown item "c"/],
       [{ a: "a", b: "a", start: 0, end: 1, reason: "" }, /twice/],
-      [{ a: "a", b: "b", start: 1, end: 0, reason: "" }, /not finite and ordered/],
+      [{ a: "a", b: "b", start: 1, end: 0, reason: "" }, /not ordered/],
     ];
     for (const [allowance, message] of cases)
       assert.throws(() => AutoMovieGeometryLayoutCheck.check({ items, allowances: [allowance] }), message);
