@@ -141,4 +141,31 @@ describe("solveCoupledGrip", () => {
     assert.ok((res.witness.signedSlack ?? 0) < 0);
     assert.ok(res.witness.filmSecond === 0.5);
   });
+
+  it("solves a rotated ball attachment via Ceres SO(3) manifold retraction without gimbal lock", () => {
+    const { rig, owner } = makeRig();
+    const hand = owner.bones![Index.rightHand]!;
+    const grip: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+    const handleWorld: Frame = Rigid.prepareCompose(owner.root)(Rigid.bone(hand));
+    const tiltedSeed = Q.prepareAxisAngle({ x: 1, y: 1, z: 0 })(135);
+    const res = solveCoupledGrip({
+      rig,
+      side: "right",
+      action: "pickUp",
+      grip,
+      handle: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+      manifold: { kind: "ball", seedRotation: tiltedSeed },
+      keys: [{
+        time: 0.4,
+        actor: owner,
+        place: Rigid.prepareCompose(handleWorld),
+      }],
+      liftKeyCount: 1,
+      checkSelfCollision: false,
+    });
+    assert.equal(res.status, "admitted");
+    if (res.status !== "admitted") return;
+    const q = res.handle.rotation;
+    assert.ok(Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) < 1e-9);
+  });
 });

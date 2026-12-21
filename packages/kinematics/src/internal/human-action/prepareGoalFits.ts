@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -13,6 +14,7 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
@@ -96,10 +98,35 @@ function prepareTrackSpan(
   }
   const skeletonId = rig.skeleton.id;
   const activeSet = new Set<Bone>(limbBones(track.limb));
+  const upperBone: Bone = track.limb === "leftArm" ? "leftUpperArm"
+    : track.limb === "rightArm" ? "rightUpperArm"
+    : track.limb === "leftLeg" ? "leftUpperLeg" : "rightUpperLeg";
+  const lowerBone: Bone = track.limb === "leftArm" ? "leftLowerArm"
+    : track.limb === "rightArm" ? "rightLowerArm"
+    : track.limb === "leftLeg" ? "leftLowerLeg" : "rightLowerLeg";
   const endBone: Bone = track.limb === "leftArm" ? "leftHand"
     : track.limb === "rightArm" ? "rightHand"
     : track.limb === "leftLeg" ? "leftFoot" : "rightFoot";
+  const chainIndices: readonly number[] = [Index[upperBone], Index[lowerBone], Index[endBone]];
   const endIndex = Index[endBone];
+
+  const worldChainFrames = (
+    root: Frame,
+    bones: ReturnType<NonNullable<IRig["resolve"]>>,
+  ): Frame[] => {
+    const toWorld = Rigid.prepareCompose(root);
+    return chainIndices.map((idx) => {
+      const b = bones[idx];
+      return b ? toWorld(Rigid.bone(b)) : root;
+    });
+  };
+
+  interface IPreparedKeySample {
+    readonly key: IPreparedLimbKey;
+    readonly root: Frame;
+    readonly basePose: IAutoMoviePose;
+    readonly exactFrames: readonly Frame[];
+  }
 
   const times = new Set<number>([track.start, track.end]);
   if (track.freeArm) {
@@ -115,7 +142,7 @@ function prepareTrackSpan(
   }
   const sortedTimes = [...times].filter((t) => t >= track.start && t <= track.end).sort((a, b) => a - b);
 
-  const solveKey = (instant: Reader.IInstant): IAutoMovieResult<IPreparedLimbKey | null, IAutoMovieCompilerFinding, null> => {
+  const solveKey = (instant: Reader.IInstant): IAutoMovieResult<IPreparedKeySample | null, IAutoMovieCompilerFinding, null> => {
     const owner = baseReader(instant);
     if (!owner?.bones) return { success: true, value: null };
     const pose = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
@@ -143,15 +170,20 @@ function prepareTrackSpan(
     return {
       success: true,
       value: {
-        filmSecond: instant.filmSecond,
-        ...(instant.side ? { side: instant.side } : {}),
-        joints: extractChangedJoints(pose, fitted.value.pose, activeSet),
-        observation: fitted.value.observation,
+        key: {
+          filmSecond: instant.filmSecond,
+          ...(instant.side ? { side: instant.side } : {}),
+          joints: extractChangedJoints(pose, fitted.value.pose, activeSet),
+          observation: fitted.value.observation,
+        },
+        root: owner.root,
+        basePose: pose,
+        exactFrames: worldChainFrames(owner.root, fitted.value.bones),
       },
     };
   };
 
-  const keys: IPreparedLimbKey[] = [];
+  const keys: IPreparedKeySample[] = [];
   for (let i = 0; i < sortedTimes.length; ++i) {
     const t = sortedTimes[i]!;
     const side: "left" | "right" | undefined = i === sortedTimes.length - 1 && track.end > track.start ? "left" : undefined;
@@ -162,15 +194,23 @@ function prepareTrackSpan(
   }
   if (!keys.length) return undefined;
 
+  // Measure per-bone object-space shell radii from the first solved chain
+  // (`nfrechette/acl@8cd67970a1`, MIT, `transform_metrics.h:40-212`).
+  const firstFrames = keys[0]!.exactFrames;
+  const upperRadius = Math.max(V.distance(firstFrames[0]!.position, firstFrames[1]!.position), 0.1);
+  const lowerRadius = Math.max(V.distance(firstFrames[1]!.position, firstFrames[2]!.position), 0.1);
+  const endRadius = 0.08;
+  const shellRadii: readonly number[] = [upperRadius, lowerRadius, endRadius];
+
   // Adaptive midpoint refinement (M4/M6) where interpolated joint curves miss
-  // the goal tolerance on moving targets.
-  const refined: IPreparedLimbKey[] = [keys[0]!];
-  const refineSpan = (a: IPreparedLimbKey, b: IPreparedLimbKey, depth: number): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> => {
-    if (depth >= 5 || b.filmSecond - a.filmSecond <= Film.FILM_REFINEMENT) {
+  // the goal tolerance or object-space shell-point error bound on moving targets.
+  const refined: IPreparedKeySample[] = [keys[0]!];
+  const refineSpan = (a: IPreparedKeySample, b: IPreparedKeySample, depth: number): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> => {
+    if (depth >= 5 || b.key.filmSecond - a.key.filmSecond <= Film.FILM_REFINEMENT) {
       refined.push(b);
       return { success: true, value: null };
     }
-    const mid = (a.filmSecond + b.filmSecond) / 2;
+    const mid = (a.key.filmSecond + b.key.filmSecond) / 2;
     const midInstant: Reader.IInstant = { filmSecond: mid };
     const owner = baseReader(midInstant);
     if (!owner?.bones) {
@@ -186,7 +226,7 @@ function prepareTrackSpan(
       refined.push(b);
       return { success: true, value: null };
     }
-    const interpJoints = interpolateJoints(a.joints, b.joints, 0.5);
+    const interpJoints = interpolateJoints(a.key.joints, b.key.joints, 0.5);
     const interpPose = mergeJoints(basePose, interpJoints);
     const interpBones = rig.resolve!(interpPose);
     const tip = interpBones[endIndex];
@@ -208,6 +248,12 @@ function prepareTrackSpan(
       refined.push(b);
       return { success: true, value: null };
     }
+    const interpFrames = worldChainFrames(owner.root, interpBones);
+    const shellErr = K.measureShellPointError(solvedMid.value.exactFrames, interpFrames, shellRadii);
+    if (shellErr <= Film.FILM_REFINEMENT) {
+      refined.push(b);
+      return { success: true, value: null };
+    }
     const leftHalf = refineSpan(a, solvedMid.value, depth + 1);
     if (!leftHalf.success) return leftHalf;
     return refineSpan(solvedMid.value, b, depth + 1);
@@ -218,12 +264,45 @@ function prepareTrackSpan(
     if (!step.success) return step;
   }
 
+  // Certified O(N log N) object-space shell-point keyframe stripping
+  // (`nfrechette/acl@8cd67970a1`, MIT, `keyframe_stripping.h:40-130`), preserving
+  // every decisive event boundary while guaranteeing worst-case chain displacement
+  // <= FILM_REFINEMENT across all interior samples.
+  let finalKeys: readonly IPreparedLimbKey[] = refined.map((sample) => sample.key);
+  if (refined.length > 2) {
+    const decisiveSet = new Set(sortedTimes);
+    const pinnedIndices: number[] = [];
+    for (let i = 0; i < refined.length; ++i) {
+      if (decisiveSet.has(refined[i]!.key.filmSecond)) pinnedIndices.push(i);
+    }
+    const stripped = K.stripKeyframesByShellError(
+      refined.map((sample) => sample.key.filmSecond),
+      refined.map((sample) => sample.exactFrames),
+      shellRadii,
+      Film.FILM_REFINEMENT,
+      (leftIndex, rightIndex, sampleTime, sampleIndex) => {
+        const leftSample = refined[leftIndex]!;
+        const rightSample = refined[rightIndex]!;
+        const targetSample = refined[sampleIndex]!;
+        const span = rightSample.key.filmSecond - leftSample.key.filmSecond;
+        const u = span > 0 ? (sampleTime - leftSample.key.filmSecond) / span : 0;
+        const interpPose = mergeJoints(
+          targetSample.basePose,
+          interpolateJoints(leftSample.key.joints, rightSample.key.joints, u),
+        );
+        return worldChainFrames(targetSample.root, rig.resolve!(interpPose));
+      },
+      { pinnedIndices },
+    );
+    finalKeys = stripped.keptIndices.map((idx) => refined[idx]!.key);
+  }
+
   return {
     success: true,
     value: {
       start: track.start,
       end: track.end,
-      keys: refined,
+      keys: finalKeys,
       certification: { type: "proof", representation: "display" },
     },
   };

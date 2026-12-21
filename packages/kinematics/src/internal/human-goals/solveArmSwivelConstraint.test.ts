@@ -20,6 +20,7 @@ import { assert, describe, it } from "vitest";
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IRig } from "../performance/retainedRigs";
+import { rotateSwivelPole } from "./rotateSwivelPole";
 import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 
 function makeRig(): { rig: IRig; owner: Reader.ISubject; row: Reader.IAction } {
@@ -229,5 +230,29 @@ describe("solveArmSwivelConstraint", () => {
     }
     const hit = cp(armFrames, obstacleFrames);
     assert.ok((hit?.depth ?? 0) <= Film.FILM_SELF - Film.FILM_REFINEMENT);
+  });
+
+  it("rotates the elbow pole smoothly without singularities across overhead, downward, forward, and lateral reaches (stereographic SEW)", () => {
+    const { owner } = makeRig();
+    const sh = owner.bones![Index.rightUpperArm]!.worldPosition;
+    const directions = [
+      { x: 0, y: 0.45, z: 0 },     // overhead (+Y)
+      { x: 0, y: -0.45, z: 0 },    // downward (-Y)
+      { x: 0, y: 0, z: 0.45 },     // forward (+Z)
+      { x: -0.45, y: 0, z: 0 },    // lateral (-X)
+    ];
+    for (const d of directions) {
+      const wrist = V.add(sh, d);
+      const chord = V.normalize(V.subtract(wrist, sh));
+      const p0 = rotateSwivelPole(owner, "right", wrist, 15);
+      const p1 = rotateSwivelPole(owner, "right", wrist, 105);
+      assert.ok(p0 && p1);
+      const v0 = V.subtract(p0, sh);
+      const v1 = V.subtract(p1, sh);
+      // Pole direction must stay orthogonal to the shoulder-wrist chord and advance by 90 deg.
+      assert.ok(Math.abs(V.dot(V.normalize(v0), chord)) < 1e-6);
+      assert.ok(Math.abs(V.dot(V.normalize(v1), chord)) < 1e-6);
+      assert.ok(Math.abs(V.dot(V.normalize(v0), V.normalize(v1))) < 1e-6);
+    }
   });
 });

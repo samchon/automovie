@@ -489,6 +489,21 @@ export function solveArmSwivelConstraint(
     const start = hasFreeSwivel ? [startSwivel, ...startExtra] : [...startExtra];
     let fatal: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | null = null;
     let lastAllAdmitted = false;
+    // Ceres EvaluationCallback (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause,
+    // `include/ceres/evaluation_callback.h:61-80`): reuse accepted trial-step FK
+    // when promoted to the next linearization point (`isNewPoint === false`).
+    let preparedAt: readonly number[] | undefined;
+    let preparedEval: IEvalSummary | IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | undefined;
+    const samePoint = (a: readonly number[] | undefined, b: readonly number[]): boolean =>
+      a !== undefined && a.length === b.length && a.every((v, idx) => v === b[idx]);
+    const evalAt = (at: readonly number[]): IEvalSummary | IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> => {
+      if (preparedEval !== undefined && samePoint(preparedAt, at)) return preparedEval;
+      const phi = hasFreeSwivel ? at[0]! : 0;
+      const ext = hasFreeSwivel ? at.slice(1) : at;
+      preparedEval = evaluateAll(phi, ext);
+      preparedAt = at.slice();
+      return preparedEval;
+    };
     const result = descend({
       start,
       maxIterations: 32,
@@ -498,10 +513,14 @@ export function solveArmSwivelConstraint(
       skipFinalJacobian: true,
       admitted: () => lastAllAdmitted,
       tolerance: () => Film.FILM_REFINEMENT,
+      prepare(x, _needJacobian, isNewPoint) {
+        if (!isNewPoint && preparedEval !== undefined && samePoint(preparedAt, x)) return;
+        evalAt(x);
+      },
       read(at) {
         const phi = hasFreeSwivel ? at[0]! : 0;
         const ext = hasFreeSwivel ? at.slice(1) : at;
-        const evaluated = evaluateAll(phi, ext);
+        const evaluated = evalAt(at);
         if ("success" in evaluated) {
           fatal = evaluated;
           lastAllAdmitted = false;

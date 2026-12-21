@@ -30,8 +30,10 @@ const AXIAL_WRAPS: readonly Frame["rotation"][] = [
   { x: 0, y: 0, z: 1, w: 0 },
 ];
 
-function expAxisAngleDeg(wx: number, wy: number, wz: number): Frame["rotation"] {
-  return Q.fromAxisAngleVector({ x: wx * Q.DEG2RAD, y: wy * Q.DEG2RAD, z: wz * Q.DEG2RAD });
+function unitQuat(x: number, y: number, z: number, w: number): Frame["rotation"] {
+  const len = Math.hypot(x, y, z, w);
+  if (len <= 0) return Q.identity();
+  return { x: x / len, y: y / len, z: z / len, w: w / len };
 }
 
 function makeArmBones(side: "left" | "right"): Set<string> {
@@ -119,11 +121,12 @@ function buildAttachment(
       rotation: Q.multiply(handle.rotation, roll),
     };
   }
-  // Sphere / ball: 3-DOF SO(3) exponential-map tangent coordinates around seedRotation.
-  const delta = expAxisAngleDeg(xi[0] ?? 0, xi[1] ?? 0, xi[2] ?? 0);
+  // Sphere / ball: unit quaternion SO(3) manifold block `[x, y, z, w]`
+  // (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause, `include/ceres/manifold.h:126-180`).
+  const q = unitQuat(xi[0] ?? 0, xi[1] ?? 0, xi[2] ?? 0, xi[3] ?? 1);
   return {
     position: handle.position,
-    rotation: Q.multiply(delta, manifold.seedRotation),
+    rotation: Q.multiply(q, manifold.seedRotation),
   };
 }
 
@@ -399,20 +402,38 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
   }
 
   // Stage 1: Coupled G1 projected LM per discrete topological branch over
-  // attachment manifold, presentation roll, bounded spins/openings, and shared swivel.
-  const xiDim = manifoldDim(manifold);
+  // attachment manifold (using Ceres SO(3) unit-quaternion manifold on ball
+  // grips), presentation roll, bounded spins/openings, and shared swivel.
+  const isBall = manifold.kind === "ball";
+  const xiTangentDim = manifoldDim(manifold);
+  const xiAmbientDim = isBall ? 4 : xiTangentDim;
   const hasPres = presentation !== undefined;
-  const gammaIdx = xiDim;
+  const gammaIdx = xiAmbientDim;
   const spinOffset = gammaIdx + (hasPres ? 1 : 0);
   const openOffset = spinOffset + spinIndices.length;
   const swivelIdx = openOffset + openingIndices.length;
   const presSwivelIdx = swivelIdx + 1;
-  const n = presSwivelIdx + (hasPres ? 1 : 0);
+  const tailDim = (hasPres ? 1 : 0) + spinIndices.length + openingIndices.length + 1 + (hasPres ? 1 : 0);
+  const n = xiTangentDim + tailDim;
+  const manifolds: readonly K.IManifoldBlock[] | undefined = isBall
+    ? [
+        { type: "so3", ambientOffset: 0 },
+        ...(tailDim > 0 ? [{ type: "euclidean" as const, ambientOffset: 4, size: tailDim }] : []),
+      ]
+    : undefined;
 
   const project = (values: readonly number[]): number[] => {
     const out = [...values];
-    for (let i = 0; i < xiDim; ++i) {
-      out[i] = Math.max(-360, Math.min(360, out[i]!));
+    if (isBall) {
+      const q = unitQuat(out[0]!, out[1]!, out[2]!, out[3]!);
+      out[0] = q.x;
+      out[1] = q.y;
+      out[2] = q.z;
+      out[3] = q.w;
+    } else {
+      for (let i = 0; i < xiAmbientDim; ++i) {
+        out[i] = Math.max(-360, Math.min(360, out[i]!));
+      }
     }
     if (hasPres) out[gammaIdx] = Math.max(-360, Math.min(360, out[gammaIdx]!));
     for (let i = 0; i < spinIndices.length; ++i) {
@@ -433,11 +454,12 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
 
   // Build coarse deterministic initial seeds per branch (evaluated without LM first to rank basins).
   const initialSeeds: { readonly branch: number; readonly x0: number[]; readonly score: number }[] = [];
-  const baseXiSeeds: number[][] = xiDim === 0
+  const s2 = Math.SQRT1_2;
+  const baseXiSeeds: number[][] = xiTangentDim === 0
     ? [[]]
-    : xiDim === 1
+    : xiTangentDim === 1
       ? [[0], [90], [-90], [180]]
-      : [[0, 0, 0], [90, 0, 0], [0, 90, 0], [0, 0, 90], [180, 0, 0]];
+      : [[0, 0, 0, 1], [s2, 0, 0, s2], [0, s2, 0, s2], [0, 0, s2, s2], [1, 0, 0, 0]];
   const gammaSeeds = hasPres ? [0, 90, -90, 180] : [0];
 
   for (let b = 0; b < branchCount; ++b) {
@@ -492,8 +514,29 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
 
   for (const candidate of initialSeeds) {
     const branch = candidate.branch;
+    // Ceres EvaluationCallback (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause,
+    // `include/ceres/evaluation_callback.h:61-80`): reuse accepted trial-step FK
+    // when promoted to the next linearization point (`isNewPoint === false`).
+    let preparedAt: readonly number[] | undefined;
+    let preparedEv: ICheckSummary | undefined;
+    const samePoint = (a: readonly number[] | undefined, b: readonly number[]): boolean =>
+      a !== undefined && a.length === b.length && a.every((v, idx) => v === b[idx]);
+    const evalVector = (at: readonly number[]): ICheckSummary => {
+      if (preparedEv !== undefined && samePoint(preparedAt, at)) return preparedEv;
+      const xi = at.slice(0, xiAmbientDim);
+      const gamma = hasPres ? at[gammaIdx]! : 0;
+      const spins = at.slice(spinOffset, openOffset);
+      const openings = at.slice(openOffset, swivelIdx);
+      const swivel = at[swivelIdx]!;
+      const presSwivel = hasPres ? at[presSwivelIdx]! : 0;
+      const att = buildAttachment(handle, manifold, branch, xi);
+      preparedEv = evaluateAttachment(att, gamma, spins, openings, swivel, presSwivel);
+      preparedAt = at.slice();
+      return preparedEv;
+    };
     const lm = descend({
       start: candidate.x0,
+      ...(manifolds ? { manifolds } : {}),
       maxIterations: 25,
       stopAtTolerance: true,
       skipFinalJacobian: true,
@@ -504,15 +547,12 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         if (reading.inequalities?.some((v) => v > 0)) return false;
         return true;
       },
+      prepare(x, _needJacobian, isNewPoint) {
+        if (!isNewPoint && preparedEv !== undefined && samePoint(preparedAt, x)) return;
+        evalVector(x);
+      },
       read(at) {
-        const xi = at.slice(0, xiDim);
-        const gamma = hasPres ? at[gammaIdx]! : 0;
-        const spins = at.slice(spinOffset, openOffset);
-        const openings = at.slice(openOffset, swivelIdx);
-        const swivel = at[swivelIdx]!;
-        const presSwivel = hasPres ? at[presSwivelIdx]! : 0;
-        const att = buildAttachment(handle, manifold, branch, xi);
-        const ev = evaluateAttachment(att, gamma, spins, openings, swivel, presSwivel);
+        const ev = evalVector(at);
         return { primary: ev.primary, secondary: [], inequalities: ev.inequalities };
       },
     });
@@ -521,7 +561,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
     lastGainRatio = lm.metrics.finalGainRatio;
 
     // Independent post-solve full-FK verification (never trust linearization).
-    const xi = lm.values.slice(0, xiDim);
+    const xi = lm.values.slice(0, xiAmbientDim);
     const gamma = hasPres ? lm.values[gammaIdx]! : 0;
     const spins = lm.values.slice(spinOffset, openOffset);
     const openings = lm.values.slice(openOffset, swivelIdx);

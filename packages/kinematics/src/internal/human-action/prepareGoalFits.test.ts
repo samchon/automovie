@@ -1,7 +1,11 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
+  AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
@@ -191,4 +195,16 @@ test("G6 prepared limb spans perform zero prepareLimbFit and zero checkFit calls
   assert.deepEqual(warmMid.value.motion?.pose, coldMid.value.motion?.pose);
   assert.equal(fitCalls, 0, "ApplyGoals must perform zero prepareLimbFit calls at read time.");
   assert.equal(checkFitCalls, 0, "ApplyGoals must perform zero checkFit calls at read time.");
+
+  // Verify ACL object-space endpoint accuracy <= FILM_REFINEMENT across interior seeks.
+  for (const t of [0.25, 0.5, 0.75, 1.25, 1.5, 1.75]) {
+    const sample = apply({ filmSecond: t }, posedOwner);
+    assert.ok(sample.success);
+    const hand = sample.value.bones?.[Index.rightHand];
+    assert.ok(hand);
+    const actual = Rigid.preparePoint(posedOwner.root)(hand.worldPosition);
+    const expected = track.at({ filmSecond: t }, posedOwner);
+    assert.ok(expected.success && expected.value);
+    assert.ok(V.distance(actual, expected.value.point) <= Film.FILM_REFINEMENT);
+  }
 });
