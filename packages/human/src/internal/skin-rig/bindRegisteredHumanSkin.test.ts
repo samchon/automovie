@@ -80,6 +80,34 @@ test("a rotated T station carries the same point through a limb and its twist he
   assert.throws(() => registeredHumanSkinRig(skeleton, [], "arm"), /leftUpperArm/u);
 });
 
+test("paired toe charts bind both copies of each web seam to the digit pivot", (): void => {
+  const owners = ["foot", "toe.big", "toe.index", "toe.middle", "toe.ring", "toe.little"];
+  owners.push(...owners.slice(1).map((name) => name + ".mirror"));
+  const coordinates: number[] = [];
+  const boneIndices: number[] = [];
+  const expected: string[] = [];
+  for (const side of ["right", "left"] as const)
+    for (const digit of ["Hallux", "Toe2", "Toe3", "Toe4", "Toe5"]) {
+      const index = expected.length / 2;
+      coordinates.push(0, 0, 0, index + 1, 0, 0);
+      const slot = side === "right" ? 0 : 1;
+      boneIndices.push(slot, slot);
+      expected.push(side + digit + "Proximal", side + digit + "Proximal");
+    }
+  const result = registeredToePalette({
+    method: "linear", joints: ["rightToes", "leftToes"],
+    weights: boneIndices.flatMap(() => [1, 0, 0, 0]),
+    boneIndices: boneIndices.flatMap((slot) => [slot, slot, slot, slot]),
+  }, {
+    owners, coordinates: new Float64Array(coordinates),
+    bodyMesh: { physicalVertices: {
+      sources: owners.slice(1).map((_, id) => ({ domain: "human.skin.seam", id })),
+      vertices: boneIndices.map((_, i) => Math.floor(i / 2)),
+    } },
+  });
+  assert.deepEqual(boneIndices.map((_, i) => result.joints[result.boneIndices[4 * i]!]), expected);
+});
+
 test("toe charts retain separate pivots without changing the normalized drawing weights", (): void => {
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(
