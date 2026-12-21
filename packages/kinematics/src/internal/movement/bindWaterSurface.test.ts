@@ -25,10 +25,10 @@ test("binds waves once, preserving the film clock through reversed reads", () =>
   assert.equal(reads, 1);
 
   const bad = bindWaterSurface(occurrence, {
-    type: "gerstner", level: 1, waves: [wave, { ...wave, phase: NaN }],
+    type: "gerstner", level: 1, waves: [wave, { ...wave, amplitude: -1 }],
   }).value;
   assert.ok(!bad.success);
-  assert.deepEqual(bad.errors[0]!.segments, ["repeat", "surface", "displacement", "waves", 1, "phase"]);
+  assert.deepEqual(bad.errors[0]!.segments, ["repeat", "surface", "displacement", "waves", 1, "amplitude"]);
   assert.deepEqual(bad.errors[0]!.iterations, [3]);
 });
 

@@ -875,7 +875,14 @@ export function prepareStanceFit(
       result.miss > tolerance &&
       tasks.some((task) => task.shin);
 
-    function solveOnce(startSeeds: readonly (readonly number[])[]) {
+    // One-radian angular trust-region radius keeps local span midpoints and
+    // cautious singularity-recovery retries from overshooting joint stops.
+    const localRadius: number = 1 / Q.DEG2RAD;
+
+    function solveOnce(
+      startSeeds: readonly (readonly number[])[],
+      initialRadius?: number,
+    ) {
       for (const [i, seed] of startSeeds.entries()) {
         if (
           startSeeds
@@ -909,7 +916,7 @@ export function prepareStanceFit(
           secondaryAfterPrimary: true,
           stopAtTolerance: !atKey || transfer,
           tolerance: () => tolerance,
-          initialRadius: 100,
+          ...(initialRadius === undefined ? {} : { initialRadius }),
           minDiagonal: distalDiagonalFloor,
           maxIterations: 150,
           skipFinalJacobian: true,
@@ -996,7 +1003,12 @@ export function prepareStanceFit(
         }
         seeds.push(prior, model.middle, x);
       } else seeds.push(x);
-      solveOnce(seeds);
+      // Keep Ceres default initialRadius (1e4) when static balance active-set
+      // inequalities are present so DAQP soft-slack scaling stays exact; use a
+      // 1-radian initial radius on pure equality solves (crawl, inversion,
+      // span midpoints) so straight-limb steps do not overshoot joint stops.
+      solveOnce(seeds, equilibrium ? undefined : localRadius);
+      if (atKey && !valid(result)) solveOnce(seeds, equilibrium ? localRadius : undefined);
     }
 
     // Active-set crossing discovery: if moving into the solved pose activated
@@ -1035,7 +1047,6 @@ export function prepareStanceFit(
               : read(v, undefined, false),
           stopAtTolerance: true,
           tolerance: () => precision / 2,
-          initialRadius: 100,
           minDiagonal: distalDiagonalFloor,
           maxIterations: 150,
           skipFinalJacobian: true,

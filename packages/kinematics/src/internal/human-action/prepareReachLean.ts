@@ -125,10 +125,21 @@ export function prepareReachLean(
       if (!digitPos) return;
       const tipLen = V.distance(hand, digitPos);
       const a = V.distance(shoulder, elbow), b = V.distance(elbow, hand);
-      // The unconstrained fingertip can be at most one hand offset beyond
-      // the wrist. The score fit verifies the actual finger orientation.
-      const radius = a + b + tipLen;
-      const localKey = toLocal(world).position;
+      // Morrey et al. 1981 (30 deg functional elbow margin, matching reachArm)
+      // plus the finger offset, measured to the depressed key surface.
+      const radius = armReachRadius(a, b, { type: "bend", least: 30 }) + tipLen;
+      const depressed =
+        item.travel > 0
+          ? {
+              ...world,
+              position: V.addScaled(
+                world.position,
+                Q.rotateVector(world.rotation, { x: 0, y: 1, z: 0 }),
+                -item.travel,
+              ),
+            }
+          : world;
+      const localKey = toLocal(depressed).position;
       if (V.distance(shoulder, localKey) <= radius) continue;
       const p = V.subtract(shoulder, pivot);
       const h = V.subtract(localKey, pivot);

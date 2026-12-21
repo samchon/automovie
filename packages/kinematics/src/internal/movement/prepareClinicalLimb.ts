@@ -138,6 +138,7 @@ export function prepareClinicalLimb(
       }
     }
     let lmLambda: number = 0;
+    let stagnantCount: number = 0;
     for (let i = 0; i < maxIterations; ++i) {
       if (squared <= floor) break;
       const baseColumns = directions.map((axis, j) =>
@@ -149,7 +150,7 @@ export function prepareClinicalLimb(
       let improved = false;
       if (lmLambda === 0) {
         const steps = solveDampedSteps(baseColumns, previous, baseDamping);
-        for (let u = 1; u >= 1 / 8; u /= 2) {
+        for (let u = 1; u >= 1 / 256; u /= 2) {
           let changed = false;
           for (const [j, { min, max }] of axes.entries()) {
             angles[j] = Math.max(min, Math.min(max, previous[j]! + u * steps[j]!));
@@ -195,7 +196,7 @@ export function prepareClinicalLimb(
             residual = error;
             squared = nextSquared;
             improved = true;
-            const nextLambda = lambda / 3;
+            const nextLambda = nextSquared < 0.5 * prevSquared ? 0 : lambda / 4;
             lmLambda = nextLambda <= baseDamping ? 0 : nextLambda;
             break;
           }
@@ -207,8 +208,13 @@ export function prepareClinicalLimb(
         residual = V.subtract(point, end);
         break;
       }
-      if (squared > floor && prevSquared - squared <= 1e-8 * prevSquared) {
-        break;
+      // Only treat tiny relative progress as unreachable stagnation after
+      // elevated LM damping has decayed back to the base Gauss-Newton step,
+      // so curved joint-stop valleys are never aborted mid-recovery.
+      if (lmLambda === 0 && squared > floor && prevSquared - squared <= 1e-8 * prevSquared) {
+        if (++stagnantCount >= 3) break;
+      } else {
+        stagnantCount = 0;
       }
     }
     if (seed) for (const [i, angle] of angles.entries()) seed[i] = angle;

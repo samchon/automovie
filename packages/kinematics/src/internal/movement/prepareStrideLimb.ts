@@ -327,6 +327,29 @@ export function prepareStrideLimb(
             return { ok: true, correction };
           }
         }
+        // When C1 stance-blended swing fold over-constrains an extreme gallop
+        // swing target, fall back to the raw authored lift-scaled fold.
+        if (continuousFold && turn !== folded) {
+          const fallbackFixed: Record<string, IAutoMovieQuaternion> = {};
+          if (offset) fallbackFixed[chain[0]!] = local(blade, parent.rotation);
+          if (folded) fallbackFixed[chain[foldIndex]!] = flex!(folded);
+          const fallbackError = clinical(
+            targetPoint,
+            rotations,
+            fallbackFixed,
+            undefined,
+            clinicalAngles,
+          );
+          if (!fallbackError) return { ok: true, correction: 0 };
+          downward = -V.dot(fallbackError, up);
+          correction =
+            downward > 0
+              ? V.dot(fallbackError, fallbackError) / downward
+              : Infinity;
+          if (correction > 0 && correction < -V.dot(point, up)) {
+            return { ok: true, correction };
+          }
+        }
         return {
           ok: false,
           reason:
