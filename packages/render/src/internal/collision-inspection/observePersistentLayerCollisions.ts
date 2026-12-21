@@ -187,6 +187,8 @@ function readPersistentLayerCollisions(
       give: readGive(pair.first, pair.second), budget,
     });
   }
+  const scratchInv: THREE.Matrix4 = new THREE.Matrix4();
+  const scratchRel: THREE.Matrix4 = new THREE.Matrix4();
   for (const pair of world.dirtyPairs) {
     pair.dirty = false;
     pair.unavailable = false;
@@ -302,9 +304,19 @@ function readPersistentLayerCollisions(
         Math.abs(second.rawMaxY),
         Math.abs(second.rawMaxZ),
       );
-      const worldMargin: number = 64 * 2 ** -23 * scale;
+      const worldMargin: number = EPS_SCALE * scale;
 
-      if (tryReuseCoMovingClearance(pair, snapA, snapB, give, worldMargin))
+      if (
+        tryReuseCoMovingClearance(
+          pair,
+          snapA,
+          snapB,
+          give,
+          worldMargin,
+          scratchInv,
+          scratchRel,
+        )
+      )
         continue;
 
       if (
@@ -323,6 +335,8 @@ function readPersistentLayerCollisions(
           snapB,
           give,
           Math.max(worldMargin * 2, 1e-4),
+          scratchInv,
+          scratchRel,
         );
         continue;
       }
@@ -356,6 +370,8 @@ function readPersistentLayerCollisions(
           snapB,
           give,
           provenGap < 1e30 ? provenGap : Math.max(worldMargin * 2, 1e-4),
+          scratchInv,
+          scratchRel,
         );
         continue;
       }
@@ -572,15 +588,12 @@ function sameScale(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(a), Math.abs(b));
 }
 
-function readColumnScales(
-  m: THREE.Matrix4,
-): readonly [number, number, number] {
-  const e: readonly number[] = m.elements;
-  return [
-    Math.hypot(e[0]!, e[1]!, e[2]!),
-    Math.hypot(e[4]!, e[5]!, e[6]!),
-    Math.hypot(e[8]!, e[9]!, e[10]!),
-  ];
+/** Exact binary64 value of `64 * 2^-23` (`2^-17`). */
+const EPS_SCALE: number = 64 / 8_388_608;
+
+function norm3(x: number, y: number, z: number): number {
+  const sq: number = x * x + y * y + z * z;
+  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
 }
 
 function tryReuseCoMovingClearance(
@@ -589,6 +602,8 @@ function tryReuseCoMovingClearance(
   snapB: IRigidSurfaceSnapshot,
   give: number,
   worldMargin: number,
+  inv: THREE.Matrix4,
+  rel: THREE.Matrix4,
 ): boolean {
   if (
     pair.outcome === null ||
@@ -601,20 +616,20 @@ function tryReuseCoMovingClearance(
     pair.certifiedGap <= worldMargin
   )
     return false;
-  const [sxA, syA, szA] = readColumnScales(snapA.world);
-  const [sxB, syB, szB] = readColumnScales(snapB.world);
+  const ea: readonly number[] = snapA.world.elements;
+  const eb: readonly number[] = snapB.world.elements;
   if (
-    !sameScale(sxA, pair.scaleAx) ||
-    !sameScale(syA, pair.scaleAy) ||
-    !sameScale(szA, pair.scaleAz) ||
-    !sameScale(sxB, pair.scaleBx) ||
-    !sameScale(syB, pair.scaleBy) ||
-    !sameScale(szB, pair.scaleBz)
+    !sameScale(norm3(ea[0]!, ea[1]!, ea[2]!), pair.scaleAx) ||
+    !sameScale(norm3(ea[4]!, ea[5]!, ea[6]!), pair.scaleAy) ||
+    !sameScale(norm3(ea[8]!, ea[9]!, ea[10]!), pair.scaleAz) ||
+    !sameScale(norm3(eb[0]!, eb[1]!, eb[2]!), pair.scaleBx) ||
+    !sameScale(norm3(eb[4]!, eb[5]!, eb[6]!), pair.scaleBy) ||
+    !sameScale(norm3(eb[8]!, eb[9]!, eb[10]!), pair.scaleBz)
   )
     return false;
   if (Math.abs(snapA.world.determinant()) <= 1e-18) return false;
-  const inv: THREE.Matrix4 = new THREE.Matrix4().copy(snapA.world).invert();
-  const rel: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, snapB.world);
+  inv.copy(snapA.world).invert();
+  rel.multiplyMatrices(inv, snapB.world);
   return sameRelativeMatrix(pair.relElements, rel.elements);
 }
 
@@ -624,6 +639,8 @@ function storeRigidClearanceProof(
   snapB: IRigidSurfaceSnapshot,
   give: number,
   certifiedGap: number,
+  inv: THREE.Matrix4,
+  rel: THREE.Matrix4,
 ): void {
   pair.give = give;
   pair.topologyA = snapA.topology;
@@ -633,16 +650,16 @@ function storeRigidClearanceProof(
     pair.relElements = null;
     return;
   }
-  const [sxA, syA, szA] = readColumnScales(snapA.world);
-  const [sxB, syB, szB] = readColumnScales(snapB.world);
-  pair.scaleAx = sxA;
-  pair.scaleAy = syA;
-  pair.scaleAz = szA;
-  pair.scaleBx = sxB;
-  pair.scaleBy = syB;
-  pair.scaleBz = szB;
-  const inv: THREE.Matrix4 = new THREE.Matrix4().copy(snapA.world).invert();
-  const rel: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, snapB.world);
+  const ea: readonly number[] = snapA.world.elements;
+  const eb: readonly number[] = snapB.world.elements;
+  pair.scaleAx = norm3(ea[0]!, ea[1]!, ea[2]!);
+  pair.scaleAy = norm3(ea[4]!, ea[5]!, ea[6]!);
+  pair.scaleAz = norm3(ea[8]!, ea[9]!, ea[10]!);
+  pair.scaleBx = norm3(eb[0]!, eb[1]!, eb[2]!);
+  pair.scaleBy = norm3(eb[4]!, eb[5]!, eb[6]!);
+  pair.scaleBz = norm3(eb[8]!, eb[9]!, eb[10]!);
+  inv.copy(snapA.world).invert();
+  rel.multiplyMatrices(inv, snapB.world);
   if (pair.relElements === null)
     pair.relElements = new Float64Array(rel.elements);
   else pair.relElements.set(rel.elements);

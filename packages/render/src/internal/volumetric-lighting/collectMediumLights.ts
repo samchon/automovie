@@ -34,6 +34,7 @@ export function collectMediumLights(
 ): IMediumLight[] {
   scene.updateMatrixWorld();
   const lights: IMediumLight[] = [];
+  const rotation: THREE.Matrix4 = new THREE.Matrix4();
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (!isLight(object)) return;
     const color: THREE.Vector3 = new THREE.Vector3(
@@ -44,56 +45,67 @@ export function collectMediumLights(
     const position: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
       object.matrixWorld,
     );
-    const base: Omit<IMediumLight, "kind"> = {
-      color,
-      position,
-      direction: new THREE.Vector3(0, 0, -1),
-      range: 0,
-      cone: -1,
-      across: new THREE.Vector3(),
-      up: new THREE.Vector3(),
-      shadow: null,
-    };
-    if (
-      isDirectionalLight(object) ||
-      isSpotLight(object)
-    ) {
+    if (isDirectionalLight(object) || isSpotLight(object)) {
       object.target.updateMatrixWorld();
-      base.direction
+      const direction: THREE.Vector3 = new THREE.Vector3()
         .setFromMatrixPosition(object.target.matrixWorld)
         .sub(position)
         .normalize();
-      base.shadow = shadows ? flatMediumLightShadow(object) : null;
+      const shadow: IMediumLight["shadow"] = shadows
+        ? flatMediumLightShadow(object)
+        : null;
       if (isDirectionalLight(object))
-        lights.push({ ...base, kind: "directional" });
+        lights.push({
+          kind: "directional",
+          color,
+          position,
+          direction,
+          range: 0,
+          cone: -1,
+          across: new THREE.Vector3(),
+          up: new THREE.Vector3(),
+          shadow,
+        });
       else
         lights.push({
-          ...base,
           kind: "spot",
+          color,
+          position,
+          direction,
           range: object.distance,
           cone: Math.cos(object.angle),
+          across: new THREE.Vector3(),
+          up: new THREE.Vector3(),
+          shadow,
         });
     } else if (isPointLight(object))
       lights.push({
-        ...base,
         kind: "point",
+        color,
+        position,
+        direction: new THREE.Vector3(0, 0, -1),
         range: object.distance,
+        cone: -1,
+        across: new THREE.Vector3(),
+        up: new THREE.Vector3(),
         shadow: shadows ? cubeMediumLightShadow(object) : null,
       });
     else if (isRectAreaLight(object)) {
-      const rotation: THREE.Matrix4 = new THREE.Matrix4().extractRotation(
-        object.matrixWorld,
-      );
+      rotation.extractRotation(object.matrixWorld);
       lights.push({
-        ...base,
         kind: "area",
+        color,
+        position,
         direction: new THREE.Vector3(0, 0, -1).applyMatrix4(rotation),
+        range: 0,
+        cone: -1,
         across: new THREE.Vector3(1, 0, 0)
           .applyMatrix4(rotation)
           .multiplyScalar(object.width / 2),
         up: new THREE.Vector3(0, 1, 0)
           .applyMatrix4(rotation)
           .multiplyScalar(object.height / 2),
+        shadow: null,
       });
     }
   });
