@@ -143,3 +143,47 @@ test("restore archived queries across unrelated declaration edits and rebuild wh
   assert.equal(await run("right", "v2"), "rebuilt");
   assert.equal(calls, 2);
 });
+
+test("restored archive memos verify per-memo input edges incrementally across post-restore edits", async (): Promise<void> => {
+  const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
+  let callsA: number = 0;
+  let callsB: number = 0;
+  const storage: IAutoMovieCompilerStorage = {
+    async read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null> { return files.get(address) ?? null; },
+    async store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean> {
+      files.set(request.address, { bytes: request.bytes, size: request.bytes.length, generation: String(files.size + 1) });
+      return true;
+    },
+  };
+  // Build archive in session 1 covering two independent queries leafA and leafB.
+  const first: IDatabase = createDatabase({ identity: () => identity });
+  try {
+    first.submit("", [program("a", "alpha"), program("b", "beta")]);
+    const leafA = query(first, "leafA", (ctx, id) => { ++callsA; return ctx.member("program", id)?.field("name")?.value ?? ""; });
+    const leafB = query(first, "leafB", (ctx, id) => { ++callsB; return ctx.member("program", id)?.field("name")?.value ?? ""; });
+    const res = await archive(first, "", () => identity, target, storage, () =>
+      first.bind("", [])({}, (ctx) => ({ success: true, value: `${leafA(ctx, "a")}:${leafB(ctx, "b")}` })));
+    assert.ok(res.success && res.value.type === "rebuilt");
+    assert.deepEqual({ callsA, callsB }, { callsA: 1, callsB: 1 });
+  } finally {
+    first.close();
+  }
+  // Restore in session 2, then edit ONLY program("b"): leafA must verify incrementally with 0 re-executions!
+  const second: IDatabase = createDatabase({ identity: () => identity });
+  try {
+    second.submit("", [program("a", "alpha"), program("b", "beta")]);
+    const leafA = query(second, "leafA", (ctx, id) => { ++callsA; return ctx.member("program", id)?.field("name")?.value ?? ""; });
+    const leafB = query(second, "leafB", (ctx, id) => { ++callsB; return ctx.member("program", id)?.field("name")?.value ?? ""; });
+    const res = await archive(second, "", () => identity, target, storage, () =>
+      second.bind("", [])({}, (ctx) => ({ success: true, value: `${leafA(ctx, "a")}:${leafB(ctx, "b")}` })));
+    assert.ok(res.success && res.value.type === "restored");
+    assert.deepEqual({ callsA, callsB }, { callsA: 1, callsB: 1 });
+
+    second.submit("", { update: [program("b", "gamma")] });
+    const after = second.bind("", [])({}, (ctx) => ({ success: true, value: `${leafA(ctx, "a")}:${leafB(ctx, "b")}` }));
+    assert.equal(after.value, "alpha:gamma");
+    assert.deepEqual({ callsA, callsB }, { callsA: 1, callsB: 2 });
+  } finally {
+    second.close();
+  }
+});

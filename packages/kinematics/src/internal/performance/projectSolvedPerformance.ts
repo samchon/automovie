@@ -7,6 +7,7 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieHumanModel, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
+  AutoMovieHumanoidSocket,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel as Model,
@@ -26,6 +27,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import { carrierGeometry } from "./carrierGeometry";
 import { clinicalBones } from "./clinicalBones";
+import { humanSocket } from "./humanSocket";
 import type { ISolvedPerformance } from "./ISolvedPerformance";
 import { MotionEnvelope } from "./MotionEnvelope";
 import { prepareLeggedSurfaces } from "./prepareLeggedSurfaces";
@@ -39,6 +41,17 @@ import { selectWindow } from "./selectWindow";
 import { validateDemand } from "./validateDemand";
 
 const TERMINAL_SITE = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
+const HUMAN_SOCKETS: ReadonlySet<string> = new Set([
+  "gripLeft", "gripRight", "fistLeft", "fistRight", "palmLeft", "palmRight",
+  "soleLeft", "soleRight", "heelLeft", "heelRight", "toeLeft", "toeRight",
+  "ballLeft", "ballRight", "instepLeft", "instepRight", "seat", "back",
+] satisfies AutoMovieHumanoidSocket[]);
+
+function isHumanSite(name: string): name is Model.IHumanoidSite["site"] {
+  return TERMINAL_SITE.test(name) || name === "palmBearingLeft" || name === "palmBearingRight"
+    || name === "thighInnerLeft" || name === "thighInnerRight"
+    || HUMAN_SOCKETS.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
+}
 
 interface ILocalSolid {
   readonly shape: Shape;
@@ -188,6 +201,19 @@ export function projectSolvedPerformance(
         rig = { ...(rig ?? { parents: new Map(), sites: new Map(), human: true }), segments: body.value };
         rigs.set(id, rig);
       }
+      if (massSet.has(id) && shapedSet.has(id) && human) {
+        const soles = ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"] as const;
+        if (soles.some((site) => !rig?.sites.has(site))) {
+          const sites = new Map(rig?.sites);
+          for (const site of soles) {
+            if (sites.has(site)) continue;
+            const res = scope.model.product(human, { type: "humanoidSite", site });
+            if (res.success) sites.set(site, humanSocket(res.value));
+          }
+          rig = { ...(rig ?? { parents: new Map(), human: true }), sites };
+          rigs.set(id, rig);
+        }
+      }
 
       // Additive shapes projection.
       if (shapedSet.has(id) && !entry.shapes.length) {
@@ -326,6 +352,18 @@ export function projectSolvedPerformance(
               const local = rig && subjectBones && rigSite(rig, subjectBones, name);
               world = local ? Transform.compose(placement, Transform.of(local.position, local.rotation)) : joints.get(name);
             } else if (human && (frame.type === "site" || frame.type === "display-site")) {
+              if (rig && !rig.sites.has(name)) {
+                if (!isHumanSite(name)) {
+                  return motionFailure("motion.frame", "reference", name,
+                    "a measured socket or region", "The Human site name is unknown.");
+                }
+                const loaded = scope.model.product(human, { type: "humanoidSite", site: name });
+                if (!loaded.success) return loaded;
+                const sites = new Map(rig.sites);
+                sites.set(name, humanSocket(loaded.value));
+                rig = { ...rig, sites };
+                rigs.set(id, rig);
+              }
               const local = rig && subjectBones && rigSite(rig, subjectBones, name);
               if (local) world = Transform.compose(placement, Transform.of(local.position, local.rotation));
             } else if (frame.type === "part") {

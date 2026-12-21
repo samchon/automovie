@@ -9,6 +9,6 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
   return {
     capacity, observe: props.observe, handles: new WeakSet(), queries: new Map(),
     memos: new Map(), interned: new Map(), values: new WeakMap(), allocations: new Map(),
-    bytes: 0, peak: 0, revision: 0, accessClock: 0, insertions: 0, enabled: true,
+    bytes: 0, peak: 0, revision: 0, accessClock: 0, insertions: 0, enabled: true, sieveCount: 0,
   };
 }

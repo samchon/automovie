@@ -6,6 +6,7 @@ import type {
 
 import type { IForest, ISelection } from "../inputs";
 import type { IFrame } from "./IFrame";
+import type { IMemo } from "./IMemo";
 import type { IStore } from "./IStore";
 
 export interface IRequest extends ISelection {
@@ -15,6 +16,7 @@ export interface IRequest extends ISelection {
   readonly namespace: string;
   readonly stack: Map<string, string>;
   readonly transient: Set<string>;
+  readonly admitted: IMemo[];
   readonly owner?: IAutoMovieCompilerRequest;
   refusal?: IAutoMovieCompilerFinding<"duplicate">;
   context?: IAutoMovieCompilerQueryContext;

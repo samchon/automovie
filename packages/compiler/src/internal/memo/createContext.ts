@@ -1,15 +1,21 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
   IAutoMovieDeclaration,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { digest, encode } from "../content";
+import { decode, digest, encode, type IEncoding, orderMaps } from "../content";
 import { collectionKey, durability, type ICollection, type IMember } from "../inputs";
 import type { IFrame } from "./IFrame";
+import type { IIntern } from "./IIntern";
+import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
 import { projectMember } from "./projectMember";
 import { record } from "./record";
+import { saveMemo } from "./saveMemo";
 
 export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompilerQueryContext {
   // The outer operation runs afresh on every request. Only registered
@@ -95,6 +101,44 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
         bytes: 0, owners: new Map(), references: 1, durability: 2,
       });
       return value;
+    },
+    // Salsa 72657530fc98 src/function/specify.rs:19-145 (Apache-2.0/MIT):
+    // pre-populate a registered content-keyed query memo from the current query's reads.
+    specify<Key, Value, Kind extends string>(
+      name: string,
+      input: Key,
+      result: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
+    ): void {
+      check();
+      const query: IQuery | undefined = request.store.queries.get(name);
+      if (!query) throw new Error("Unknown compiler query: " + name);
+      if (query.keying !== "content")
+        throw new Error("Only content-keyed queries can be specified: " + name);
+      const { store } = request;
+      if (!store.enabled) return;
+      const argument: IIntern | undefined = input !== null && typeof input === "object"
+        ? store.values.get(input) : undefined;
+      let inputDigest: string;
+      let keyInput: unknown = input;
+      if (argument) {
+        inputDigest = argument.inputDigest ??= digest(input);
+      } else {
+        const encoded: IEncoding = encode(input, store.handles, store.values);
+        inputDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
+        if (encoded.shared && !encoded.interns) keyInput = decode(encoded.bytes);
+        else if (encoded.unordered) keyInput = orderMaps(input);
+      }
+      const key: IAutoMovieCompilerRegistry.IKey<unknown> = { type: "content", input: keyInput };
+      const content: string = digest([query.name, "content", inputDigest, undefined]);
+      const id: string = frame.durability === 2 && !frame.untracked
+        ? content : digest([request.namespace, content]);
+      const childFrame: IFrame = {
+        reads: frame.reads.slice(),
+        changed: frame.changed,
+        durability: frame.durability,
+        untracked: frame.untracked,
+      };
+      saveMemo(request, id, query, key, childFrame, result as ReturnType<IQuery["execute"]>, false);
     },
     ...(request.owner ? { request: request.owner } : {}),
   };

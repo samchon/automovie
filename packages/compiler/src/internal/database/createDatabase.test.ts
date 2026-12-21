@@ -548,3 +548,54 @@ test("re-entrant read-only run records cross-query dependencies and opaque queri
     db.close();
   }
 });
+
+test("context.specify pre-populates independent child memos with backdating", (): void => {
+  const db: IDatabase = createDatabase();
+  let childExecutions = 0;
+  let consumerExecutions = 0;
+  try {
+    assert.ok(db.submit("", [program("pair", "left:right")]).success);
+    const child = db.register<string, string, never, "content">({
+      name: "specified.part",
+      keying: "content",
+      execute() {
+        ++childExecutions;
+        return { success: true, value: "fallback" };
+      },
+    });
+    const parse = db.register<string, boolean, never, "content">({
+      name: "specified.parse",
+      keying: "content",
+      execute(ctx, { input }) {
+        const raw = ctx.member("program", input)?.field("name")?.value ?? "";
+        const [left = "", right = ""] = raw.split(":");
+        ctx.specify!("specified.part", `${input}:left`, { success: true, value: left });
+        ctx.specify!("specified.part", `${input}:right`, { success: true, value: right });
+        return { success: true, value: true };
+      },
+    });
+    const consumeLeft = db.register<string, string, never, "content">({
+      name: "specified.consumeLeft",
+      keying: "content",
+      execute(ctx, { input }) {
+        ++consumerExecutions;
+        parse(ctx, { type: "content", input });
+        const part = child(ctx, { type: "content", input: `${input}:left` });
+        return part.success ? { success: true, value: part.value.toUpperCase() } : part;
+      },
+    });
+    assert.equal(read(db, (ctx) => consumeLeft(ctx, { type: "content", input: "pair" }).value), "LEFT");
+    assert.equal(read(db, (ctx) => child(ctx, { type: "content", input: "pair:right" }).value), "right");
+    assert.deepEqual({ childExecutions, consumerExecutions }, { childExecutions: 0, consumerExecutions: 1 });
+
+    // Edit ONLY the right half: parse re-runs and specifies both halves,
+    // left backdates unchanged so childExecutions stays 0 and right updates cleanly!
+    assert.ok(db.submit("", { update: [program("pair", "left:updated")] }).success);
+    assert.equal(read(db, (ctx) => parse(ctx, { type: "content", input: "pair" }).value), true);
+    assert.equal(read(db, (ctx) => child(ctx, { type: "content", input: "pair:right" }).value), "updated");
+    assert.equal(read(db, (ctx) => child(ctx, { type: "content", input: "pair:left" }).value), "left");
+    assert.equal(childExecutions, 0);
+  } finally {
+    db.close();
+  }
+});

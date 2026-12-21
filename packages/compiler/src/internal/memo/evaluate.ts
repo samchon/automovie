@@ -75,6 +75,7 @@ export function evaluate(
       if (fetch) {
         ++old.count;
         old.access = ++store.accessClock;
+        old.visited = true;
         observe("reuse");
       }
       return old;
@@ -87,7 +88,27 @@ export function evaluate(
       observe("reuse");
       frame.changed = forest.revision;
       frame.durability = 0;
-      frame.restored = true;
+      const savedEdges = store.restoreEdges?.get(id);
+      if (savedEdges) {
+        for (const edge of savedEdges) {
+          const node = edge.id !== undefined
+            ? forest.collections.get(edge.collection)?.members.get(edge.id) : undefined;
+          frame.reads.push({
+            type: "input",
+            collection: edge.collection,
+            id: edge.id,
+            path: edge.path,
+            mode: edge.mode,
+            digest: edge.digest,
+            created: node?.created,
+            revision: forest.revision,
+            durability: 0,
+          });
+        }
+        frame.restored = false;
+      } else {
+        frame.restored = true;
+      }
       return saveMemo(request, id, query, owned, frame, restored, fetch);
     }
     request.frame = frame;

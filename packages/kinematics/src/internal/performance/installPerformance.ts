@@ -55,7 +55,7 @@ import { readTiming } from "./readTiming";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { reportPerformanceFailure } from "./reportPerformanceFailure";
 import { resolveInstant } from "./resolveInstant";
-import type { IRetainedProps } from "./retainedProps";
+import { type IRetainedProps, retainedPropsOf } from "./retainedProps";
 import { rigsOf, rigSite } from "./retainedRigs";
 import { selectWindow } from "./selectWindow";
 import { validateDemand } from "./validateDemand";
@@ -179,7 +179,7 @@ export function installPerformance(
         const solved = preparationSpan("catchBinding", selection.id, () =>
           bindPerformance.solve(scope, prefix.value, { performers }), scope);
         if (!solved.success) return { success: true, value: { ...solved, value: null } };
-        const releaseMap = solved.value.retained.releases;
+        const releaseMap = retainedPropsOf(solved.value.reader)?.releases;
         const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
         const { timing } = prefix.value;
         const names = new Map(timing.calls.map((item) => [
@@ -432,12 +432,12 @@ export function installPerformance(
         origin: IAutoMovieRigidTransform,
         site?: string,
       ): boolean {
-        if (!(item.clock.start < until)) return false;
+        if (item.clock.start >= until) return false;
         const { source, channels, wings } = item.clock;
         const material = site && getAffordances(item.performer)?.find((entry) => entry.id === site);
         const fixedInModel = site === undefined || (material && !material.rides);
         if (source.type === "entity" && source.course?.type === "placement" && !source.course.carrier &&
-            !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => !(m.start < until))))) {
+            !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => m.start >= until)))) {
           const p = source.course.placement;
           const sign: number = Q.dot(p.rotation, origin.rotation) < 0 ? -1 : 1;
           return !V.equals(p.position, origin.position) ||

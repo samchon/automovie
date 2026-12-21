@@ -94,7 +94,7 @@ export function saveMemo(
   value.durability = Math.min(value.durability, frame.durability);
   const memo: IMemo = {
     ...frame, id, entry, name, digest: hash, key, argument, ...(nested ? { arguments: nested } : {}),
-    changed, verified, value, inserted, count, references, access, extras,
+    changed, verified, value, inserted, count, references, access, visited: false, extras,
     bytes: header.overhead, owners: header.owners,
   };
   store.memos.set(id, memo);
@@ -108,6 +108,7 @@ export function saveMemo(
     releaseHeader(store, old);
   }
   if (memo.untracked) request.transient.add(id);
+  else request.admitted.push(memo);
   store.peak = Math.max(store.peak, store.bytes);
   return memo;
 }

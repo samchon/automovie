@@ -151,8 +151,8 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         const saved: IRequest = active;
         const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
         const nested: IRequest = {
-          store, entry, forest, namespace, stack: new Map(saved.stack), transient: saved.transient, frame,
-          owner: owner ?? saved.owner,
+          store, entry, forest, namespace, stack: new Map(saved.stack), transient: saved.transient,
+          admitted: saved.admitted, frame, owner: owner ?? saved.owner,
         };
         active = nested;
         try {
@@ -177,7 +177,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       }
       const frame: IFrame = { reads: [], changed: 0, durability: 2, untracked: false };
       const request: IRequest = {
-        store, entry, forest, namespace, stack: new Map(), transient: new Set(), frame, owner,
+        store, entry, forest, namespace, stack: new Map(), transient: new Set(), admitted: [], frame, owner,
       };
       active = request;
       store.peak = store.bytes;
@@ -232,6 +232,10 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     store.values = new WeakMap();
     store.allocations.clear();
     store.queries.clear();
+    store.sieveHead = undefined;
+    store.sieveTail = undefined;
+    store.sieveHand = undefined;
+    store.sieveCount = 0;
     store.bytes = 0;
     store.peak = 0;
   }

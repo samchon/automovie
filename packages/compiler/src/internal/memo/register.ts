@@ -27,7 +27,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
   if (previous && previous.definition !== definition)
     throw new Error("Duplicate compiler query: " + definition.name);
   const query: IQuery = previous ?? {
-    name: definition.name, definition,
+    name: definition.name, keying: definition.keying, definition,
     ...(definition.opaque ? { opaque: true } : {}),
     execute: definition.execute as IQuery["execute"],
     allocations: definition.allocations as IQuery["allocations"],

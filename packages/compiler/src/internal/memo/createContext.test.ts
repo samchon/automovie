@@ -13,7 +13,7 @@ test("only a saved query needs dependencies for the input it projects", () => {
   assert.ok(staged.success);
   const request: IRequest = {
     store: createStore({}), forest: staged.value, entry: "", namespace: "",
-    stack: new Map(), transient: new Set(),
+    stack: new Map(), transient: new Set(), admitted: [],
   };
   function project(): number {
     const frame: IFrame = { reads: [], durability: 2, changed: 0, untracked: false };

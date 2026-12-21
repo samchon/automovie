@@ -279,3 +279,32 @@ test("intern equal values and evict least recently accessed entries within a rev
   db.close();
   assert.equal(db.store.interned.size, 0);
 });
+
+test("SIEVE eviction is scan-resistant: a visited hot entry survives a one-shot cold scan", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 42000 });
+  const runs: string[] = [];
+  const fetch: ReturnType<typeof query<Uint8Array>> = query(db, "scan", (_ctx, id) => {
+    runs.push(id);
+    const data: Uint8Array = new Uint8Array(12000);
+    data[0] = id.charCodeAt(0);
+    return data;
+  });
+  const call = (id: string): void => { read(db, (ctx) => fetch(ctx, id)); };
+  try {
+    // Load hot entry "h" and mark it visited via a hit; also load cold "c1" and "c2".
+    call("h");
+    call("c1");
+    call("h"); // sets h.visited = true
+    call("c2");
+    runs.length = 0;
+    // One-shot cold scan of "s1", "s2" evicts unvisited cold entries before hot "h".
+    call("s1");
+    call("h"); // hot entry must still be a cache hit!
+    call("s2");
+    call("h"); // hot entry still survives!
+    assert.deepEqual(runs, ["s1", "s2"]);
+    assert.ok(db.store.bytes <= db.store.capacity);
+  } finally {
+    db.close();
+  }
+});

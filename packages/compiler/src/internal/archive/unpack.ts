@@ -15,6 +15,12 @@ function validInput(entry: unknown): entry is pack.IInput {
     && (item.digest === undefined || typeof item.digest === "string");
 }
 
+function validMemoId(key: unknown): key is string {
+  return typeof key === "string"
+    && key.startsWith("sha256:")
+    && AutoMovieGeometryPicture.isRawSha256(key.slice("sha256:".length));
+}
+
 export function unpack(
   address: string,
   stored: IAutoMovieCompilerStorage.IStored | null,
@@ -27,13 +33,16 @@ export function unpack(
     if (bytes[i] !== checksum.charCodeAt(i)) return;
   try {
     const row: unknown = decode(payload);
-    if (!Array.isArray(row) || row.length !== 3 || row[0] !== address
-        || !(row[1] instanceof Map) || !Array.isArray(row[2])) return;
+    if (!Array.isArray(row) || row.length !== 4 || row[0] !== address
+        || !(row[1] instanceof Map) || !Array.isArray(row[2]) || !(row[3] instanceof Map)) return;
     for (const [key, result] of row[1])
-      if (typeof key !== "string" || !AutoMovieGeometryPicture.isRawSha256(key.slice("sha256:".length))
-          || !key.startsWith("sha256:") || typeof result.success !== "boolean" || !("value" in result)) return;
+      if (!validMemoId(key) || typeof result.success !== "boolean" || !("value" in result)) return;
     for (const item of row[2]) if (!validInput(item)) return;
-    return { rows: row[1], inputs: row[2] };
+    for (const [key, list] of row[3]) {
+      if (!validMemoId(key) || !Array.isArray(list)) return;
+      for (const item of list) if (!validInput(item)) return;
+    }
+    return { rows: row[1], inputs: row[2], edges: row[3] };
   } catch {
     return;
   }
@@ -43,5 +52,6 @@ export namespace unpack {
   export interface IResult {
     readonly rows: ReadonlyMap<string, ReturnType<IQuery["execute"]>>;
     readonly inputs: readonly pack.IInput[];
+    readonly edges: ReadonlyMap<string, readonly pack.IInput[]>;
   }
 }

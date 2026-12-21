@@ -34,10 +34,11 @@ function inputDiffers(forest: IForest, read: pack.IInput, selector: ISelection):
   return read.mode === "presence" ? read.digest === undefined : digest(item) !== read.digest;
 }
 
-function collectInputs(
+function collectMemoInputs(
   store: IStore,
-  memos: ReadonlySet<IMemo>,
-  inherited?: readonly pack.IInput[],
+  rootMemo: IMemo,
+  inherited?: ReadonlyMap<string, readonly pack.IInput[]>,
+  fallback?: readonly pack.IInput[],
 ): pack.IInput[] {
   const seen: Set<string> = new Set();
   const visited: Set<string> = new Set();
@@ -51,8 +52,9 @@ function collectInputs(
   function walk(memo: IMemo): void {
     if (visited.has(memo.id)) return;
     visited.add(memo.id);
-    if (memo.restored && inherited) {
-      for (const entry of inherited) push(entry);
+    if (memo.restored) {
+      const saved = inherited?.get(memo.id) ?? fallback;
+      if (saved) for (const entry of saved) push(entry);
       return;
     }
     for (const read of memo.reads) {
@@ -66,8 +68,30 @@ function collectInputs(
       }
     }
   }
-  for (const memo of memos) walk(memo);
+  walk(rootMemo);
   return collected;
+}
+
+function collectArchiveEdges(
+  store: IStore,
+  memos: ReadonlySet<IMemo>,
+  inheritedEdges?: ReadonlyMap<string, readonly pack.IInput[]>,
+  inheritedInputs?: readonly pack.IInput[],
+): { readonly inputs: pack.IInput[]; readonly edges: Map<string, readonly pack.IInput[]> } {
+  const edges: Map<string, readonly pack.IInput[]> = new Map();
+  const seen: Set<string> = new Set();
+  const inputs: pack.IInput[] = [];
+  for (const memo of memos) {
+    const perMemo = collectMemoInputs(store, memo, inheritedEdges, inheritedInputs);
+    edges.set(memo.id, perMemo);
+    for (const entry of perMemo) {
+      const key = digest(entry);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      inputs.push(entry);
+    }
+  }
+  return { inputs, edges };
 }
 
 export async function archive(
@@ -96,8 +120,8 @@ export async function archive(
   if (!identity) return failed("storage", "Archive reuse requires a compiler identity.");
   if (!source || stale()) return failed("stale", "The compiler session changed.");
   // Key by target slot and compiler identity; verify exact recorded reads on load
-  // so edits to unrelated declarations in the entry do not invalidate the archive.
-  const address: string = digest(["automovie-query-archive/2", entry, selection, initial]);
+  // and restore per-memo input edges so post-restore edits verify incrementally.
+  const address: string = digest(["automovie-query-archive/3", entry, selection, initial]);
   let stored: IAutoMovieCompilerStorage.IStored | null;
   try {
     stored = await storage.read(address);
@@ -107,13 +131,14 @@ export async function archive(
   if (stale()) return failed("stale", "The source changed during the archive read.");
   const unpacked: ReturnType<typeof unpack> = unpack(address, stored);
   const selector: ISelection = {};
-  const saved: ReadonlyMap<string, ReturnType<IQuery["execute"]>> | undefined =
-    unpacked && unpacked.inputs.every((read) => !inputDiffers(source, read, selector))
-      ? unpacked.rows : undefined;
+  const validArchive: boolean = !!unpacked && unpacked.inputs.every((read) => !inputDiffers(source, read, selector));
+  const saved: ReadonlyMap<string, ReturnType<IQuery["execute"]>> | undefined = validArchive ? unpacked!.rows : undefined;
+  const savedEdges: ReadonlyMap<string, readonly pack.IInput[]> | undefined = validArchive ? unpacked!.edges : undefined;
   const rows: Map<string, ReturnType<IQuery["execute"]>> = new Map();
   const memos: Set<IMemo> = new Set();
   db.store.capture = { rows, memos };
   db.store.restore = saved;
+  db.store.restoreEdges = savedEdges;
   try {
     const result: ReturnType<typeof prepare> = prepare(selection);
     if (!result.success) return { ...result, value: null };
@@ -121,13 +146,14 @@ export async function archive(
   } finally {
     db.store.capture = undefined;
     db.store.restore = undefined;
+    db.store.restoreEdges = undefined;
   }
   if (stale()) return failed("stale", "The active source changed during preparation.");
   if (!rows.size) return failed("storage", "The product has no reusable query data.");
   if (saved && stored && rows.size === saved.size && [...rows.keys()].every((id: string): boolean => saved.has(id)))
     return { success: true, value: { type: "restored", address, size: stored.size }, ...(warnings && { warnings }) };
-  const inputs: readonly pack.IInput[] = collectInputs(db.store, memos, unpacked?.inputs);
-  const bytes: Uint8Array = pack(address, rows, inputs);
+  const { inputs, edges } = collectArchiveEdges(db.store, memos, unpacked?.edges, unpacked?.inputs);
+  const bytes: Uint8Array = pack(address, rows, inputs, edges);
   const size: number = bytes.length;
   let accepted: boolean;
   try {

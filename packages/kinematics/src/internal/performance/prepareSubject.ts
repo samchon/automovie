@@ -149,7 +149,7 @@ export function prepareSubject(
       names.add(target.region);
   const actions = snapshot.timing.humans ?? [];
   const ownActions = actions.filter((action) => action.row.performer === id);
-  const mass = demand.mass?.includes(id) || ownActions.some((action) => action.parts.some((part) =>
+  const mass = demand.mass?.includes(id) || ownActions.some((action) => !!action.intercept || action.parts.some((part) =>
     part.type === "standUp" || part.type === "scoot" ||
     (part.type === "support" && part.props.contacts?.some(({ target }) =>
       target && "type" in target && target.type === "seat" && !!target.contacts?.length)) ||
@@ -262,7 +262,7 @@ export function prepareSubject(
         if (!bind.success) return bind;
         display = AutoMovieHumanModel.prepareDisplay(rig.value, bind.value);
       }
-      const soles = (mass && shaped) || snapshot.timing.humans?.some((a) => a.row.performer === id && (a.travel ||
+      const soles = (mass && shaped) || snapshot.timing.humans?.some((a) => a.row.performer === id && (a.travel || a.intercept ||
         a.parts.some((part) => part.type === "contact" && part.props.kind === "plant")))
         ? ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"] : [];
       for (const site of new Set([...names, ...soles])) {
@@ -437,9 +437,9 @@ export function prepareSubject(
     part.type === "crawlDown" || (part.type === "crawl" && crawlGait(part.props).knees) ||
     part.type === "tumble" || part.type === "lieDown" || part.type === "lieOn" ||
     (part.type === "lookAt" && !!part.props.hanging?.length)));
-  // Closing each digit against the rung or rail requires its phalanx
-  // capsules even when the consumer requests no collision output.
-  if ((shaped || mass || physical || hip || floor || ladder || goals.skin) && retained && human && bones) {
+  // Closing each digit or avoiding trunk collisions during animated actions
+  // requires segment capsules even when the caller requests no collision output.
+  if ((animated || shaped || mass || physical || hip || floor || ladder || goals.skin) && retained && human && bones) {
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;

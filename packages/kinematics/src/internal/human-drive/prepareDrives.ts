@@ -205,8 +205,7 @@ export namespace prepareDrives {
         : undefined;
     },
     bound(id, span) {
-      if (interval === undefined || !(span.start >= start && span.end <= end &&
-          span.start <= span.end)) return null;
+      if (interval === undefined || span.start < start || span.end > end || span.start > span.end) return null;
       return drives.get(id)?.bound(span) ?? null;
     },
   } };

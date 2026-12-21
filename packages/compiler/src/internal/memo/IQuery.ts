@@ -6,6 +6,7 @@ import type {
 
 export interface IQuery {
   readonly name: string;
+  readonly keying: "content" | "occurrence";
   readonly definition: object;
   readonly opaque?: boolean;
   execute(
