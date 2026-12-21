@@ -1,6 +1,5 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanEyeSeat,
   IAutoMovieHumanHeadLane,
   IAutoMovieHumanHeadLayout,
@@ -12,7 +11,6 @@ import type {
   IAutoMovieHumanTrunkSection,
   IAutoMovieHumanTrunkSolver,
   IAutoMovieHumanTrunkState,
-  IAutoMovieModelProducts,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -30,6 +28,7 @@ import { humanSkeletonLawComplete } from "../kinematics/skeleton-law/humanSkelet
 import { humanTrunkKeysColumn } from "../trunk/trunk-keys/humanTrunkKeysColumn";
 import { humanTrunkSolverContext } from "../trunk/trunk-solver/humanTrunkSolverContext";
 import { humanTrunkSolverConverge } from "../trunk/trunk-solver/humanTrunkSolverConverge";
+import type { IHumanParameterRig } from "./IHumanParameterRig";
 import { humanCalibrationRig } from "./humanCalibrationRig";
 import { humanFinding } from "./humanFinding";
 
@@ -43,10 +42,7 @@ export namespace humanParameterRig {
   }
 }
 
-type IRig = Required<Pick<IAutoMovieModelProducts.ISkinPreparation, "skeleton" | "bind">> & {
-  measures: IAutoMovieHumanBodyMeasures;
-  observations: readonly IObservation[];
-};
+type IRig = IHumanParameterRig;
 type IPoint = IAutoMovieVector3;
 type IObservation = IAutoMovieHumanInput.IObservation;
 

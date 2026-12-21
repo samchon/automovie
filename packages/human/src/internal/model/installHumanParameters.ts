@@ -17,6 +17,7 @@ import { humanFinding } from "./humanFinding";
 import { humanParameterRig } from "./humanParameterRig";
 import { humanResult } from "./humanResult";
 import { humanSkinMeasurements } from "./humanSkinMeasurements";
+import { projectHumanParameterRigInput } from "./projectHumanParameterRigInput";
 
 type IParameters = Omit<IAutoMovieHumanParameters, "pose">;
 type IResult<T> = IAutoMovieResult<T, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>;
@@ -67,18 +68,11 @@ export function installHumanParameters(
       return stations(context, { type: "content", input: { posture, rows } });
     },
     generate(context, parameters) {
-      // Omit unread ear surface details from the parameter-rig key so edits to
-      // ear geometry never invalidate the skeleton, bind and body observations.
-      const { earPair: _earPair, ...rigHead } = parameters.head;
+      // Omit unread ear surface details and unused head arc/depth fields from
+      // the parameter-rig key so unrelated edits never invalidate calibration.
       return generate(context, {
         type: "content",
-        input: {
-          body: parameters.body,
-          head: rigHead,
-          ...(parameters.extremities === undefined
-            ? {}
-            : { extremities: parameters.extremities }),
-        },
+        input: projectHumanParameterRigInput(parameters),
       });
     },
     admit(context, member) {
