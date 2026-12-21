@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 
+import { humanArmSections } from "../../internal/native-body/native-scaling/humanArmSections";
 import { humanHeadSections } from "../../internal/native-body/native-scaling/humanHeadSections";
 
 type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg" | "extremities">;
@@ -8,9 +9,15 @@ type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg"
 export function editNativeSections<T extends Partial<Fields>>(
   reference: T,
   input: unknown,
-): T & Pick<IAutoMovieHumanNativeFields, "head"> {
-  const result: T & Pick<IAutoMovieHumanNativeFields, "head"> = { ...reference };
+): T & Pick<IAutoMovieHumanNativeFields, "head" | "armSections"> {
+  const result: T & Pick<IAutoMovieHumanNativeFields, "head" | "armSections"> = { ...reference };
   for (const [group, stations] of entries(input, "sections")) {
+    if (group === "armSections") {
+      if (!reference.arm) throw new Error("Unavailable arm sections.");
+      humanArmSections(stations);
+      result.armSections = stations.map((section) => ({ ...section }));
+      continue;
+    }
     if (group === "head") {
       if (!reference.wall) throw new Error("Unavailable head wall.");
       humanHeadSections(stations);

@@ -28,6 +28,9 @@ export interface IAutoMovieHumanNativeFields extends Required<
   /** Full arm calipers at the registered material stations. */
   arm: Record<"upperArm" | "elbow" | "forearm" | "wrist", IAutoMovieHumanNativeFields.ISize>;
 
+  /** Optional bilateral section overrides. Omission uses the measured sites alone. */
+  armSections?: readonly IAutoMovieHumanNativeFields.IArmSection[];
+
   /** Full leg calipers. The root has its own rail measurement. */
   leg: Record<"knee" | "calf" | "ankle", IAutoMovieHumanNativeFields.ISize>;
 
@@ -42,6 +45,22 @@ export interface IAutoMovieHumanNativeFields extends Required<
 }
 
 export namespace IAutoMovieHumanNativeFields {
+  /** Full calipers in the reference path plane nearest the specified bone point. */
+  export interface IArmSection extends ISize {
+    /** Anatomical segment, independent of the mirrored side. */
+    bone: "humerus" | "forearm" | "hand"
+      | `${"index" | "middle" | "ring" | "pinky"}.${"proximal" | "middle" | "distal"}`
+      | `thumb.${"metacarpal" | "proximal" | "distal"}`;
+    /**
+     * Fraction along the rest chord from proximal to distal joint or fingertip.
+     * The hand ends at the middle metacarpal head.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    fraction: number;
+  }
+
   /** Full skin supports on the head before attaching the nose and ears. */
   export interface IHeadSection extends ISize {
     /** Signed material height above the bitragion in the reference head frame, mm. */
