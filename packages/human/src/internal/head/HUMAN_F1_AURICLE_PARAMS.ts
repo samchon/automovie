@@ -2,6 +2,7 @@ import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1Pl
 import { humanF1PlacementPoints } from "../native-body/f1-placement/humanF1PlacementPoints";
 import { HUMAN_F1_EAR_PORT } from "../native-body/f1/HUMAN_F1_EAR_PORT";
 import type { IHumanAuricleParams } from "./auricle/IHumanAuricleParams";
+import { buildHumanLobuleProfile } from "./auricle/buildHumanLobuleProfile";
 import { buildHumanHeadRings } from "./head-section/buildHumanHeadRings";
 
 /**
@@ -365,7 +366,9 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
       0, 0, 0, 0,
     ],
   },
-  heightRelief: {
+  // ESTIMATE. The lobule rolls around station 5.21 mm and phase 1.105 rad
+  // on this lattice. Spread its crowded anterior rings over the free lobe.
+  heightRelief: buildHumanLobuleProfile({
     name: "auricle.height",
     stations: { start: -3, end: 12 },
     phases: { start: 0, end: 2 * Math.PI },
@@ -763,7 +766,7 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
       0, 0, 0, 0, 0, 0, 0, 0,
     ],
-  },
+  }, [30, 20], [11, 6], 1.25),
   poleAxis: humanF1PlacementDirection("auricle.pole.axis"),
   conchaFloor: {
     poleStationMm: 11.65,
