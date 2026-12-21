@@ -16,13 +16,13 @@ export function archivePerformance(): IAutoMovieMotionPerformance {
     position: { x, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   });
-  const hold = (id: string, x: number): IAutoMovieMotionPerformance.IAction => ({
+  const hold = (id: string, x: number, start: number, end: number): IAutoMovieMotionPerformance.IAction => ({
     id, location, bindings: [],
     program: {
       type: "program", id: "hold-" + id, location,
       parameters: [
-        { type: "seconds", name: "start", clock: "film", default: 0 },
-        { type: "seconds", name: "end", clock: "film", default: 0.5 },
+        { type: "seconds", name: "start", clock: "film", default: start },
+        { type: "seconds", name: "end", clock: "film", default: end },
       ],
       commands: [{
         id: "pose", location, type: "hold", start: "start", end: "end",
@@ -57,7 +57,7 @@ export function archivePerformance(): IAutoMovieMotionPerformance {
           physics: { mass: 1, material: "rubber" },
         },
       },
-      actions: [hold("left", -1), hold("right", 1)],
+      actions: [hold("left", -1, 0, 0.5), hold("right", 1, 0.5, 1)],
     }],
   };
 }

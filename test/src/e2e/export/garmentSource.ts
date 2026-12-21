@@ -4,7 +4,6 @@ import type {
   IAutoMovieExportSource,
   IAutoMovieGarmentLayer,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
 
 import { garmentRequest } from "./garmentRequest";
 
@@ -28,13 +27,20 @@ function layer(compiler: AutoMovieCompiler, subject: string, height: number): IA
   if (!result.success) throw new Error(JSON.stringify(result.errors));
   for (const time of [0, 0.5, 1]) {
     const frame = result.value.sample(time);
-    assert.ok(frame);
-    assert.equal(frame.support, time < 1 ? "hanger" : "hand");
+    if (!frame) throw new Error(`Missing garment sample for ${subject} at ${time}`);
+    const expectedSupport = time < 1 ? "hanger" : "hand";
+    if (frame.support !== expectedSupport)
+      throw new Error(`Expected support ${expectedSupport}, got ${frame.support}`);
     const z = height + time;
-    assert.deepEqual(frame.surface.mesh.positions, [
+    const expected = [
        0, 0, z, 1, 0, z, 0, 1, z,
        0, 1, z, 1, 0, z, 1, 1, z,
-    ]);
+    ];
+    if (
+      frame.surface.mesh.positions.length !== expected.length ||
+      frame.surface.mesh.positions.some((value, index) => value !== expected[index])
+    )
+      throw new Error(`Unexpected garment mesh positions for ${subject} at ${time}`);
   }
   return {
     history: result.value,
