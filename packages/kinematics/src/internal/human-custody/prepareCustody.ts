@@ -13,6 +13,8 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
+import { propMaterial } from "../human-held-reach/propMaterial";
 import { admitStationary } from "../human-action/admitStationary";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
@@ -629,6 +631,23 @@ export function prepareCustody(
                   if (resolved.success) {
                     const align = first.goal.align ?? (first.goal.target.type === "site" ? "contact" : "frame");
                     const placed = first.goal.offset ? Rigid.prepareCompose(resolved.value)(first.goal.offset) : resolved.value;
+                    const { effector } = first.goal;
+                    if (effector.type === "held" && effector.axis && !effector.axis.edge && carrying && !carrying.carrySocket) {
+                      // A shaft with no edge specifies a direction, not a full
+                      // working frame. Transport its entered roll exactly as
+                      // the trace binding does, in the prop's own coordinates.
+                      const local = propMaterial(effector, props.sites.get(prop), []);
+                      if (local.success && local.value) {
+                        const offset = first.goal.offset;
+                        const via = second?.type === "stroke" && second.stroke.type === "trace" &&
+                          second.stroke.path.type === "circle" && offset &&
+                          Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0
+                          ? Q.rotateVector(resolved.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
+                        const carried = Rigid.prepareCompose(actor.root)(carrying.pose);
+                        out.push({ time: t, pose: prepareAxisWrist(local.value, carried, via)(placed) });
+                        continue;
+                      }
+                    }
                     const face: Frame = align === "frame" ? placed
                       : { position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
                     out.push({ time: t, pose: Rigid.prepareParent(tipSite)(face) });
