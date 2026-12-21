@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   type AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 
@@ -14,6 +15,7 @@ import type { IStanceTask } from "./IStanceTask";
 // top. Allocate progress by path length so no speed assumption is needed.
 export function prepareCrossingSwing(
   input: ISupportInput, from: IBearing, to: IBearing, height: number, rest: Sampling.IMinimumJerk,
+  bearings: readonly IBearing[] = [],
 ) {
   const a = from.frame, b = to.frame;
   if (!a || !b || from.site !== to.site || !from.site.startsWith("sole") ||
@@ -28,10 +30,23 @@ export function prepareCrossingSwing(
   const up = apex - a.position.y, down = apex - b.position.y;
   const length = up + travel + down;
   if (!(lift > 0 && travel > 0 && up > 0 && down > 0 && Number.isFinite(length))) return;
+  // The through foot must pass between the planted palm and opposite
+  // sole. Maximize room on both sides by bisecting their lateral stations.
+  // Hold the prescribed approach and exit exactly at the two endpoints.
+  const atop = bearings.filter((item) => item.start <= from.end && item.end >= to.start &&
+    item.frame?.position.y === height);
+  const palm = atop.find((item) => item.part.endsWith("Hand"))?.frame;
+  const foot = atop.find((item) => item.part.endsWith("Foot"))?.frame;
+  const center = palm && foot && V.addScaled(palm.position, V.subtract(foot.position, palm.position), 0.5);
+  const lateral = center && Q.rotateVector(input.root.rotation, { x: 1, y: 0, z: 0 });
   return (u: number): IStanceTask => {
     const arc = u * length;
     const share = rest.share(Math.min(1, Math.max(0, (arc - up) / travel)));
-    const position = V.addScaled(a.position, delta, share);
+    let position = V.addScaled(a.position, delta, share);
+    if (center && lateral) {
+      const offset = V.dot(V.subtract(center, position), lateral);
+      position = V.addScaled(position, lateral, offset * 4 * u * (1 - u));
+    }
     position.y = arc < up ? a.position.y + up * rest.share(arc / up)
       : arc > length - down ? b.position.y + down * rest.share((length - arc) / down) : apex;
     return { bearing: to, moving: true, target: { position, rotation: b.rotation } };

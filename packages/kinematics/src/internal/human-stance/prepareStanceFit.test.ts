@@ -159,6 +159,15 @@ test("a foot crosses above the slab and reuses its measured sole and obstacle re
     }
   }
   assert.equal(prepareCrossingSwing(source, from, from, 0.25, Sampling.prepareMinimumJerk()), undefined);
+  const pass = prepareCrossingSwing(source, from, to, 0.25, Sampling.prepareMinimumJerk(), [
+    { part: "rightHand", site: "palmBearingRight", start: 1, end: 3,
+      frame: { ...root, position: { x: -0.125, y: 0.25, z: 0.5 } } },
+    { part: "leftFoot", site: "soleLeft", start: 1, end: 2,
+      frame: { ...root, position: { x: 0.375, y: 0.25, z: 0.5 } } },
+  ])!;
+  assert.deepEqual(pass(0).target!.position, from.frame.position);
+  assert.deepEqual(pass(1).target!.position, to.frame.position);
+  assert.equal(pass(0.5).target!.position.x, 0.125);
 });
 
 test("a measured hinge skips descent at the preferred pose and fits a displaced knee without moving the seat", () => {

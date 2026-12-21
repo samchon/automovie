@@ -219,7 +219,7 @@ export function prepareStanceTrack(
     if (top !== undefined && item.lift === undefined && item.part.endsWith("Foot")) {
       const departure = last.get(item.part);
       if (departure && departure.end < item.start) {
-        const swing = prepareCrossingSwing(input, departure, item, top, rest);
+        const swing = prepareCrossingSwing(input, departure, item, top, rest, bearings);
         if (swing) swings.set(item.start, swing);
       }
     }
