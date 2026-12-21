@@ -354,6 +354,16 @@ function use(kind: string): IAutoMovieMotionHumanGraspUse.IUse {
  * @returns The pick-up.
  */
 function taken(subject: string, kind: string): ReturnType<typeof act> {
+  const baseCarry = SceneBuild.carryTarget("right");
+  const carry = kind === "screwdriver"
+    ? {
+        ...baseCarry,
+        facing: {
+          y: { x: 0, y: 1, z: 0 },
+          z: { x: -1, y: 0, z: 0 },
+        },
+      }
+    : baseCarry;
   return act("pickUp", {
     prop: subject,
     handle: "grip",
@@ -363,7 +373,7 @@ function taken(subject: string, kind: string): ReturnType<typeof act> {
     gripClosed: 0.12,
     liftOff: 0.2,
     lifted: 0.35,
-    carry: SceneBuild.carryTarget("right"),
+    carry,
     use: use(kind),
   });
 }

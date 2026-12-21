@@ -1511,8 +1511,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
         }),
       ]),
       person("rio", "m2", 1.5, -1, 0, [
-        act("bearCrawl", { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
         act("inchworm", { count: 1, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
+        act("bearCrawl", { count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
       ]),
     ],
   ),
