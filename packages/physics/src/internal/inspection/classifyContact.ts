@@ -6,7 +6,7 @@ export function classifyContact(
   margin: number,
   allowance: number | null,
 ): Scene.IFinding["status"] {
-  if (basis === "envelope" || !(depth > margin)) return "candidate";
+  if (basis === "envelope" || depth <= margin) return "candidate";
   if (basis === "proxy") return "proxy";
   return allowance !== null && depth <= allowance ? "permitted" : "confirmed";
 }

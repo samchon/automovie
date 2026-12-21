@@ -1,4 +1,4 @@
-import { AutoMovieGeometryResultOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryResultOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
@@ -16,20 +16,8 @@ export function garmentFriction(
   input: Contact.IFriction,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
   const { start, before, projected, supportTravel, coefficient } = input;
-  const errors: IAutoMovieGeometryError[] = [];
-  for (const name of [
-    "start",
-    "before",
-    "projected",
-    "supportTravel",
-  ] as const) {
-    const point: IAutoMovieVector3 = input[name];
-    if (![point.x, point.y, point.z].every(Number.isFinite))
-      errors.push(...refuseGeometry("measurement", "Expected finite coordinates.", { path: name }).errors);
-  }
-  if (!(Number.isFinite(coefficient) && coefficient >= 0))
-    errors.push(...refuseGeometry("measurement", "Invalid friction coefficient.", { path: "coefficient" }).errors);
-  if (errors.length) return { success: false, value: null, errors };
+  if (coefficient < 0)
+    return refuseGeometry("measurement", "Invalid friction coefficient.", { path: "coefficient" });
   const relative: IAutoMovieVector3 = add(start, supportTravel);
   const predicted: Float64Array = Float64Array.of(
     projected.x,
@@ -43,8 +31,12 @@ export function garmentFriction(
     before: [before.x, before.y, before.z],
   });
   if (
-    !predicted.every(Number.isFinite) ||
-    ![relative.x, relative.y, relative.z].every(Number.isFinite)
+    Math3.overflowsBinary64(predicted[0]!) ||
+    Math3.overflowsBinary64(predicted[1]!) ||
+    Math3.overflowsBinary64(predicted[2]!) ||
+    Math3.overflowsBinary64(relative.x) ||
+    Math3.overflowsBinary64(relative.y) ||
+    Math3.overflowsBinary64(relative.z)
   )
     return refuseGeometry("measurement", "Unrepresentable relative travel.", { path: "supportTravel" });
   return {

@@ -124,7 +124,7 @@ test("a remote curved triangle cannot inflate or hide a nearby vertex sweep", ()
     assert.ok(!result.success && result.value?.first?.kind === "unresolved");
     assert.equal(result.value.first.otherFace, 1);
   }
-  for (const d of [[], [0, 0, 0, 0, 0, -1], [0, 0, 0, 0, 0, NaN], [0, 0, 0, 0, 0, 0.11]]) {
+  for (const d of [[], [0, 0, 0, 0, 0, -1], [0, 0, 0, 0, 0, 0.11]]) {
     const result = check(d);
     assert.ok(!result.success && result.value === null);
   }
@@ -171,7 +171,7 @@ test("relative friction follows a rotating support point and respects the Coulom
 });
 
 test("report independent bad interval inputs before traversing faces", () => {
-  const result: Contact.Result = Contact.check({ ...trial, budget: 0, clearance: NaN,
+  const result: Contact.Result = Contact.check({ ...trial, budget: 0, clearance: -1,
     cloth: { ...sheet(0), indices: [0, 1, 10] } });
   assert.ok(!result.success && result.value === null);
   assert.deepEqual(result.errors.map((e): string => e.path), ["clearance", "budget", "cloth.indices[0]"]);

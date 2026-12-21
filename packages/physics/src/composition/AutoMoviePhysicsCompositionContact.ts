@@ -333,7 +333,7 @@ export namespace AutoMoviePhysicsCompositionContact {
       const errors: IAutoMovieConstraintError[] = [];
       for (const { receipt, index, steps, sides } of episodes) {
         let stepIndex = steps.length - 1;
-        while (stepIndex >= 0 && !(steps[stepIndex]!.start <= t + 1e-9))
+        while (stepIndex >= 0 && steps[stepIndex]!.start > t + 1e-9)
           --stepIndex;
         const step = steps[stepIndex];
         if (step === undefined || step.impulse <= 0 || step.separation > 0)

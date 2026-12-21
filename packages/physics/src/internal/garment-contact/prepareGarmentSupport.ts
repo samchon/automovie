@@ -67,7 +67,7 @@ export function prepareGarmentSupport(
     if (resolved && regular(b, guard))
       for (let i: number = 0; i < 3; ++i) {
         const { n, origin, size, low, high, left, right } = strips[i]!;
-        if (!(size * guard >= Number.MIN_VALUE / Number.EPSILON)) continue;
+        if (size * guard < Number.MIN_VALUE / Number.EPSILON) continue;
         const x: number = dot(n, subtract(b[0]!, origin));
         const y: number = dot(n, subtract(b[1]!, origin));
         const z: number = dot(n, subtract(b[2]!, origin));
@@ -79,7 +79,7 @@ export function prepareGarmentSupport(
     const first: number = out.length;
     function record(delta: Vector, x: Weights, y: Weights): void {
       const distance: number = Math.hypot(delta.x, delta.y, delta.z);
-      if (!(distance > 0 && distance <= limit)) return;
+      if (distance <= 0 || distance > limit) return;
       const normal: Vector = {
         x: delta.x / distance,
         y: delta.y / distance,
@@ -134,7 +134,7 @@ export function prepareGarmentSupport(
         if (side === a) record(delta, corner, barycentric);
         else record({ x: -delta.x, y: -delta.y, z: -delta.z }, barycentric, corner);
       }
-      if (!(edges & (1 << i))) continue;
+      if ((edges & (1 << i)) === 0) continue;
       for (let j: number = 0; j < 3; ++j) {
         const k: number = (i + 1) % 3;
         const l: number = (j + 1) % 3;

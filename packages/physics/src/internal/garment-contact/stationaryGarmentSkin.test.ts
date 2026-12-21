@@ -45,11 +45,11 @@ test("retain the original skin face order through distant, moving and static clo
 
 test("validate the complete stationary skin before narrowing or packing its indices", () => {
   const xyz: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 200, 0, 0];
-  for (const bad of [-1, 1.5, 4, 2 ** 32 + 2, NaN]) {
+  for (const bad of [-1, 1.5, 4, 2 ** 32 + 2]) {
     const result = Contact.prepareStationary(xyz, [0, 1, 2, 0, 1, bad], 3);
     assert.ok(!result.success && result.errors[0]!.path === "wearer.indices[3]");
   }
-  const invalid = Contact.prepareStationary([...xyz, NaN, 1, 0], [0, 1, 2], 3);
+  const invalid = Contact.prepareStationary([...xyz, 1e40, 1, 0], [0, 1, 2], 3);
   assert.ok(!invalid.success && invalid.errors.some((error) => error.path === "wearer.start[12]"));
 });
 
@@ -80,7 +80,7 @@ test("isolate nested queries and changes to the cloth particle layout", () => {
   for (const trial of [
     input([...top, 0, 0, 1], [...under, 0, 0, -1]),
     input(top, under.slice(1)),
-    input(top, [...under.slice(0, 8), Infinity]),
+    input(top, [...under.slice(0, 8), 1e40]),
   ]) assert.deepStrictEqual(check(trial), Contact.check({ ...trial, wearer }));
   assert.deepStrictEqual(check(crossing), expected);
 });

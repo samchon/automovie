@@ -32,7 +32,7 @@ export function separateIndexedClothStencil(
     y: a.y - c.y + (split === 1 ? a.y - b.y + (a.y - d.y) : b.y - d.y),
     z: a.z - c.z + (split === 1 ? a.z - b.z + (a.z - d.z) : b.z - d.z),
   };
-  if (!(gap >= 0)) return false;
+  if (gap < 0) return false;
 
   // Retain the garment contact allowance for subtraction, interpolation
   // and distance, also covering each three-term support dot product.
@@ -48,7 +48,7 @@ export function separateIndexedClothStencil(
     extent(endD),
   );
   const guard: number = 128 * Number.EPSILON * scale;
-  if (!(guard < FILM_REFINEMENT)) return false;
+  if (guard >= FILM_REFINEMENT) return false;
   if (!separates(axis)) {
     if (split !== 2) return false;
     // For parallel edges staggered along their length, project the
@@ -57,7 +57,7 @@ export function separateIndexedClothStencil(
     // the perpendicular. It only proposes another support direction.
     const span: Vector = subtract(b, a);
     const square: number = dot(span, span);
-    if (!(square > FILM_REFINEMENT ** 2)) return false;
+    if (square <= FILM_REFINEMENT * FILM_REFINEMENT) return false;
     const normal: Vector = addScaled(axis, span, -dot(axis, span) / square);
     if (!separates(normal)) return false;
   }
@@ -69,7 +69,7 @@ export function separateIndexedClothStencil(
 
   function separates(n: Vector): boolean {
     const norm: number = Math.abs(n.x) + Math.abs(n.y) + Math.abs(n.z);
-    if (!(norm > FILM_REFINEMENT)) return false;
+    if (norm <= FILM_REFINEMENT) return false;
     const margin: number = (gap + FILM_REFINEMENT + guard) * norm;
     return support(n, a, b, c, d) > margin &&
       support(n, endA, endB, endC, endD) > margin;
