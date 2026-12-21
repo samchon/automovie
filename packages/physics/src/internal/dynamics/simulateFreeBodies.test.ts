@@ -73,13 +73,18 @@ test("invalid trees and active requests refuse before any passive simulation", (
   assert.ok(!motor.success && motor.errors[0]!.kind === "target" && motor.value === null);
 });
 
-test("an angular motor respects each direction's impulse cap and preserves net spin momentum", () => {
+test.each([
+  { strength: 1, override: undefined },
+  { strength: 0.5, override: undefined },
+  { strength: 1, override: 0.25 },
+])("an angular motor respects each direction's impulse cap and preserves net spin momentum at $strength with override $override", ({ strength, override }) => {
   for (const sign of [-1, 1]) {
     const profile = chain();
     profile.joints[0]!.axes = [{ axis: "x", minimum: -1, maximum: 1, channel: "turn",
       stiffness: 1000, damping: 1, maximumTorque: 0.03, reverseTorque: 0.01 }];
     const body = F.body("chain", profile, 1 / 120);
-    body.targets[1]!.strength = 1;
+    body.targets[1]!.strength = strength;
+    if (override !== undefined) body.targets[1]!.jointStrength = { middle: override };
     body.targets[1]!.segments.tip!.rotation = { x: sign * Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) };
     const input = F.input([body], 1 / 120);
     input.substeps = 1;
@@ -87,7 +92,8 @@ test("an angular motor respects each direction's impulse cap and preserves net s
     assert.ok(result.success);
     const { root, tip } = result.value.frames[1]!.bodies.chain!;
     const momentum = tip!.angularVelocity.x * profile.segments[1]!.inertia.x;
-    assert.ok(Math.abs(momentum - (sign > 0 ? 0.03 : -0.01) / 120) < 1e-12);
+    const expected = (sign > 0 ? 0.03 : -0.01) * (override ?? strength) / 120;
+    assert.ok(Math.abs(momentum - expected) < 1e-12, `expected ${expected}, observed ${momentum}`);
     assert.ok(Math.abs(root!.angularVelocity.x + tip!.angularVelocity.x) < 1e-12);
     assert.deepEqual(result.value.tracking[0]!.saturated, ["x"]);
   }

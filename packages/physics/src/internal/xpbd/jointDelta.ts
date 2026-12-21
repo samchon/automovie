@@ -92,9 +92,11 @@ export function jointDelta(link: ILink, dt: number): void {
         const gamma = alpha * damping;
         const demand = -0.4 * (offset + gamma * speed) / ((dt + gamma) * mobility + alpha / dt);
         // JoltPhysics 7f019b73 SwingTwistConstraint.cpp:385-412.
-        // Only one angular pass runs per native step in this scene.
-        const lower = -(limit.reverseTorque ?? limit.maximumTorque) * dt;
-        const upper = limit.maximumTorque * dt;
+        // Each direction receives the active share of its torque budget
+        // (preparePhysicalTrackingTorque, c86e551ac2:51). One pass per substep.
+        const scale = motor.strength * dt;
+        const lower = -(limit.reverseTorque ?? limit.maximumTorque) * scale;
+        const upper = limit.maximumTorque * scale;
         const delivered = Math.max(lower, Math.min(upper, demand));
         if (delivered !== demand && !motor.diagnostic.saturated.includes(axis))
           motor.diagnostic.saturated.push(axis);
