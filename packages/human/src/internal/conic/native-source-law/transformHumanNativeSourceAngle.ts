@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryLoftContract,
   AutoMovieGeometryViewOutline,
   AutoMovieGeometryViewOutlineRead,
 } from "@automovie/geometry";
@@ -20,6 +21,7 @@ export function transformHumanNativeSourceAngle(
   source: IAutoMovieViewPart.IOutline,
   a: number,
   b: number,
+  stations: readonly number[] = [],
 ): IAutoMovieViewPart.IOutline {
   if (a === b) return source;
   const preparedResult: IAutoMovieViewOutline.IResult =
@@ -28,6 +30,16 @@ export function transformHumanNativeSourceAngle(
     throw new Error(humanResultReason(preparedResult));
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
   const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
+  // Transforming a tangent and interpolating it do not commute. Include
+  // measured planes in the same parameter as the original angle knots.
+  const [from, to] = prepared.domain;
+  const gap = AutoMovieGeometryLoftContract.splineGap([from, to]);
+  const knots: Pick<IAutoMovieViewPart.IKnot, "site" | "station">[] = [...source.knots];
+  for (const station of stations)
+    if (station - from >= gap && to - station >= gap &&
+        knots.every((k) => Math.abs(k.station - station) >= gap))
+      knots.push({ site: "scale." + station, station });
+  if (knots.length !== source.knots.length) knots.sort((u, v) => u.station - v.station);
   function transform(
     theta: number,
     c: number = Math.cos(theta),
@@ -38,8 +50,8 @@ export function transformHumanNativeSourceAngle(
   }
   return {
     ...source,
-    knots: source.knots.map(
-      (k: IAutoMovieViewPart.IKnot): IAutoMovieViewPart.IKnot => {
+    knots: knots.map(
+      (k): IAutoMovieViewPart.IKnot => {
         const readResult = AutoMovieGeometryViewOutlineRead.at(prepared, k.station);
         if (!readResult.success) throw new Error(humanResultReason(readResult));
         const read = readResult.value;

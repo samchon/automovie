@@ -236,6 +236,7 @@ export function humanNativeSourceLawVarying(
             part.angle,
             scale.constant[0],
             scale.constant[1],
+            scale.breaks,
           ),
       shoulder: part.shoulder,
     };

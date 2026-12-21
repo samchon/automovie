@@ -245,7 +245,7 @@ export function buildHumanF1Native(
   function targets(
     prior: IAutoMovieHumanConicLoft.IFamily,
     axis: IAutoMovieViewAxis.IAxis,
-    scale: AutoMovieVector2Tuple,
+    scale: AutoMovieVector2Tuple | AutoMovieHumanNativeScaleProfile.IScale,
     features: IAutoMovieLoftRelief[],
   ): ReadonlyMap<string, IAutoMovieViewPart> {
     const source: IAutoMovieViewPart | undefined = originals.get(prior.name);
@@ -281,7 +281,8 @@ export function buildHumanF1Native(
     sites: readonly (readonly [number, AutoMovieVector2Tuple])[],
   ): AutoMovieHumanNativeFamily.ISpec["protection"] {
     return sites.map(([station, scale]) => ({
-      sources: targets(prior, axis, scale, features),
+      sources: targets(prior, axis, scale[0] === scale[1] ? scale :
+        humanNativeScaleProfileCreate([[station, scale]]), features),
       requirement: { type: "junction", station },
     }));
   }

@@ -99,7 +99,8 @@ export function humanNativeSourceLawCreate(
     return ({
       u: coordinate(part.u, a),
       v: coordinate(part.v, b),
-      angle: transformHumanNativeSourceAngle(part.angle, a, b),
+      angle: transformHumanNativeSourceAngle(part.angle, a, b,
+        Array.isArray(scale) ? [] : scale.breaks),
       shoulder: part.shoulder,
     });
   }
