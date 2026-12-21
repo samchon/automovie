@@ -48,7 +48,6 @@ export function emitHumanHairCards(
   const buckets: number[][] | null = volumeCentre === undefined
     ? null
     : Array.from({ length: LAYERS }, (): number[] => []);
-  const rootStart: number = hem === null ? ROOT : BOB_ROOT;
   function at(index: number): AutoMovieVector3Tuple {
     return [points[3 * index]!, points[3 * index + 1]!, points[3 * index + 2]!];
   }
@@ -135,7 +134,7 @@ export function emitHumanHairCards(
         normals.push(...shaded);
         uvs.push(
           texel(0.03 + 0.94 * side, HUMAN_HAIR_CARD.width),
-          texel(rootStart + ((hem === null ? 1 : HEM) - rootStart) * v, HUMAN_HAIR_CARD.height),
+          texel(ROOT + ((hem === null ? 1 : HEM) - ROOT) * v, HUMAN_HAIR_CARD.height),
         );
       }
       if (k > 0) {
@@ -164,11 +163,8 @@ export function emitHumanHairCards(
 }
 
 // Retain the last third of the staggered starts for a feathered hairline.
-// A level bob starts past every staggered root fade so the centre part stays filled.
 const FIBRES: ReturnType<typeof listHumanCardStrands> = listHumanCardStrands();
-const MAX_ROOT: number = Math.max(...FIBRES.map(({ root }): number => root));
-const ROOT: number = (2 / 3) * MAX_ROOT;
-const BOB_ROOT: number = MAX_ROOT;
+const ROOT: number = (2 / 3) * Math.max(...FIBRES.map(({ root }): number => root));
 
 /** Height-layered emission buckets (`SamG-Coder/HumanGenProc@63a1591eea`, `head_hair.rs:236`, MIT). */
 const LAYERS: number = 40;

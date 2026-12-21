@@ -124,16 +124,10 @@ export function prepareHumanBobComb(
         ? Math.min(1, Math.abs(turn) / 25)
         : 0;
       const start: number = Math.max(1e-4, Math.hypot(last[0], last[1]));
-      // Midline roots arch slightly inward/upward over the part at k = 0..1
-      // before sweeping smoothly to their own side, closing the bare zigzag
-      // parting without shifting roots beyond 14 mm of the midline.
-      const nearPart: number = 1 - clamp(Math.abs(root.offset[0]) / 0.014);
-      const partEase: number = 0.2 + 0.8 * (1 - nearPart);
       let heading: AutoMovieVector3Tuple = Vector.unit(Vector.combine([
-        [0.62 + 0.22 * nearPart, out],
-        [0.45 * partEase * begin * Math.sign(turn), [-last[1] / start, last[0] / start, 0]],
-        [-0.28 * nearPart * side, [1, 0, 0]],
-        [0.22 * (1 - begin), DOWN],
+        [0.55, out],
+        [0.55 * begin * Math.sign(turn), [-last[1] / start, last[0] / start, 0]],
+        [0.25 * (1 - begin), DOWN],
       ])) ?? out;
       // From the vertex a guide crosses at most half the head's outline before
       // it falls the whole drop. Two more steps outlast the fairing.

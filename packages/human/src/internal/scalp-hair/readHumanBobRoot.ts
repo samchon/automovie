@@ -18,7 +18,11 @@ export function readHumanBobRoot(offset: AutoMovieVector3Tuple): IHumanBobRoot {
   const away: number = Math.max(1e-6, Math.hypot(left, back, up));
   const polar: number = Math.acos(Math.min(1, Math.max(-1, up / away))) / DEGREE;
   const bearing: number = Math.atan2(left, -back) / DEGREE;
-  const side: -1 | 1 = left >= 0 ? 1 : -1;
+  // Deterministically interleave roots within ±7 mm of the midline across the
+  // parting so cards overlap seamlessly over x = 0 instead of opening a bare
+  // zigzag gap, while preserving strict side separation beyond 7 mm.
+  const seamShift: number = 0.007 * Math.sin(1370 * back);
+  const side: -1 | 1 = left + seamShift >= 0 ? 1 : -1;
   const turn: number = Math.abs(bearing);
   const front: number = Math.max(0, (76 - turn) / 76);
   const target: number = 74 + 30 + 12 * front * (1 - 0.35 * polar / 90);

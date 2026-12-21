@@ -47,12 +47,14 @@ export function combHumanHair(
     normal,
   );
   // A standing lock needs a footprint even when the launch points straight
-  // out. Project the symmetric crown whorl and gravity onto the local tangent
-  // plane, and keep a slight outward lift so early steps clear the convex
-  // forehead without forcing card widths to narrow.
+  // out. Project a continuous crown-to-forehead flow plus gravity onto the
+  // tangent plane so cards lie broad-side over the scalp without an anterior
+  // direction flip or lateral bald channel.
   if (flow.spike > 0) {
+    const forwardBias: number =
+      0.55 * smooth((normal[0] + 0.35) / 0.6) * Math.max(0, normal[1]);
     const aim: AutoMovieVector3Tuple = Vector.combine([
-      [0.65, [0, -1, 0]],
+      [1, [forwardBias, -0.65, 0]],
       [1, heading],
     ]);
     const projected: AutoMovieVector3Tuple = Vector.sub(
@@ -64,11 +66,10 @@ export function combHumanHair(
       Vector.unit(Vector.sub([1, 0, 0], Vector.scale(normal, normal[0]))) ??
       heading;
     const yaw: number = 0.22 * (2 * ((comb.index * Math.SQRT2) % 1) - 1);
-    const swept: AutoMovieVector3Tuple = Vector.combine([
+    heading = Vector.combine([
       [Math.cos(yaw), tangent],
       [Math.sin(yaw), Vector.cross(normal, tangent)],
     ]);
-    heading = Vector.unit(Vector.combine([[0.88, swept], [0.47, normal]])) ?? swept;
   }
   // Tangent-projected spatial-hash lock clumping
   // (SamG-Coder/HumanGenProc@63a1591eea, crates/body-render/src/pages/head_hair.rs:253-267, 421, MIT):
@@ -107,12 +108,12 @@ export function combHumanHair(
     ])) ?? heading;
     const gap: number = breadth * (0.03 + 0.04 * Math.min(1, 2 * share)) +
       0.45 * flow.loft * Math.sin(Math.min(Math.PI * share, Math.PI / 2));
-    // Rise on a square-root envelope so step 1 clears curved-forehead card
-    // sagitta without pinching widths, while keeping final tip rise identical.
-    const riseEnvelope: number = Math.sqrt(share);
+    // Spread a buzz's rise linearly over the cut and keep a swept cut's rise
+    // low along its arc so cards lie broad-side over the scalp instead of
+    // standing edge-on.
     const clearance: number = flow.spike > 0
-      ? Math.min(gap, riseEnvelope * length * flow.spike / Math.hypot(1, flow.spike))
-      : Math.min(gap, 0.35 * riseEnvelope * length);
+      ? Math.min(gap, share * length * flow.spike / Math.hypot(1, flow.spike))
+      : Math.min(gap, 0.35 * share * length);
     const next: AutoMovieVector3Tuple = clearHumanHairStep(
       cranium,
       last,
