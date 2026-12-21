@@ -29,6 +29,7 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
   const query: IQuery = previous ?? {
     name: definition.name, keying: definition.keying, definition,
     ...(definition.opaque ? { opaque: true } : {}),
+    ...(definition.cycle ? { cycle: definition.cycle as IQuery["cycle"] } : {}),
     execute: definition.execute as IQuery["execute"],
     allocations: definition.allocations as IQuery["allocations"],
   };
@@ -64,19 +65,36 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const local = !shared || capture ? digest([request.namespace, content]) : content;
     const id: string = shared ? content : local;
     const memo: IMemo = evaluate(request, id, query, key, true, content, normalize);
-    if (capture && !memo.untracked) {
-      capture.rows.set(local, memo.value!.result);
-      capture.memos.add(memo);
-    }
-    if (request.stack.size > 0 && (memo.durability !== 2 || memo.untracked)) {
-      // An immutable answer cannot invalidate its caller. Retaining a
-      // reference would keep a header alive even after value eviction.
-      if (!request.seen?.has(memo.id)) {
-        (request.seen ??= new Set()).add(memo.id);
-        frame.reads.push({ type: "query", id: memo.id });
-        frame.durability = Math.min(frame.durability, memo.durability);
-        frame.changed = Math.max(frame.changed, memo.changed);
-        frame.untracked ||= memo.untracked;
+    if (memo.provisional) {
+      if (memo.cycleHeads) {
+        frame.cycleHeads ??= new Set();
+        for (const head of memo.cycleHeads) frame.cycleHeads.add(head);
+      }
+      frame.durability = Math.min(frame.durability, memo.durability);
+      frame.changed = Math.max(frame.changed, memo.changed);
+      frame.untracked ||= memo.untracked;
+      for (const read of memo.reads) {
+        if (read.type === "input") frame.reads.push(read);
+        else if (!request.seen?.has(read.id) && store.memos.has(read.id)) {
+          (request.seen ??= new Set()).add(read.id);
+          frame.reads.push(read);
+        }
+      }
+    } else {
+      if (capture && !memo.untracked) {
+        capture.rows.set(local, memo.value!.result);
+        capture.memos.add(memo);
+      }
+      if (request.stack.size > 0 && (memo.durability !== 2 || memo.untracked)) {
+        // An immutable answer cannot invalidate its caller. Retaining a
+        // reference would keep a header alive even after value eviction.
+        if (!request.seen?.has(memo.id)) {
+          (request.seen ??= new Set()).add(memo.id);
+          frame.reads.push({ type: "query", id: memo.id });
+          frame.durability = Math.min(frame.durability, memo.durability);
+          frame.changed = Math.max(frame.changed, memo.changed);
+          frame.untracked ||= memo.untracked;
+        }
       }
     }
     const result: ReturnType<IQuery["execute"]> = memo.value!.result;

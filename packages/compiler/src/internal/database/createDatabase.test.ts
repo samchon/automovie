@@ -599,3 +599,67 @@ test("context.specify pre-populates independent child memos with backdating", ()
     db.close();
   }
 });
+
+test("opt-in cycle queries converge to a fixpoint, track flattened dependencies and refuse non-convergence", (): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    assert.ok(db.submit("", [program("limit", "3"), program("other", "v1")]).success);
+    let headRuns = 0;
+    const stepA: ReturnType<typeof db.register<string, number, string, "content">> = db.register<string, number, string, "content">({
+      name: "cycle.a",
+      keying: "content",
+      cycle: {
+        initial: () => ({ success: true, value: 0 }),
+        maxIterations: 16,
+      },
+      execute(ctx, { input }) {
+        ++headRuns;
+        const cap = Number(ctx.member("program", input)?.field("name")?.value ?? "0");
+        const b = stepB(ctx, { type: "content", input });
+        if (!b.success) return b;
+        return { success: true, value: Math.min(cap, b.value + 1) };
+      },
+    });
+    const stepB: ReturnType<typeof db.register<string, number, string, "content">> = db.register<string, number, string, "content">({
+      name: "cycle.b",
+      keying: "content",
+      execute(ctx, { input }) {
+        const a = stepA(ctx, { type: "content", input });
+        return a.success ? { success: true, value: a.value } : a;
+      },
+    });
+    const first = read(db, (ctx) => stepA(ctx, { type: "content", input: "limit" }));
+    assert.ok(first.success && first.value === 3);
+    const runsAfterFirst = headRuns;
+    // Repeated read & unrelated edit reuse converged memo with 0 executions.
+    assert.ok(db.submit("", { update: [program("other", "v2")] }).success);
+    const second = read(db, (ctx) => stepA(ctx, { type: "content", input: "limit" }));
+    assert.ok(second.success && second.value === 3);
+    assert.equal(headRuns, runsAfterFirst);
+    // Editing the input observed inside the cycle invalidates and converges to new fixpoint.
+    assert.ok(db.submit("", { update: [program("limit", "5")] }).success);
+    const third = read(db, (ctx) => stepA(ctx, { type: "content", input: "limit" }));
+    assert.ok(third.success && third.value === 5);
+
+    // Non-converging opt-in cycle refuses cleanly with G2 termination="exhausted" and witness.
+    const diverge: ReturnType<typeof db.register<string, number, string, "content">> = db.register<string, number, string, "content">({
+      name: "cycle.diverge",
+      keying: "content",
+      cycle: {
+        initial: () => ({ success: true, value: 0 }),
+        maxIterations: 4,
+      },
+      execute(ctx, { input }) {
+        const prev = diverge(ctx, { type: "content", input });
+        return prev.success ? { success: true, value: prev.value + 1 } : prev;
+      },
+    });
+    const exhausted = db.bind("", [])({}, (ctx) => diverge(ctx, { type: "content", input: "x" }));
+    assert.ok(!exhausted.success);
+    assert.equal(exhausted.errors[0]!.kind, "cycle");
+    assert.equal(exhausted.errors[0]!.termination, "exhausted");
+    assert.equal(exhausted.errors[0]!.witness?.bound, 4);
+  } finally {
+    db.close();
+  }
+});

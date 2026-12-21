@@ -21,6 +21,7 @@ export interface IMemo extends IFrame {
   references: number;
   visited: boolean;
   inSieve?: boolean;
+  provisional?: boolean;
   sievePrev?: IMemo;
   sieveNext?: IMemo;
   value?: IIntern;

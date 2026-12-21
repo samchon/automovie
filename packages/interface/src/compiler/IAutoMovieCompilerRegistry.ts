@@ -94,6 +94,12 @@ export namespace IAutoMovieCompilerRegistry {
      */
     readonly allocations?: (value: Value, retain: (owner: object, bytes: number) => void) => void;
     /**
+     * Opt-in fixed-point cycle recovery following Salsa 72657530fc98
+     * `src/cycle.rs` and `src/function/execute.rs` (Apache-2.0/MIT).
+     * When omitted, cycles throw immediately.
+     */
+    readonly cycle?: IAutoMovieCompilerRegistry.ICycle<Key, Value, Kind, Mode>;
+    /**
      * Attach current sources at each use.
      *
      * Reject retained request handles transitively, including in successful values and diagnostic payloads.
@@ -102,5 +108,22 @@ export namespace IAutoMovieCompilerRegistry {
       context: IAutoMovieCompilerQueryContext,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+  }
+
+  /** Opt-in fixpoint cycle recovery configuration for one query definition. */
+  export interface ICycle<Key, Value, Kind extends string, Mode extends "content" | "occurrence"> {
+    /** Provisional initial value returned when a recursive cycle reaches this head. */
+    readonly initial: (
+      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+    /** Optional candidate refinement across fixpoint iterations. */
+    readonly refine?: (
+      previous: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
+      candidate: IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>,
+      iteration: number,
+      key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
+    ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
+    /** Maximum fixpoint iterations before refusing with `termination: "exhausted"` (default 200). */
+    readonly maxIterations?: number;
   }
 }
