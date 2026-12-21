@@ -15,4 +15,6 @@ export const HUMAN_HAIR_CARD: {
 
   /** Empty pixels on every side of the strands. */
   readonly gutter: number;
-} = Object.freeze({ width: 171, height: 1024, gutter: 8 });
+  /** Final share over which a fibre loses opacity. */
+  readonly fade: number;
+} = Object.freeze({ width: 171, height: 1024, gutter: 8, fade: 0.18 });

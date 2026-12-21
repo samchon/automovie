@@ -16,9 +16,9 @@ import type { IHumanScalpSite } from "./IHumanScalpSite";
 import { combHumanHair } from "./combHumanHair";
 import { curlHumanHair } from "./curlHumanHair";
 import { cutHumanHair } from "./cutHumanHair";
-import { emitHumanHairCards } from "./emitHumanHairCards";
 import { phaseHumanHairLock } from "./phaseHumanHairLock";
 import { prepareHumanBobComb } from "./prepareHumanBobComb";
+import { prepareHumanHairCards } from "./prepareHumanHairCards";
 import { roundHumanHairTurns } from "./roundHumanHairTurns";
 import { shareHumanHairLength } from "./shareHumanHairLength";
 import { visitHumanScalpSites } from "./visitHumanScalpSites";
@@ -134,7 +134,7 @@ export function prepareHumanDrapedHair(
       const steps: number = count(axis);
       function comb(extent: number): number[] {
         return combHumanHair(cranium, flow, {
-          position: root.position, normal: root.normal, length: axis, mean, steps, extent,
+          position: root.position, normal: root.normal, length: axis, mean, steps, extent, index,
         });
       }
       // Easing a curl or rounding a tight bend under an ear consumes arc.
@@ -159,6 +159,9 @@ export function prepareHumanDrapedHair(
     starts: Uint32Array.from(starts),
     normals: Float64Array.from(roots.flatMap((root: IRoot): AutoMovieVector3Tuple => root.normal)),
   };
+  const cards: () => IAutoMovieMesh = prepareHumanHairCards(
+    strands, layout.width, helix === null ? hem : null, cranium.surface,
+  );
   return {
     generation,
     guides: roots.length,
@@ -166,7 +169,7 @@ export function prepareHumanDrapedHair(
     create(): IAutoMovieMesh {
       if (surface.generation !== generation)
         throw new Error("Stale scalp generation.");
-      return emitHumanHairCards(strands, layout.width);
+      return cards();
     },
   };
 }

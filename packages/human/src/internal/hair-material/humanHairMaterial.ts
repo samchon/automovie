@@ -41,7 +41,9 @@ export function humanHairMaterial(
       ? { r: 1, g: 1, b: 1, a: 1, hex: null }
       : humanHairTint(color),
     metallic: 0,
-    roughness: 0.38,
+    // A shared satin finish keeps the source gloss from forming mirror
+    // stripes across flat bundles when switching representations.
+    roughness: 0.56,
     emissive: null,
     ior: 1.55,
     opacity: 1,

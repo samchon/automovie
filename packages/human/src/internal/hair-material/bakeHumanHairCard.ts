@@ -69,7 +69,7 @@ export function bakeHumanHairCard(
           strand.amplitude * Math.sin(phase) * Math.sin(Math.PI * v);
         const radius: number = strand.width * (0.64 + 0.36 * ramp(along / 0.16)) *
           (1 + (0.09 - 1) * ramp((along - 0.61) / 0.39));
-        const opacity: number = ramp(along / 0.064) * ramp((1 - along) / 0.18);
+        const opacity: number = ramp(along / 0.064) * ramp((1 - along) / HUMAN_HAIR_CARD.fade);
         const slope: number = (strand.target - strand.offset) * (3.84 * along * (1 - 0.8 * along)) /
           (strand.tip - strand.root) + strand.amplitude * (
           strand.wave * Math.cos(phase) * Math.sin(Math.PI * v) +

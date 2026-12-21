@@ -90,9 +90,10 @@ export function prepareHumanBobComb(
     step: number,
     gap: number,
     least: number = gap,
+    root?: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
     const [x, y, z]: AutoMovieVector3Tuple = Vector.sub(
-      clearHumanHairStep(cranium, figure(from), figure(to), step, gap, least),
+      clearHumanHairStep(cranium, figure(from), figure(to), step, gap, least, root),
       centre,
     );
     return [-z, -x, y];
@@ -169,7 +170,9 @@ export function prepareHumanBobComb(
           next = reach(last, [next[0] + 0.45 * side * step, next[1], floor], step);
         const gap: number = 0.0035 + 0.48 * layer * loft * (1 - 0.55 * share) +
           (next[1] < -0.048 && Math.abs(next[0]) < 0.062 && next[2] < 0.042 ? 0.006 : 0);
-        next = clear(last, next, step, gap);
+        // A step can enter the root's own facet immediately and come back
+        // out through its neighbour. Require departure into the exterior.
+        next = clear(last, next, step, gap, gap, k === 1 ? normal : undefined);
         heading = Vector.unit(Vector.sub(next, last)) ?? heading;
         guide.push(next);
         last = next;
@@ -189,6 +192,7 @@ export function prepareHumanBobComb(
             step,
             0.0032,
             0.0028,
+            k === 1 ? normal : undefined,
           );
       }
       const points: number[] = [...position];

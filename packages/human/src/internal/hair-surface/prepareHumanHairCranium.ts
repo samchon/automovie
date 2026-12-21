@@ -7,6 +7,7 @@ import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieDetailedMeshRayHit,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -77,15 +78,10 @@ export function prepareHumanHairCranium(
   }
   if (faces.length === 0)
     throw new Error("Draped hair found no skin above the neck.");
-  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(
-    {
-      positions: xyz,
-      indices: faces,
-      skin: null,
-      normals: null,
-      uvs: null,
-    },
-  );
+  const surface: IAutoMovieMesh = {
+    positions: xyz, indices: faces, skin: null, normals: null, uvs: null,
+  };
+  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(surface);
   function reach(
     origin: AutoMovieVector3Tuple,
     direction: AutoMovieVector3Tuple,
@@ -112,7 +108,7 @@ export function prepareHumanHairCranium(
     middle[2],
   ];
   return {
-    centre, neck,
+    centre, neck, surface,
     breadth: (reach(centre, [0, 0, 1]) + reach(centre, [0, 0, -1])) / 2,
     depth: (front + rear) / 2,
     height: crown - centre[1],

@@ -23,6 +23,7 @@ import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
+import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import { createHumanSkinInstance } from "../skin-rig/createHumanSkinInstance";
 import { F_AVERAGE } from "../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../test/people/M_AVERAGE";
@@ -135,12 +136,13 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const roots: AutoMovieVector3Tuple[] = Array.from(starts.slice(0, -1), (at) =>
       [points[3 * at]!, points[3 * at + 1]!, points[3 * at + 2]!]);
     const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
+    const { positions }: IAutoMovieMesh = viewPreparedMesh(skin.bodyMesh);
     for (const side of ["left", "right"] as const) {
       const owner: number = skin.owners.indexOf(`auricle.${side}`);
       const ear: AutoMovieVector3Tuple[] = [];
       for (let i: number = 0; i < skin.coordinates.length; i += 3)
         if (skin.coordinates[i] === owner)
-          ear.push([skin.bodyMesh.positions[i]!, skin.bodyMesh.positions[i + 1]!, skin.bodyMesh.positions[i + 2]!]);
+          ear.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
       const [front, back, top]: number[] = [
         Math.max(...ear.map(([x]) => x)), Math.min(...ear.map(([x]) => x)), Math.max(...ear.map(([, y]) => y)),
       ];
