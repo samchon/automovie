@@ -111,41 +111,25 @@ export function playgroundVehicleTrajectory(
     : drive(object, model, begins, oceans, travels);
   if (!prepared.success) return prepared;
   const ride = prepared.value;
-  let previous: number | undefined;
-  let sample: ArchetypeRegistry.ISample;
-  function at(seconds: number): ArchetypeRegistry.ISample {
-    if (seconds !== previous) {
-      sample = ride.at(seconds);
-      previous = seconds;
-    }
-    return sample;
-  }
-  let composed:
-    | IPosedSample
-    | undefined;
   function posed(
     seconds: number,
     given: Readonly<Record<string, number>>,
+    frame: ArchetypeRegistry.ISample = ride.at(seconds),
   ): SceneArchetype.Model {
-    const frame = at(seconds);
     const shown = frame.archetype ?? model;
     const set = { ...frame.state, ...given };
     if (Object.keys(set).length === 0) return shown;
-    const key: string = JSON.stringify(set);
-    if (composed?.seconds !== seconds || composed.key !== key) {
-      const posed = prepareGalleryModel.pose(shown, set);
-      const point = at(seconds).placement.translation;
-      if (observe !== undefined) {
-        for (const warning of posed.warnings ?? [])
-          observe(PlaygroundConstraintRefusal.sampled(warning, object.subject, seconds, point));
-        if (!posed.success)
-          for (const error of posed.errors)
-            observe(PlaygroundConstraintRefusal.sampled(error, object.subject, seconds, point));
-      }
-      if (!posed.success) throw posed.errors[0];
-      composed = { seconds, key, model: posed.value };
+    const result = prepareGalleryModel.pose(shown, set);
+    if (observe !== undefined) {
+      const point = frame.placement.translation;
+      for (const warning of result.warnings ?? [])
+        observe(PlaygroundConstraintRefusal.sampled(warning, object.subject, seconds, point));
+      if (!result.success)
+        for (const error of result.errors)
+          observe(PlaygroundConstraintRefusal.sampled(error, object.subject, seconds, point));
     }
-    return composed.model;
+    if (!result.success) throw result.errors[0];
+    return result.value;
   }
   const value: playgroundVehicleTrajectory.ITrajectory = {
     begins,
@@ -153,12 +137,14 @@ export function playgroundVehicleTrajectory(
     movement: ride.movement,
     models: ride.models,
     placement: (seconds: number): IAutoMovieRigidTransform => {
-      const pose: IAutoMovieTransform = at(seconds).placement;
+      const pose: IAutoMovieTransform = ride.at(seconds).placement;
       return { position: pose.translation, rotation: pose.rotation };
     },
     contact: (id: string) =>
-      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform =>
-        AutoMovieGeometryTransform.compose(at(seconds).placement, posed(seconds, given).affordance(id).frame),
+      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform => {
+        const frame = ride.at(seconds);
+        return AutoMovieGeometryTransform.compose(frame.placement, posed(seconds, given, frame).affordance(id).frame);
+      },
     model: posed,
     gaits: (begins === undefined ? [] : ride.instants)
       .filter((instant: ArchetypeRegistry.IInstant): boolean =>
@@ -379,10 +365,4 @@ function rigidRide(
     subject,
     [model.declaration],
   );
-}
-
-interface IPosedSample {
-  seconds: number;
-  key: string;
-  model: SceneArchetype.Model;
 }
