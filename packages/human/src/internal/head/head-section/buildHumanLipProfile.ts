@@ -19,11 +19,14 @@ export function buildHumanLipProfile(
   const flat = [0, 0, 0, 0, 0];
   const sections = [
     flat,
-    [-0.1, -0.1, -0.1, -0.1, 0],
-    [0.7, 0.7, 0.4, 0.15, 0],
-    [1.8, 1.7, 1.25, 0.8, 0.35],
-    [1.7, 1.65, 1.35, 1, 0.4],
-    [1.1, 0.95, 0.85, 0.4, 0.1],
+    // Ease out of the labiomental groove without a second negative
+    // cut. Move the lateral crest up towards the commissures so the
+    // lower border curves around the central pad in frontal view.
+    [0.35, 0.3, 0.15, 0.05, 0],
+    [0.85, 0.8, 0.55, 0.2, 0.05],
+    [1.35, 1.4, 1.1, 0.55, 0.15],
+    [1.15, 1.25, 1.2, 0.85, 0.35],
+    [0.6, 0.7, 0.85, 0.65, 0.25],
     flat,
     flat,
     flat,

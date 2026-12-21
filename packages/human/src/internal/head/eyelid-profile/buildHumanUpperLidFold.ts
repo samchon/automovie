@@ -20,9 +20,13 @@ export function buildHumanUpperLidFold(
   thickness: number,
   axis: AutoMovieVector3Tuple,
 ): IAutoMovieLoftRelief {
-  const intervals = arches.upper.length - 1;
-  const arch = sampleHumanEyelidArches(arches, intervals);
+  // Resolve the steep medial approach at the same pitch as the vertical
+  // profile. A control per authored landmark undersamples that turn on
+  // the uniform phase lattice when the landmarks cluster at the canthi.
   const pitch = thickness / 2;
+  const span = arches.upper.at(-1)![0] - arches.upper[0]![0];
+  const intervals = Math.max(arches.upper.length - 1, Math.ceil(span / pitch));
+  const arch = sampleHumanEyelidArches(arches, intervals);
   const start = Math.min(...arches.upper.map((p) => p[1])) - pitch;
   const end = Math.max(...arches.upper.map((p) => p[1])) + 4 * thickness;
   const rows = 3 + Math.ceil((end - start) / pitch);
@@ -31,7 +35,8 @@ export function buildHumanUpperLidFold(
   const heights: number[] = new Array(rows * columns).fill(0);
   for (let j = 1; j < intervals; ++j) {
     const centre = arch[intervals - j]![1] + 2 * thickness;
-    const taper = Math.sin(Math.PI * j / intervals);
+    // Meet the surrounding skin with zero slope at both canthi.
+    const taper = Math.sin(Math.PI * j / intervals) ** 2;
     for (let i = 3; i < rows - 3; ++i) {
       const distance = (start + (i - 1) * pitch - centre) / thickness;
       if (Math.abs(distance) < 1)

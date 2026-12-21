@@ -11,8 +11,8 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * contact of the keratinized margins in deliberate blinks. Model this
  * by opening the shelf towards the anterior edge.
  *
- * ESTIMATE. Scale the opening by the anterior offset of a rounded
- * margin, or the measured depth between independent charts. Use the
+ * ESTIMATE. Scale the opening by the projected anterior offset of a
+ * rounded margin. Depth along the line of sight controls lift. Use the
  * local aperture as its signed fraction of the central opening.
  * Linear ruling in clearance and cylindrical arc length preserves the
  * order of the material samples all the way to the rim. The study does
@@ -90,10 +90,8 @@ export function prepareHumanLidShelf(
     // Use the model's anterior offset to roll a sampled shelf. Near
     // either lateral pole bound the angular speed by twice the rate at
     // the equator, where a fixed transverse shift has its least turn.
-    const angle: number = edge === 0
-      ? depth * opening.get(start)! / (width * radial)
-      : humanEyelidRule.offset / 1000 * opening.get(start)! /
-        (width * Math.max(radial, Math.hypot(...first.rest) / 2));
+    const angle: number = humanEyelidRule.offset / 1000 * opening.get(start)! /
+      (width * Math.max(radial, Math.hypot(...first.rest) / 2));
     for (let i: number = 1; i < arc.length; ++i) {
       const point: IHumanLidPoint = points.get(arc[i]!)!;
       const t: number = lengths[i]! / length;
