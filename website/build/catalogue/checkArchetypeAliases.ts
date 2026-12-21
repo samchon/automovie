@@ -1004,7 +1004,7 @@ export function checkArchetypeAliases(): void {
   )!.composition!;
   assert.match(
     formatSceneChain(sheathed, SceneChainNames.read(sheathed)),
-    /AutoMovieMotionProp\.sheathe\(props\[/,
+    /AutoMovieMotionProp\.sheathe\("scabbardA", "swordA",/,
   );
   const withScabbard = PlaygroundObjects.props(
     sheathed.objects!,
@@ -1023,7 +1023,7 @@ export function checkArchetypeAliases(): void {
   );
   assert.match(
     mountedCode,
-    /declare const h0Ride: archetypes\.AutoMovieArchetypeRide\.IRide<string, string>;/,
+    /declare const h0Ride: IRide;/,
   );
   assert.match(mountedCode, /cues\["h0:gaits"\] = h0Gaits/);
   assert.match(mountedCode, /^\s+cues,$/m);
@@ -1305,7 +1305,7 @@ function checkFormattedArchetypes(
     "formatted scene must import the archetype SDK",
   );
   const requested: ReadonlySet<string> = new Set<string>(bindings);
-  const setup = new Set<string>(["errors", "warnings", "unavailable"]);
+  const setup = new Set<string>(["location", "errors", "warnings", "unavailable"]);
   const prepared = formatted.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])

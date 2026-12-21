@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieHumanBindBone,
@@ -456,41 +457,13 @@ export namespace SceneTrack {
     into: ITransform["rotation"],
   ): void {
     const s: number = ROTATION_SCALE;
-    const ax: number = v[a]! / s;
-    const ay: number = v[a + 1]! / s;
-    const az: number = v[a + 2]! / s;
-    const aw: number = v[a + 3]! / s;
-    let bx: number = v[b]! / s;
-    let by: number = v[b + 1]! / s;
-    let bz: number = v[b + 2]! / s;
-    let bw: number = v[b + 3]! / s;
-
-    let cos: number = ax * bx + ay * by + az * bz + aw * bw;
-    if (cos < 0) {
-      cos = -cos;
-      bx = -bx;
-      by = -by;
-      bz = -bz;
-      bw = -bw;
-    }
-
-    // Nearly equal rotations blend linearly, where the arc's sine vanishes.
-    let p: number = 1 - t;
-    let q: number = t;
-    if (t !== 0 && cos < 0.9995) {
-      const angle: number = Math.acos(cos);
-      const sin: number = Math.sin(angle);
-      p = Math.sin((1 - t) * angle) / sin;
-      q = Math.sin(t * angle) / sin;
-    }
-    const x: number = p * ax + q * bx;
-    const y: number = p * ay + q * by;
-    const z: number = p * az + q * bz;
-    const w: number = p * aw + q * bw;
-    const length: number = Math.hypot(x, y, z, w) || 1;
-    into.x = x / length;
-    into.y = y / length;
-    into.z = z / length;
-    into.w = w / length;
+    const result: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareSlerp(
+      { x: v[a]! / s, y: v[a + 1]! / s, z: v[a + 2]! / s, w: v[a + 3]! / s },
+      { x: v[b]! / s, y: v[b + 1]! / s, z: v[b + 2]! / s, w: v[b + 3]! / s },
+    )(t);
+    into.x = result.x;
+    into.y = result.y;
+    into.z = result.z;
+    into.w = result.w;
   }
 }

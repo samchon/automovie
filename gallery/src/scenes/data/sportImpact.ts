@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypePuttingGreen } from "@automovie/archetypes";
 
 import type {
@@ -12,6 +11,7 @@ import type {
   AutoMovieMotionHumanThrowing,
 } from "@automovie/motions";
 
+import { sceneFrame } from "./sceneFrame";
 import { stockBallRadius } from "./stockBallRadius";
 
 const ACROSS_CLUB: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
@@ -113,9 +113,9 @@ export function prepareBaseballImpact(compiler?: AutoMovieCompiler): IBaseballIm
           target: {
             type: "world",
             transform: {
-              position: AutoMovieGeometryVector3.addScaled(
+              position: sceneFrame.addScaled(
                 PLATE,
-                AutoMovieGeometryVector3.normalize(BAT_NORMAL),
+                sceneFrame.normalize(BAT_NORMAL),
                 -radius - BAT_TRAVEL,
               ),
               rotation: UPRIGHT,
@@ -191,10 +191,10 @@ function contact(
   normal: IAutoMovieVector3,
   tangent: IAutoMovieVector3,
 ): IAutoMovieMotionFrameTarget {
-  const { rotation } = AutoMovieGeometryTransform.facing(centre, normal, tangent);
+  const { rotation } = sceneFrame.facing(centre, normal, tangent);
   const guide: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: AutoMovieGeometryVector3.add(centre, normal), rotation },
+    transform: { position: sceneFrame.add(centre, normal), rotation },
   };
   return {
     type: "offset",

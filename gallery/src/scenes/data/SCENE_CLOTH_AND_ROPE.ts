@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetWorld, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionHumanObject, AutoMovieMotionHumanTextile } from "@automovie/motions";
 
@@ -6,6 +5,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene } = SceneBuild;
 const TOP = SceneBuild.COUNTER_TOP;
@@ -66,12 +66,10 @@ const STAFF = object("staff", "createCloth", "flag", -0.22, 0.26, 0, STAFF_TOP,
   { width: 0.6, length: 0.95, staffLength: 1.6, staffDiameter: 0.026, thickness: 0.00035, arealMass: 0.105, staffMass: 0.695 });
 const FLAG = textile("flag", "createCloth", "flag", STAFF.x, STAFF_TOP, STAFF.z, STAFF.yaw,
   STAFF.params!, { ...grid(7, 9, 0, 1 / 120, 1), staff: STAFF.subject });
-const roll = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-
 /** Pose the staff around the gripped contact rather than the bottom of the shaft. */
 function staffPose(grip: number, x: number, y: number, z: number, degrees: number): IAutoMovieRigidTransform {
-  const rotation = roll(degrees);
-  const offset = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: grip, z: 0 });
+  const rotation = sceneFrame.axisAngle({ x: 0, y: 0, z: 1 }, degrees);
+  const offset = sceneFrame.rotateVector(rotation, { x: 0, y: grip, z: 0 });
   return { position: { x: x - offset.x, y: y - offset.y, z }, rotation };
 }
 

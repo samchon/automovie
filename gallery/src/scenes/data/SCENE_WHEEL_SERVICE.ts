@@ -1,8 +1,3 @@
-import {
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
-
 import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanProp,
@@ -13,9 +8,10 @@ import type {
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
-const { add, subtract }: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
+const { add, subtract } = sceneFrame;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const HUB_AT: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
@@ -58,9 +54,10 @@ function mount(
   return {
     prop,
     point,
-    offset: AutoMovieGeometryRigidTransform.prepareRelative({
-      position: add(carrier, site.translation), rotation: site.rotation,
-    })({ position, rotation: IDENTITY }),
+    offset: sceneFrame.relative(
+      { position: add(carrier, site.translation), rotation: site.rotation },
+      { position, rotation: IDENTITY },
+    ),
   };
 }
 

@@ -1,5 +1,4 @@
 import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
   AutoMovieArchetypeDoor,
   type AutoMovieArchetypeDoubleScull,
@@ -34,6 +33,7 @@ import { SCENE_THROWING_WEAPONS } from "./SCENE_THROWING_WEAPONS";
 import { SCENE_TUG_OF_WAR } from "./SCENE_TUG_OF_WAR";
 import { TAKE_OFF } from "./TAKE_OFF";
 import { prepareParkedCar } from "./prepareParkedCar";
+import { sceneFrame } from "./sceneFrame";
 
 const {
   act,
@@ -422,18 +422,18 @@ function vanDoorStance(
   closed: IAutoMovieVector3,
   open: IAutoMovieVector3,
 ): ITurnPlacement {
-  const along = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(open, closed));
+  const along = sceneFrame.normalize(sceneFrame.subtract(open, closed));
   const sign = side === "left" ? 1 : -1;
   const inward: IAutoMovieVector3 = { x: sign * along.z, y: 0, z: -sign * along.x };
-  const middle = AutoMovieGeometryVector3.addScaled(closed, AutoMovieGeometryVector3.subtract(open, closed), 0.5);
+  const middle = sceneFrame.addScaled(closed, sceneFrame.subtract(open, closed), 0.5);
   // Author 0.40 m of clearance on the clear side of the outward-bulging hinge arc
   // and put the working shoulder on the chord's middle.
-  const mark = AutoMovieGeometryVector3.addScaled(
-    AutoMovieGeometryVector3.addScaled(middle, inward, 0.4),
+  const mark = sceneFrame.addScaled(
+    sceneFrame.addScaled(middle, inward, 0.4),
     along,
     -0.18,
   );
-  return { x: mark.x, z: mark.z, yaw: Math.atan2(-inward.x, -inward.z) / AutoMovieGeometryQuaternion.DEG2RAD };
+  return { x: mark.x, z: mark.z, yaw: (Math.atan2(-inward.x, -inward.z) * 180) / Math.PI };
 }
 
 /**
@@ -1679,16 +1679,16 @@ function dinner(): IScene {
   // pointing back toward his midline. Draw the scoop along the shaft.
   const ready: IAutoMovieRigidTransform = {
     position: { x: -0.08, y: table + 0.021, z: 0.35 },
-    rotation: AutoMovieGeometryQuaternion.multiply(
-      AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45),
+    rotation: sceneFrame.multiply(
+      sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, 45),
       { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
     ),
   };
   const loaded: IAutoMovieRigidTransform = {
     ...ready,
-    position: AutoMovieGeometryVector3.add(
+    position: sceneFrame.add(
       ready.position,
-      AutoMovieGeometryQuaternion.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
+      sceneFrame.rotateVector(ready.rotation, { x: 0, y: 0.03, z: 0 }),
     ),
   };
   const lifted: IAutoMovieRigidTransform = {
@@ -1711,9 +1711,9 @@ function dinner(): IScene {
     }],
   };
   return SceneBuild.lazyScene(about, (compiler) => {
-    const morsel: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+    const morsel: IAutoMovieVector3 = sceneFrame.add(
       loaded.position,
-      AutoMovieGeometryQuaternion.rotateVector(
+      sceneFrame.rotateVector(
         loaded.rotation,
         ArchetypeRegistry.build("createSpoon", spoon, undefined, compiler).affordance("face").frame.translation,
       ),

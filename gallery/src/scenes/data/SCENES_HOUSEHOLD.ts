@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -10,6 +9,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, to }: typeof SceneBuild = SceneBuild;
 
@@ -50,7 +50,7 @@ const SPOON_TRANSVERSE = { x: -0.5, y: -0.5, z: -0.5, w: 0.5 } as const;
 
 /** The rigid 120 mm pad of createMopArchetype pivots on its trailing edge. */
 const MOP_TILT: number = 20;
-const MOP_LIFT: number = 0.06 * Math.sin(MOP_TILT * AutoMovieGeometryQuaternion.DEG2RAD);
+const MOP_LIFT: number = 0.06 * Math.sin((MOP_TILT * Math.PI) / 180);
 
 /** A fixture keeps its authored frame while hands use its contacts. */
 function fixture(
@@ -307,7 +307,7 @@ export const SCENES_HOUSEHOLD: readonly IScene[] = [
           ready: MOP_PARKED,
           far: {
             position: { x: MOP_PARKED.position.x, y: MOP_LIFT, z: MOP_PARKED.position.z + 0.25 },
-            rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-MOP_TILT),
+            rotation: sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, -MOP_TILT),
           },
           recovered: MOP_PARKED,
           strokeSeconds: 1,

@@ -1,11 +1,10 @@
-import { AutoMovieGeometryTransform } from "@automovie/geometry";
-
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPlay, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanFingerActs } from "@automovie/motions";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, scene, seat } = SceneBuild;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -128,7 +127,7 @@ export const SCENE_FINGERS: IScene = SceneBuild.lazyScene(
               type: "world",
               transform: {
                 position: { x: 3.04, y: 1.22, z: 0.39 },
-                rotation: AutoMovieGeometryTransform.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: -1, y: 0, z: 0 }).rotation,
+                rotation: sceneFrame.facing({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: -1, y: 0, z: 0 }).rotation,
               },
             } } },
           }),

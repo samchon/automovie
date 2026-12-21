@@ -1,10 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieMotionHumanBend } from "@automovie/motions";
-import {
-  AutoMovieGeometryQuaternion,
-  AutoMovieGeometryTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
 
 import type {
   AutoMovieHumanSide,
@@ -34,6 +29,7 @@ import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { READY_BOUNCE } from "./READY_BOUNCE";
 import { SceneBuild } from "./SceneBuild";
+import { sceneFrame } from "./sceneFrame";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { TAKE_OFF } from "./TAKE_OFF";
 import {
@@ -694,14 +690,14 @@ function fielderGlove(compiler?: AutoMovieCompiler): ReturnType<typeof object> {
   const opening = glove.affordance("hand").frame.translation;
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The canonical left hand has its fingers along +X and its palm toward -Y.
-  const { rotation } = AutoMovieGeometryTransform.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
+  const { rotation } = sceneFrame.facing(zero, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 });
   return {
     ...object("fielder-glove", "createGlove", "fielder", 0, 0, 0, 0, gloveParams),
     worn: {
       subject: "fie",
       bone: "leftHand",
       offset: {
-        position: AutoMovieGeometryVector3.scale(AutoMovieGeometryQuaternion.rotateVector(rotation, opening), -1),
+        position: sceneFrame.scale(sceneFrame.rotateVector(rotation, opening), -1),
         rotation,
       },
     },

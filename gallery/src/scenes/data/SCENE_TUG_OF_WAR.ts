@@ -1,10 +1,10 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 import type { AutoMovieMotionHumanTextile } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { STANDARD_GRAVITY } from "./sceneFrame";
 
 const { act, object, person, scene } = SceneBuild;
 
@@ -33,7 +33,7 @@ const CORD: IPlaygroundComposition.IObject = {
       fixedStepDuration: 1 / 180,
       referenceSpeed: 0.75,
       maxSteps: 900,
-      gravity: { x: 0, y: -AutoMovieGeometryGravity.STANDARD, z: 0 },
+      gravity: { x: 0, y: -STANDARD_GRAVITY, z: 0 },
       drag: 0.7,
       iterations: 8,
       stiffness: { structural: 1, shear: 0, bend: 0.2 },

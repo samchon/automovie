@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetBetween,
@@ -8,6 +7,8 @@ import type {
   IAutoMovieMotionHumanRacket,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+
+import { sceneFrame } from "./sceneFrame";
 
 /** The floor midpoint between the performer's soles, turned by the floor heading. */
 const FLOOR: IAutoMovieMotionFrameTargetBetween = {
@@ -69,7 +70,7 @@ export function racketReady(
               frame: FLOOR,
               pose: {
                 position: { x: -0.14, y: 0.96, z: 0.28 },
-                rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-24),
+                rotation: sceneFrame.axisAngle({ x: 0, y: 0, z: 1 }, -24),
               },
               support: "throat",
               freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
@@ -95,10 +96,8 @@ export function golfAddress(
   hold: number,
   pose: IGolfAddressPose,
 ): IAutoMovieMotionHumanRacket.IParams {
-  const face = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
-  const shaft = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-    pose.shaftAngle,
-  );
+  const face = sceneFrame.axisAngle({ x: 0, y: 1, z: 0 }, 90);
+  const shaft = sceneFrame.axisAngle({ x: 1, y: 0, z: 0 }, pose.shaftAngle);
   return {
     kind: "golfAddress",
     implement,
@@ -110,7 +109,7 @@ export function golfAddress(
         frame: FLOOR,
         pose: {
           position: pose.position,
-          rotation: AutoMovieGeometryQuaternion.multiply(shaft, face),
+          rotation: sceneFrame.multiply(shaft, face),
         },
         support: "supportGrip",
         freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
@@ -131,7 +130,7 @@ export function battingAddress(bat: string): IAutoMovieMotionHumanBaseball.IPara
         frame: FLOOR,
         pose: {
           position: { x: -0.1, y: 1.26, z: 0.23 },
-          rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20),
+          rotation: sceneFrame.axisAngle({ x: 0, y: 0, z: 1 }, 20),
         },
         support: "supportGrip",
         freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
