@@ -13,12 +13,19 @@ export function readPhotoFit(
   if (data && typeof data === "object" &&
       "version" in data && data.version === 1 &&
       "stage" in data && data.stage === stage &&
-      "levels" in data && JSON.stringify(data.levels) === JSON.stringify(PHOTO_FIT_LEVELS) &&
+      "levels" in data && sameNumbers(data.levels, PHOTO_FIT_LEVELS) &&
       "model" in data && isPhotoModel(data.model) &&
       "front" in data && errors(data.front) &&
       "paired" in data && errors(data.paired))
     return { model: data.model, front: data.front, paired: data.paired };
   throw new Error("Invalid or incompatible photo fit coefficients.");
+}
+
+function sameNumbers(value: unknown, expected: readonly number[]): boolean {
+  if (!Array.isArray(value) || value.length !== expected.length) return false;
+  for (let i: number = 0; i < expected.length; ++i)
+    if (value[i] !== expected[i]) return false;
+  return true;
 }
 
 function errors(value: unknown): value is number[] {

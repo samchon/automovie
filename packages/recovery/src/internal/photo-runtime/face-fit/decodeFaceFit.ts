@@ -12,11 +12,18 @@ export async function decodeFaceFit(
   if (data && typeof data === "object" &&
       "version" in data && data.version === FACE_FIT_VERSION &&
       "stage" in data && data.stage === stage &&
-      "inputs" in data && JSON.stringify(data.inputs) === JSON.stringify(FACE_INPUTS) &&
-      "axes" in data && JSON.stringify(data.axes) === JSON.stringify(FACE_AXES) &&
+      "inputs" in data && sameStrings(data.inputs, FACE_INPUTS) &&
+      "axes" in data && sameStrings(data.axes, FACE_AXES) &&
       "model" in data && valid(data.model))
     return data.model;
   throw new Error("Invalid or incompatible face coefficients.");
+}
+
+function sameStrings(value: unknown, expected: readonly string[]): boolean {
+  if (!Array.isArray(value) || value.length !== expected.length) return false;
+  for (let i: number = 0; i < expected.length; ++i)
+    if (value[i] !== expected[i]) return false;
+  return true;
 }
 
 function vector(row: unknown, length: number): row is number[] {

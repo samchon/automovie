@@ -55,13 +55,8 @@ export function prepareCutExact(
     candidates?: readonly number[],
     select?: (triangle: number) => boolean,
   ): IAutoMovieMeshPlaneContour[] => {
-    const distances: Map<number, number> = new Map();
     function distance(i: number): number {
-      const known: number | undefined = distances.get(i);
-      if (known !== undefined) return known;
-      const value: number = heights[i]! - level;
-      distances.set(i, value);
-      return value;
+      return heights[i]! - level;
     }
     const points: Map<string, IAutoMovieMeshPlaneIntersection> = new Map();
     const segments: Map<string, [string, string]> = new Map();
@@ -102,7 +97,9 @@ export function prepareCutExact(
     const coplanar: Map<string, IPrepareCutExactCoplanarEntryItem[]> =
       new Map();
     function key(a: string, b: string): string {
-      return JSON.stringify(a < b ? [a, b] : [b, a]);
+      const first: string = a < b ? a : b;
+      const second: string = a < b ? b : a;
+      return `${first.length}:${first}|${second}`;
     }
     function ordered(
       edges: readonly string[] | undefined,

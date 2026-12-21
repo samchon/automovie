@@ -42,7 +42,7 @@ export function compareMetaballs(
         artifact.registration,
         artifact.parts.map((p) => p.id),
       );
-    if (source.source !== artifact.source || JSON.stringify(registration) !== JSON.stringify(expected) ||
+    if (source.source !== artifact.source || !sameRegistration(registration, expected) ||
         toleranceMm <= 0 || outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
     interface IGeometry {
@@ -141,4 +141,25 @@ export function compareMetaballs(
   } catch (error) {
     return terminateRecovery(operator, "refused", [String(error)]);
   }
+}
+
+function sameRegistration(
+  a: ReturnType<typeof admitMetaballRegistration>,
+  b: ReturnType<typeof admitMetaballRegistration>,
+): boolean {
+  if (
+    a.units !== b.units ||
+    a.handedness !== b.handedness ||
+    a.frame !== b.frame ||
+    a.componentPolicy !== b.componentPolicy ||
+    a.evaluatedPose !== b.evaluatedPose ||
+    a.sourceToRegistered.length !== b.sourceToRegistered.length ||
+    a.uncertainty.length !== b.uncertainty.length
+  )
+    return false;
+  for (let i: number = 0; i < a.sourceToRegistered.length; ++i)
+    if (a.sourceToRegistered[i] !== b.sourceToRegistered[i]) return false;
+  for (let i: number = 0; i < a.uncertainty.length; ++i)
+    if (a.uncertainty[i] !== b.uncertainty[i]) return false;
+  return true;
 }
