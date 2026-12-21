@@ -12,12 +12,6 @@ Fix the causes under the [workflow](../development/workflow.md#rounds), then jud
 
 Repeat the round for all parts, views, times, identities, resolutions and states. Keep it open while any finding or regression is new or unexplained.
 
-When a fix takes several rounds, keep a round only if nothing is worse than in the best earlier round. Record every remaining failure with its numbers.
-
-Capture the round with `compare` set to the best earlier round, and read its finding outcomes as `IAutoMovieCaptureFindingDiff` defines them:
-
-- `worse` rejects the round;
-- `unmatched` keeps it from counting as better;
-- missing finding intervals are rechecked in the round that lacks coverage.
+When a fix takes several rounds, capture each round with the capture request's `compare` key set to the best earlier round. Keep a round's changes only if its finding outcome, as `IAutoMovieCaptureFindingDiff` defines it, is not `worse` and the stills show nothing worse. Recheck missing finding intervals in the round that lacks coverage. Record every remaining failure with its numbers.
 
 Judge defects that only the stills show by eye under [comparison](comparison.md). Open the current capture before accepting it.

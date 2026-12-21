@@ -12,7 +12,7 @@ A pass specifies what a still draws.
 | An overlay on the picture | Where joints, contacts, targets and paths are |
 | Control channel read through its receiver | The input a receiver sees |
 
-Verify a structural quantity's range and convention. Inspect optional fields only for their required uses.
+Verify a structural quantity's range and convention.
 
 ## Matched passes
 

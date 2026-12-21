@@ -4,7 +4,7 @@ One capture holds the stills, contact sheets and record of one plan.
 
 ## Restoring the instrument
 
-Restore the instrument before other work. Verify required subjects, the displayed artifact, controls, seeking, playback and capture through the affected consumer. Protect other owners' processes.
+Restore the instrument before other work. Verify required subjects, the displayed artifact, controls, seeking, playback and capture through the affected consumer. Leave running every process another owner started.
 
 Fix a broken or missing capability, such as a needed view, pass or selection, at its owner, so every consumer of the instrument gains it. Reconnect and verify the consumer, or report an ownership block.
 
@@ -42,14 +42,12 @@ Frame a close-up from outside the subject. Reuse its resolved camera in later [c
 
 ### Times
 
-Diagnose on chronological sheets at 5 frames per second across the scene. Raise the rate to 10 frames per second for closer inspection, and use consecutive native frames around decisive contacts, actions and joins.
+Diagnose on chronological sheets at 5 frames per second across the scene. Raise the rate to 10 frames per second for closer inspection.
 
 For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
 - Inspect at least 10 distinct frames per second, at most 0.1 seconds apart.
-  - A 10-second window needs at least 100 frames.
-- Inspect every native frame through decisive moves, contacts, cuts and joins.
-  - Include adjacent frames.
+- In diagnosis and final review, inspect every native frame, with adjacent frames, through decisive moves, contacts, cuts and joins.
 - Match source and delivery times. Record windows and frame indices.
 
 Judge pace in continuous 1× playback, separate from the stills.
