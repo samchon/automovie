@@ -161,8 +161,12 @@ export function prepareLook(
   if (!(distance > 0 && Number.isFinite(distance))) return fail("range", "Missing gaze direction.");
   const pitchOf = (v: Vector): number => Math.atan2(-v.y, Math.hypot(v.x, v.z)) / Q.DEG2RAD;
   const yaw = V.heading(delta), pitch = pitchOf(delta);
-  if (field !== undefined && !(field > 0 && field <= 180 && Math.abs(yaw) <= field))
-    return fail("range", "The opening bearing is outside the gaze field.");
+  if (field !== undefined && !(field > 0 && field <= 180))
+    return motionFailure("motion.look", "range", field, "a field in (0, 180] degrees",
+      "The gaze field is invalid.", ["props", "field"]);
+  if (field !== undefined && Math.abs(yaw) > field)
+    return motionFailure("motion.look", "range", yaw, "a target inside the opening gaze field",
+      "The opening bearing is outside the gaze field.", ["props", "target"]);
   // 2765abcd37 HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD and HUMAN_GAZE_TRUNK.
   const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - 15);
   function split(yaw: number, pitch: number) {

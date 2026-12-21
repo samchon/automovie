@@ -481,7 +481,16 @@ export function prepareHumanTracks(
             skeleton: rig.skeleton.id, root: subject.motion?.pose.root ?? null, joints: entered,
           }, rig, fits.get(`${part.props.side}Arm`)!)
           : prepareHandKeys(row, part, placement, entered, rig.parents.keys());
-        if (hand && !hand.success) return hand;
+        if (hand && !hand.success) {
+          if (!look) return hand;
+          const operand = parts.indexOf(part) - 1;
+          return { ...hand, errors: hand.errors.map((error) => {
+            if (operand < 0 || !error.segments.length) return error;
+            const axis = `operands[${operand}].${error.segments.join(".")}`;
+            return { ...error, performer: subject.id, act: row.program, instance, axis,
+              segments: ["operands", operand, ...error.segments] };
+          }) };
+        }
         const keys = part.type === "poseKeys"
           ? poseKeys(row, part.props, placement, entered, rig.parents.keys()) : hand?.value;
         if (!keys) return motionFailure("motion.pose", "parameter", row.action,
