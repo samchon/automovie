@@ -25,7 +25,7 @@ Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `-
 
 ## Type checking
 
-Reuse a running `pnpm run watch`. If none is running, start it once at the workspace root or standalone production root. Never start `pnpm run lint` beside it; both run the same compile.
+Reuse a running `pnpm run watch`. If none is running, start it once at the workspace root or standalone production root. Never run `pnpm run lint` while the watch runs. Both run the same compile.
 
 ## Finishing a change
 

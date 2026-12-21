@@ -73,6 +73,20 @@ Open the acceptance record when the director assigns the first passage. Name the
 
 Record what the diagnostic view establishes and what the delivery view shows separately.
 
+### First-candidate record
+
+<!-- @reference The `automovie candidate` command help defines the candidate operations and options. -->
+
+When measuring the first candidate, run `pnpm run candidate open --output <name> --commission <kind> --production <mode>` at intake to create `docs/acceptance/<name>.candidate.json`. Use `pnpm run candidate <operation> --output <name>` with the same name for each later operation. Omitting the operation prints usage and fails.
+
+Mark the production `independent` for an observational benchmark that keeps its own decisions. Mark it `assisted` when anyone besides the commissioning user and the production's agents helped.
+
+Use `present` when the director first presents the output to the user. Give the delivered file or render report, your observation mode, the observed scope, your decision, each unresolved question and any recorded cost.
+
+For a screenplay split into scene files, give `--file` the complete reading copy or a fixed manifest of the presented revision. List each scene's path and SHA-256 in reading order in the manifest.
+
+Use `request` for each user request against that candidate, with its review mark when one exists. Give it `--type correction` for an actionable defect within the [commissioned scope](../production/project-context.md#commissioned-scope) and `--type revision` for any other change. Run `complete` when the user's review of the first candidate ends. Keep later candidates in the acceptance record and its marks.
+
 ## Repairs
 
 <!-- @reference The `automovie review` command help. -->

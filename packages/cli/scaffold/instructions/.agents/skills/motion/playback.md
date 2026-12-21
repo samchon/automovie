@@ -6,7 +6,7 @@
 
 Submit staging changes to the compiler. Inspect warnings and resolve errors before using the published readers. Read the actor and prop at the same displayed instant through the compiled timeline, including when seeking across a cut.
 
-Resolve a cue through the SDK from the action's anchor and an event, such as a pickup's `lifted`. Check success and locate that occurrence in the performer's played segments. Measure only inside its played span. A cut can remove the lift. An attempted segment cannot witness success.
+Resolve a cue through the SDK from the action's anchor and an event, such as a pickup's `lifted`, which closes the lift. Check success and locate that occurrence in the performer's played segments. Measure only inside its played span. A cut can remove the lift. An attempted segment cannot witness success.
 
 ## Before capture
 

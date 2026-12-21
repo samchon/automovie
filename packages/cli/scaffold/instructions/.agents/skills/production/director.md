@@ -51,4 +51,11 @@ Read supplied and authored screenplays in viewing order. Follow people and props
 
 Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.
 
-For a programmed film, inspect [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/source-review.md#the-actual-consumer). For every film or whole hint, give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video). Inspect the decisive frames and watch that cut yourself. [Record your decision](../review/delivery-review.md#acceptance-record) on that cut. Approve only after independent viewing and verified repairs.
+For a programmed film, inspect [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/source-review.md#the-actual-consumer).
+
+For every film or whole hint:
+
+- Give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video).
+- Inspect the decisive frames and watch that cut yourself.
+- [Record your decision](../review/delivery-review.md#acceptance-record) on that cut.
+- Approve only after independent viewing and verified repairs.

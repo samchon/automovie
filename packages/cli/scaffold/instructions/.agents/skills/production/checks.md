@@ -8,7 +8,7 @@ Name the participant, effector, prop and interval in the check's `scope`.
 
 ## First witness
 
-As soon as the first staged passage provides a check's witness, run that check with `pnpm run check --subject <target> --only <check> --run`.
+As soon as the first staged passage provides a check's witness, run that check with `pnpm run check --subject <name> --only <check> --run`.
 
 When the witness is missing, throw an error that names it instead of returning a number. Keep that criterion pending until the witness exists. When several conditions form one criterion, require them on the same effector at the same played occurrence. Locate an interrupted action from what played, not from its planned time. Use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
 
@@ -20,7 +20,7 @@ Use a `kind: "validate"` check to sample the delivery camera before opening the 
 
 Declare the subjects the delivery camera must show in the film's `inspectionCamera` reader. If the film and renderer load separate copies of Three.js, pass the film's namespace as `{ three: THREE }` to `precheckFilm` and include the lockfile that resolves it in the check's `inputs`. Inspect unmeasured subjects and confirm their visibility in the rendered view before accepting that criterion.
 
-Give the check an ID such as `camera` and run `pnpm run check --subject <target> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
+Give the check an ID such as `camera` and run `pnpm run check --subject <name> --only camera --run`. Add `--json` to inspect the whole report, including warnings and each sampled finding. Add the ID to a required stage only when that stage requires the sampled criterion to pass. Inspect the named problem interval in a draft preview, then verify the final view on the delivery pixels.
 
 ## Acting rhythm checks
 
@@ -30,7 +30,7 @@ Use a `kind: "validate"` check to request the compiler's `motion.humanVerdicts` 
 
 ## Handoff
 
-At handoff, run `pnpm run check --subject <target> --require <stage>`. Add `--run` to execute measurements or validations and refresh configured captures. `--only` limits execution. The stage still requires every listed check to pass. Record the result and keep a failing stage open.
+At handoff, run `pnpm run check --subject <name> --require <stage>`. Add `--run` to execute measurements or validations and refresh configured captures. `--only` limits execution. The stage still requires every listed check to pass. Record the result and keep a failing stage open.
 
 Rerun stale checks after changes to loaded source or inputs. Rerun headless validations after changes to the resolved AutoMovie SDK.
 
