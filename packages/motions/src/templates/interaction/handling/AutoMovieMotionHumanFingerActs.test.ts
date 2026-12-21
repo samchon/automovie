@@ -43,7 +43,7 @@ test("finger acts text refuses taps on an unstaged touchscreen", () => {
 test("a precision placement distinguishes landing from the release of custody", () => {
   const piece = {
     piece: "one", side: "right", bearing: "base", target: { type: "site", entity: "table", site: "mark" },
-    approach: 0.6, hold: 0.2, recover: 0.5,
+    approach: 0.6, hold: 0.2, recover: 0.5, setback: 0.05, retreat: 0.05,
   } as const;
   for (const [play, landed, released] of [
     [Fingers.dealCard(piece), "cardLanded", "cardDealt"],
@@ -54,6 +54,8 @@ test("a precision placement distinguishes landing from the release of custody", 
     assert.equal(place.props.time, landed);
     assert.equal(place.props.holdEnd, released);
     assert.equal(place.props.via, "base");
+    assert.equal(place.props.setback, 0.05);
+    assert.equal(place.props.retreat, 0.05);
     assert.deepEqual(place.props.target, { type: "rest", on: piece.target });
     assert.equal(play.law.policy?.decisive, released);
   }

@@ -60,6 +60,7 @@ export function writingFeatures(stage?: {
             location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 59, column: 13 },
             subject: AutoMovieArchetypePaper.create(input.paper),
             frame: { position: { x: -0.07, y: top, z: 0.39 }, rotation: AutoMovieGeometryQuaternion.identity() },
+            fixed: true,
           }),
           AutoMovieMotionHumanObject.prop({
             id: "pen",
@@ -76,13 +77,16 @@ export function writingFeatures(stage?: {
         .play({
           id: "pickUp",
           location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 77, column: 11 },
-          ...AutoMovieMotionHumanHandling.pickUp({ prop: "pen", handle: "grip", hand: "right", lift: pickup }),
+          ...AutoMovieMotionHumanHandling.pickUp({
+            prop: "pen", handle: "grip", hand: "right", lift: pickup,
+            reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35,
+          }),
         })
         .play({
           id: "bring",
           location: { file: "packages/motions/src/executable/cases/feature/writingFeatures.ts", line: 82, column: 11 },
           ...AutoMovieMotionHumanHandling.bring({
-            width: 0, hold: 0,
+            width: 0, hold: 0, approach: 0.35,
             hands: {
               right: {
                 prop: "pen",

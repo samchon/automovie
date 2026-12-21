@@ -161,6 +161,8 @@ function placements(card: IFingerStage["card"]): readonly IMotionFeatureCase[] {
             approach: 0.6,
             hold: 0.2,
             recover: 0.5,
+            setback: 0.05,
+            retreat: 0.05,
           }),
         });
       },
