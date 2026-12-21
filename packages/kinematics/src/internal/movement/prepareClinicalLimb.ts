@@ -82,85 +82,115 @@ export function prepareClinicalLimb(
     let end = forward();
     let residual = V.subtract(point, end);
     let squared = V.dot(residual, residual);
-    // Ceres 70d6efc7c7 levenberg_marquardt_strategy.cc:82-95,158-171 and
-    // Bertsekas (1999) projected gradient: adapt the 3x3 normal damping so
-    // clamped steps near a joint stop approach projected steepest descent
-    // instead of stalling on an unclipped Gauss-Newton direction.
-    let lambda: number = Math.max(floor, squared);
+    // Primary step uses Chan-Lawrence damped Gauss-Newton with halving line
+    // search to follow curved interior limb basins. If clamping near a joint
+    // stop stalls backtracking, escalate 3x3 normal damping toward projected
+    // steepest descent (Ceres 70d6efc7c7 levenberg_marquardt_strategy.cc:82-95,
+    // 158-171; Bertsekas 1999 projected gradient).
     const maxIterations: number = 128;
     const maxLambda: number = 1e16 * Math.max(1, length * length);
+    function solveDampedSteps(
+      baseColumns: readonly Vector[],
+      previous: readonly number[],
+      damping: number,
+    ): number[] {
+      const columns = baseColumns.slice();
+      let steps: number[] = [];
+      for (;;) {
+        let x = { ...zero, x: damping };
+        let y = { ...zero, y: damping };
+        let z = { ...zero, z: damping };
+        for (const v of columns) {
+          x = V.addScaled(x, v, v.x);
+          y = V.addScaled(y, v, v.y);
+          z = V.addScaled(z, v, v.z);
+        }
+        const a = V.cross(y, z);
+        const b = V.cross(z, x);
+        const c = V.cross(x, y);
+        const det = V.dot(x, a);
+        // Detects overflow or numerical collapse in 3x3 normal determinant.
+        if (det <= 0 || MathOps.overflowsBinary64(det)) {
+          return columns.map(() => 0);
+        }
+        const direction = V.scale(
+          V.addScaled(
+            V.addScaled(V.scale(a, residual.x), b, residual.y),
+            c,
+            residual.z,
+          ),
+          1 / det,
+        );
+        let removed = false;
+        steps = columns.map((v, j) => {
+          const step = V.dot(v, direction) * R.RAD2DEG;
+          if (
+            (previous[j]! <= axes[j]!.min && step < 0) ||
+            (previous[j]! >= axes[j]!.max && step > 0)
+          ) {
+            columns[j] = zero;
+            removed = true;
+            return 0;
+          }
+          return step;
+        });
+        if (!removed) return steps;
+      }
+    }
     for (let i = 0; i < maxIterations; ++i) {
       if (squared <= floor) break;
       const baseColumns = directions.map((axis, j) =>
         V.cross(axis, V.subtract(end, pivots[j]!)),
       );
       const previous = angles.slice();
+      const baseDamping = Math.max(floor, squared);
+      const steps = solveDampedSteps(baseColumns, previous, baseDamping);
       let improved = false;
-      for (;;) {
-        const columns = baseColumns.slice();
-        let steps: number[] = [];
-        for (;;) {
-          let x = { ...zero, x: lambda };
-          let y = { ...zero, y: lambda };
-          let z = { ...zero, z: lambda };
-          for (const v of columns) {
-            x = V.addScaled(x, v, v.x);
-            y = V.addScaled(y, v, v.y);
-            z = V.addScaled(z, v, v.z);
-          }
-          const a = V.cross(y, z);
-          const b = V.cross(z, x);
-          const c = V.cross(x, y);
-          const det = V.dot(x, a);
-          // Detects overflow or numerical collapse in 3x3 normal determinant.
-          if (det <= 0 || MathOps.overflowsBinary64(det)) {
-            steps = columns.map(() => 0);
-            break;
-          }
-          const direction = V.scale(
-            V.addScaled(
-              V.addScaled(V.scale(a, residual.x), b, residual.y),
-              c,
-              residual.z,
-            ),
-            1 / det,
-          );
-          let removed = false;
-          steps = columns.map((v, j) => {
-            const step = V.dot(v, direction) * R.RAD2DEG;
-            if (
-              (previous[j]! <= axes[j]!.min && step < 0) ||
-              (previous[j]! >= axes[j]!.max && step > 0)
-            ) {
-              columns[j] = zero;
-              removed = true;
-              return 0;
-            }
-            return step;
-          });
-          if (!removed) break;
-        }
+      for (let u = 1; u >= Number.EPSILON; u /= 2) {
         let changed = false;
         for (const [j, { min, max }] of axes.entries()) {
-          angles[j] = Math.max(min, Math.min(max, previous[j]! + steps[j]!));
+          angles[j] = Math.max(min, Math.min(max, previous[j]! + u * steps[j]!));
           if (angles[j] !== previous[j]) changed = true;
         }
-        if (changed) {
-          const candidate = forward();
-          const error = V.subtract(point, candidate);
-          const nextSquared = V.dot(error, error);
-          if (nextSquared < squared) {
-            end = candidate;
-            residual = error;
-            squared = nextSquared;
-            lambda = Math.max(floor, lambda * 0.25);
-            improved = true;
-            break;
-          }
+        if (!changed) break;
+        const candidate = forward();
+        const error = V.subtract(point, candidate);
+        const nextSquared = V.dot(error, error);
+        if (nextSquared < squared) {
+          end = candidate;
+          residual = error;
+          squared = nextSquared;
+          improved = true;
+          break;
         }
+      }
+      if (!improved) {
         for (let j = 0; j < previous.length; ++j) angles[j] = previous[j]!;
-        if (lambda >= maxLambda) break;
-        lambda = Math.max(lambda * 4, floor * 16);
+        for (
+          let lambda = Math.max(baseDamping * 4, floor * 16);
+          lambda <= maxLambda;
+          lambda *= 4
+        ) {
+          const lmSteps = solveDampedSteps(baseColumns, previous, lambda);
+          let changed = false;
+          for (const [j, { min, max }] of axes.entries()) {
+            angles[j] = Math.max(min, Math.min(max, previous[j]! + lmSteps[j]!));
+            if (angles[j] !== previous[j]) changed = true;
+          }
+          if (changed) {
+            const candidate = forward();
+            const error = V.subtract(point, candidate);
+            const nextSquared = V.dot(error, error);
+            if (nextSquared < squared) {
+              end = candidate;
+              residual = error;
+              squared = nextSquared;
+              improved = true;
+              break;
+            }
+          }
+          for (let j = 0; j < previous.length; ++j) angles[j] = previous[j]!;
+        }
       }
       if (!improved) {
         end = forward();
