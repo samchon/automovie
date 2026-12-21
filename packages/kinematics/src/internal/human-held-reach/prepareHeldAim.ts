@@ -39,7 +39,8 @@ export function prepareHeldAim(
   const carried = heldMaterial(context, row, side, { ...stage, goal: { ...stage.goal, effector } },
     opening, Math.min(back, row.interval.end));
   if (!carried.success) return carried;
-  const delta = V.subtract(carried.value.position, contact.position);
+  const pivot = contact.position;
+  const delta = V.subtract(carried.value.position, pivot);
   const length = V.length(axis);
   if (!(length > 0 && Number.isFinite(length))) return motionFailure("motion.aim", "parameter", row.action,
     "a finite direction", "The aimed site has no axis.", [row.action, side]);
@@ -48,7 +49,7 @@ export function prepareHeldAim(
   const lateral = V.cross(delta, direction);
   const square = V.dot(lateral, lateral);
   function turnTo(held: Frame, mark: Frame): ReturnType<IHandStage["wrist"]> {
-    const point = Rigid.preparePoint(held)(contact.position);
+    const point = Rigid.preparePoint(held)(pivot);
     const ray = V.subtract(mark.position, point);
     // Rotation preserves distance to the anchor. Intersect the local
     // forward ray with the sphere of that radius, then align the radii.
@@ -59,7 +60,7 @@ export function prepareHeldAim(
     const current = Q.rotateVector(held.rotation, V.addScaled(delta, direction, distance));
     const turn = Rotation.prepareShortestArcFrom(V.normalize(current))(V.normalize(ray));
     const rotation = Q.multiply(turn, held.rotation);
-    return { success: true, value: { position: V.subtract(point, Q.rotateVector(rotation, contact.position)), rotation } };
+    return { success: true, value: { position: V.subtract(point, Q.rotateVector(rotation, pivot)), rotation } };
   }
   let frozen = target.type === "world" ? target.transform : undefined;
   if (!frozen && aim.track === "frozen") {
