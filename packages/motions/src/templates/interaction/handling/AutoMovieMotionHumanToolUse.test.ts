@@ -7,7 +7,8 @@ test("the saw stays in the left grip and follows both authored ends of the cut",
   const from = { type: "site", entity: "board", site: "near" } as const;
   const to = { ...from, site: "far" };
   const play = AutoMovieMotionHumanToolUse.useToolPlaying({
-    tool: "saw", side: "left", prop: "saw", count: 3, cycleSeconds: 1, on: from, from, to,
+    side: "left", prop: "saw", count: 3, cycleSeconds: 1, on: from,
+    stroke: { type: "between", from, to },
   });
   const [tool, carry, arm] = play.binding?.groups?.work ?? [];
   assert.ok(tool?.type === "custodyTool" && carry?.type === "custodyCarry");

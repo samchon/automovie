@@ -251,7 +251,6 @@ export const SCENES_UPPER: readonly IScene[] = [
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
-          tool: "hammer",
           prop: "hammer",
           side: "right",
           on: NAIL,
@@ -259,11 +258,10 @@ export const SCENES_UPPER: readonly IScene[] = [
           cycleSeconds: 0.45,
           approach: 0.45,
           recover: 0.45,
-          windup: 0.16,
+          stroke: { type: "pivot", angle: 0.16 },
         }),
         act("look", { target: NAIL, rise: 0.25, hold: 0.3, fall: 0.25 }),
         act("useTool", {
-          tool: "hammer",
           prop: "hammer",
           side: "right",
           on: NAIL,
@@ -271,7 +269,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           cycleSeconds: 0.4,
           approach: 0.45,
           recover: 0.45,
-          windup: 0.22,
+          stroke: { type: "pivot", angle: 0.22 },
         }),
         act("touch", {
           approach: 0.35,
@@ -286,7 +284,6 @@ export const SCENES_UPPER: readonly IScene[] = [
           ],
         }),
         act("useTool", {
-          tool: "hammer",
           prop: "hammer",
           side: "right",
           on: NAIL,
@@ -294,7 +291,7 @@ export const SCENES_UPPER: readonly IScene[] = [
           cycleSeconds: 0.45,
           approach: 0.45,
           recover: 0.45,
-          windup: 0.16,
+          stroke: { type: "pivot", angle: 0.16 },
         }),
         act("putDown", {
           type: "world",

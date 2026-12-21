@@ -27,7 +27,7 @@ describe("AutoMovieMotionHumanTool", () => {
           const { clock, operation } = AutoMovieMotionHumanTool.cycles({
             // Leventhal et al., PMC2901240, Results (wrist excursion).
             // Petrič et al., doi:10.3389/fncom.2017.00045, 2 Hz condition.
-            tool: "hammer", windup: 70, cycleSeconds: 1 / 2,
+            stroke: { type: "pivot", angle: 70 }, cycleSeconds: 1 / 2,
             prop: "hammer",
             side: "right",
             on: { type: "world", transform: { position: WORK, rotation: { x: 0, y: 0, z: 0, w: 1 } } },

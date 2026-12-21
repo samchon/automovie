@@ -22,7 +22,7 @@ export namespace AutoMovieMotionHumanToolUse {
         timing: clock,
         groups: {
           work: [
-            AutoMovieMotionHumanCustody.tool({ prop, side, tip: "face", from: "grip" }),
+            AutoMovieMotionHumanCustody.tool({ prop, side, tip: props.site ?? "face", from: "grip" }),
             AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" }),
             operation,
           ],

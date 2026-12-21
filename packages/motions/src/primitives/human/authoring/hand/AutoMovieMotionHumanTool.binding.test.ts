@@ -3,10 +3,11 @@ import { test } from "vitest";
 
 import { AutoMovieMotionHumanTool } from "./AutoMovieMotionHumanTool";
 
-test("the hammer uses one stroke for the arm and the operation clock", () => {
+test("a pivot stroke shares one stroke between the arm and the operation clock", () => {
   const on = { type: "site", entity: "board", site: "nail" } as const;
   const { clock, operation } = AutoMovieMotionHumanTool.cycles({
-    side: "right", prop: "hammer", tool: "hammer", count: 4, on, windup: 45, cycleSeconds: 1,
+    side: "right", prop: "hammer", count: 4, on, cycleSeconds: 1,
+    stroke: { type: "pivot", angle: 45 },
   });
   const work = clock.phases[1]?.length;
   assert.ok(work && typeof work === "object" && work.type === "operation");
@@ -49,28 +50,44 @@ test("both axe hands follow the same contact names and shaft slide", () => {
   });
 });
 
-test("stir forwards an authored goal offset without inventing a default inclination or recourse", () => {
+test("trace forwards authored axis, align, offset and twist forwards slab freedom without inferring defaults", () => {
   const on = { type: "site", entity: "pan", site: "inside" } as const;
   const offset = {
     position: { x: 0, y: 0, z: 0 },
     rotation: { x: Math.sin((112.5 * Math.PI) / 360), y: 0, z: 0, w: Math.cos((112.5 * Math.PI) / 360) },
   } as const;
   const inclined = AutoMovieMotionHumanTool.cycles({
-    side: "right", prop: "spoon", tool: "stir", count: 2, on, cycleSeconds: 0.7,
-    path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+    side: "right", prop: "spoon", count: 2, on, cycleSeconds: 0.7,
+    axis: { from: "grip", to: "face" },
+    align: "frame",
     offset,
+    stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near" } },
   });
   const setup = inclined.operation.props.stages[0];
   assert.ok(setup && setup.type === "goal");
   assert.equal(setup.goal.align, "frame");
   assert.deepEqual(setup.goal.offset, offset);
+  assert.equal(setup.goal.effector.type, "held");
+  assert.deepEqual(setup.goal.effector.axis, { from: "grip", to: "face" });
   assert.equal(inclined.operation.props.recourse, undefined);
 
   const plain = AutoMovieMotionHumanTool.cycles({
-    side: "right", prop: "spoon", tool: "stir", count: 2, on, cycleSeconds: 0.7,
-    path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
+    side: "right", prop: "spoon", count: 2, on, cycleSeconds: 0.7,
+    stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near" } },
   });
   const plainSetup = plain.operation.props.stages[0];
   assert.ok(plainSetup && plainSetup.type === "goal");
+  assert.equal(plainSetup.goal.align, "contact");
   assert.equal(plainSetup.goal.offset, undefined);
+  assert.equal(plainSetup.goal.effector.type, "held");
+  assert.equal(plainSetup.goal.effector.axis, undefined);
+
+  const twist = AutoMovieMotionHumanTool.cycles({
+    side: "right", prop: "driver", count: 4, on, cycleSeconds: 0.6,
+    freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
+    stroke: { type: "twist", angle: 90 },
+  });
+  const twistSetup = twist.operation.props.stages[0];
+  assert.ok(twistSetup && twistSetup.type === "goal");
+  assert.deepEqual(twistSetup.goal.freedom, { type: "slab", normal: { x: 0, y: 1, z: 0 } });
 });

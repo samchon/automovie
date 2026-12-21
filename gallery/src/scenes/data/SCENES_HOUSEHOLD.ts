@@ -144,15 +144,16 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
-          tool: "stir",
           prop: "spoon",
           side: "right",
+          axis: { from: "grip", to: "face" },
+          align: "frame",
           on: KITCHEN_STIR_CENTRE,
           count: 2,
           cycleSeconds: 0.7,
           approach: 0.45,
           recover: 0.45,
-          path: { type: "circle", radius: KITCHEN_STIR_RADIUS, turns: 1, start: "near" },
+          stroke: { type: "trace", path: { type: "circle", radius: KITCHEN_STIR_RADIUS, turns: 1, start: "near" } },
           offset: KITCHEN_STIR_OFFSET,
         }),
         act("putDown", {

@@ -1375,7 +1375,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person("w1", "m2", -0.95, 0, 0, [
         taken("hammerA", "hammer"),
         act("useTool", {
-          tool: "hammer",
           side: "right",
           prop: "hammerA",
           on: work(-1.05),
@@ -1383,7 +1382,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           cycleSeconds: 0.65,
           approach: 0.45,
           recover: 0.45,
-          windup: 45,
+          stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
           prop: "hammerA",
@@ -1397,12 +1396,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         taken("sawA", "saw"),
         act("useTool", {
-          tool: "saw",
           side: "right",
           prop: "sawA",
           on: work(-1.05),
-          from: work(-1.05, 0.35),
-          to: work(-1.05, 0.5),
+          stroke: { type: "between", from: work(-1.05, 0.35), to: work(-1.05, 0.5) },
           count: 5,
           cycleSeconds: 0.7,
           approach: 0.45,
@@ -1420,7 +1417,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
         taken("hammerA", "hammer"),
         act("useTool", {
-          tool: "hammer",
           side: "right",
           prop: "hammerA",
           on: work(-1.05),
@@ -1428,7 +1424,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           cycleSeconds: 0.65,
           approach: 0.45,
           recover: 0.45,
-          windup: 45,
+          stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
           prop: "hammerA",
@@ -1444,7 +1440,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person("w2", "f1", -0.05, 0, 0, [
         taken("hammerB", "hammer"),
         act("useTool", {
-          tool: "hammer",
           side: "right",
           prop: "hammerB",
           on: work(-0.15),
@@ -1452,7 +1447,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           cycleSeconds: 0.65,
           approach: 0.45,
           recover: 0.45,
-          windup: 45,
+          stroke: { type: "pivot", angle: 45 },
         }),
         act("putDown", {
           prop: "hammerB",
@@ -1479,7 +1474,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
         taken("hammerB", "hammer"),
         act("useTool", {
-          tool: "hammer",
           side: "right",
           prop: "hammerB",
           on: work(-0.15),
@@ -1487,7 +1481,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           cycleSeconds: 0.65,
           approach: 0.45,
           recover: 0.45,
-          windup: 45,
+          stroke: { type: "pivot", angle: 45 },
         }),
       ]),
       // The hauling porter stands 0.35 m behind the trolley's push bar, which
@@ -1584,15 +1578,15 @@ export const SCENES_PARTNER: readonly IScene[] = [
       person("w5", "f1", 0, 0, 0, [
         taken("driver", "screwdriver"),
         act("useTool", {
-          tool: "screwdriver",
           side: "right",
           prop: "driver",
           on: { type: "site", entity: "bench", site: "top" },
+          freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
           count: 4,
           cycleSeconds: 0.6,
           approach: 0.45,
           recover: 0.45,
-          turn: 90,
+          stroke: { type: "twist", angle: 90 },
         }),
       ]),
     ],
