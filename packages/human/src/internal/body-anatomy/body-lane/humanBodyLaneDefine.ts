@@ -318,18 +318,21 @@ export function humanBodyLaneDefine(
       root !== null &&
       trunk.trunk !== null
     )
-      // The shoulder trim turns along the side of the trunk. Retain the
-      // arm's section order there to keep the host triangles unfolded.
-      root = humanBodyTreeJoin(
-        root,
-        fold(
-          fingers,
-          arm.name,
-          trunk.trunk.name,
-          placed.value.trunk,
-          placed.value.trunk.radius,
+      // The shoulder trim turns along the side of the trunk and can double
+      // back in arm phase at the axilla on broad chests; trace by arc length
+      // while retaining the arm's section order to keep host triangles unfolded.
+      root = arcJoin(
+        humanBodyTreeJoin(
+          root,
+          fold(
+            fingers,
+            arm.name,
+            trunk.trunk.name,
+            placed.value.trunk,
+            placed.value.trunk.radius,
+          ),
+          { ...limits, count: Math.max(limits.count, arm.order) },
         ),
-        { ...limits, count: Math.max(limits.count, arm.order) },
       );
   }
   for (const mass of trunk.masses) {
