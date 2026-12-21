@@ -11,8 +11,10 @@ export function standardizeSeries(
     mean += series[index]! / length;
   }
   let variance: number = 0;
-  for (let index: number = 0; index < length; ++index)
-    variance += (series[index]! - mean) ** 2 / length;
+  for (let index: number = 0; index < length; ++index) {
+    const delta: number = series[index]! - mean;
+    variance += (delta * delta) / length;
+  }
   if (variance <= 1e-24) return null;
   const deviation: number = Math.sqrt(variance);
   const standardized: Float64Array = new Float64Array(length);
