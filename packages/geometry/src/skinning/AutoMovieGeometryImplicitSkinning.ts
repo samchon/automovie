@@ -117,6 +117,16 @@ export namespace AutoMovieGeometryImplicitSkinning {
   }
 
   /**
+   * Refine an active contact bake before inverse skinning. Only the
+   * participating regions have posed positions. Return the combined
+   * posed shifts in strictly increasing vertex order.
+   */
+  export type RefineProjection = (
+    positions: ArrayLike<number>,
+    projection: IProjection,
+  ) => IProjection;
+
+  /**
    * Prepare the driven surface's strain or contact projection.
    *
    * Strain uses the driven surface. Add the remaining expression before
@@ -253,6 +263,7 @@ export namespace AutoMovieGeometryImplicitSkinning {
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,
+      refine?: RefineProjection,
     ): IDisplacement;
   }
 
