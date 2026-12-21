@@ -1,13 +1,13 @@
 ---
 name: project
-description: Defines the automovie product contract, package boundaries and commands.
+description: Defines the AutoMovie product contract, package boundaries and commands.
 ---
 
 # Project
 
 ## Product contract
 
-AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for film diffusion. The screenplay sets what the audience experiences. Film authoring develops its staging and presentation. Preserve determinism, authorability and reviewability when adding visual detail.
+AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for video diffusion. The screenplay sets what the audience experiences. Film authoring develops its staging and presentation. Preserve determinism, authorability and reviewability when adding visual detail.
 
 ### Coarse models, detailed motion
 
@@ -15,7 +15,7 @@ Author and verify the intended performance and interactions kinematically on coa
 
 ### Representations
 
-By default a person is the polygon man, an object comes from `archetypes`, and anything else is a coarse form. An object the hint does not need stays a screenplay description.
+By default a person is the polygon man, the rigid Human figure that motion verification and diffusion hints use. An object comes from `archetypes`, and anything else is a coarse form. An object the hint does not need stays a screenplay description.
 
 Use 2D images, external meshes or crafted forms when they are supported and commissioned. Recover curves from a mesh only under [mesh recovery](../3d-modeling/crafting/recovery.md). Recover from generated views only with independent evidence of calibration and recoverability.
 
@@ -36,7 +36,7 @@ Inspect the commissioned artifact and report unverified stages.
 
 Put authorable types in `interface` as closed unions and parameters. Add a new kind of object or motion as an additive axis of the owning contract and package.
 
-Product packages and the scaffold provide only general capability. Keep finished content in productions to preserve the subject-independence benchmark.
+Product packages and the scaffold provide only general capability. Keep finished content in productions.
 
 ## Compiler ownership
 
@@ -44,7 +44,7 @@ In these rules, the compiler is `@automovie/compiler` together with the implemen
 
 Primitives, templates, models and environments describe the intended result by composing SDK declarations. A declaration may use simple arithmetic on authored parameters. For example, mirror a declared offset with `-offset` or express a design dimension as `width / 2`. Keep the expression readable. Never replace arithmetic with a wrapper to satisfy a syntactic check.
 
-Judge an expression by what it decides. Even a single multiplication belongs to the compiler when it derives a physical result such as mass from density and volume. The compiler owns domain algorithms, physical calculations, admission, selection, solving, sampling, validation and optimization. A helper, callback, table or SDK-shaped wrapper cannot move that responsibility into a declaration or consumer. Break a tie with a declared deterministic rule.
+Judge an expression by what it decides. Even a single multiplication belongs to the compiler when it derives a physical result such as mass from density and volume. The compiler owns domain algorithms, physical calculations, admission, selection, solving, sampling, validation and optimization. A helper, callback, table or SDK-shaped wrapper cannot move that responsibility into a declaration or consumer.
 
 A compiler service decides which of its own prepared states, such as a simulation checkpoint, stays valid for its inputs. `@automovie/compiler` decides reuse across requests and edits, including what to recompute and whether an archive is reusable.
 
@@ -54,7 +54,7 @@ Review each primitive, template, model and environment from its intended use. Es
 
 ### Evidence
 
-Cite the open-source implementation and tests that the [optimization](../optimization/SKILL.md) research read for each domain algorithm, solver and numerical coefficient, with its revision and source location. Authored proportions such as half a width express design intent and need no algorithm citation. If evidence for a law is missing, record the gap, leave the unsupported behavior unavailable and continue independent work. Never invent a provisional value.
+Where an open-source implementation exists, cite the implementation and tests that the [optimization](../optimization/SKILL.md) research read for each domain algorithm, solver and numerical coefficient, with its revision and source location. Authored proportions such as half a width express design intent and need no algorithm citation. If evidence for a law is missing, record the gap, leave the unsupported behavior unavailable and continue independent work. Never invent a provisional value.
 
 Human laws and calibrations are the exception. They cover the body, face, limbs, skin and the garment fitting services of `@automovie/human`. Cloth material laws in `@automovie/physics` follow the general rule. Their evidence is the basis that the Human research skill records for each rule or preset, plus firsthand visual verification. An upstream source helps but is never a precondition. Never refuse, remove or leave unavailable a Human law or calibration for lack of a source. Replace one only when a measurement shows a better result.
 
@@ -64,34 +64,34 @@ Refuse a request for a missing physical law. Refuse or report a solve under [sol
 
 ## Out of scope
 
-Record each decided exclusion, with its reopening condition, in the JSDoc of the closest type.
+Record each decided exclusion, with its reopening condition, in the JSDoc of the closest type or in the package document that covers the feature.
 
-Procedural Human covers numerically authored face, body, brow, surface hair and skin regions. Archetypes declares patterned garments. Human queries fit and dress them on the wearer. Recovery turns photo measurements the user confirms into editable Human parameters and reports its automatic estimates separately. Human excludes automatic likeness from photographs, strand physics and photographed skin texture. A production can commission such detail through supported external or crafted assets.
+Procedural Human covers numerically authored face, body, brow, surface hair and skin regions, patterned garments fitted on the wearer, and editable parameters from photo measurements the user confirms. It excludes automatic likeness from photographs, strand physics and photographed skin texture. A production can commission such detail through supported external or crafted assets.
 
 Elsewhere the product covers only:
 
 - ornate decoration's geometry, such as profiles, sweeps and booleans;
 - a section plane only as an inspection control;
 - numerical face and body editing, not general 3D editing;
-- [glTF and GLB export](../../../packages/exchange/docs/export.md) of generated models, selections and scenes at rest, as snapshots or with bound clips, fitted garment layers as one static snapshot, plus shot files and a timeline for hard-cut production ranges;
+- portable delivery under the [delivery guide](../../../packages/exchange/docs/export.md): glTF and GLB files of generated content and an OpenTimelineIO cut;
 - generated output as fixed bytes with provenance.
 
 ## Packages
 
-The table assigns responsibility. Check the workspace for available packages and public exports before importing. Register each new package with its instructions when its directory is created.
+The table assigns responsibility. Check the workspace for available packages and public exports before importing. When creating a package directory, give the package its own `AGENTS.md` and add it to this table and to the root member table.
 
 | Package | Owns |
 | --- | --- |
 | `interface` | Authoring AST, shared data contracts and the query registration and read types that several packages use |
 | `compiler` | Executable SDK, sessions, database, dependency tracking, stores, registration of requested queries and binding of prepared readers to revisions |
-| `geometry` | Shared numerical and geometric operations, model and environment queries |
+| `geometry` | Shared numerical and geometric operations, static narrowphase such as separation and penetration of shapes at rest, and model and environment queries |
 | `human` | Human generation and queries, shared skeleton, skin binding and garment queries |
-| `physics` | Collision, contact, continuous clearance and physical integration services |
+| `physics` | Continuous collision and clearance, contact and physical integration services |
 | `kinematics` | Motion compilation, timing, retargeting, simulation orchestration, motion checks and preparation of playback readers |
 | `film` | Edit layout, camera, optics, shot checks, take admission and production playback |
 | `motions` | Primitive and template declarations for every entity and their declaration builders |
 | `archetypes` | Model, garment and environment declarations, including authored joint and contact data |
-| `recovery` | Reference-mesh reconstruction and editable Human parameters from photos |
+| `recovery` | Reference-mesh reconstruction, camera and sparse-map estimation from images, and editable Human parameters from photos |
 | `exchange` | Deterministic media decoding, inspection, glTF and GLB conversion, loss reports and output bytes |
 | `render` | Drawing compiler products, passes, inspection, capture requests and GPU resources |
 | `viewer` | The interactive display, a React library |
@@ -103,8 +103,8 @@ Dependency and import boundaries:
 
 - Keep a type with the package that uses it. When a contract crosses package boundaries, put the shared part in `interface` and import it by type.
 - Consumers import the compiler SDK only from `@automovie/compiler`.
-- Families depend only on the shared `interface` contracts for the registration and read operations that `compiler` injects.
-- Implementation packages never import the executable SDK. From highest to lowest the layers are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each may import lower layers. Declaration packages depend only on `interface` in shipped source.
+- Implementation packages never import the executable SDK. They reach the compiler only through the `interface` registration and read contracts that `compiler` injects.
+- From highest to lowest the implementation layers are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each may import lower layers. Declaration packages depend only on `interface` in shipped source.
 - `render` imports the executable SDK and the public roots of implementation packages and `exchange` only to draw their products.
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.
@@ -114,7 +114,7 @@ Dependency and import boundaries:
   - Keep the remaining SDK code browser-compatible. Its caller supplies I/O.
 - The launcher resolves `@automovie/host/executable` from the production.
 
-### Productions
+## Productions
 
 Productions live in [automovie-examples](https://github.com/samchon/automovie-examples). Its optional local checkout, `examples/`, keeps an independent pnpm workspace and lockfile and links this repository's packages by relative path.
 
@@ -128,6 +128,6 @@ The scaffold ships no machinery, tests of AutoMovie's own code or unused fixture
 
 ## Runtime and commands
 
-Keep Node 22.23.2 as the floor for Human and generated projects. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
+Never lower the `engines.node` floor in a package or scaffold manifest. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
 
-`pnpm run build` compiles packages with correctness lint. CI checks emitted declarations and governs site verification and deployment.
+Build packages with `pnpm run build`, which also runs their correctness lint.
