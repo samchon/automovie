@@ -21,6 +21,7 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * @param matched Receives paired vertices of the common blink curve.
  * @param splits Receives the extra vertex, two anchors and chord fraction.
  * @param opening Receives the signed angular opening for the shelf.
+ * @param continuous Whether the lining and shelf share meridians.
  */
 export function prepareHumanLidSeam(
   margins: readonly [readonly number[], readonly number[]],
@@ -29,6 +30,7 @@ export function prepareHumanLidSeam(
   matched: Map<number, number>,
   splits: [number, number, number, number][],
   opening: Map<number, number>,
+  continuous: boolean = false,
 ): void {
   function rest(v: number): AutoMovieVector3Tuple {
     return points.get(v)!.rest;
@@ -48,6 +50,7 @@ export function prepareHumanLidSeam(
   const pairs: [number, number][] = matchHumanLidArcs(u, v);
   pairs.push([a.length - 1, b.length - 1]);
   const first: IHumanLidPoint = points.get(a[0]!)!;
+  const last: IHumanLidPoint = points.get(a.at(-1)!)!;
   opening.set(a[0]!, 0);
   let lastElevation: number = first.elevation;
   let lastLatitude: number = left;
@@ -58,9 +61,17 @@ export function prepareHumanLidSeam(
     if (a[i] !== b[j]) matched.set(b[j]!, a[i]!);
     const p: IHumanLidPoint = points.get(a[i]!)!;
     const q: IHumanLidPoint = points.get(b[j]!)!;
-    const latitude: number = left + (right - left) * (u[i]! + v[j]!) / 2;
+    const fraction: number = (u[i]! + v[j]!) / 2;
+    const latitude: number = left + (right - left) * fraction;
     const width: number = p.elevation - q.elevation;
-    const elevation: number = p.elevation - blink * width;
+    // Elevation about the lateral axis is ill-conditioned near the
+    // canthi. Release the paired residual to the canthal chord at the
+    // ends while retaining the measured mid-aperture contact.
+    const chord: number = first.elevation + fraction * (last.elevation - first.elevation);
+    const contact: number = p.elevation - blink * width;
+    const elevation: number = continuous
+      ? chord + 4 * fraction * (1 - fraction) * (contact - chord)
+      : contact;
     const gap: number = (p.gap + q.gap) / 2;
     for (const [arc, t, start, stop, sign] of [
       [a, u, previousA, i, 1],

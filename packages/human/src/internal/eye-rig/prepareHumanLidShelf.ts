@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 import { measureHumanLidArc } from "./measureHumanLidArc";
 
@@ -10,8 +11,9 @@ import { measureHumanLidArc } from "./measureHumanLidArc";
  * contact of the keratinized margins in deliberate blinks. Model this
  * by opening the shelf towards the anterior edge.
  *
- * ESTIMATE. Use the measured column depth as the scale of the opening
- * and the local aperture as its signed fraction of the central opening.
+ * ESTIMATE. Scale the opening by the anterior offset of a rounded
+ * margin, or the measured depth between independent charts. Use the
+ * local aperture as its signed fraction of the central opening.
  * Linear ruling in clearance and cylindrical arc length preserves the
  * order of the material samples all the way to the rim. The study does
  * not supply a roll angle or validate this proportional profile.
@@ -81,9 +83,17 @@ export function prepareHumanLidShelf(
     if (edge < 0) throw new Error("Missing anterior lid station");
     const first: IHumanLidPoint = points.get(start)!;
     const last: IHumanLidPoint = points.get(end)!;
-    const depth: number = last.gap - first.gap;
-    const angle: number = depth * opening.get(start)! /
-      (width * Math.hypot(first.rest[0], first.rest[1]));
+    const radial: number = Math.hypot(first.rest[0], first.rest[1]);
+    const thickness: number = lengths[edge]!;
+    const depth: number = edge === 0 ? last.gap - first.gap :
+      Math.max(points.get(arc[edge]!)!.gap - first.gap, thickness / 2);
+    // Use the model's anterior offset to roll a sampled shelf. Near
+    // either lateral pole bound the angular speed by twice the rate at
+    // the equator, where a fixed transverse shift has its least turn.
+    const angle: number = edge === 0
+      ? depth * opening.get(start)! / (width * radial)
+      : humanEyelidRule.offset / 1000 * opening.get(start)! /
+        (width * Math.max(radial, Math.hypot(...first.rest) / 2));
     for (let i: number = 1; i < arc.length; ++i) {
       const point: IHumanLidPoint = points.get(arc[i]!)!;
       const t: number = lengths[i]! / length;
@@ -97,16 +107,26 @@ export function prepareHumanLidShelf(
         point.lift = first.gap + t * depth - point.gap;
         continue;
       }
-      // The continuous chart includes the orbital skin beyond the shelf.
-      // Its depth is not the tarsal thickness. Transport the shelf as one
-      // angular shift and interpolate the shift to zero at the attachment.
+      // Keep a single shelf chord rigid. On a rounded margin the shelf
+      // rows share the posterior latitude at closure. Rule the remainder
+      // to the actual orbital skin in angle and radial clearance.
       if (i === arc.length - 1) continue;
       const share: number = i <= edge
         ? 1
         : (length - lengths[i]!) / (length - lengths[edge]!);
       point.turn = share * first.turn;
-      point.spread = share * first.spread;
-      point.lift = share * first.lift;
+      if (edge === 1) {
+        point.spread = share * first.spread;
+        point.lift = share * first.lift;
+        continue;
+      }
+      const f: number = i <= edge ? lengths[i]! / thickness : 1;
+      point.spread = share * (first.latitude + first.spread) +
+        (1 - share) * last.latitude - point.latitude;
+      point.roll = share * (first.elevation + f * angle) +
+        (1 - share) * last.elevation - point.elevation;
+      point.lift = share * (first.gap + first.lift + f * depth) +
+        (1 - share) * last.gap - point.gap;
     }
   }
 }

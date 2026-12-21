@@ -540,11 +540,11 @@ export function prepareHumanLidTargets(
             back[2] = back[2]! - directShift[2];
           }
         }
-        // Keep the projected contact of the lining to a nanometre. The
+        // Keep both sides of the projected margin to a nanometre. The
         // carried face outside the band uses MPFB2's sparse cutoff.
         if (
           Math.hypot(back[0]!, back[1]!, back[2]!) <=
-          (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)
+          (sample.conform === 1 || inSurfaceMask[v] === 1 ? 1e-9 : SIGNIFICANT_SHIFT)
         )
           continue;
         const vOff: number = 3 * v;

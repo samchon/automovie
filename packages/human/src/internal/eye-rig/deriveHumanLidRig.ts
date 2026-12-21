@@ -78,6 +78,12 @@ export function deriveHumanLidRig(input: {
       const pOff: number = 3 * v;
       const z: number = input.positions[pOff + 2]!;
       if (Math.sign(z) !== signCz) continue;
+      // An indexed port can reach past the globe search. Keep every
+      // fixed column endpoint, including zero-coverage skin anchors.
+      if (input.influence?.has(v)) {
+        vertices.push(v);
+        continue;
+      }
       const dz: number = z - cz;
       if (Math.abs(dz) > reach) continue;
       const dx: number = input.positions[pOff]! - cx;

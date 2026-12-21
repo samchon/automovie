@@ -1529,6 +1529,22 @@ describe("blendHumanSkinMotions", (): void => {
     assert.equal(distantXReads, 0);
   });
 
+  test("an indexed orbital attachment stays on its lid beyond the radial search", (): void => {
+    const { input } = syntheticLids();
+    const eye = input.eyes[0]!;
+    const positions = Array.from(input.positions);
+    const vertex = positions.length / 3;
+    positions.push(eye.centre[0] + 0.022, eye.centre[1] + 0.012, eye.centre[2]);
+    const rig = deriveHumanLidRig({
+      ...input,
+      positions,
+      upper: Float64Array.from([...input.upper, 0]),
+      lower: Float64Array.from([...input.lower, 0]),
+      influence: new Map([[vertex, 0]]),
+    });
+    assert.ok(rig?.sides.find((side) => side.eye === eye.bone)?.vertices.includes(vertex));
+  });
+
   test("closure-prepare guard: prepareHumanGlobeRadius reads zero globe positions after preparation and isolates caller mutations", (): void => {
     // Three meridian rings tracing a non-spherical profile (bulging anterior cornea
     // at +X = 0.013, equator radius 0.012, posterior pole at -X = -0.012).
