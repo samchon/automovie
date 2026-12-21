@@ -146,8 +146,6 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
         act("useTool", {
           prop: "spoon",
           side: "right",
-          axis: { from: "grip", to: "face" },
-          align: "frame",
           on: KITCHEN_STIR_CENTRE,
           count: 2,
           cycleSeconds: 0.7,

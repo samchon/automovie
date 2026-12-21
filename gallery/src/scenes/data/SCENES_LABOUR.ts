@@ -111,8 +111,6 @@ const KITCHEN_AND_YARD: IScene = scene(
         act("useTool", {
           prop: "spoon",
           side: "right",
-          axis: { from: "grip", to: "face" },
-          align: "frame",
           on: PAN,
           count: 3,
           cycleSeconds: 0.7,
@@ -127,8 +125,6 @@ const KITCHEN_AND_YARD: IScene = scene(
         act("useTool", {
           prop: "spoon",
           side: "right",
-          axis: { from: "grip", to: "face" },
-          align: "frame",
           on: PAN,
           count: 6,
           cycleSeconds: 0.7,
@@ -142,8 +138,6 @@ const KITCHEN_AND_YARD: IScene = scene(
         act("useTool", {
           prop: "spoon",
           side: "right",
-          axis: { from: "grip", to: "face" },
-          align: "frame",
           on: PAN,
           count: 6,
           cycleSeconds: 0.7,

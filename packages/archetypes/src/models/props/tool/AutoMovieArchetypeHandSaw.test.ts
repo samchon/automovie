@@ -129,6 +129,7 @@ describe("AutoMovieArchetypeHandSaw", (): void => {
         { x: 0, y: 0, z: 1 },
         `${size} facing +Z`,
       );
+      assert.equal(face.symmetry, undefined);
       assert.ok(
         face.length !== undefined && Math.abs(face.length - blade) <= 1e-12,
         `${size} the blade's length`,

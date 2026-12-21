@@ -1581,7 +1581,6 @@ export const SCENES_PARTNER: readonly IScene[] = [
           side: "right",
           prop: "driver",
           on: { type: "site", entity: "bench", site: "top" },
-          freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
           count: 4,
           cycleSeconds: 0.6,
           approach: 0.45,

@@ -50,7 +50,7 @@ test("both axe hands follow the same contact names and shaft slide", () => {
   });
 });
 
-test("trace forwards authored axis, align, offset and twist forwards slab freedom without inferring defaults", () => {
+test("trace and twist declare only stroke intent and authored offset, leaving tool geometry to affordances", () => {
   const on = { type: "site", entity: "pan", site: "inside" } as const;
   const offset = {
     position: { x: 0, y: 0, z: 0 },
@@ -58,17 +58,16 @@ test("trace forwards authored axis, align, offset and twist forwards slab freedo
   } as const;
   const inclined = AutoMovieMotionHumanTool.cycles({
     side: "right", prop: "spoon", count: 2, on, cycleSeconds: 0.7,
-    axis: { from: "grip", to: "face" },
-    align: "frame",
     offset,
     stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near" } },
   });
   const setup = inclined.operation.props.stages[0];
   assert.ok(setup && setup.type === "goal");
-  assert.equal(setup.goal.align, "frame");
+  assert.equal(setup.goal.align, undefined);
   assert.deepEqual(setup.goal.offset, offset);
+  assert.equal(setup.goal.freedom, undefined);
   assert.equal(setup.goal.effector.type, "held");
-  assert.deepEqual(setup.goal.effector.axis, { from: "grip", to: "face" });
+  assert.equal(setup.goal.effector.axis, undefined);
   assert.equal(inclined.operation.props.recourse, undefined);
 
   const plain = AutoMovieMotionHumanTool.cycles({
@@ -77,17 +76,19 @@ test("trace forwards authored axis, align, offset and twist forwards slab freedo
   });
   const plainSetup = plain.operation.props.stages[0];
   assert.ok(plainSetup && plainSetup.type === "goal");
-  assert.equal(plainSetup.goal.align, "contact");
+  assert.equal(plainSetup.goal.align, undefined);
   assert.equal(plainSetup.goal.offset, undefined);
   assert.equal(plainSetup.goal.effector.type, "held");
   assert.equal(plainSetup.goal.effector.axis, undefined);
 
   const twist = AutoMovieMotionHumanTool.cycles({
     side: "right", prop: "driver", count: 4, on, cycleSeconds: 0.6,
-    freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
     stroke: { type: "twist", angle: 90 },
   });
   const twistSetup = twist.operation.props.stages[0];
   assert.ok(twistSetup && twistSetup.type === "goal");
-  assert.deepEqual(twistSetup.goal.freedom, { type: "slab", normal: { x: 0, y: 1, z: 0 } });
+  assert.equal(twistSetup.goal.align, "contact");
+  assert.equal(twistSetup.goal.freedom, undefined);
+  assert.equal(twistSetup.goal.effector.type, "held");
+  assert.equal(twistSetup.goal.effector.axis, undefined);
 });

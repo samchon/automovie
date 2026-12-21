@@ -32,7 +32,7 @@ export namespace AutoMovieMotionHumanTool {
         path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"];
       };
 
-  /** State a cycle period in seconds, the stroke intent and the complete work geometry. */
+  /** State a cycle period in seconds, the stroke intent and the work mark. */
   export interface ICycles {
     /** The hand that holds the tool. */
     side: AutoMovieHumanSide;
@@ -40,16 +40,10 @@ export namespace AutoMovieMotionHumanTool {
     prop: string;
     /** Working site on `prop`; `"face"` when absent. */
     site?: string;
-    /** Optional tool axis constrained between two sites on `prop`. */
-    axis?: IAutoMovieMotionHumanEffectorHeld["axis"];
     /** The work mark. */
     on: IAutoMovieMotionFrameTarget;
-    /** How the working site meets `on`; `"contact"` when absent. */
-    align?: IAutoMovieMotionHumanEffectorGoal["align"];
     /** Authored working-point orientation/position offset in the `on` frame. */
     offset?: IAutoMovieRigidTransform;
-    /** Optional contact freedom at `on` (e.g. slab spin around the local normal). */
-    freedom?: IAutoMovieMotionHumanEffectorGoal["freedom"];
     /** The repeated stroke intent. */
     stroke: StrokeIntent;
     /** How many cycles. */
@@ -73,14 +67,12 @@ export namespace AutoMovieMotionHumanTool {
       type: "held",
       prop: props.prop,
       site,
-      ...(props.axis === undefined ? {} : { axis: props.axis }),
     };
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector,
       target: props.on,
-      align: props.align ?? "contact",
+      ...(props.stroke.type === "trace" ? {} : { align: "contact" }),
       ...(props.offset === undefined ? {} : { offset: props.offset }),
-      ...(props.freedom === undefined ? {} : { freedom: props.freedom }),
     };
     const stroke: IAutoMovieMotionHumanRepeat.IStroke =
       props.stroke.type === "pivot"

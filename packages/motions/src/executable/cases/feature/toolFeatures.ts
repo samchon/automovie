@@ -117,12 +117,15 @@ function heldTool(
   const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const face: IAutoMovieAffordance =
     kind === "hammer"
-      ? toolCaseContact("face", "surface", { x: 0, y: 0.285, z: 0.055 }, z, x)
+      ? toolCaseContact("face", "surface", { x: 0, y: 0.285, z: 0.055 }, z, x, { direction: "normal" })
       : kind === "saw"
-        ? toolCaseContact("face", "ledge", { x: 0, y: 0.2, z: 0.05 }, z, y)
+        ? toolCaseContact("face", "ledge", { x: 0, y: 0.2, z: 0.05 }, z, y, { direction: "normal" })
         : kind === "screwdriver"
-          ? toolCaseContact("face", "surface", { x: 0, y: 0.3, z: 0 }, y, x)
-          : toolCaseContact("face", "surface", { x: 0, y: 0.27, z: 0.001 }, z, x);
+          ? toolCaseContact("face", "surface", { x: 0, y: 0.3, z: 0 }, y, x, {
+              direction: "along",
+              symmetry: "round",
+            })
+          : toolCaseContact("face", "surface", { x: 0, y: 0.27, z: 0.001 }, z, x, { direction: "normal" });
   return rigidCaptureProp(
     {
       id: "tool",
@@ -145,6 +148,7 @@ function heldTool(
     [
       toolCaseContact("grip", "handle", { x: 0, y: 0.06, z: 0 }, { x: 0, y: 0, z: -1 }, y, {
         grip: "power",
+        symmetry: kind === "screwdriver" ? "round" : kind === "saw" ? "none" : "half",
         aperture: 0.03,
         length: 0.1,
       }),
@@ -258,8 +262,6 @@ const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMo
   stir: {
     prop: "tool",
     side: "right",
-    axis: { from: "grip", to: "face" },
-    align: "frame",
     on: { type: "site", entity: "pot", site: "inside" },
     stroke: { type: "trace", path: { type: "circle", radius: 0.055, turns: 1, start: "near" } },
     offset: {
@@ -275,7 +277,6 @@ const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMo
     prop: "tool",
     side: "right",
     on: world({ x: -0.2, y: 1.15, z: 0.55 }),
-    freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
     stroke: { type: "twist", angle: 90 },
     count: 4,
     cycleSeconds: 0.5,

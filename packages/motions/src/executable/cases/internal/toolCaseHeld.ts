@@ -35,17 +35,21 @@ export function toolCaseHeld(
   const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const face: IAutoMovieAffordance =
     kind === "hammer"
-      ? toolCaseContact("face", "surface", { x: 0, y: 0.285, z: 0.055 }, z, x)
+      ? toolCaseContact("face", "surface", { x: 0, y: 0.285, z: 0.055 }, z, x, { direction: "normal" })
       : kind === "saw"
-        ? toolCaseContact("face", "ledge", { x: 0, y: 0.2, z: 0.05 }, z, y)
+        ? toolCaseContact("face", "ledge", { x: 0, y: 0.2, z: 0.05 }, z, y, { direction: "normal" })
         : kind === "screwdriver"
-          ? toolCaseContact("face", "surface", { x: 0, y: 0.3, z: 0 }, y, x)
+          ? toolCaseContact("face", "surface", { x: 0, y: 0.3, z: 0 }, y, x, {
+              direction: "along",
+              symmetry: "round",
+            })
           : toolCaseContact(
               "face",
               "surface",
               { x: 0, y: 0.27, z: 0.001 },
               z,
               x,
+              { direction: "normal" },
             );
   const location = {
     file: "packages/motions/src/executable/cases/internal/toolCaseHeld.ts",
@@ -81,7 +85,12 @@ export function toolCaseHeld(
         { x: 0, y: 0.06, z: 0 },
         { x: 0, y: 0, z: -1 },
         y,
-        { grip: "power", aperture: 0.03, length: 0.1 },
+        {
+          grip: "power",
+          symmetry: kind === "screwdriver" ? "round" : kind === "saw" ? "none" : "half",
+          aperture: 0.03,
+          length: 0.1,
+        },
       ),
       face,
     ],
