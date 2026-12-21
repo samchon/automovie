@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { crawlGait } from "../human-floor/crawlGait";
 import { coupledStance } from "../human-stance/coupledStance";
 import { crossedSurface } from "./crossedSurface";
 import { supportSite } from "./supportSite";
@@ -27,11 +28,15 @@ export function supportSites(action: IHumanAction): readonly string[] {
         (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower"))))
       for (const side of ["Left", "Right"]) names.add("ball" + side).add("heel" + side).add("toe" + side);
     if (part.type === "crawlDown" || part.type === "crawl") {
+      const gait = part.type === "crawl" ? crawlGait(part.props) : undefined;
+      const knees = gait?.knees ?? true;
+      const standing = part.type === "crawlDown" && action.row.entryBase === "standing";
       for (const side of ["Left", "Right"]) {
-        names.add("palm" + side);
-        if (part.type === "crawlDown" || (part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees"))
-          names.add("knee" + side);
-        else for (const site of ["heel", "ball", "sole", "toe"]) names.add(site + side);
+        // A tucked shin uses the articulated toe even during knee support.
+        names.add("palm" + side).add("toe" + side);
+        if (knees) names.add("knee" + side);
+        if (!knees || standing || gait?.riseToStand)
+          for (const site of ["heel", "ball", "sole"]) names.add(site + side);
       }
     }
     if (part.type === "bearPerson") {
