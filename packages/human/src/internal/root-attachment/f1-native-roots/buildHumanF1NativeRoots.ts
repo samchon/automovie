@@ -106,8 +106,8 @@ export function buildHumanF1NativeRoots(
 
   // One jet-carrying profile down the leg and on to the foot's site: the ankle's ratio is held to its site,
   // then the endpoint-flat quintic reaches the foot's, as the former ankle switch read it.
-  function leg(): AutoMovieHumanNativeScaleProfile.IScale {
-    return humanNativeScaleProfileCreate([
+  function legSites(): (readonly [number, AutoMovieVector2Tuple])[] {
+    const sites: (readonly [number, AutoMovieVector2Tuple])[] = [
       ...preset.leg.map(
         ([name, station]: readonly [keyof IFields["leg"], number]): readonly [
           number,
@@ -121,7 +121,9 @@ export function buildHumanF1NativeRoots(
         preset.extremities.foot,
         humanCaliperRatios(complete().extremities.foot, zero.extremities.foot),
       ],
-    ]);
+      ...(context.legSections.get(original.body.leg.name) ?? []),
+    ];
+    return sites.sort(([a], [b]) => a - b);
   }
   const rootPorts: Map<string, IAutoMovieHumanF1NativeRoot.IRootSpec> =
     new Map();
@@ -307,11 +309,12 @@ export function buildHumanF1NativeRoots(
       // The part's own scale past its root, as a station function with its jet (the native source applies it
       // to the source function, not at knots): the limb's site profile, or the root ratio for a rigid part.
       const armTargets = name === "arm" ? armSites() : undefined;
+      const legTargets = name === "leg" ? legSites() : undefined;
       const own: AutoMovieHumanNativeScaleProfile.IScale =
         armTargets !== undefined
           ? humanNativeScaleProfileCreate(armTargets)
-          : name === "leg"
-            ? leg()
+          : legTargets !== undefined
+            ? humanNativeScaleProfileCreate(legTargets)
             : humanNativeScaleProfileConstant(rootRatio);
       // The breast's projection scales its path about the chest wall's foot; at F1's own projection this is the identity path.
       const path: IAutoMovieHumanNativeProjectionPath.IPrepared | undefined =
@@ -412,23 +415,7 @@ export function buildHumanF1NativeRoots(
       ])[] =
         armTargets !== undefined
           ? armTargets.filter(([s]) => s !== preset.armEndMm)
-          : name === "leg"
-            ? [
-                ...preset.leg.map(
-                  ([key, s]): readonly [number, AutoMovieVector2Tuple] => [
-                    s,
-                    humanCaliperRatios(complete().leg[key], zero.leg[key]),
-                  ],
-                ),
-                [
-                  preset.extremities.foot,
-                  humanCaliperRatios(
-                    complete().extremities.foot,
-                    zero.extremities.foot,
-                  ),
-                ],
-              ]
-            : [];
+          : legTargets ?? [];
       for (const [s, scale] of siteTargets)
         if (
           s >= minimumRail &&
@@ -554,6 +541,8 @@ type ISize = IAutoMovieHumanF1NativeLaw.ISize;
  * Actual source-stage inputs; this is not a partial assembled person.
  */
 interface IContext {
+  /** Additional leg and toe sections in original material coordinates. */
+  legSections: ReadonlyMap<string, readonly (readonly [number, AutoMovieVector2Tuple])[]>;
   /** Additional arm sections in original material coordinates. */
   armSections: ReadonlyMap<string, readonly (readonly [number, AutoMovieVector2Tuple])[]>;
   /**

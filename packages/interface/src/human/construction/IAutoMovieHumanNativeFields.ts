@@ -34,6 +34,9 @@ export interface IAutoMovieHumanNativeFields extends Required<
   /** Full leg calipers. The root has its own rail measurement. */
   leg: Record<"knee" | "calf" | "ankle", IAutoMovieHumanNativeFields.ISize>;
 
+  /** Additional bilateral leg and toe sections. Omit to keep the existing sites. */
+  legSections?: readonly IAutoMovieHumanNativeFields.ILegSection[];
+
   /** Hand and foot calipers, with a representative finger and toe at their own joint sites. */
   extremities: Record<"hand" | "foot" | "finger" | "toe", IAutoMovieHumanNativeFields.ISize>;
 
@@ -45,6 +48,21 @@ export interface IAutoMovieHumanNativeFields extends Required<
 }
 
 export namespace IAutoMovieHumanNativeFields {
+  /** Full calipers in the material plane nearest a point on the reference bone. */
+  export interface ILegSection extends ISize {
+    /** Foot runs from ankle to ball. A toe runs from its base through its hinge to its tip. */
+    bone: "femur" | "tibia" | "foot"
+      | `${"big" | "index" | "middle" | "ring" | "little"}toe.${"proximal" | "distal"}`;
+    /**
+     * Fraction from the proximal centre to the next centre or toe tip.
+     * Sections must lie on the exposed limb beyond the root join.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    fraction: number;
+  }
+
   /** Full calipers in the reference path plane nearest the specified bone point. */
   export interface IArmSection extends ISize {
     /** Anatomical segment, independent of the mirrored side. */
