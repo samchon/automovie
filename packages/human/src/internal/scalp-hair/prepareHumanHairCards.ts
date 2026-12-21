@@ -70,144 +70,270 @@ function fit(p: number[], indices: number[], head: Crossing): Float64Array {
   // Test a list of strips for crossings against the head: the float64 convex
   // hull at WIDEST plus the actual float32-rounded strip at 1x and WIDEST.
   function measureStrips(rows: readonly number[], current: Float64Array): Set<number> {
-    if (rows.length === 0) return new Set();
-    const positions: number[] = [];
-    const faces: number[] = [];
-    for (const row of rows) {
-      const base: number = positions.length / 3;
+    const count: number = rows.length;
+    if (count === 0) return new Set();
+    const positions: number[] = new Array<number>(36 * count);
+    const faces: number[] = new Array<number>(24 * count);
+    const wideDelta: number = WIDEST - 1;
+    let pOff: number = 0;
+    let fOff: number = 0;
+    for (let idx: number = 0; idx < count; ++idx) {
+      const row: number = rows[idx]!;
+      const base: number = 12 * idx;
+      const i0: number = 6 * row;
+      const i1: number = i0 + 6;
+      const s0: number = current[row]!;
+      const s1: number = current[row + 1]!;
+      const sw0: number = s0 * WIDEST;
+      const sw1: number = s1 * WIDEST;
+      const m0x: number = (p[i0]! + p[i0 + 3]!) / 2;
+      const m0y: number = (p[i0 + 1]! + p[i0 + 4]!) / 2;
+      const m0z: number = (p[i0 + 2]! + p[i0 + 5]!) / 2;
+      const h0x: number = (p[i0 + 3]! - p[i0]!) / 2;
+      const h0y: number = (p[i0 + 4]! - p[i0 + 1]!) / 2;
+      const h0z: number = (p[i0 + 5]! - p[i0 + 2]!) / 2;
+      const m1x: number = (p[i1]! + p[i1 + 3]!) / 2;
+      const m1y: number = (p[i1 + 1]! + p[i1 + 4]!) / 2;
+      const m1z: number = (p[i1 + 2]! + p[i1 + 5]!) / 2;
+      const h1x: number = (p[i1 + 3]! - p[i1]!) / 2;
+      const h1y: number = (p[i1 + 4]! - p[i1 + 1]!) / 2;
+      const h1z: number = (p[i1 + 5]! - p[i1 + 2]!) / 2;
       // 0..3: float64 WIDEST hull corners (L0, R0, L1, R1)
+      positions[pOff++] = m0x - sw0 * h0x;
+      positions[pOff++] = m0y - sw0 * h0y;
+      positions[pOff++] = m0z - sw0 * h0z;
+      positions[pOff++] = m0x + sw0 * h0x;
+      positions[pOff++] = m0y + sw0 * h0y;
+      positions[pOff++] = m0z + sw0 * h0z;
+      positions[pOff++] = m1x - sw1 * h1x;
+      positions[pOff++] = m1y - sw1 * h1y;
+      positions[pOff++] = m1z - sw1 * h1z;
+      positions[pOff++] = m1x + sw1 * h1x;
+      positions[pOff++] = m1y + sw1 * h1y;
+      positions[pOff++] = m1z + sw1 * h1z;
       // 4..7: float32 nominal corners
+      const d0x: number = s0 * h0x;
+      const d0y: number = s0 * h0y;
+      const d0z: number = s0 * h0z;
+      const d1x: number = s1 * h1x;
+      const d1y: number = s1 * h1y;
+      const d1z: number = s1 * h1z;
+      const l0x: number = Math.fround(m0x - d0x);
+      const l0y: number = Math.fround(m0y - d0y);
+      const l0z: number = Math.fround(m0z - d0z);
+      const r0x: number = Math.fround(m0x + d0x);
+      const r0y: number = Math.fround(m0y + d0y);
+      const r0z: number = Math.fround(m0z + d0z);
+      const l1x: number = Math.fround(m1x - d1x);
+      const l1y: number = Math.fround(m1y - d1y);
+      const l1z: number = Math.fround(m1z - d1z);
+      const r1x: number = Math.fround(m1x + d1x);
+      const r1y: number = Math.fround(m1y + d1y);
+      const r1z: number = Math.fround(m1z + d1z);
+      positions[pOff++] = l0x;
+      positions[pOff++] = l0y;
+      positions[pOff++] = l0z;
+      positions[pOff++] = r0x;
+      positions[pOff++] = r0y;
+      positions[pOff++] = r0z;
+      positions[pOff++] = l1x;
+      positions[pOff++] = l1y;
+      positions[pOff++] = l1z;
+      positions[pOff++] = r1x;
+      positions[pOff++] = r1y;
+      positions[pOff++] = r1z;
       // 8..11: float32 widened corners (matches Float32BufferAttribute + widenHumanHair)
-      for (let r: number = row; r <= row + 1; ++r) {
-        const s: number = current[r]!;
-        const sWide: number = s * WIDEST;
-        for (let axis: number = 0; axis < 3; ++axis) {
-          const i: number = 6 * r + axis;
-          const middle: number = (p[i]! + p[i + 3]!) / 2;
-          const half: number = (p[i + 3]! - p[i]!) / 2;
-          positions.push(middle - sWide * half);
-        }
-        for (let axis: number = 0; axis < 3; ++axis) {
-          const i: number = 6 * r + axis;
-          const middle: number = (p[i]! + p[i + 3]!) / 2;
-          const half: number = (p[i + 3]! - p[i]!) / 2;
-          positions.push(middle + sWide * half);
-        }
-      }
-      for (let r: number = row; r <= row + 1; ++r) {
-        const s: number = current[r]!;
-        for (let side: number = 0; side < 2; ++side) {
-          const sign: number = side === 0 ? -1 : 1;
-          for (let axis: number = 0; axis < 3; ++axis) {
-            const i: number = 6 * r + axis;
-            const middle: number = (p[i]! + p[i + 3]!) / 2;
-            const half: number = (p[i + 3]! - p[i]!) / 2;
-            positions.push(Math.fround(middle + sign * s * half));
-          }
-        }
-      }
-      for (let r: number = row; r <= row + 1; ++r) {
-        const s: number = current[r]!;
-        for (let side: number = 0; side < 2; ++side) {
-          const sign: number = side === 0 ? -1 : 1;
-          for (let axis: number = 0; axis < 3; ++axis) {
-            const i: number = 6 * r + axis;
-            const middle: number = (p[i]! + p[i + 3]!) / 2;
-            const half: number = (p[i + 3]! - p[i]!) / 2;
-            const nominal: number = Math.fround(middle + sign * s * half);
-            const delta: number = Math.fround(sign * s * half);
-            positions.push(Math.fround(nominal + (WIDEST - 1) * delta));
-          }
-        }
-      }
+      const fd0x: number = Math.fround(d0x);
+      const fd0y: number = Math.fround(d0y);
+      const fd0z: number = Math.fround(d0z);
+      const fd1x: number = Math.fround(d1x);
+      const fd1y: number = Math.fround(d1y);
+      const fd1z: number = Math.fround(d1z);
+      positions[pOff++] = Math.fround(l0x + wideDelta * -fd0x);
+      positions[pOff++] = Math.fround(l0y + wideDelta * -fd0y);
+      positions[pOff++] = Math.fround(l0z + wideDelta * -fd0z);
+      positions[pOff++] = Math.fround(r0x + wideDelta * fd0x);
+      positions[pOff++] = Math.fround(r0y + wideDelta * fd0y);
+      positions[pOff++] = Math.fround(r0z + wideDelta * fd0z);
+      positions[pOff++] = Math.fround(l1x + wideDelta * -fd1x);
+      positions[pOff++] = Math.fround(l1y + wideDelta * -fd1y);
+      positions[pOff++] = Math.fround(l1z + wideDelta * -fd1z);
+      positions[pOff++] = Math.fround(r1x + wideDelta * fd1x);
+      positions[pOff++] = Math.fround(r1y + wideDelta * fd1y);
+      positions[pOff++] = Math.fround(r1z + wideDelta * fd1z);
       // 4 hull faces + 2 nominal f32 faces + 2 widened f32 faces = 8 triangles per strip
-      faces.push(
-        base, base + 1, base + 3, base, base + 3, base + 2,
-        base, base + 1, base + 2, base + 1, base + 3, base + 2,
-        base + 4, base + 5, base + 7, base + 4, base + 7, base + 6,
-        base + 8, base + 9, base + 11, base + 8, base + 11, base + 10,
-      );
+      faces[fOff++] = base;
+      faces[fOff++] = base + 1;
+      faces[fOff++] = base + 3;
+      faces[fOff++] = base;
+      faces[fOff++] = base + 3;
+      faces[fOff++] = base + 2;
+      faces[fOff++] = base;
+      faces[fOff++] = base + 1;
+      faces[fOff++] = base + 2;
+      faces[fOff++] = base + 1;
+      faces[fOff++] = base + 3;
+      faces[fOff++] = base + 2;
+      faces[fOff++] = base + 4;
+      faces[fOff++] = base + 5;
+      faces[fOff++] = base + 7;
+      faces[fOff++] = base + 4;
+      faces[fOff++] = base + 7;
+      faces[fOff++] = base + 6;
+      faces[fOff++] = base + 8;
+      faces[fOff++] = base + 9;
+      faces[fOff++] = base + 11;
+      faces[fOff++] = base + 8;
+      faces[fOff++] = base + 11;
+      faces[fOff++] = base + 10;
     }
     const hits: IAutoMovieMeshCrossing[] = head.measure({
       positions, indices: faces, skin: null, normals: null, uvs: null,
     });
     const bad: Set<number> = new Set();
-    for (const hit of hits) bad.add(rows[Math.floor(hit.triangle / 8)]!);
+    for (let i: number = 0; i < hits.length; ++i)
+      bad.add(rows[Math.floor(hits[i]!.triangle / 8)]!);
     return bad;
   }
 
   // Determine which end(s) of each crossing strip actually intersect the head
   // by collapsing the opposite end to its clear guide midpoint.
   function locateCulprits(crossingStrips: readonly number[]): Set<number> {
-    const positions: number[] = [];
-    const faces: number[] = [];
-    for (const row of crossingStrips) {
-      const base: number = positions.length / 3;
+    const count: number = crossingStrips.length;
+    const positions: number[] = new Array<number>(48 * count);
+    const faces: number[] = new Array<number>(18 * count);
+    const wideDelta: number = WIDEST - 1;
+    let pOff: number = 0;
+    let fOff: number = 0;
+    for (let idx: number = 0; idx < count; ++idx) {
+      const row: number = crossingStrips[idx]!;
+      const base: number = 16 * idx;
+      const i0: number = 6 * row;
+      const i1: number = i0 + 6;
       const s0: number = scales[row]!;
       const s1: number = scales[row + 1]!;
-      const m0: [number, number, number] = [0, 0, 0];
-      const h0: [number, number, number] = [0, 0, 0];
-      const m1: [number, number, number] = [0, 0, 0];
-      const h1: [number, number, number] = [0, 0, 0];
-      for (let axis: number = 0; axis < 3; ++axis) {
-        const i0: number = 6 * row + axis;
-        const i1: number = 6 * (row + 1) + axis;
-        m0[axis] = (p[i0]! + p[i0 + 3]!) / 2;
-        h0[axis] = (p[i0 + 3]! - p[i0]!) / 2;
-        m1[axis] = (p[i1]! + p[i1 + 3]!) / 2;
-        h1[axis] = (p[i1 + 3]! - p[i1]!) / 2;
-      }
+      const m0x: number = (p[i0]! + p[i0 + 3]!) / 2;
+      const m0y: number = (p[i0 + 1]! + p[i0 + 4]!) / 2;
+      const m0z: number = (p[i0 + 2]! + p[i0 + 5]!) / 2;
+      const h0x: number = (p[i0 + 3]! - p[i0]!) / 2;
+      const h0y: number = (p[i0 + 4]! - p[i0 + 1]!) / 2;
+      const h0z: number = (p[i0 + 5]! - p[i0 + 2]!) / 2;
+      const m1x: number = (p[i1]! + p[i1 + 3]!) / 2;
+      const m1y: number = (p[i1 + 1]! + p[i1 + 4]!) / 2;
+      const m1z: number = (p[i1 + 2]! + p[i1 + 5]!) / 2;
+      const h1x: number = (p[i1 + 3]! - p[i1]!) / 2;
+      const h1y: number = (p[i1 + 4]! - p[i1 + 1]!) / 2;
+      const h1z: number = (p[i1 + 5]! - p[i1 + 2]!) / 2;
+      const sw0: number = s0 * WIDEST;
+      const sw1: number = s1 * WIDEST;
+      const d0x: number = s0 * h0x;
+      const d0y: number = s0 * h0y;
+      const d0z: number = s0 * h0z;
+      const d1x: number = s1 * h1x;
+      const d1y: number = s1 * h1y;
+      const d1z: number = s1 * h1z;
+      const l0x: number = Math.fround(m0x - d0x);
+      const l0y: number = Math.fround(m0y - d0y);
+      const l0z: number = Math.fround(m0z - d0z);
+      const r0x: number = Math.fround(m0x + d0x);
+      const r0y: number = Math.fround(m0y + d0y);
+      const r0z: number = Math.fround(m0z + d0z);
+      const l1x: number = Math.fround(m1x - d1x);
+      const l1y: number = Math.fround(m1y - d1y);
+      const l1z: number = Math.fround(m1z - d1z);
+      const r1x: number = Math.fround(m1x + d1x);
+      const r1y: number = Math.fround(m1y + d1y);
+      const r1z: number = Math.fround(m1z + d1z);
+      const fd0x: number = Math.fround(d0x);
+      const fd0y: number = Math.fround(d0y);
+      const fd0z: number = Math.fround(d0z);
+      const fd1x: number = Math.fround(d1x);
+      const fd1y: number = Math.fround(d1y);
+      const fd1z: number = Math.fround(d1z);
       // 0: L0_w, 1: R0_w, 2: M1, 3: M0, 4: L1_w, 5: R1_w
+      positions[pOff++] = m0x - sw0 * h0x;
+      positions[pOff++] = m0y - sw0 * h0y;
+      positions[pOff++] = m0z - sw0 * h0z;
+      positions[pOff++] = m0x + sw0 * h0x;
+      positions[pOff++] = m0y + sw0 * h0y;
+      positions[pOff++] = m0z + sw0 * h0z;
+      positions[pOff++] = m1x;
+      positions[pOff++] = m1y;
+      positions[pOff++] = m1z;
+      positions[pOff++] = m0x;
+      positions[pOff++] = m0y;
+      positions[pOff++] = m0z;
+      positions[pOff++] = m1x - sw1 * h1x;
+      positions[pOff++] = m1y - sw1 * h1y;
+      positions[pOff++] = m1z - sw1 * h1z;
+      positions[pOff++] = m1x + sw1 * h1x;
+      positions[pOff++] = m1y + sw1 * h1y;
+      positions[pOff++] = m1z + sw1 * h1z;
       // 6: L0_f1, 7: R0_f1, 8: M1_f, 9: M0_f, 10: L1_f1, 11: R1_f1
+      positions[pOff++] = l0x;
+      positions[pOff++] = l0y;
+      positions[pOff++] = l0z;
+      positions[pOff++] = r0x;
+      positions[pOff++] = r0y;
+      positions[pOff++] = r0z;
+      positions[pOff++] = Math.fround(m1x);
+      positions[pOff++] = Math.fround(m1y);
+      positions[pOff++] = Math.fround(m1z);
+      positions[pOff++] = Math.fround(m0x);
+      positions[pOff++] = Math.fround(m0y);
+      positions[pOff++] = Math.fround(m0z);
+      positions[pOff++] = l1x;
+      positions[pOff++] = l1y;
+      positions[pOff++] = l1z;
+      positions[pOff++] = r1x;
+      positions[pOff++] = r1y;
+      positions[pOff++] = r1z;
       // 12: L0_f2, 13: R0_f2, 14: L1_f2, 15: R1_f2
-      positions.push(
-        m0[0] - s0 * WIDEST * h0[0], m0[1] - s0 * WIDEST * h0[1], m0[2] - s0 * WIDEST * h0[2],
-        m0[0] + s0 * WIDEST * h0[0], m0[1] + s0 * WIDEST * h0[1], m0[2] + s0 * WIDEST * h0[2],
-        m1[0], m1[1], m1[2],
-        m0[0], m0[1], m0[2],
-        m1[0] - s1 * WIDEST * h1[0], m1[1] - s1 * WIDEST * h1[1], m1[2] - s1 * WIDEST * h1[2],
-        m1[0] + s1 * WIDEST * h1[0], m1[1] + s1 * WIDEST * h1[1], m1[2] + s1 * WIDEST * h1[2],
-        Math.fround(m0[0] - s0 * h0[0]), Math.fround(m0[1] - s0 * h0[1]), Math.fround(m0[2] - s0 * h0[2]),
-        Math.fround(m0[0] + s0 * h0[0]), Math.fround(m0[1] + s0 * h0[1]), Math.fround(m0[2] + s0 * h0[2]),
-        Math.fround(m1[0]), Math.fround(m1[1]), Math.fround(m1[2]),
-        Math.fround(m0[0]), Math.fround(m0[1]), Math.fround(m0[2]),
-        Math.fround(m1[0] - s1 * h1[0]), Math.fround(m1[1] - s1 * h1[1]), Math.fround(m1[2] - s1 * h1[2]),
-        Math.fround(m1[0] + s1 * h1[0]), Math.fround(m1[1] + s1 * h1[1]), Math.fround(m1[2] + s1 * h1[2]),
-        Math.fround(Math.fround(m0[0] - s0 * h0[0]) + (WIDEST - 1) * Math.fround(-s0 * h0[0])),
-        Math.fround(Math.fround(m0[1] - s0 * h0[1]) + (WIDEST - 1) * Math.fround(-s0 * h0[1])),
-        Math.fround(Math.fround(m0[2] - s0 * h0[2]) + (WIDEST - 1) * Math.fround(-s0 * h0[2])),
-        Math.fround(Math.fround(m0[0] + s0 * h0[0]) + (WIDEST - 1) * Math.fround(s0 * h0[0])),
-        Math.fround(Math.fround(m0[1] + s0 * h0[1]) + (WIDEST - 1) * Math.fround(s0 * h0[1])),
-        Math.fround(Math.fround(m0[2] + s0 * h0[2]) + (WIDEST - 1) * Math.fround(s0 * h0[2])),
-        Math.fround(Math.fround(m1[0] - s1 * h1[0]) + (WIDEST - 1) * Math.fround(-s1 * h1[0])),
-        Math.fround(Math.fround(m1[1] - s1 * h1[1]) + (WIDEST - 1) * Math.fround(-s1 * h1[1])),
-        Math.fround(Math.fround(m1[2] - s1 * h1[2]) + (WIDEST - 1) * Math.fround(-s1 * h1[2])),
-        Math.fround(Math.fround(m1[0] + s1 * h1[0]) + (WIDEST - 1) * Math.fround(s1 * h1[0])),
-        Math.fround(Math.fround(m1[1] + s1 * h1[1]) + (WIDEST - 1) * Math.fround(s1 * h1[1])),
-        Math.fround(Math.fround(m1[2] + s1 * h1[2]) + (WIDEST - 1) * Math.fround(s1 * h1[2])),
-      );
+      positions[pOff++] = Math.fround(l0x + wideDelta * -fd0x);
+      positions[pOff++] = Math.fround(l0y + wideDelta * -fd0y);
+      positions[pOff++] = Math.fround(l0z + wideDelta * -fd0z);
+      positions[pOff++] = Math.fround(r0x + wideDelta * fd0x);
+      positions[pOff++] = Math.fround(r0y + wideDelta * fd0y);
+      positions[pOff++] = Math.fround(r0z + wideDelta * fd0z);
+      positions[pOff++] = Math.fround(l1x + wideDelta * -fd1x);
+      positions[pOff++] = Math.fround(l1y + wideDelta * -fd1y);
+      positions[pOff++] = Math.fround(l1z + wideDelta * -fd1z);
+      positions[pOff++] = Math.fround(r1x + wideDelta * fd1x);
+      positions[pOff++] = Math.fround(r1y + wideDelta * fd1y);
+      positions[pOff++] = Math.fround(r1z + wideDelta * fd1z);
       // 6 triangles per strip: 0,2,4 test row; 1,3,5 test row+1
-      faces.push(
-        base, base + 1, base + 2,
-        base + 3, base + 4, base + 5,
-        base + 6, base + 7, base + 8,
-        base + 9, base + 10, base + 11,
-        base + 12, base + 13, base + 8,
-        base + 9, base + 14, base + 15,
-      );
+      faces[fOff++] = base;
+      faces[fOff++] = base + 1;
+      faces[fOff++] = base + 2;
+      faces[fOff++] = base + 3;
+      faces[fOff++] = base + 4;
+      faces[fOff++] = base + 5;
+      faces[fOff++] = base + 6;
+      faces[fOff++] = base + 7;
+      faces[fOff++] = base + 8;
+      faces[fOff++] = base + 9;
+      faces[fOff++] = base + 10;
+      faces[fOff++] = base + 11;
+      faces[fOff++] = base + 12;
+      faces[fOff++] = base + 13;
+      faces[fOff++] = base + 8;
+      faces[fOff++] = base + 9;
+      faces[fOff++] = base + 14;
+      faces[fOff++] = base + 15;
     }
     const hits: IAutoMovieMeshCrossing[] = head.measure({
       positions, indices: faces, skin: null, normals: null, uvs: null,
     });
-    const end0Hit: Uint8Array = new Uint8Array(crossingStrips.length);
-    const end1Hit: Uint8Array = new Uint8Array(crossingStrips.length);
-    for (const hit of hits) {
-      const idx: number = Math.floor(hit.triangle / 6);
-      if ((hit.triangle % 2) === 0) end0Hit[idx] = 1;
+    const end0Hit: Uint8Array = new Uint8Array(count);
+    const end1Hit: Uint8Array = new Uint8Array(count);
+    for (let i: number = 0; i < hits.length; ++i) {
+      const tri: number = hits[i]!.triangle;
+      const idx: number = Math.floor(tri / 6);
+      if ((tri % 2) === 0) end0Hit[idx] = 1;
       else end1Hit[idx] = 1;
     }
     const shrink: Set<number> = new Set();
-    for (let i: number = 0; i < crossingStrips.length; ++i) {
+    for (let i: number = 0; i < count; ++i) {
       const row: number = crossingStrips[i]!;
       if (end0Hit[i] === 0 && end1Hit[i] === 0) {
         // The crossing lies along the edge between the two ends. Prefer

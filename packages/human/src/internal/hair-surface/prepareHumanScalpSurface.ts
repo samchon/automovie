@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMeshRayQueryOperations as Ray,
-  AutoMovieGeometrySolidVector as Vector,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMeshRayQueryOperations as Ray } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieDetailedMeshRayCaster,
@@ -44,12 +41,11 @@ export function prepareHumanScalpSurface(
   const floor: number = head.y;
   const left: IAutoMovieVector3 = joint("leftEye");
   const right: IAutoMovieVector3 = joint("rightEye");
-  const origin: AutoMovieVector3Tuple = [
-    centreX ?? head.x,
-    (left.y + right.y) / 2,
-    (left.z + right.z) / 2,
-  ];
-  if (left.z >= right.z || floor >= origin[1])
+  const ox: number = centreX ?? head.x;
+  const oy: number = (left.y + right.y) / 2;
+  const oz: number = (left.z + right.z) / 2;
+  const origin: AutoMovieVector3Tuple = [ox, oy, oz];
+  if (left.z >= right.z || floor >= oy)
     throw new Error("Expected a neutral upright head with separate eye centres.");
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
   const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
@@ -74,11 +70,8 @@ export function prepareHumanScalpSurface(
       id = vertices.length;
       vertices.push(raw);
       compact.set(raw, id);
-      xyz.push(
-        positions[3 * raw]!,
-        positions[3 * raw + 1]!,
-        positions[3 * raw + 2]!,
-      );
+      const r3: number = 3 * raw;
+      xyz.push(positions[r3]!, positions[r3 + 1]!, positions[r3 + 2]!);
     }
     return id;
   }
@@ -105,10 +98,7 @@ export function prepareHumanScalpSurface(
       uvs: null,
     },
   );
-  function point(index: number): AutoMovieVector3Tuple {
-    return [xyz[3 * index]!, xyz[3 * index + 1]!, xyz[3 * index + 2]!];
-  }
-  return { generation: {}, origin: [...origin], extent, sample };
+  return { generation: {}, origin: [ox, oy, oz], extent, sample };
 
   function extent(azimuth: number): number {
     return boundary(azimuth, trace);
@@ -116,13 +106,16 @@ export function prepareHumanScalpSurface(
 
   function trace(azimuth: number, polar: number): AutoMovieVector3Tuple | null {
     const sine: number = Math.sin(polar);
-    const direction: AutoMovieVector3Tuple =
-      [sine * Math.cos(azimuth), Math.cos(polar), sine * Math.sin(azimuth)];
+    const dx: number = sine * Math.cos(azimuth);
+    const dy: number = Math.cos(polar);
+    const dz: number = sine * Math.sin(azimuth);
     const hit: IAutoMovieDetailedMeshRayHit | null =
-      caster.nearestDetailed(origin, direction, Infinity);
+      caster.nearestDetailed(origin, [dx, dy, dz], Infinity);
     if (hit === null || hit.distance <= 0) return null;
-    const point: AutoMovieVector3Tuple = Vector.combine([[1, origin], [hit.distance, direction]]);
-    return point[1] < floor ? null : point;
+    const py: number = oy + hit.distance * dy;
+    return py < floor
+      ? null
+      : [ox + hit.distance * dx, py, oz + hit.distance * dz];
   }
 
   function sample(
@@ -146,45 +139,68 @@ export function prepareHumanScalpSurface(
     const z: number = Math.sin(angle);
     const sine: number = Math.sin(polar);
     const cosine: number = Math.cos(polar);
-    const direction: AutoMovieVector3Tuple = [sine * x, cosine, sine * z];
+    const dirX: number = sine * x;
+    const dirY: number = cosine;
+    const dirZ: number = sine * z;
     const hit: IAutoMovieDetailedMeshRayHit | null =
-      caster.nearestDetailed(origin, direction, Infinity);
+      caster.nearestDetailed(origin, [dirX, dirY, dirZ], Infinity);
     if (hit === null || hit.distance <= 0)
       throw new Error(`Missing cranial contact at (${azimuth}, ${fraction}).`);
     const i: number = 3 * hit.triangle;
     const a: number = faces[i]!;
     const b: number = faces[i + 1]!;
     const c: number = faces[i + 2]!;
-    const p: AutoMovieVector3Tuple = point(a);
-    const q: AutoMovieVector3Tuple = point(b);
-    const r: AutoMovieVector3Tuple = point(c);
-    const [u, v, w]: AutoMovieVector3Tuple = hit.barycentric;
-    const position: AutoMovieVector3Tuple = Vector.combine([
-      [u, p],
-      [v, q],
-      [w, r],
-    ]);
-    const n: AutoMovieVector3Tuple | null = Vector.unit(
-      Vector.cross(Vector.sub(q, p), Vector.sub(r, p)),
-    );
-    if (n === null || position[1] < floor)
+    const a3: number = 3 * a;
+    const b3: number = 3 * b;
+    const c3: number = 3 * c;
+    const px: number = xyz[a3]!;
+    const py: number = xyz[a3 + 1]!;
+    const pz: number = xyz[a3 + 2]!;
+    const qx: number = xyz[b3]!;
+    const qy: number = xyz[b3 + 1]!;
+    const qz: number = xyz[b3 + 2]!;
+    const rx: number = xyz[c3]!;
+    const ry: number = xyz[c3 + 1]!;
+    const rz: number = xyz[c3 + 2]!;
+    const u: number = hit.barycentric[0];
+    const v: number = hit.barycentric[1];
+    const w: number = hit.barycentric[2];
+    const posX: number = u * px + v * qx + w * rx;
+    const posY: number = u * py + v * qy + w * ry;
+    const posZ: number = u * pz + v * qz + w * rz;
+    const e1x: number = qx - px;
+    const e1y: number = qy - py;
+    const e1z: number = qz - pz;
+    const e2x: number = rx - px;
+    const e2y: number = ry - py;
+    const e2z: number = rz - pz;
+    const cxN: number = e1y * e2z - e1z * e2y;
+    const cyN: number = e1z * e2x - e1x * e2z;
+    const czN: number = e1x * e2y - e1y * e2x;
+    const nLen: number = Math.hypot(cxN, cyN, czN);
+    if (nLen === 0 || posY < floor)
       throw new Error("Invalid cranial contact.");
-    const normal: AutoMovieVector3Tuple = hit.frontFacing
-      ? Vector.scale(n, -1)
-      : n;
+    const nSign: number = hit.frontFacing ? -1 / nLen : 1 / nLen;
+    const nx: number = nSign * cxN;
+    const ny: number = nSign * cyN;
+    const nz: number = nSign * czN;
     // Differentiate p = origin + distance * direction on the triangle
     // plane. Eliminate the unknown distance derivative using n dot dp = 0.
-    const d: AutoMovieVector3Tuple = [-cosine * x, sine, -cosine * z];
-    const incidence: number = Vector.dot(normal, direction);
+    const dx: number = -cosine * x;
+    const dy: number = sine;
+    const dz: number = -cosine * z;
+    const incidence: number = nx * dirX + ny * dirY + nz * dirZ;
     if (incidence <= 0) throw new Error("Grazing scalp contact.");
-    const tangent: AutoMovieVector3Tuple | null = Vector.unit(
-      Vector.sub(d, Vector.scale(direction, Vector.dot(normal, d) / incidence)),
-    );
-    if (tangent === null) throw new Error("Undefined scalp meridian.");
+    const ratio: number = (nx * dx + ny * dy + nz * dz) / incidence;
+    const tx: number = dx - ratio * dirX;
+    const ty: number = dy - ratio * dirY;
+    const tz: number = dz - ratio * dirZ;
+    const tLen: number = Math.hypot(tx, ty, tz);
+    if (tLen === 0) throw new Error("Undefined scalp meridian.");
     return {
-      position,
-      normal,
-      tangent,
+      position: [posX, posY, posZ],
+      normal: [nx, ny, nz],
+      tangent: [tx / tLen, ty / tLen, tz / tLen],
       contact: {
         vertices: [vertices[a]!, vertices[b]!, vertices[c]!],
         weights: hit.barycentric,
