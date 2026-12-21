@@ -10,9 +10,10 @@ export function inputChanged(request: IRequest, read: IObservation): boolean {
   if (!read.path.length) return !!node !== (read.digest !== undefined);
   if (!node || node.created !== read.created) return true;
   const field: string = read.path[0] as string;
-  if (node.fields.get(field)?.revision === read.revision) return false;
+  const fieldEntry = node.fields.get(field);
+  if (fieldEntry?.revision === read.revision) return false;
   if (read.path.length === 1 && read.mode === "value")
-    return node.fields.get(field)?.digest !== read.digest;
+    return fieldEntry?.digest !== read.digest;
   let item: unknown = node.data;
   for (const name of read.path) {
     const key: PropertyKey | undefined = selectChild(item, name, request);

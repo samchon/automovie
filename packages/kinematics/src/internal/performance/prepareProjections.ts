@@ -39,6 +39,21 @@ function active(start: number, end: number, instant: Reader.IInstant): boolean {
     : start <= instant.filmSecond && instant.filmSecond < end;
 }
 
+function cloneFrame(f: Frame): Frame {
+  const p = f.position, r = f.rotation;
+  return {
+    position: { x: p.x, y: p.y, z: p.z },
+    rotation: { x: r.x, y: r.y, z: r.z, w: r.w },
+  };
+}
+
+function composeFrames(parent: Frame, local: Frame): Frame {
+  return {
+    position: V.add(parent.position, Q.rotateVector(parent.rotation, local.position)),
+    rotation: Q.normalize(Q.multiply(parent.rotation, local.rotation)),
+  };
+}
+
 function direction(point: Vector, normal: Vector) {
   const size = V.length(normal);
   // Reject degenerate or overflowed normal magnitude.
@@ -71,36 +86,70 @@ export function prepareProjections(
         !item.held && !item.mate && !item.mounted && !item.worn && !item.tracks?.length &&
         !prepared?.releases?.has(item.id)) stationary.add(item.id);
   }
-  for (const row of data.custody) stationary.delete(row.prop);
+  const custodyByProp = new Map<string, Reader.ICustody[]>();
+  for (let i = 0; i < data.custody.length; ++i) {
+    const row = data.custody[i]!;
+    stationary.delete(row.prop);
+    let list = custodyByProp.get(row.prop);
+    if (!list) custodyByProp.set(row.prop, (list = []));
+    list.push(row);
+  }
+  const contactsByPerformer = new Map<string, Reader.IContact[]>();
+  for (let i = 0; i < data.contacts.length; ++i) {
+    const row = data.contacts[i]!;
+    if (row.kind === "strike") continue;
+    let list = contactsByPerformer.get(row.performer);
+    if (!list) contactsByPerformer.set(row.performer, (list = []));
+    list.push(row);
+  }
   function frameOf(sample: Reader.ISample, instant: Reader.IInstant, id: string, seen = new Set<string>()): Frame | null {
     if (seen.has(id)) return null;
     seen.add(id);
-    const actor = sample.performers.find((row) => row.id === id);
-    if (actor) return structuredClone(actor.root);
+    const performers = sample.performers;
+    for (let i = 0; i < performers.length; ++i) {
+      if (performers[i]!.id === id) return cloneFrame(performers[i]!.root);
+    }
     const prop = declarations.get(id);
     if (!prop) return null;
-    const flight = sample.flights.find((row) => row.prop === id);
-    if (flight) return { position: { ...flight.state.position }, rotation: { ...(flight.state.rotation ?? prop.frame.rotation) } };
+    const flights = sample.flights;
+    for (let i = 0; i < flights.length; ++i) {
+      const flight = flights[i]!;
+      if (flight.prop === id) {
+        const p = flight.state.position;
+        const r = flight.state.rotation ?? prop.frame.rotation;
+        return { position: { x: p.x, y: p.y, z: p.z }, rotation: { x: r.x, y: r.y, z: r.z, w: r.w } };
+      }
+    }
     const limit = instant.side === undefined && terminal !== undefined && instant.filmSecond === terminal
       ? { filmSecond: terminal, side: "left" as const } : instant;
-    const custody = data.custody.find((row) => row.prop === id && (active(row.interval.start, row.interval.end, limit) ||
-      (instant.side === undefined && terminal === 0 && instant.filmSecond === 0 &&
-        row.interval.start === 0 && row.interval.end === 0)));
+    const propCustody = custodyByProp.get(id);
+    let custody: Reader.ICustody | undefined;
+    if (propCustody) {
+      for (let i = 0; i < propCustody.length; ++i) {
+        const row = propCustody[i]!;
+        if (active(row.interval.start, row.interval.end, limit) ||
+            (instant.side === undefined && terminal === 0 && instant.filmSecond === 0 &&
+              row.interval.start === 0 && row.interval.end === 0)) {
+          custody = row;
+          break;
+        }
+      }
+    }
     if (custody) {
       const carrier = siteFrame(sample, instant, custody.carrier, custody.site, seen);
-      return carrier ? Rigid.prepareCompose(carrier)(custody.frame) : null;
+      return carrier ? composeFrames(carrier, custody.frame) : null;
     }
     const placed = prepared?.placed?.(id, limit);
     if (placed) return placed;
     if (prop.worn) {
       const { subject, bone, offset } = prop.worn;
       const anchor = siteFrame(sample, instant, subject, bone, seen);
-      return anchor ? Rigid.prepareCompose(anchor)(offset) : null;
+      return anchor ? composeFrames(anchor, offset) : null;
     }
     if (prop.mounted) {
       const { prop: owner, point, offset } = prop.mounted;
       const anchor = siteFrame(sample, instant, owner, point, seen);
-      return anchor ? Rigid.prepareCompose(anchor)(offset) : null;
+      return anchor ? composeFrames(anchor, offset) : null;
     }
     if (prop.mate?.type === "socket") {
       const { carrier, mouth } = prop.mate;
@@ -109,14 +158,27 @@ export function prepareProjections(
       return { position: anchor.position, rotation: Q.multiply(anchor.rotation, { x: 1, y: 0, z: 0, w: 0 }) };
     }
     if (prop.held || prop.mate) return null;
-    return structuredClone(prop.frame);
+    return cloneFrame(prop.frame);
   }
   function siteFrame(sample: Reader.ISample, instant: Reader.IInstant, id: string, name: string,
     seen = new Set<string>()): Frame | null {
-    const actor = sample.performers.find((row) => row.id === id);
-    const socket = actor?.frames.find((row) => (row.type === "site" || row.type === "joint") &&
-      row.path.length === 1 && row.path[0] === name);
-    if (socket) return { position: { ...socket.world.translation }, rotation: { ...socket.world.rotation } };
+    let actor: Reader.ISubject | undefined;
+    for (let i = 0; i < sample.performers.length; ++i) {
+      if (sample.performers[i]!.id === id) {
+        actor = sample.performers[i]!;
+        break;
+      }
+    }
+    if (actor) {
+      const frames = actor.frames;
+      for (let i = 0; i < frames.length; ++i) {
+        const row = frames[i]!;
+        if ((row.type === "site" || row.type === "joint") && row.path.length === 1 && row.path[0] === name) {
+          const p = row.world.translation, r = row.world.rotation;
+          return { position: { x: p.x, y: p.y, z: p.z }, rotation: { x: r.x, y: r.y, z: r.z, w: r.w } };
+        }
+      }
+    }
     const carrier = prepared?.carrier?.(id, name, instant, actor);
     if (carrier) return carrier;
     if (prepared?.drives?.has(id)) {
@@ -126,7 +188,7 @@ export function prepareProjections(
     const local = prepared?.sites.get(id)?.get(name);
     if (!local) return null;
     const frame = frameOf(sample, instant, id, seen);
-    return frame ? Rigid.prepareCompose(frame)(local) : null;
+    return frame ? composeFrames(frame, local) : null;
   }
   function site(sample: Reader.ISample, instant: Reader.IInstant, id: string, name: string) {
     const prop = declarations.get(id);
@@ -150,10 +212,10 @@ export function prepareProjections(
         const frame = prepared.drives.at(id, name, instant, root);
         if (frame) return { success: true, value: frame };
       } else if (name === undefined) {
-        return { success: true, value: structuredClone(root) };
+        return { success: true, value: cloneFrame(root) };
       } else {
         const local = prepared?.sites.get(id)?.get(name);
-        if (local) return { success: true, value: Rigid.prepareCompose(root)(local) };
+        if (local) return { success: true, value: composeFrames(root, local) };
       }
       return name === undefined ? refuse(id, "prop", "placement", id)
         : refuse(id, "prop", "site", name, [...(prepared?.sites.get(id)?.keys() ?? [])]);
@@ -221,13 +283,19 @@ export function prepareProjections(
         return refuse(performer, "bearing", "performer", performer);
       const limit = instant.side === undefined && terminal === instant.filmSecond
         ? { filmSecond: terminal, side: "left" as const } : instant;
-      const load = data.contacts.filter((row) => row.performer === performer && row.kind !== "strike" &&
-        active(row.start, row.end, limit));
+      const performerContacts = contactsByPerformer.get(performer);
+      const load: Reader.IContact[] = [];
+      if (performerContacts) {
+        for (let i = 0; i < performerContacts.length; ++i) {
+          const row = performerContacts[i]!;
+          if (active(row.start, row.end, limit)) load.push(row);
+        }
+      }
       function arm(side: "left" | "right"): boolean {
         return load.some(({ part }) => part === side + "Hand" || part === side + "UpperArm" ||
           part === side + "LowerArm") || props.some(({ held, id }) => held?.subject === performer &&
-            held.side === side && !data.custody.some((row) => row.prop === id &&
-              row.interval.start <= instant.filmSecond && !active(row.interval.start, row.interval.end, limit)));
+            held.side === side && !(custodyByProp.get(id)?.some((row) =>
+              row.interval.start <= instant.filmSecond && !active(row.interval.start, row.interval.end, limit)) ?? false));
       }
       return { success: true, value: { leftArm: arm("left"), rightArm: arm("right"),
         trunk: load.some(({ part }) => part === "chest" || part === "back" || part === "seat") } };
