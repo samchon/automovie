@@ -136,9 +136,9 @@ export function transformMesh(
     const tx: number = 2 * (qy * iz - qz * iy);
     const ty: number = 2 * (qz * ix - qx * iz);
     const tz: number = 2 * (qx * iy - qy * ix);
-    let rx: number = ix + qw * tx + (qy * tz - qz * ty);
-    let ry: number = iy + qw * ty + (qz * tx - qx * tz);
-    let rz: number = iz + qw * tz + (qx * ty - qy * tx);
+    const rx: number = ix + qw * tx + (qy * tz - qz * ty);
+    const ry: number = iy + qw * ty + (qz * tx - qx * tz);
+    const rz: number = iz + qw * tz + (qx * ty - qy * tx);
     if (
       Math.abs(rx) < Infinity &&
       Math.abs(ry) < Infinity &&
