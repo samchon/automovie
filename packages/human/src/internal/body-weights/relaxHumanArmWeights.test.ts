@@ -90,3 +90,23 @@ test("a small positive chest influence preserves the packed row mass", () => {
   assert.equal(weights[2], 0.2);
   assert.ok(Math.abs(weights[0]! + weights[1]! - 0.8) < 1e-14);
 });
+
+test("unrelated fixed weights do not pull a deltoid seam toward the trunk", () => {
+  for (const extra of [0.25, 0.75, 1]) {
+    const input = fixture("left");
+    const { indices, weights } = pack(input);
+    for (const v of [1, 2]) {
+      indices[8 * v + 1] = 4;
+      weights[8 * v] = 1 - extra;
+      weights[8 * v + 1] = extra;
+    }
+    const fixed = weights.slice(8, 24);
+    relaxHumanArmWeights(input, indices, weights);
+    const arm = weights.slice(0, 8).reduce(
+      (sum, w, i) => sum + (indices[i]! < 2 ? w : 0), 0,
+    );
+    assert.ok(Math.abs(arm - (extra === 1 ? 0 : 0.4)) < 1e-14);
+    assert.deepEqual(weights.slice(8, 24), fixed);
+    assert.deepEqual(weights.slice(0, 8), weights.slice(24, 32));
+  }
+});

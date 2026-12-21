@@ -42,8 +42,13 @@ export function relaxHumanArmWeights(
     const side = positions[v * 3 + 2]! > 0 ? 1 : -1;
     const own = side === 1 ? right : left;
     const carrier = chest + (side === 1 ? rightShoulder : leftShoulder);
+    if (rows.starts[v]! < 0 || own <= 0 || carrier <= 0) {
+      // Fixed neighbours constrain the same conditional share as mobile
+      // rows. A wholly unrelated row supplies no arm or trunk boundary.
+      boundary[v] = own + carrier > 0 ? own / (own + carrier) : -1;
+      continue;
+    }
     boundary[v] = own;
-    if (rows.starts[v]! < 0 || own <= 0 || carrier <= 0) continue;
     rowOf[v] = vertices.length;
     vertices.push(v);
     sides.push(side);
@@ -59,7 +64,7 @@ export function relaxHumanArmWeights(
   const fixed = new Float64Array(vertices.length);
   function connect(a: number, b: number): void {
     const i = rowOf[a]!, j = rowOf[b]!;
-    if (i === j) return;
+    if (i === j || boundary[a]! < 0 || boundary[b]! < 0) return;
     const distance = Math.hypot(
       positions[3 * a]! - positions[3 * b]!,
       positions[3 * a + 1]! - positions[3 * b + 1]!,
