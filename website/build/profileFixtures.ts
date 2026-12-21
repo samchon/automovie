@@ -337,7 +337,16 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   solo(act("footStrike", { ...blowBase(trunk), leg: "rear", technique: "side" }));
   const courtHandGoal = (side: "left" | "right", y: number, z: number) => ({
     effector: { type: "hand" as const, side, surface: "palm" as const },
-    target: worldAt(side === "left" ? 0.18 : -0.18, y, z),
+    target: {
+      type: "world" as const,
+      transform: {
+        position: { x: side === "left" ? 0.18 : -0.18, y, z },
+        // Quarter-turn local +Y toward the ball on each side, matching AutoMovieMotionHumanCourt.
+        rotation: { x: 0, y: 0, z: (side === "left" ? 1 : -1) * Math.SQRT1_2, w: Math.SQRT1_2 },
+      },
+    },
+    freedom: { type: "sphere" as const, normal: { x: 0, y: 1, z: 0 } },
+    track: "live" as const,
   });
   const shotArm = (side: "left" | "right") => ({
     gather: courtHandGoal(side, 1.25, 0.35),
@@ -381,6 +390,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       performers: [person("a", "m1", 0, 0, 0, [
         act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
         action,
+        act("stand", { hold: 0.5 }),
       ])],
       objects: [object("ball", "createSphericalBall", "basketball", 0, 0.35, 0, 0.9)],
       mutuals: [],

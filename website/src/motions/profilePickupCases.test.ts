@@ -206,13 +206,13 @@ function jointFrame(
   return { position: frame.world.translation, rotation: frame.world.rotation };
 }
 
-/** Read a prop's world position at one film second. */
+/** Read a prop's world centre position at one film second. */
 function propPosition(
   performance: IAutoMoviePerformanceReader,
   subject: string,
   filmSecond: number,
 ): IAutoMovieVector3 {
-  const reading = performance.prop(subject, { filmSecond });
+  const reading = performance.prop(subject, { filmSecond }, "grip");
   assert.ok(reading.success, reading.success ? undefined : JSON.stringify(reading.errors));
   return reading.value.position;
 }
