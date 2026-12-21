@@ -221,7 +221,7 @@ const FACE_ACTS: readonly ActCase[] = [
   ["jaw-chew", () => AutoMovieMotionEquineFace.jaw({ ...phases(), action: "chew", degrees: 6, perMinute: 47.1 })],
   ["jaw-yawn", () => AutoMovieMotionEquineFace.jaw({ ...phases(), action: "yawn", degrees: 35 })],
   ["lip", () => AutoMovieMotionEquineFace.lip({ ...phases(), action: "curl", degrees: 45 })],
-  ["muzzle", () => AutoMovieMotionEquineFace.muzzle({ ...phases(), point: { x: 0.3, y: 0.8, z: 0.6 } })],
+  ["muzzle", () => AutoMovieMotionEquineFace.muzzle({ ...phases(), point: { x: 0.12, y: 1.5, z: 1.42 } })],
   [
     "threaten",
     () => AutoMovieMotionEquineFace.threaten({ ...phases(), pinned, turns: { neck: [0, 10, 0], head: [-5, 0, 0] } }),
@@ -270,7 +270,7 @@ const QUADRUPED_ACTS: readonly QuadCase[] = [
   ["shake", () =>
     AutoMovieMotionQuadruped.shake({
       ...horseSubject(),
-      window: { links: ["head"], start: 0, end: 1, rate: 3, amplitude: 9 },
+      window: { links: ["neck"], start: 0, end: 1, rate: 3, amplitude: 9 },
     })],
 ];
 
