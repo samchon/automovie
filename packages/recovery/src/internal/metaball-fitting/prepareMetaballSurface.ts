@@ -111,8 +111,15 @@ export function prepareMetaballSurface(
   // Detects arithmetic overflow in enclosed volume or surface area.
   if (volume6 <= 0 || volume6 === Infinity || area === Infinity)
     diagnostics.push("Invalid volume or inward orientation.");
+  const positions: number[] = new Array<number>(3 * points.length);
+  for (let i: number = 0; i < points.length; ++i) {
+    const p: Point = points[i]!;
+    positions[3 * i] = p[0];
+    positions[3 * i + 1] = p[1];
+    positions[3 * i + 2] = p[2];
+  }
   const mesh: IAutoMovieMesh = {
-    positions: points.flat(),
+    positions,
     indices,
     normals: null,
     uvs: null,
