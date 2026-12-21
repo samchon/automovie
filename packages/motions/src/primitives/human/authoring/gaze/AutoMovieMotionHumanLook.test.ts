@@ -8,11 +8,13 @@ import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanLocomotion } from "../../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLook } from "./AutoMovieMotionHumanLook";
 import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
-import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { humanPerformer, motionSession, readPerformance } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };
@@ -90,22 +92,24 @@ describe("AutoMovieMotionHumanLook", () => {
       { name: "first", length: 2.5, event: true },
       { name: "second", length: 2, event: true },
     ];
-    const eyes = (subject: "a" | "b", turn: "first" | "second"): IMotionFeaturePromise => ({
-      type: "aim",
-      subject,
-      bone: "leftEye",
-      at: { type: "region", subject: subject === "a" ? "b" : "a", region: "face" },
-      during: { type: "at", instants: [{ type: "event", subject: "a", event: turn, action: "act" }] },
-      maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
-    });
+    const eyes = (subject: "a" | "b", turn: "first" | "second"): IMotionFeaturePromise[] =>
+      (["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise => ({
+        type: "aim",
+        subject,
+        bone,
+        at: { type: "region", subject: subject === "a" ? "b" : "a", region: "face" },
+        during: { type: "at", instants: [{ type: "event", subject: "a", event: turn, action: "act" }] },
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+      }));
     playHumanOperand.keeps(["m-average", "f-small"].map((body): IMotionFeatureCase => ({
       name: `look-glances-${body}`,
+      seed: `look-glances-settled-${body}`,
       location,
       performers: [
         { subject: "a", body },
         { subject: "b", body, at: { x: 0.8, y: 0, z: 1.2 }, yaw: 180 + Math.atan2(0.8, 1.2) * 180 / Math.PI },
       ],
-      ...{ gazes },
+      gazes,
       composition: playHumanOperand.compose({
         location,
         phases: clock,
@@ -118,8 +122,177 @@ describe("AutoMovieMotionHumanLook", () => {
           }),
         ],
       }),
-      promises: [eyes("a", "first"), eyes("b", "first"), eyes("a", "second"), eyes("b", "second")],
+      promises: [
+        ...eyes("a", "first"),
+        ...eyes("b", "first"),
+        ...eyes("a", "second"),
+        ...eyes("b", "second"),
+      ],
     })));
+  });
+
+  test("a performance gaze span tracks a moving partner with both eyes at sampled instants", (): void => {
+    const gazes: readonly IAutoMovieMotionGazeAlternation[] = [{
+      type: "gazeAlternation",
+      subject: "a",
+      spans: [{
+        start: 0.4,
+        end: 3.4,
+        anchor: "follow",
+        dwells: [{ target: { kind: "person", subject: "b", region: "face" }, mean: 20 }],
+      }],
+    }];
+    const clock: readonly playHumanOperand.IPhase[] = [
+      { name: "wait", length: 1.2 },
+      { name: "early", length: 1.4, event: true },
+      { name: "late", length: 1.2, event: true },
+    ];
+    const eyesAt = (event: "early" | "late"): IMotionFeaturePromise[] =>
+      (["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise => ({
+        type: "aim",
+        subject: "a",
+        bone,
+        at: { type: "region", subject: "b", region: "face" },
+        during: { type: "at", instants: [{ type: "event", subject: "a", event, action: "act" }] },
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+      }));
+    playHumanOperand.keeps([{
+      name: "look-gaze-moving-target",
+      location,
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: -0.7, y: 0, z: 2.2 }, yaw: 90 },
+      ],
+      gazes,
+      composition: playHumanOperand.compose({
+        location,
+        phases: clock,
+        declare: () => [AutoMovieMotionHumanHand.shape({ side: "left", shape: "relaxed", start: "wait" })],
+        alongside: [
+          AutoMovieMotionHumanChain.subject("b").play({
+            id: "walk",
+            location,
+            ...AutoMovieMotionHumanLocomotion.travel({
+              mode: "walk",
+              path: [{ x: 0.7, y: 0, z: 2.2 }],
+              seconds: 3.8,
+            }),
+          }),
+        ],
+      }),
+      promises: [
+        {
+          type: "travel",
+          point: { type: "joint", subject: "b", bone: "hips" },
+          from: { type: "event", subject: "a", event: "early", action: "act" },
+          to: { type: "event", subject: "a", event: "late", action: "act" },
+          measure: "floor",
+          minimum: 0.25,
+        },
+        ...eyesAt("early"),
+        ...eyesAt("late"),
+      ],
+    }]);
+  });
+
+  test("gaze spans yield gaps to action looks, turn aside on aside dwells, and replay deterministically by seed and anchor", (): void => {
+    const leftMark = { x: -0.9, y: 1.6, z: 1.8 };
+    const gazes: readonly IAutoMovieMotionGazeAlternation[] = [{
+      type: "gazeAlternation",
+      subject: "a",
+      spans: [
+        {
+          start: 0.3,
+          end: 1.4,
+          anchor: "open",
+          dwells: [{ target: { kind: "person", subject: "b", region: "face" }, mean: 20 }],
+        },
+        {
+          start: 2.7,
+          end: 3.9,
+          anchor: "away",
+          dwells: [{ target: { kind: "aside", directions: { right: 1 } }, mean: 20 }],
+        },
+      ],
+    }];
+    const clock: readonly playHumanOperand.IPhase[] = [
+      { name: "wait", length: 0.8 },
+      { name: "inSpan", length: 0.7, event: true },
+      { name: "gapStart", length: 0.6 },
+      { name: "inGap", length: 0.5, event: true },
+      { name: "gapEnd", length: 0.7 },
+      { name: "inAside", length: 0.8, event: true },
+    ];
+    const eyes = (
+      event: "inSpan" | "inGap" | "inAside",
+      at: IMotionFeaturePromise.IAim["at"],
+      bounds: Pick<IMotionFeaturePromise.IAim, "minimum" | "maximum">,
+    ): IMotionFeaturePromise[] =>
+      (["leftEye", "rightEye"] as const).map((bone): IMotionFeaturePromise => ({
+        type: "aim",
+        subject: "a",
+        bone,
+        at,
+        during: { type: "at", instants: [{ type: "event", subject: "a", event, action: "act" }] },
+        ...bounds,
+      }));
+    const feature: IMotionFeatureCase = {
+      name: "look-gaze-gap-aside",
+      seed: "look-gaze-anchor-seed",
+      location,
+      performers: [
+        { subject: "a", body: "m-average" },
+        { subject: "b", body: "m-average", at: { x: 0.6, y: 0, z: 1.8 }, yaw: 180 + Math.atan2(0.6, 1.8) * 180 / Math.PI },
+      ],
+      gazes,
+      composition: playHumanOperand.compose({
+        location,
+        phases: clock,
+        declare: () => [
+          AutoMovieMotionHumanLook.at({
+            start: "gapStart",
+            end: "gapEnd",
+            target: { type: "world", transform: { position: leftMark, rotation: identity } },
+            recruit: "head",
+          }),
+        ],
+        alongside: [
+          AutoMovieMotionHumanChain.subject("b").play({
+            id: "stand",
+            location,
+            ...AutoMovieMotionHumanEveryday.stand({ hold: 4.5 }),
+          }),
+        ],
+      }),
+      promises: [
+        ...eyes("inSpan", { type: "region", subject: "b", region: "face" }, {
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+        }),
+        ...eyes("inGap", { type: "world", point: leftMark }, {
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE,
+        }),
+        ...eyes("inAside", { type: "region", subject: "b", region: "face" }, {
+          minimum: 5,
+        }),
+      ],
+    };
+    playHumanOperand.keeps([feature]);
+
+    const readEyes = (seed: string) => {
+      const played = playMotionFeatureCase(motionSession(), { ...feature, seed });
+      if (!played.success) assert.fail(JSON.stringify(played.errors));
+      return [0.8, 2.1, 3.3].map((t) => {
+        const sample = readPerformance(played.value, t).performers[0]!;
+        assert.ok(sample.motion);
+        const left = sample.motion.pose.joints.find(({ bone }) => bone === "leftEye");
+        const right = sample.motion.pose.joints.find(({ bone }) => bone === "rightEye");
+        assert.ok(left && right);
+        return [left, right];
+      });
+    };
+    const first = readEyes("look-gaze-anchor-seed");
+    assert.deepEqual(first, readEyes("look-gaze-anchor-seed"));
+    assert.notDeepEqual(first[0], first[1]);
   });
 
   test("aim and tilt bind head targeting and roll declarations on the compiler program", () => {
