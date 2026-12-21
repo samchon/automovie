@@ -89,7 +89,9 @@ function instantiateOpenSheetQuery(
   const TRI_STRIDE: number = 26;
   const triData: Float64Array = new Float64Array(TRI_STRIDE * triCount);
   const triBounds: Float64Array = new Float64Array(6 * triCount);
+  const leafTriBoundsF32: Float32Array = new Float32Array(6 * triCount);
   const nodeBounds: Float64Array = new Float64Array(6 * totalNodes);
+  const nodeBoundsF32: Float32Array = new Float32Array(6 * totalNodes);
   const vertexNormalRaw: Float64Array = unsignedOnly
     ? new Float64Array(0)
     : new Float64Array(3 * weldedCount);
@@ -255,6 +257,8 @@ function instantiateOpenSheetQuery(
     }
 
     // Bottom-up BVH AABB refit in reverse preorder (Bullet GImpact).
+    // Also pack conservative Float32 bounds (`>= 8 ulp32` margin) in sequential
+    // leaf order for L1/L2-friendly pruning without false rejections.
     for (let id: number = totalNodes - 1; id >= 0; --id) {
       const bo: number = 6 * id;
       const c: number = nodeCount[id]!;
@@ -266,6 +270,12 @@ function instantiateOpenSheetQuery(
         let maxX: number = -Infinity;
         let maxY: number = -Infinity;
         let maxZ: number = -Infinity;
+        let minXf: number = Infinity;
+        let minYf: number = Infinity;
+        let minZf: number = Infinity;
+        let maxXf: number = -Infinity;
+        let maxYf: number = -Infinity;
+        let maxZf: number = -Infinity;
         for (let k: number = s; k < s + c; ++k) {
           const to: number = 6 * order[k]!;
           const x0: number = triBounds[to]!;
@@ -280,6 +290,25 @@ function instantiateOpenSheetQuery(
           if (x1 > maxX) maxX = x1;
           if (y1 > maxY) maxY = y1;
           if (z1 > maxZ) maxZ = z1;
+          const x0f: number = Math.fround(x0 - (Math.abs(x0) * 1e-6 + 1e-6));
+          const y0f: number = Math.fround(y0 - (Math.abs(y0) * 1e-6 + 1e-6));
+          const z0f: number = Math.fround(z0 - (Math.abs(z0) * 1e-6 + 1e-6));
+          const x1f: number = Math.fround(x1 + (Math.abs(x1) * 1e-6 + 1e-6));
+          const y1f: number = Math.fround(y1 + (Math.abs(y1) * 1e-6 + 1e-6));
+          const z1f: number = Math.fround(z1 + (Math.abs(z1) * 1e-6 + 1e-6));
+          const lo: number = 6 * k;
+          leafTriBoundsF32[lo] = x0f;
+          leafTriBoundsF32[lo + 1] = y0f;
+          leafTriBoundsF32[lo + 2] = z0f;
+          leafTriBoundsF32[lo + 3] = x1f;
+          leafTriBoundsF32[lo + 4] = y1f;
+          leafTriBoundsF32[lo + 5] = z1f;
+          if (x0f < minXf) minXf = x0f;
+          if (y0f < minYf) minYf = y0f;
+          if (z0f < minZf) minZf = z0f;
+          if (x1f > maxXf) maxXf = x1f;
+          if (y1f > maxYf) maxYf = y1f;
+          if (z1f > maxZf) maxZf = z1f;
         }
         nodeBounds[bo] = minX;
         nodeBounds[bo + 1] = minY;
@@ -287,6 +316,12 @@ function instantiateOpenSheetQuery(
         nodeBounds[bo + 3] = maxX;
         nodeBounds[bo + 4] = maxY;
         nodeBounds[bo + 5] = maxZ;
+        nodeBoundsF32[bo] = minXf;
+        nodeBoundsF32[bo + 1] = minYf;
+        nodeBoundsF32[bo + 2] = minZf;
+        nodeBoundsF32[bo + 3] = maxXf;
+        nodeBoundsF32[bo + 4] = maxYf;
+        nodeBoundsF32[bo + 5] = maxZf;
       } else {
         const lb: number = 6 * nodeLeft[id]!;
         const rb: number = 6 * nodeRight[id]!;
@@ -308,6 +343,24 @@ function instantiateOpenSheetQuery(
         const l5: number = nodeBounds[lb + 5]!;
         const r5: number = nodeBounds[rb + 5]!;
         nodeBounds[bo + 5] = l5 > r5 ? l5 : r5;
+        const fl0: number = nodeBoundsF32[lb]!;
+        const fr0: number = nodeBoundsF32[rb]!;
+        nodeBoundsF32[bo] = fl0 < fr0 ? fl0 : fr0;
+        const fl1: number = nodeBoundsF32[lb + 1]!;
+        const fr1: number = nodeBoundsF32[rb + 1]!;
+        nodeBoundsF32[bo + 1] = fl1 < fr1 ? fl1 : fr1;
+        const fl2: number = nodeBoundsF32[lb + 2]!;
+        const fr2: number = nodeBoundsF32[rb + 2]!;
+        nodeBoundsF32[bo + 2] = fl2 < fr2 ? fl2 : fr2;
+        const fl3: number = nodeBoundsF32[lb + 3]!;
+        const fr3: number = nodeBoundsF32[rb + 3]!;
+        nodeBoundsF32[bo + 3] = fl3 > fr3 ? fl3 : fr3;
+        const fl4: number = nodeBoundsF32[lb + 4]!;
+        const fr4: number = nodeBoundsF32[rb + 4]!;
+        nodeBoundsF32[bo + 4] = fl4 > fr4 ? fl4 : fr4;
+        const fl5: number = nodeBoundsF32[lb + 5]!;
+        const fr5: number = nodeBoundsF32[rb + 5]!;
+        nodeBoundsF32[bo + 5] = fl5 > fr5 ? fl5 : fr5;
       }
     }
   }
@@ -409,14 +462,16 @@ function instantiateOpenSheetQuery(
       if (offset2 < bestDist2 || (offset2 === bestDist2 && t < bestTri)) {
         bestDist2 = offset2;
         bestTri = t;
-        bestFeature = "face";
-        bestBoundary = false;
         bestPx = qx;
         bestPy = qy;
         bestPz = qz;
-        bestNx = nx;
-        bestNy = ny;
-        bestNz = nz;
+        if (needNormals) {
+          bestFeature = "face";
+          bestBoundary = false;
+          bestNx = nx;
+          bestNy = ny;
+          bestNz = nz;
+        }
         hasBest = true;
       }
       return;
@@ -743,20 +798,55 @@ function instantiateOpenSheetQuery(
         const id: number = stackNode[top]!;
         const c: number = nodeCount[id]!;
         if (c > 0) {
-          const end: number = nodeStart[id]! + c;
-          for (let k: number = nodeStart[id]!; k < end; ++k) {
+          const start: number = nodeStart[id]!;
+          const end: number = start + c;
+          for (let k: number = start, bo: number = 6 * start; k < end; ++k, bo += 6) {
             const t: number = order[k]!;
             if (t === seed) continue;
-            if (boxDist2(triBounds, t, px, py, pz) <= bestDist2)
-              considerTriangle(t, px, py, pz);
+            const lx: number = leafTriBoundsF32[bo]!;
+            const hx: number = leafTriBoundsF32[bo + 3]!;
+            const dx: number = px < lx ? lx - px : px > hx ? px - hx : 0;
+            let d2: number = dx * dx;
+            if (d2 > bestDist2) continue;
+            const ly: number = leafTriBoundsF32[bo + 1]!;
+            const hy: number = leafTriBoundsF32[bo + 4]!;
+            const dy: number = py < ly ? ly - py : py > hy ? py - hy : 0;
+            d2 += dy * dy;
+            if (d2 > bestDist2) continue;
+            const lz: number = leafTriBoundsF32[bo + 2]!;
+            const hz: number = leafTriBoundsF32[bo + 5]!;
+            const dz: number = pz < lz ? lz - pz : pz > hz ? pz - hz : 0;
+            if (d2 + dz * dz <= bestDist2) considerTriangle(t, px, py, pz);
           }
           continue;
         }
-        const left: number = nodeLeft[id]!;
+        const left: number = id + 1;
         const right: number = nodeRight[id]!;
-        const dl: number = boxDist2(nodeBounds, left, px, py, pz);
-        const dr: number = boxDist2(nodeBounds, right, px, py, pz);
-        ensureStack(top + 2);
+        const lb: number = 6 * left;
+        const llx: number = nodeBoundsF32[lb]!;
+        const lhx: number = nodeBoundsF32[lb + 3]!;
+        const ldx: number = px < llx ? llx - px : px > lhx ? px - lhx : 0;
+        const lly: number = nodeBoundsF32[lb + 1]!;
+        const lhy: number = nodeBoundsF32[lb + 4]!;
+        const ldy: number = py < lly ? lly - py : py > lhy ? py - lhy : 0;
+        const llz: number = nodeBoundsF32[lb + 2]!;
+        const lhz: number = nodeBoundsF32[lb + 5]!;
+        const ldz: number = pz < llz ? llz - pz : pz > lhz ? pz - lhz : 0;
+        const dl: number = ldx * ldx + ldy * ldy + ldz * ldz;
+
+        const rb: number = 6 * right;
+        const rlx: number = nodeBoundsF32[rb]!;
+        const rhx: number = nodeBoundsF32[rb + 3]!;
+        const rdx: number = px < rlx ? rlx - px : px > rhx ? px - rhx : 0;
+        const rly: number = nodeBoundsF32[rb + 1]!;
+        const rhy: number = nodeBoundsF32[rb + 4]!;
+        const rdy: number = py < rly ? rly - py : py > rhy ? py - rhy : 0;
+        const rlz: number = nodeBoundsF32[rb + 2]!;
+        const rhz: number = nodeBoundsF32[rb + 5]!;
+        const rdz: number = pz < rlz ? rlz - pz : pz > rhz ? pz - rhz : 0;
+        const dr: number = rdx * rdx + rdy * rdy + rdz * rdz;
+
+        if (top + 2 > stackNode.length) ensureStack(top + 2);
         if (dl <= dr) {
           if (dr <= bestDist2) {
             stackNode[top] = right;

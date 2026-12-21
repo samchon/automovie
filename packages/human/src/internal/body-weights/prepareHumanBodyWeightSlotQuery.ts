@@ -76,21 +76,38 @@ export function prepareHumanBodyWeightSlotQuery(
       record.points[o + 1] = nearest.point[1]!;
       record.points[o + 2] = nearest.point[2]!;
     }
-    for (let k: number = 0; k < 3; ++k)
-      corners[k] = indices[3 * nearest.triangle + k]!;
+    const tOff: number = 3 * nearest.triangle;
+    const c0: number = indices[tOff]!;
+    const c1: number = indices[tOff + 1]!;
+    const c2: number = indices[tOff + 2]!;
+    corners[0] = c0;
+    corners[1] = c1;
+    corners[2] = c2;
     shareHumanTemplateTriangle(positions, corners, nearest.point, shares);
-    let nx: number = 0;
-    let ny: number = 0;
-    let nz: number = 0;
-    for (let k: number = 0; k < 3; ++k) {
-      const i: number = 3 * corners[k]!;
-      nx += shares[k]! * normals[i]!;
-      ny += shares[k]! * normals[i + 1]!;
-      nz += shares[k]! * normals[i + 2]!;
-    }
-    const dot: number = nx * normal[0] + ny * normal[1] + nz * normal[2];
+    const s0: number = shares[0]!;
+    const s1: number = shares[1]!;
+    const s2: number = shares[2]!;
+    const i0: number = 3 * c0;
+    const i1: number = 3 * c1;
+    const i2: number = 3 * c2;
+    const nx: number =
+      s0 * normals[i0]! + s1 * normals[i1]! + s2 * normals[i2]!;
+    const ny: number =
+      s0 * normals[i0 + 1]! + s1 * normals[i1 + 1]! + s2 * normals[i2 + 1]!;
+    const nz: number =
+      s0 * normals[i0 + 2]! + s1 * normals[i1 + 2]! + s2 * normals[i2 + 2]!;
+    const n0: number = normal[0];
+    const n1: number = normal[1];
+    const n2: number = normal[2];
+    const dot: number = nx * n0 + ny * n1 + nz * n2;
     // Without a direction on either side the dot product is zero.
-    if (dot < HUMAN_BODY_MATCH_COSINE * Math.hypot(nx, ny, nz) * Math.hypot(...normal) || dot <= 0)
+    if (
+      dot <
+        HUMAN_BODY_MATCH_COSINE *
+          Math.hypot(nx, ny, nz) *
+          Math.hypot(n0, n1, n2) ||
+      dot <= 0
+    )
       return false;
     let count: number = 0;
     for (let k: number = 0; k < 3; ++k) {

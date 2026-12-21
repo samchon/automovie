@@ -119,18 +119,32 @@ export function transferHumanBodyWeights(
     }
     let count: number = 0;
     let sum: number = 0;
-    function add(slot: number, weight: number): void {
-      if (mapped[slot] === 0) mappedUsed[count++] = slot;
-      mapped[slot] = mapped[slot]! + weight;
-      sum += weight;
-    }
-    for (let i: number = 0; i < row.count; ++i) {
-      const s: number = row.used[i]!;
-      const weight: number = row.values[s]!;
-      if (side === 0) {
-        add(directSlot[s]!, weight / 2);
-        add(reflectedSlot[s]!, weight / 2);
-      } else add(side < 0 ? reflectedSlot[s]! : directSlot[s]!, weight);
+    const rowUsed: Int32Array = row.used;
+    const rowValues: Float64Array = row.values;
+    const rowCount: number = row.count;
+    if (side === 0) {
+      for (let i: number = 0; i < rowCount; ++i) {
+        const s: number = rowUsed[i]!;
+        const half: number = rowValues[s]! / 2;
+        const dSlot: number = directSlot[s]!;
+        if (mapped[dSlot] === 0) mappedUsed[count++] = dSlot;
+        mapped[dSlot] = mapped[dSlot]! + half;
+        sum += half;
+        const rSlot: number = reflectedSlot[s]!;
+        if (mapped[rSlot] === 0) mappedUsed[count++] = rSlot;
+        mapped[rSlot] = mapped[rSlot]! + half;
+        sum += half;
+      }
+    } else {
+      const slotMap: Int32Array = side < 0 ? reflectedSlot : directSlot;
+      for (let i: number = 0; i < rowCount; ++i) {
+        const s: number = rowUsed[i]!;
+        const weight: number = rowValues[s]!;
+        const slot: number = slotMap[s]!;
+        if (mapped[slot] === 0) mappedUsed[count++] = slot;
+        mapped[slot] = mapped[slot]! + weight;
+        sum += weight;
+      }
     }
     appendHumanBodyWeightDenseRow(rows, v, mappedUsed, count, mapped, sum);
     for (let i: number = 0; i < count; ++i) mapped[mappedUsed[i]!] = 0;
@@ -162,13 +176,23 @@ export function transferHumanBodyWeights(
 
 /** Diagonal of the points' bounding box. */
 function measureDiagonal(positions: ArrayLike<number>): number {
-  const low: number[] = [Infinity, Infinity, Infinity];
-  const high: number[] = [-Infinity, -Infinity, -Infinity];
-  for (let i: number = 0; i < positions.length; ++i) {
-    const k: number = i % 3;
-    const value: number = positions[i]!;
-    if (value < low[k]!) low[k] = value;
-    if (value > high[k]!) high[k] = value;
+  let lowX: number = Infinity;
+  let lowY: number = Infinity;
+  let lowZ: number = Infinity;
+  let highX: number = -Infinity;
+  let highY: number = -Infinity;
+  let highZ: number = -Infinity;
+  const len: number = positions.length;
+  for (let i: number = 0; i + 2 < len; i += 3) {
+    const x: number = positions[i]!;
+    const y: number = positions[i + 1]!;
+    const z: number = positions[i + 2]!;
+    if (x < lowX) lowX = x;
+    if (x > highX) highX = x;
+    if (y < lowY) lowY = y;
+    if (y > highY) highY = y;
+    if (z < lowZ) lowZ = z;
+    if (z > highZ) highZ = z;
   }
-  return Math.hypot(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!);
+  return Math.hypot(highX - lowX, highY - lowY, highZ - lowZ);
 }
