@@ -150,10 +150,9 @@ export function posed(
     body.entity?.rig.bones.map(({ bone }) => bone) ?? [];
   return {
     duration: duration ?? body.end,
-    read: (t: number) => ({
-      root: body.pose(t).root,
-      travels: body.pose(t).travels,
-      links: Object.fromEntries(links.map((id) => [id, body.frame("link", id, t)])),
-    }),
+    read: (t: number) => {
+      const { root, travels } = body.pose(t);
+      return { root, travels, links: Object.fromEntries(links.map((id) => [id, body.frame("link", id, t)])) };
+    },
   };
 }

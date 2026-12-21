@@ -109,12 +109,12 @@ export function tasks(cases: HumanCases): void {
   });
   stage(cases, load, () => {
     const shoulder: number = bodyMeasure("m1", "shoulderHalfWidth");
-    function handle(id: string, x: number): IAutoMovieAffordance {
+    function handle(id: string, x: number, reverse: boolean): IAutoMovieAffordance {
       const grip: IAutoMovieAffordance = site(id, "bar", { x, y: 0, z: 0 });
-      if (id === "front") grip.frame.rotation = { x: 0, y: 1, z: 0, w: 0 };
+      if (reverse) grip.frame.rotation = { x: 0, y: 1, z: 0, w: 0 };
       return { ...grip, aperture: 0.036, symmetry: "round" };
     }
-    const handles: IAutoMovieAffordance[] = [handle("front", shoulder), handle("rear", separation - shoulder)];
+    const handles: IAutoMovieAffordance[] = [handle("front", shoulder, true), handle("rear", separation - shoulder, false)];
     return [rigProp("plank", pose(0, 1.18, 0.36), handles, handles.map(({ id, frame }) => ({
       id, kind: "capsule", material: "wood", radius: 0.018, halfLength: 0.055,
       transform: {

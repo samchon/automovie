@@ -1,3 +1,4 @@
+import { AutoMoviePhysicsBalance } from "@automovie/physics";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
@@ -24,6 +25,24 @@ type PersonTarget = Extract<IAutoMovieMotionTarget, IPersonCue>;
  * stands where and what they do.
  */
 export namespace SceneBuild {
+  /** Author a harmonic swing in the X/Y plane, landing facing +X. */
+  export function swing(
+    hips: IAutoMovieVector3,
+    pivot: IAutoMovieVector3,
+    drop: number,
+    settle: number,
+    floorOffset: number,
+  ) {
+    const { release, air, distance, below } = AutoMoviePhysicsBalance.harmonicRelease(
+      pivot.x - hips.x, pivot.y - hips.y, drop,
+    );
+    return {
+      landing: { x: pivot.x + distance - hips.z, y: pivot.y - below - hips.y + floorOffset, z: pivot.z + hips.x },
+      release,
+      seconds: release + air + settle,
+    };
+  }
+
   /** An action: a name, its parameters, and the optional members. */
   export type Action = SceneBuildTypes.AuthoredAction;
 

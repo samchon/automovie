@@ -1,10 +1,7 @@
 import { createProfileCompiler } from "./profileCompiler";
 import {
-  AutoMovieGeometryBoneIndex,
-  AutoMovieGeometryGravity,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -17,7 +14,7 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanSupportTransfer,
   IAutoMovieMotionPerformance,
-  IAutoMovieResolvedBones,
+  IAutoMoviePerformanceReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -57,10 +54,10 @@ function support(subject: string, affordances: IAutoMovieAffordance[]): IAutoMov
 }
 
 /** Measure named humanoid sites in a standing pose through the compiler. */
-function standingSockets(
+function standingFrames(
   bodyId: string,
-  names: readonly AutoMovieHumanoidSocket[],
-): { bones: IAutoMovieResolvedBones; points: Record<string, IAutoMovieVector3> } {
+  names: readonly (AutoMovieHumanoidSocket | "hips")[],
+): Record<string, IAutoMovieVector3> {
   const compiler = createProfileCompiler();
   try {
     const human = PlaygroundBodies.source(bodyId, "a");
@@ -76,18 +73,13 @@ function standingSockets(
         profile: { proficiency: { type: "level", level: "trained" } },
         actions: [],
       }],
-    }, { keypoints: ["a"] }));
-    const bones = admitted(film.read({ filmSecond: 0 })).performers[0]!.bones!;
-    const points: Record<string, IAutoMovieVector3> = {};
-    for (const name of names) {
-      const measured = admitted(compiler.model.product(human, { type: "humanoidSite", site: name }));
-      const bone = bones[AutoMovieGeometryBoneIndex[measured.bone]]!;
-      points[name] = AutoMovieGeometryRigidTransform.preparePoint({
-        position: bone.worldPosition,
-        rotation: bone.worldRotation,
-      })(measured.point);
-    }
-    return { bones, points };
+    }, {
+      frames: names.map((name): IAutoMoviePerformanceReader.IFrameRequest => ({
+        type: name === "hips" ? "joint" : "site", performer: "a", path: [name],
+      })),
+    }));
+    const { frames } = admitted(film.read({ filmSecond: 0 })).performers[0]!;
+    return Object.fromEntries(frames.map(({ path, world }) => [path[0], world.translation]));
   } finally {
     compiler.close();
   }
@@ -191,21 +183,17 @@ function footwork(cases: HumanCases): void {
     motions: ["carrierSupportTransfer"],
     actionCount: 1,
     prepare: () => {
-      const { points } = standingSockets("m1", [
-        "toeLeft", "toeRight", "soleLeft", "soleRight", "heelLeft", "heelRight",
+      const points = standingFrames("m1", [
+        "soleLeft", "soleRight", "heelLeft", "heelRight",
       ]);
-      const sourceEdge: number = Math.max(points.toeLeft!.z, points.toeRight!.z) + 0.008;
       const heelInset: number = Math.max(
         points.soleLeft!.z - points.heelLeft!.z,
         points.soleRight!.z - points.heelRight!.z,
       ) + 0.018;
-      const deckEdge: number = sourceEdge + 0.015;
-      const deckCenter: number = deckEdge + 0.4;
-      const landing: number = deckEdge + heelInset;
       const params: IAutoMovieMotionHumanSupportTransfer = {
         from: { prop: "dock", surface: "top" },
         to: { prop: "deck", surface: "top" },
-        landing: { x: 0, z: landing - deckCenter },
+        landing: { x: 0, z: heelInset - 0.4 },
         duration: 2.2,
         lead: "left",
         docking: "stationary",
@@ -335,16 +323,11 @@ function footwork(cases: HumanCases): void {
  * below that point after accounting for the hips in the final heading.
  */
 function ropeSwing() {
-  const { bones, points } = standingSockets("m1", ["palmLeft", "palmRight"]);
-  const hips = bones[AutoMovieGeometryBoneIndex.hips]!.worldPosition;
+  const points = standingFrames("m1", ["hips", "palmLeft", "palmRight"]);
+  const hips = points.hips!;
   const pivot = world(hips.x + 0.8, hips.y + 2, hips.z);
   const pivotPos = pivot.transform.position;
-  const radius: number = Math.hypot(0.8, 2);
-  const g: number = AutoMovieGeometryGravity.STANDARD;
-  const omega: number = Math.sqrt(g / radius);
-  const release: number = Math.PI / (2 * omega);
-  const air: number = Math.sqrt(0.5 / g);
-  const speed: number = radius * Math.atan(0.8 / 2) * omega;
+  const { landing, release, seconds } = SceneBuild.swing(hips, pivotPos, 0.25, 0.35, 0.005);
   const left = points.palmLeft!;
   const right = points.palmRight!;
   const span = AutoMovieGeometryVector3.subtract(right, left);
@@ -354,12 +337,8 @@ function ropeSwing() {
   return humanPlan([person("a", "m1", 0, 0, 0, [
     act("ropeSwing", {
       anchor: pivot,
-      landing: world(
-        pivotPos.x + speed * air - hips.z,
-        pivotPos.y - radius - 0.25 - (hips.y - 0.005),
-        hips.z + hips.x,
-      ),
-      rope: point("rope", "grip"), blend: 0.2, release, seconds: release + air + 0.35,
+      landing: world(landing.x, landing.y, landing.z),
+      rope: point("rope", "grip"), blend: 0.2, release, seconds,
     }),
   ])], [rigProp("rope", pivot.transform, [{
     ...grip,

@@ -40,8 +40,7 @@ export function playgroundWaterLaw(
     : { success: true as const, value: preparedModel, warnings: [] };
   if (!model.success) return model;
   const { width, length } = model.value.dimensions;
-  if (width === undefined || length === undefined ||
-      !model.value.affordances.some((site) => site.kind === "surface" && site.id === "water"))
+  if (width === undefined || length === undefined || !playgroundWaterLaw.hasSurface(model.value))
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "water.footprint", object.producer,
       "The model has no water surface with a measured footprint.",
@@ -231,6 +230,12 @@ export namespace playgroundWaterLaw {
     object: IPlaygroundComposition.IObject;
     movement: IAutoMovieMotionMovementSurface;
     surface: IAutoMovieMotionMoved.ISurface;
+  }
+
+  /** A water field must have a matching visible surface and footprint. */
+  export function hasSurface(model: SceneArchetype.Model): boolean {
+    return model.dimensions.width !== undefined && model.dimensions.length !== undefined &&
+      model.affordances.some((site) => site.kind === "surface" && site.id === "water");
   }
 
   /** Prepare each ocean once for both carrier placement and take sampling. */
