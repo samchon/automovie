@@ -215,7 +215,7 @@ export function prepareStridePose(
   function solveAt(
     t: number,
   ): IAutoMovieResult<
-    { readonly key: IPreparedKey; readonly posed: Pose },
+    { readonly key: IPreparedKey; readonly fitted: Pose },
     IAutoMovieCompilerFinding,
     null
   > {
@@ -290,8 +290,7 @@ export function prepareStridePose(
           bodyOffset: bodyRel.position,
           bodyRotation: bodyRel.rotation,
         };
-        const posed = figures ? figures.pose(t, fitted) : fitted;
-        return { success: true, value: { key, posed } };
+        return { success: true, value: { key, fitted } };
       }
       if (failed) {
         // Bounded binary recovery when tangent step overshoots: test midpoint
@@ -510,7 +509,7 @@ export function prepareStridePose(
     for (const spec of limb.clinicalSpec) clinicalTurns.set(spec.id, spec.turns);
   }
 
-  function interpolatePair(
+  function interpolateFittedPair(
     a: IPreparedKey,
     b: IPreparedKey,
     u: number,
@@ -561,12 +560,11 @@ export function prepareStridePose(
       const vb = b.travels[id] ?? 0;
       travels[id] = va + (vb - va) * u;
     }
-    const fitted: Pose = { root, links, travels };
-    return figures ? figures.pose(t, fitted) : fitted;
+    return { root, links, travels };
   }
 
   // Adaptive span refinement during preparation: insert solved midpoints where
-  // interpolated effectors deviate from solved contacts by more than FILM_REFINEMENT.
+  // interpolated pre-figure stride effectors deviate from solved contacts by more than FILM_REFINEMENT.
   let keys: IPreparedKey[] = solvedKeys;
   for (;;) {
     const next: IPreparedKey[] = [keys[0]!];
@@ -577,13 +575,13 @@ export function prepareStridePose(
       const dt = b.time - a.time;
       if (dt > MAX_KEY_SUBDIVISION) {
         const mid = a.time + dt * 0.5;
-        const interp = interpolatePair(a, b, 0.5, mid);
+        const interp = interpolateFittedPair(a, b, 0.5, mid);
         const solvedMid = solveAt(mid);
         if (!solvedMid.success) return solvedMid;
         const posedInterp = rig.pose(interp);
-        const posedSolved = rig.pose(solvedMid.value.posed);
+        const posedSolved = rig.pose(solvedMid.value.fitted);
         let maxErr = Math.abs(
-          interp.root.position.y - solvedMid.value.posed.root.position.y,
+          interp.root.position.y - solvedMid.value.fitted.root.position.y,
         );
         for (const id of effectorIds) {
           const pA = posedInterp.effectors[id]!.position;
@@ -624,7 +622,8 @@ export function prepareStridePose(
     const b = keys[hi]!;
     const dt = b.time - a.time;
     const u = dt > 0 ? Math.max(0, Math.min(1, (lookupT - a.time) / dt)) : 0;
-    return interpolatePair(a, b, u, t);
+    const fitted = interpolateFittedPair(a, b, u, t);
+    return figures ? figures.pose(t, fitted) : fitted;
   }
 
   function root(t: number) {
