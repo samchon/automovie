@@ -90,7 +90,7 @@ test("both wrists turn around the same stationary elbow line in either seek orde
     assert.equal(pending.size, 0);
   }
   table.frame.position.z = 0;
-  surface.width = Infinity;
+  surface.width = 0;
   assert.ok(!bind("a", "first").success);
   // Both elbows and the initial wrists fit. The turn carries the
   // wrist centre to x = -sqrt(3)/8, leaving less than a radius.

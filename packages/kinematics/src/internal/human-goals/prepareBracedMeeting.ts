@@ -84,7 +84,7 @@ export function prepareBracedMeeting(
     const degrees: number = goal.type === "turn" ? goal.degrees : 0;
     const time = times.get(stage.start);
     const stop = stage.end === undefined ? time : times.get(stage.end);
-    if (AutoMovieGeometryMath.overflowsBinary64(degrees) || time === undefined || stop === undefined ||
+    if (time === undefined || stop === undefined ||
         time < (keys.at(-1)?.time ?? arrival) || time > stop || stop > release)
       return fail("The braced turn needs ordered stages and representable angles.");
     keys.push({ time, degrees });
@@ -110,8 +110,9 @@ export function prepareBracedMeeting(
     const site = context.props.participants?.get(prop)?.affordances?.find((item) => item.id === point);
     if (!placed?.fixed || !local || context.props.drives?.has(prop) || site?.kind !== "surface") return;
     const { width, depth } = site;
-    if (!width || !depth || width <= 0 || depth <= 0 ||
-        AutoMovieGeometryMath.overflowsBinary64(width) || AutoMovieGeometryMath.overflowsBinary64(depth)) return;
+    if (!width || !depth || width <= 0 || depth <= 0) return;
+    const halfWidth: number = width / 2;
+    const halfDepth: number = depth / 2;
     const frame = Rigid.prepareCompose(placed.frame)(local);
     // The shoulder section is horizontal. A tilted or inverted face
     // cannot carry the elbow at the height used by that section.
@@ -119,7 +120,7 @@ export function prepareBracedMeeting(
     const read = Rigid.prepareLocalPoint(frame);
     const contains = (world: Vector, radius: number): boolean => {
       const p = read(world);
-      return Math.abs(p.x) + radius <= width / 2 && Math.abs(p.z) + radius <= depth / 2 &&
+      return Math.abs(p.x) + radius <= halfWidth && Math.abs(p.z) + radius <= halfDepth &&
         p.y + Film.FILM_SITE >= radius;
     };
     return { frame, read, contains, width, depth };
@@ -136,7 +137,7 @@ export function prepareBracedMeeting(
     const face = support.prop === meeting.surface.prop && support.point === meeting.surface.point ? table : pad(support);
     const radius = rig?.measures?.get("forearmRadius");
     if (!actor || !rig || !palm || !shoulder || !elbow || !wrist || !face ||
-        radius === undefined || radius <= 0 || AutoMovieGeometryMath.overflowsBinary64(radius)) return;
+        radius === undefined || radius <= 0) return;
     const world = Rigid.preparePoint(actor.root);
     const origin = world(shoulder.worldPosition);
     const y: number = face.frame.position.y + radius;
