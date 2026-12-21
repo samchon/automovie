@@ -62,15 +62,22 @@ export function buildPolyhedron(
       throw new Error(`polyhedron face[${face}] must be convex`);
     const frame: IBuildPolyhedronFrame = surfaceUvFrame(normal);
     const base: number = positions.length / 3;
+    const nx: number = normal.x === 0 ? 0 : normal.x;
+    const ny: number = normal.y === 0 ? 0 : normal.y;
+    const nz: number = normal.z === 0 ? 0 : normal.z;
     for (const corner of corners) {
-      positions.push(corner.x, corner.y, corner.z);
-      normals.push(normal.x, normal.y, normal.z);
+      positions.push(
+        corner.x === 0 ? 0 : corner.x,
+        corner.y === 0 ? 0 : corner.y,
+        corner.z === 0 ? 0 : corner.z,
+      );
+      normals.push(nx, ny, nz);
       const u: number = dot(corner, frame.u);
       const v: number = dot(corner, frame.v);
       // Own UV dot product can overflow binary64 on large coordinates.
       if (Math.abs(u) === Infinity || Math.abs(v) === Infinity)
         throw new Error(`polyhedron face[${face}] needs representable texture coordinates`);
-      uvs.push(u, v);
+      uvs.push(u === 0 ? 0 : u, v === 0 ? 0 : v);
     }
     for (let index: number = 1; index + 1 < corners.length; ++index)
       indices.push(base, base + index, base + index + 1);

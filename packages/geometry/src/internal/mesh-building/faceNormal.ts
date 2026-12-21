@@ -35,7 +35,14 @@ export function faceNormal(
     // Own edge cross-product length can overflow binary64 on large faces.
     if (area === Infinity)
       throw new Error(`polyhedron face[${face}] needs a representable normal`);
-    if (area > FACE_EPSILON) return normalize(spans);
+    if (area > FACE_EPSILON) {
+      const unit: IAutoMovieVector3 = normalize(spans);
+      return {
+        x: unit.x === 0 ? 0 : unit.x,
+        y: unit.y === 0 ? 0 : unit.y,
+        z: unit.z === 0 ? 0 : unit.z,
+      };
+    }
   }
   throw new Error(`polyhedron face[${face}] encloses no area`);
 }
