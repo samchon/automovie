@@ -11,7 +11,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "rootDir": "..",
+    "rootDir": "../..",
     "outDir": "../node_modules/.cache/tsc-build"
   },
   "include": ["*.ts", "profile*.mts"]
