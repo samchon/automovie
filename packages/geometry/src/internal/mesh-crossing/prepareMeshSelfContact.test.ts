@@ -294,4 +294,45 @@ describe("prepareMeshSelfContact", () => {
     assert.ok(throwsError(() => measure(mesh.positions, { interiorTolerance: 0.5 }), "tolerance"));
     assert.ok(throwsError(() => measure(mesh.positions, { margin: -1e-3 }), "margin"));
   });
+
+  it("measures crossings and facing pairs on dense 32k-triangle overlapping tori", () => {
+    const nu: number = 90;
+    const nv: number = 90;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let copy: number = 0; copy < 2; ++copy) {
+      const base: number = positions.length / 3;
+      const shiftX: number = copy === 0 ? 0 : 0.65;
+      const shiftY: number = copy === 0 ? 0 : 0.04;
+      for (let i: number = 0; i < nu; ++i) {
+        const u: number = (2 * Math.PI * i) / nu;
+        const cu: number = Math.cos(u);
+        const su: number = Math.sin(u);
+        for (let j: number = 0; j < nv; ++j) {
+          const v: number = (2 * Math.PI * j) / nv;
+          const rad: number = 1 + 0.35 * Math.cos(v);
+          positions.push(rad * cu + shiftX, 0.35 * Math.sin(v) + shiftY, rad * su);
+        }
+      }
+      for (let i: number = 0; i < nu; ++i) {
+        const ni: number = (i + 1) % nu;
+        for (let j: number = 0; j < nv; ++j) {
+          const nj: number = (j + 1) % nv;
+          const a: number = base + i * nv + j;
+          const b: number = base + ni * nv + j;
+          const c: number = base + ni * nv + nj;
+          const d: number = base + i * nv + nj;
+          indices.push(a, c, b, a, d, c);
+        }
+      }
+    }
+    const dense: IAutoMovieMesh = { positions, indices, normals: null, uvs: null, skin: null };
+    const measure = prepareMeshSelfContact(dense);
+    const strict = measure(dense.positions);
+    const near = measure(dense.positions, { margin: 0.015 });
+    assert.ok(strict.crossings.length > 500);
+    assert.equal(strict.facing.length, 0);
+    assert.deepStrictEqual(near.crossings, strict.crossings);
+    assert.ok(near.facing.length > 0);
+  });
 });
