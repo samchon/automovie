@@ -1,5 +1,8 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -14,6 +17,7 @@ import { selectLiftGrip } from "../human-custody/selectLiftGrip";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { MeetingFrames } from "../human-goals/MeetingFrames";
+import { prepareHandStage } from "../human-goals/prepareHandStage";
 import { prepareReach } from "../human-goals/prepareReach";
 import { motionFailure } from "../motion/motionFailure";
 
@@ -45,7 +49,7 @@ export function prepareGripDrive(
       item.interval.start < stop && item.interval.end > close))
     return motionFailure("motion.grip", "conflict", side, "a free operating hand",
       "The hand already carries a prop during this grip.", ["effector", "side"]);
-  if (target.type === "world" && mechanism.type === "slide") {
+  if (target.type === "world" && (mechanism.type === "slide" || mechanism.type === "press")) {
     if (typeof mechanism.travel !== "number")
       return motionFailure("motion.grip", "affordance", action, "a joint with a travel coordinate",
         "A free frame cannot supply an articulation stop.", ["mechanism", "travel"]);
@@ -57,20 +61,49 @@ export function prepareGripDrive(
     if (props.profile || props.speed !== undefined)
       return motionFailure("motion.grip", "service", action, "a scheduled minimum-jerk slide",
         "This slide requires a profile or pace binding.", ["mechanism"]);
-    const axis = mechanism.along === "normal" ? { x: 0, y: mechanism.travel, z: 0 }
+    if (mechanism.type === "press" && !(mechanism.travel > 0))
+      return motionFailure("motion.grip", "range", mechanism.travel, "positive travel", "The press must move inward.");
+    const axis = mechanism.type === "press" ? { x: 0, y: -mechanism.travel, z: 0 }
+      : mechanism.along === "normal" ? { x: 0, y: mechanism.travel, z: 0 }
       : { x: mechanism.travel, y: 0, z: 0 };
     const position = Rigid.preparePoint(target.transform)(axis);
     if (!(Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z)) <= Number.MAX_VALUE))
       return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
         "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
-    // Parallel endpoint frames make the reach's rest-to-rest wrist path
-    // also the exact straight, minimum-jerk path of its attached grip.
+    // The free mechanism specifies travel, without a keyed handle. Aim
+    // the measured wrist-to-contact ray at the middle of the stroke and
+    // keep the same hand orientation while translating the material point.
+    const setup = prepareHandStage(context, meetings, row, side, {
+      type: "goal", start: time, goal: { effector, target, align: "frame" },
+    }, close, open, row.entry);
+    if (!setup.success) return setup;
+    const material = setup.value.material;
+    const owner = context.base(performer, { filmSecond: close });
+    const hand = owner?.bones?.[Index[`${side}Hand`]];
+    const elbow = owner?.bones?.[Index[`${side}LowerArm`]];
+    let rotation = target.transform.rotation;
+    const shoulder = owner?.bones?.[Index[`${side}UpperArm`]];
+    if (owner && hand && elbow && shoulder && material && V.length(material.position)) {
+      const middle = V.prepareLerp(target.transform.position, position)(0.5);
+      const ray = V.subtract(middle, Rigid.preparePoint(owner.root)(elbow.worldPosition));
+      const rest = Q.multiply(owner.root.rotation, hand.worldRotation);
+      if (V.length(ray)) {
+        const turn = Rotation.prepareShortestArcFrom(Q.rotateVector(rest, V.normalize(material.position)))(V.normalize(ray));
+        rotation = Q.multiply(Q.multiply(turn, rest), material.rotation);
+      }
+    }
     const arm = prepareReach(context, meetings, row, { side, start, back: end, stages: [
-      { type: "goal", start: time, end: driveStart, goal: { effector, target, align: "frame" } },
+      { type: "goal", start: time, end: driveStart, goal: { effector, align: "frame",
+        target: { type: "world", transform: { position: target.transform.position, rotation } } } },
       { type: "goal", start: holdEnd, end: release, goal: { effector, align: "frame",
-        target: { type: "world", transform: { position, rotation: target.transform.rotation } } } },
+        target: { type: "world", transform: { position, rotation } } } },
     ] });
-    return arm.success ? { success: true, value: { arm: arm.value, contacts: [] } } : arm;
+    if (!arm.success) return arm;
+    // Only approach and withdrawal are free. Interpolating joint poses
+    // between the two driven endpoints would bend the straight stroke.
+    return { success: true, value: { arm: { ...arm.value, freeArm: {
+      arrival: close, release: open, base: (instant) => context.base(performer, instant),
+    } }, contacts: [] } };
   }
   if (target.type !== "site" || target.entity === undefined || !context.props.drives?.has(target.entity))
     return motionFailure("motion.grip", "reference", action, "a site on a driven prop",
