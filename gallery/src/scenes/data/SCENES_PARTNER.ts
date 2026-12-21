@@ -333,38 +333,20 @@ function tool(
 }
 
 /**
- * How a one-hand tool is taken up for its work, as the package's tool cases
- * take it: its `face` the working point, a hammer's line square to the forearm,
- * a saw's and a screwdriver's along it.
- *
- * @param kind The tool's kind.
- * @returns The use.
- */
-function use(kind: string): IAutoMovieMotionHumanGraspUse.IUse {
-  return {
-    tip: "face",
-    line: kind === "hammer" ? "square" : "forearm",
-  };
-}
-
-/**
  * Taking up a tool lying on the bench by its grip for its work.
  *
  * @param subject The tool's id.
- * @param kind The tool's kind.
+ * @param line Whether the tool's working line lies square to or along the forearm.
+ * @param facing Optional carry facing frame override.
  * @returns The pick-up.
  */
-function taken(subject: string, kind: string): ReturnType<typeof act> {
+function taken(
+  subject: string,
+  line: IAutoMovieMotionHumanGraspUse.IUse["line"],
+  facing?: { y: IAutoMovieVector3; z: IAutoMovieVector3 },
+): ReturnType<typeof act> {
   const baseCarry = SceneBuild.carryTarget("right");
-  const carry = kind === "screwdriver"
-    ? {
-        ...baseCarry,
-        facing: {
-          y: { x: 0, y: 1, z: 0 },
-          z: { x: -1, y: 0, z: 0 },
-        },
-      }
-    : baseCarry;
+  const carry = facing === undefined ? baseCarry : { ...baseCarry, facing };
   return act("pickUp", {
     prop: subject,
     handle: "grip",
@@ -375,7 +357,7 @@ function taken(subject: string, kind: string): ReturnType<typeof act> {
     liftOff: 0.2,
     lifted: 0.35,
     carry,
-    use: use(kind),
+    use: { tip: "face", line },
   });
 }
 
@@ -1373,7 +1355,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       // it, and a hand opening on a tool it lays back there swept a finger
       // into them.
       person("w1", "m2", -0.95, 0, 0, [
-        taken("hammerA", "hammer"),
+        taken("hammerA", "square"),
         act("useTool", {
           side: "right",
           prop: "hammerA",
@@ -1394,7 +1376,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           setback: 0.05,
           retreat: 0.05,
         }),
-        taken("sawA", "saw"),
+        taken("sawA", "forearm"),
         act("useTool", {
           side: "right",
           prop: "sawA",
@@ -1415,7 +1397,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           setback: 0.05,
           retreat: 0.05,
         }),
-        taken("hammerA", "hammer"),
+        taken("hammerA", "square"),
         act("useTool", {
           side: "right",
           prop: "hammerA",
@@ -1438,7 +1420,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         }),
       ]),
       person("w2", "f1", -0.05, 0, 0, [
-        taken("hammerB", "hammer"),
+        taken("hammerB", "square"),
         act("useTool", {
           side: "right",
           prop: "hammerB",
@@ -1472,7 +1454,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "gesture",
           galleryGestureStroke({ kind: "touchFace", region: "forehead" }),
         ),
-        taken("hammerB", "hammer"),
+        taken("hammerB", "square"),
         act("useTool", {
           side: "right",
           prop: "hammerB",
@@ -1576,7 +1558,10 @@ export const SCENES_PARTNER: readonly IScene[] = [
     "driving-a-screw",
     [
       person("w5", "f1", 0, 0, 0, [
-        taken("driver", "screwdriver"),
+        taken("driver", "forearm", {
+          y: { x: 0, y: 1, z: 0 },
+          z: { x: -1, y: 0, z: 0 },
+        }),
         act("useTool", {
           side: "right",
           prop: "driver",
