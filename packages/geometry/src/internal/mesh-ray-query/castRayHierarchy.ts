@@ -1,5 +1,6 @@
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieDetailedMeshRayHit,
@@ -7,12 +8,87 @@ import type {
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
 
-import type { IPreparedBoxRay } from "./IPreparedBoxRay";
 import { assertRayTrial } from "./assertRayTrial";
-import { prepareBoxRay } from "./prepareBoxRay";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
+const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
+
+// PBRT expands far by 2 gamma(3) for subtraction, reciprocal and
+// multiplication; round outwards on both sides for closed endpoints.
+const SLAB_GUARD: number = 4 * Number.EPSILON;
+const SLAB_NEAR_SCALE: number = 1 - SLAB_GUARD;
+const SLAB_FAR_SCALE: number = 1 + SLAB_GUARD;
+
+function slabBoxEntry(
+  box: Float64Array,
+  base: number,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ix: number,
+  iy: number,
+  iz: number,
+  ixInf: boolean,
+  iyInf: boolean,
+  izInf: boolean,
+  minimumTravel: number,
+  maximum: number,
+): number {
+  let near: number = minimumTravel;
+  let far: number = maximum;
+  if (dx === 0) {
+    if (ox < box[base]! || ox > box[base + 3]!) return -1;
+  } else {
+    const da: number = box[base]! - ox;
+    const db: number = box[base + 3]! - ox;
+    const a: number = ixInf ? da / dx : da * ix;
+    const b: number = ixInf ? db / dx : db * ix;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  if (dy === 0) {
+    if (oy < box[base + 1]! || oy > box[base + 4]!) return -1;
+  } else {
+    const da: number = box[base + 1]! - oy;
+    const db: number = box[base + 4]! - oy;
+    const a: number = iyInf ? da / dy : da * iy;
+    const b: number = iyInf ? db / dy : db * iy;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  if (dz === 0) {
+    if (oz < box[base + 2]! || oz > box[base + 5]!) return -1;
+  } else {
+    const da: number = box[base + 2]! - oz;
+    const db: number = box[base + 5]! - oz;
+    const a: number = izInf ? da / dz : da * iz;
+    const b: number = izInf ? db / dz : db * iz;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  const scaledNear: number = near * SLAB_NEAR_SCALE;
+  const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
+  return start <= far * SLAB_FAR_SCALE ? start : -1;
+}
 
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
 export function castRayHierarchy(
@@ -20,9 +96,17 @@ export function castRayHierarchy(
 ): IAutoMovieDetailedMeshRayCaster {
   const count: number = tree.order.length;
   const { box, leftChild, rightChild, first, span, order, corner, indices } = tree;
-  // A median split halves the range rounded up. Depth-first traversal needs
-  // room for the root and at most one pending sibling per descent.
-  const stackCapacity: number = 1 + Math.ceil(Math.log2(Math.max(1, count)));
+  const initialCapacity: number = Math.max(
+    64,
+    1 + Math.ceil(Math.log2(Math.max(1, count))),
+  );
+  // Instance-owned traversal stacks reused across sequential ray casts on this
+  // caster; re-entrant calls (from options.acceptTriangle) fall back to local
+  // buffers. Zero module-level mutable state.
+  let sharedNodes: Int32Array = new Int32Array(initialCapacity);
+  let sharedNears: Float64Array = new Float64Array(initialCapacity);
+  let activeCast: boolean = false;
+
   function cast(
     origin: readonly number[],
     direction: readonly number[],
@@ -33,13 +117,44 @@ export function castRayHierarchy(
     hits?: IAutoMovieDetailedMeshRayHit[],
   ): IAutoMovieMeshRayHit | IAutoMovieDetailedMeshRayHit | null {
     const minimumTravel: number = minimum === undefined ? 0 : minimum;
-    const ray: IPreparedBoxRay = prepareBoxRay(
-      origin,
-      direction,
-      maximum,
-      minimum,
-    );
-    const { dx, dy, dz, entry }: IPreparedBoxRay = ray;
+    const vx: number = direction[0]!;
+    const vy: number = direction[1]!;
+    const vz: number = direction[2]!;
+    if (
+      origin.length !== 3 ||
+      direction.length !== 3 ||
+      (vx === 0 && vy === 0 && vz === 0) ||
+      minimumTravel < 0 ||
+      minimumTravel > maximum
+    )
+      throw new Error(
+        "A ray needs a three-coordinate origin, a nonzero direction and 0 <= minimum <= maximum.",
+      );
+    const ox0: number = origin[0]!;
+    const oy0: number = origin[1]!;
+    const oz0: number = origin[2]!;
+    const rawLength: number = Math.hypot(vx, vy, vz);
+    let dx: number = vx / rawLength;
+    let dy: number = vy / rawLength;
+    let dz: number = vz / rawLength;
+    const exceptional: boolean =
+      overflowsBinary64(rawLength) || rawLength < 2.2250738585072014e-308;
+    if (exceptional) {
+      // Binary64's smallest normal marks a representation regime, not an
+      // admitted direction range: scale so one component has magnitude one.
+      const maxComp: number = Math.max(
+        Math.abs(vx),
+        Math.abs(vy),
+        Math.abs(vz),
+      );
+      const nx: number = vx / maxComp;
+      const ny: number = vy / maxComp;
+      const nz: number = vz / maxComp;
+      const nLen: number = Math.hypot(nx, ny, nz);
+      dx = nx / nLen;
+      dy = ny / nLen;
+      dz = nz / nLen;
+    }
     const excluded: ReadonlySet<number> | undefined =
       options?.excludedTriangles;
     if (excluded !== undefined)
@@ -53,8 +168,31 @@ export function castRayHierarchy(
             "Ray exclusions must address original triangles of this mesh.",
           );
     if (count === 0) return null;
-    const root: number | null = entry(box, box, 0, 3);
-    if (root === null) return null;
+    const ix: number = 1 / dx;
+    const iy: number = 1 / dy;
+    const iz: number = 1 / dz;
+    const ixInf: boolean = ix === Infinity || ix === -Infinity;
+    const iyInf: boolean = iy === Infinity || iy === -Infinity;
+    const izInf: boolean = iz === Infinity || iz === -Infinity;
+    const root: number = slabBoxEntry(
+      box,
+      0,
+      ox0,
+      oy0,
+      oz0,
+      dx,
+      dy,
+      dz,
+      ix,
+      iy,
+      iz,
+      ixInf,
+      iyInf,
+      izInf,
+      minimumTravel,
+      maximum,
+    );
+    if (root < 0) return null;
     // Project along the strongest component. Scaling the direction by
     // one power of two keeps exact ratios between its components. Unlike
     // constructing edges from each triangle's own base, both neighbours
@@ -69,22 +207,22 @@ export function castRayHierarchy(
         : 2;
     const x: number = (z + 1) % 3;
     const y: number = (z + 2) % 3;
-    const ox: number = x === 0 ? ray.ox : x === 1 ? ray.oy : ray.oz;
-    const oy: number = y === 0 ? ray.ox : y === 1 ? ray.oy : ray.oz;
-    const oz: number = z === 0 ? ray.ox : z === 1 ? ray.oy : ray.oz;
-    const dominant: number = z === 0 ? ray.vx : z === 1 ? ray.vy : ray.vz;
+    const ox: number = x === 0 ? ox0 : x === 1 ? oy0 : oz0;
+    const oy: number = y === 0 ? ox0 : y === 1 ? oy0 : oz0;
+    const oz: number = z === 0 ? ox0 : z === 1 ? oy0 : oz0;
+    const dominant: number = z === 0 ? vx : z === 1 ? vy : vz;
     const magnitude: number = Math.abs(dominant);
     // Unit camera rays already have a dominant component in [1/sqrt(3), 1].
     const scale: number = magnitude >= 0.5 && magnitude <= 1
       ? 1
       : powBinary64(2, Math.min(1023, -Math.floor(Math.log2(magnitude))));
-    const sx: number = (x === 0 ? ray.vx : x === 1 ? ray.vy : ray.vz) * scale;
-    const sy: number = (y === 0 ? ray.vx : y === 1 ? ray.vy : ray.vz) * scale;
+    const sx: number = (x === 0 ? vx : x === 1 ? vy : vz) * scale;
+    const sy: number = (y === 0 ? vx : y === 1 ? vy : vz) * scale;
     const sz: number = dominant * scale;
     const normalZ: number = z === 0 ? dx : z === 1 ? dy : dz;
-    const scaledLength: number = ray.length === null
+    const scaledLength: number = exceptional
       ? Math.hypot(sx, sy, sz)
-      : ray.length * scale;
+      : rawLength * scale;
     const determinantFloor: number = 1e-18 * Math.abs(sz) * scaledLength;
     let best: number = maximum;
     let bestTriangle: number = Infinity;
@@ -93,121 +231,184 @@ export function castRayHierarchy(
     let bestV: number = 0;
     let frontFacing: boolean = false;
     let found: boolean = false;
-    // Store the near bound with each pending node. A closer leaf can
-    // discard it without a second slab test, including after a refit.
-    const stack: number[] = new Array<number>(2 * stackCapacity);
-    let top: number = 0;
-    stack[top++] = 0;
-    stack[top++] = root;
-    while (top > 0) {
-      const start: number = stack[--top]!;
-      const node: number = stack[--top]!;
-      if (start > best) continue;
-      const left: number = leftChild[node]!;
-      if (left >= 0) {
-        const right: number = rightChild[node]!;
-        const a: number | null = entry(box, box, 6 * left, 6 * left + 3);
-        const b: number | null = entry(box, box, 6 * right, 6 * right + 3);
-        // Ties retain the original right-first traversal and zero signs.
-        if (a !== null && b !== null && a < b && b <= best) {
-          stack[top++] = right;
-          stack[top++] = b;
-          stack[top++] = left;
-          stack[top++] = a;
-        } else {
-          if (a !== null && a <= best) {
-            stack[top++] = left;
-            stack[top++] = a;
+    const ownsStack: boolean = !activeCast;
+    if (ownsStack) activeCast = true;
+    let nodeStack: Int32Array = ownsStack
+      ? sharedNodes
+      : new Int32Array(initialCapacity);
+    let nearStack: Float64Array = ownsStack
+      ? sharedNears
+      : new Float64Array(initialCapacity);
+    try {
+      // Store the near bound with each pending node. A closer leaf can
+      // discard it without a second slab test, including after a refit.
+      let top: number = 0;
+      nodeStack[top] = 0;
+      nearStack[top] = root;
+      ++top;
+      while (top > 0) {
+        --top;
+        const start: number = nearStack[top]!;
+        const node: number = nodeStack[top]!;
+        if (start > best) continue;
+        const left: number = leftChild[node]!;
+        if (left >= 0) {
+          const right: number = rightChild[node]!;
+          const a: number = slabBoxEntry(
+            box,
+            6 * left,
+            ox0,
+            oy0,
+            oz0,
+            dx,
+            dy,
+            dz,
+            ix,
+            iy,
+            iz,
+            ixInf,
+            iyInf,
+            izInf,
+            minimumTravel,
+            maximum,
+          );
+          const b: number = slabBoxEntry(
+            box,
+            6 * right,
+            ox0,
+            oy0,
+            oz0,
+            dx,
+            dy,
+            dz,
+            ix,
+            iy,
+            iz,
+            ixInf,
+            iyInf,
+            izInf,
+            minimumTravel,
+            maximum,
+          );
+          if (top + 2 > nodeStack.length) {
+            const grownN: Int32Array = new Int32Array(nodeStack.length * 2);
+            const grownT: Float64Array = new Float64Array(nearStack.length * 2);
+            grownN.set(nodeStack);
+            grownT.set(nearStack);
+            nodeStack = grownN;
+            nearStack = grownT;
+            if (ownsStack) {
+              sharedNodes = grownN;
+              sharedNears = grownT;
+            }
           }
-          if (b !== null && b <= best) {
-            stack[top++] = right;
-            stack[top++] = b;
+          // Ties retain the original right-first traversal and zero signs.
+          if (a >= 0 && b >= 0 && a < b && b <= best) {
+            nodeStack[top] = right;
+            nearStack[top] = b;
+            ++top;
+            nodeStack[top] = left;
+            nearStack[top] = a;
+            ++top;
+          } else {
+            if (a >= 0 && a <= best) {
+              nodeStack[top] = left;
+              nearStack[top] = a;
+              ++top;
+            }
+            if (b >= 0 && b <= best) {
+              nodeStack[top] = right;
+              nearStack[top] = b;
+              ++top;
+            }
           }
-        }
-        continue;
-      }
-      const end: number = first[node]! + span[node]!;
-      for (let i: number = first[node]!; i < end; ++i) {
-        const ordinal: number = order[i]!;
-        if (excluded?.has(ordinal)) continue;
-        // Refits share vertices as in PBRT's Triangle::Intersect.
-        // https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/shapes/triangle.cpp#L174-L177
-        const p: number = indices ? 3 * indices[3 * ordinal]! : 9 * i;
-        const q: number = indices ? 3 * indices[3 * ordinal + 1]! : p + 3;
-        const r: number = indices ? 3 * indices[3 * ordinal + 2]! : p + 6;
-        const az: number = corner[p + z]! - oz;
-        const bz: number = corner[q + z]! - oz;
-        const cz: number = corner[r + z]! - oz;
-        assertRayTrial(az, bz, cz, ordinal);
-        const ax: number = (corner[p + x]! - ox) * sz - az * sx;
-        const ay: number = (corner[p + y]! - oy) * sz - az * sy;
-        const bx: number = (corner[q + x]! - ox) * sz - bz * sx;
-        const by: number = (corner[q + y]! - oy) * sz - bz * sy;
-        const cx: number = (corner[r + x]! - ox) * sz - cz * sx;
-        const cy: number = (corner[r + y]! - oy) * sz - cz * sy;
-        assertRayTrial(ax, bx, cx, ordinal);
-        assertRayTrial(ay, by, cy, ordinal);
-        const bc: number = bx * cy;
-        const cb: number = by * cx;
-        const ca: number = cx * ay;
-        const ac: number = cy * ax;
-        const ab: number = ax * by;
-        const ba: number = ay * bx;
-        assertRayTrial(bc, ca, ab, ordinal);
-        assertRayTrial(cb, ac, ba, ordinal);
-        const a: number = bc - cb;
-        const b: number = ca - ac;
-        const d: number = ab - ba;
-        assertRayTrial(a, b, d, ordinal);
-        if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
-        const det: number = a + b + d;
-        assertRayTrial(det, 0, 0, ordinal);
-        if (Math.abs(det) < determinantFloor || det === 0) continue;
-        const u: number = b / det;
-        const v: number = d / det;
-        const front: boolean = (det > 0) !== (sz > 0);
-        // Interpolate against the dominant coordinate, retaining exact
-        // common-depth endpoints and the winding sign on zero travel.
-        const depth: number = az === bz && az === cz
-          ? az
-          : (a / det) * az + u * bz + v * cz;
-        const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
-        assertRayTrial(hit, 0, 0, ordinal);
-        if (hit < minimumTravel || hit > best) continue;
-        if (options?.acceptTriangle?.(ordinal, front) === false) continue;
-        if (hits !== undefined) {
-          hits.push({
-            distance: hit,
-            triangle: ordinal,
-            barycentric: [a / det, u, v],
-            frontFacing: front,
-          });
           continue;
         }
-        // Opposite windings can produce opposite signs of zero. Detailed
-        // hits keep the winning face's sign. nearest and nearestHit keep
-        // the last admitted travel in traversal order.
-        if (hit < best || ordinal < bestTriangle) {
-          bestTriangle = ordinal;
-          bestA = a / det;
-          bestU = u;
-          bestV = v;
-          frontFacing = front;
-        } else if (mode === "detailed") continue;
-        best = hit;
-        found = true;
-        if (mode === "any") return { distance: best, triangle: bestTriangle };
+        const end: number = first[node]! + span[node]!;
+        for (let i: number = first[node]!; i < end; ++i) {
+          const ordinal: number = order[i]!;
+          if (excluded?.has(ordinal)) continue;
+          // Refits share vertices as in PBRT's Triangle::Intersect.
+          // https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/shapes/triangle.cpp#L174-L177
+          const p: number = indices ? 3 * indices[3 * ordinal]! : 9 * i;
+          const q: number = indices ? 3 * indices[3 * ordinal + 1]! : p + 3;
+          const r: number = indices ? 3 * indices[3 * ordinal + 2]! : p + 6;
+          const az: number = corner[p + z]! - oz;
+          const bz: number = corner[q + z]! - oz;
+          const cz: number = corner[r + z]! - oz;
+          assertRayTrial(az, bz, cz, ordinal);
+          const ax: number = (corner[p + x]! - ox) * sz - az * sx;
+          const ay: number = (corner[p + y]! - oy) * sz - az * sy;
+          const bx: number = (corner[q + x]! - ox) * sz - bz * sx;
+          const by: number = (corner[q + y]! - oy) * sz - bz * sy;
+          const cx: number = (corner[r + x]! - ox) * sz - cz * sx;
+          const cy: number = (corner[r + y]! - oy) * sz - cz * sy;
+          assertRayTrial(ax, bx, cx, ordinal);
+          assertRayTrial(ay, by, cy, ordinal);
+          const bc: number = bx * cy;
+          const cb: number = by * cx;
+          const ca: number = cx * ay;
+          const ac: number = cy * ax;
+          const ab: number = ax * by;
+          const ba: number = ay * bx;
+          assertRayTrial(bc, ca, ab, ordinal);
+          assertRayTrial(cb, ac, ba, ordinal);
+          const a: number = bc - cb;
+          const b: number = ca - ac;
+          const d: number = ab - ba;
+          assertRayTrial(a, b, d, ordinal);
+          if ((a < 0 || b < 0 || d < 0) && (a > 0 || b > 0 || d > 0)) continue;
+          const det: number = a + b + d;
+          assertRayTrial(det, 0, 0, ordinal);
+          if (Math.abs(det) < determinantFloor || det === 0) continue;
+          const u: number = b / det;
+          const v: number = d / det;
+          const front: boolean = (det > 0) !== (sz > 0);
+          // Interpolate against the dominant coordinate, retaining exact
+          // common-depth endpoints and the winding sign on zero travel.
+          const depth: number = az === bz && az === cz
+            ? az
+            : (a / det) * az + u * bz + v * cz;
+          const hit: number = depth === 0 ? (front ? 0 : -0) : depth / normalZ;
+          assertRayTrial(hit, 0, 0, ordinal);
+          if (hit < minimumTravel || hit > best) continue;
+          if (options?.acceptTriangle?.(ordinal, front) === false) continue;
+          if (hits !== undefined) {
+            hits.push({
+              distance: hit,
+              triangle: ordinal,
+              barycentric: [a / det, u, v],
+              frontFacing: front,
+            });
+            continue;
+          }
+          // Opposite windings can produce opposite signs of zero. Detailed
+          // hits keep the winning face's sign. nearest and nearestHit keep
+          // the last admitted travel in traversal order.
+          if (hit < best || ordinal < bestTriangle) {
+            bestTriangle = ordinal;
+            bestA = a / det;
+            bestU = u;
+            bestV = v;
+            frontFacing = front;
+          } else if (mode === "detailed") continue;
+          best = hit;
+          found = true;
+          if (mode === "any") return { distance: best, triangle: bestTriangle };
+        }
       }
+      if (!found) return null;
+      if (mode === "detailed")
+        return {
+          distance: best,
+          triangle: bestTriangle,
+          barycentric: [bestA, bestU, bestV],
+          frontFacing,
+        };
+      return { distance: best, triangle: bestTriangle };
+    } finally {
+      if (ownsStack) activeCast = false;
     }
-    if (!found) return null;
-    if (mode === "detailed")
-      return {
-        distance: best,
-        triangle: bestTriangle,
-        barycentric: [bestA, bestU, bestV],
-        frontFacing,
-      };
-    return { distance: best, triangle: bestTriangle };
   }
   return {
     nearest: (
