@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-/** Isolate the descending entry on a leg certified by dragSweep. */
-export function dragLanding(
+/** Isolate the unique descending level crossing on a leg certified by prepareDragSweep. */
+export function prepareDragLanding(
   arc: Flight,
   id: string,
   centre: number,
@@ -19,11 +19,12 @@ export function dragLanding(
     return { id, normal, time: start, before: initial, point: initial.position };
   const last = arc.at(end);
   if (last.position.y > centre || last.velocity.y >= 0) return null;
-  let low: number = start, high: number = end;
+  let low: number = start;
+  let high: number = end;
   let clear: boolean = gap > 0;
   for (;;) {
     const middle: number = low + (high - low) / 2;
-    if (!(low < middle && middle < high)) break;
+    if (middle <= low || middle >= high) break;
     const { position, velocity } = arc.at(middle);
     if (position.y > centre || velocity.y > 0) {
       clear ||= position.y > centre;
