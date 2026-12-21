@@ -56,6 +56,6 @@ A folder's `AGENTS.md` links to the skills it applies. A skill never links to a 
 
 ## Shared skills
 
-Share only rules valid for every receiving project. Name tools, owners and records by role. Leave project decisions and paths to project skills.
+Share only rules valid for every receiving project. Name tools, owners and records by role. A page whose closing note forbids editing its text keeps the tool and runtime names it uses. Leave project decisions and paths to project skills.
 
 A page read outside its source repository works alone: a shared skill, a scaffold page, or a package's published `AGENTS.md` and `.agents/`. It may keep one brief restatement of a rule it cannot link to. Every other page except an entry file links to the rule's one owner instead of restating it.

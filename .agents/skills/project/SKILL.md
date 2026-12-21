@@ -85,8 +85,8 @@ The table assigns responsibility. Check the workspace for available packages and
 | `interface` | Authoring AST, shared data contracts and the query registration and read types that several packages use |
 | `compiler` | Executable SDK, sessions, database, dependency tracking, stores, registration of requested queries and binding of prepared readers to revisions |
 | `geometry` | Shared numerical and geometric operations, static narrowphase such as separation and penetration of shapes at rest, and model and environment queries |
-| `human` | Human generation and queries, shared skeleton, skin binding and garment queries |
-| `physics` | Continuous collision and clearance, contact and physical integration services |
+| `human` | Human generation and queries, shared skeleton, skin binding, and garment-wearer and dressing queries |
+| `physics` | Continuous collision and clearance, contact, the sewn garment drape solve that dressing calls, and physical integration services |
 | `kinematics` | Motion compilation, timing, retargeting, simulation orchestration, motion checks and preparation of playback readers |
 | `film` | Edit layout, camera, optics, shot checks, take admission and production playback |
 | `motions` | Primitive and template declarations for every entity and their declaration builders |
@@ -112,7 +112,6 @@ Dependency and import boundaries:
 - Only `cli`, `host` and `evidence` import `node:` in shipped source.
   - Unpublished scripts, such as `motions/src/executable/`, may import it too.
   - Keep the remaining SDK code browser-compatible. Its caller supplies I/O.
-- The launcher resolves `@automovie/host/executable` from the production.
 
 ## Productions
 
