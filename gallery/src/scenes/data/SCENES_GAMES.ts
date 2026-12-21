@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
@@ -163,7 +164,7 @@ function handballThrowStroke(
     arms: [
       {
         side: hand,
-        elbow: { type: "preset", preset: "forward" },
+        elbow: AutoMovieMotionHumanBend.arm(hand, "hips", 0, 1),
         shape: "flat",
         recourse: [],
         back: "end",
@@ -200,7 +201,7 @@ function volleyDigArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "forward" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -244,7 +245,7 @@ function volleySetArm(
     );
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -303,7 +304,7 @@ function volleySpikeArm(
   });
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",

@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanRoll,
@@ -206,6 +207,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     follow: 0.1,
     body: { type: "entered", props: {} },
     gloves: guardGloves,
-    bend: { type: "preset", preset: "akimbo" },
+    lead: "left",
+    bend: AutoMovieMotionHumanBend.arm("right", "hips", 1, 0),
   })]],
 ]);

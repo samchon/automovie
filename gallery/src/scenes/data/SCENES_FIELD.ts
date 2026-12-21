@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import { AutoMoviePhysicsPhysicalAirOperations } from "@automovie/physics";
 import type {
   AutoMovieHumanSide,
@@ -90,7 +91,7 @@ function throwInArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -145,7 +146,7 @@ function setShotArm(
   const stroke = placed([0, 0.85, 0.42], [0, 1, 0.4]);
   return {
     side,
-    elbow: { type: "preset", preset: "forward" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
     shape: "flat",
     recourse: [],
     back: "end",

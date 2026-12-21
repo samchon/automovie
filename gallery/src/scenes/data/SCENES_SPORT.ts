@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -140,7 +141,7 @@ const DRIBBLE_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
   arms: [
     {
       side: "right",
-      elbow: { type: "preset", preset: "forward" },
+      elbow: AutoMovieMotionHumanBend.arm("right", "hips", 0, 1),
       shape: "flat",
       recourse: [],
       back: "end",
@@ -181,7 +182,7 @@ function throwInArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -237,7 +238,7 @@ function volleyDigArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "forward" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -281,7 +282,7 @@ function volleySetArm(
     );
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",

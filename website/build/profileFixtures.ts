@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
@@ -289,18 +290,21 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     follow: 0.1,
     body: { type: "entered" as const, props: {} },
   });
-  const handBlow = (target: IAutoMovieMotionFrameTargetWorld) => ({
+  const handBlow = (target: IAutoMovieMotionFrameTargetWorld, side: "left" | "right") => ({
     ...blowBase(target),
     gloves,
-    bend: { type: "preset" as const, preset: "akimbo" as const },
+    lead: "left" as const,
+    bend: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
   });
-  for (const name of ["chainPunch", "rearChainPunch", "backfist", "hammerfist"] as const)
-    solo(act(name, handBlow(upper)));
+  solo(act("chainPunch", handBlow(upper, "left")));
+  solo(act("rearChainPunch", handBlow(upper, "right")));
+  solo(act("backfist", handBlow(upper, "left")));
+  solo(act("hammerfist", handBlow(upper, "right")));
   for (const name of [
     "horizontalElbow", "risingElbow", "descendingElbow", "spinningElbow",
     "spinningBackfist", "headbutt",
   ] as const) solo(act(name, blowBase(upper)));
-  solo(act("palmHeel", handBlow(chest)));
+  solo(act("palmHeel", handBlow(chest, "right")));
   for (const name of [
     "sideKick", "backKick", "hookKick", "crescentKick", "meiaLuaDeFrente", "armada",
     "axeKick", "spinningHookKick", "jumpingSideKick", "pushKick",
