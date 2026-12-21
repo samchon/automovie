@@ -1,18 +1,25 @@
 import type { IAutoMovieFitDigitDescent } from "@automovie/interface";
 
+/** Default Ceres relative finite-difference step size (`ceres-solver@70d6efc7c7`, `numeric_diff_options.h:46`). */
+const DEFAULT_RELATIVE_STEP_SIZE: number = 1e-6;
+
 /*
  * Prepare a Jacobian, probing feasible differences only for missing columns.
+ * Uses either an explicit absolute half-width `step` or Ceres relative step
+ * `relativeStepSize * max(1, |x_i|)` (`ceres-solver@70d6efc7c7`,
+ * `include/ceres/numeric_diff_options.h:46`).
  */
 export function prepareJacobian(
   n: number,
   project: IAutoMovieFitDigitDescent.IProps["project"],
-  step: number,
+  step?: number,
 ): (
   f: (x: readonly number[]) => number[],
   x: readonly number[],
   analytic?: readonly (readonly number[] | undefined)[],
   current?: readonly number[],
   coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
+  relativeStepSize?: number,
 ) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
@@ -20,6 +27,7 @@ export function prepareJacobian(
     analytic?: readonly (readonly number[] | undefined)[],
     current?: readonly number[],
     coordinate?: IAutoMovieFitDigitDescent.IProps["projectCoordinate"],
+    relativeStepSize?: number,
   ): number[][] => {
     const trial: number[] = new Array<number>(n);
     const up: number[] = new Array<number>(n);
@@ -37,9 +45,15 @@ export function prepareJacobian(
 
     function difference(i: number): number[] | null {
       const xi: number = x[i]!;
+      const halfWidth: number =
+        relativeStepSize !== undefined
+          ? relativeStepSize * Math.max(1, Math.abs(xi))
+          : step !== undefined
+            ? step
+            : DEFAULT_RELATIVE_STEP_SIZE * Math.max(1, Math.abs(xi));
       if (coordinate !== undefined && current !== undefined) {
-        const higher: number = coordinate(i, xi + step);
-        const lower: number = coordinate(i, xi - step);
+        const higher: number = coordinate(i, xi + halfWidth);
+        const lower: number = coordinate(i, xi - halfWidth);
         if (higher === lower) return null;
         let a: readonly number[];
         if (higher === xi) {
@@ -58,24 +72,23 @@ export function prepareJacobian(
           trial[i] = xi;
         }
         const span: number =
-          higher === xi + step && lower === xi - step
-            ? 2 * step
+          higher === xi + halfWidth && lower === xi - halfWidth
+            ? 2 * halfWidth
             : higher - lower;
         const length: number = a.length;
         const column: number[] = new Array<number>(length);
         for (let k: number = 0; k < length; ++k)
-          column[k] = (a[k]! -
-          b[k]!) / span;
+          column[k] = (a[k]! - b[k]!) / span;
         return column;
       }
-      up[i] = xi + step;
-      down[i] = xi - step;
+      up[i] = xi + halfWidth;
+      down[i] = xi - halfWidth;
       const projectedUp: readonly number[] = project(up);
       const projectedDown: readonly number[] = project(down);
 
       // A separable bound can shorten just this coordinate's probe. Its
       // residual difference must use that actual feasible displacement;
-      // dividing by 2*step would halve a derivative at either active end.
+      // dividing by 2*halfWidth would halve a derivative at either active end.
       let clipped: boolean =
         projectedUp.length === n &&
         projectedDown.length === n &&
@@ -96,7 +109,7 @@ export function prepareJacobian(
       }
       const span: number = clipped
         ? projectedUp[i]! - projectedDown[i]!
-        : 2 * step;
+        : 2 * halfWidth;
       // The separable check above proves the other coordinates are
       // unchanged. A pinned axis needs neither probe, a bound only one.
       if (clipped && span === 0) {
@@ -117,8 +130,7 @@ export function prepareJacobian(
       const length: number = a.length;
       const column: number[] = new Array<number>(length);
       for (let k: number = 0; k < length; ++k)
-        column[k] = (a[k]! -
-        b[k]!) / span;
+        column[k] = (a[k]! - b[k]!) / span;
       return column;
     }
 

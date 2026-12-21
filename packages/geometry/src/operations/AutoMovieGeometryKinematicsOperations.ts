@@ -4,10 +4,20 @@ import { prepareArticulatedRig as internalPrepareArticulatedRig } from "../inter
 import { entityFromModel as entityFromModelInternal } from "../internal/entity-preparation/entityFromModel";
 import { prepareEntityDrawFromLinks as prepareEntityDrawFromLinksInternal } from "../internal/entity-preparation/prepareEntityDrawFromLinks";
 import { prepareEntityDraw as prepareEntityDrawInternal } from "../internal/entity-preparation/prepareEntityDraw";
+import type { DigitTaskDescentTermination as internalDigitTaskDescentTermination } from "../internal/kinematics/digit-fit/DigitTaskDescentTermination";
+import type { IDigitTaskDescentMetrics as internalIDigitTaskDescentMetrics } from "../internal/kinematics/digit-fit/IDigitTaskDescentMetrics";
 import type { IDigitTaskDescentProps as DigitTaskProps } from "../internal/kinematics/digit-fit/IDigitTaskDescentProps";
 import type { IDigitTaskDescentResult as DigitTaskResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
 import { prepareDescendDigitTasks as descendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
 import { prepareFitDigitDescent as fitDigitDescent } from "../internal/kinematics/digit-fit/prepareFitDigitDescent";
+import type { IArticulatedJacobianConfig as internalIArticulatedJacobianConfig } from "../internal/kinematics/jacobian/IArticulatedJacobianConfig";
+import type { IArticulatedJacobianEvaluation as internalIArticulatedJacobianEvaluation } from "../internal/kinematics/jacobian/IArticulatedJacobianEvaluation";
+import type { IArticulatedJacobianMassSegment as internalIArticulatedJacobianMassSegment } from "../internal/kinematics/jacobian/IArticulatedJacobianMassSegment";
+import type { IArticulatedJacobianPoseInput as internalIArticulatedJacobianPoseInput } from "../internal/kinematics/jacobian/IArticulatedJacobianPoseInput";
+import type { IArticulatedJacobianReader as internalIArticulatedJacobianReader } from "../internal/kinematics/jacobian/IArticulatedJacobianReader";
+import type { IArticulatedJacobianScrew as internalIArticulatedJacobianScrew } from "../internal/kinematics/jacobian/IArticulatedJacobianScrew";
+import type { IArticulatedJacobianVariable as internalIArticulatedJacobianVariable } from "../internal/kinematics/jacobian/IArticulatedJacobianVariable";
+import { prepareArticulatedJacobian as internalPrepareArticulatedJacobian } from "../internal/kinematics/jacobian/prepareArticulatedJacobian";
 import { couplingOf as internalCouplingOf } from "../internal/entity-preparation/couplingOf";
 import { slotOf as internalSlotOf } from "../internal/entity-preparation/slotOf";
 import type { IPlacedEntity as internalIPlacedEntity } from "../internal/entity-preparation/IPlacedEntity";
@@ -99,17 +109,30 @@ export namespace AutoMovieGeometryKinematicsOperations {
   export const entityFromModel = entityFromModelInternal;
   export const prepareEntityDrawFromLinks = prepareEntityDrawFromLinksInternal;
   export const prepareEntityDraw = prepareEntityDrawInternal;
+  export type DigitTaskDescentTermination = internalDigitTaskDescentTermination;
+  export type IDigitTaskDescentMetrics = internalIDigitTaskDescentMetrics;
   export type IDigitTaskDescentProps = DigitTaskProps;
   export type IDigitTaskDescentResult = DigitTaskResult;
 
-  /** Bind the projection and variable resolution for repeated task-priority fits.
-   * Each solve returns its projected coordinates, primary residual in metres
-   * and terminal Jacobian unless the caller skips the last differentiation.
+  /** Bind the projection and optional difference width for repeated task-priority fits.
+   * Each solve returns its projected coordinates, primary/secondary/inequality
+   * residuals, terminal Jacobian, typed termination reason and telemetry.
    */
   export const prepareDescendDigitTasks = descendDigitTasks;
 
   /** Bind fixed tasks and return only the projected coordinates for each start. */
   export const prepareFitDigitDescent = fitDigitDescent;
+
+  export type IArticulatedJacobianConfig = internalIArticulatedJacobianConfig;
+  export type IArticulatedJacobianEvaluation = internalIArticulatedJacobianEvaluation;
+  export type IArticulatedJacobianMassSegment = internalIArticulatedJacobianMassSegment;
+  export type IArticulatedJacobianPoseInput = internalIArticulatedJacobianPoseInput;
+  export type IArticulatedJacobianReader = internalIArticulatedJacobianReader;
+  export type IArticulatedJacobianScrew = internalIArticulatedJacobianScrew;
+  export type IArticulatedJacobianVariable = internalIArticulatedJacobianVariable;
+
+  /** Prepare an analytic articulated Jacobian reader over one FK pass. */
+  export const prepareArticulatedJacobian = internalPrepareArticulatedJacobian;
 
   export const CLINICAL_AXES = internalCLINICAL_AXES;
   export const DEFAULT_JOINT_AXES = internalDEFAULT_JOINT_AXES;

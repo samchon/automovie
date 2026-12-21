@@ -1,18 +1,22 @@
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+
 /**
- * Factor a symmetric positive-definite matrix plus nonnegative diagonal damping
- * by Cholesky decomposition `L L^T` in a flat lower-triangular buffer.
+ * Factor a symmetric positive-definite matrix plus nonnegative scalar or
+ * per-coordinate diagonal damping by Cholesky decomposition `L L^T` in a flat
+ * lower-triangular buffer.
  *
  * Follows Ceres Solver (`ceres-solver/ceres-solver@70d6efc7c7`, BSD-3-Clause,
  * `internal/ceres/dense_normal_cholesky_solver.cc:49-87`,
- * `internal/ceres/dense_linear_solver_test.cc:65-124`): forming only the lower
- * triangle requires `(1/3) n^3` operations with no row swaps or per-row copies.
- * Returns `null` when a diagonal pivot is non-positive or falls below
+ * `internal/ceres/dense_linear_solver_test.cc:65-124`,
+ * `internal/ceres/levenberg_marquardt_strategy.cc:82-95`): forming only the
+ * lower triangle requires `(1/3) n^3` operations with no row swaps or per-row
+ * copies. Returns `null` when a diagonal pivot is non-positive or falls below
  * `1e-14` times the largest diagonal entry (matching `prepareDenseSolver`'s
  * Schur-pivot gate) so the caller may fall back to partial-pivot elimination.
  */
 export function prepareDenseCholesky(
   rows: readonly (readonly number[])[],
-  damping: number = 0,
+  damping: number | readonly number[] = 0,
   scratch?: Float64Array,
 ): ((right: readonly number[]) => number[]) | null {
   const size: number = rows.length;
@@ -24,7 +28,10 @@ export function prepareDenseCholesky(
 
   let largestDiag: number = 0;
   for (let i: number = 0; i < size; ++i) {
-    const diag: number = rows[i]![i]! + damping;
+    const add: number = typeof damping === "number" ? damping : damping[i]!;
+    const diag: number = rows[i]![i]! + add;
+    // Detect the factorization's own arithmetic overflow.
+    if (overflowsBinary64(diag)) return null;
     if (diag > largestDiag) largestDiag = diag;
   }
   const threshold: number = 1e-14 * largestDiag;
@@ -37,14 +44,19 @@ export function prepareDenseCholesky(
       const offJ: number = j * size;
       for (let k: number = 0; k < j; ++k)
         sum -= lower[offI + k]! * lower[offJ + k]!;
-      lower[offI + j] = sum / lower[offJ + j]!;
+      const entry: number = sum / lower[offJ + j]!;
+      // Detect the factorization's own arithmetic overflow.
+      if (overflowsBinary64(entry)) return null;
+      lower[offI + j] = entry;
     }
-    let diag: number = rowI[i]! + damping;
+    const add: number = typeof damping === "number" ? damping : damping[i]!;
+    let diag: number = rowI[i]! + add;
     for (let k: number = 0; k < i; ++k) {
       const value: number = lower[offI + k]!;
       diag -= value * value;
     }
-    if (!(diag > threshold)) return null;
+    // Detect the factorization's own arithmetic overflow or non-SPD pivot.
+    if (diag <= threshold || overflowsBinary64(diag)) return null;
     lower[offI + i] = Math.sqrt(diag);
   }
 
