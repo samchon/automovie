@@ -2,7 +2,6 @@ import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
