@@ -2,7 +2,7 @@
 
 ## What to test
 
-Each engine and compiler package owns the tests for its guarantees. Exercise each law and its failure boundaries directly with independent inputs. A scene or a catalog entry can reveal a missing case. Keep the regression at the owner even if the catalog later drops that example.
+Each package with runtime code owns the tests for its guarantees. Exercise each law and its failure boundaries directly with independent inputs. A scene or a catalog entry can reveal a missing case. Keep the regression at the owner even if the catalog later drops that example.
 
 Write unit tests for non-trivial behavior that can break:
 
@@ -16,7 +16,7 @@ Write no unit test for constants, lookup tables, presets, static switches, or tr
 
 ## Expectations
 
-Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare floating-point results within a stated tolerance, never by deep equality.
+Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare a floating-point result with that expectation within a stated tolerance, never by deep equality. Compare two runs of the same calculation exactly.
 
 Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Reserve host processes and GPU rendering for E2E tests, and full simulations for a separate in-package suite.
 

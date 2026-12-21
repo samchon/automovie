@@ -1,6 +1,6 @@
 # Conventions
 
-The [TypeScript configuration](#typescript-configuration) and [tooling](#tooling) rules apply to the whole repository. The other conventions apply to `packages/` and every public SDK. Moved, split and renamed code meets them too: remove each construct they forbid in the same change.
+The [inputs](#inputs), [TypeScript configuration](#typescript-configuration) and [tooling](#tooling) rules apply to the whole repository. The other conventions apply to `packages/` and every public SDK. Moved, split and renamed code meets them too: remove each construct they forbid in the same change.
 
 ## Package runtime
 
@@ -26,7 +26,7 @@ A public operation only delegates to package-private functions, which hold all i
 
 Trace each option to a supported use. Represent valid states explicitly and establish remaining invariants at the input boundary. Keep fixture choices and test instrumentation outside public interfaces.
 
-Explain the derivation and limits of non-obvious calculations, including units, frames, clocks, constants and tolerances. Distinguish measurements, fitted values and conventions. Document effects, defaults and failures that change how callers use the operation.
+Compute each quantity at one owner and read it from there. Derive each value from its inputs by the owning law. Never hardcode a result or special-case a particular scene, asset or input.
 
 Identify who releases resources after completion, failure, cancellation or transfer.
 
@@ -66,7 +66,7 @@ Check only the domain conditions that the algorithm needs and the types cannot e
 
 Follow [compiler ownership](../project/SKILL.md#compiler-ownership). Search for an existing operation before writing a helper. Choose its method under [optimization](../optimization/SKILL.md).
 
-Use the owning compiler service's documented tolerance and iteration budget. Preserve units and error bounds when moving a numerical operation. Keep a case-specific measurement local to the case.
+Use the owning compiler service's documented tolerance and iteration budget. Preserve units and error bounds when moving a numerical operation.
 
 Copy source only under a license that permits it. Keep its citation and required notice beside the port.
 
@@ -74,9 +74,9 @@ Copy source only under a license that permits it. Keep its citation and required
 
 Design the smallest typed surface for the domain.
 
-Export every SDK operation and its types from its package's entry point. Land the interface before the implementation, so callers can compose against it first.
+Export every SDK operation and its types from its package's entry point. Declare the interface before implementing it.
 
-Use [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) directly for recoverable findings unless the contract requires a structure it cannot express. Narrow by `success`. Specify the third type argument only for a distinct fallback. Preserve usable partial values and return `null` when none exists.
+Use [IAutoMovieResult](../../../packages/interface/src/errors/IAutoMovieResult.ts) directly for recoverable findings unless the contract requires a structure it cannot express. Narrow by `success`. Specify the third type argument only when a failure's value has another type than the success value. Preserve usable partial values and return `null` when none exists.
 
 Report all independent static errors in a documented, deterministic order. Identify the offending input at its source. Skip checks whose prerequisites failed and continue checking unrelated inputs. Preserve the order of live observations and effects. Never invoke a live operation just to collect more static findings.
 
@@ -96,6 +96,8 @@ Follow the [writing rules](../prompting/documentation.md), including [numeric bo
 Use `@type uint32` only for an unsigned 32-bit integer. Enforce the [domain conditions](#inputs) in the operation that owns them.
 
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
+
+Explain the derivation and limits of non-obvious calculations, including units, frames, clocks, constants and tolerances. Distinguish measurements, fitted values and conventions. Document effects, defaults and failures that change how callers use the operation.
 
 Private declarations take the same form.
 

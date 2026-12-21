@@ -1,6 +1,6 @@
 # Interpolation tables
 
-Build a precomputed table once at its owning stage in the form open-source implementations of the same primitive use. Hold it as a [store](reuse.md#decide) and sample it by index or closed form.
+Build a precomputed table once at its owning stage in the form an open-source implementation of the same primitive uses, where one exists. Hold it as a [store](reuse.md#decide) and sample it by index or closed form.
 
 ## Build
 
