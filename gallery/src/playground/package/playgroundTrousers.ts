@@ -4,10 +4,6 @@ import {
   AutoMovieGeometryGravity,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
-import {
-  AutoMovieHumanBodyAnatomy,
-  AutoMovieHumanTrunkLandmarks,
-} from "@automovie/human";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieDressing,
@@ -15,6 +11,7 @@ import type {
   IAutoMovieGarmentCut,
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentFabric,
+  IAutoMovieModelProducts,
   IAutoMovieMotionPerformance,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieResult,
@@ -22,7 +19,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionGarmentPose } from "@automovie/motions";
 
-import { PLAYGROUND_BODIES } from "../data/PLAYGROUND_BODIES";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
 
@@ -196,33 +192,19 @@ export namespace playgroundTrousers {
 }
 
 /**
- * A body's tape measures in metres, taken where FreeSewing's trouser block takes
- * them: `markdown/org/docs/measurements` of freesewing/freesewing `8a8de5a271`.
+ * Read a body's standing trouser block measurements in metres through the
+ * compiler model service.
  */
-function measure(body: string) {
-  const { parameters } = PLAYGROUND_BODIES[body]!;
-  const tape = AutoMovieHumanBodyAnatomy.resolve(parameters);
-  const { left, right } = parameters.extremities!.feet!;
-  // The inseam ends at the ankle.
-  const crotch = tape.inseam + (left.ankleHeight + right.ankleHeight) / 2;
-  const height = (share: number): number =>
-    AutoMovieHumanTrunkLandmarks.at(crotch, tape.cervicaleHeight, share);
-  // `crossseam` runs from the natural waist, ANSUR II's crotch length from the
-  // navel below it.
-  const above = tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.OMPHALION);
-  return {
-    waist: tape.waistCircumference / 1000,
-    waistHeight: tape.waistHeight / 1000,
-    hip: tape.hipCircumference / 1000,
-    // `waisttoseat`, down to where the buttocks stand out furthest.
-    waistToSeat: (tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.BUTTOCK)) / 1000,
-    crotchFront: (tape.crotchLength - tape.posteriorCrotchLength + above) / 1000,
-    crotchBack: (tape.posteriorCrotchLength + above) / 1000,
-    glutealFurrow: tape.glutealFurrowHeight / 1000,
-    inseam: tape.inseam / 1000,
-    thigh: tape.thighCircumference / 1000,
-    knee: tape.kneeCircumference / 1000,
-    kneeHeight: tape.midpatellaHeight / 1000,
-    heel: tape.heelAnkleCircumference / 1000,
-  };
+function measure(body: string): IAutoMovieModelProducts.ITailorMeasurements {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.model.product(PlaygroundBodies.source(body, body), {
+      type: "tailorMeasurements",
+    });
+    if (!result.success)
+      throw new Error(result.errors.map((error) => error.reason).join("\n"));
+    return result.value;
+  } finally {
+    compiler.close();
+  }
 }
