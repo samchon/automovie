@@ -16,6 +16,7 @@
 // named scene checks while its process still holds the performance. The verdict
 // is kept beside the take under a key of the take's inputs and the checks'
 // sources, so the scene checks read it instead of playing the take again.
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import fs from "node:fs";
 import path from "node:path";
@@ -455,31 +456,36 @@ function publish(
         manifest[kind][job.id] = entry;
       }
     }
-    for (const { job, key } of keyed) {
-      const result: BakeResult | undefined = report.results.get(key);
-      if (result === undefined)
-        throw new Error(`Missing verified result: ${job.id}`);
-      if (result.type === "refusal") continue;
-      const take: ITake = BakedTake.decode(
-        new Uint8Array(zlib.gunzipSync(result.bytes)),
-      );
-      const folder: string = path.join(next, `${job.kind}s`);
-      fs.writeFileSync(path.join(folder, `${job.id}.take`), result.bytes);
-      fs.writeFileSync(
-        path.join(folder, `${job.id}.svg`),
-        FigurePoster.draw(take, {
-          view: job.view,
-          from: job.from,
-          ghosts: job.kind === "scene" ? 3 : 5,
-          window: job.kind === "scene" ? 1.6 : undefined,
-          props: PropShapes.of(job.composition.objects ?? [], take),
-        }),
-      );
-      manifest[`${job.kind}s`][job.id] = {
-        duration: take.duration,
-        bytes: result.bytes.byteLength,
-        composition: BakedManifest.hash(job.composition),
-      };
+    const posterCompiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      for (const { job, key } of keyed) {
+        const result: BakeResult | undefined = report.results.get(key);
+        if (result === undefined)
+          throw new Error(`Missing verified result: ${job.id}`);
+        if (result.type === "refusal") continue;
+        const take: ITake = BakedTake.decode(
+          new Uint8Array(zlib.gunzipSync(result.bytes)),
+        );
+        const folder: string = path.join(next, `${job.kind}s`);
+        fs.writeFileSync(path.join(folder, `${job.id}.take`), result.bytes);
+        fs.writeFileSync(
+          path.join(folder, `${job.id}.svg`),
+          FigurePoster.draw(take, {
+            view: job.view,
+            from: job.from,
+            ghosts: job.kind === "scene" ? 3 : 5,
+            window: job.kind === "scene" ? 1.6 : undefined,
+            props: PropShapes.of(job.composition.objects ?? [], take, posterCompiler),
+          }),
+        );
+        manifest[`${job.kind}s`][job.id] = {
+          duration: take.duration,
+          bytes: result.bytes.byteLength,
+          composition: BakedManifest.hash(job.composition),
+        };
+      }
+    } finally {
+      posterCompiler.close();
     }
     fs.writeFileSync(
       path.join(next, "manifest.json"),

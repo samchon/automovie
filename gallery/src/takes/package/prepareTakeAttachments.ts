@@ -25,18 +25,47 @@ export namespace prepareTakeAttachments {
     props: readonly string[],
   ): IAutoMovieResult<SceneTrack.IAttachment[], IAutoMovieError, null> {
     const out: SceneTrack.IAttachment[] = [];
-    for (const [index, prop] of props.entries()) {
-      const spans = performance.custody.filter((span) => span.prop === prop);
-      if (spans.length === 0) continue;
+    if (props.length === 0 || performance.custody.length === 0)
+      return { success: true, value: out };
+    const custodyByProp = new Map<string, IAutoMoviePerformanceReader["custody"][number][]>();
+    for (let i: number = 0; i < performance.custody.length; ++i) {
+      const span = performance.custody[i]!;
+      let list = custodyByProp.get(span.prop);
+      if (list === undefined) {
+        list = [];
+        custodyByProp.set(span.prop, list);
+      }
+      list.push(span);
+    }
+    const figureBySubject = new Map<string, number>();
+    for (let i: number = 0; i < figures.length; ++i) {
+      const subject: string = figures[i]!.subject;
+      if (!figureBySubject.has(subject)) figureBySubject.set(subject, i);
+    }
+    const boneSlotsByFigure: (Map<string, number> | undefined)[] = new Array(figures.length);
+    for (let index: number = 0; index < props.length; ++index) {
+      const prop: string = props[index]!;
+      const spans = custodyByProp.get(prop);
+      if (spans === undefined) continue;
       let prior: SceneTrack.IAttachment | undefined;
-      for (const { carrier, interval: { start, end }, bone, moving } of spans) {
+      for (let s: number = 0; s < spans.length; ++s) {
+        const { carrier, interval: { start, end }, bone, moving } = spans[s]!;
         if (bone === null) continue;
-        const figure: number = figures.findIndex((entry) => entry.subject === carrier);
-        if (figure === -1) continue;
+        const figure: number | undefined = figureBySubject.get(carrier);
+        if (figure === undefined) continue;
         const bind = figures[figure]!.bones;
         if (bind === undefined) throw new Error(`Missing polygon bind on ${carrier}`);
-        const slot: number = bind.findIndex((entry) => entry.bone === bone);
-        if (slot === -1) throw new Error(`Missing display bone ${bone} on ${carrier}`);
+        let boneSlots = boneSlotsByFigure[figure];
+        if (boneSlots === undefined) {
+          boneSlots = new Map<string, number>();
+          for (let b: number = 0; b < bind.length; ++b) {
+            const name: string = bind[b]!.bone;
+            if (!boneSlots.has(name)) boneSlots.set(name, b);
+          }
+          boneSlotsByFigure[figure] = boneSlots;
+        }
+        const slot: number | undefined = boneSlots.get(bone);
+        if (slot === undefined) throw new Error(`Missing display bone ${bone} on ${carrier}`);
         function local(
           time: number,
           world: SceneTrack.ITransform,
@@ -47,7 +76,7 @@ export namespace prepareTakeAttachments {
           if (!sample.success)
             return { success: false, value: null, errors: sample.errors };
           const polygon = sample.value.performers.find(({ id }) => id === carrier)?.polygon;
-          const entry = polygon?.[slot];
+          const entry = polygon?.[slot!];
           if (entry === undefined)
             throw new Error(`Missing polygon placement for ${carrier}.${bone} at ${time}`);
           const { position: p, rotation: q } = entry;
