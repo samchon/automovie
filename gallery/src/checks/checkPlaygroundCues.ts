@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
+import { GALLERY_GAITS } from "../scenes/data/GALLERY_ANIMALS";
+import { SceneBuild } from "../scenes/data/SceneBuild";
 import { requireSceneResult } from "./requireSceneResult";
 
 /** The film second the ridden horse sets off. */
@@ -27,16 +29,13 @@ export function checkPlaygroundCues(): void {
     mutuals: [],
     objects: [
       {
-        subject: "h0",
-        producer: "createHorse",
-        x: 0,
-        z: 0,
-        yaw: 0,
+        ...SceneBuild.horse("h0", 0, 0, 0),
+        gait: GALLERY_GAITS.equine,
         trajectory: {
           at: DEPART,
           legs: [
-            { kind: "straight", length: 8 },
-            { kind: "straight", length: 12 },
+            { kind: "straight", length: 8, gait: "walk" },
+            { kind: "straight", length: 12, gait: "trot" },
           ],
           cruise: 3.4,
           speeds: [1.6, 3.4],
