@@ -7,7 +7,7 @@ import { HUMAN_BODY_MATCH_COSINE } from "../body-weights/HUMAN_BODY_MATCH_COSINE
  * Reduce its influence where the relaxed humerus and chest share the turn.
  * Four times the product of their masses peaks at one for an equal split.
  * Both masses are dimensionless. Two e-folds at equal sharing give the
- * exponent -2 * 4 * overlap. In the calibrated F1 right shoulder mixed
+ * exponent -2 * 4 * overlap. Before the distal taper, the F1 right shoulder mixed
  * region, reversed normals at 10/15/45/90/135 degrees fell from
  * 1/0/0/33/672 without attenuation to 0/0/0/4/15 with it. This measures
  * the shared band only. It does not establish clearance of the whole arm.
@@ -54,7 +54,7 @@ export function prepareJointCorrectiveConfidence(
         case 0: break;
       }
     }
-    const overlap = right * (trunk + rightShoulder) + left * (trunk + leftShoulder);
+    const overlap = armOverlap(right, trunk + rightShoulder) + armOverlap(left, trunk + leftShoulder);
     const mass = Math.min(1, right + left + rightShoulder + leftShoulder + trunk + pelvis);
     if (!mass) return 1;
     const gain = overlap === 0 ? 1 : Math.exp(-8 * overlap);
@@ -75,4 +75,19 @@ export function prepareJointCorrectiveConfidence(
     const t = dot / Math.sqrt(limit2);
     return gain * (1 - mass * (1 - t * t * (3 - 2 * t)));
   };
+}
+
+/**
+ * The rear F1 90 and 135 degree views showed a transverse crease where
+ * the last trunk influence disappeared. At that edge the linear product
+ * has a nonzero slope against the constant gain of the pure humerus.
+ * On the arm side only, taper by 1 - ((arm - carrier) / (arm + carrier))².
+ * Its slope vanishes at equal shares and the product is quadratic as
+ * carrier tends to zero. Leave the chest side and balanced gain intact.
+ */
+function armOverlap(arm: number, carrier: number): number {
+  const product = arm * carrier;
+  if (arm <= carrier || !product) return product;
+  const total = arm + carrier;
+  return product * (4 * product / (total * total));
 }
