@@ -82,9 +82,10 @@ test("report duplicate action anchors alongside structural errors and reject neg
     assert.ok(!invalid.success && invalid.errors.some((e) =>
       e.kind === "parameter" && "axis" in e && e.axis === "sway" && e.value === -0.1));
     const quiet = compiler.motion.prepare(scene(rest("quiet", 1, 0.03)));
-    assert.ok(quiet.success && !(quiet.warnings?.length));
+    assert.ok(quiet.success && !quiet.warnings?.length,
+      JSON.stringify(quiet.success ? quiet.warnings : quiet.errors));
     const wide = compiler.motion.prepare(scene(rest("wide", 1, 0.4)));
-    assert.ok(wide.success);
+    assert.ok(wide.success, wide.success ? undefined : JSON.stringify(wide.errors));
     const warning = wide.warnings?.[0];
     assert.ok(warning && warning.domain === "motion" && warning.severity === "warning" &&
       warning.axis === "sway" && warning.value === 0.4 && warning.location?.subject === "actor" &&
