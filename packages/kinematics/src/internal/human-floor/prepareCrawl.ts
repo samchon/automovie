@@ -1,4 +1,6 @@
 import {
+  AutoMovieGeometryHumanoidRomOperations as HumanRom,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -69,6 +71,8 @@ export function prepareCrawl(
   const input = { row, root, rig, bones, joints: entered, times, entry: [], end, station: () => undefined };
   const selected = new Set<Bone>();
   const tasks: IStanceTask[] = [];
+  const feet: IStanceTask[] = [];
+  const plantedEntry = row.entryBase === "standing" && (!knees || palms < down);
   const preferred: Joints.Angles = {};
   const floor = root.position.y;
   const world = Rigid.preparePoint(root);
@@ -79,6 +83,15 @@ export function prepareCrawl(
     const knee = rigSite(rig, bones, side + "LowerLeg")?.position;
     const foot = rigSite(rig, bones, side + "Foot")?.position;
     if (!shoulder || !thigh || !knee || !foot) return fail("Missing limb origins.");
+    if (plantedEntry || riseToStand) {
+      const site = "sole" + suffix;
+      const sole = rigSite(rig, bones, site);
+      if (!sole || !rig.sites.has("heel" + suffix) || !rig.sites.has("toe" + suffix))
+        return fail("The standing transfer needs the heel, sole and toe.");
+      selected.add(`${side}Foot`);
+      feet.push({ bearing: { site, part: `${side}Foot`, start, end: palms },
+        target: { position: world({ ...sole.position, y: 0 }), rotation: Q.identity() } });
+    }
     // Project a horizontal trunk onto the entry heading. The bridge extends
     // the thigh behind the feet. Bisect extension and neutral for the bridge
     // shoulder seed so the projected solver starts away from its limit.
@@ -93,32 +106,71 @@ export function prepareCrawl(
       if (!socket) return fail("Missing support site " + site);
       for (let b: Bone | undefined = socket.bone; b && b !== "hips"; b = rig.parents.get(b) ?? undefined)
         selected.add(b);
-      const shin = !palm && knees ? prepareStanceShin(rig, site) : undefined;
+      const articulated = rig.sites.get("toe" + suffix)?.bone === side + "Toes";
+      const shin = !palm && knees ? prepareStanceShin(rig, site, articulated) : undefined;
       if (!palm && knees && !shin) return fail("Missing measured shank exterior.");
-      const position = world({ x: palm ? shoulder.x : foot.x, y: 0, z: palm ? reach : 0 });
+      if (palm) {
+        const thumb = rig.skeleton.bones.find((b) => b.bone === side + "ThumbMetacarpal");
+        if (thumb) {
+          const limit = Rom.readJointRomConstraint(thumb.bone, thumb.constraint)?.flexion?.min;
+          if (limit !== undefined && limit < 0) {
+            selected.add(thumb.bone);
+            preferred[thumb.bone] = [limit, 0, 0];
+          }
+        }
+      }
+      if (shin?.flexion) {
+        const tuck = shin.flexion;
+        selected.add(`${side}Foot`);
+        selected.add(`${side}Toes`);
+        preferred[`${side}LowerLeg`] = [tuck.knee, 0, 0];
+        preferred[`${side}Foot`] = [tuck.ankle, 0, 0];
+        preferred[`${side}Toes`] = [tuck.toe, 0, 0];
+      }
+      const position = (!palm && !knees && feet.at(-1)?.target?.position) ||
+        world({ x: palm ? shoulder.x : foot.x, y: 0, z: palm ? reach : 0 });
       tasks.push({ bearing: { site, start: down, end,
         part: palm ? `${side}Hand` : knees ? `${side}LowerLeg` : `${side}Foot`,
         region: palm ? `palm${suffix}` : knees ? `knee${suffix}` : undefined },
         target: { position, rotation: Q.identity() }, shin });
     }
   }
-  const model = prepareStanceJoints(input, selected);
+  // Knees leave the feet unloaded. In an alternating foot gait each
+  // stance endpoint is also a swing endpoint. Project the shared knots
+  // into the unloaded range so interpolation cannot carry a loaded-only
+  // angle across liftoff. Preserve stricter limits from the rig.
+  const skeleton = rig.skeleton;
+  const model = prepareStanceJoints(rig.human ? { joints: entered, rig: { ...rig, skeleton: {
+    ...skeleton, bones: skeleton.bones.map((item) => {
+      if (item.bone !== "leftFoot" && item.bone !== "rightFoot") return item;
+      const constraint = Rom.readJointRomConstraint(item.bone, item.constraint);
+      if (!constraint?.flexion) return item;
+      const max = Math.min(constraint.flexion.max, HumanRom.ANKLE_DORSIFLEXION.unloaded);
+      return { ...item, constraint: { ...constraint, flexion: { ...constraint.flexion, max } } };
+    }),
+  } } } : input, selected);
   const fit = prepareStanceFit(input, model, floor);
-  const seed = model.angles(up ? -90 : 90, 0, preferred, true);
-  const first = fit(tasks, 0, seed, seed, false, false);
+  const seed = model.project(model.angles(up ? -90 : 90, 0, preferred, true));
+  // Use the stance solver's keyframe seeds for the swing extrema and
+  // planted handoff. Interior interpolation keeps its own continuation.
+  const keyFit = (goals: readonly IStanceTask[], prior: readonly number[]) =>
+    fit(goals, 0, prior, prior, false, false, undefined, false, undefined, true);
+  const first = keyFit(tasks, seed);
   if (!first.accepted) return fail("Cannot settle at " + first.where + ", error " + first.miss + " m.");
   const entry: ITravelPose = { root: placement, joints: entered, limbs: {}, velocity: null, angularVelocity: zero };
   const settled: ITravelPose = { ...entry, root: first.root, joints: first.joints };
   const prepare = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk());
   let landing = settled;
+  let landingAngles = first.x;
   let descend: ((second: number) => ITravelPose) | undefined;
   if (palms < down && interval.end > start) {
     const hands = tasks.filter((task) => task.bearing.part.endsWith("Hand"));
-    const hit = fit(hands, 0, seed, seed, false, false);
+    const hit = keyFit(plantedEntry ? [...feet, ...hands] : hands, seed);
     const place = Rigid.prepareCompose(hit.root);
     if (!hit.accepted || tasks.some(({ shin }) => shin && shin.lowest(place(shin.read(hit.bones))) < floor))
       return fail("The shank cannot clear the ground at palm contact.");
     landing = { ...entry, root: hit.root, joints: hit.joints };
+    landingAngles = hit.x;
     if (interval.end > palms) {
       descend = prepare(
         { position: hit.root.position, second: palms, yaw: 0, x: hit.x },
@@ -126,7 +178,11 @@ export function prepareCrawl(
       if (!descend) return fail("Cannot retain palm contact while lowering onto the knees.");
     }
   }
-  const lower = prepareFloorTransfer(start, palms, entry, landing, hip);
+  const lower = plantedEntry ? prepare(
+    { position: placement.position, second: start, yaw: 0, x: model.angles(0, 0, {}, false) },
+    { position: landing.root.position, second: palms, yaw: 0, x: landingAngles }, feet)
+    : prepareFloorTransfer(start, palms, entry, landing, hip);
+  if (!lower) return fail("Cannot keep the entered feet planted until palm contact.");
   const cycle = count ? (end - down) / count : 0;
   const spans: ((second: number) => ITravelPose)[] = [];
   const latter = (index: number) => paired ? index % 2 === 1 : index === 1 || index === 2;
@@ -140,7 +196,7 @@ export function prepareCrawl(
         const moving = v === 0.5;
         return { ...task, moving, target: { ...target, position: moving ? { ...position, y: floor + gait.lift } : position } };
       });
-      const next = quarter === 4 ? first : fit(goals, 0, prior.x, prior.x, false, false);
+      const next = quarter === 4 ? first : keyFit(goals, prior.x);
       if (!next.accepted) return fail("Cannot reach " + next.where + ", error " + next.miss + " m.");
       const key = { x: next.x, second: cycle * quarter / 4, yaw: 0,
         position: quarter === 4 ? V.add(first.root.position, stride) : next.root.position };
@@ -154,9 +210,20 @@ export function prepareCrawl(
     return n ? { ...pose, root: { ...pose.root, position: V.addScaled(pose.root.position, stride, n) } } : pose;
   }
   const finish = translate(settled, count);
-  const rise = riseToStand ? prepareFloorTransfer(end, stop, finish, translate({ ...entry, root,
-    joints: model.unpack(model.angles(0, 0, {}, true)) }, count), hip) : undefined;
+  const rise = riseToStand ? prepare(
+    { position: first.root.position, second: end, yaw: 0, x: first.x },
+    { position: root.position, second: stop, yaw: 0, x: model.angles(0, 0, {}, true) }, feet) : undefined;
+  if (riseToStand && !rise) return fail("Cannot stand without sliding the last pair of footprints.");
   const contacts: Reader.IContact[] = [];
+  for (const { bearing } of feet) {
+    const plant = (a: number, b: number) => {
+      const until = Math.min(b, interval.end);
+      if (until > a) contacts.push({ performer, action: row.action, part: bearing.part, start: a, end: until,
+        kind: "plant", support: { kind: "ground", height: floor }, counterpart: null });
+    };
+    if (plantedEntry) plant(start, palms);
+    if (rise) plant(end, stop);
+  }
   const knots = palms === down ? [start, down] : [start, palms, down];
   for (const [i, task] of tasks.entries()) {
     const { part: limb, region } = task.bearing;
@@ -181,7 +248,7 @@ export function prepareCrawl(
       if (second <= palms) return lower(second);
       if (second < down && descend) return descend(second);
       if (second <= down || !gait) return settled;
-      if (second >= end) return rise ? rise(second) : finish;
+      if (second >= end) return rise ? translate(rise(second), count) : finish;
       const index = Math.min(count - 1, Math.floor((second - down) / cycle));
       const t = second - (down + cycle * index);
       return translate(spans[Math.max(0, Math.min(3, Math.floor(4 * t / cycle)))]!(t), index);
