@@ -16,13 +16,14 @@ import type {
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import type { ITravelClock } from "./ITravelClock";
+import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelPose } from "./ITravelPose";
 import type { ITravelTrack } from "./ITravelTrack";
 
 // Both feet finish on their own rotated rest stations. During transfer
 // the hip frame bisects the feet's headings. A planted ankle stays fixed.
 export function prepareTravelTurn(
-  clock: ITravelClock, bones: IAutoMovieResolvedBones, degrees: number,
+  clock: ITravelClock, bones: IAutoMovieResolvedBones, degrees: number, entryPose?: ITravelEntry,
 ): IAutoMovieResult<ITravelTrack, Registry.IRelative<string>, null> {
   const { entry, exit, lift, period, footfalls } = clock;
   const origin = entry.position;
@@ -49,6 +50,16 @@ export function prepareTravelTurn(
   const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const wait = 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) / 2;
   const arc = degrees * Math.PI / 180;
+  const enteredRootOffset = entryPose ? V.subtract(entryPose.root.position, origin) : undefined;
+  const enteredFootPos = entryPose ? {
+    left: V.subtract(entryPose.ankles.left.position, origin),
+    right: V.subtract(entryPose.ankles.right.position, origin),
+  } : undefined;
+  const enteredFootSlerp = entryPose ? {
+    left: Q.prepareSlerp(entryPose.ankles.left.rotation, exit.rotation),
+    right: Q.prepareSlerp(entryPose.ankles.right.rotation, exit.rotation),
+  } : undefined;
+  const enteredJoints = entryPose?.joints.filter((j) => !/Leg|Foot|Toes/.test(j.bone)) ?? [];
   function at(t: number): ITravelPose {
     const i = t < period ? 0 : 1;
     const { side, time, leave } = footfalls[i]!;
@@ -58,22 +69,46 @@ export function prepareTravelTurn(
     const weight = Unit.smoothstep(v);
     const rate = arc * 3 * v * (1 - v) / (duration * (1 - 2 * wait));
     const rotation = yaw((i + weight) / 2);
-    const root = { position: { ...origin }, rotation };
+    const rootPos = { ...origin };
+    const blendRem = entryPose && i === 0 ? 1 - weight : 0;
+    if (enteredRootOffset && blendRem > 0) {
+      rootPos.x += enteredRootOffset.x * blendRem;
+      rootPos.y += enteredRootOffset.y * blendRem;
+      rootPos.z += enteredRootOffset.z * blendRem;
+    }
+    const root = { position: rootPos, rotation };
     const liftAt = lift * Unit.smoothstep(2 * Math.min(u, 1 - u));
     let drop = 0;
     function goal(name: Side): Goal {
       const leg = legs[name];
       const moving = name === side;
       const planted = !moving || t <= leave || t >= time;
-      const frame = moving ? yaw(weight) : i === 0 ? entry.rotation : exit.rotation;
-      const foot = Q.rotateVector(frame, leg.foot);
+      const targetFoot = Q.rotateVector(exit.rotation, leg.foot);
+      let frame: typeof exit.rotation;
+      let foot: typeof targetFoot;
+      if (entryPose && enteredFootPos && enteredFootSlerp) {
+        if (moving) {
+          frame = enteredFootSlerp[name](weight);
+          foot = V.addScaled(enteredFootPos[name], V.subtract(targetFoot, enteredFootPos[name]), weight);
+        } else if (i === 0) {
+          frame = entryPose.ankles[name].rotation;
+          foot = { ...enteredFootPos[name] };
+        } else {
+          frame = exit.rotation;
+          foot = targetFoot;
+        }
+      } else {
+        frame = moving ? yaw(weight) : i === 0 ? entry.rotation : exit.rotation;
+        foot = Q.rotateVector(frame, leg.foot);
+      }
       if (moving) foot.y += liftAt;
-      const hip = Q.rotateVector(rotation, leg.hip);
-      const offset = Math.hypot(hip.x - foot.x, hip.z - foot.z);
-      const depth = Math.sqrt((leg.reach - offset) * (leg.reach + offset));
-      drop = Math.max(drop, hip.y - foot.y - depth);
-      return { point: V.add(origin, foot), rotation: { ...frame }, reach: "exact", planted,
-        bend: V.add(origin, Q.rotateVector(rotation, leg.pole)),
+      const worldFoot = V.add(origin, foot);
+      const worldHip = V.add(root.position, Q.rotateVector(rotation, leg.hip));
+      const offset = Math.hypot(worldHip.x - worldFoot.x, worldHip.z - worldFoot.z);
+      const depth = Math.sqrt(Math.max(0, (leg.reach - offset) * (leg.reach + offset)));
+      drop = Math.max(drop, worldHip.y - worldFoot.y - depth);
+      return { point: worldFoot, rotation: { ...frame }, reach: "exact", planted,
+        bend: V.add(root.position, Q.rotateVector(rotation, leg.pole)),
         ...(planted && { contact: { x: 0, y: -foot.y, z: 0 } }) };
     }
     const limbs = { leftLeg: goal("left"), rightLeg: goal("right") };
@@ -96,8 +131,14 @@ export function prepareTravelTurn(
         if (toe > 0) active.rotation = Q.multiply(active.rotation, pitch(toe));
       }
     }
-    return { root, limbs, velocity: drop > 0 && rate !== 0 ? null : { x: 0, y: 0, z: 0 },
-      angularVelocity: { x: 0, y: rate, z: 0 }, joints: [] };
+    const outJoints = enteredJoints.length && blendRem > 0 ? enteredJoints.map((ej) => ({
+      bone: ej.bone,
+      flexion: ej.flexion !== null ? ej.flexion * blendRem : null,
+      abduction: ej.abduction !== null ? ej.abduction * blendRem : null,
+      twist: ej.twist !== null ? ej.twist * blendRem : null,
+    })) : [];
+    return { root, limbs, velocity: (drop > 0 || (enteredRootOffset !== undefined && blendRem > 0)) && rate !== 0 ? null : { x: 0, y: 0, z: 0 },
+      angularVelocity: { x: 0, y: rate, z: 0 }, joints: outJoints };
   }
   return { success: true, value: { at, footfalls: footfalls.map(({ time, side }) => {
     const foot = Q.rotateVector(exit.rotation, legs[side].foot);

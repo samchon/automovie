@@ -13,6 +13,7 @@ import type { ITravelClock } from "./ITravelClock";
 import type { ITravelInput } from "./ITravelInput";
 import { planWalkableRoute } from "./planWalkableRoute";
 import { prepareTravelClock } from "./prepareTravelClock";
+import { scaleTravelClock } from "./scaleTravelClock";
 
 /** Bind a placed walking window to the same measured steps used by an untimed walk. */
 export function prepareWindowTravel(
@@ -116,36 +117,12 @@ export function prepareWindowTravel(
 
 function fit(route: ITravelInput["part"], entry: ITravelInput["entry"], measure: ITravelInput["measure"],
   seconds: number, resolved?: ITravelInput["resolved"]): ReturnType<typeof prepareWindowTravel> {
+  if (!route.props.steps && route.props.pace === undefined) {
+    const timed = prepareTravelClock({ part: route, entry, measure, seconds, ...(resolved ? { resolved } : {}) });
+    return timed.success ? { success: true, value: { route, clock: timed.value } } : timed;
+  }
   const planned = prepareTravelClock({ part: route, entry, measure, ...(resolved ? { resolved } : {}) });
   if (!planned.success) return planned;
-  const plan = planned.value;
-  const source = plan.spans ?? [plan];
-  if (!Number.isFinite(seconds) || (seconds < plan.seconds && !source.every((s) => s.turn)))
-    return motionFailure("motion.travel", "timing", seconds, "a window covering the measured step sequence",
-      "The requested interval would accelerate the measured gait beyond its planned cadence.");
-  if (plan.seconds === seconds) return { success: true, value: { route, clock: plan } };
-  // A timed turn specifies its own yaw rate. Preserve the measured
-  // distribution of turns and contacts along the path.
-  // Form each shared boundary once and assign the final endpoint exactly.
-  const steps: ITravelClock["footfalls"][number][] = [];
-  const spans: ITravelClock[] = [];
-  let elapsed = 0, start = 0;
-  for (const span of source) {
-    elapsed += span.seconds;
-    const end = elapsed === plan.seconds ? seconds : seconds * (elapsed / plan.seconds);
-    const duration = end - start;
-    const footfalls = span.footfalls.map((step) => {
-      const leave = duration * (step.leave / span.seconds);
-      const time = step.time === span.seconds ? duration : duration * (step.time / span.seconds);
-      if (source.length > 1) steps.push({ ...step, leave: start + leave, time: time === duration ? end : start + time });
-      return { ...step, leave, time };
-    });
-    if (!footfalls.every((step) => step.leave < step.time && 3 / (step.time - step.leave) <= Number.MAX_VALUE))
-      return motionFailure("motion.travel", "timing", seconds, "distinct swing boundaries",
-        "The placed window cannot resolve the individual footfalls.");
-    spans.push({ ...span, footfalls, seconds: duration, period: duration * (span.period / span.seconds) });
-    start = end;
-  }
-  return { success: true, value: { route, clock: spans.length === 1 ? spans[0]! :
-    { ...spans[0]!, seconds, exit: plan.exit, spans, footfalls: steps } } };
+  const scaled = scaleTravelClock(planned.value, seconds, false);
+  return scaled.success ? { success: true, value: { route, clock: scaled.value } } : scaled;
 }

@@ -93,6 +93,20 @@ test("an upright landing projects both measured soles once and never borrows a c
   assert.ok(turned);
   assert.ok(nclose(turned.position.x, 1, 1e-12) && nclose(turned.position.y, 0.25, 1e-12) &&
     nclose(turned.position.z, 4.125, 1e-12));
+  // A pitched sprint-start ("leaning") with terminal hand contacts still yields its upright foot midpoint.
+  const sprintStart: IHumanAction = {
+    ...item,
+    row: { ...item.row, exitBase: "leaning" },
+    parts: [{ type: "support", props: {
+      keys: [{ time: "end", posture: { pitch: 75, roll: 0, yaw: 0, lift: 0, joints: {} } }],
+      contacts: [
+        ...(support.props.contacts ?? []),
+        { effector: { type: "hand", side: "left" } },
+        { effector: { type: "hand", side: "right" } },
+      ],
+    } }],
+  };
+  assert.deepEqual(standingExit(sprintStart, input)?.position, { x: 1, y: 0.25, z: 3.875 });
   assert.equal(standingExit(item, { ...input, facts: undefined }), undefined);
 });
 

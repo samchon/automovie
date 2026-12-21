@@ -107,8 +107,16 @@ export function prepareComposition(
   const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
   const follow = followers[0];
   let route = parts.find((item) => item.type === "travel");
-  const windowed = route && !route.props.steps && timing.type !== "agreed" &&
-    sequence.phases.every((phase) => typeof phase.length === "number") ? route : undefined;
+  const drivesTravel = !!route && sequence.phases.some((phase) => {
+    if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined) return false;
+    const { length } = phase;
+    if (typeof length === "number" || length.type !== "operation") return false;
+    const op = length.operation;
+    const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
+    const active = operand && branches.has(operand) ? branches.get(operand) : operand;
+    return active === route || (!!active && active.type === "travel" && context.digest(route) === context.digest(active));
+  });
+  const windowed = route && !route.props.steps && timing.type !== "agreed" && !drivesTravel ? route : undefined;
   let leadStart: number | undefined;
   let travel: ITravelClock | undefined;
   let agreedTravel: ReturnType<typeof clock> | undefined;
@@ -453,8 +461,10 @@ export function prepareComposition(
     const arrival = phases.value.instants.find((a) => a.name === route.props.end)?.filmSecond;
     const blockedTravel = !!travel?.refusal;
     if (travelOffset === undefined || arrival === undefined ||
-        (blockedTravel ? travelOffset + travelAnchors.arrive > arrival : travelOffset + travelAnchors.arrive !== arrival) ||
-        (leadStart !== undefined && request.start + travelOffset !== leadStart))
+        (blockedTravel
+          ? travelOffset + travelAnchors.arrive > arrival + 1e-12
+          : Math.abs(travelOffset + travelAnchors.arrive - arrival) > 1e-12) ||
+        (leadStart !== undefined && Math.abs(request.start + travelOffset - leadStart) > 1e-12))
       return motionFailure("motion.travel", "timing", phases.value.seconds, "one complete step sequence",
         "The placed phase clock does not cover exactly the requested steps.");
     const linked = leadStart !== undefined || parts.some((part) => part.type === "meetingLink" &&

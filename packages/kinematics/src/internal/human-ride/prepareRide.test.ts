@@ -415,6 +415,25 @@ test("a root ride retains its entered seat and holds a prior ground plant in wor
   assert.ok(released.success && !released.value.roots.get("a")!({ filmSecond: 3 }).success);
 });
 
+test("a seated ride with both feet admits omitted share while still refusing unsupported balance laws", () => {
+  const machine = action({ type: "ride", props: { site: seat, posture: "seat", feet: rests } }, 0, 2);
+  const ctx = context();
+  const drives: IDrives = {
+    crankRadius: () => undefined,
+    station: () => undefined,
+    has: (prop) => prop === "bike",
+    at: () => undefined,
+    pose: () => undefined,
+    bound: () => null,
+  };
+  const drivenCtx: IGoalContext = {
+    ...ctx,
+    props: { ...ctx.props, drives },
+  };
+  const ok = prepareRide(snapshot(machine), drivenCtx);
+  assert.ok(ok.success, JSON.stringify(ok));
+});
+
 test("a missing seat, rider cycle or unsupported balance law cannot publish a rigid ride", () => {
   for (const props of [{ site: { ...seat, site: "missing" } }, { site: { ...seat, entity: "a" } },
     { average: true }, { share: 1 }, { attitude: 1 }]) {

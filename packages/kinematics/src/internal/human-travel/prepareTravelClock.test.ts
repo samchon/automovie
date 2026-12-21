@@ -235,3 +235,77 @@ test("approaching a person or prop with gap and side stops at sternum-offset dis
   assert.ok(pointWithGap.success);
   assert.ok(vclose(pointWithGap.value.exit.position, { x: 0, y: 0, z: 2.4 }, 1e-12));
 });
+
+test("turning and via routes scale to agreed timing within fast walking speed and refuse unphysical speed", () => {
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  const measure = { hipHeight: 0.93, thigh: 0.43, shank: 0.43 };
+  const turned = prepareTravelClock({
+    entry, measure, seconds: 3.5,
+    part: { type: "travel", props: {
+      ...route,
+      via: [{ type: "world", transform: { ...entry, position: { x: 0, y: 0, z: 1 } } }],
+      target: { type: "world", transform: { ...entry, position: { x: 1, y: 0, z: 1 } } },
+      arrivalFacing: { type: "yaw", yaw: 180 },
+    } },
+  });
+  assert.ok(turned.success, JSON.stringify(turned));
+  assert.equal(turned.value.seconds, 3.5);
+  assert.equal(turned.value.footfalls.at(-1)?.time, 3.5);
+  assert.ok(turned.value.spans && turned.value.spans.length >= 3);
+  // Refuses unphysically fast agreed timing on a turning route and refuses explicit-step turns.
+  assert.ok(!prepareTravelClock({
+    entry, measure, seconds: 0.2,
+    part: { type: "travel", props: {
+      ...route,
+      target: { type: "world", transform: { ...entry, position: { x: 2, y: 0, z: 0 } } },
+      arrivalFacing: "path",
+    } },
+  }).success);
+  assert.ok(!prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...part.props,
+      target: { type: "world", transform: { ...entry, position: { x: 1, y: 0, z: 0 } } },
+    } },
+  }).success);
+});
+
+test("mild mat step-off is admitted over a positive run while steep drops and vertical-only steps are refused", () => {
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  const measure = { hipHeight: 0.93, thigh: 0.43, shank: 0.43 };
+  const matEntry: IAutoMovieRigidTransform = {
+    position: { x: 1.4, y: 0.0127, z: 1.0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+  const stepOff = prepareTravelClock({
+    entry: matEntry, measure,
+    part: { type: "travel", props: {
+      ...route, pace: "jog",
+      target: { type: "world", transform: { position: { x: -0.3, y: 0, z: 2.2 }, rotation: matEntry.rotation } },
+      arrivalFacing: "path",
+    } },
+  });
+  assert.ok(stepOff.success, JSON.stringify(stepOff));
+  assert.ok(stepOff.value.spans && stepOff.value.spans.length >= 2);
+  // Opening turn stays on the mat (y = 0.0127); straight run lands on y = 0.
+  assert.equal(stepOff.value.spans[0]!.exit.position.y, 0.0127);
+  const runSpan = stepOff.value.spans.at(-1)!;
+  assert.equal(runSpan.exit.position.y, 0);
+  for (const foot of runSpan.footfalls) assert.equal(foot.point.y, 0);
+  // Refuse > 30 mm drop, steep > 5% grade, and zero-distance vertical change.
+  for (const targetPos of [
+    { x: 1.4, y: 0, z: 1.0 },
+    { x: 1.4, y: 0, z: 1.1 },
+    { x: 1.4, y: -0.05, z: 4.0 },
+  ]) {
+    assert.ok(!prepareTravelClock({
+      entry: matEntry, measure,
+      part: { type: "travel", props: {
+        ...route,
+        target: { type: "world", transform: { position: targetPos, rotation: matEntry.rotation } },
+      } },
+    }).success);
+  }
+});

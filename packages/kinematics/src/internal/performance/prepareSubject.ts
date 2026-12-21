@@ -215,6 +215,7 @@ export function prepareSubject(
     (part.props.target.site === "upperArmLeft" || part.props.target.site === "upperArmRight")));
   const resting = !pose && first?.row.entryBase === "standing" && (gripped || first.parts.some((part) =>
     part.type === "stand" || part.type === "standingEntry" || part.type === "enteredStanding" ||
+    part.type === "travel" || part.type === "stepLocomote" ||
     part.type === "trunkCrouch" || (part.type === "support" &&
       (part.props.ends === "seated" || part.props.contacts?.some((c) => c.effector.type === "knee" && !c.target)))));
   let standingBody: IAutoMovieModelProducts.IHumanSegments | undefined;

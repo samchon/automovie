@@ -3,7 +3,6 @@ import type { IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { resolveFrame } from "../human-action/resolveFrame";
-import { supportPosture } from "../human-support/supportPosture";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import { rigSite } from "./retainedRigs";
@@ -11,22 +10,37 @@ import { rigSite } from "./retainedRigs";
 /** Project only the terminal upright double plant needed by the next route. */
 export function standingExit(action: IHumanAction, call: IPerformanceCall): Frame | undefined {
   const { row, parts, standingEntry } = action;
-  if (!standingEntry || row.exitBase !== "standing" ||
+  if (!standingEntry || (row.exitBase !== "standing" && row.exitBase !== "leaning") ||
       row.instants.find((a) => a.name === "end")?.filmSecond !== row.interval.end) return;
   if (parts.some((p) => p.type === "standUp")) return standingEntry;
   const support = parts.find((p) => p.type === "support");
   if (support?.type !== "support") return;
   const { keys, contacts, stances } = support.props;
   const key = keys?.at(-1);
-  if (!key) return;
-  const posture = supportPosture(key, new Map(), new Map());
-  if (!posture || posture.pitch || posture.roll || !Number.isFinite(posture.yaw)) return;
-  const final = stances?.at(-1)?.contacts ?? contacts?.filter((c) =>
-    !c.end || (c.end === "end" && c.effector.type === "foot"));
+  if (!key || key.facing || key.mirrored) return;
+  let yaw = 0, pitch = 0, roll = 0;
+  if (key.posture !== "entered") {
+    if ("joints" in key.posture) {
+      if (("within" in key.posture && key.posture.within !== undefined) ||
+          ("upright" in key.posture && key.posture.upright)) return;
+      const y = key.posture.yaw ?? 0, p = key.posture.pitch ?? 0, r = key.posture.roll ?? 0;
+      if (typeof y !== "number" || typeof p !== "number" || typeof r !== "number") return;
+      yaw = y;
+      pitch = p;
+      roll = r;
+    } else {
+      yaw = key.posture.trunk?.yaw ?? 0;
+      pitch = key.posture.trunk?.pitch ?? 0;
+      roll = key.posture.trunk?.roll ?? 0;
+    }
+  }
+  if (roll !== 0 || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return;
+  const terminal = stances?.at(-1)?.contacts ?? contacts?.filter((c) => !c.end || c.end === "end");
+  const final = terminal?.filter((c) => c.effector.type === "foot");
   if (final?.length !== 2 || !["left", "right"].every((side) => final.some(({ effector }) =>
     effector.type === "foot" && effector.side === side && (!effector.point || effector.point === "sole")))) return;
-  const rotation = posture.yaw % 360 === 0 ? standingEntry.rotation
-    : Q.multiply(standingEntry.rotation, Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(posture.yaw));
+  const rotation = yaw % 360 === 0 ? standingEntry.rotation
+    : Q.multiply(standingEntry.rotation, Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw));
   // Returning a lifted foot to its own entered sole and retaining the
   // opposite plant is an identity translation. No new FK is needed.
   if (final.every(({ effector, target }) => !target ||

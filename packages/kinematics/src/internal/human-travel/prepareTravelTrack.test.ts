@@ -399,3 +399,51 @@ test("turning in place pitches a lifted swing foot so unloaded dorsiflexion stay
   }
   assert.ok(pitched, "expected turning lift to pitch the unloaded foot");
 });
+
+test("wide-stance standing entry and mild mat step-off jog preserve t=0 contacts and ballistic flight", () => {
+  const matEntry: IAutoMovieRigidTransform = {
+    position: { x: 1.4, y: 0.0127, z: 1.0 }, rotation: Q.identity(),
+  };
+  const planned = prepareTravelClock({
+    entry: matEntry, measure: { hipHeight: 0.9, thigh: 0.4, shank: 0.4 },
+    part: { type: "travel", props: {
+      start: "start", end: "end", pace: "jog", arrivalFacing: "path",
+      target: { type: "world", transform: { position: { x: -0.3, y: 0, z: 2.2 }, rotation: Q.identity() } },
+    } },
+  });
+  assert.ok(planned.success, JSON.stringify(planned));
+  const wideAnkles = {
+    left: { position: { x: 1.54, y: 0.0127 + 0.1, z: 1.0 }, rotation: Q.identity() },
+    right: { position: { x: 1.25, y: 0.0127 + 0.08, z: 1.0 }, rotation: Q.identity() },
+  };
+  const enteredRoot = { position: { x: 1.4, y: 0.0115, z: 1.0 }, rotation: Q.identity() };
+  const track = prepareTravelTrack(planned.value, rig(() => {}), {
+    root: enteredRoot, ankles: wideAnkles, joints: [],
+  });
+  assert.ok(track.success, JSON.stringify(track));
+  const at0 = track.value.at(0);
+  assert.ok(vclose(at0.root.position, enteredRoot.position, 1e-12));
+  assert.ok(vclose(at0.limbs.leftLeg!.point, wideAnkles.left.position, 1e-12));
+  assert.ok(vclose(at0.limbs.rightLeg!.point, wideAnkles.right.position, 1e-12));
+  const atEnd = track.value.at(planned.value.seconds);
+  assert.ok(vclose(atEnd.root.position, { x: -0.3, y: 0, z: 2.2 }, 1e-12));
+});
+
+test("prepareWindowTravel fits faster-than-normal unpaced travel within fast walking speed and refuses unphysical speed", () => {
+  const measure = { hipHeight: 0.9, thigh: 0.4, shank: 0.4 };
+  const phases = (seconds: number) => ({
+    seconds: seconds + 0.2, spans: [seconds, 0.2], events: [],
+    instants: [{ name: "start", filmSecond: 0 }, { name: "arrive", filmSecond: seconds }, { name: "end", filmSecond: seconds + 0.2 }],
+  });
+  const carryRoute = { type: "travel" as const, props: {
+    start: "start", end: "arrive", arrivalFacing: "path" as const,
+    target: { type: "world" as const, transform: { position: { x: 2, y: 1, z: 1.5 }, rotation: Q.identity() } },
+  } };
+  for (const seconds of [2.5, 1.5, 1.3, 1.2]) {
+    const bound = prepareWindowTravel(carryRoute, phases(seconds), entry, measure);
+    assert.ok(bound.success, `expected ${seconds}s to succeed: ${JSON.stringify(bound)}`);
+    assert.equal(bound.value.clock.seconds, seconds);
+    assert.equal(bound.value.clock.footfalls.at(-1)?.time, seconds);
+  }
+  assert.equal(prepareWindowTravel(carryRoute, phases(0.4), entry, measure).success, false);
+});

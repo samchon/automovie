@@ -18,6 +18,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelInput } from "./ITravelInput";
+import { scaleTravelClock } from "./scaleTravelClock";
 
 // Murtagh et al. (2021) slow and fast walking speeds normalized to a 0.93 m
 // leg. Preferred walking uses Fr = 0.25 (PMID 21653821).
@@ -224,7 +225,11 @@ export function prepareTravelClock(
     unsupported("arrivalFacing", arrivalFacing, "Arrival needs one finite heading.");
   const delta: IAutoMovieVector3 | undefined = goal && V.subtract(goal, entry.position);
   const distance: number = delta ? Math.hypot(delta.x, delta.z) : 0;
-  if (delta && (!Number.isFinite(distance) || delta.y !== 0 ||
+  // Admit a small floor-mat or threshold step-off (<= 30 mm and <= 5% grade)
+  // over a positive horizontal run; steeper changes require a climb/step law.
+  const mildStep = delta !== undefined && delta.y !== 0 &&
+    Math.abs(delta.y) <= 0.03 && distance > 0 && Math.abs(delta.y) / distance <= 0.05;
+  if (delta && (!Number.isFinite(distance) || (delta.y !== 0 && !mildStep) ||
       entry.rotation.x !== 0 || entry.rotation.z !== 0))
     unsupported("target", goal, "The destination must lie on the entered horizontal plane.");
   if (errors.length || !goal || !delta) return { success: false, value: null, errors };
@@ -232,7 +237,7 @@ export function prepareTravelClock(
   const aligned = (a: number) => (a - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(a)) === 0;
   if (route.via?.length || distance === 0 || !aligned(V.heading(delta)) || (arrival !== undefined && !aligned(arrival)) ||
       (fixed !== undefined && !aligned(fixed))) {
-    if (authored || agreed !== undefined)
+    if (authored)
       return motionFailure(owner, "service", null, "a measured path-facing gait",
         "Turning needs independent step times and a free heading.", ["props", "target"]);
     const points: IAutoMovieVector3[] = [];
@@ -292,7 +297,58 @@ export function prepareTravelClock(
       }
       seconds += span.seconds;
     }
-    return { success: true, value: { ...spans[0]!, entry: structuredClone(entry), exit: current, seconds, spans, footfalls } };
+    const combined: ITravelClock = { ...spans[0]!, entry: structuredClone(entry), exit: current, seconds, spans, footfalls };
+    if (agreed !== undefined) {
+      const fastSpeed = Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!);
+      const scaleSpan = (span: ITravelClock, duration: number): ITravelClock | null => {
+        const footfalls = span.footfalls.map((step) => ({
+          ...step,
+          leave: duration * (step.leave / span.seconds),
+          time: step.time === span.seconds ? duration : duration * (step.time / span.seconds),
+        }));
+        if (!footfalls.every((step) => step.leave < step.time && 3 / (step.time - step.leave) <= Number.MAX_VALUE))
+          return null;
+        return { ...span, footfalls, seconds: duration, period: duration * (span.period / span.seconds) };
+      };
+      const straightMin = spans.map((span) => {
+        if (span.turn) return 0;
+        const dist = V.horizontalDistance(span.entry.position, span.exit.position);
+        const stepCount = Math.max(1, span.footfalls.length - 1);
+        const minPeriod = dist / stepCount / fastSpeed;
+        return minPeriod * (span.seconds / span.period);
+      });
+      const minStraightTotal = straightMin.reduce((a, b) => a + b, 0);
+      const hasTurns = spans.some((s) => !!s.turn);
+      if (minStraightTotal > agreed || (hasTurns && minStraightTotal >= agreed))
+        return motionFailure(owner, "timing", agreed, "an attainable walking duration",
+          "The shared clock requires a speed beyond fast walking.");
+      // Use proportional scaling when all straight spans stay within fast walking;
+      // otherwise pin fast straight spans at their physical bound and fit turns in the remainder.
+      const proportional = spans.every((span, idx) =>
+        span.turn || agreed * (span.seconds / seconds) >= straightMin[idx]!);
+      if (proportional) return scaleTravelClock(combined, agreed, true);
+      const turnTotal = spans.reduce((sum, s) => sum + (s.turn ? s.seconds : 0), 0);
+      const turnBudget = agreed - minStraightTotal;
+      const outSpans: ITravelClock[] = [];
+      const outSteps: ITravelClock["footfalls"][number][] = [];
+      let cursor = 0;
+      for (let i = 0; i < spans.length; ++i) {
+        const span = spans[i]!;
+        const targetDur = span.turn ? turnBudget * (span.seconds / turnTotal) : straightMin[i]!;
+        const end = i + 1 === spans.length ? agreed : cursor + targetDur;
+        const scaled = scaleSpan(span, end - cursor);
+        if (!scaled)
+          return motionFailure(owner, "timing", agreed, "distinct swing boundaries",
+            "The placed window cannot resolve the individual footfalls.");
+        for (const step of scaled.footfalls)
+          outSteps.push({ ...step, leave: cursor + step.leave, time: step.time === scaled.seconds ? end : cursor + step.time });
+        outSpans.push(scaled);
+        cursor = end;
+      }
+      return { success: true, value: { ...outSpans[0]!, entry: structuredClone(entry), exit: current,
+        seconds: agreed, spans: outSpans, footfalls: outSteps } };
+    }
+    return { success: true, value: combined };
   }
   return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed);
 }
@@ -360,8 +416,9 @@ function straight(
       return motionFailure(owner, "timing", i, "separate support and swing boundaries",
         "The step clock cannot distinguish the authored phases.", ["props", "steps", "swing"]);
     const station = together ? Math.floor(i / 2) + 1 : i + 1;
-    const point: IAutoMovieVector3 = station >= count ? V.copy(goal)
-      : V.addScaled(entry.position, delta, station / count);
+    const flat: IAutoMovieVector3 = station >= count ? V.copy(goal)
+      : V.addScaled(entry.position, { x: delta.x, y: 0, z: delta.z }, station / count);
+    const point: IAutoMovieVector3 = { x: flat.x, y: goal.y, z: flat.z };
     footfalls.push({ leave, time, side, point });
     side = side === "left" ? "right" : "left";
   }

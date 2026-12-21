@@ -177,6 +177,7 @@ export function placeAction(
           performers: selection.performers, draw: selection.draw,
           get props() { return selection.props; },
           against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
+          spawn: (id) => id === performer ? call.entry?.() : call.performerEntry?.(id),
           get previous() { return placed.size ? [...previous, ...placed.values()] : previous; },
         }),
       );
@@ -317,7 +318,8 @@ export function placeAction(
     if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || aerial))
       return motionFailure("motion.tumble", "base", row.action, "a standing root movement",
         "A transverse roll must start from standing and control the root.");
-    if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
+    if ((travel || step || climb) && ((base !== "standing" && !(travel && base === "leaning")) ||
+        row.overlay !== null || (travel && step)))
       return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
     let intercept = human.intercept;

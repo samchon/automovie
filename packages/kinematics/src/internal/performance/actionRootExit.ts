@@ -25,7 +25,8 @@ export function actionRootExit(
     bar: () => call.performerBar?.(row.performer),
     entry: () => call.performerEntry?.(row.performer),
   };
-  if (item.standingEntry && row.exitBase === "standing") return standingExit(item, ownerCall);
+  if (item.standingEntry && (row.exitBase === "standing" || row.exitBase === "leaning"))
+    return standingExit(item, ownerCall);
   if (item.barEntry && row.exitBase === "hanging") {
     const entry = ownerCall.bar?.();
     if (!entry) return undefined;
