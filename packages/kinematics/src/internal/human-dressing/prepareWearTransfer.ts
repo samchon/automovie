@@ -33,6 +33,7 @@ import { prepareWearSeat } from "./prepareWearSeat";
 import { wearContactPart } from "./wearContactPart";
 import { wearDistances } from "./wearDistances";
 import { wearFrame } from "./wearFrame";
+import { wearSeatTurns } from "./wearSeatTurns";
 
 export function prepareWearTransfer(
   context: IGoalContext,
@@ -155,7 +156,7 @@ export function prepareWearTransfer(
   const wearSymmetry = viaAffordance?.kind === "handle" ? viaAffordance.symmetry : undefined;
   const roundWear = wearSymmetry === "round" || carriedHold?.round === true;
   const halfWear = wearSymmetry === "half";
-  if (part.type === "custodyPlace" && (roundWear || halfWear) &&
+  if (part.type === "custodyPlace" && (!place.freedom || place.freedom === "preferred") && (roundWear || halfWear) &&
       place.target.on.type === "site" && !place.target.offset && !place.target.seat) {
     const rig = rigs.get(performer);
     const gripSite = rig?.sites.get(socket);
@@ -174,35 +175,19 @@ export function prepareWearTransfer(
         }, action).success;
       };
       if (!fitsSeat(seat.landing)) {
-        const normal = Q.rotateVector(seat.destination.rotation, { x: 0, y: 1, z: 0 });
+
         const viaSocket = place.via === undefined ? undefined : props.sites.get(prop)?.get(place.via);
-        const anchorBone = atSeat.bones[Index[seat.bone]];
-        const anchorWorld = anchorBone && Rigid.prepareCompose(atSeat.root)(Rigid.bone(anchorBone));
+        const wearer = seat.carrier === performer ? atSeat : base(seat.carrier, { filmSecond: time });
+        const anchorBone = wearer?.bones?.[Index[seat.bone]];
+        const anchorWorld = wearer && anchorBone && Rigid.prepareCompose(wearer.root)(Rigid.bone(anchorBone));
         if (anchorWorld) {
           const opposedDest: Frame = {
             position: seat.destination.position,
             rotation: Q.multiply(seat.destination.rotation, { x: 0, y: 0, z: 1, w: 0 }),
           };
-          const yaws: number[] = [180];
-          if (roundWear) {
-            // Closed-form yaw aligning the held grip point toward the operating shoulder
-            // in the wear seat's tangent plane.
-            const gripInVia = viaSocket ? Rigid.prepareRelative(viaSocket)(local).position : local.position;
-            const shoulderWorld = Rigid.preparePoint(atSeat.root)(shoulder.worldPosition);
-            const shoulderInSeat = Rigid.prepareRelative(opposedDest)({
-              position: shoulderWorld, rotation: atSeat.root.rotation,
-            }).position;
-            if (Math.hypot(gripInVia.x, gripInVia.z) > 1e-6 && Math.hypot(shoulderInSeat.x, shoulderInSeat.z) > 1e-6) {
-              const closedYaw = (Math.atan2(shoulderInSeat.x, shoulderInSeat.z) -
-                Math.atan2(gripInVia.x, gripInVia.z)) / Q.DEG2RAD;
-              yaws.unshift(closedYaw);
-            }
-          }
-          for (const yaw of yaws) {
-            const spunGoal: Frame = {
-              position: seat.destination.position,
-              rotation: Q.multiply(Q.prepareAxisAngle(normal)(yaw), opposedDest.rotation),
-            };
+          const gripInVia = viaSocket ? Rigid.prepareRelative(viaSocket)(local).position : local.position;
+          const shoulderWorld = Rigid.preparePoint(atSeat.root)(shoulder.worldPosition);
+          for (const spunGoal of wearSeatTurns(opposedDest, gripInVia, shoulderWorld, roundWear)) {
             const landing: Frame = viaSocket ? Rigid.prepareParent(viaSocket)(spunGoal) : spunGoal;
             if (!fitsSeat(landing)) continue;
             const frame = Rigid.prepareRelative(anchorWorld)(landing);

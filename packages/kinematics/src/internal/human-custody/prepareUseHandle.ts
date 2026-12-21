@@ -16,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { wearSeatTurns } from "../human-dressing/wearSeatTurns";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
@@ -150,21 +151,6 @@ export function prepareUseHandle(
       actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
     }))
     : [];
-  // For a round wearable (explicitly declared via use.round), compute the closed-form
-  // seat yaw putting the handle toward the operating shoulder in the seat plane.
-  const wornYaws = use.line === "worn" && opposedPlace ? (() => {
-    if (!use.round) return [0];
-    const handleInTip = Rigid.prepareRelative(tip)(handle).position;
-    const shoulderInSeat = Rigid.prepareRelative(opposedPlace)({ position: shoulder, rotation: root.rotation }).position;
-    const hRad = Math.hypot(handleInTip.x, handleInTip.z);
-    const sRad = Math.hypot(shoulderInSeat.x, shoulderInSeat.z);
-    if (hRad > 1e-6 && sRad > 1e-6) {
-      const yaw = (Math.atan2(shoulderInSeat.x, shoulderInSeat.z) - Math.atan2(handleInTip.x, handleInTip.z)) / Q.DEG2RAD;
-      return [0, yaw, 180];
-    }
-    return [0, 180];
-  })() : undefined;
-
   for (const angle of rotations) {
     const spin = roll(angle);
     const position = Q.rotateVector(spin, { x: 0, y: diameter / 2, z: 0 });
@@ -174,12 +160,11 @@ export function prepareUseHandle(
       const wrist = joint(close(attachment));
       if (V.distance(shoulderWorld, wrist.position) > upper + lower) continue;
       let reachesUse = false;
-      if (use.line === "worn" && place && opposedPlace && placeNormal && wornYaws) {
-        for (const yaw of wornYaws) {
-          const seat = yaw === 0 ? opposedPlace : {
-            position: opposedPlace.position,
-            rotation: Q.multiply(Q.prepareAxisAngle(placeNormal)(yaw), opposedPlace.rotation),
-          };
+      if (use.line === "worn" && opposedPlace) {
+        const seats = [opposedPlace];
+        if (use.round)
+          seats.push(...wearSeatTurns(opposedPlace, Rigid.prepareRelative(tip)(attachment).position, shoulder, true));
+        for (const seat of seats) {
           const propAtWear = Rigid.prepareParent(tip)(seat);
           const key = toWorld(joint(Rigid.prepareCompose(propAtWear)(attachment)));
           if (fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole, reach: "exact" }, action).success) {
