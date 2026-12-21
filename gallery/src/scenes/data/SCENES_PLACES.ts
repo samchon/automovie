@@ -269,7 +269,7 @@ export const SCENES_PLACES: readonly IScene[] = [
           target: PHONE_TARGET,
         }),
         act("look", {
-          target: faceOf("ada"),
+          target: world(0, 1.5, 0.7),
           rise: 0.2,
           hold: 0.2,
           fall: 0.2,

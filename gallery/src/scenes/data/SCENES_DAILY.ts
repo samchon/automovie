@@ -359,7 +359,13 @@ export const SCENES_DAILY: readonly IScene[] = [
           ],
         }),
         act("look", {
-          target: { type: "site", entity: "walker", site: "face" },
+          target: {
+            type: "world",
+            transform: {
+              position: { x: -0.75, y: 1.55, z: 2 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
           rise: 0.3,
           hold: 0.6,
           fall: 0.3,
@@ -1274,7 +1280,7 @@ export const SCENES_DAILY: readonly IScene[] = [
       // Stand directly behind Val along her heading. Both palms can approach
       // their own side without reaching diagonally across her back.
       person("uli", "m1", -0.046, 1.145, 175, [
-        act("stand", { hold: 18.9, sway: 0 }),
+        act("stand", { hold: 1, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
         // Wait for it to clear. Each hand reaches the nearest point on its
         // own shoulder patch from the planted stance, including swapped casts.

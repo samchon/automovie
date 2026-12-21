@@ -106,8 +106,11 @@ export namespace PlaygroundChain {
     const chains = new Map<string, AutoMovieMotionHumanChainCore>();
     for (const person of data.performers)
       chains.set(person.subject, prefix(AutoMovieMotionHumanChain.subject(person.subject), person.actions, person.subject));
+    const seenMutuals = new Map<string, number>();
     for (const mutual of errors.length === 0 ? data.mutuals : []) {
-      const roles = parts(mutual, objects, models);
+      const count = (seenMutuals.get(mutual.name) ?? 0) + 1;
+      seenMutuals.set(mutual.name, count);
+      const roles = parts(mutual, objects, models, count > 1 ? count : undefined);
       warnings.push(...(roles.warnings ?? []));
       if (!roles.success) {
         errors.push(...roles.errors);
@@ -156,6 +159,7 @@ export namespace PlaygroundChain {
     mutual: IPlaygroundComposition.IMutual,
     objects: readonly IPlaygroundComposition.IObject[],
     models?: ReadonlyMap<string, SceneArchetype.Model>,
+    occurrence?: number,
   ): IAutoMovieResult<IPart[], IAutoMovieError, null> {
     const binding = MotionInventory.mutual(mutual.name);
     if (binding === undefined)
@@ -175,8 +179,9 @@ export namespace PlaygroundChain {
       );
     const params = PlaygroundObjects.resolve(mutual.params, objects, models);
     if (!params.success) return params;
+    const suffix = occurrence === undefined ? "" : `-${occurrence}`;
     const actionIds: Record<string, string> = Object.fromEntries(
-      binding.roles.map((role) => [role, `${mutual.name}-${role}`]),
+      binding.roles.map((role) => [role, `${mutual.name}${suffix}-${role}`]),
     );
     const value: IPart[] = binding
       .play(params.value, mutual.cast, actionIds)
@@ -184,7 +189,7 @@ export namespace PlaygroundChain {
         role: play.role ?? role,
         subject,
         id: actionIds[binding.roles[index]!] ?? actionIds[role]!,
-        play,
+        play: occurrence === undefined ? play : { ...play, name: `${play.name}${suffix}` },
         act: { name: play.name },
       }));
     return { ...params, value };
