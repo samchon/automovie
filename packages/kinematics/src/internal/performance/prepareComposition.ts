@@ -107,37 +107,13 @@ export function prepareComposition(
   const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
   const follow = followers[0];
   let route = parts.find((item) => item.type === "travel");
-  const turn = route && "type" in route.props.target && route.props.target.type === "root" &&
-    route.props.target.entity === undefined && !route.props.steps && !route.props.via?.length &&
-    !route.props.pace && sequence.phases.every((phase) => typeof phase.length === "number") ? route : undefined;
+  const windowed = route && !route.props.steps && timing.type !== "agreed" &&
+    sequence.phases.every((phase) => typeof phase.length === "number") ? route : undefined;
   let leadStart: number | undefined;
   let travel: ITravelClock | undefined;
   let agreedTravel: ReturnType<typeof clock> | undefined;
-  if (placed && follow?.type === "meetingLink" && selection) {
-    if (followers.length !== 1 || route)
-      return motionFailure("motion.link", "conflict", input.performer, "one walking leader",
-        "The linked actor already has another route.");
-    const sharedRoute = followTravelClock(follow.props, selection, entry?.());
-    if (!sharedRoute.success) return sharedRoute;
-    ({ route, travel, start: leadStart } = sharedRoute.value);
-    parts.push(route);
-  } else if (route && !turn) {
-    const frame = entry?.();
-    if (!frame) return motionFailure("motion.travel", "reference", input.performer,
-      "a resolved entry placement", "The route has no placed origin.");
-    const { target, steps, start, end } = route.props;
-    let seconds: number | undefined;
-    if (placed && shared && timing.type === "agreed" && !steps && route.props.pace === undefined) {
-      // All roles use the same boundaries. Resolve them before creating
-      // footfalls so the closing foot lands on the agreed release.
-      agreedTravel = shared.agree(shared.call, command, input, request);
-      if (agreedTravel.success) {
-        const { instants } = agreedTravel.value;
-        const from = instants.find((a) => a.name === start)?.filmSecond;
-        const until = instants.find((a) => a.name === end)?.filmSecond;
-        if (from !== undefined && until !== undefined) seconds = until - from;
-      }
-    }
+  function resolveTravelContext(travelPart: Extract<IHumanAction.Part, { type: "travel" }>) {
+    const { target } = travelPart.props;
     let resolvedTarget: { readonly position: IAutoMovieRigidTransform["position"]; readonly rotation?: IAutoMovieRigidTransform["rotation"] } | undefined;
     let stationary = true;
     if ("kind" in target && target.kind === "person") {
@@ -200,9 +176,38 @@ export function prepareComposition(
         (site === undefined ? shared?.call.performerEntry?.(target.entity) : undefined);
       if (found) resolvedTarget = found;
     }
-    const selfBar = route.props.gap !== undefined ? shared?.call.bar?.() : undefined;
+    const selfBar = travelPart.props.gap !== undefined ? shared?.call.bar?.() : undefined;
     const sternumSite = selfBar?.bones && rigSite(selfBar.rig, selfBar.bones, "sternum");
     const sternum = sternumSite ? Math.max(0, sternumSite.position.z) : undefined;
+    return resolvedTarget || sternum !== undefined || !stationary
+      ? { target: resolvedTarget, sternum, stationary } : undefined;
+  }
+  if (placed && follow?.type === "meetingLink" && selection) {
+    if (followers.length !== 1 || route)
+      return motionFailure("motion.link", "conflict", input.performer, "one walking leader",
+        "The linked actor already has another route.");
+    const sharedRoute = followTravelClock(follow.props, selection, entry?.());
+    if (!sharedRoute.success) return sharedRoute;
+    ({ route, travel, start: leadStart } = sharedRoute.value);
+    parts.push(route);
+  } else if (route && !windowed) {
+    const frame = entry?.();
+    if (!frame) return motionFailure("motion.travel", "reference", input.performer,
+      "a resolved entry placement", "The route has no placed origin.");
+    const { target, steps, start, end } = route.props;
+    let seconds: number | undefined;
+    if (placed && shared && timing.type === "agreed" && !steps && route.props.pace === undefined) {
+      // All roles use the same boundaries. Resolve them before creating
+      // footfalls so the closing foot lands on the agreed release.
+      agreedTravel = shared.agree(shared.call, command, input, request);
+      if (agreedTravel.success) {
+        const { instants } = agreedTravel.value;
+        const from = instants.find((a) => a.name === start)?.filmSecond;
+        const until = instants.find((a) => a.name === end)?.filmSecond;
+        if (from !== undefined && until !== undefined) seconds = until - from;
+      }
+    }
+    const travelContext = resolveTravelContext(route);
     const planned = prepareTravelClock({ entry: frame, part: route, seconds, measure: {
       hipHeight: steps ? undefined : measure("hipHeight"),
       thigh: steps ? undefined : measure("thigh"),
@@ -211,8 +216,7 @@ export function prepareComposition(
         ? measure("stature") : undefined,
       upperArm: route.props.gap?.distance === "handing" ? measure("upperArm") : undefined,
       forearm: route.props.gap?.distance === "handing" ? measure("forearm") : undefined,
-    }, ...(resolvedTarget || sternum !== undefined || !stationary
-      ? { resolved: { target: resolvedTarget, sternum, stationary } } : {}) });
+    }, ...(travelContext ? { resolved: travelContext } : {}) });
     if (!planned.success) return planned;
     travel = planned.value;
   }
@@ -447,16 +451,19 @@ export function prepareComposition(
       return { success: false, value: null, errors: [force.refusal] };
     operation = force;
   }
-  const timed = turn ?? resolved.find((part) => part.type === "stepLocomote");
+  const timed = windowed ?? resolved.find((part) => part.type === "stepLocomote");
   if (timed) {
     const act = shared?.call.program.id ?? "navigate";
     const instance = (selection?.previous.filter((item) =>
       item.row.performer === input.performer && item.row.program === act).length ?? 0) + 1;
+    const travelContext = timed.type === "travel" ? resolveTravelContext(timed) : undefined;
     const bound = prepareWindowTravel(timed, phases.value, entry?.(), {
       hipHeight: measure("hipHeight"), thigh: measure("thigh"), shank: measure("shank"),
       stature: measure("stature"), shoulderHalfWidth: measure("shoulderHalfWidth"),
       upperArmRadius: measure("upperArmRadius"),
-    }, { performer: input.performer, act, instance });
+      ...(timed.type === "travel" && timed.props.gap?.distance === "handing"
+        ? { upperArm: measure("upperArm"), forearm: measure("forearm") } : {}),
+    }, { performer: input.performer, act, instance }, travelContext);
     if (!bound.success) return bound;
     const replacement = bound.value.route;
     resolved = resolved.map((part) => part === timed ? replacement : part);
@@ -475,10 +482,22 @@ export function prepareComposition(
         "The placed phase clock does not cover exactly the requested steps.");
     const linked = leadStart !== undefined || parts.some((part) => part.type === "meetingLink" &&
       part.props.holds.some((hold) => hold.effector.type === "forearm"));
-    const anchors = blockedTravel
+    const anchors: Record<string, number> = blockedTravel
       ? { lastFootfall: travelOffset + travelAnchors.lastFootfall }
       : { lastFootfall: travelOffset + travelAnchors.lastFootfall, arrive: arrival,
         ...(linked && { drape: travelOffset }) };
+    if (travel && !route.props.steps) {
+      let leftCount = 0;
+      let rightCount = 0;
+      const limit = blockedTravel ? travelOffset + travel.seconds : Infinity;
+      for (const step of travel.footfalls) {
+        const leaveAt = travelOffset + step.leave;
+        const strikeAt = travelOffset + step.time;
+        const count = step.side === "left" ? ++leftCount : ++rightCount;
+        if (leaveAt <= limit) anchors[`${step.side}ToeOff${count}`] = leaveAt;
+        if (strikeAt <= limit) anchors[`${step.side}HeelStrike${count}`] = strikeAt;
+      }
+    }
     operation = {
       seconds: phases.value.seconds, anchors,
       events: Object.entries(anchors).map(([name, filmSecond]) => ({ name, filmSecond })),

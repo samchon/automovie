@@ -20,13 +20,14 @@ export function prepareWindowTravel(
   entry: ITravelInput["entry"] | undefined,
   measure: (ITravelInput["measure"] & Parameters<typeof planWalkableRoute>[3]) | undefined,
   context?: { readonly performer: string; readonly act: string; readonly instance: number },
+  resolved?: ITravelInput["resolved"],
 ): IAutoMovieResult<{ route: ITravelInput["part"]; clock: ITravelClock }, Registry.IRelative<string>, null> {
   const first = phases.instants.find((i) => i.name === part.props.start)?.filmSecond;
   const last = phases.instants.find((i) => i.name === part.props.end)?.filmSecond;
   if (!entry || first === undefined || last === undefined || !(last > first))
     return motionFailure("motion.travel", "timing", part.props.start, "an entered route with an ordered window",
       "Both movement boundaries must be placed before fitting steps.");
-  if (part.type === "travel") return fit(part, entry, measure, last - first);
+  if (part.type === "travel") return fit(part, entry, measure, last - first, resolved);
   const p = part.props;
   const fixed = p.facing && p.facing !== "path" ? p.facing : undefined;
   const goal = p.path?.at(-1);
@@ -114,8 +115,8 @@ export function prepareWindowTravel(
 }
 
 function fit(route: ITravelInput["part"], entry: ITravelInput["entry"], measure: ITravelInput["measure"],
-  seconds: number): ReturnType<typeof prepareWindowTravel> {
-  const planned = prepareTravelClock({ part: route, entry, measure });
+  seconds: number, resolved?: ITravelInput["resolved"]): ReturnType<typeof prepareWindowTravel> {
+  const planned = prepareTravelClock({ part: route, entry, measure, ...(resolved ? { resolved } : {}) });
   if (!planned.success) return planned;
   const plan = planned.value;
   const source = plan.spans ?? [plan];

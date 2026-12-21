@@ -571,3 +571,50 @@ test("approaching a partner after they move or a prop site resolves sternum gap 
   assert.ok(nclose(first.travel.exit.position.z, 1.76, 1e-12), String(first.travel.exit.position.z));
   assert.ok(nclose(second.travel.exit.position.z, 2.23, 1e-12), String(second.travel.exit.position.z));
 });
+
+test("fixed-window travel fits measured steps and publishes per-foot toe-off and heel-strike events", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const facts: NonNullable<IPerformanceCall["facts"]> = {
+    measures: [
+      { actor: "a", name: "hipHeight", value: 0.93 },
+      { actor: "a", name: "thigh", value: 0.43 },
+      { actor: "a", name: "shank", value: 0.43 },
+    ],
+    stations: [],
+  };
+  const route: IAutoMovieMotionHumanPartTravel<string> = {
+    type: "travel",
+    props: {
+      start: "start", end: "arrive", arrivalFacing: "path",
+      target: { type: "world", transform: { position: { x: 0, y: 0, z: 2.0 }, rotation: origin.rotation } },
+    },
+  };
+  const base = call("a", {
+    timing: { phases: [
+      { name: "move", length: 2.2, fixed: true, event: false },
+      { name: "arrive", length: 0.5, fixed: true },
+    ] },
+    operands: { route },
+  }, 0);
+  const carry: IPerformanceCall = {
+    ...base, facts,
+    program: {
+      ...base.program,
+      commands: [{ type: "compose", id: "play", input: "actor", law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "travel", name: "route" },
+        parts: [], policy: { decisive: "arrive" },
+      } }],
+    },
+    entry: () => origin,
+  };
+  const result = schedulePerformance(context, clock, ["a"], [carry], []);
+  assert.ok(result.success, JSON.stringify(result));
+  const row = result.value.actions[0]!;
+  assert.ok(nclose(row.interval.end, 2.7, 1e-12));
+  const names = new Set(row.events.map((e) => e.name));
+  assert.ok(names.has("rightToeOff1") && names.has("rightHeelStrike1"));
+  assert.ok(names.has("leftToeOff1") && names.has("leftHeelStrike1"));
+  assert.ok(names.has("rightHeelStrike2"));
+  assert.ok(names.has("lastFootfall") && names.has("arrive"));
+});
