@@ -14,7 +14,7 @@ export function prepareFrozenGarmentTree(
   end: Float64Array,
 ): (mode: "still" | "swept") => IndexedClothSweptQuery {
   const moment = { position, predicted: position, inverseMass: new Float64Array(0) };
-  const query = prepareIndexedClothSweptTree(features, gap)()(moment);
+  const query = prepareIndexedClothSweptTree(features, gap, true)()(moment);
   return (mode) => {
     moment.predicted = mode === "still" ? position : end;
     return query;

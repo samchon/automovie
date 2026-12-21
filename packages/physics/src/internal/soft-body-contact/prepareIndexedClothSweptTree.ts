@@ -3,6 +3,7 @@ import type { IndexedClothFeature } from "./IndexedClothFeature";
 import type { IndexedClothMoment } from "./IndexedClothMoment";
 import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
 import type { RefitIndexedClothSweptTree } from "./RefitIndexedClothSweptTree";
+import { prepareClothBoxQuery } from "./prepareClothBoxQuery";
 import { readIndexedClothFeatureBounds } from "./readIndexedClothFeatureBounds";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -16,6 +17,7 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 export function prepareIndexedClothSweptTree(
   features: readonly IndexedClothFeature[],
   gap: number,
+  reuse: boolean = false,
 ): () => RefitIndexedClothSweptTree {
   const leaves: number = powBinary64(2, Math.ceil(Math.log2(features.length)));
   // Bullet d3afe761, btQuantizedBvh::walkStacklessTree (zlib). Here we
@@ -29,7 +31,6 @@ export function prepareIndexedClothSweptTree(
   }
   return (): RefitIndexedClothSweptTree => {
     const bounds: Float64Array<ArrayBuffer> = new Float64Array(12 * leaves);
-    const candidate: Float64Array<ArrayBuffer> = new Float64Array(6);
     return (moment: IndexedClothMoment): IndexedClothSweptQuery => {
       for (let slot: number = 0; slot < leaves; ++slot) {
         const base: number = 6 * (leaves + slot);
@@ -58,45 +59,7 @@ export function prepareIndexedClothSweptTree(
         }
       }
 
-      return (
-        feature: IndexedClothFeature,
-        firstSlot: number,
-        visit: (slot: number) => void,
-      ): void => {
-        readIndexedClothFeatureBounds(feature, moment, candidate, 0);
-        if (firstSlot >= features.length) return;
-        const x: number = candidate[0]!;
-        const y: number = candidate[1]!;
-        const z: number = candidate[2]!;
-        const highX: number = candidate[3]! + gap;
-        const highY: number = candidate[4]! + gap;
-        const highZ: number = candidate[5]! + gap;
-        // The lowest set bit gives the largest aligned subtree starting
-        // at firstSlot. Its successors cover exactly the remaining suffix.
-        let node: number =
-          firstSlot === 0 ? 1 : (leaves + firstSlot) / (firstSlot & -firstSlot);
-        while (node) {
-          const base: number = 6 * node;
-          if (
-            !(
-              x > bounds[base + 3]! ||
-              bounds[base]! > highX ||
-              y > bounds[base + 4]! ||
-              bounds[base + 1]! > highY ||
-              z > bounds[base + 5]! ||
-              bounds[base + 2]! > highZ
-            )
-          ) {
-            if (node < leaves) {
-              node *= 2;
-              continue;
-            }
-            const slot: number = node - leaves;
-            if (slot < features.length) visit(slot);
-          }
-          node = after[node]!;
-        }
-      };
+      return prepareClothBoxQuery(moment, features.length, gap, bounds, after, reuse);
     };
   };
 }
