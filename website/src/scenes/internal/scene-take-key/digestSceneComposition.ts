@@ -27,57 +27,92 @@ import type { IPlaygroundComposition } from "@automovie/gallery";
 export function digestSceneComposition(
   composition: IPlaygroundComposition,
 ): string {
-  const view: DataView = new DataView(new ArrayBuffer(8));
-  /** Yield a 32-bit length or count, least significant byte first. */
-  function* count(value: number): Generator<number> {
-    view.setUint32(0, value, true);
-    for (let byte: number = 0; byte < 4; ++byte) yield view.getUint8(byte);
+  let bytes: Uint8Array = new Uint8Array(4096);
+  let view: DataView = new DataView(bytes.buffer);
+  let length: number = 0;
+
+  function reserve(extra: number): void {
+    const needed: number = length + extra;
+    if (needed <= bytes.length) return;
+    let capacity: number = bytes.length * 2;
+    while (capacity < needed) capacity *= 2;
+    const grown: Uint8Array = new Uint8Array(capacity);
+    grown.set(bytes.subarray(0, length));
+    bytes = grown;
+    view = new DataView(grown.buffer);
   }
-  /** Yield a string's length and then its UTF-16 code units, low byte first. */
-  function* text(value: string): Generator<number> {
-    yield* count(value.length);
-    for (let unit: number = 0; unit < value.length; ++unit) {
+
+  /** Append a single byte. */
+  function pushByte(byte: number): void {
+    reserve(1);
+    bytes[length++] = byte;
+  }
+
+  /** Append a 32-bit length or count, least significant byte first. */
+  function pushCount(value: number): void {
+    reserve(4);
+    view.setUint32(length, value, true);
+    length += 4;
+  }
+
+  /** Append a string's length and then its UTF-16 code units, low byte first. */
+  function pushText(value: string): void {
+    const units: number = value.length;
+    reserve(4 + units * 2);
+    view.setUint32(length, units, true);
+    length += 4;
+    for (let unit: number = 0; unit < units; ++unit) {
       const code: number = value.charCodeAt(unit);
-      yield code;
-      yield code >>> 8;
+      bytes[length++] = code & 0xff;
+      bytes[length++] = code >>> 8;
     }
   }
+
   /** Refuse what the walk cannot encode, rather than skip it. */
   function refuse(what: string): never {
     throw new Error(`The take key cannot encode ${what} in a composition`);
   }
-  /** Yield one value's kind tag and content. */
-  function* walk(value: unknown): Generator<number> {
-    if (value === undefined) yield 0;
-    else if (value === null) yield 1;
+
+  /** Append one value's kind tag and content. */
+  function walk(value: unknown): void {
+    if (value === undefined) pushByte(0);
+    else if (value === null) pushByte(1);
     else if (typeof value === "boolean") {
-      yield 2;
-      yield value ? 1 : 0;
+      reserve(2);
+      bytes[length++] = 2;
+      bytes[length++] = value ? 1 : 0;
     } else if (typeof value === "number") {
-      yield 3;
-      view.setFloat64(0, value, true);
-      for (let byte: number = 0; byte < 8; ++byte) yield view.getUint8(byte);
+      reserve(9);
+      bytes[length++] = 3;
+      view.setFloat64(length, value, true);
+      length += 8;
     } else if (typeof value === "string") {
-      yield 4;
-      yield* text(value);
+      pushByte(4);
+      pushText(value);
     } else if (Array.isArray(value)) {
-      yield 5;
-      yield* count(value.length);
-      for (const item of value) yield* walk(item);
+      pushByte(5);
+      pushCount(value.length);
+      for (let i: number = 0; i < value.length; ++i) walk(value[i]);
     } else if (ArrayBuffer.isView(value)) {
       // A typed array by its element type and its elements' bytes.
-      yield 7;
-      yield* text(value.constructor.name);
-      yield* count(value.byteLength);
-      yield* new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-    } else if (
-      typeof value === "object" &&
-      [Object.prototype, null].includes(Object.getPrototypeOf(value))
-    ) {
+      pushByte(7);
+      pushText(value.constructor.name);
+      pushCount(value.byteLength);
+      reserve(value.byteLength);
+      bytes.set(
+        new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
+        length,
+      );
+      length += value.byteLength;
+    } else if (typeof value === "object") {
+      const proto: unknown = Object.getPrototypeOf(value);
+      if (proto !== Object.prototype && proto !== null)
+        refuse(Object.prototype.toString.call(value));
       const keys: (string | symbol)[] = Reflect.ownKeys(value);
-      yield 6;
-      yield* count(keys.length);
-      for (const key of keys) {
+      pushByte(6);
+      pushCount(keys.length);
+      for (let i: number = 0; i < keys.length; ++i) {
+        const key: string | symbol = keys[i]!;
         const field: PropertyDescriptor | undefined =
           Object.getOwnPropertyDescriptor(value, key);
         if (
@@ -86,10 +121,12 @@ export function digestSceneComposition(
           !("value" in field)
         )
           refuse(`the accessor or symbol key ${String(key)}`);
-        yield* text(key);
-        yield* walk(field.value);
+        pushText(key);
+        walk(field.value);
       }
     } else refuse(Object.prototype.toString.call(value));
   }
-  return AutoMovieGeometryRandom.hashFnv1a64(walk(composition));
+
+  walk(composition);
+  return AutoMovieGeometryRandom.hashFnv1a64(bytes.subarray(0, length));
 }

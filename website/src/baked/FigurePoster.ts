@@ -276,42 +276,80 @@ export namespace FigurePoster {
     garment: { colour: string; triangles?: readonly number[] },
   ): IOutline[] {
     const out: IOutline[] = [];
-    shapes.forEach((shape: PropShapes.IShape, i: number): void => {
+    const rx: number = camera.right[0], ry: number = camera.right[1], rz: number = camera.right[2];
+    const ux: number = camera.up[0], uy: number = camera.up[1], uz: number = camera.up[2];
+    const txCam: number = camera.toward[0], tyCam: number = camera.toward[1], tzCam: number = camera.toward[2];
+    for (let i: number = 0; i < shapes.length; ++i) {
+      const shape: PropShapes.IShape = shapes[i]!;
       const group: SceneTrack.IPlacement[] | undefined = frame.props[i];
       const placed: SceneTrack.IPlacement | undefined = group?.[0];
-      if (placed === undefined) return;
+      if (placed === undefined) continue;
+      const pqx: number = placed.rotation.x, pqy: number = placed.rotation.y;
+      const pqz: number = placed.rotation.z, pqw: number = placed.rotation.w;
+      const ppx: number = placed.position.x, ppy: number = placed.position.y, ppz: number = placed.position.z;
       for (const part of shape.parts) {
         if (part.fracture !== undefined &&
             (frame.seconds >= part.fracture.from) !== part.fracture.begins)
           continue;
-        const projected: FigureProjection.IPoint[] = [];
+        const pts: readonly number[] = part.points;
+        const count: number = Math.floor(pts.length / 3);
+        if (count < 2) continue;
+        const projected: FigureProjection.IPoint[] = new Array<FigureProjection.IPoint>(count);
         const local: SceneTrack.IPlacement | undefined =
           part.entry === undefined ? undefined : group?.[part.entry];
-        for (let k: number = 0; k + 2 < part.points.length; k += 3) {
-          const point: [number, number, number] = [
-            part.points[k]!, part.points[k + 1]!, part.points[k + 2]!,
-          ];
-          projected.push(
-            FigureProjection.project(
-              FigureProjection.place(
-                local === undefined ? point : FigureProjection.place(point, local),
-                placed,
-              ),
-              camera,
-            ),
-          );
+        let depthSum: number = 0;
+        if (local === undefined) {
+          for (let k: number = 0, idx: number = 0; idx < count; k += 3, ++idx) {
+            const x: number = pts[k]!, y: number = pts[k + 1]!, z: number = pts[k + 2]!;
+            const tx: number = 2 * (pqy * z - pqz * y);
+            const ty: number = 2 * (pqz * x - pqx * z);
+            const tz: number = 2 * (pqx * y - pqy * x);
+            const wx: number = x + pqw * tx + (pqy * tz - pqz * ty) + ppx;
+            const wy: number = y + pqw * ty + (pqz * tx - pqx * tz) + ppy;
+            const wz: number = z + pqw * tz + (pqx * ty - pqy * tx) + ppz;
+            const depth: number = wx * txCam + wy * tyCam + wz * tzCam;
+            depthSum += depth;
+            projected[idx] = {
+              x: wx * rx + wy * ry + wz * rz,
+              y: wx * ux + wy * uy + wz * uz,
+              depth,
+            };
+          }
+        } else {
+          const lqx: number = local.rotation.x, lqy: number = local.rotation.y;
+          const lqz: number = local.rotation.z, lqw: number = local.rotation.w;
+          const lpx: number = local.position.x, lpy: number = local.position.y, lpz: number = local.position.z;
+          for (let k: number = 0, idx: number = 0; idx < count; k += 3, ++idx) {
+            const sx: number = pts[k]!, sy: number = pts[k + 1]!, sz: number = pts[k + 2]!;
+            const ltx: number = 2 * (lqy * sz - lqz * sy);
+            const lty: number = 2 * (lqz * sx - lqx * sz);
+            const ltz: number = 2 * (lqx * sy - lqy * sx);
+            const x: number = sx + lqw * ltx + (lqy * ltz - lqz * lty) + lpx;
+            const y: number = sy + lqw * lty + (lqz * ltx - lqx * ltz) + lpy;
+            const z: number = sz + lqw * ltz + (lqx * lty - lqy * ltx) + lpz;
+            const tx: number = 2 * (pqy * z - pqz * y);
+            const ty: number = 2 * (pqz * x - pqx * z);
+            const tz: number = 2 * (pqx * y - pqy * x);
+            const wx: number = x + pqw * tx + (pqy * tz - pqz * ty) + ppx;
+            const wy: number = y + pqw * ty + (pqz * tx - pqx * tz) + ppy;
+            const wz: number = z + pqw * tz + (pqx * ty - pqy * tx) + ppz;
+            const depth: number = wx * txCam + wy * tyCam + wz * tzCam;
+            depthSum += depth;
+            projected[idx] = {
+              x: wx * rx + wy * ry + wz * rz,
+              y: wx * ux + wy * uy + wz * uz,
+              depth,
+            };
+          }
         }
-        if (projected.length < 2) continue;
         out.push({
           colour: part.colour,
           opacity: part.opacity,
           points: hull(projected),
-          depth:
-            projected.reduce((sum: number, p): number => sum + p.depth, 0) /
-            projected.length,
+          depth: depthSum / count,
         });
       }
-    });
+    }
     const surfaces: { positions: readonly number[]; colour: string; opacity: number; triangles?: readonly number[] }[] =
       frame.water.map((positions) => ({ positions, colour: "#439dc6", opacity: 0.42 }));
     if (frame.cloth !== undefined) {
@@ -322,18 +360,26 @@ export namespace FigurePoster {
     for (const positions of frame.textiles)
       surfaces.push({ positions, colour: "#855b3e", opacity: 1 });
     for (const { positions, colour, opacity, triangles } of surfaces) {
-      const projected: FigureProjection.IPoint[] = [];
-      for (let i: number = 0; i < positions.length; i += 3)
-        projected.push(FigureProjection.project(
-          [positions[i]!, positions[i + 1]!, positions[i + 2]!], camera,
-        ));
-      if (projected.length > 0)
-        out.push({
-          colour,
-          opacity,
-          ...(triangles ? { points: projected, triangles } : { points: hull(projected) }),
-          depth: projected.reduce((sum, point) => sum + point.depth, 0) / projected.length,
-        });
+      const count: number = Math.ceil(positions.length / 3);
+      if (count === 0) continue;
+      const projected: FigureProjection.IPoint[] = new Array<FigureProjection.IPoint>(count);
+      let depthSum: number = 0;
+      for (let i: number = 0, idx: number = 0; i < positions.length; i += 3, ++idx) {
+        const wx: number = positions[i]!, wy: number = positions[i + 1]!, wz: number = positions[i + 2]!;
+        const depth: number = wx * txCam + wy * tyCam + wz * tzCam;
+        depthSum += depth;
+        projected[idx] = {
+          x: wx * rx + wy * ry + wz * rz,
+          y: wx * ux + wy * uy + wz * uz,
+          depth,
+        };
+      }
+      out.push({
+        colour,
+        opacity,
+        ...(triangles ? { points: projected, triangles } : { points: hull(projected) }),
+        depth: depthSum / count,
+      });
     }
     for (const { position, size } of frame.spray) {
       const point: FigureProjection.IPoint = FigureProjection.project(
@@ -361,26 +407,32 @@ export namespace FigurePoster {
       (a: FigureProjection.IPoint, b: FigureProjection.IPoint): number =>
         a.x - b.x || a.y - b.y,
     );
-    function cross(
-      o: FigureProjection.IPoint,
-      a: FigureProjection.IPoint,
-      b: FigureProjection.IPoint,
-    ): number {
-      return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-    }
     const lower: FigureProjection.IPoint[] = [];
-    for (const p of sorted) {
-      while (lower.length >= 2 && cross(lower.at(-2)!, lower.at(-1)!, p) <= 0)
-        lower.pop();
+    for (let i: number = 0; i < sorted.length; ++i) {
+      const p: FigureProjection.IPoint = sorted[i]!;
+      while (lower.length >= 2) {
+        const o: FigureProjection.IPoint = lower[lower.length - 2]!;
+        const a: FigureProjection.IPoint = lower[lower.length - 1]!;
+        if ((a.x - o.x) * (p.y - o.y) - (a.y - o.y) * (p.x - o.x) <= 0) lower.pop();
+        else break;
+      }
       lower.push(p);
     }
     const upper: FigureProjection.IPoint[] = [];
-    for (const p of sorted.reverse()) {
-      while (upper.length >= 2 && cross(upper.at(-2)!, upper.at(-1)!, p) <= 0)
-        upper.pop();
+    for (let i: number = sorted.length - 1; i >= 0; --i) {
+      const p: FigureProjection.IPoint = sorted[i]!;
+      while (upper.length >= 2) {
+        const o: FigureProjection.IPoint = upper[upper.length - 2]!;
+        const a: FigureProjection.IPoint = upper[upper.length - 1]!;
+        if ((a.x - o.x) * (p.y - o.y) - (a.y - o.y) * (p.x - o.x) <= 0) upper.pop();
+        else break;
+      }
       upper.push(p);
     }
-    return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+    lower.pop();
+    upper.pop();
+    for (let i: number = 0; i < upper.length; ++i) lower.push(upper[i]!);
+    return lower;
   }
 
   /** Wind all triangles alike so overlapping panels add under SVG's nonzero fill rule. */

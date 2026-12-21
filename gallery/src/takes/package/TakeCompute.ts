@@ -350,6 +350,7 @@ export namespace TakeCompute {
           const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
           const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, duration, fps);
           // Bind every display, textile and reader before timing the first frame.
+          const sampledPerformers: Map<string, IAutoMoviePerformanceReader.ISubject> = new Map();
           let prepared: number = timed ? performance.now() : 0;
           if (primary) enter?.("recording");
           sampling = true;
@@ -370,12 +371,21 @@ export namespace TakeCompute {
                 frameSample.value.performers,
                 seconds,
               );
-              const sampledPerformers: ReadonlyMap<string, IAutoMoviePerformanceReader.ISubject> =
-                new Map(frameSample.value.performers.map((performer) => [performer.id, performer]));
-              return [
-                ...figurePlacements,
-                ...readers.map((read) => read(seconds, sampledPerformers)),
-              ];
+              if (readers.length === 0) return figurePlacements;
+              sampledPerformers.clear();
+              const perfList = frameSample.value.performers;
+              for (let i: number = 0; i < perfList.length; ++i) {
+                const performer = perfList[i]!;
+                sampledPerformers.set(performer.id, performer);
+              }
+              const row: SceneTrack.IPlacement[][] = new Array<SceneTrack.IPlacement[]>(
+                figurePlacements.length + readers.length,
+              );
+              for (let i: number = 0; i < figurePlacements.length; ++i)
+                row[i] = figurePlacements[i]!;
+              for (let i: number = 0; i < readers.length; ++i)
+                row[figurePlacements.length + i] = readers[i]!(seconds, sampledPerformers);
+              return row;
             },
             { subjects, time },
             figureOrders,
