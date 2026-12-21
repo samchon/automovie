@@ -14,7 +14,7 @@ Stage commissioned performance in code with simple forms. Add [detail](.agents/s
 
 - Develop [staging](.agents/skills/motion/passage.md#stage-the-beat) from screenplay decisions.
 - Stage people as [polygon men](.agents/skills/development/entities.md#people).
-- Use [archetypes](.agents/skills/development/entities.md#objects) and [installed actions](.agents/skills/motion/passage.md#choose-an-action), or write a custom [model](.agents/skills/3d-modeling/custom-models.md) or [action](.agents/skills/motion/custom-actions.md).
+- Use [archetypes](.agents/skills/development/entities.md#objects) and [installed actions](.agents/skills/motion/passage.md#choose-an-action). Write a custom [model](.agents/skills/3d-modeling/custom-models.md) or [action](.agents/skills/motion/custom-actions.md) only when none fits.
 - Compose models, environments, primitives and templates through the [installed SDK](.agents/skills/development/sdk.md) under the [module rules](.agents/skills/development/modules.md#how-the-parts-work-together). Keep motion out of every model.
 - [Read compiled motion](.agents/skills/motion/playback.md#sample-the-shot) at the displayed instant.
 - [Request](.agents/skills/optimization/SKILL.md#request) only the results the scene needs.
