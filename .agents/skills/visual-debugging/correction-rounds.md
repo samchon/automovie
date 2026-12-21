@@ -6,7 +6,7 @@ Measure positions, depths, timings and other quantities under the subject skill,
 
 Trace causes through generation, display, shared boundaries and derived outputs. Run every controlled [comparison](comparison.md) the trace needs on one unchanged source, and map each fix to the defects and parts it affects.
 
-Fix the causes under the [workflow](../development/workflow.md#rounds), then judge the assembled subject. Coordinate fixes across owners or report ownership blocks. Require each stage's checks at its handoff, and add a regression check at the defect's owner when none covers it.
+Fix the causes under the [workflow](../development/workflow.md#rounds), then judge the assembled subject. Coordinate fixes across owners or report ownership blocks. Require each stage's checks at its handoff, and add a [regression check](../development/repair.md#verification) at the defect's owner when none covers it.
 
 ## Comparing again
 
