@@ -491,3 +491,52 @@ test("a trunk lean or crouch entered from flexed legs fits both planted legs ind
     }
   }
 });
+
+test("joint addition reports typed infeasible termination and witness on locked clavicle twist while admitting in-range protraction", () => {
+  const shoulderSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      bone("leftShoulder", "chest", 0.15, 0.08),
+      bone("rightShoulder", "chest", 0.15, -0.08),
+    ],
+  };
+  const fk = K.prepareResolvePose(shoulderSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const shoulderRig: IRig = {
+    ...rig,
+    skeleton: shoulderSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(shoulderSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const shoulderActor = {
+    ...actor,
+    bones: shoulderRig.resolve!({ skeleton: shoulderSkeleton.id, root: null, joints: [] }),
+  };
+
+  const refused = prepareHumanTracks(shoulderActor, shoulderRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftShoulder: [0, 0, 6] } },
+  })]);
+  assert.equal(refused.success, false);
+  const err = refused.errors[0]!;
+  assert.equal(err.kind, "range");
+  assert.deepEqual(err.segments, ["leftShoulder", "twist"]);
+  assert.equal(err.termination, "infeasible");
+  assert.deepEqual(err.witness, {
+    task: "leftShoulder.twist",
+    measured: 6,
+    bound: 0,
+    unit: "deg",
+    signedSlack: -6,
+    romExcessDegrees: 6,
+  });
+
+  const admitted = prepareHumanTracks(shoulderActor, shoulderRig, [action({
+    type: "add",
+    props: { ...span, angles: { leftShoulder: [12, 6, 0], rightShoulder: [12, 6, 0] } },
+  })]);
+  assert.ok(admitted.success, admitted.success ? undefined : JSON.stringify(admitted.errors));
+  const atPeak = admitted.value.at(1, false);
+  const left = atPeak.motion?.pose.joints.find((j) => j.bone === "leftShoulder");
+  assert.ok(left && nclose(left.flexion ?? 0, 12, 1e-12) && nclose(left.abduction ?? 0, 6, 1e-12) && nclose(left.twist ?? 0, 0, 1e-12));
+});

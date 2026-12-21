@@ -9,6 +9,7 @@ import { MotionEnvelope } from "./MotionEnvelope";
 import { bindKinematicReader } from "./bindKinematicReader";
 import { prepareRootTracks } from "./prepareRootTracks";
 import type { IRig } from "./retainedRigs";
+import { selectWindow } from "./selectWindow";
 
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const identity = { position: { x: 0, y: 0, z: 0 }, rotation };
@@ -142,4 +143,48 @@ test("a retained release has exactly one rigid carrier before launch, including 
   const clipped = bindKinematicReader(snapshot, { interval: { start: 1.25, end: 1.5 } }, source);
   assert.ok(clipped.success);
   assert.deepEqual(clipped.value.prop("ball", { filmSecond: 1.5 }), advanced);
+});
+
+test("keypoints demand retains resolved bones across bindKinematicReader and selectWindow", () => {
+  const interval = { start: 0, end: 1 };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "keypoints" }, environment: undefined,
+    performers: [], simulations: [], groupContacts: [], forces: [], props: [],
+    timing: { interval, actions: [], performers: ["a"], calls: [], events: [], cues: [], interactions: [], tracks: [] },
+  };
+  const rig: IRig = { parents: new Map([["hips", null]]), sites: new Map() };
+  const bones = K.indexResolvedBones([{
+    bone: "hips", localRotation: rotation, worldRotation: rotation, worldPosition: { x: 0, y: 1, z: 0 },
+  }]);
+  const actor: Reader.ISubject = {
+    id: "a", root: identity, motion: { expression: null, pose: { skeleton: "body", root: null, joints: [] } },
+    placement: null, bones, frames: [], clinical: null, polygon: null, velocity: null, angularVelocity: null,
+    limbs: [], travel: [], layers: [], coverage: null, surfaces: [], bindings: [],
+  };
+  const baseBinding = {
+    performers: [actor], plans: [prepareRootTracks(actor, [], [], interval, [], rig)],
+    rigs: new Map([["a", rig]]), pending: new Set<never>(), simulations: [], domains: false,
+    props: { declarations: [], sites: new Map() },
+  };
+
+  const withKeypoints = bindKinematicReader(snapshot, { keypoints: ["a"] }, { ...baseBinding, recording: false });
+  assert.ok(withKeypoints.success);
+  const sampleWith = withKeypoints.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleWith.success && sampleWith.value.performers[0]!.bones !== null);
+
+  const withoutKeypoints = bindKinematicReader(snapshot, {}, { ...baseBinding, recording: false });
+  assert.ok(withoutKeypoints.success);
+  const sampleWithout = withoutKeypoints.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleWithout.success && sampleWithout.value.performers[0]!.bones === null);
+
+  const recorded = bindKinematicReader(snapshot, {}, { ...baseBinding, recording: true });
+  assert.ok(recorded.success);
+  const projected = selectWindow(recorded.value, { keypoints: ["a"] }, true, false);
+  assert.ok(projected.success);
+  const sampleProjected = projected.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleProjected.success && sampleProjected.value.performers[0]!.bones !== null);
+  const stripped = selectWindow(recorded.value, {}, true, false);
+  assert.ok(stripped.success);
+  const sampleStripped = stripped.value.read({ filmSecond: 0.5 });
+  assert.ok(sampleStripped.success && sampleStripped.value.performers[0]!.bones === null);
 });

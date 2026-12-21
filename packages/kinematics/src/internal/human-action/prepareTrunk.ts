@@ -109,14 +109,42 @@ export function prepareTrunk(
       const initial = entry.get(bone);
       for (const [i, axis] of (["flexion", "abduction", "twist"] as const).entries()) {
         const amount = delta[i];
-        if (typeof amount !== "number" || !Number.isFinite(amount))
+        if (typeof amount !== "number")
           return fail("service", "A joint addition needs resolved clinical angles.");
         const origin = initial?.[axis] ?? AutoMovieHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
         const target = origin + peak * amount;
         const bound = limits?.[axis];
-        if (!Number.isFinite(target) || (limits && (bound
-          ? Math.min(origin, target) < bound.min || Math.max(origin, target) > bound.max
-          : origin !== 0 || target !== 0))) return fail("range", "The joint addition exceeds its clinical range.");
+        if (limits) {
+          const minVal = Math.min(origin, target);
+          const maxVal = Math.max(origin, target);
+          const within = bound
+            ? minVal >= bound.min && maxVal <= bound.max
+            : origin === 0 && target === 0;
+          if (!within) {
+            const below = bound ? bound.min - minVal : Math.max(-origin, -target);
+            const above = bound ? maxVal - bound.max : Math.max(origin, target);
+            const excess = Math.max(below, above);
+            const measured = below >= above ? minVal : maxVal;
+            const limit = bound ? (below >= above ? bound.min : bound.max) : 0;
+            return motionFailure(
+              "motion.trunk", "range", measured,
+              "a timed spinal movement within the bound joint ranges",
+              "The joint addition exceeds its clinical range.",
+              [bone, axis],
+              {
+                termination: "infeasible",
+                witness: {
+                  task: `${bone}.${axis}`,
+                  measured,
+                  bound: limit,
+                  unit: "deg",
+                  signedSlack: -excess,
+                  romExcessDegrees: excess,
+                },
+              },
+            );
+          }
+        }
         from[i] = origin;
         to[i] = target;
       }
