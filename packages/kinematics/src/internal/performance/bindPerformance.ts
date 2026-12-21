@@ -180,11 +180,23 @@ export function bindPerformance(
   const index = new Map(performers.map(({ id }, i) => [id, i]));
   const order = lookOrder(index, timing.humans ?? []);
   if (!order) return motionFailure("motion.look", "service", selection.id,
-    "an independent gaze target", "The performers' gaze targets form a cycle.");
+    "independently placed targets and supports", "The performers' carrier dependencies form a cycle.");
   function observe(id: string, site: string) {
     const i = index.get(id);
+    if (i === undefined) {
+      // A model-free point has no articulated site. A look reads only its
+      // position, so retain the prop axes and translate to its material point.
+      const prop = retained.declarations.find((item) => item.id === id);
+      if (!prop || !Object.hasOwn(prop.points, site) || prop.held || prop.worn || prop.mounted || prop.mate ||
+          prop.tracks?.length || prop.soft || prop.softSpan || drives.has(id) ||
+          (!prop.fixed && (prop.subject || timing.humans?.some(({ parts }) => parts.some((item) =>
+            item.type === "gripOn" && item.props.take && item.props.target.type === "site" &&
+            item.props.target.entity === id))))) return undefined;
+      const frame = { position: Rigid.preparePoint(prop.frame)(prop.points[site]!.point), rotation: prop.frame.rotation };
+      return () => frame;
+    }
     const rig = rigs.get(id);
-    const plan = i === undefined ? undefined : plans[i];
+    const plan = plans[i];
     if (!plan || !rig?.human || !rig.sites.has(site)) return undefined;
     // The material is fixed to a retained bone. Its pose needs neither
     // publication of every frame nor reconstruction of collision geometry.

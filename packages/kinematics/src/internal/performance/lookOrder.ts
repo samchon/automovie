@@ -8,16 +8,20 @@ export function lookOrder(
 ): number[] | undefined {
   const observers = new Map<number, number[]>();
   const remaining = new Array<number>(index.size).fill(0);
-  for (const { row, parts } of actions) for (const part of parts) {
-    if (part.type !== "lookAt" || part.props.target.type !== "site") continue;
-    const id = part.props.target.entity;
-    if (!id || id === row.performer) continue;
-    const source = index.get(id), observer = index.get(row.performer);
-    if (source === undefined || observer === undefined) continue;
+  function observe(performer: string, id: string | undefined) {
+    if (!id || id === performer) return;
+    const source = index.get(id), observer = index.get(performer);
+    if (source === undefined || observer === undefined) return;
     const list = observers.get(source);
     if (list) list.push(observer);
     else observers.set(source, [observer]);
     remaining[observer]!++;
+  }
+  for (const { row, parts } of actions) for (const part of parts) {
+    if (part.type === "lookAt" && part.props.target.type === "site")
+      observe(row.performer, part.props.target.entity);
+    if (part.type === "support") for (const { target } of part.props.contacts ?? [])
+      if (target && "type" in target && target.type === "seat") observe(row.performer, target.seat.carrier);
   }
   const order: number[] = [];
   for (const i of index.values()) if (!remaining[i]) order.push(i);
