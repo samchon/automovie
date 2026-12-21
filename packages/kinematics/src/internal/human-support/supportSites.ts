@@ -21,6 +21,16 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (ref) visit(ref);
   }
   for (const part of action.parts) {
+    // enteredSupports establishes the two initial plants from measured
+    // ball heights even when the reader requests no display or audit data.
+    if (action.row.entryBase === "standing" && (part.type === "entered" || part.type === "enteredStanding" ||
+        part.type === "standingEntry" || (part.type === "stand" && !part.props.on && !part.props.side)))
+      names.add("ballLeft").add("ballRight");
+    if (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
+        (part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
+          "type" in part.props.depth && part.props.depth.heels === "up") ||
+        (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower"))))
+      for (const side of ["Left", "Right"]) names.add("ball" + side).add("heel" + side).add("toe" + side);
     if (part.type === "crawlDown" || part.type === "crawl") {
       for (const side of ["Left", "Right"]) {
         names.add("palm" + side);

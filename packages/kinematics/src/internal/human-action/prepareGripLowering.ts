@@ -52,7 +52,8 @@ export function prepareGripLowering(
     const a = V.distance(shoulder, elbow), b = V.distance(elbow, wristBone);
     const radius = armReachRadius(a, b, { type: "bend", least: 30 });
     const maxArm = a + b - Film.FILM_SITE;
-    const resolvedStages: { start: string; end: string; wrist: Frame["position"]; limit: number; needsLower: boolean }[] = [];
+    const resolvedStages: { start: string; end: string; wrist: Frame["position"]; rotation: Frame["rotation"];
+      limit: number; needsLower: boolean }[] = [];
     for (const stage of stages) {
       if (stage.type !== "goal" || stage.goal.effector.type !== "hand" ||
           stage.goal.effector.side !== side || stage.goal.offset) continue;
@@ -66,12 +67,14 @@ export function prepareGripLowering(
       const align = stage.goal.align ?? (t.type === "site" ? "contact" : "frame");
       const contact = align === "contact"
         ? { position: world.position, rotation: Q.multiply(world.rotation, { x: 0, y: 0, z: 1, w: 0 }) } : world;
-      const wPos = Rigid.prepareRelative(root)(Rigid.prepareParent(site.frame)(contact)).position;
+      const wrist = Rigid.prepareRelative(root)(Rigid.prepareParent(site.frame)(contact));
+      const wPos = wrist.position;
       const limit = armReachRadius(a, b, stage.goal.margin);
       resolvedStages.push({
         start: stage.start,
         end: stage.end ?? stage.start,
         wrist: wPos,
+        rotation: wrist.rotation,
         limit: Math.min(maxArm, limit),
         needsLower: V.distance(shoulder, wPos) > limit && wPos.y < hip.y,
       });
@@ -85,11 +88,11 @@ export function prepareGripLowering(
     const lastLow = lowStages[lowStages.length - 1]!;
     const times = new Map(action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
     const tStart = times.get(start), tEnd = times.get(upright ?? back);
-    const tRise = tStart !== undefined && times.get(firstLow.start) !== undefined
-      ? Math.max(1e-3, times.get(firstLow.start)! - tStart) : 0.5;
-    const tFall = tEnd !== undefined && times.get(lastLow.end) !== undefined
-      ? Math.max(1e-3, tEnd - times.get(lastLow.end)!) : 0.5;
-    const balance = trunkBalance(rig, joints, bones, tRise, tFall, { side, wrist: firstLow.wrist });
+    const arrival = times.get(firstLow.start), release = times.get(lastLow.end);
+    if (tStart === undefined || tEnd === undefined || arrival === undefined || release === undefined ||
+        !(arrival > tStart && tEnd > release)) return;
+    const balance = trunkBalance(rig, joints, bones, arrival - tStart, tEnd - release,
+      { side, wrist: firstLow.wrist, rotation: firstLow.rotation });
     function poseAt(u: number, pitchRad: number) {
       const knee = u * fullKnee;
       const s = Math.min(ankle, Math.atan2(thigh * Math.sin(knee), calf + thigh * Math.cos(knee)));
@@ -126,6 +129,7 @@ export function prepareGripLowering(
       const score = balance
         ? balance({ angleDeg: trial.pitch, share: "rhythm", shiftZ: 0, kneeDeg: trial.kneeDeg, ankleDeg: trial.ankleDeg })
         : { excess: 0, spread: Math.abs(trial.pitch) };
+      if (!Number.isFinite(score.excess)) return;
       if (!best ||
           score.excess < best.excess - 1e-5 ||
           (Math.abs(score.excess - best.excess) <= 1e-5 && (

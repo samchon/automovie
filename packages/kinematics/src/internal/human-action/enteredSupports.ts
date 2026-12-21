@@ -85,6 +85,14 @@ export function enteredSupports(
       "A pose channel drives the entered support without a replacement contact.");
     let start = interval.start;
     if (contact.kind === "plant" && (body === "leftFoot" || body === "rightFoot")) {
+      // The distal toe segment stays level through heel-off. Keep the
+      // same material point throughout instead of changing the anchor
+      // between the heel, metatarsal pad and toe as their heights cross.
+      if (parts.some((p) => p.type === "trunkCrouch" && typeof p.props.depth === "object" &&
+          "type" in p.props.depth && p.props.depth.heels === "up")) {
+        contacts.push({ ...contact, action, start, end: interval.end, socket: "toe" });
+        continue;
+      }
       // The striking leg leaves its entered carrier at launch. Only an
       // authored recovery restores it, including an exact seam touchdown.
       const limb = body === "leftFoot" ? "leftLeg" : "rightLeg";
