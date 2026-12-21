@@ -35,9 +35,11 @@ function subI(a: Interval, b: Interval): Interval {
   return addI(a, negI(b));
 }
 
-function rotatePointInterval(
+function rotateIntervalVector(
   q: IAutoMovieQuaternion,
-  p: IAutoMovieVector3,
+  px: Interval,
+  py: Interval,
+  pz: Interval,
 ): readonly [Interval, Interval, Interval] {
   const qx: Interval = pt(q.x);
   const qy: Interval = pt(q.y);
@@ -66,15 +68,18 @@ function rotatePointInterval(
   const r21: Interval = mulI(TWO, addI(yz, wx));
   const r22: Interval = subI(ONE, mulI(TWO, addI(xx, yy)));
 
-  const px: Interval = pt(p.x);
-  const py: Interval = pt(p.y);
-  const pz: Interval = pt(p.z);
-
   return [
     addI(addI(mulI(r00, px), mulI(r01, py)), mulI(r02, pz)),
     addI(addI(mulI(r10, px), mulI(r11, py)), mulI(r12, pz)),
     addI(addI(mulI(r20, px), mulI(r21, py)), mulI(r22, pz)),
   ];
+}
+
+function rotatePointInterval(
+  q: IAutoMovieQuaternion,
+  p: IAutoMovieVector3,
+): readonly [Interval, Interval, Interval] {
+  return rotateIntervalVector(q, pt(p.x), pt(p.y), pt(p.z));
 }
 
 /**
@@ -144,19 +149,24 @@ export function resolveCenterOfMassEnclosure(
       nomY += m * nomPt.y;
       nomZ += m * nomPt.z;
 
-      const [rotX, rotY, rotZ] = rotatePointInterval(worldRot, seg.point);
-      let wxInt: Interval = addI(pt(worldPos.x), rotX);
-      let wyInt: Interval = addI(pt(worldPos.y), rotY);
-      let wzInt: Interval = addI(pt(worldPos.z), rotZ);
+      const [bRotX, bRotY, bRotZ] = rotatePointInterval(
+        bone.worldRotation,
+        seg.point,
+      );
+      let wxInt: Interval = addI(pt(bone.worldPosition.x), bRotX);
+      let wyInt: Interval = addI(pt(bone.worldPosition.y), bRotY);
+      let wzInt: Interval = addI(pt(bone.worldPosition.z), bRotZ);
       if (rootPos !== undefined && rootRot !== undefined) {
-        // Account for root composition rounding on bone.worldPosition too.
-        const [bpX, bpY, bpZ] = rotatePointInterval(
+        // Compose bone-space enclosure directly through rootRot without nominal Q.multiply rounding.
+        const [rRotX, rRotY, rRotZ] = rotateIntervalVector(
           rootRot,
-          bone.worldPosition,
+          wxInt,
+          wyInt,
+          wzInt,
         );
-        wxInt = addI(addI(pt(rootPos.x), bpX), rotX);
-        wyInt = addI(addI(pt(rootPos.y), bpY), rotY);
-        wzInt = addI(addI(pt(rootPos.z), bpZ), rotZ);
+        wxInt = addI(pt(rootPos.x), rRotX);
+        wyInt = addI(pt(rootPos.y), rRotY);
+        wzInt = addI(pt(rootPos.z), rRotZ);
       }
 
       const mInt: Interval = pt(m);

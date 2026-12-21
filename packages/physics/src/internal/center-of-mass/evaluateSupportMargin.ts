@@ -50,6 +50,89 @@ function pointDistanceEnclosure(
   return enclose(Math.max(raw[0], Number.MIN_VALUE), raw[1]);
 }
 
+function edgeCrossSign(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  px: number,
+  pz: number,
+): number {
+  // Exact sign of (b.x - a.x)*(pz - a.z) - (b.z - a.z)*(px - a.x)
+  // expanded into 6 un-subtracted binary64 products (no pre-rounding of b - a).
+  return sumSign([
+    [b.x, pz],
+    [-a.x, pz],
+    [-b.x, a.z],
+    [-b.z, px],
+    [a.z, px],
+    [b.z, a.x],
+  ])!;
+}
+
+function segmentDotASign(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  px: number,
+  pz: number,
+): number {
+  // Exact sign of (b - a) · (p - a) expanded into 8 un-subtracted binary64 products.
+  return sumSign([
+    [b.x, px],
+    [-a.x, px],
+    [-b.x, a.x],
+    [a.x, a.x],
+    [b.z, pz],
+    [-a.z, pz],
+    [-b.z, a.z],
+    [a.z, a.z],
+  ])!;
+}
+
+function pointToBoxDistanceLo(
+  vx: number,
+  vz: number,
+  xInt: Interval,
+  zInt: Interval,
+): number {
+  const insideX: boolean = vx >= xInt[0] && vx <= xInt[1];
+  const insideZ: boolean = vz >= zInt[0] && vz <= zInt[1];
+  if (insideX && insideZ) return 0;
+  const dxInt: Interval = insideX
+    ? pt(0)
+    : vx < xInt[0]
+      ? subI(pt(xInt[0]), pt(vx))
+      : subI(pt(vx), pt(xInt[1]));
+  const dzInt: Interval = insideZ
+    ? pt(0)
+    : vz < zInt[0]
+      ? subI(pt(zInt[0]), pt(vz))
+      : subI(pt(vz), pt(zInt[1]));
+  const dx: Interval = enclose(Math.max(0, dxInt[0]), Math.max(0, dxInt[1]));
+  const dz: Interval = enclose(Math.max(0, dzInt[0]), Math.max(0, dzInt[1]));
+  const raw: Interval = sqrtOutward(addI(mulI(dx, dx), mulI(dz, dz)));
+  return Math.max(raw[0], Number.MIN_VALUE);
+}
+
+function inwardEdgeDistanceHi(
+  cx: number,
+  cz: number,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
+  const dxInt: Interval = subI(pt(b.x), pt(a.x));
+  const dzInt: Interval = subI(pt(b.z), pt(a.z));
+  const lenInt: Interval = sqrtOutward(
+    addI(mulI(dxInt, dxInt), mulI(dzInt, dzInt)),
+  );
+  if (lenInt[0] <= 0) return Infinity;
+  const crossInt: Interval = subI(
+    mulI(dxInt, subI(pt(cz), pt(a.z))),
+    mulI(dzInt, subI(pt(cx), pt(a.x))),
+  );
+  if (crossInt[1] <= 0) return 0;
+  const hi: number = divI(enclose(Math.max(0, crossInt[0]), crossInt[1]), lenInt)[1];
+  return Math.max(0, hi);
+}
+
 /**
  * Exact distance enclosure from one binary64 XZ point `(px, pz)` to segment
  * `(ax, az) -> (bx, bz)`, certifying exact zero vs non-zero via
@@ -68,12 +151,7 @@ function pointToSegmentEnclosure(
 } {
   const abx: number = b.x - a.x;
   const abz: number = b.z - a.z;
-  const sA: number = sumSign([
-    [abx, px],
-    [-abx, a.x],
-    [abz, pz],
-    [-abz, a.z],
-  ])!;
+  const sA: number = segmentDotASign(a, b, px, pz);
   if (sA <= 0) {
     const d: number = Math.hypot(px - a.x, pz - a.z);
     const enc: Interval = pointDistanceEnclosure(px, pz, a.x, a.z);
@@ -86,12 +164,7 @@ function pointToSegmentEnclosure(
       outward,
     };
   }
-  const sB: number = sumSign([
-    [abx, b.x],
-    [-abx, px],
-    [abz, b.z],
-    [-abz, pz],
-  ])!;
+  const sB: number = segmentDotASign(b, a, px, pz);
   if (sB <= 0) {
     const d: number = Math.hypot(px - b.x, pz - b.z);
     const enc: Interval = pointDistanceEnclosure(px, pz, b.x, b.z);
@@ -112,12 +185,7 @@ function pointToSegmentEnclosure(
   const nz: number = a.z + t * abz;
   const nearest: IAutoMovieVector3 = { x: nx, y: a.y, z: nz };
 
-  const sCross: number = sumSign([
-    [abx, pz],
-    [-abx, a.z],
-    [-abz, px],
-    [abz, a.x],
-  ])!;
+  const sCross: number = edgeCrossSign(a, b, px, pz);
   if (sCross === 0) {
     return {
       distance: 0,
@@ -199,12 +267,7 @@ function pointToPolygonEnclosure(
     const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
     const abx: number = b.x - a.x;
     const abz: number = b.z - a.z;
-    const sCross: number = sumSign([
-      [abx, pz],
-      [-abx, a.z],
-      [-abz, px],
-      [abz, a.x],
-    ])!;
+    const sCross: number = edgeCrossSign(a, b, px, pz);
     if (sCross < 0) allInside = false;
 
     const seg = pointToSegmentEnclosure(px, pz, a, b);
@@ -330,14 +393,7 @@ export function evaluateSupportMargin(
         const dEnc: Interval = pointDistanceEnclosure(cx, cz, a.x, a.z);
         if (dEnc[1] > maxD) maxD = dEnc[1];
       }
-      const containsA: boolean =
-        a.x >= xInt[0] && a.x <= xInt[1] && a.z >= zInt[0] && a.z <= zInt[1];
-      let minD: number = 0;
-      if (!containsA) {
-        const clX: number = Math.min(Math.max(a.x, xInt[0]), xInt[1]);
-        const clZ: number = Math.min(Math.max(a.z, zInt[0]), zInt[1]);
-        minD = pointDistanceEnclosure(clX, clZ, a.x, a.z)[0];
-      }
+      const minD: number = pointToBoxDistanceLo(a.x, a.z, xInt, zInt);
       const hi: number = Math.max(maxD, dNom);
       const lo: number = Math.min(minD, dNom);
       encLo = hi === 0 ? 0 : -hi;
@@ -359,23 +415,34 @@ export function evaluateSupportMargin(
       let minD: number = nomRes.enclosure[0];
       let signPos: boolean = false;
       let signNeg: boolean = false;
-      const abx: number = b.x - a.x;
-      const abz: number = b.z - a.z;
       for (const [cx, cz] of corners) {
         const res = pointToSegmentEnclosure(cx, cz, a, b);
         if (res.enclosure[1] > maxD) maxD = res.enclosure[1];
         if (res.enclosure[0] < minD) minD = res.enclosure[0];
-        const s: number = sumSign([
-          [abx, cz],
-          [-abx, a.z],
-          [-abz, cx],
-          [abz, a.x],
-        ])!;
+        const s: number = edgeCrossSign(a, b, cx, cz);
         if (s >= 0) signPos = true;
         if (s <= 0) signNeg = true;
       }
-      // If box straddles the supporting line, distance may reach 0.
-      if (signPos && signNeg) minD = 0;
+      const segMinX: number = Math.min(a.x, b.x);
+      const segMaxX: number = Math.max(a.x, b.x);
+      const segMinZ: number = Math.min(a.z, b.z);
+      const segMaxZ: number = Math.max(a.z, b.z);
+      const aabbOverlap: boolean =
+        segMaxX >= xInt[0] &&
+        segMinX <= xInt[1] &&
+        segMaxZ >= zInt[0] &&
+        segMinZ <= zInt[1];
+      if (aabbOverlap && signPos && signNeg) {
+        // Exact 2D SAT certifies box intersects segment ab.
+        minD = 0;
+      } else {
+        // Disjoint box and segment: minimum distance is attained at either a
+        // box corner to segment or a segment endpoint to the box.
+        const dA: number = pointToBoxDistanceLo(a.x, a.z, xInt, zInt);
+        const dB: number = pointToBoxDistanceLo(b.x, b.z, xInt, zInt);
+        if (dA < minD) minD = dA;
+        if (dB < minD) minD = dB;
+      }
       encLo = maxD === 0 ? 0 : -maxD;
       encHi = minD === 0 ? 0 : -minD;
     }
@@ -391,26 +458,61 @@ export function evaluateSupportMargin(
       // Signed margin is concave inside and -distance is concave outside =>
       // minimum signed margin over the box is always attained at a corner.
       encLo = nomRes.enclosure[0];
-      encHi = nomRes.enclosure[1];
+      let minCornerOutsideLo: number = Infinity;
       for (const [cx, cz] of corners) {
         const res = pointToPolygonEnclosure(cx, cz, hull);
         if (res.enclosure[0] < encLo) encLo = res.enclosure[0];
-        if (res.enclosure[1] > encHi) encHi = res.enclosure[1];
+        if (res.enclosure[1] <= 0 && -res.enclosure[1] < minCornerOutsideLo)
+          minCornerOutsideLo = -res.enclosure[1];
       }
-      // If box straddles the boundary, ensure enclosure includes 0.
-      if (encLo < 0 && encHi < 0) {
-        // Check whether any hull vertex lies inside the box.
-        for (const v of hull) {
-          if (
-            v.x >= xInt[0] &&
-            v.x <= xInt[1] &&
-            v.z >= zInt[0] &&
-            v.z <= zInt[1]
-          ) {
-            encHi = 0;
+
+      // Exact O(|H|) SAT between CoM box B and CCW convex polygon H.
+      let hullMinX: number = Infinity;
+      let hullMaxX: number = -Infinity;
+      let hullMinZ: number = Infinity;
+      let hullMaxZ: number = -Infinity;
+      for (let i: number = 0; i < hull.length; ++i) {
+        const v: IAutoMovieVector3 = hull[i]!;
+        if (v.x < hullMinX) hullMinX = v.x;
+        if (v.x > hullMaxX) hullMaxX = v.x;
+        if (v.z < hullMinZ) hullMinZ = v.z;
+        if (v.z > hullMaxZ) hullMaxZ = v.z;
+      }
+      let intersects: boolean =
+        hullMaxX >= xInt[0] &&
+        hullMinX <= xInt[1] &&
+        hullMaxZ >= zInt[0] &&
+        hullMinZ <= zInt[1];
+      let minMaxInwardHi: number = Infinity;
+      if (intersects) {
+        for (let i: number = 0; i < hull.length; ++i) {
+          const a: IAutoMovieVector3 = hull[i]!;
+          const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+          // Exact binary64 comparison selects the box corner maximizing inward orientation.
+          const cxMax: number = b.z >= a.z ? xInt[0] : xInt[1];
+          const czMax: number = b.x >= a.x ? zInt[1] : zInt[0];
+          if (edgeCrossSign(a, b, cxMax, czMax) < 0) {
+            intersects = false;
             break;
           }
+          const edgeHi: number = inwardEdgeDistanceHi(cxMax, czMax, a, b);
+          if (edgeHi < minMaxInwardHi) minMaxInwardHi = edgeHi;
         }
+      }
+
+      if (intersects) {
+        // B intersects H => sup_{p in B} signedMargin(p) >= 0 and <= min_e max_{c in B} inwardDist(c, e).
+        encHi = Math.max(0, minMaxInwardHi);
+      } else {
+        // B and H are disjoint => min distance is attained at either a box corner
+        // to H or a hull vertex to B.
+        let minDistLo: number = minCornerOutsideLo;
+        for (let i: number = 0; i < hull.length; ++i) {
+          const v: IAutoMovieVector3 = hull[i]!;
+          const dv: number = pointToBoxDistanceLo(v.x, v.z, xInt, zInt);
+          if (dv < minDistLo) minDistLo = dv;
+        }
+        encHi = minDistLo === 0 ? 0 : -minDistLo;
       }
     }
   }

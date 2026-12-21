@@ -141,4 +141,95 @@ describe("unified Physics balance service (G5)", () => {
     assert.equal(bad.success, false);
     if (!bad.success) assert.equal(bad.termination, "invalidInput");
   });
+
+  test("box enclosures certify near-vertex distance and Swiss-cross overlap without false unsupported", () => {
+    // Near-vertex counterexample: box [0, 1] x [-0.0005, -0.0004] near hull vertex (0.5, 0).
+    // All 4 box corners are ~0.50 m away, while the box edge at (0.5, -0.0004) is 0.0004 m away (< FILM_REFINEMENT).
+    const triangle = [
+      { x: 0.5, y: 0, z: 0 },
+      { x: 0.6, y: 0, z: 1 },
+      { x: 0.4, y: 0, z: 1 },
+    ];
+    const nearBox = {
+      center: { x: 0.5, y: 1, z: -0.00045 },
+      x: Outward.encloseOutwardInterval(0, 1),
+      y: Outward.encloseOutwardInterval(1, 1),
+      z: Outward.encloseOutwardInterval(-0.0005, -0.0004),
+      mass: 70,
+    };
+    const nearPolygon = evaluateSupportMargin(nearBox, triangle, Film.FILM_REFINEMENT);
+    assert.equal(nearPolygon.status, "undecided");
+    assert.ok(nearPolygon.enclosure[1] >= -0.0004 - 1e-12);
+    assert.ok(nearPolygon.enclosure[1] <= -0.0004 + 1e-12);
+
+    // Same near-endpoint counterexample on a 2-point segment hull (0.5, 0)-(0.5, 1).
+    const segment = [
+      { x: 0.5, y: 0, z: 0 },
+      { x: 0.5, y: 0, z: 1 },
+    ];
+    const nearSegment = evaluateSupportMargin(nearBox, segment, Film.FILM_REFINEMENT);
+    assert.equal(nearSegment.status, "undecided");
+    assert.ok(nearSegment.enclosure[1] >= -0.0004 - 1e-12);
+
+    // Swiss-cross overlap: thin horizontal box [-1, 1] x [-0.1, 0.1] and thin vertical
+    // polygon [-0.1, 0.1] x [-1, 1]. No box corner is in H and no hull vertex is in B.
+    const verticalBar = [
+      { x: -0.1, y: 0, z: -1 },
+      { x: 0.1, y: 0, z: -1 },
+      { x: 0.1, y: 0, z: 1 },
+      { x: -0.1, y: 0, z: 1 },
+    ];
+    const horizontalBox = {
+      center: { x: 0, y: 1, z: 0 },
+      x: Outward.encloseOutwardInterval(-1, 1),
+      y: Outward.encloseOutwardInterval(1, 1),
+      z: Outward.encloseOutwardInterval(-0.1, 0.1),
+      mass: 70,
+    };
+    const cross = evaluateSupportMargin(horizontalBox, verticalBar, 0);
+    assert.equal(cross.status, "undecided");
+    assert.ok(cross.enclosure[1] >= 0);
+  });
+
+  test("un-subtracted exact orientation sign handles large-offset small-delta edges", () => {
+    // Large coordinate offset 2^26 with sub-ULP-of-offset delta; pre-subtraction loses precision.
+    const base: number = 67108864;
+    const a = { x: base, y: 0, z: 0 };
+    const b = { x: base + 1, y: 0, z: 1e-8 };
+    // Point strictly on the right (outside) side by 1e-15 in z.
+    const p = { x: base + 0.5, y: 0, z: 0.5e-8 - 1e-15 };
+    const res = evaluateSupportMargin(p, [a, b], 0);
+    assert.equal(res.status, "unsupported");
+    assert.ok(res.enclosure[1] < 0);
+  });
+
+  test("resolveCenterOfMassEnclosure encloses composed root rotation without nominal quaternion rounding", () => {
+    const angle: number = Math.PI / 6;
+    const rot = { x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) };
+    const model = prepareMassModel({
+      mass: 10,
+      segments: [
+        { bone: "hips", mass: 10, point: { x: 1, y: 0, z: 0 }, inertia: { x: 1, y: 1, z: 1 }, axes: { x: 0, y: 0, z: 0, w: 1 } },
+      ],
+    });
+    const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+    bones[Index.hips] = {
+      bone: "hips",
+      localRotation: rot,
+      worldPosition: { x: 0, y: 1, z: 0 },
+      worldRotation: rot,
+    };
+    // Rotating (1, 0, 0) twice by +30 deg around Y = +60 deg around Y => (cos 60, 1, -sin 60) = (0.5, 1, -sqrt(3)/2).
+    const res = resolveCenterOfMassEnclosure(model, bones, {
+      position: { x: 2, y: 0, z: -1 },
+      rotation: rot,
+    });
+    assert.equal(res.success, true);
+    if (res.success) {
+      const exactX: number = 2 + 0.5;
+      const exactZ: number = -1 - Math.sqrt(3) / 2;
+      assert.ok(res.value.x[0] <= exactX && exactX <= res.value.x[1]);
+      assert.ok(res.value.z[0] <= exactZ && exactZ <= res.value.z[1]);
+    }
+  });
 });
