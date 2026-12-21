@@ -1,3 +1,4 @@
+import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import * as THREE from "three";
 
 import type { ISkinPose } from "./ISkinPose";
@@ -34,11 +35,7 @@ export function createSkinPose(mesh: ISkinPoseMesh): ISkinPose {
     envelope: new THREE.Sphere(),
     envelopeMorphMargin: 0,
     envelopeWorkspace: {
-      rotations: new Uint32Array(0),
-      imageX: new Float64Array(0),
-      imageY: new Float64Array(0),
-      imageZ: new Float64Array(0),
-      reaches: new Float64Array(0),
+      geometry: AutoMovieGeometrySkinning.createSkinEnvelopeWorkspace(),
       point: new THREE.Vector3(),
       box: new THREE.Box3(),
     },

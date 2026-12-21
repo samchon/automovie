@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
 import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
@@ -283,27 +284,48 @@ function ownPieceGeometry(
 }
 
 /**
- * Shade the new rest positions as an unsplit geometry draws them. The
- * positions narrow to binary32 as an upload does, and the topology is fixed
- * for the part, so the scratch keeps one index and refills its buffers.
+ * Delegate rest-shape normal derivation to `@automovie/geometry`
+ * (`deriveAreaWeightedNormals32`) over binary32-narrowed positions, keeping
+ * 0-ULP parity with fresh scene preparation and glTF export while reusing
+ * optional caller-owned buffers when provided.
  */
 function shadeRest(
   positions: ArrayLike<number>,
   indices: ArrayLike<number> | null,
   count: number,
-  scratch: THREE.BufferGeometry = new THREE.BufferGeometry(),
+  scratch?: THREE.BufferGeometry,
 ): Float32Array {
-  let position:
-    | THREE.BufferAttribute
-    | THREE.InterleavedBufferAttribute
-    | undefined = scratch.getAttribute("position");
-  if (position === undefined || !isBufferAttribute(position)) {
-    position = new THREE.BufferAttribute(new Float32Array(3 * count), 3);
-    scratch.setAttribute("position", position);
-    if (indices !== null)
-      scratch.setIndex(new THREE.BufferAttribute(Uint32Array.from(indices), 1));
+  let narrowed: Float32Array;
+  let out: Float32Array | undefined;
+  if (scratch !== undefined) {
+    let position:
+      | THREE.BufferAttribute
+      | THREE.InterleavedBufferAttribute
+      | undefined = scratch.getAttribute("position");
+    if (position === undefined || !isBufferAttribute(position)) {
+      position = new THREE.BufferAttribute(new Float32Array(3 * count), 3);
+      scratch.setAttribute("position", position);
+    }
+    narrowed = position.array as Float32Array;
+    narrowed.set(positions);
+    let normal:
+      | THREE.BufferAttribute
+      | THREE.InterleavedBufferAttribute
+      | undefined = scratch.getAttribute("normal");
+    if (normal === undefined || !isBufferAttribute(normal)) {
+      normal = new THREE.BufferAttribute(new Float32Array(3 * count), 3);
+      scratch.setAttribute("normal", normal);
+    }
+    out = normal.array as Float32Array;
+  } else {
+    narrowed =
+      positions instanceof Float32Array
+        ? positions
+        : Float32Array.from(positions);
   }
-  (position.array as Float32Array).set(positions);
-  scratch.computeVertexNormals();
-  return scratch.getAttribute("normal").array as Float32Array;
+  return AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
+    narrowed,
+    indices,
+    out,
+  );
 }

@@ -1,8 +1,8 @@
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
-import * as THREE from "three";
 
 import type { IMorphRegion } from "./IMorphRegion";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
@@ -454,30 +454,18 @@ function gather(
 }
 
 /**
- * Shade the whole mesh as its unsplit geometry would draw: `three.js`
- * `BufferGeometry.computeVertexNormals` over the Float32 positions, which sums
- * binary32 partial sums in triangle order. Exchange delivers the same
- * normals, so a split mesh draws what an unsplit one and its export show.
+ * Delegate whole-mesh area-weighted vertex normal shading to
+ * `@automovie/geometry` (`deriveAreaWeightedNormals32`) over Float32 positions
+ * so split meshes, unsplit meshes, and glTF export agree to 0 ULPs.
  */
 function shadeWhole(
   positions: Float32Array | readonly number[],
   indices: Uint16Array | Uint32Array | readonly number[],
 ): Float32Array {
-  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    positions instanceof Float32Array
-      ? new THREE.BufferAttribute(positions, 3)
-      : new THREE.Float32BufferAttribute(positions, 3),
+  const narrowed: Float32Array =
+    positions instanceof Float32Array ? positions : Float32Array.from(positions);
+  return AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
+    narrowed,
+    indices,
   );
-  geometry.setIndex(
-    new THREE.BufferAttribute(
-      indices instanceof Uint16Array || indices instanceof Uint32Array
-        ? indices
-        : Uint32Array.from(indices),
-      1,
-    ),
-  );
-  geometry.computeVertexNormals();
-  return geometry.getAttribute("normal").array as Float32Array;
 }
