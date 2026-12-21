@@ -43,16 +43,17 @@ export function encodeWavPcm16(
   view.setUint16(34, 16, true);
   tag(36, "data");
   view.setUint32(40, left.length * 4, true);
-  for (let k: number = 0; k < left.length; k++)
-    for (let channel: number = 0; channel < 2; channel++) {
-      const x: number = (channel === 0 ? left : right)[k]!;
-      if (Math.abs(x) > 1)
-        throw new Error(`PCM amplitude ${x} at frame ${k}, channel ${channel}`);
-      view.setInt16(
-        44 + 4 * k + 2 * channel,
-        Math.round(x * (x < 0 ? 32768 : 32767)),
-        true,
-      );
-    }
+  const frames: number = left.length;
+  for (let k: number = 0; k < frames; ++k) {
+    const l: number = left[k]!;
+    if (Math.abs(l) > 1)
+      throw new Error(`PCM amplitude ${l} at frame ${k}, channel 0`);
+    const r: number = right[k]!;
+    if (Math.abs(r) > 1)
+      throw new Error(`PCM amplitude ${r} at frame ${k}, channel 1`);
+    const offset: number = 44 + 4 * k;
+    view.setInt16(offset, Math.round(l * (l < 0 ? 32768 : 32767)), true);
+    view.setInt16(offset + 2, Math.round(r * (r < 0 ? 32768 : 32767)), true);
+  }
   return bytes;
 }

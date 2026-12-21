@@ -114,32 +114,64 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   }
   // Treat contact as a second support bit. It must never connect otherwise
   // disjoint regions into a single texture covering every expression.
-  const active: Set<number> = new Set();
+  let activeRegions: Uint8Array | null = null;
+  let hasActiveRegions: boolean = false;
   if (mesh.contact !== undefined) {
     const pairs: readonly (readonly [number, number])[] = mesh.contact.pairs;
-    for (let i: number = 0; i < pairs.length; ++i) {
-      const pair: readonly [number, number] = pairs[i]!;
-      active.add(pair[0]);
-      active.add(pair[1]);
+    if (pairs.length !== 0) {
+      let maxRegion: number = mesh.contact.regions.length;
+      for (let i: number = 0; i < pairs.length; ++i) {
+        const pair: readonly [number, number] = pairs[i]!;
+        if (pair[0] + 1 > maxRegion) maxRegion = pair[0] + 1;
+        if (pair[1] + 1 > maxRegion) maxRegion = pair[1] + 1;
+      }
+      activeRegions = new Uint8Array(maxRegion);
+      for (let i: number = 0; i < pairs.length; ++i) {
+        const pair: readonly [number, number] = pairs[i]!;
+        if (pair[0] >= 0) {
+          activeRegions[pair[0]] = 1;
+          hasActiveRegions = true;
+        }
+        if (pair[1] >= 0) {
+          activeRegions[pair[1]] = 1;
+          hasActiveRegions = true;
+        }
+      }
     }
   }
   const offset: number = regions.length + 1;
-  const pieceCount: number = active.size === 0 ? offset : 2 * offset;
+  const pieceCount: number = hasActiveRegions ? 2 * offset : offset;
   const pieceOfTriangle: Int32Array = new Int32Array(triangleCount);
   const start: Int32Array = new Int32Array(pieceCount + 1);
+  const vertexRegions: ArrayLike<number> | undefined =
+    mesh.contact?.vertexRegions;
   for (let f: number = 0; f < triangleCount; ++f) {
+    const f3: number = 3 * f;
+    const i0: number = indices[f3]!;
+    const i1: number = indices[f3 + 1]!;
+    const i2: number = indices[f3 + 2]!;
     let piece: number = 0;
-    for (let k: number = 0; k < 3 && piece === 0; ++k) {
-      const t: number = owner[indices[3 * f + k]!]!;
-      if (t !== -1) piece = 1 + regionOfRoot[find(t)]!;
-    }
-    if (mesh.contact !== undefined)
-      for (let k: number = 0; k < 3; ++k) {
-        if (!active.has(mesh.contact.vertexRegions[indices[3 * f + k]!]!))
-          continue;
-        piece += offset;
-        break;
+    const t0: number = owner[i0]!;
+    if (t0 !== -1) piece = 1 + regionOfRoot[find(t0)]!;
+    else {
+      const t1: number = owner[i1]!;
+      if (t1 !== -1) piece = 1 + regionOfRoot[find(t1)]!;
+      else {
+        const t2: number = owner[i2]!;
+        if (t2 !== -1) piece = 1 + regionOfRoot[find(t2)]!;
       }
+    }
+    if (activeRegions !== null && vertexRegions !== undefined) {
+      const r0: number = vertexRegions[i0]!;
+      const r1: number = vertexRegions[i1]!;
+      const r2: number = vertexRegions[i2]!;
+      if (
+        (r0 >= 0 && activeRegions[r0] === 1) ||
+        (r1 >= 0 && activeRegions[r1] === 1) ||
+        (r2 >= 0 && activeRegions[r2] === 1)
+      )
+        piece += offset;
+    }
     pieceOfTriangle[f] = piece;
     ++start[piece + 1];
   }
@@ -311,14 +343,32 @@ function forEachMoved(
 ): void {
   const vertices: readonly number[] | Uint32Array | null = target.indices ??
     null;
+  const positions: ArrayLike<number> = target.positions;
+  const normals: ArrayLike<number> | null = target.normals;
   const count: number = vertices === null ? vertexCount : vertices.length;
+  if (normals === null) {
+    for (let k: number = 0; k < count; ++k) {
+      const o: number = 3 * k;
+      if (
+        positions[o] !== 0 ||
+        positions[o + 1] !== 0 ||
+        positions[o + 2] !== 0
+      )
+        visit(vertices === null ? k : vertices[k]!);
+    }
+    return;
+  }
   for (let k: number = 0; k < count; ++k) {
-    let moved: boolean = false;
-    for (let a: number = 0; a < 3 && !moved; ++a)
-      moved =
-        target.positions[3 * k + a] !== 0 ||
-        (target.normals !== null && target.normals[3 * k + a] !== 0);
-    if (moved) visit(vertices === null ? k : vertices[k]!);
+    const o: number = 3 * k;
+    if (
+      positions[o] !== 0 ||
+      positions[o + 1] !== 0 ||
+      positions[o + 2] !== 0 ||
+      normals[o] !== 0 ||
+      normals[o + 1] !== 0 ||
+      normals[o + 2] !== 0
+    )
+      visit(vertices === null ? k : vertices[k]!);
   }
 }
 
@@ -422,11 +472,40 @@ function gatherFloat32(
   kept: ArrayLike<number>,
   size: number,
 ): Float32Array {
-  const out: Float32Array = new Float32Array(kept.length * size);
-  for (let i: number = 0; i < kept.length; ++i) {
-    const src: number = kept[i]! * size;
-    const dst: number = i * size;
-    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  const count: number = kept.length;
+  const out: Float32Array = new Float32Array(count * size);
+  if (size === 3) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 3;
+      const dst: number = i * 3;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+      out[dst + 2] = source[src + 2]!;
+    }
+  } else if (size === 4) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 4;
+      const dst: number = i * 4;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+      out[dst + 2] = source[src + 2]!;
+      out[dst + 3] = source[src + 3]!;
+    }
+  } else if (size === 2) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 2;
+      const dst: number = i * 2;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+    }
+  } else if (size === 1) {
+    for (let i: number = 0; i < count; ++i) out[i] = source[kept[i]!]!;
+  } else {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * size;
+      const dst: number = i * size;
+      for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+    }
   }
   return out;
 }
@@ -436,11 +515,23 @@ function gatherUint16(
   kept: ArrayLike<number>,
   size: number,
 ): Uint16Array {
-  const out: Uint16Array = new Uint16Array(kept.length * size);
-  for (let i: number = 0; i < kept.length; ++i) {
-    const src: number = kept[i]! * size;
-    const dst: number = i * size;
-    for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+  const count: number = kept.length;
+  const out: Uint16Array = new Uint16Array(count * size);
+  if (size === 4) {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * 4;
+      const dst: number = i * 4;
+      out[dst] = source[src]!;
+      out[dst + 1] = source[src + 1]!;
+      out[dst + 2] = source[src + 2]!;
+      out[dst + 3] = source[src + 3]!;
+    }
+  } else {
+    for (let i: number = 0; i < count; ++i) {
+      const src: number = kept[i]! * size;
+      const dst: number = i * size;
+      for (let a: number = 0; a < size; ++a) out[dst + a] = source[src + a]!;
+    }
   }
   return out;
 }

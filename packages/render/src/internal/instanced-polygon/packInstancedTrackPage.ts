@@ -28,12 +28,15 @@ export function packInstancedTrackPage(
       sampleCount * rowsPerSample * INSTANCED_TRACK_ROW_STRIDE;
     const actorEnd: number = Math.min(track.frames - 1, page.endFrame);
     const actorStart: number = Math.min(actorEnd, page.startFrame);
-    let dst: number = page.actorBaseTexels[actor]! * 4;
-    for (let f: number = actorStart; f <= actorEnd; ++f) {
-      const srcBase: number = f * floatsPerFrame;
-      for (let i: number = 0; i < floatsPerFrame; ++i)
-        data[dst++] = track.values[srcBase + i]!;
-    }
+    const dst: number = page.actorBaseTexels[actor]! * 4;
+    if (actorStart <= actorEnd)
+      data.set(
+        track.values.subarray(
+          actorStart * floatsPerFrame,
+          (actorEnd + 1) * floatsPerFrame,
+        ),
+        dst,
+      );
   }
   const texture: THREE.DataTexture = new THREE.DataTexture(
     data,
