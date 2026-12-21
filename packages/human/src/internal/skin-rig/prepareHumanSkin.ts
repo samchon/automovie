@@ -88,6 +88,7 @@ import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
+import { prepareHumanNasalVisibility } from "./prepareHumanNasalVisibility";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
@@ -1011,6 +1012,7 @@ export function prepareHumanSkin(
     });
   }
   lap("mouth");
+  colors = prepareHumanNasalVisibility(mesh, normals, colors);
 
   const bodyMesh: IAutoMovieMesh = {
     positions,
