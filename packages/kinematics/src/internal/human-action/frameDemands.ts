@@ -1,5 +1,6 @@
 import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
+import { supportLift } from "../human-support/supportLift";
 import type { IHumanAction } from "./IHumanAction";
 
 /** Follow declared target dependencies from the visible performers only. */
@@ -75,6 +76,13 @@ export function frameDemands(
     }
   }
   // Set iteration includes performers discovered through another actor's targets.
-  for (const id of selected) for (const action of byOwner.get(id) ?? []) visit(action.parts, id);
+  for (const id of selected) for (const action of byOwner.get(id) ?? []) {
+    if (action.parts.some((part) => part.type === "support" && part.props.keys?.some(supportLift))) {
+      const dimensions = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      dimensions.add("stature");
+      measures.set(id, dimensions);
+    }
+    visit(action.parts, id);
+  }
   return measures;
 }

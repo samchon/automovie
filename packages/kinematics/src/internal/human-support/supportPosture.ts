@@ -9,15 +9,21 @@ import type {
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
+import { supportLift } from "./supportLift";
 
 export function supportPosture(
   key: Base.ISupportKey<string>,
   entry: ReadonlyMap<Bone, IAutoMovieJointPose>,
   bones: ReadonlyMap<Bone, Bone | null>,
   rig?: IRig,
+  liftable = false,
 ) {
   if (key.angles?.length || key.centre || key.facing || key.mirrored) return undefined;
   const posture = key.posture;
+  const share = supportLift(key);
+  if (share !== 0 && (!liftable || !rig?.stature || !(rig.stature > 0))) return undefined;
+  const lift = share === 0 ? 0 : share * rig!.stature!;
+  if (!Number.isFinite(lift)) return undefined;
   let yaw = 0, pitch = 0, roll = 0;
   const joints: Joints.Angles = {};
   function set(bone: Bone, a?: Pose.Angle, b?: Pose.Angle, c?: Pose.Angle): boolean {
@@ -44,8 +50,7 @@ export function supportPosture(
   }
   if (posture !== "entered") {
     if ("joints" in posture) {
-      if (("within" in posture && posture.within !== undefined) || ("upright" in posture && posture.upright) ||
-          ("lift" in posture && posture.lift !== 0)) return undefined;
+      if (("within" in posture && posture.within !== undefined) || ("upright" in posture && posture.upright)) return undefined;
       const y = posture.yaw ?? 0, p = posture.pitch ?? 0, r = posture.roll ?? 0;
       if (typeof y !== "number" || typeof p !== "number" || typeof r !== "number") return undefined;
       yaw = y;
@@ -59,7 +64,6 @@ export function supportPosture(
       }
     } else {
       const { trunk, both } = posture;
-      if (trunk?.lift) return undefined;
       yaw = trunk?.yaw ?? 0;
       pitch = trunk?.pitch ?? 0;
       roll = trunk?.roll ?? 0;
@@ -76,5 +80,5 @@ export function supportPosture(
     }
   }
   if (!(Math.hypot(yaw, pitch, roll) <= Number.MAX_VALUE)) return undefined;
-  return { yaw, pitch, roll, joints, limbs: {}, root: { x: 0, y: 0, z: 0 } };
+  return { yaw, pitch, roll, joints, limbs: {}, root: { x: 0, y: lift, z: 0 } };
 }

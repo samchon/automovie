@@ -24,6 +24,7 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
+import { FOOT_BEARING } from "./FOOT_BEARING";
 import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
@@ -87,7 +88,7 @@ export function prepareBearings(
     const flight = flights[flightIndex];
     const flying = flight !== undefined && second >= flight.start;
     if (flying && key.stop) return fail("flights", "The root cannot stop in flight.", key.time, "timing");
-    const posture = supportPosture(key, entry, rig.parents);
+    const posture = supportPosture(key, entry, rig.parents, rig, !flying);
     if (!posture) return fail("keys", "The posture needs another fit or an unresolved joint.", key.time);
     authored.set(second, { time: key.time, second, stop: key.stop ?? (!flying && changes.has(second)),
       posture, position: root.position });
@@ -195,7 +196,14 @@ export function prepareBearings(
     }
     // The translation minimizing the squared site errors is their mean.
     // An unarticulated trunk bearing fixes the translation instead.
-    const frame = { rotation: placed.rotation, position: V.add(origin, pin ?? (count ? V.scale(sum, 1 / count) : zero)) };
+    // A lifted posture moves about the entered pelvis. Cancelling that
+    // displacement with the mean foot residual would erase the authored
+    // height. Use the leg fits below to retain the two fixed ankles.
+    const lift = source?.posture.root.y ?? 0;
+    if (lift && (pin || active.size !== 2 || [...active].some((b) => !b.part.endsWith("Foot"))))
+      return fail("keys", "A lifted posture requires two measured foot supports.", name);
+    const delta = lift ? { ...zero, y: lift } : pin ?? (count ? V.scale(sum, 1 / count) : zero);
+    const frame = { rotation: placed.rotation, position: V.add(origin, delta) };
     for (const item of active) {
       const limb = item.limb;
       if (!limb) continue;
@@ -256,6 +264,23 @@ export function prepareBearings(
       pose = fit.value.pose;
     }
     if (props.balance !== "free" && authored.has(second) && (explicitStart || second !== start) && targets.length) {
+      // A sole station fixes a foot, not a point-sized load patch.
+      // Match readSupport's bearing band on the final articulated bones.
+      const world = Rigid.preparePoint(frame);
+      for (const foot of active) {
+        if (foot.support?.kind !== "ground" || !foot.site.startsWith("sole") || foot.support.point ||
+            foot.support.frame?.rotation.x || foot.support.frame?.rotation.z) continue;
+        const plane = foot.support.frame?.position.y ?? foot.support.height ?? 0;
+        const side = foot.part === "leftFoot" ? "Left" : "Right";
+        const heel = rigSite(rig, bones, "heel" + side);
+        const ball = rigSite(rig, bones, "ball" + side);
+        const toe = rigSite(rig, bones, "toe" + side);
+        if (!heel || !ball || !toe) continue;
+        for (const socket of [heel, ball, toe]) {
+          const point = world(socket.position);
+          if (Math.abs(point.y - plane) <= FOOT_BEARING) targets.push({ ...point, y: plane });
+        }
+      }
       const miss = supportBalance(rig, frame, bones, targets);
       if (miss === undefined) return fail("balance", "Missing segment masses at a static key.", name);
       if (!(miss === 0)) return fail("balance", "The fitted centre lies outside the support hull.", miss, "balance");
