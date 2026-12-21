@@ -143,3 +143,56 @@ test("an unpaced walk fits its closing step to the shared release in one pass", 
     assert.ok(!prepareTravelClock({ ...input, seconds }).success);
   assert.ok(!prepareTravelClock({ ...input, part, seconds: 4 }).success);
 });
+
+test("approaching a person or prop with gap and side stops at sternum-offset distance facing the target", () => {
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  const measure = { hipHeight: 0.93, thigh: 0.43, shank: 0.43 };
+  const partnerRot = { x: 0, y: 1, z: 0, w: 0 }; // yaw 180° (facing -Z)
+  const personTarget = { kind: "person" as const, subject: "b", region: "sternum" as const };
+  const front = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route, arrivalFacing: undefined, target: personTarget,
+      gap: { distance: "personal" },
+    } },
+    resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.12 },
+  });
+  assert.ok(front.success, JSON.stringify(front));
+  assert.ok(vclose(front.value.exit.position, { x: 0, y: 0, z: 1.88 }, 1e-12));
+  assert.ok(nclose(front.value.exit.rotation.w, 1, 1e-12));
+
+  const rightSide = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route, arrivalFacing: undefined, target: personTarget,
+      gap: { distance: 0.38, from: "right" },
+    } },
+    resolved: { target: { position: { x: 0, y: 1.3, z: 2.0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, sternum: 0.12 },
+  });
+  assert.ok(rightSide.success, JSON.stringify(rightSide));
+  // Partner faces +Z -> right is -X -> stop at (-0.5, 0, 2.0) facing +X (+90°).
+  assert.ok(vclose(rightSide.value.exit.position, { x: -0.5, y: 0, z: 2.0 }, 1e-12));
+
+  const propTarget = { kind: "prop" as const, subject: "switch", point: "press" };
+  const prop = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route, arrivalFacing: undefined, target: propTarget,
+      gap: { distance: 0.15 },
+    } },
+    resolved: { target: { position: { x: 0, y: 1.1, z: 2.0 } }, sternum: 0.1 },
+  });
+  assert.ok(prop.success, JSON.stringify(prop));
+  assert.ok(vclose(prop.value.exit.position, { x: 0, y: 0, z: 1.75 }, 1e-12));
+
+  const moving = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route, arrivalFacing: undefined, target: personTarget,
+      gap: { distance: "social", from: "behind" }, track: "pace",
+    } },
+    resolved: { target: { position: { x: 0, y: 1.3, z: 3.0 }, rotation: partnerRot }, sternum: 0.1, stationary: false },
+  });
+  assert.ok(!moving.success);
+});

@@ -1,6 +1,10 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
-import type { IAutoMovieCompilerQueryContext as Context, IAutoMovieMotionHumanBinding as Binding } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionHumanBinding as Binding,
+  IAutoMovieMotionHumanPartTravel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -483,4 +487,87 @@ test("an internal pin preserves the source clock and all coincident events after
     assert.equal(row.instants.find((x) => x.name === "strokeEnd")?.filmSecond, at);
     assert.equal(row.events.find((x) => x.name === "strokeEnd")?.filmSecond, at);
   }
+});
+
+test("approaching a partner after they move or a prop site resolves sternum gap and arrival facing", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const partnerStart = { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const makeRig = (actor: string) => prepareBarRig({
+    actor,
+    skeleton: { id: actor, bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "sternum", bone: "hips", frame: { position: { x: 0, y: 1.3, z: 0.12 }, rotation: origin.rotation } }],
+  });
+  const rigA = makeRig("a");
+  const rigB = makeRig("b");
+  const bonesA = rigA.resolve!({ skeleton: "a", root: null, joints: [] });
+  const bonesB = rigB.resolve!({ skeleton: "b", root: null, joints: [] });
+  const facts: NonNullable<IPerformanceCall["facts"]> = {
+    measures: [
+      { actor: "a", name: "hipHeight", value: 0.93 },
+      { actor: "a", name: "thigh", value: 0.43 },
+      { actor: "a", name: "shank", value: 0.43 },
+      { actor: "b", name: "hipHeight", value: 0.93 },
+      { actor: "b", name: "thigh", value: 0.43 },
+      { actor: "b", name: "shank", value: 0.43 },
+    ],
+    stations: [],
+    targets: [{ id: "switch", site: "press", frame: { position: { x: 0, y: 1.1, z: 2.5 }, rotation: origin.rotation }, fixed: true }],
+  };
+  function travelCall(performer: string, id: string, index: number, ordinal: number, at: number | undefined,
+    route: IAutoMovieMotionHumanPartTravel<string>): IPerformanceCall {
+    const base = call(performer, {
+      timing: { phases: [{ name: "walk", length: { type: "operation", operation: { type: "input", name: "route" } } }] },
+      operands: { route },
+    }, at ?? 0);
+    return {
+      ...base, index, ordinal, facts,
+      action: { ...base.action, id, at },
+      program: {
+        ...base.program,
+        commands: [{ type: "compose", id: "play", input: "actor", law: {
+          type: "human", timing: { type: "input" },
+          base: { type: "input", operation: "travel", name: "route" },
+          parts: [], policy: {},
+        } }],
+      },
+      entry: () => performer === "a" ? origin : partnerStart,
+      performerEntry: (who) => who === "a" ? origin : who === "b" ? partnerStart : undefined,
+      bar: () => performer === "a" ? { rig: rigA, joints: [], bones: bonesA } : { rig: rigB, joints: [], bones: bonesB },
+      performerBar: (who) => who === "a" ? { rig: rigA, joints: [], bones: bonesA }
+        : who === "b" ? { rig: rigB, joints: [], bones: bonesB } : undefined,
+    };
+  }
+  const bWalk = travelCall("b", "bWalk", 1, 0, 0, {
+    type: "travel",
+    props: {
+      start: "start", end: "end", arrivalFacing: "entry",
+      target: { type: "world", transform: { position: { x: 0, y: 0, z: 3 }, rotation: partnerStart.rotation } },
+    },
+  });
+  // b ends at z = 3 facing -Z, so b's sternum is at z = 3 - 0.12 = 2.88.
+  // a approaches b's sternum at personal gap (1.0 m) starting at t = 4 (after b finishes):
+  // a stops at z = 2.88 - 1.0 - 0.12 = 1.76 facing +Z.
+  const aApproach = travelCall("a", "aApproach", 0, 0, 4, {
+    type: "travel",
+    props: {
+      start: "start", end: "end",
+      target: { kind: "person", subject: "b", region: "sternum" },
+      gap: { distance: "personal" },
+    },
+  });
+  const aProp = travelCall("a", "aProp", 0, 1, undefined, {
+    type: "travel",
+    props: {
+      start: "start", end: "end",
+      target: { kind: "prop", subject: "switch", point: "press" },
+      gap: { distance: 0.15 },
+    },
+  });
+  const result = schedulePerformance(context, clock, ["a", "b"], [aApproach, aProp, bWalk], []);
+  assert.ok(result.success, JSON.stringify(result));
+  const first = result.value.humans?.find((h) => h.row.action === "aApproach");
+  const second = result.value.humans?.find((h) => h.row.action === "aProp");
+  assert.ok(first?.travel && second?.travel);
+  assert.ok(nclose(first.travel.exit.position.z, 1.76, 1e-12), String(first.travel.exit.position.z));
+  assert.ok(nclose(second.travel.exit.position.z, 2.23, 1e-12), String(second.travel.exit.position.z));
 });

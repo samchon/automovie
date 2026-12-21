@@ -12,6 +12,7 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands">): IH
     get props() { return input.props; },
     draw: input.draw,
     against: input.against,
+    beforeHands: input.beforeHands,
     siteBone: input.siteBone,
     get previous() { return input.previous; },
     hands(performer: string): ReturnType<typeof enteredHands> {

@@ -1,5 +1,7 @@
+import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerSelection,
@@ -28,8 +30,13 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const landings = new Map<string, Set<Target>>();
   const travelers = new Set<string>();
   const stations = new Map<string, Set<string>>();
-  const approaches = new Map<string, Set<NonNullable<ReturnType<typeof aimedSite>>["socket"]>>();
+  const approaches = new Map<string, Set<Model.IHumanoidSite["site"]>>();
   const initial = new Map<string, Set<string | undefined>>();
+  function needSocket(who: string, site: Model.IHumanoidSite["site"]): void {
+    if (!names.has(who)) names.set(who, new Set());
+    if (!approaches.has(who)) approaches.set(who, new Set());
+    approaches.get(who)!.add(site);
+  }
   function project({ entity, site }: { entity: string; site?: string }): void {
     if (!initial.has(entity)) initial.set(entity, new Set());
     initial.get(entity)!.add(site);
@@ -96,9 +103,28 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
         need("hipHeight");
         need("legLength");
       }
+      if (part.props.gap !== undefined) {
+        needSocket(actor, "sternum");
+        if (part.props.gap.distance === "handing") {
+          need("upperArm");
+          need("forearm");
+        }
+      }
       const target = part.props.target;
-      if ("kind" in target && target.kind === "point" && target.frame === "stature")
-        need("stature");
+      if ("kind" in target) {
+        if (target.kind === "point" && target.frame === "stature") need("stature");
+        else if (target.kind === "prop") {
+          select(target.subject, target.point);
+          project({ entity: target.subject, site: target.point });
+        } else if (target.kind === "person") {
+          if (Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, target.region))
+            needSocket(target.subject, target.region);
+          else if (!names.has(target.subject)) names.set(target.subject, new Set());
+        }
+      } else if ((target.type === "site" || target.type === "root") && target.entity) {
+        station(target, actor);
+        project({ entity: target.entity, site: target.type === "site" ? target.site : undefined });
+      }
     }
     if (part.type === "stepClimb") {
       need("heel");

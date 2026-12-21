@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -54,11 +55,21 @@ function flatStep(thigh: number, shank: number) {
   return { length: 2 * half, lift: FOOT_BEARING + (16 / 27) * half * slope };
 }
 
+// Hall (1966) and Maloney, Renshaw & Farrow (2021) chest-to-target gaps, metres.
+const PROXEMICS = {
+  intimate: 0.3,
+  faceToFace: 0.6,
+  personal: 1.0,
+  fighting: 1.5,
+  social: 1.6,
+} as const;
+const HANDING_ELBOW_RAD = 35 * Math.PI / 180;
+
 // IHMC 4d2cfccb, simplePlanners/TurnWalkTurnPlanner.java:144-153,
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
 // Explicit steps bypass body scaling and describe one straight walk.
 export function prepareTravelClock(
-  { part, entry, measure, seconds: agreed }: ITravelInput,
+  { part, entry, measure, seconds: agreed, resolved }: ITravelInput,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const route: ITravelInput["part"]["props"] = part.props;
   const { steps: authored, target, facing, arrivalFacing, pace = "normal", stride = 1 } = route;
@@ -95,9 +106,10 @@ export function prepareTravelClock(
     for (const key of ["pace", "stride", "station", "cadence"] as const)
       if (route[key] !== undefined) unsupported(key, route[key], "This control competes with the step plan.");
   }
-  for (const key of ["gap", "delay", "load", "avoid", "within", "manner", "on", "pass"] as const)
+  for (const key of ["delay", "load", "avoid", "within", "manner", "on", "pass"] as const)
     if (route[key] !== undefined) unsupported(key, route[key], "This route needs an additional movement law.");
-  if (route.track) unsupported("track", route.track, "The destination must be stationary.");
+  if (route.track && resolved?.stationary === false)
+    unsupported("track", route.track, "The destination must be stationary.");
   if (route.gait && Object.values(route.gait).some((item) => item !== undefined))
     unsupported("gait", route.gait, "A styled gait cannot be combined with the regular step plan.");
   if (route.armSwing !== undefined && !(route.armSwing >= 0 && route.armSwing <= 2))
@@ -105,25 +117,104 @@ export function prepareTravelClock(
   if (route.elbows !== undefined && !(route.elbows >= 0 && route.elbows <= 30))
     unsupported("elbows", route.elbows, "Shoulder abduction must be in [0, 30] degrees.");
 
+  let gapDistance: number | undefined;
+  if (route.gap !== undefined) {
+    const raw = route.gap.distance;
+    if (typeof raw === "number") {
+      if (Number.isFinite(raw) && raw >= 0) gapDistance = raw;
+      else unsupported("gap", raw, "The approach gap must be a non-negative finite distance.");
+    } else if (raw === "handing") {
+      const upper = measure?.upperArm, fore = measure?.forearm;
+      if (upper && fore && upper > 0 && fore > 0 && Number.isFinite(upper + fore)) {
+        const reach = Math.sqrt(upper * upper + fore * fore + 2 * upper * fore * Math.cos(HANDING_ELBOW_RAD));
+        const drop = 0.25 * (upper + fore);
+        gapDistance = 2 * Math.sqrt(Math.max(0, reach * reach - drop * drop));
+      } else unsupported("gap", raw, "A handing gap requires measured arm segments.");
+    } else if (Object.hasOwn(PROXEMICS, raw)) {
+      gapDistance = PROXEMICS[raw];
+    } else {
+      unsupported("gap", raw, "The named approach gap is unknown.");
+    }
+    const side = route.gap.from;
+    if (side !== undefined && side !== "front" && side !== "behind" && side !== "left" && side !== "right")
+      unsupported("gap", side, "The approach side must be front, behind, left or right.");
+  }
+
   let goal: IAutoMovieVector3 | undefined;
+  let goalRotation: IAutoMovieRigidTransform["rotation"] | undefined;
   const yaw: (degrees: number) => typeof entry.rotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const heading: number = V.heading(Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 }));
   let arrival = arrivalFacing === "entry" ? heading : typeof arrivalFacing === "object" ? arrivalFacing.yaw : undefined;
   if ("type" in target && target.type === "world") {
     goal = target.transform.position;
-    if (arrivalFacing === undefined) {
+    goalRotation = target.transform.rotation;
+    if (arrivalFacing === undefined && route.gap === undefined) {
       const rotation = target.transform.rotation;
       if (rotation.x !== 0 || rotation.z !== 0) unsupported("target", rotation, "Arrival must be upright.");
       arrival = V.heading(Q.rotateVector(rotation, { x: 0, y: 0, z: 1 }));
     }
   } else if ("type" in target && target.type === "root" && target.entity === undefined) {
     goal = entry.position;
-  } else if ("kind" in target && target.kind === "point" && !target.normal && arrivalFacing !== undefined) {
+    goalRotation = entry.rotation;
+  } else if (("type" in target && (target.type === "site" || target.type === "root") && target.entity !== undefined) ||
+      ("kind" in target && (target.kind === "person" || target.kind === "prop"))) {
+    if (resolved?.target) {
+      goal = resolved.target.position;
+      goalRotation = resolved.target.rotation;
+      if (arrivalFacing === undefined && route.gap === undefined && "type" in target && goalRotation) {
+        if (goalRotation.x !== 0 || goalRotation.z !== 0)
+          unsupported("target", goalRotation, "Arrival must be upright.");
+        arrival = V.heading(Q.rotateVector(goalRotation, { x: 0, y: 0, z: 1 }));
+      }
+    } else unsupported("target", target, "The walk needs a resolved target placement.");
+  } else if ("kind" in target && target.kind === "point" && !target.normal &&
+      (arrivalFacing !== undefined || route.gap !== undefined)) {
     if (target.frame === "world") goal = target.at;
     else if (target.frame === "performer") goal = Rigid.preparePoint(entry)(target.at);
     else if (measure?.stature !== undefined) goal = Rigid.preparePoint(entry)(V.scale(target.at, measure.stature));
     else unsupported("target", target.frame, "A stature-relative point requires the measured body.");
   } else unsupported("target", target, "The walk needs a fixed floor frame or an oriented route to a point.");
+
+  if (goal && gapDistance !== undefined) {
+    let ox = 0, oz = 0;
+    const from = route.gap?.from;
+    if (from !== undefined) {
+      if (!goalRotation) {
+        unsupported("gap", from, "Approaching a named side requires an oriented target frame.");
+      } else {
+        const local = from === "front" ? { x: 0, y: 0, z: 1 }
+          : from === "behind" ? { x: 0, y: 0, z: -1 }
+          : from === "left" ? { x: 1, y: 0, z: 0 }
+          : { x: -1, y: 0, z: 0 };
+        const rotated = Q.rotateVector(goalRotation, local);
+        const h = Math.hypot(rotated.x, rotated.z);
+        if (h > 1e-9) { ox = rotated.x / h; oz = rotated.z / h; }
+        else unsupported("gap", from, "The target orientation has no horizontal side axis.");
+      }
+    } else {
+      const dx = entry.position.x - goal.x;
+      const dz = entry.position.z - goal.z;
+      const h = Math.hypot(dx, dz);
+      if (h > 1e-9) {
+        ox = dx / h;
+        oz = dz / h;
+      } else {
+        const fwd = Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 });
+        const fh = Math.hypot(fwd.x, fwd.z);
+        ox = fh > 1e-9 ? -fwd.x / fh : 0;
+        oz = fh > 1e-9 ? -fwd.z / fh : -1;
+      }
+    }
+    if (ox !== 0 || oz !== 0) {
+      const stopDistance = gapDistance + Math.max(0, resolved?.sternum ?? 0);
+      goal = {
+        x: goal.x + ox * stopDistance,
+        y: entry.position.y,
+        z: goal.z + oz * stopDistance,
+      };
+      if (arrivalFacing === undefined) arrival = V.heading({ x: -ox, y: 0, z: -oz });
+    }
+  }
   const fixed = facing === "entry" ? heading :
     typeof facing === "object" && facing.type === "yaw" && !facing.keys?.length ? facing.yaw : undefined;
   if (facing && facing !== "path" && (!Number.isFinite(fixed) || pace in DUTY))

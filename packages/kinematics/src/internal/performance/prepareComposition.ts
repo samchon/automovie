@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
@@ -21,8 +22,10 @@ import { interceptRequest } from "../human-intercept/interceptRequest";
 import { interceptClock } from "../human-intercept/interceptClock";
 import { expandCycle } from "../human-cycles/expandCycle";
 import { followTravelClock } from "../human-travel/followTravelClock";
+import { crawlExit } from "../human-floor/crawlExit";
 import { prepareTravelClock } from "../human-travel/prepareTravelClock";
 import { prepareWindowTravel } from "../human-travel/prepareWindowTravel";
+import { rigSite } from "./retainedRigs";
 import { prepareClimbClock } from "../human-step-climb/prepareClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStanceClock } from "../human-stance/IStanceClock";
@@ -97,6 +100,8 @@ export function prepareComposition(
     } else parts.push(part);
   }
   const facts = shared?.call.facts;
+  const station = (id: string, site?: string) =>
+    facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
   const measure = (name: keyof IAutoMovieBodyMeasure) =>
     facts?.measures.find((item) => item.actor === input.performer && item.name === name)?.value;
   const followers = parts.filter((item) => item.type === "meetingLink" && item.props.role === "follow");
@@ -133,13 +138,81 @@ export function prepareComposition(
         if (from !== undefined && until !== undefined) seconds = until - from;
       }
     }
+    let resolvedTarget: { readonly position: IAutoMovieRigidTransform["position"]; readonly rotation?: IAutoMovieRigidTransform["rotation"] } | undefined;
+    let stationary = true;
+    if ("kind" in target && target.kind === "person") {
+      if (target.subject !== input.performer) selection?.beforeHands?.(target.subject, request.start);
+      let otherRoot: IAutoMovieRigidTransform | undefined;
+      const history = selection?.previous ?? [];
+      for (let i = history.length - 1; i >= 0; --i) {
+        const item = history[i]!;
+        if (item.row.performer !== target.subject || item.row.overlay !== null) continue;
+        if (item.row.interval.end <= request.start) {
+          if (item.tumble && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end) {
+            otherRoot = item.tumble.exit;
+            break;
+          }
+          if (item.parts[0]?.type === "crawl" || item.parts[0]?.type === "crawlDown") {
+            otherRoot = crawlExit(item);
+            if (otherRoot) break;
+          }
+          if (item.climb && item.row.entry + item.climb.arrival <= item.row.interval.end) {
+            otherRoot = item.climb.exit;
+            break;
+          }
+          if (item.aerial && item.row.instants.find((a) => a.name === "end")?.filmSecond === item.row.interval.end) {
+            otherRoot = item.aerial.exit;
+            break;
+          }
+          if (item.step) {
+            const landing = item.row.instants.find((a) => a.name === item.step!.times.trailContact);
+            if (landing && landing.filmSecond <= item.row.interval.end) {
+              otherRoot = item.step.exit;
+              break;
+            }
+          }
+          if (item.travel && !item.travel.refusal &&
+              item.row.entry + ((item.travelOffset ?? 0) + item.travel.seconds) <= item.row.interval.end) {
+            otherRoot = item.travel.exit;
+            break;
+          }
+        } else if (item.travel || item.step || item.climb || item.aerial || item.tumble) {
+          stationary = false;
+        }
+      }
+      otherRoot ??= shared?.call.performerEntry?.(target.subject);
+      if (otherRoot) {
+        const otherBar = shared?.call.performerBar?.(target.subject);
+        const localSite = otherBar?.bones && rigSite(otherBar.rig, otherBar.bones, target.region);
+        resolvedTarget = {
+          position: localSite ? Rigid.preparePoint(otherRoot)(localSite.position) : otherRoot.position,
+          rotation: otherRoot.rotation,
+        };
+      }
+    } else if ("kind" in target && target.kind === "prop") {
+      const propFrame = station(target.subject, target.point) ??
+        facts?.targets?.find((item) => item.id === target.subject && item.site === target.point)?.frame;
+      if (propFrame) resolvedTarget = propFrame;
+    } else if ("type" in target && (target.type === "site" || target.type === "root") && target.entity) {
+      const site = target.type === "site" ? target.site : undefined;
+      const found = station(target.entity, site) ??
+        facts?.targets?.find((item) => item.id === target.entity && item.site === site)?.frame ??
+        (site === undefined ? shared?.call.performerEntry?.(target.entity) : undefined);
+      if (found) resolvedTarget = found;
+    }
+    const selfBar = route.props.gap !== undefined ? shared?.call.bar?.() : undefined;
+    const sternumSite = selfBar?.bones && rigSite(selfBar.rig, selfBar.bones, "sternum");
+    const sternum = sternumSite ? Math.max(0, sternumSite.position.z) : undefined;
     const planned = prepareTravelClock({ entry: frame, part: route, seconds, measure: {
       hipHeight: steps ? undefined : measure("hipHeight"),
       thigh: steps ? undefined : measure("thigh"),
       shank: steps ? undefined : measure("shank"),
       stature: "kind" in target && target.kind === "point" && target.frame === "stature"
         ? measure("stature") : undefined,
-    } });
+      upperArm: route.props.gap?.distance === "handing" ? measure("upperArm") : undefined,
+      forearm: route.props.gap?.distance === "handing" ? measure("forearm") : undefined,
+    }, ...(resolvedTarget || sternum !== undefined || !stationary
+      ? { resolved: { target: resolvedTarget, sternum, stationary } } : {}) });
     if (!planned.success) return planned;
     travel = planned.value;
   }
@@ -165,8 +238,6 @@ export function prepareComposition(
       return motionFailure("motion.intercept", "service", input.performer, "a placed catch and timed give",
         "The receiving hands need a named release and an approach clock.");
   }
-  const station = (id: string, site?: string) =>
-    facts?.stations.find((item) => item.id === id && item.site === site)?.frame;
   const stairs = parts.find((item) => item.type === "stepClimb");
   const passage = parts.find((item) => item.type === "typing" || item.type === "voice");
   const scoresClock = !!passage && sequence.phases.some((phase) => {
