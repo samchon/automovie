@@ -120,7 +120,7 @@ function defaultStroke(kind: Exclude<Kind, "point" | "palmsTogether">): Stroke {
     case "shrug":
       return poseStroke({ leftShoulder: [18, 0, 0], rightShoulder: [18, 0, 0] });
     case "squareShoulders":
-      return poseStroke({ chest: [-8, 0, 0], leftShoulder: [0, -10, 0], rightShoulder: [0, 10, 0] });
+      return poseStroke({ chest: [-8, 0, 0], leftShoulder: [0, 10, 0], rightShoulder: [0, 10, 0] });
     case "slump":
       return poseStroke({ spine: [12, 0, 0], chest: [10, 0, 0], head: [10, 0, 0] });
     case "cheer":
@@ -157,7 +157,12 @@ const DEFAULT_CLOCK: Stroke["clock"] = {
 };
 
 const DEFAULT_PALMS_TOGETHER: NonNullable<Stage["palmsTogether"]> = {
-  site: { type: "site", site: "sternum" },
+  site: {
+    type: "proportional",
+    of: { type: "site", site: "sternum" },
+    axes: "heading",
+    z: { metres: 0.16 },
+  },
   hold: 0.6,
   approach: 0.4,
   retract: 0.4,

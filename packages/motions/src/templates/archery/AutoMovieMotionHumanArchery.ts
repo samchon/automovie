@@ -244,7 +244,7 @@ export namespace AutoMovieMotionHumanArchery {
                         type: "aimed" as const,
                         reach: {
                           type: "frames" as const,
-                          from: quiver === undefined ? site : { type: "root" as const, entity: arrow },
+                          from: { type: "root" as const, entity: arrow },
                           to: clear,
                         },
                         target: 0,
@@ -267,10 +267,7 @@ export namespace AutoMovieMotionHumanArchery {
                     {
                       type: "goal",
                       goal: {
-                        effector:
-                          quiver === undefined
-                            ? { type: "held", prop: arrow, site: site.site }
-                            : { type: "held", prop: arrow },
+                        effector: { type: "held", prop: arrow },
                         target: clear,
                         align: "frame",
                       },

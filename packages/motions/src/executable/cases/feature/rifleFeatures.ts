@@ -289,7 +289,7 @@ function rifle(
     id: subject,
     location: { file: "packages/motions/src/executable/cases/feature/rifleFeatures.ts", line: 282, column: 5 },
     subject: model,
-    frame: { position: { x: x - 0.2, y: 1.0, z: 0.25 }, rotation: IDENTITY },
+    frame: { position: { x: x - 0.2, y: 1.15, z: 0.02 }, rotation: IDENTITY },
     fixed: false,
   });
 }
@@ -303,7 +303,8 @@ const BORE_FORWARD: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
 
 function buttGoal(y: number, pitchDegrees: number): IAutoMovieMotionFrameTarget {
   return {
-    type: "world",
+    type: "offset",
+    of: { type: "root" },
     transform: {
       position: { x: -0.14, y, z: 0.02 },
       rotation: AutoMovieGeometryQuaternion.multiply(
