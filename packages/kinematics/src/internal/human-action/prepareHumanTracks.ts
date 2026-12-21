@@ -243,7 +243,8 @@ export function prepareHumanTracks(
         part.type === "flightFall" || part.type === "flightLand" ||
         (part.type === "glide" && part.props.on.type === "body" && !!action.aerial?.slide);
       if (air && flying) continue;
-      const foot = part.type === "footBounce" || part.type === "footPlant" || part.type === "footSlide" || part.type === "stepShuffle" || part.type === "stepLunge";
+      const foot = part.type === "reachLeg" || part.type === "footBounce" || part.type === "footPlant" ||
+        part.type === "footSlide" || part.type === "stepShuffle" || part.type === "stepLunge";
       const reaction = part.type === "trunkLean" && part.props.toward?.type === "target" && part.props.share === "hips";
       const ground = part.type === "crawlDown" || part.type === "crawl" ||
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
@@ -624,7 +625,7 @@ function bind(
   // when they overlap. Only a support's entered pose replaces the prefix.
   const ordered = tracks.every(({ keys }, i) => !i || tracks[i - 1]!.keys.start <= keys.start);
   const orderedWalk = walk.every(({ start }, i) => !i || walk[i - 1]!.start <= start);
-  function at(second: number, left: boolean) {
+  function at(second: number, left: boolean, gaze?: Keys, projection?: IRig["resolve"] | null) {
     let pose: ReturnType<Keys["read"]> | undefined;
     let placedAt = -Infinity;
     const joints = new Map<Bone, IAutoMovieJointPose>();
@@ -715,6 +716,7 @@ function bind(
         subject.motion?.pose.joints.find((item) => item.bone === joint.bone) : undefined;
       joints.set(joint.bone, entry ? { ...joint, abduction: entry.abduction, twist: joint.twist ?? entry.twist } : joint);
     }
+    if (gaze) for (const joint of gaze.read(second, left).joints) joints.set(joint.bone, joint);
     let motion = subject.motion;
     let bones = subject.bones;
     if ((joints.size || pose) && rig?.skeleton && rig.resolve) {
@@ -723,7 +725,13 @@ function bind(
         ...initial.joints.filter(({ bone }) => !joints.has(bone)), ...joints.values(),
       ] };
       motion = { expression: subject.motion?.expression ?? null, pose: updated };
-      if (joints.size) bones = rig.resolve(updated);
+      if (joints.size) {
+        // A look needs the underlying joint angles. Only material targets
+        // and active limb fits also require forward kinematics here.
+        const resolve = projection === undefined || (route && fits.size) || holds.length
+          ? rig.resolve : projection;
+        bones = resolve ? resolve(updated) : null;
+      }
     }
     const limbs: Reader.ILimb[] = [];
     const errors: IAutoMovieCompilerFinding[] = [...additiveErrors];

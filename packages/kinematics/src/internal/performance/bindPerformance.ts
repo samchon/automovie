@@ -20,6 +20,7 @@ import { prepareDrives } from "../human-drive/prepareDrives";
 import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { prepareGazeDwell } from "../human-action/prepareGazeDwell";
 import { motionFailure } from "../motion/motionFailure";
 import { prepareDomains } from "../playback/prepareDomains";
 import type { installReplay } from "../playback/installReplay";
@@ -32,6 +33,7 @@ import { prepareRootTracks } from "./prepareRootTracks";
 import { lookOrder } from "./lookOrder";
 import { preparationSpan } from "./preparationSpan";
 import { prepareSubject } from "./prepareSubject";
+import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -176,12 +178,15 @@ export function bindPerformance(
     return local && Rigid.prepareCompose(prop.frame)(local);
   }
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
+  type GazeKeys = NonNullable<ReturnType<typeof prepareGazeDwell>["value"]>;
+  const gazes = new Map<string, GazeKeys[]>(snapshot.gazes?.map(({ subject }) => [subject, []]));
+  const projections = snapshot.gazes && gazeProjection(snapshot.gazes, rigs);
   const pending = new Set<IHumanAction.Part>();
   const index = new Map(performers.map(({ id }, i) => [id, i]));
   const order = lookOrder(index, timing.humans ?? []);
   if (!order) return motionFailure("motion.look", "service", selection.id,
     "independently placed targets and supports", "The performers' carrier dependencies form a cycle.");
-  function observe(id: string, site: string) {
+  function observe(id: string, site: string, overlays: readonly GazeKeys[] = []) {
     const i = index.get(id);
     if (i === undefined) {
       // A model-free point has no articulated site. A look reads only its
@@ -201,7 +206,7 @@ export function bindPerformance(
     // The material is fixed to a retained bone. Its pose needs neither
     // publication of every frame nor reconstruction of collision geometry.
     return (time: number, left: boolean) => {
-      const { root, bones } = plan.pose(time, left);
+      const { root, bones } = plan.pose(time, left, overlays, projections?.get(id)?.get(site));
       return Rigid.prepareCompose(root)(rigSite(rig, bones!, site)!);
     };
   }
@@ -227,7 +232,47 @@ export function bindPerformance(
     if (!animation.success) return animation;
     if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
-    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value);
+    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value,
+      gazes.get(row.id));
+  }
+  if (snapshot.gazes) {
+    // Reciprocal looks share the original body motion. Bind head orientation first,
+    // then converge each eye on the partner's posed face without recursive reads.
+    const heads = new Map<string, GazeKeys[]>();
+    const headSite = (id: string, site: string) => observe(id, site, heads.get(id));
+    const finalSite = (id: string, site: string) => observe(id, site, gazes.get(id));
+    for (const { subject } of snapshot.gazes) heads.set(subject, []);
+    for (const final of [false, true]) for (const { subject, dwells } of snapshot.gazes) {
+      const plan = plans[index.get(subject)!]!;
+      const rig = rigs.get(subject);
+      if (!rig?.human) return motionFailure("motion.gaze", "reference", subject,
+        "a human gaze performer", "The observer has no human gaze chain.");
+      const beneath = (time: number, left: boolean) => {
+        const pose = plan.pose(time, left, [], null);
+        return { root: pose.root, joints: pose.motion?.pose.joints ?? [] };
+      };
+      const keys = (final ? gazes : heads).get(subject)!;
+      for (const [i, dwell] of dwells.entries()) {
+        const { target } = dwell;
+        if (final && (target.kind !== "person" || !heads.has(target.subject))) {
+          keys.push(heads.get(subject)![i]!);
+          continue;
+        }
+        const { root, joints } = beneath(dwell.start, false);
+        const look = prepareGazeDwell(dwell, subject, root, joints, rig, [],
+          (id, site) => station(id, site, dwell.end, dwell.start), observe, beneath, final ? headSite : undefined);
+        if (!look.success) return look;
+        keys.push(look.value);
+      }
+    }
+    for (const { subject, dwells } of snapshot.gazes) {
+      const plan = plans[index.get(subject)!]!;
+      for (const [i, dwell] of dwells.entries()) if (!dwell.aside) {
+        const verified = prepareGazeDwell.verify(dwell, subject, rigs.get(subject)!, plan.pose, finalSite,
+          gazes.get(subject)![i]!);
+        if (!verified.success) return verified;
+      }
+    }
   }
   let fitted = pinches.size ? { ...snapshot, timing: { ...timing, humans } } : snapshot;
   if (peaks.size) {

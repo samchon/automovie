@@ -6,12 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import type { IPerformanceTiming } from "./IPerformanceTiming";
+import type { scheduleGazes } from "./scheduleGazes";
 
 export interface IPerformanceSnapshot {
   /** A throwing prefix resolves launch facts without playing the subsequent trajectory. */
   readonly releaseOnly?: boolean;
   readonly selection: IAutoMovieCompilerSelection<"performance">;
   readonly timing: IPerformanceTiming;
+  readonly gazes?: NonNullable<ReturnType<typeof scheduleGazes>["value"]>;
   readonly performers: readonly (Context.IData<Pick<Performance.IPerformer, "id" | "source" | "pose" | "skins" | "profile">> &
     { readonly measures?: readonly (keyof IAutoMovieBodyMeasure)[] })[];
   readonly environment: Context.IData<Performance["environment"]>;
