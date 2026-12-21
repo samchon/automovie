@@ -42,7 +42,14 @@ import { spellCaptureJournalNumbers } from "./spellCaptureJournalNumbers";
 export function openCaptureJournal(
   props: IAutoMovieRunCaptureProps,
   resume: IAutoMovieRunCaptureProps.IResume,
-): ICaptureJournal {
+): ICaptureJournal | null {
+  if (resume.source === null) {
+    if (resume.reuse)
+      throw new Error(
+        "Capture --resume needs the production in a git checkout, which proves the source each still was drawn from",
+      );
+    return null;
+  }
   const { folder } = props;
   const identity: string = digestCaptureJournalText(
     JSON.stringify([

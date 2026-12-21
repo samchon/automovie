@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
+import type { ISkinEnvelopeWorkspace } from "./ISkinEnvelopeWorkspace";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 import type { ISkinPoseMorph } from "./ISkinPoseMorph";
 import type { ISkinPosePosition } from "./ISkinPosePosition";
@@ -101,4 +102,7 @@ export interface ISkinPose {
    * `envelope`, metres.
    */
   envelopeMorphMargin: number;
+
+  /** Per-pose reusable scratch workspace for {@link computeSkinPoseEnvelope}. */
+  readonly envelopeWorkspace: ISkinEnvelopeWorkspace;
 }

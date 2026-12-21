@@ -116,10 +116,19 @@ function cells(): [IAutoMovieCaptureCell, IAutoMovieCaptureCell] {
 describe("openCaptureJournal", (): void => {
   test("names one journal entry per planned cell", async (): Promise<void> => {
     const { folder } = await harness();
-    assert.deepEqual(openCaptureJournal(props(folder), { source: "s", reuse: true }).names, [
+    assert.deepEqual(openCaptureJournal(props(folder), { source: "s", reuse: true })!.names, [
       "t000.000-film-beauty.resume.json",
       "t001.000-film-beauty.resume.json",
     ]);
+  });
+
+  test("refuses reuse and withholds the journal when source provenance is unavailable", async (): Promise<void> => {
+    const { folder } = await harness();
+    assert.throws(
+      (): unknown => openCaptureJournal(props(folder), { source: null, reuse: true }),
+      /git checkout/u,
+    );
+    assert.equal(openCaptureJournal(props(folder), { source: null, reuse: false }), null);
   });
 
   test("reuses a recorded cell with its still, row and diagnostics, restoring -0 and Infinity", async (): Promise<void> => {
@@ -132,7 +141,7 @@ describe("openCaptureJournal", (): void => {
       reused: (cell: IAutoMovieCaptureCell): void => {
         reused.push(cell);
       },
-    });
+    })!;
     const row: CaptureJournalDrawnRow = await still(folder, first);
     await journal.record(first, row, DIAGNOSTICS);
     const back: ICaptureJournalReuse | null = await journal.reuse(first);
@@ -150,27 +159,27 @@ describe("openCaptureJournal", (): void => {
     const { folder } = await harness();
     const [first, second] = cells();
     const row: CaptureJournalDrawnRow = await still(folder, first);
-    await openCaptureJournal(props(folder), { source: "s", reuse: true }).record(first, row, undefined);
-    assert.equal(await openCaptureJournal(props(folder), { source: "s", reuse: false }).reuse(first), null);
-    assert.equal(await openCaptureJournal(props(folder), { source: "s", reuse: true }).reuse(second), null);
+    await openCaptureJournal(props(folder), { source: "s", reuse: true })!.record(first, row, undefined);
+    assert.equal(await openCaptureJournal(props(folder), { source: "s", reuse: false })!.reuse(first), null);
+    assert.equal(await openCaptureJournal(props(folder), { source: "s", reuse: true })!.reuse(second), null);
   });
 
   test("refuses an entry of another source, revision or cell", async (): Promise<void> => {
     const { folder } = await harness();
     const [first, second] = cells();
     const row: CaptureJournalDrawnRow = await still(folder, first);
-    await openCaptureJournal(props(folder), { source: "s", reuse: true }).record(first, row, undefined);
-    assert.equal(await openCaptureJournal(props(folder), { source: "t", reuse: true }).reuse(first), null);
-    assert.equal(await openCaptureJournal(props(folder, "def"), { source: "s", reuse: true }).reuse(first), null);
+    await openCaptureJournal(props(folder), { source: "s", reuse: true })!.record(first, row, undefined);
+    assert.equal(await openCaptureJournal(props(folder), { source: "t", reuse: true })!.reuse(first), null);
+    assert.equal(await openCaptureJournal(props(folder, "def"), { source: "s", reuse: true })!.reuse(first), null);
     // The second cell's entry holding the first cell's row.
-    await openCaptureJournal(props(folder), { source: "s", reuse: true }).record(second, row, undefined);
-    assert.equal(await openCaptureJournal(props(folder), { source: "s", reuse: true }).reuse(second), null);
+    await openCaptureJournal(props(folder), { source: "s", reuse: true })!.record(second, row, undefined);
+    assert.equal(await openCaptureJournal(props(folder), { source: "s", reuse: true })!.reuse(second), null);
   });
 
   test("refuses a broken seal, a still that changed and text that is not JSON", async (): Promise<void> => {
     const { folder, memory } = await harness();
     const [first] = cells();
-    const journal: ICaptureJournal = openCaptureJournal(props(folder), { source: "s", reuse: true });
+    const journal: ICaptureJournal = openCaptureJournal(props(folder), { source: "s", reuse: true })!;
     const row: CaptureJournalDrawnRow = await still(folder, first);
     await journal.record(first, row, undefined);
     const entry: string = "out/t000.000-film-beauty.resume.json";
@@ -187,7 +196,7 @@ describe("openCaptureJournal", (): void => {
   test("clears every cell's entry and leaves the stills", async (): Promise<void> => {
     const { folder, memory } = await harness();
     const [first] = cells();
-    const journal: ICaptureJournal = openCaptureJournal(props(folder), { source: "s", reuse: true });
+    const journal: ICaptureJournal = openCaptureJournal(props(folder), { source: "s", reuse: true })!;
     await journal.record(first, await still(folder, first), undefined);
     await journal.clear();
     // The folder's own running record stays too.

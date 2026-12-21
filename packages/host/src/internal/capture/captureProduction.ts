@@ -217,23 +217,15 @@ export async function captureProduction(
         sdkIdentity,
       });
       digested?.();
-      if (options.resume && source === null)
-        throw new Error(
-          "Capture --resume needs the production in a git checkout, which proves the source each still was drawn from",
-        );
       result = await host.capture({
         request,
-        ...(source === null
-          ? {}
-          : {
-              resume: {
-                source,
-                reuse: options.resume,
-                reused: (): void => {
-                  reused++;
-                },
-              },
-            }),
+        resume: {
+          source,
+          reuse: options.resume,
+          reused: (): void => {
+            reused++;
+          },
+        },
         props:
           options.props === null
             ? null

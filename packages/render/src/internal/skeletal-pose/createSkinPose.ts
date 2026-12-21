@@ -33,5 +33,14 @@ export function createSkinPose(mesh: ISkinPoseMesh): ISkinPose {
     enclosure: undefined,
     envelope: new THREE.Sphere(),
     envelopeMorphMargin: 0,
+    envelopeWorkspace: {
+      rotations: new Uint32Array(0),
+      imageX: new Float64Array(0),
+      imageY: new Float64Array(0),
+      imageZ: new Float64Array(0),
+      reaches: new Float64Array(0),
+      point: new THREE.Vector3(),
+      box: new THREE.Box3(),
+    },
   };
 }

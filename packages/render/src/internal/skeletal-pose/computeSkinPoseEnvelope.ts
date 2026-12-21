@@ -29,14 +29,16 @@ export function computeSkinPoseEnvelope(
   morphMargin: number = 0,
 ): boolean {
   if (used.length === 0) return false;
+  const workspace = pose.envelopeWorkspace;
   const t: Float64Array = pose.palette;
   let least: number = 1;
   if (pose.paletteMethod === "dual-quaternion") {
     // Each run of q or -q has identical absolute dots with every rotation.
     // Keep one representative for alignment only. The translated centres
     // still need all slots, even when the entire skin has one rotation.
-    if (_rotations.length < used.length)
-      _rotations = new Uint32Array(used.length);
+    if (workspace.rotations.length < used.length)
+      workspace.rotations = new Uint32Array(used.length);
+    const rotations: Uint32Array = workspace.rotations;
     let count: number = 0;
     let px: number = 0;
     let py: number = 0;
@@ -57,9 +59,9 @@ export function computeSkinPoseEnvelope(
       pz = z;
       pw = w;
       // Include the diagonal to retain the bound for rounded rotations.
-      _rotations[count++] = a;
+      rotations[count++] = a;
       for (let j: number = 0; j < count; ++j) {
-        const b: number = _rotations[j]!;
+        const b: number = rotations[j]!;
         const dot: number = Math.abs(
           x * t[b]! + y * t[b + 1]! + z * t[b + 2]! + w * t[b + 3]!,
         );
@@ -113,16 +115,16 @@ export function computeSkinPoseEnvelope(
       }
       pose.rest.radius = Math.sqrt(farthest);
     } else {
-      _box.makeEmpty();
+      workspace.box.makeEmpty();
       for (let v: number = 0; v < count; ++v)
-        _box.expandByPoint(_point.fromBufferAttribute(position, v));
-      _box.getCenter(pose.rest.center);
+        workspace.box.expandByPoint(workspace.point.fromBufferAttribute(position, v));
+      workspace.box.getCenter(pose.rest.center);
       let farthest: number = 0;
       for (let v: number = 0; v < count; ++v)
         farthest = Math.max(
           farthest,
           pose.rest.center.distanceToSquared(
-            _point.fromBufferAttribute(position, v),
+            workspace.point.fromBufferAttribute(position, v),
           ),
         );
       pose.rest.radius = Math.sqrt(farthest);
@@ -130,15 +132,19 @@ export function computeSkinPoseEnvelope(
     pose.restPosition = { attribute: position, version };
   }
   // Each weighted joint's image of the rest centre; the anchor is the one
-  // whose farthest other image is nearest, lowest slot on a tie. Reuse flat
-  // scratch arrays to keep per-frame culling bounds allocation-free.
+  // whose farthest other image is nearest, lowest slot on a tie. Reuse pose-owned
+  // flat scratch arrays to keep per-frame culling bounds allocation-free.
   const usedCount: number = used.length;
-  if (_reaches.length < usedCount) {
-    _imageX = new Float64Array(usedCount);
-    _imageY = new Float64Array(usedCount);
-    _imageZ = new Float64Array(usedCount);
-    _reaches = new Float64Array(usedCount);
+  if (workspace.reaches.length < usedCount) {
+    workspace.imageX = new Float64Array(usedCount);
+    workspace.imageY = new Float64Array(usedCount);
+    workspace.imageZ = new Float64Array(usedCount);
+    workspace.reaches = new Float64Array(usedCount);
   }
+  const imageX: Float64Array = workspace.imageX;
+  const imageY: Float64Array = workspace.imageY;
+  const imageZ: Float64Array = workspace.imageZ;
+  const reaches: Float64Array = workspace.reaches;
   const cx: number = pose.rest.center.x;
   const cy: number = pose.rest.center.y;
   const cz: number = pose.rest.center.z;
@@ -146,40 +152,40 @@ export function computeSkinPoseEnvelope(
     const o: number = used[i]! * SKIN_JOINT_STRIDE;
     const invW: number =
       1 / (t[o + 3]! * cx + t[o + 7]! * cy + t[o + 11]! * cz + t[o + 15]!);
-    _imageX[i] =
+    imageX[i] =
       (t[o]! * cx + t[o + 4]! * cy + t[o + 8]! * cz + t[o + 12]!) * invW;
-    _imageY[i] =
+    imageY[i] =
       (t[o + 1]! * cx + t[o + 5]! * cy + t[o + 9]! * cz + t[o + 13]!) * invW;
-    _imageZ[i] =
+    imageZ[i] =
       (t[o + 2]! * cx + t[o + 6]! * cy + t[o + 10]! * cz + t[o + 14]!) * invW;
-    _reaches[i] = 0;
+    reaches[i] = 0;
   }
   for (let i: number = 0; i < usedCount; ++i) {
-    const ix: number = _imageX[i]!;
-    const iy: number = _imageY[i]!;
-    const iz: number = _imageZ[i]!;
+    const ix: number = imageX[i]!;
+    const iy: number = imageY[i]!;
+    const iz: number = imageZ[i]!;
     for (let j: number = i + 1; j < usedCount; ++j) {
-      const dx: number = ix - _imageX[j]!;
-      const dy: number = iy - _imageY[j]!;
-      const dz: number = iz - _imageZ[j]!;
+      const dx: number = ix - imageX[j]!;
+      const dy: number = iy - imageY[j]!;
+      const dz: number = iz - imageZ[j]!;
       const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (distance > _reaches[i]!) _reaches[i] = distance;
-      if (distance > _reaches[j]!) _reaches[j] = distance;
+      if (distance > reaches[i]!) reaches[i] = distance;
+      if (distance > reaches[j]!) reaches[j] = distance;
     }
   }
   let anchor: number = 0;
   let spread: number = Infinity;
   for (let k: number = 0; k < usedCount; ++k) {
-    const reach: number = _reaches[k]!;
+    const reach: number = reaches[k]!;
     if (reach < spread) {
       spread = reach;
       anchor = k;
     }
   }
   pose.envelope.center.set(
-    _imageX[anchor]!,
-    _imageY[anchor]!,
-    _imageZ[anchor]!,
+    imageX[anchor]!,
+    imageY[anchor]!,
+    imageZ[anchor]!,
   );
   const radius: number = reachOf(pose, used, morphMargin) + spread / least;
   pose.envelope.radius =
@@ -252,13 +258,3 @@ function reachOf(
   }
   return r * norm;
 }
-
-let _rotations: Uint32Array = new Uint32Array(0);
-let _imageX: Float64Array = new Float64Array(0);
-let _imageY: Float64Array = new Float64Array(0);
-let _imageZ: Float64Array = new Float64Array(0);
-let _reaches: Float64Array = new Float64Array(0);
-
-const _point: THREE.Vector3 = new THREE.Vector3();
-
-const _box: THREE.Box3 = new THREE.Box3();
