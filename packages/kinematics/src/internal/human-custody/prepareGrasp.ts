@@ -59,11 +59,14 @@ export function prepareGrasp(
   const site = props.participants?.get(prop)?.affordances?.find((s) => s.id === target.site);
   const lowering = request.recourse?.length === 1 && request.recourse[0] === "lower" &&
     !live && !held && !request.take && !stages?.length && release !== undefined && back !== undefined;
+  const compatibleGrip = !request.grip || request.grip === site?.grip ||
+    ((request.grip === "precision" || request.grip === "power" || request.grip === "hook" || request.grip === "lateral") &&
+      (site?.grip === undefined || site.grip === "power" || site.grip === "precision" || site.grip === "hook" || site.grip === "lateral"));
   if (target.along || (request.along !== undefined && request.along !== 0.5) || request.offset ||
       (request.use && (!request.take || held || context.bearing === prop)) ||
       request.elbow || request.digits || request.beneath || (request.recourse?.length && !lowering) ||
       (request.carrierRecourse?.length && context.bearing === prop) || request.arrive === "moving" || request.place ||
-      (request.freedom && request.freedom.type !== "fixed") || (request.grip && request.grip !== site?.grip))
+      (request.freedom && request.freedom.type !== "fixed") || !compatibleGrip)
     return motionFailure("motion.custody", "service", prop,
       "a rigid grip at the measured centre", "The grip needs an additional grasp or motion law.");
   const start = request.start === undefined ? row.entry : times.get(request.start);
@@ -103,7 +106,7 @@ export function prepareGrasp(
   const entry = held ? heldFrame(held, owner, time, rigs) : rest;
   if (!entry) return motionFailure("motion.custody", "reference", prop,
     "a measured placement at closure", "The prop has no available grip target.");
-  const drive = props.drives?.has(prop) ? props.drives : undefined;
+  const drive = props.drives?.has(prop) && site?.rides ? props.drives : undefined;
   if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
     "a driven contact without transport", "The moving handle needs its own attachment law.");
   let fitted: IAutoMoviePose | undefined;

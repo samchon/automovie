@@ -44,7 +44,7 @@ export function prepareMaterialGrip(
   }
   const particleCount = soft.columns * soft.rows;
   const { particle, anchored } = target;
-  if (typeof particle !== "number" || !Number.isSafeInteger(particle) || particle < 0 || particle >= particleCount) {
+  if (particle === undefined || !Number.isSafeInteger(particle) || particle < 0 || particle >= particleCount) {
     return motionFailure("motion.custody", "range", particle ?? null,
       `a particle index in [0, ${particleCount - 1}]`,
       "The requested material particle lies outside the textile grid.", ["target", "particle"]);

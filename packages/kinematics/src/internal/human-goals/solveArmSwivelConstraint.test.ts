@@ -21,7 +21,7 @@ import { assert, describe, it } from "vitest";
 import { preparePairs } from "../audit/preparePairs";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareArmRomInequalities } from "./prepareArmRomInequalities";
-import { rotateSwivelPole } from "./rotateSwivelPole";
+import { measureSwivelOffsetDegrees, rotateSwivelPole } from "./rotateSwivelPole";
 import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 
 function makeRig(): { rig: IRig; owner: Reader.ISubject; row: Reader.IAction } {
@@ -254,6 +254,10 @@ describe("solveArmSwivelConstraint", () => {
       assert.ok(Math.abs(V.dot(V.normalize(v0), chord)) < 1e-6);
       assert.ok(Math.abs(V.dot(V.normalize(v1), chord)) < 1e-6);
       assert.ok(Math.abs(V.dot(V.normalize(v0), V.normalize(v1))) < 1e-6);
+      const measured0 = measureSwivelOffsetDegrees(owner, "right", wrist, p0);
+      const measured1 = measureSwivelOffsetDegrees(owner, "right", wrist, p1);
+      assert.ok(measured0 !== undefined && Math.abs(measured0 - 15) < 1e-4, `got ${measured0}`);
+      assert.ok(measured1 !== undefined && Math.abs(measured1 - 105) < 1e-4, `got ${measured1}`);
     }
   });
 

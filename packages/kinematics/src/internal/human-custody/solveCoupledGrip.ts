@@ -300,7 +300,14 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const romViol = Math.max(0, romErr - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever;
       const selfViol = recordPose ? Math.max(0, selfDepth - clearanceLimit) : 0;
 
-      primary.push(posViol, rotViol);
+      // Include ROM and self-clearance excess in primary so LM actively drives
+      // non-zero ROM/clearance violations to zero even when posErr = rotErr = 0.
+      primary.push(
+        posViol,
+        rotViol,
+        Math.max(0, romErr - Rom.ROM_TOLERANCE * 0.5) * Q.DEG2RAD * lever,
+        recordPose ? Math.max(0, selfDepth - clearanceLimit * 0.95) : 0,
+      );
       if (selfPairs && recordPose) inequalities.push(selfDepth - clearanceLimit);
 
       const keyScore = posViol + rotViol + romViol + selfViol;
@@ -347,7 +354,8 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         continue;
       }
       const wrist = parent(key.carrySocket ?? key.place(attachment));
-      evalOne(key.actor, wrist, grip.position, key.carrySocket ? carrySwivelDeg : swivelDeg, k, key.time, isLift);
+      const isCarryKey = key.carrySocket !== undefined || (liftKeyCount >= 3 && k === liftKeyCount - 1);
+      evalOne(key.actor, wrist, grip.position, isCarryKey ? carrySwivelDeg : swivelDeg, k, key.time, isLift);
     }
 
     const carryInteriorClear = (poseA: IAutoMoviePose, poseB: IAutoMoviePose): number => {
@@ -356,31 +364,58 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       const mapA = new Map(poseA.joints.map((j) => [j.bone, j]));
       const mapB = new Map(poseB.joints.map((j) => [j.bone, j]));
       const baseJoints = poseA.joints.filter((j) => !armSet.has(j.bone));
-      let worst = 0;
-      for (const u of [0.25, 0.5, 0.75]) {
-        const joints = [...baseJoints];
-        for (const bone of armSet) {
-          const ja = mapA.get(bone);
-          const jb = mapB.get(bone);
-          const af = ja?.flexion ?? 0, aa = ja?.abduction ?? 0, at = ja?.twist ?? 0;
-          const bf = jb?.flexion ?? 0, ba = jb?.abduction ?? 0, bt = jb?.twist ?? 0;
-          joints.push({
-            bone,
-            flexion: af + (bf - af) * u,
-            abduction: aa + (ba - aa) * u,
-            twist: at + (bt - at) * u,
-          });
+      const upperItem = rig.skeleton!.bones.find((b) => b.bone === upper);
+      const upperScan = upperItem?.constraint ? Rom.prepareScanJointRom(upper, upperItem.constraint) : null;
+      const evalWithBow = (bowAbd: number, bowFlex: number): number => {
+        let worst = 0;
+        for (const u of [0.25, 0.5, 0.75]) {
+          const s = Math.sin(Math.PI * u);
+          const s2 = s * s;
+          const joints = [...baseJoints];
+          for (const bone of armSet) {
+            const ja = mapA.get(bone);
+            const jb = mapB.get(bone);
+            const af = ja?.flexion ?? 0, aa = ja?.abduction ?? 0, at = ja?.twist ?? 0;
+            const bf = jb?.flexion ?? 0, ba = jb?.abduction ?? 0, bt = jb?.twist ?? 0;
+            const joint = {
+              bone,
+              flexion: af + (bf - af) * u + (bone === upper ? bowFlex * s2 : 0),
+              abduction: aa + (ba - aa) * u + (bone === upper ? bowAbd * s2 : 0),
+              twist: at + (bt - at) * u,
+            };
+            if (bone === upper && upperScan) {
+              let romFail = false;
+              upperScan(joint, (_axis, _actual, excess) => {
+                if (excess > Rom.ROM_TOLERANCE) romFail = true;
+              });
+              if (romFail) return Infinity;
+            }
+            joints.push(joint);
+          }
+          const resolved = rig.resolve!({ ...poseA, joints });
+          const frames = new Map<string, Frame>();
+          for (const { bone, index } of slots) {
+            const b = resolved[index];
+            if (b) frames.set(bone, Rigid.bone(b));
+          }
+          const depth = selfPairs(frames, frames)?.depth ?? 0;
+          if (depth > worst) worst = depth;
         }
-        const resolved = rig.resolve({ ...poseA, joints });
-        const frames = new Map<string, Frame>();
-        for (const { bone, index } of slots) {
-          const b = resolved[index];
-          if (b) frames.set(bone, Rigid.bone(b));
-        }
-        const depth = selfPairs(frames, frames)?.depth ?? 0;
-        if (depth > worst) worst = depth;
+        return worst;
+      };
+      let best = evalWithBow(0, 0);
+      if (best <= clearanceLimit) return best;
+      // Match prepareGripGoals's smooth C-infinity 2-axis shoulder bow detour so
+      // carry endpoints that admit a ROM-certified clear detour are admitted.
+      for (const [bowAbd, bowFlex] of [
+        [15, 0], [30, 0], [45, 0], [60, 0],
+        [30, -20], [30, 20], [45, -20], [45, 20], [45, -40], [60, -20],
+      ] as const) {
+        const d = evalWithBow(bowAbd, bowFlex);
+        if (d < best) best = d;
+        if (best <= clearanceLimit) return best;
       }
-      return worst;
+      return best;
     };
 
     if (selfPairs && liftKeyCount >= 3) {
@@ -388,6 +423,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         const carryDepth = carryInteriorClear(poses[liftKeyCount - 2]!, poses[liftKeyCount - 1]!);
         inequalities.push(carryDepth - clearanceLimit);
         const carryViol = Math.max(0, carryDepth - clearanceLimit);
+        primary.push(Math.max(0, carryDepth - clearanceLimit * 0.95));
         score += carryViol;
         if (carryDepth > clearanceLimit) {
           admitted = false;
@@ -400,6 +436,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
         }
       } else {
         inequalities.push(lever);
+        primary.push(lever);
       }
     }
 
@@ -445,7 +482,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
   const isBall = manifold.kind === "ball";
   const hasAlong = manifoldHasAlong(manifold);
   const maxAlongCm = hasAlong && manifold.kind === "round" ? manifold.maxAlong! * 100 : 0;
-  const hasCarry = keys.some((k) => k.carrySocket !== undefined);
+  const hasCarry = liftKeyCount >= 3 || keys.some((k) => k.carrySocket !== undefined);
   const xiTangentDim = manifoldDim(manifold);
   const xiAmbientDim = isBall ? 4 : xiTangentDim;
   const hasPres = presentation !== undefined;
@@ -507,27 +544,43 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       ? [[0], [45], [-45], [90], [-90], [135], [-135], [180]]
       : hasAlong
         ? [[0, 0], [45, 0], [-45, 0], [90, 0], [-90, 0], [135, 0], [-135, 0], [180, 0]]
-        : [[0, 0, 0, 1], [s2, 0, 0, s2], [0, s2, 0, s2], [0, 0, s2, s2], [1, 0, 0, 0]];
+        : [
+          [0, 0, 0, 1],
+          [s2, 0, 0, s2], [-s2, 0, 0, s2],
+          [0, s2, 0, s2], [0, -s2, 0, s2],
+          [0, 0, s2, s2], [0, 0, -s2, s2],
+          [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0],
+        ];
   const gammaSeeds = hasPres ? [0, 90, -90, 180] : [0];
-  const swivelSeeds = !isBall ? [0, 45, -45, 90, -90] : [0];
+  const swivelPairs: readonly (readonly [number, number])[] = hasCarry
+    ? [[0, 0], [0, 45], [0, -45], [0, 90], [0, -90], [45, 45], [-45, -45], [90, 90], [-90, -90]]
+    : [[0, 0], [45, 45], [-45, -45], [90, 90], [-90, -90]];
 
   for (let b = 0; b < branchCount; ++b) {
-    const branchCandidates: { readonly x0: number[]; readonly score: number; readonly xi0: number; readonly swivel0: number }[] = [];
-    for (const xi of baseXiSeeds) {
+    const branchCandidates: {
+      readonly x0: number[];
+      readonly score: number;
+      readonly xi0: number;
+      readonly swivel0: number;
+      readonly carry0: number;
+      readonly xiIdx: number;
+    }[] = [];
+    for (let xiIdx = 0; xiIdx < baseXiSeeds.length; ++xiIdx) {
+      const xi = baseXiSeeds[xiIdx]!;
       const att = buildAttachment(handle, manifold, b, xi);
       for (const gamma of gammaSeeds) {
-        for (const sw of swivelSeeds) {
+        for (const [sw, csw] of swivelPairs) {
           const x0 = [
             ...xi,
             ...(hasPres ? [gamma] : []),
             ...defaultSpins,
             ...defaultOpenings,
             sw,
-            ...(hasCarry ? [0] : []),
+            ...(hasCarry ? [csw] : []),
             ...(hasPres ? [0] : []),
           ];
           ++tried;
-          const summary = evaluateAttachment(att, gamma, defaultSpins, defaultOpenings, sw, 0, 0);
+          const summary = evaluateAttachment(att, gamma, defaultSpins, defaultOpenings, sw, csw, 0);
           if (!bestMiss || summary.score < bestMiss.score) bestMiss = summary;
           if (summary.admitted) {
             const solvedSpins = (spinIndices.length > 0 || openingIndices.length > 0) ? new Map<object, number>() : undefined;
@@ -550,7 +603,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
               lmIterations: 0,
             };
           }
-          branchCandidates.push({ x0, score: summary.score, xi0: xi[0] ?? 0, swivel0: sw });
+          branchCandidates.push({ x0, score: summary.score, xi0: xi[0] ?? 0, swivel0: sw, carry0: csw, xiIdx });
         }
       }
     }
@@ -570,6 +623,17 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
           c !== first && c !== distinct && Math.abs(c.swivel0 - first.swivel0) >= 60);
         if (distinctSwivel) {
           initialSeeds.push({ branch: b, x0: distinctSwivel.x0, score: distinctSwivel.score });
+        }
+      } else if (isBall) {
+        const distinctXi = branchCandidates.find((c) => c.xiIdx !== first.xiIdx);
+        if (distinctXi) {
+          initialSeeds.push({ branch: b, x0: distinctXi.x0, score: distinctXi.score });
+        }
+        const distinctCarry = branchCandidates.find((c) =>
+          c !== first && c !== distinctXi &&
+          (Math.abs(c.carry0 - first.carry0) >= 45 || Math.abs(c.swivel0 - first.swivel0) >= 45));
+        if (distinctCarry) {
+          initialSeeds.push({ branch: b, x0: distinctCarry.x0, score: distinctCarry.score });
         }
       }
     }
@@ -608,6 +672,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       start: candidate.x0,
       ...(manifolds ? { manifolds } : {}),
       maxIterations: 32,
+      secondaryAfterPrimary: true,
       stopAtTolerance: true,
       skipFinalJacobian: true,
       relativeStepSize: 1e-5,
@@ -623,7 +688,11 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
       },
       read(at) {
         const ev = evalVector(at);
-        return { primary: ev.primary, secondary: [], inequalities: ev.inequalities };
+        const sw = at[swivelIdx]!;
+        const secondary: number[] = [sw * Q.DEG2RAD * lever];
+        if (hasCarry) secondary.push(at[carrySwivelIdx]! * Q.DEG2RAD * lever);
+        if (hasPres) secondary.push(at[presSwivelIdx]! * Q.DEG2RAD * lever);
+        return { primary: ev.primary, secondary, inequalities: ev.inequalities };
       },
     });
     totalIterations += lm.metrics.iterations;

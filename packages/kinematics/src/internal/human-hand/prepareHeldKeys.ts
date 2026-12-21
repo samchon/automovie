@@ -71,6 +71,12 @@ export function prepareHeldKeys(
     const near = local.y < 0 ? -width / 2 : width / 2;
     for (const x of new Set([Math.max(-extent, Math.min(extent, local.x)), 0, -extent, extent]))
       for (const y of [near, -near]) material.push({ x, y, z: 0 });
+    const clampedZ = Math.max(-extent, Math.min(extent, local.z));
+    for (const z of new Set([clampedZ, 0, -extent, extent])) {
+      for (const x of new Set([Math.max(-extent, Math.min(extent, local.x)), 0, -extent, extent])) {
+        material.push({ x, y: 0, z });
+      }
+    }
   }
   const open = Rigid.preparePoint(opening);
   const closed = Rigid.preparePoint(stop);

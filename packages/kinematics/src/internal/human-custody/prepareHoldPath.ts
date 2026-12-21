@@ -23,6 +23,7 @@ export function prepareHoldPath(
   base: (performer: string, instant: Reader.IInstant) => Reader.ISubject | undefined,
   carry?: IHold["paths"][number]["carry"],
   bend?: IArmTrack["bend"],
+  collar?: IArmTrack["collar"],
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const read = prepareRigidPath(keys);
   const start: number = keys[0]!.time;
@@ -38,7 +39,7 @@ export function prepareHoldPath(
     "the performer frame at the last key", "A carried pose needs its moving frame.");
   const carried: Frame = root ? Rigid.prepareRelative(root)(last) : last;
   hold.paths.push({
-    action: row.action, start, stop, carry, bend,
+    action: row.action, start, stop, carry, bend, collar,
     at(second, owner) {
       if (second > stop) return Rigid.prepareCompose(owner.root)(carried);
       const pose: Frame = read(second);

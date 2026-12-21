@@ -180,21 +180,22 @@ export function selectLiftGrip(
     ? geometry.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
     : [];
   const clearanceLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
-  const isSelfClear = (bones: IAutoMovieResolvedBones): boolean => {
-    if (!selfPairs) return true;
+  const selfDepthOf = (bones: IAutoMovieResolvedBones): number => {
+    if (!selfPairs) return 0;
     const map = new Map<string, Frame>();
     for (const { bone, index } of slots) {
       const b = bones[index];
       if (b) map.set(bone, Rigid.bone(b));
     }
-    return (selfPairs(map, map)?.depth ?? 0) <= clearanceLimit;
+    return selfPairs(map, map)?.depth ?? 0;
   };
-  const isCarryInteriorClear = (poseA: IAutoMoviePose, poseB: IAutoMoviePose): boolean => {
-    if (!selfPairs || !rig.resolve) return true;
+  const carryInteriorDepth = (poseA: IAutoMoviePose, poseB: IAutoMoviePose): number => {
+    if (!selfPairs || !rig.resolve) return 0;
     const armSet = new Set<Bone>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
     const mapA = new Map(poseA.joints.map((j) => [j.bone, j]));
     const mapB = new Map(poseB.joints.map((j) => [j.bone, j]));
     const baseJoints = poseA.joints.filter((j) => !armSet.has(j.bone));
+    let worst = 0;
     for (const u of [0.25, 0.5, 0.75]) {
       const joints = [...baseJoints];
       for (const bone of armSet) {
@@ -209,10 +210,11 @@ export function selectLiftGrip(
           twist: at + (bt - at) * u,
         });
       }
-      if (!isSelfClear(rig.resolve({ ...poseA, joints }))) return false;
+      worst = Math.max(worst, selfDepthOf(rig.resolve({ ...poseA, joints })));
     }
-    return true;
+    return worst;
   };
+  let bestFilmClear: Extract<SelectLiftGripResult, { readonly status: "admitted" }> | undefined;
   const first = keys[0], next = keys[1];
   // Read the same minimum-jerk trajectory as the hold, including the
   // acceleration extrema and peak velocity. Reuse these poses across wraps.
@@ -249,7 +251,7 @@ export function selectLiftGrip(
   for (const local of options) {
     const poses: IAutoMoviePose[] = [];
     const elbows: Frame["position"][] = [];
-    let selfClear = true;
+    let maxSelfDepth = 0;
     for (const [keyIndex, { time, place, actor, carrySocket }] of frames.entries()) {
       const middle = actor?.bones?.[elbow];
       if (!actor?.bones || !middle)
@@ -266,16 +268,17 @@ export function selectLiftGrip(
         recordMiss(keyIndex, time, result);
         break;
       }
-      if (!isSelfClear(result.value.bones)) {
-        selfClear = false;
-        break;
-      }
+      maxSelfDepth = Math.max(maxSelfDepth, selfDepthOf(result.value.bones));
+      if (maxSelfDepth > Film.FILM_SELF) break;
       poses.push(result.value.pose);
       const solvedElbow = result.value.bones[elbow]?.worldPosition;
       if (solvedElbow) elbows.push(Rigid.preparePoint(actor.root)(solvedElbow));
     }
-    if (!selfClear || !poses.length || poses.length !== frames.length) continue;
-    if (poses.length >= 3 && !isCarryInteriorClear(poses[poses.length - 2]!, poses[poses.length - 1]!)) continue;
+    if (!poses.length || poses.length !== frames.length) continue;
+    if (poses.length >= 3) {
+      maxSelfDepth = Math.max(maxSelfDepth, carryInteriorDepth(poses[poses.length - 2]!, poses[poses.length - 1]!));
+      if (maxSelfDepth > Film.FILM_SELF) continue;
+    }
     if (lift && first && next && elbows.length >= 2) {
       const point = (time: number): Frame["position"] | undefined => {
         const { actor, pose } = sample(time);
@@ -315,7 +318,16 @@ export function selectLiftGrip(
       }
       if (!smooth) continue;
     }
-    if (!extras.length) return { status: "admitted", handle: local, poses };
+    if (!extras.length) {
+      const admitted: Extract<SelectLiftGripResult, { readonly status: "admitted" }> = {
+        status: "admitted",
+        handle: local,
+        poses,
+      };
+      if (maxSelfDepth <= clearanceLimit) return admitted;
+      bestFilmClear ??= admitted;
+      continue;
+    }
     let fitsExtra = true;
     let stage0Spins: Map<object, number> | undefined;
     for (const [extraIdx, { time, place, actor, carrySocket, spin, opening }] of extras.entries()) {
@@ -384,13 +396,18 @@ export function selectLiftGrip(
         break;
       }
     }
-    if (fitsExtra) return {
-      status: "admitted",
-      handle: local,
-      poses,
-      ...(stage0Spins ? { solvedSpins: stage0Spins } : {}),
-    };
+    if (fitsExtra) {
+      const admitted: Extract<SelectLiftGripResult, { readonly status: "admitted" }> = {
+        status: "admitted",
+        handle: local,
+        poses,
+        ...(stage0Spins ? { solvedSpins: stage0Spins } : {}),
+      };
+      if (maxSelfDepth <= clearanceLimit) return admitted;
+      bestFilmClear ??= admitted;
+    }
   }
+  if (bestFilmClear) return bestFilmClear;
   // Stage 1: Coupled G1 projected LM over declared attachment manifold,
   // bounded downstream spins/openings, and per-key elbow swivels.
   let manifold: CoupledGripManifold;

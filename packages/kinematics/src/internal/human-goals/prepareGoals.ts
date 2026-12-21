@@ -420,8 +420,13 @@ export function prepareGoals(
       },
     };
     for (const item of deferred) {
+      const beforeCount = arms.length;
       const bound = bindReachArm(settledContext, item.row, item.parts, item.part);
       if (!bound.success) return bound;
+      const followLimb = item.part.props.side === "left" ? "rightArm" as const : "leftArm" as const;
+      for (let idx = beforeCount; idx < arms.length; ++idx) {
+        if (!arms[idx]!.follows) arms[idx] = { ...arms[idx]!, follows: followLimb };
+      }
     }
   }
   return { success: true, value: { arms, contacts, consumed } };

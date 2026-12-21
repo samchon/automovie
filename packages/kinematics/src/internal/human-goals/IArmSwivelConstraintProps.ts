@@ -35,4 +35,6 @@ export interface IArmSwivelConstraintProps {
   };
   /** Whether to enforce arm-against-body self-collision clearance (defaults to true). */
   readonly checkSelfCollision?: boolean;
+  /** Optional target bone for intentional self-body hand contact (excludes only hand/digits vs contactBone). */
+  readonly contactBone?: string;
 }

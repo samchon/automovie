@@ -1,14 +1,17 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
@@ -23,8 +26,11 @@ import type { ICustodyAction } from "../human-custody/ICustodyAction";
 import { prepareApproach } from "../human-custody/prepareApproach";
 import { prepareHeldStages } from "../human-custody/prepareHeldStages";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
+import type { IArmSwivelKey } from "../human-goals/IArmSwivelKey";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
+import { solveArmSwivelConstraint } from "../human-goals/solveArmSwivelConstraint";
 import { motionFailure } from "../motion/motionFailure";
 import type { IWearRequest } from "./IWearRequest";
 import type { IWearTransfer } from "./IWearTransfer";
@@ -222,11 +228,128 @@ export function prepareWearTransfer(
   const final = time === release ? seat.landing : exit && seat.at({ filmSecond: release, side: "left" }, exit);
   if (!final) return motionFailure("motion.dressing", "reference", seat.carrier,
     "a posed wearer at release", "The final seat cannot be read.");
-  tracks.push({ performer, action, side, start: close, end: release,
-    at(instant, actor) {
-      const pose = instant.filmSecond < time ? move.value(instant.filmSecond) : seat.at(instant, actor);
-      return pose ? Rigid.prepareCompose(pose)(local) : null;
-    } });
+  const gripAt = (instant: Reader.IInstant, actor: Reader.ISubject): Frame | null => {
+    const pose = instant.filmSecond < time ? move.value(instant.filmSecond) : seat.at(instant, actor);
+    return pose ? Rigid.prepareCompose(pose)(local) : null;
+  };
+  let solvedBend: IArmTrack["bend"];
+  let solvedCollar: IArmTrack["collar"];
+  const dresserRig = rigs.get(performer);
+  const gripSite = dresserRig?.sites.get(socket);
+  const fitArm = dresserRig?.skeleton && dresserRig.human ? prepareLimbFit(dresserRig, `${side}Arm`) : null;
+  if (dresserRig?.skeleton && dresserRig.resolve && gripSite && fitArm) {
+    const toWrist = Rigid.prepareParent(gripSite.frame);
+    const elbowIdx = Index[`${side}LowerArm`];
+    const sampleTimes = new Set<number>([time]);
+    for (const k of path.value) {
+      if (k.time > close && k.time <= release) sampleTimes.add(k.time);
+    }
+    if (release > time) sampleTimes.add(release);
+    const orderedTimes = [...sampleTimes].sort((a, b) => a - b);
+    let anyFail = false;
+    const swivelKeys: IArmSwivelKey[] = [];
+    for (const t of orderedTimes) {
+      const instant: Reader.IInstant = t === release && release > time ? { filmSecond: t, side: "left" } : { filmSecond: t };
+      const actor = base(performer, instant) ?? base(performer, { filmSecond: t });
+      if (!actor?.bones?.[elbowIdx]) continue;
+      const g = gripAt(instant, actor);
+      if (!g) continue;
+      const w = toWrist(g);
+      const ok = fitArm(actor.root, actor.motion?.pose ?? { skeleton: dresserRig.skeleton.id, root: null, joints: [] },
+        actor.bones, {
+          point: w.position, rotation: w.rotation,
+          bend: Rigid.preparePoint(actor.root)(actor.bones[elbowIdx]!.worldPosition),
+          reach: "exact", contact: gripSite.frame.position,
+        }, action).success;
+      if (!ok) anyFail = true;
+      swivelKeys.push({
+        instant,
+        owner: actor,
+        wrist: () => ({ success: true, value: w }),
+        contact: gripSite.frame.position,
+      });
+    }
+    if (anyFail && swivelKeys.length > 0) {
+      let solved = solveArmSwivelConstraint({
+        rig: dresserRig,
+        row,
+        side,
+        keys: swivelKeys,
+      });
+      const { share } = Sampling.prepareMinimumJerk();
+      const firstKey = orderedTimes[0] ?? time;
+      const rampEnd = Math.max(close + 1e-6, firstKey);
+      const collarScale = (t: number): number => {
+        if (t <= close) return 0;
+        if (t >= rampEnd) return 1;
+        return share((t - close) / (rampEnd - close));
+      };
+      let collarSolved: { readonly flexion: number; readonly abduction: number } | undefined;
+      if (!solved.success) {
+        const collarBone = `${side}Shoulder` as const;
+        const collarJoint = dresserRig.skeleton.bones.find((item) => item.bone === collarBone);
+        const collarRange = collarJoint?.constraint ?? Range[collarBone];
+        const skeletonId = dresserRig.skeleton.id;
+        const resolve = dresserRig.resolve;
+        if (collarJoint && collarRange?.flexion && collarRange.abduction) {
+          const scales = new Map<Reader.ISubject, number>();
+          for (const k of swivelKeys) scales.set(k.owner, collarScale(k.instant.filmSecond));
+          const withCollar = solveArmSwivelConstraint({
+            rig: dresserRig,
+            row,
+            side,
+            keys: swivelKeys,
+            extra: {
+              seed: [0, 0],
+              project: ([f, a]) => [
+                Math.max(collarRange.flexion!.min, Math.min(collarRange.flexion!.max, f!)),
+                Math.max(collarRange.abduction!.min, Math.min(collarRange.abduction!.max, a!)),
+              ],
+              applyPose: (actor, [f, a]) => {
+                const s = scales.get(actor) ?? 1;
+                const fl = f! * s;
+                const ab = a! * s;
+                const basePose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
+                if (fl === 0 && ab === 0 && actor.bones) return { pose: basePose, bones: actor.bones };
+                const adjusted: IAutoMoviePose = {
+                  ...basePose,
+                  joints: [
+                    ...basePose.joints.filter((j) => j.bone !== collarBone),
+                    { bone: collarBone, flexion: fl, abduction: ab, twist: 0 },
+                  ],
+                };
+                return { pose: adjusted, bones: resolve(adjusted) };
+              },
+            },
+          });
+          if (withCollar.success) {
+            solved = withCollar;
+            if (withCollar.value.extra.length === 2 &&
+                (withCollar.value.extra[0] !== 0 || withCollar.value.extra[1] !== 0)) {
+              collarSolved = { flexion: withCollar.value.extra[0]!, abduction: withCollar.value.extra[1]! };
+            }
+          }
+        }
+      }
+      if (solved.success) {
+        const swivelDeg = solved.value.swivelDegrees;
+        solvedBend = (_instant, actor, gripFrame) =>
+          rotateSwivelPole(actor, side, toWrist(gripFrame).position, swivelDeg);
+        if (collarSolved) {
+          solvedCollar = (instant) => {
+            const s = collarScale(instant.filmSecond);
+            return s === 0 ? undefined : { flexion: collarSolved.flexion * s, abduction: collarSolved.abduction * s };
+          };
+        }
+      }
+    }
+  }
+  tracks.push({
+    performer, action, side, start: close, end: release,
+    ...(solvedBend ? { bend: solvedBend } : {}),
+    ...(solvedCollar ? { collar: solvedCollar } : {}),
+    at: gripAt,
+  });
   if (end > release) {
     const from: Frame = Rigid.prepareCompose(final)(local);
     const returned = back && base(performer, { filmSecond: end, side: "left" });
@@ -237,7 +360,12 @@ export function prepareWearTransfer(
       { position: V.subtract(from.position, V.scale(Q.rotateVector(relative, direction), retreat)),
         rotation: from.rotation };
     const withdraw = prepareRigidPath([{ time: release, pose: from }, { time: end, pose: to }])!;
-    tracks.push({ performer, action, side, start: release, end, at: (instant) => withdraw(instant.filmSecond) });
+    tracks.push({
+      performer, action, side, start: release, end,
+      ...(solvedBend ? { bend: solvedBend } : {}),
+      ...(solvedCollar ? { collar: solvedCollar } : {}),
+      at: (instant) => withdraw(instant.filmSecond),
+    });
   }
   const goals = prepareGripGoals(tracks, rigs);
   if (!goals.success) return goals;

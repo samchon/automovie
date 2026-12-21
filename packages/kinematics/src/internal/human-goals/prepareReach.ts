@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -31,7 +32,7 @@ import type { IArmSwivelKey } from "./IArmSwivelKey";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IHandStage } from "./IHandStage";
-import { rotateSwivelPole } from "./rotateSwivelPole";
+import { measureSwivelOffsetDegrees, rotateSwivelPole } from "./rotateSwivelPole";
 import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 import { solveContactSpin } from "./solveContactSpin";
 import { prepareHandStage } from "./prepareHandStage";
@@ -526,7 +527,7 @@ export function prepareReach(
       }
 
       const swivelKeys: IArmSwivelKey[] = [];
-      if (spatialApproach) {
+      if (spatialApproach && !held) {
         const startActor = context.base(performer, { filmSecond: start });
         const startPose = approaches.get(0)?.(start) ?? departures[0];
         if (startActor?.bones && startPose) {
@@ -590,11 +591,14 @@ export function prepareReach(
         const peakRes = addStageKey(stage0, { filmSecond: ready + (stop - ready) / (2 * repeat.count) });
         if (!peakRes.success) return peakRes;
       }
+      const selfContactBone = target?.type === "site" && (!target.entity || target.entity === performer)
+        ? rig.sites.get(target.site)?.bone : undefined;
       const solved = solveArmSwivelConstraint({
         rig,
         row,
         side,
         keys: swivelKeys,
+        ...(selfContactBone ? { contactBone: selfContactBone } : {}),
       });
       if (solved.success) swivelDegrees = solved.value.swivelDegrees;
       // When a spatial approach sweeps toward a partner body site (e.g. a palm
@@ -684,6 +688,13 @@ export function prepareReach(
     enter -= (away - start) * share;
     leave += (end - release) * share;
   }
+  const hasHeld = held !== undefined;
+  const enteredElbow = (() => {
+    if (!hasHeld || start <= 0 || !context.traceEntry) return undefined;
+    const prev = context.traceEntry(performer, { filmSecond: start, side: "left" });
+    if (!prev || "success" in prev || !prev.bones?.[lower]) return undefined;
+    return Rigid.preparePoint(prev.root)(prev.bones[lower]!.worldPosition);
+  })();
   return { success: true, value: {
     performer, action, held, limb: `${side}Arm`, start, end, contacts,
     freeArm: free || aimedHeld || keyed || returning ? { arrival: enter, release: leave, clasp, fixed: !keyed && !aimedHeld && (offer || world || meetingHold),
@@ -757,7 +768,17 @@ export function prepareReach(
           held = stage;
         }
       }
-      let bend = rotateSwivelPole(owner, side, pose.position, swivelDegrees)
+      let activeSwivel = swivelDegrees;
+      if (hasHeld && ready > start && t < ready) {
+        const startSwivel = enteredElbow
+          ? measureSwivelOffsetDegrees(owner, side, pose.position, enteredElbow)
+          : (spatialApproach && swivelDegrees !== 0 ? 0 : undefined);
+        if (startSwivel !== undefined) {
+          const u = share(Math.max(0, (t - start) / (ready - start)));
+          activeSwivel = startSwivel + MathOps.shortestDegrees(swivelDegrees - startSwivel) * u;
+        }
+      }
+      let bend = rotateSwivelPole(owner, side, pose.position, activeSwivel)
         ?? Rigid.preparePoint(owner.root)(middle.worldPosition);
       if (elbow) {
         const pole = goalFrame(context, elbow.target, instant, owner);

@@ -31,6 +31,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { limbFitViolation } from "./limbFitViolation";
 import { openPalmThumb } from "../human-hand/openPalmThumb";
 import { sameAuthoringValue } from "./sameAuthoringValue";
+import { solveArmSwivelConstraint } from "./solveArmSwivelConstraint";
 import { solveContactSpin } from "./solveContactSpin";
 import { goalFrame } from "./goalFrame";
 import { palmSection } from "./palmSection";
@@ -395,7 +396,8 @@ export function prepareHandStage(
   }
   // A flat-hand self-contact constrains the contact point and opposed normal,
   // leaving the hand's in-plane yaw about the surface normal free. When default
-  // rotZ(180) exceeds arm ROM, compute the closed-form forearm-aligned yaw.
+  // rotZ(180) exceeds arm ROM, search the full in-plane yaw circle via
+  // solveContactSpin (and keep the lowest-violation yaw for swivel refinement).
   if (!swing && !repeat && alignment === "contact" && effector.type === "hand" &&
       ((effector.surface ?? "palm") === "palm" || effector.surface === "handBack") &&
       target.type === "site" && (!target.entity || target.entity === performer) && start <= row.interval.end) {
@@ -410,33 +412,53 @@ export function prepareHandStage(
       if (goal.success) {
         const pose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
         const bend = Rigid.preparePoint(actor.root)(elbow.worldPosition);
-        const placed = offset ? Rigid.prepareCompose(goal.value)(offset) : goal.value;
         const baseRot = { x: 0, y: 0, z: 1, w: 0 };
-        const fits = (rot: Frame["rotation"]): boolean => {
-          contactRotation = rot;
+        const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+        const rotAt = (deg: number): Frame["rotation"] =>
+          deg === 0 ? baseRot : Q.multiply(baseRot, spinY(deg));
+        const violationAt = (deg: number): number => {
+          contactRotation = rotAt(deg);
           const w = wrist(goal.value);
-          return fit(actor.root, pose, bones, { point: w.position, rotation: w.rotation, bend,
-            reach: "exact", contact, limits }, action).success;
+          return limbFitViolation(fit(actor.root, pose, bones, {
+            point: w.position, rotation: w.rotation, bend,
+            reach: "exact", contact, limits,
+          }, action));
         };
-        if (!fits(baseRot)) {
-          // Project the forearm ray (elbow -> target) onto the contact tangent plane
-          // to align the hand's finger axis (+Z) with the approaching forearm.
-          const ray = V.subtract(placed.position, bend);
-          const localRay = Q.rotateVector(Q.inverse(placed.rotation), ray);
-          const planar = { x: localRay.x, y: 0, z: localRay.z };
-          if (V.length(planar) > 1e-6) {
-            const aligned = Rotation.aimPlane(
-              { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
-              { x: 0, y: -1, z: 0 }, V.normalize(planar), 0,
-            );
-            if (!fits(aligned)) {
-              const alignedX = Rotation.aimPlane(
-                { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 },
-                { x: 0, y: -1, z: 0 }, V.normalize(planar), 0,
-              );
-              if (!fits(alignedX)) contactRotation = baseRot;
+        if (violationAt(0) > 0) {
+          const solvedDeg = solveContactSpin(-180, 180, 0, violationAt);
+          if (solvedDeg !== undefined) {
+            contactRotation = rotAt(solvedDeg);
+          } else {
+            let bestDeg = 0;
+            let bestViol = Infinity;
+            for (let deg = -180; deg < 180; deg += 15) {
+              const v = violationAt(deg);
+              if (v < bestViol) { bestViol = v; bestDeg = deg; }
             }
-          } else contactRotation = baseRot;
+            const selfContactBone = rig.sites.get(target.site)?.bone;
+            const coupled = solveArmSwivelConstraint({
+              rig,
+              row,
+              side,
+              ...(selfContactBone ? { contactBone: selfContactBone } : {}),
+              keys: [{
+                instant,
+                owner: actor,
+                wrist: (ext?: readonly number[]) => {
+                  contactRotation = rotAt(ext?.[0] ?? bestDeg);
+                  return { success: true, value: wrist(goal.value) };
+                },
+                contact,
+                limits,
+              }],
+              extra: {
+                seed: [bestDeg],
+                project: ([deg]) => [Math.max(-360, Math.min(360, deg!))],
+                applyPose: () => ({ pose, bones }),
+              },
+            });
+            contactRotation = rotAt(coupled.success ? coupled.value.extra[0]! : bestDeg);
+          }
         }
       }
     }

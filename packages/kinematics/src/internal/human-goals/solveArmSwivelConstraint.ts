@@ -109,10 +109,22 @@ export function solveArmSwivelConstraint(
   }
 
   const skeletonId = rig.skeleton.id;
-  const geometry = props.checkSelfCollision === false
+  const rawGeometry = props.checkSelfCollision === false
     ? undefined
     : (rig.geometry ?? rig.segments ?? rig.profile);
   const armBones = makeArmBones(side);
+  const geometry: IBodyGeometry | undefined = rawGeometry && props.contactBone
+    ? {
+      ...rawGeometry,
+      collisionExclusions: [
+        ...(rawGeometry.collisionExclusions ?? []),
+        { a: hand, b: props.contactBone, reason: "authored self-body contact" },
+        ...Object.values(digitChains(side)).flat().map((b) => ({
+          a: b, b: props.contactBone!, reason: "authored self-body contact",
+        })),
+      ],
+    }
+    : rawGeometry;
   const selfPairs = geometry ? preparePairs(geometry, null, armBones, true) : undefined;
   const slots = geometry
     ? geometry.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
@@ -513,8 +525,14 @@ export function solveArmSwivelConstraint(
           primary.push(Math.max(0, item.rotationMissRad - Film.FILM_REFINEMENT_ANGLE * 0.5 * Q.DEG2RAD) * lever);
           primary.push(Math.max(0, item.romExcessDeg - Rom.ROM_TOLERANCE * 0.5) * Q.DEG2RAD * lever);
           for (const axisSlack of item.romSignedAxes) inequalities.push(axisSlack);
-          if (selfPairs) inequalities.push(item.selfDepth - clearanceLimit);
-          if (counterpartPairs[k]) inequalities.push(item.counterpartDepth - clearanceLimit);
+          if (selfPairs) {
+            primary.push(Math.max(0, item.selfDepth - clearanceLimit * 0.95));
+            inequalities.push(item.selfDepth - clearanceLimit);
+          }
+          if (counterpartPairs[k]) {
+            primary.push(Math.max(0, item.counterpartDepth - clearanceLimit * 0.95));
+            inequalities.push(item.counterpartDepth - clearanceLimit);
+          }
         }
         const secondary: number[] = [];
         if (hasFreeSwivel) secondary.push(phi * Q.DEG2RAD * lever);
