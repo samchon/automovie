@@ -1,6 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieExport } from "@automovie/exchange";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type {
   IAutoMovieExportSource,
@@ -66,9 +70,24 @@ export function createExportWalker() {
     const sample = reader.read({ filmSecond });
     if (!sample.success) assert.fail(JSON.stringify(sample.errors));
     const actor = sample.value.performers[0]!;
-    const frame = actor.motion?.pose;
-    assert.ok(frame?.root && !frame.compression && actor.bones);
-    return { frame, root: frame.root, bones: actor.bones };
+    const localPose = actor.motion?.pose;
+    assert.ok(localPose && !localPose.compression && actor.bones);
+    const root = AutoMovieGeometryTransform.of(
+      actor.root.position,
+      actor.root.rotation,
+    );
+    const frame: IAutoMoviePose = { ...localPose, root };
+    const toWorld = AutoMovieGeometryRigidTransform.prepareCompose(actor.root);
+    const bones = actor.bones.map((bone) => {
+      if (bone === undefined) return undefined;
+      const world = toWorld(AutoMovieGeometryRigidTransform.bone(bone));
+      return {
+        ...bone,
+        worldPosition: world.position,
+        worldRotation: world.rotation,
+      };
+    });
+    return { frame, root, bones };
   };
   const duration = reader.interval.end;
   assert.ok(duration > 0);
