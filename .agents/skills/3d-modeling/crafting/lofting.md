@@ -1,6 +1,6 @@
 # Lofting
 
-Declare related sections and guides, and let a [shared operation](construction.md#shared-operations) build the surface. Choose lofting by [representation](construction.md#representation), assign parts under [Modularization](../modularization.md) and recover fixed mesh or line sources before fitting.
+Declare related sections and guides, and let a [shared operation](construction.md#shared-operations) build the surface. Choose lofting by [representation](construction.md#representation), and assign parts under [Modularization](../modularization.md).
 
 ## One section family
 
@@ -10,11 +10,11 @@ A bone-relative family can take sections normal to its path, carried by a rotati
 
 Declare the common plane and each contributing curve's plane and frame map. Verify the maps and use each published measurement's prescribed plane.
 
-Define a conic loft by front and side outlines, an axis and fullness, which controls the bulge between outline points. Join those points with conic or rational arcs at each station, and check the loft against measured section dimensions.
+Define a conic loft by front and side outlines, an axis and fullness, the bulge of each station's conic arc between outline points. Check the loft against measured section dimensions.
 
 Preserve grooves, creases and valleys with longitudinal inflection lines. Fit each section to the actual surface and preserve its concavities.
 
-Each section must be star-shaped about the path point: every ray from it meets the section once. Join a feature that folds back as a separate family under [connections](#connections). Check the section types and literature before assuming a limitation.
+Each section must be star-shaped about the path point: every ray from it meets the section once. Join a feature that folds back as a separate family under [connections](#connections).
 
 Fit and reflect one half of a symmetric section, with both endpoints constrained to the symmetry plane.
 
@@ -28,13 +28,11 @@ Choose sections, sweeps, curve networks or volume operations by the geometry and
 
 ### Reliefs
 
-Offset the skin by one height per point along the cast. Build the height and all blended target fields from C2 functions, and include the entire nonzero height field in the window.
+Offset the skin by one height per point along the cast. Build the height and all blended target fields from C2 functions, and keep the entire nonzero height field inside the relief's declared region.
 
 Exclude grazing cast rays from observations. Use an inflection line or a separate family for a form the cast cannot observe.
 
 A one-height relief cannot overhang. For surface steps, inspect relief edges, fades and control spacing. Move concavities the wall can express into inflection lines.
-
-Reliefs, cutters and bands are fitted to the wall beneath them, and a relief's net density depends on that wall. When a correct change moves the wall, refit them on the new wall and measure the density again; never revert the wall to keep them.
 
 ## Closed ends
 
@@ -42,23 +40,17 @@ Close an exposed end with rings from the last section to the pole, matching the 
 
 ## Connections
 
-Define each connection before lofting. Supply its port curves or intersection seed, domains, correspondence, frames and available transverse data. The operator uses the supplied definition or traces from the seed.
+Define each connection before lofting. Supply its port curves or intersection seed, domains, correspondence, frames and available transverse data. Seed a traced intersection from shared landmarks.
 
-A smooth join consumes one boundary and compatible transverse derivatives, accounting for parameter direction and scale. Preserve declared creases, and check seams, orientation and self-intersections.
+For a smooth join, supply one shared boundary and compatible transverse derivatives, accounting for parameter direction and scale. Preserve declared creases, and check seams, orientation and self-intersections.
 
 Check each port band's topology, regularity and continuity. Apply C2 or G2 only where promised and report unavailable support.
 
-Seed a traced intersection from shared landmarks. Near a closed end, carry the trace in the root parameter, the square root of the distance from that end. The station chart is polar there, and a linear or quadratic predictor fails in it.
-
 ## Sampling
 
-For physical spacing, place samples by arc length. Equal parameter steps need not cover equal distances. Retain feature boundaries and refine high-curvature spans until the chords meet the error budget.
-
-Place spline-net controls at their Greville abscissae, the averages of their knots.
+For physical spacing, place stations and knots by arc length. Equal parameter steps need not cover equal distances.
 
 Match knot spacing to the wall's feature scale. Closer knots can reproduce surface steps. Use inflection lines or reliefs for finer features.
-
-Sample edge rolls at intervals of at most one quarter of the roll width across nets, layers and rings.
 
 ## Fitting and verification
 
@@ -68,9 +60,7 @@ Fair measured sections at the intended feature scale before fitting conic arcs. 
 
 Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
 
-Check the minimum phase derivative numerator over each arc through the loft operation.
-
-Check every section at stored precision and keep a margin from the operator's admission limits. Bound extrema between fitted stations by checking endpoints, stationary points and breaks or by enclosing the range over each span. Report each interval no bound decides as undecided.
+Check every section at stored precision and keep a margin from the operator's admission limits.
 
 When a fit misses, find what binds it before refitting:
 

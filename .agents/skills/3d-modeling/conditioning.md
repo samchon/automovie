@@ -70,7 +70,7 @@ Reduce any other cost only when [measurement](../visual-debugging/rendering-cost
 | File size and load time | Quantized vertices and a compressed mesh |
 | Triangles no view reaches | Their removal |
 
-Use a flat card if distant views need neither depth nor contact. Instance repeats that share geometry and material. Keep textures clear in their closest views. Measure a reduced skin under [rigging](rigging.md#binding).
+Use a flat card if distant views need neither depth nor contact. Keep textures clear in their closest views. Measure a reduced skin under [rigging](rigging.md#binding).
 
 ## Variation
 
@@ -88,7 +88,7 @@ The generating definition comes from [Crafting](crafting/SKILL.md), or from [mes
 
 A few fixed variants need no parameter: generate or fetch each as its own frozen source, accepting that their shared features will not match exactly.
 
-Test a form that varies through bands at their ends, as [construction tests](crafting/construction.md#tests) set.
+Test a form that varies under [construction tests](crafting/construction.md#tests).
 
 ## Final check
 

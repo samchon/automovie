@@ -1,6 +1,6 @@
 # Environments
 
-Declare a furnished room, terrain or outdoor set through the environment SDK. Read the installed declarations' JSDoc for supported inputs and relations. The compiler resolves seeds, placement, support and clearance.
+Declare a furnished room, terrain or outdoor set through the environment SDK. Declare each furnished room's dimensions, openings, furnishing roles and relations. Read the installed declarations' JSDoc for supported inputs and relations. The compiler resolves seeds, placement, support and clearance.
 
 ## Choosing the source
 
@@ -22,8 +22,6 @@ Place each piece by the relation that states the intent, from those the builders
 - a named anchor in the item's `at`, such as table `stack` or a terrain amenity
 - a terrain pad or the start or end frame of a terrain path
 
-Declare each furnished room's dimensions, openings, furnishing roles and relations.
-
 Type a coordinate only when no relation states the intent. A relation keeps its meaning when a reseeded model changes size, and a coordinate does not.
 
 ## One occurrence, then many
@@ -35,7 +33,7 @@ Type a coordinate only when no relation states the intent. A relation keeps its 
    - First capture each interior from its stations, then the shot camera.
 5. Repeat it through a kit count, woods outline or instance set.
 
-Use published station views before the production's own views so the production's names win a clash. Select `station/<space>/<station>` in the capture's `views`. Check the four centre views, four corners and one threshold view per opening. A station with no clear eye has no view, so inspect that part of the room from a fixed view.
+Merge the published station views first and the production's own views after them, so a production view with the same name replaces the station view. Select `station/<space>/<station>` in the capture's `views` for every station the space publishes. A station without a pose has no view, so inspect the part of the room it would show from a fixed view.
 
 ## Support
 
@@ -72,7 +70,7 @@ Read each compiler finding at the authored field. Use the reported correction an
 | A role the room does not furnish | `feasible`: the furnished roles |
 | A `keepClear` area outside the room | `fix`: the room's bounds |
 
-The nearest clear origin keeps the piece's heading; `fix` says so when the room has none.
+The nearest clear origin keeps the piece's heading. When the room has no clear origin at that heading, `fix` reports it.
 
 ## Budgets
 

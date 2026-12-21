@@ -14,7 +14,7 @@ Read the required use, retained source and package contracts for import, model, 
 
 Add no joint that nothing drives.
 
-Align added detail to the accepted skeleton's rest pose and joints. Change the character's proportions only on the user's choice. Hand the changed bone lengths to the motion owner, which retargets.
+Align added detail to the accepted skeleton's rest pose and joints. Change the character's proportions only on the user's choice. Hand the changed bone lengths over under [handoff](#handoff).
 
 ## Characterization
 
@@ -83,7 +83,7 @@ Choose coverage from the asset's anatomy, promised use, silhouettes, junctions a
 | Joint pinches when twisting or bending | Linear blending's limit |
 | A piece left behind or torn off | A loose piece with no weights |
 
-Attach a loose piece to one joint. For a joint that pinches flat, add a twist joint or compare the other skinning method.
+For a joint that pinches flat, add a twist joint or compare the other skinning method.
 
 Look also for clothing or accessories passing through the body, and for normals or materials that change with the pose.
 
@@ -107,7 +107,7 @@ Consider a learned deformer only for a commissioned correction the supported rig
 
 Prove one representative export, import and deformation path before rigging more assets the same way.
 
-Record which DCC operations produce the required deformation and which channels the exporter, ingest profile and runtime preserve. Check the ingest profile's subset of the interchange format.
+Record which authoring-tool operations produce the required deformation and which channels the exporter, ingest profile and runtime preserve. Check the ingest profile's subset of the interchange format.
 
 Keep cubic-spline channels as splines where the ingest profile accepts them. Otherwise bake evaluated results into kept channels or a supported fixed representation, preserving the original and the conversion's identity. Include lost controls in the [export report](inspection.md#export).
 

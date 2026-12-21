@@ -1,6 +1,6 @@
 # Sources
 
-Adopt an existing asset when the shot needs it or the user requests it, and take it in under [Conditioning](conditioning.md).
+Adopt an existing asset when it meets the required appearance and controls, and take it in under [Conditioning](conditioning.md).
 
 ## Channels
 
@@ -10,7 +10,7 @@ Adopt an existing asset when the shot needs it or the user requests it, and take
 
 ### ambientCG
 
-[ambientCG](https://docs.ambientcg.com/license/) offers PBR materials and HDRIs under CC0, for surfaces on crafted or recovered geometry rather than meshes.
+[ambientCG](https://docs.ambientcg.com/license/) offers PBR materials and HDRIs under CC0 for surfaces on crafted or recovered geometry.
 
 ### Kenney
 
@@ -18,11 +18,11 @@ Adopt an existing asset when the shot needs it or the user requests it, and take
 
 ### codepawl GLB repacks
 
-[codepawl](https://huggingface.co/datasets/codepawl/abo-glb) repacks Amazon Berkeley Objects (`abo-glb`), Google Scanned Objects (`scanned-objects-glb`) and NVIDIA SimReady (`simready-glb`) as real-scale GLB files. For CC BY 4.0 attribution, credit the original creator.
+[codepawl](https://huggingface.co/datasets/codepawl/abo-glb) repacks Amazon Berkeley Objects (`abo-glb`), Google Scanned Objects (`scanned-objects-glb`) and NVIDIA SimReady (`simready-glb`) as real-scale GLB files. Each repack keeps its original dataset's license and attribution terms, so read them before adoption.
 
 ### Quixel Megascans
 
-[Quixel Megascans](https://www.fab.com/sellers/Quixel%20Megascans) offers photoscanned assets, surfaces and vegetation with a Fab account. The [Fab Standard License](https://www.fab.com/eula) allows commercial use and modification. Keep source scans out of public commits, and simplify detail no view resolves.
+[Quixel Megascans](https://www.fab.com/sellers/Quixel%20Megascans) offers photoscanned assets, surfaces and vegetation with a Fab account. The [Fab Standard License](https://www.fab.com/eula) allows commercial use and modification. Keep source scans out of public commits.
 
 ### 100STYLE
 

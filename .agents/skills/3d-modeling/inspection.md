@@ -1,6 +1,6 @@
 # Inspecting a form
 
-Inspect a form under visual debugging with the checks below.
+Inspect a form under [visual debugging](../visual-debugging/SKILL.md) with the checks below.
 
 ## Measures
 
@@ -15,7 +15,7 @@ Settle these by measurement before looking. Before measuring, write each one tha
 - open edges and edges that more than two triangles share;
 - reversed faces, triangles without area and a surface passing through itself.
 
-Request the compiler's form expectation check through the SDK. Use compiler measurements and certificates for the physical checks below. Check the form's box and convex hull as controls. When the expectation accepts either by mistake, add the empty point or genus that tells the form from it. List it in `matches` when the form is meant to equal it.
+Request the compiler's form expectation check through the SDK. Use compiler measurements and certificates for the physical checks below. Check the form's box and convex hull as controls. When the expectation accepts either by mistake, add an `empty` point or a `genera` entry that tells the form from it. List the box or hull in `matches` when the form is meant to equal it.
 
 The check measures `pairs` on placed parts. Measure any other clearance or contact, such as one a placement solves for, on each part's transformed vertices. A rotated part's rest or axis-aligned bounds miss its tilted extremes.
 
@@ -63,7 +63,7 @@ A mesh without a generating definition has no construction, so these passes take
 | Which way each face points | Front and back faces in different colors |
 | Shading breaks | Normals shown as color |
 
-Use one camera for construction alone, construction over the shaded surface and surface alone. Apply all three passes to every planned selection, with joins visible.
+From one camera, draw the construction, or for a mesh each pass above, alone and over the shaded surface, then the surface alone. Do this for every planned selection, with joins visible.
 
 Compare against the reference at each stage. Distinguish original 2D curves, derived 3D curves, unconnected studies, operands and joins. Verify paths and stage in the capture record.
 
@@ -71,8 +71,8 @@ Compare against the reference at each stage. Distinguish original 2D curves, der
 
 <!-- @reference AutoMovieExport.admit, IAutoMovieExportReport and [Humanoit's assembly notes](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/app/export.js#L95-L111). -->
 
-Include a loss report with each export. Use the export decision for each feature to identify what was baked, what was omitted and why, and what works only in the editor. Verify the report against the file in the recipient's tool. Withhold delivery for any loss the user has not authorized.
+Include a loss report with each export. Use the export decision for each feature to identify what was baked, what was omitted and why, and what works only in the editor. Verify the report against the file in the recipient's tool. Withhold delivery for any loss the commission does not permit.
 
 ## Fields judged only for their use
 
-Judge coarse forms from silhouette and construction. Draw weights, UVs, curvature or raking light under [passes](../visual-debugging/passes.md).
+Draw weights, UVs, curvature or raking light only for a required use, under [passes](../visual-debugging/passes.md).

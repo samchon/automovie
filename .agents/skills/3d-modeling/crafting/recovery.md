@@ -13,7 +13,7 @@ Recovery costs the most of any route and discards a usable rig. Nearness to the 
 
 ## Observation and fitting
 
-The recovery package's public types and JSDoc own its inputs, operations, saved formats and diagnostics. Call its public API, and leave file publication and command dispatch to the project's recovery tool.
+The recovery package's public types and JSDoc own its inputs, operations, saved formats and diagnostics. Call its public API from the project's own code, and save and publish its artifacts as the project publishes its other files.
 
 Use a frozen, normalized mesh segmented by part. Evaluate triangles under the package's unit, frame, pose and orientation contracts. Record source, components, pose and transform. Convert conventions once and keep registration fixed.
 
@@ -33,9 +33,9 @@ For a separate curve deliverable, pass each regenerated surface through `AutoMov
 
 ## Independent generation
 
-Reconstruct the surface and displayed construction from the saved coefficients through the recovery API and the compiler and interface model path. Keep the original mesh for comparison.
+Reconstruct the surface and displayed construction from the saved coefficients through the recovery API and the compiler's model SDK. Keep the original mesh for comparison.
 
-Recovered coefficients reproduce one shape. An asset that must vary derives shared [dimensions](construction.md#dimensions) and formulas instead.
+Recovered coefficients reproduce one shape. To vary it, derive shared [dimensions](construction.md#dimensions) and formulas from them.
 
 ## Comparison and correction
 

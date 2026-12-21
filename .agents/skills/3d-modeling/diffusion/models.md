@@ -40,4 +40,4 @@ Bodies use the pose condition of [Hunyuan3D-Omni](https://github.com/Tencent-Hun
 
 ## Terms
 
-Check hosted plan terms and save outputs before they expire. Open weights may restrict regions or large services. The Hunyuan3D license excludes the EU, UK and South Korea.
+Open weights may restrict regions or large services. The Hunyuan3D license excludes the EU, UK and South Korea.
