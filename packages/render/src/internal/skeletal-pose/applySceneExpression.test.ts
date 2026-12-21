@@ -260,8 +260,20 @@ describe("applySceneExpression", (): void => {
       };
     };
 
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    onTestFinished(() => compiler.close());
     const a = buildCountedMesh(0);
     const b = buildCountedMesh(2);
+    const applyA = prepareApplySceneExpression(compiler.motion, {
+      object: a.group,
+      bones: new Map(),
+      parts: new Map(),
+    });
+    const applyB = prepareApplySceneExpression(compiler.motion, {
+      object: b.group,
+      bones: new Map(),
+      parts: new Map(),
+    });
     const expr: IAutoMovieExpression = {
       preset: "neutral",
       intensity: 1,
@@ -269,28 +281,28 @@ describe("applySceneExpression", (): void => {
     };
 
     // Frame 0 compiles dictionary A (1 read of JawOpen during initial compile).
-    sink(expr, undefined, a.group);
+    applyA(expr);
     assert.equal(a.getReads(), 1);
     assert.equal(a.mesh.morphTargetInfluences![0], 0.5);
 
     // 20 repeated frames hit the cached snapshot (exact 1 snapshot read per frame, 0 recompiles).
-    for (let i: number = 0; i < 20; ++i) sink(expr, undefined, a.group);
+    for (let i: number = 0; i < 20; ++i) applyA(expr);
     assert.equal(a.getReads(), 21);
 
     // Unrelated mesh B compiles independently and causes 0 reads on A.
-    sink(expr, undefined, b.group);
+    applyB(expr);
     assert.equal(b.getReads(), 1);
     assert.equal(a.getReads(), 21);
-    sink(expr, undefined, a.group);
+    applyA(expr);
     assert.equal(a.getReads(), 22);
 
     // Mutating A's dictionary triggers snapshot mismatch (+1 read) + recompile (+1 read = +2 total),
     // then returns to 1 read per frame on subsequent cache hits.
     a.setIndex(2);
-    sink(expr, undefined, a.group);
+    applyA(expr);
     assert.equal(a.getReads(), 24);
     assert.equal(a.mesh.morphTargetInfluences![2], 0.5);
-    sink(expr, undefined, a.group);
+    applyA(expr);
     assert.equal(a.getReads(), 25);
   });
 

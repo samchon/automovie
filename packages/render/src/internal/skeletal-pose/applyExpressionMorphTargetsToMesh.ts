@@ -1,32 +1,20 @@
 import type * as THREE from "three";
 
 import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
-
-interface ICompiledMorphDictionary {
-  readonly dictionary: Record<string, number>;
-  readonly keys: readonly string[];
-  readonly values: readonly number[];
-  readonly exact: Map<string, number>;
-  readonly folded: Map<string, number>;
-  readonly sinkIndices: readonly number[];
-}
-
-const COMPILED_DICTIONARY_KEY: unique symbol = Symbol(
-  "automovie.compiledMorphDictionary",
-);
-
-interface IMeshWithCompiledDictionary extends THREE.Mesh {
-  [COMPILED_DICTIONARY_KEY]?: ICompiledMorphDictionary;
-}
+import type { ICompiledMorphDictionary } from "./ICompiledMorphDictionary";
 
 /**
  * Reset every expression sink channel and write the requested weights onto one
- * mesh's morph target influences, reusing the mesh-attached snapshot-validated
- * dictionary lookup table.
+ * mesh's morph target influences.
+ *
+ * When the owning preparation stage supplies `compiled`, snapshot-validated
+ * dictionary lookup tables are retained inside that stage rather than in any
+ * hidden module cache or `defineProperty` stash on the mesh.
  */
 export function applyExpressionMorphTargetsToMesh(
   mesh: THREE.Mesh,
   weights: ReadonlyMap<string, number>,
+  compiled?: Map<THREE.Mesh, ICompiledMorphDictionary>,
 ): void {
   if (
     mesh.morphTargetDictionary === undefined ||
@@ -36,7 +24,7 @@ export function applyExpressionMorphTargetsToMesh(
   const dictionary: Record<string, number> = mesh.morphTargetDictionary;
   const influences: number[] = mesh.morphTargetInfluences;
   const { exact, folded, sinkIndices }: ICompiledMorphDictionary =
-    compileMorphDictionary(mesh as IMeshWithCompiledDictionary, dictionary);
+    compileMorphDictionary(mesh, dictionary, compiled);
   const influenceCount: number = influences.length;
   for (let i: number = 0; i < sinkIndices.length; ++i) {
     const index: number = sinkIndices[i]!;
@@ -77,11 +65,11 @@ function matchesSnapshot(
 }
 
 function compileMorphDictionary(
-  mesh: IMeshWithCompiledDictionary,
+  mesh: THREE.Mesh,
   dictionary: Record<string, number>,
+  cache?: Map<THREE.Mesh, ICompiledMorphDictionary>,
 ): ICompiledMorphDictionary {
-  const cached: ICompiledMorphDictionary | undefined =
-    mesh[COMPILED_DICTIONARY_KEY];
+  const cached: ICompiledMorphDictionary | undefined = cache?.get(mesh);
   if (cached !== undefined && matchesSnapshot(dictionary, cached))
     return cached;
   const keys: string[] = [];
@@ -113,13 +101,6 @@ function compileMorphDictionary(
     folded,
     sinkIndices: matched,
   };
-  if (Object.isExtensible(mesh)) {
-    Object.defineProperty(mesh, COMPILED_DICTIONARY_KEY, {
-      value: compiled,
-      writable: true,
-      enumerable: false,
-      configurable: true,
-    });
-  }
+  cache?.set(mesh, compiled);
   return compiled;
 }
