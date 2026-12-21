@@ -27,6 +27,7 @@ type Keys = NonNullable<ReturnType<typeof poseKeys>>;
 export function prepareTrunkPivot(
   track: Keys, root: Frame, entered: readonly IAutoMovieJointPose[], rig: IRig,
   full: number, release: number, pitch: number, shift: number, knee: number, ankle: number, drop: number,
+  recoil?: number,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -88,14 +89,26 @@ export function prepareTrunkPivot(
   const weight = poseCurve(track.times.map((second) => ({
     second, value: second >= full && second <= release ? 1 : 0,
   })), Sampling.prepareMinimumJerk());
-  if (!Number.isFinite(weight.speed * (height + Math.abs(pitch) + knee)))
+  const rise = full - track.start;
+  const ratio = recoil === undefined ? 1 : recoil * rise / (2 * Math.abs(pitch));
+  if (!(ratio > 0 && Number.isFinite(ratio) &&
+      Number.isFinite((weight.speed + (recoil ?? 0)) * (height + Math.abs(pitch) + knee))))
     return motionFailure("motion.trunk", "range", pitch, "a representable posture rate", "The ramps are too short.");
   const turn = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const compose = Rigid.prepareCompose(root);
   const pivot: Vector = { x: 0, y: hip.y, z: hip.z };
   function read(second: number, left: boolean) {
     const sample = track.read(second, left);
-    const { value: u, rate } = weight.at(second, left);
+    let { value: u, rate } = weight.at(second, left);
+    if (recoil !== undefined && second < full && (second > track.start || (second === track.start && !left))) {
+      // Constant braking on a rational clock, as for the striking hand.
+      // The left limit stays at rest. The right derivative is recoil.
+      const t = (second - track.start) / rise;
+      const denominator = 1 - t + ratio * t;
+      const progress = ratio * t / denominator;
+      u = progress * (2 - progress);
+      rate = 2 * (1 - progress) * ratio / (denominator * denominator * rise);
+    }
     const rotation = turn(pitch * u);
     const tilted: Vector = Q.rotateVector(rotation, pivot);
     const t: number = (knee - ankle) * Q.DEG2RAD, s: number = ankle * Q.DEG2RAD;

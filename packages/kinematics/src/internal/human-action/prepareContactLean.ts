@@ -39,7 +39,7 @@ export function prepareContactLean(
   const { toward, share, angle, shift = 0, rise, fall, peak = 1, within, prepares } = part.props;
   const fail = (reason: string) => motionFailure("motion.trunk", "service", row.action,
     "a frozen standing response at a measured hand contact", reason);
-  if (toward?.type !== "target" || toward.target.type !== "site" || !toward.target.entity ||
+  if (part.props.recoil !== undefined || toward?.type !== "target" || toward.target.type !== "site" || !toward.target.entity ||
       toward.target.along || toward.track === "live" || toward.most !== undefined ||
       share !== "hips" || within?.length || prepares || row.entryBase !== "standing" ||
       typeof angle !== "number" || !(angle > 0 && angle < 90) || typeof shift !== "number" ||

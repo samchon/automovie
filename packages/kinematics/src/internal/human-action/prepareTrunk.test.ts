@@ -285,6 +285,28 @@ test("a low take recruits planted legs during the grip only when lowering is ava
   }
 });
 
+test("a recoil takes its outgoing angular velocity at impact, stopping at peak", () => {
+  function recoil(speed: number) {
+    return prepareHumanTracks(actor, rig, [action({ type: "trunkLean", props: {
+      start: "start", end: "end", share: "hips", angle: 10, recoil: speed,
+      rise: { start: "start", end: "peak" }, fall: { start: "release", end: "end" },
+      toward: { type: "heading", azimuth: 180 },
+    } })]);
+  }
+  const track = recoil(100);
+  assert.ok(track.success);
+  for (const t of [1, 0, 0.5, 0, 2, 3]) {
+    const sample = track.value.at(t, false);
+    const pose = sample.pose!;
+    if (t === 0 || t === 1)
+      assert.ok(nclose(pose.angularVelocity!.x, t === 0 ? -100 * Math.PI / 180 : 0, 1e-12));
+    const world = Rigid.preparePoint(pose.frame!);
+    for (const foot of [Index.leftFoot, Index.rightFoot])
+      assert.ok(vclose(world(sample.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+  }
+  for (const speed of [0, -1, Infinity]) assert.ok(!recoil(speed).success);
+});
+
 test("a standing shift and a knee crouch keep both ankles fixed throughout the descent", () => {
   const parts: IHumanAction.Part[] = [
     { type: "trunkLean", props: { ...span, toward: { type: "heading", azimuth: 180 }, angle: 15, shift: 0.08 } },

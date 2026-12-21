@@ -169,6 +169,9 @@ export function prepareTrunk(
     let share: "hips" | "spine" | "rhythm" = "rhythm";
     if (part.type === "trunkLean") {
       const p = part.props;
+      if (p.recoil !== undefined && !(p.recoil > 0 && Number.isFinite(p.recoil) && p.share === "hips" &&
+          typeof p.angle === "number" && peak > 0 && full > a && p.toward?.type === "heading"))
+        return fail("range", "A recoil needs a positive speed, a hip angle and time to brake.");
       if (p.toward?.type !== "heading" || (p.toward.azimuth !== 0 && Math.abs(p.toward.azimuth) !== 180) ||
           p.within?.length || p.prepares || p.share === "ankles" ||
           (p.angle !== undefined && typeof p.angle !== "number") ||
@@ -230,5 +233,6 @@ export function prepareTrunk(
   if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
     return fail("range", "The joint curve has no representable rate.");
   if (pitch === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
-  return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop);
+  return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop,
+    part.type === "trunkLean" ? part.props.recoil : undefined);
 }
