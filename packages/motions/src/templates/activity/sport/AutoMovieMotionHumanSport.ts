@@ -630,6 +630,7 @@ export namespace AutoMovieMotionHumanSport {
       start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
       speed: props.contactSpeed, follow: props.follow,
+      ...(props.follow > 0 && { braking: "rational" as const }),
     });
   }
 
@@ -670,7 +671,7 @@ export namespace AutoMovieMotionHumanSport {
     name: string,
     { ball, speed, lift, target }: { ball: string; speed?: number; lift?: number; target?: ILine },
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow">
+    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow" | "braking">
       & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
   ): Play {
