@@ -117,7 +117,14 @@ export function refineRecoveryPhotoBoards(
     if (trial === budget.maxRefinementIterations) break;
     const step: number[] = fit.solve(damping);
     // Detects overflow of this operation's own damped linear solve.
-    if (step.some((value: number): boolean => Math.abs(value) === Infinity))
+    let stepOverflow: boolean = false;
+    for (let k: number = 0; k < step.length; k++) {
+      if (Math.abs(step[k]!) === Infinity) {
+        stepOverflow = true;
+        break;
+      }
+    }
+    if (stepOverflow)
       return undecidedRecoveryFinding(
         path,
         {
@@ -132,10 +139,13 @@ export function refineRecoveryPhotoBoards(
       );
     // With right = -r, the undamped model decrease is bᵀJd - ‖Jd‖²/2.
     let predicted: number = 0;
-    for (const [i, row] of design.rows.entries()) {
+    const designRows: readonly (readonly number[])[] = design.rows;
+    const designRight: readonly number[] = design.right;
+    for (let i: number = 0; i < designRows.length; i++) {
+      const row: readonly number[] = designRows[i]!;
       let change: number = 0;
       for (let k: number = 0; k < row.length; k++) change += row[k]! * step[k]!;
-      predicted += change * (design.right[i]! - change / 2);
+      predicted += change * (designRight[i]! - change / 2);
     }
     // Detects overflow of this operation's own predicted-decrease sum.
     const candidate: IRecoveryPhotoBoardState | null =

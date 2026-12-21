@@ -25,23 +25,21 @@ export function solveRecoveryFeasibleDirection(
     throw new Error("camera-feasible: bounded metadata admission required");
   const sized: ReturnType<typeof charge> = charge(metadataWork);
   if (sized?.success === false) return sized;
-  if (
-    rows[0]?.offset !== 0 ||
-    rows.some((row: IAutoMovieSimplexAtom): boolean => row.offset < 0)
-  )
+  if (rows[0]?.offset !== 0)
     throw new Error(
       "camera-feasible: objective first and feasible constraint offsets required",
     );
+  let totalIndices: number = 0;
+  for (let at: number = 0; at < rows.length; at++) {
+    const row: IAutoMovieSimplexAtom = rows[at]!;
+    if (row.offset < 0)
+      throw new Error(
+        "camera-feasible: objective first and feasible constraint offsets required",
+      );
+    totalIndices += row.indices.length;
+  }
   const certificateWork: number =
-    256 *
-      rows.reduce(
-        (sum: number, row: IAutoMovieSimplexAtom): number =>
-          sum + row.indices.length,
-        0,
-      ) +
-    1024 * rows.length +
-    128 * width +
-    1024;
+    256 * totalIndices + 1024 * rows.length + 128 * width + 1024;
   if (
     metadataWork + certificateWork >= budget.maxWork ||
     width + 128 >= budget.maxEntries

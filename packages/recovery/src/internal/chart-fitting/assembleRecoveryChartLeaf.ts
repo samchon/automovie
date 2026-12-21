@@ -49,23 +49,41 @@ export function assembleRecoveryChartLeaf(
       return refuse(`${chartPath}.boundaries`, chart.boundaries.length, "A fitted leaf chart requires four boundary authorities");
     const offset: number = controlsMm.length;
     for (const point of chart.controlsMm) controlsMm.push(point);
-    for (const [index, patch] of chart.patches.entries()) {
-      if (
-        patch.controlIds.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= chart.controlsMm.length)
-      )
-        return refuse(`${chartPath}.patches[${index}].controlIds`, patch.controlIds, "A leaf patch addresses an unknown fitted coefficient");
+    const controlCount: number = chart.controlsMm.length;
+    for (let index: number = 0; index < chart.patches.length; index++) {
+      const patch: (typeof chart.patches)[number] = chart.patches[index]!;
+      const srcIds: readonly number[] = patch.controlIds;
+      const mappedIds: number[] = new Array<number>(srcIds.length);
+      for (let j: number = 0; j < srcIds.length; j++) {
+        const id: number = srcIds[j]!;
+        if (!Number.isSafeInteger(id) || id < 0 || id >= controlCount)
+          return refuse(
+            `${chartPath}.patches[${index}].controlIds`,
+            patch.controlIds,
+            "A leaf patch addresses an unknown fitted coefficient",
+          );
+        mappedIds[j] = offset + id;
+      }
       patches.push({
         id: patch.id,
-        controlIds: patch.controlIds.map((id: number): number => offset + id),
+        controlIds: mappedIds,
       });
     }
     const local: Map<string, IRecoveryChartLeafAssemblyLocalEntry> = new Map();
-    for (const [index, edge] of chart.leafLayout.edges.entries()) {
+    for (let index: number = 0; index < chart.leafLayout.edges.length; index++) {
+      const edge: (typeof chart.leafLayout.edges)[number] =
+        chart.leafLayout.edges[index]!;
       const edgePath: string = `${chartPath}.leafLayout.edges[${index}]`;
-      if (
-        edge.controlIds.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= chart.controlsMm.length)
-      )
-        return refuse(`${edgePath}.controlIds`, edge.controlIds, "A leaf edge addresses an unknown fitted coefficient");
+      const edgeIds: readonly [number, number, number, number] = edge.controlIds;
+      for (let j: number = 0; j < 4; j++) {
+        const id: number = edgeIds[j]!;
+        if (!Number.isSafeInteger(id) || id < 0 || id >= controlCount)
+          return refuse(
+            `${edgePath}.controlIds`,
+            edge.controlIds,
+            "A leaf edge addresses an unknown fitted coefficient",
+          );
+      }
       let authority: string = `${chart.name}.master.${edge.id}`,
         start: number = 0,
         end: number = 1,
@@ -124,10 +142,15 @@ export function assembleRecoveryChartLeaf(
           b: number = parameter(edge.end),
           lower: number = Math.min(a, b),
           upper: number = Math.max(a, b);
-        const span: number =
-          boundary.canonicalKnots.findIndex(
-            (x: number, i: number): boolean => i > 0 && lower < x,
-          ) - 1;
+        const canonicalKnots: readonly number[] = boundary.canonicalKnots;
+        let low: number = 1;
+        let high: number = canonicalKnots.length;
+        while (low < high) {
+          const mid: number = (low + high) >>> 1;
+          if (lower < canonicalKnots[mid]!) high = mid;
+          else low = mid + 1;
+        }
+        const span: number = low < canonicalKnots.length ? low - 1 : -1;
         if (
           span < 0 ||
           !(upper > lower &&
@@ -237,13 +260,20 @@ export function assembleRecoveryChartLeaf(
       };
       boundaryBindings.push(record);
       uses.set(master.authority, (uses.get(master.authority) ?? 0) + 1);
+      const authIds: readonly [number, number, number, number] =
+        authorities.get(master.authority)!.controlIds;
+      const p0: Readonly<AutoMovieVector3Tuple> = controlsMm[authIds[0]]!;
+      const p1: Readonly<AutoMovieVector3Tuple> = controlsMm[authIds[1]]!;
+      const p2: Readonly<AutoMovieVector3Tuple> = controlsMm[authIds[2]]!;
+      const p3: Readonly<AutoMovieVector3Tuple> = controlsMm[authIds[3]]!;
       const net: [number, number, number][] =
         AutoMovieGeometryBernsteinSubdivision64.restrict(
-          authorities
-            .get(master.authority)!
-            .controlIds.map((id: number): [number, number, number] => [
-              ...controlsMm[id]!,
-            ]),
+          [
+            [p0[0], p0[1], p0[2]],
+            [p1[0], p1[1], p1[2]],
+            [p2[0], p2[1], p2[2]],
+            [p3[0], p3[1], p3[2]],
+          ],
           Math.min(start, end),
           Math.max(start, end),
         );
@@ -262,15 +292,15 @@ export function assembleRecoveryChartLeaf(
       }
     }
   }
+  let sharedBoundarySpans: number = 0;
+  for (const count of uses.values()) if (count > 1) ++sharedBoundarySpans;
   const value: IAutoMovieRecoveryChartLeafAssembly.IResult = {
     controlsMm,
     patches,
     boundaryAuthorities,
     boundaryBindings,
     maximumCanonicalRestrictionDifferenceMm,
-    sharedBoundarySpans: [...uses.values()].filter(
-      (count: number): boolean => count > 1,
-    ).length,
+    sharedBoundarySpans,
     unmatchedBoundarySpans: 0,
     diagnostics: [
       "Canonical interval requests conform coarse/fine edges independently of patch tensor partitions; source-free position owners and chart analytic normal fans remain distinct.",
