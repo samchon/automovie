@@ -1259,7 +1259,8 @@ export const SCENES_WORKOUT: readonly IScene[] = [
           rest: PRESS_REST,
           tempo: { eccentricDuration: 1, bottomPauseDuration: 0, concentricDuration: 1 },
         }),
-        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
+        act("pickUp", { prop: "pressBar", handle: "gripLeft", hand: "left", lift: 0, reach: 0.45 }),
+        act("pickUp", { prop: "pressBar", handle: "gripRight", hand: "right", lift: 0, reach: 0.45 }),
         act("benchPress", {
           count: 2,
           on: { kind: "prop", subject: "bench", point: "surface" },
