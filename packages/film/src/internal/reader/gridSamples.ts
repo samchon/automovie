@@ -21,8 +21,7 @@ export function gridSamples(
   occurrence?: { readonly edit: IEdit; readonly span: ISpan },
 ): IFilmResult<readonly Pick<IAutoMovieCompilerFilm.ISample, "origin" | "filmSecond" | "productionSecond">[]> {
   const [start, end] = interval;
-  if (!prepareFrameClock(grid.rate) || !Number.isFinite(grid.origin) ||
-    !(Number.isFinite(start) && Number.isFinite(end) && start < end))
+  if (!prepareFrameClock(grid.rate) || start >= end)
     return refuse("film.grid", "clock", ["grid"], grid, "A finite increasing interval and positive frame rate",
       "Invalid requested grid.", "Specify a valid origin and grid rate.");
   const origin: IRatio = exactSeconds(grid.origin);

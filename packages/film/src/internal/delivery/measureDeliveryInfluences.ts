@@ -19,22 +19,22 @@ export function measureDeliveryInfluences(
     const { source, positions, inverse, weights, indices, joints } = input;
     const vertices: number = positions.length / 3;
     const width: number = "influences" in source ? source.influences ?? 4 : 4;
-    if (!Number.isSafeInteger(vertices) || !vertices || !positions.every(Number.isFinite) ||
+    if (!Number.isSafeInteger(vertices) || !vertices ||
       !Number.isSafeInteger(width) || width <= 0 || source.weights.length !== vertices * width ||
       source.boneIndices.length !== source.weights.length || !joints.length ||
-      inverse.length !== joints.length * 16 || !inverse.every(Number.isFinite) ||
+      inverse.length !== joints.length * 16 ||
       !weights.length || weights.length !== indices.length) return null;
     for (let i: number = 0; i < source.weights.length; ++i) {
       const joint: number = source.boneIndices[i]!;
-      if (!(source.weights[i]! >= 0 && Number.isFinite(source.weights[i]) &&
-        Number.isSafeInteger(joint) && joint >= 0 && joint < joints.length)) return null;
+      if (source.weights[i]! < 0 ||
+        !Number.isSafeInteger(joint) || joint < 0 || joint >= joints.length) return null;
     }
     for (const [bank, values] of weights.entries()) {
       if (values.length !== vertices * 4 || indices[bank]!.length !== values.length) return null;
       for (const [i, value] of values.entries()) {
         if (value === 0) continue;
         const joint: number = indices[bank]![i]!;
-        if (!(value > 0 && Number.isFinite(value) && joint < joints.length)) return null;
+        if (value <= 0 || joint >= joints.length) return null;
         const start: number = Math.floor(i / 4) * width;
         let row: number = start;
         while (row < start + width && (source.weights[row] === 0 || source.boneIndices[row] !== joint)) ++row;
@@ -61,7 +61,8 @@ export function measureDeliveryInfluences(
   const result: IAutoMovieExportObservation[] = [];
   for (const study of ordered) {
     const row: IAutoMovieExportObservation | undefined = study.evidence[0];
-    if (row?.type !== "measured" || !Number.isFinite(row.maximum)) return null;
+    // Own-arithmetic overflow sentinel check from measureDeliveryReduction.
+    if (row?.type !== "measured" || row.maximum === Infinity) return null;
     result.push(row);
   }
   return result;

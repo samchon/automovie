@@ -6,7 +6,8 @@ export function blurDiameter(view: Pick<IAutoMovieFilmView, "focus" | "lens" | "
   depth: number): number | null {
   const f: number = view.lens.focalLength;
   const focus: number = view.focus * 1000;
-  if (!(focus > f && Number.isFinite(focus) && depth > 0 && Number.isFinite(depth))) return null;
+  if (focus <= f || depth <= 0) return null;
   const diameter: number = view.pupilDiameter * f / (focus - f) * Math.abs(1 - view.focus / depth);
-  return Number.isFinite(diameter) ? diameter : null;
+  // Own-arithmetic overflow check when (focus - f) or depth is near subnormal.
+  return Math.abs(diameter) === Infinity ? null : diameter;
 }

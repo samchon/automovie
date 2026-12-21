@@ -11,8 +11,8 @@ export function prepareSingle(
   goal: Pick<IAutoMovieShotSingle, "point" | "bearing" | "top" | "bottom">,
 ): ISingleGate | null {
   const { point, bearing, top, bottom } = goal;
-  if (!(top >= 0 && bottom <= 1 && top < bottom &&
-    point.x >= 0 && point.x <= 1 && point.y === (top + bottom) / 2)) return null;
+  if (top < 0 || bottom > 1 || top >= bottom ||
+    point.x < 0 || point.x > 1 || point.y !== (top + bottom) / 2) return null;
   const height: number = p.top - p.bottom;
   const ray: IAutoMovieVector3 = {
     x: p.left + point.x * (p.right - p.left),
@@ -31,6 +31,7 @@ export function prepareSingle(
   const upper: number = (p.top - top * height) / p.near;
   const lower: number = (p.top - bottom * height) / p.near;
   const centre: number = ray.x / p.near;
-  if (!(upper > lower && [upper, lower, centre, axis.x, axis.y, axis.z].every(Number.isFinite))) return null;
+  // Own-arithmetic overflow check on near-plane slope divisions.
+  if (upper <= lower || Math.abs(upper) === Infinity || Math.abs(lower) === Infinity || Math.abs(centre) === Infinity) return null;
   return { rotation, inverse: AutoMovieGeometryQuaternion.inverse(rotation), axis, upper, lower, centre };
 }

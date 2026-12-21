@@ -68,7 +68,7 @@ export function captureDelivery(
     if (!snapshot && track.interpolation === "sampled") {
       const limit: IAutoMovieExportOptions.IBudget | undefined = options.budgets.find((item): boolean =>
         item.feature === "animation" && item.metric === reader.metric);
-      if (!limit || limit.coverage !== "sampled" || !(limit.maximum >= 0 && Number.isFinite(limit.maximum)))
+      if (!limit || limit.coverage !== "sampled" || limit.maximum < 0)
         return deliveryFailure("A sampled channel requires a finite sampled error budget.", ["animation"], "loss", reader.metric);
       selection.tolerance = limit.maximum;
       sampled.push(i);
@@ -76,21 +76,24 @@ export function captureDelivery(
     let previous: number = -Infinity;
     let last: number = 0;
     for (const time of track.times) {
-      if (!(time > previous && time >= 0 && time <= clip.duration)) return deliveryFailure("Invalid source key order.", path, "interval", time);
+      if (time <= previous || time < 0 || time > clip.duration) return deliveryFailure("Invalid source key order.", path, "interval", time);
       previous = time;
       if (time <= localStart || time >= localEnd) continue;
       const relative: number = time - localStart;
       const encoded: number = Math.fround(relative);
-      if (!(encoded > last && Number.isFinite(encoded)) ||
+      // Binary32 overflow check on encoded knot time.
+      if (encoded <= last || encoded === Infinity ||
         ((track.interpolation === "STEP" || track.interpolation === "CUBICSPLINE") && encoded !== relative))
         return deliveryFailure("A required knot is not representable.", ["clips"], "interval", time);
       cuts.add(time);
       last = encoded;
     }
     const duration: number = localEnd - localStart;
+    const encodedDuration: number = Math.fround(duration);
+    // Binary32 overflow check on encoded interval duration.
     if (!snapshot && !(source && track.interpolation === "STEP") &&
-      (!(Math.fround(duration) > last && Number.isFinite(Math.fround(duration))) ||
-        ((track.interpolation === "STEP" || track.interpolation === "CUBICSPLINE") && duration !== Math.fround(duration))))
+      (encodedDuration <= last || encodedDuration === Infinity ||
+        ((track.interpolation === "STEP" || track.interpolation === "CUBICSPLINE") && duration !== encodedDuration)))
       return deliveryFailure("An encoded interval collapses or displaces an exact key.", ["clips"], "interval", localEnd);
     active.push(selection);
   }
@@ -120,7 +123,7 @@ export function captureDelivery(
     const copy: Float64Array[] = [];
     for (const [i, value] of values.entries()) {
       const width: number = active[i]!.channel.path === "coneAngle" ? 2 : value.length;
-      if (!(Number.isSafeInteger(width) && width > 0) || !reserve(width * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
+      if (!Number.isSafeInteger(width) || width <= 0 || !reserve(width * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
       const tuple: Float64Array | null = readers[i]!.read(value);
       if (!tuple || (rows.length && tuple.length !== rows[0]![i]!.length)) return null;
       copy.push(tuple);

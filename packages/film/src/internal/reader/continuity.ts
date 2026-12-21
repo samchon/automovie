@@ -25,7 +25,7 @@ export function continuity(
   }
   const a: IAutoMoviePerformanceReader.ISubject | null = select(previous, before, true);
   const b: IAutoMoviePerformanceReader.ISubject | null = select(current, after, false);
-  if (!a || !b || a.id !== b.id || !Number.isFinite(requirement.tolerance)) return false;
+  if (!a || !b || a.id !== b.id) return false;
   if (requirement.component === "rotation")
     return AutoMovieGeometryQuaternion.angleAfterNormalize(a.root.rotation, b.root.rotation) <= requirement.tolerance;
   if (requirement.component === "translation")

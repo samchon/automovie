@@ -22,8 +22,7 @@ export function eventFact(view: Pick<IAutoMovieFilmView, "performance" | "enviro
     else if (performer?.motion && performer.frames.some((frame): boolean =>
       frame.type === "joint" && frame.path.length === 1 && frame.path[0] === fact.bone)) value = 0;
   }
-  if (value === undefined || !Number.isFinite(value) || !Number.isFinite(fact.value) ||
-    !(fact.tolerance >= 0 && Number.isFinite(fact.tolerance))) return false;
+  if (value === undefined || fact.tolerance < 0) return false;
   const difference: number = value - fact.value;
   return (fact.operator === "==" ? Math.abs(difference) : fact.operator === ">=" ? -difference : difference) <= fact.tolerance;
 }

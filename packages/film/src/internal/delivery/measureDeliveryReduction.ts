@@ -78,8 +78,8 @@ export function measureDeliveryReduction(
     // and ties that decide which vertex witnesses the maximum.
     if (dx === 0 && dy === 0 && dz === 0 && maximum >= 0) continue;
     const residual: number = Math.hypot(dx, dy, dz);
-    if (!(residual <= maximum)) {
-      maximum = Number.isFinite(residual) ? residual : Infinity;
+    if (residual > maximum) {
+      maximum = residual;
       vertex = v;
     }
   }

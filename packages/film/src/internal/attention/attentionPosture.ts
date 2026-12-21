@@ -14,9 +14,7 @@ export function attentionPosture(
   const joints: Map<string, IAutoMovieVector3> = new Map();
   for (const frame of subject.frames) {
     if (frame.type !== "joint" || frame.path.length !== 1) continue;
-    const point: IAutoMovieVector3 = frame.world.translation;
-    if (Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z))
-      joints.set(frame.path[0], point);
+    joints.set(frame.path[0], frame.world.translation);
   }
   const hips = joints.get("hips");
   const center = joints.get("chest");

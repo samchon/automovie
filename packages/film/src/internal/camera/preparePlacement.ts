@@ -68,7 +68,8 @@ export function preparePlacement(
   const { start, end, from, to } = placement;
   const first: number = origin + start;
   const last: number = origin + end;
-  if (!(start >= 0 && start < end && first < last && Number.isFinite(last)))
+  // Own-arithmetic overflow check on origin + end.
+  if (start < 0 || start >= end || first >= last || last === Infinity)
     return refuse("film.frame", "framing", ["placement"], [start, end], "Increasing shot seconds",
       "The move does not span two distinct film instants.", "Choose a nonnegative opening and a later closing time.");
   const a: IFilmResult<IComposition> | null = interval[0] < last ? composition(from, ["placement", "from"]) : null;
@@ -98,9 +99,10 @@ export function preparePlacement(
     const right: IAutoMovieResolvedCamera | null = read(destination, sample, place, points);
     if (!left || !right) return null;
     const fraction: number = (sample.filmSecond - origin - start) / duration;
-    if (!(fraction > 0 && fraction < 1)) return null;
+    if (fraction <= 0 || fraction >= 1) return null;
     const position: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(left.position, right.position)(fraction);
-    if (![position.x, position.y, position.z].every(Number.isFinite)) return null;
+    // Own-arithmetic overflow check on interpolated camera position.
+    if (Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity) return null;
     return { position, rotation: rotation(fraction) };
   } };
 }

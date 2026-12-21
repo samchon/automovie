@@ -30,12 +30,12 @@ export function fitSingle(
   let high: number = 0;
   let low: number = 0;
   for (const [i, site] of points.entries()) {
-    if (![site.x, site.y, site.z].every(Number.isFinite)) return null;
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(inverse,
       AutoMovieGeometryVector3.subtract(site, base));
     const z: number = sameDepth(site, base) ? 0 : local.z;
     const offset: number = local.x + centre * z;
-    if (!Number.isFinite(offset)) return null;
+    // Own-arithmetic overflow check on oblique ray projection.
+    if (Math.abs(offset) === Infinity) return null;
     offsets.push(offset);
     depths.push(z);
     if (offset < offsets[left]! || (offset === offsets[left] && z > depths[left]!)) left = i;
@@ -51,10 +51,10 @@ export function fitSingle(
   const mid: number = offsets[left]! / 2 + offsets[right]! / 2;
   const half: number = offsets[right]! / 2 - offsets[left]! / 2;
   const support: number = depth - depths[left]!;
-  if (!(support >= p.near && support <= p.far)) return null;
+  if (support < p.near || support > p.far) return null;
   for (const [i, z] of depths.entries()) {
     const distance: number = depth - z;
-    if (!(distance >= p.near && distance <= p.far)) return null;
+    if (distance < p.near || distance > p.far) return null;
     if (distance < support && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
       [Math.abs(offsets[i]! - mid), support], [-half, distance],
     ]) === 1) return null;
@@ -66,5 +66,7 @@ export function fitSingle(
   };
   const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(base,
     AutoMovieGeometryQuaternion.rotateVector(rotation, local));
-  return [position.x, position.y, position.z].every(Number.isFinite) ? { position, rotation } : null;
+  // Own-arithmetic overflow check on camera position reconstruction.
+  return Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
+    ? null : { position, rotation };
 }

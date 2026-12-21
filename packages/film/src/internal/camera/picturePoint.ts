@@ -10,9 +10,10 @@ export function picturePoint(view: Pick<IAutoMovieFilmView, "camera" | "projecti
     AutoMovieGeometryQuaternion.inverse(camera.rotation),
     AutoMovieGeometryVector3.subtract(point, camera.position),
   );
-  if (!(-local.z >= p.near && -local.z <= p.far)) return null;
+  if (-local.z < p.near || -local.z > p.far) return null;
   const scale: number = p.near / -local.z;
   const x: number = (local.x * scale - p.left) / (p.right - p.left);
   const y: number = (p.top - local.y * scale) / (p.top - p.bottom);
-  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  // Own-arithmetic overflow check on perspective projection division.
+  return Math.abs(x) === Infinity || Math.abs(y) === Infinity ? null : { x, y };
 }

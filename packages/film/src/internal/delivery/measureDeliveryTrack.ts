@@ -64,7 +64,8 @@ export function measureDeliveryTrack(
     }
     const first: number = offset + (cubic ? width : 0);
     const distance: number = trackResidual(channel.path, data.subarray(first, first + width), keys.get(time)!);
-    if (!Number.isFinite(distance)) return deliveryTrackError("binding", JSON.stringify(source), time,
+    // trackResidual returns Infinity sentinel on degenerate tuples or overflow.
+    if (distance === Infinity) return deliveryTrackError("binding", JSON.stringify(source), time,
       "A finite distance", "The decoded key cannot be measured.", "Check the source and destination tuples.");
     if (distance > maximum) {
       maximum = distance;

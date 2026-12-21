@@ -29,13 +29,13 @@ export function measureInventoryFeeds(
       for (const [k, layer] of key.graphic.layers.entries()) {
         if (layer.kind !== "feed") continue;
         if (face?.kind !== "surface" || face.width === undefined || face.depth === undefined ||
-          !(face.width > 0 && face.depth > 0 && Number.isFinite(face.width) && Number.isFinite(face.depth))) {
+          face.width <= 0 || face.depth <= 0) {
           errors.push(inventoryError(path + ".surface", track.surface, "The feed needs a sized surface.", "coverage"));
           continue tracks;
         }
         const width: number = AutoMovieGeometryRenderTextureOperations.surfaceFeedWidth(layer, face.width, face.depth);
         if (!Number.isSafeInteger(layer.pixels) || layer.pixels <= 0 || !Number.isSafeInteger(width) || width <= 0 ||
-          !(Number.isFinite(layer.width) && layer.width > 0 && layer.height > 0 && Number.isFinite(layer.height))) {
+          layer.width <= 0 || layer.height <= 0) {
           errors.push(inventoryError(path + `.keys[${j}].graphic.layers[${k}]`, layer.pixels,
             "The feed needs a positive, addressable raster."));
           continue;

@@ -47,7 +47,7 @@ export function prepareShot(
       field === "clearance" ? "clearance" : "framing", [field], shot.id,
       "A supported shot with all dependencies available", reason, "Review the selected shot field and its referenced inputs.");
   }
-  if (!(clearance.radius > 0 && Number.isFinite(clearance.radius))) return fault("clearance", "Invalid camera radius.");
+  if (clearance.radius <= 0) return fault("clearance", "Invalid camera radius.");
   const projection: ReturnType<typeof queries.projection> = queries.projection(request, lens);
   const exposure: ReturnType<typeof queries.exposure> = queries.exposure(request, { settings, focalLength: lens.focalLength });
   if (!projection.success) return projection;
@@ -156,7 +156,7 @@ export function prepareShot(
     }
   }
   function read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView> {
-    if (!(second >= start && second <= end && second >= interval[0] && second <= interval[1]))
+    if (second < start || second > end || second < interval[0] || second > interval[1])
       return fault("source", "The requested pose lies outside the source.");
     const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
     if (!sample.success) return fault("source", "The requested performance pose or limit is unavailable.");
@@ -173,8 +173,8 @@ export function prepareShot(
     const camera: IAutoMovieResolvedCamera = { ...pose, position: pushes[lo - 1]?.position ?? pose.position };
     const focusPoint: IAutoMovieVector3 | null = shot.focus.type === "distance" ? null :
       targetPoint(inputs, sample.value, shot.focus, second - start);
-    const focus: number = shot.focus.type === "distance" ? shot.focus.metres : focusPoint ? axialDepth(camera, focusPoint) : NaN;
-    if (!(focus > 0 && Number.isFinite(focus))) return fault("focus", "Focus must lie in front of the actual camera.");
+    const focus: number | null = shot.focus.type === "distance" ? shot.focus.metres : focusPoint ? axialDepth(camera, focusPoint) : null;
+    if (focus === null || focus <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
     return { success: true, value: {
       shotId: shot.id, shotSecond: second - start, performance: sample.value,
       flames: [], practicalSurfaces: materials(second - start, side),

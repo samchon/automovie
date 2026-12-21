@@ -29,7 +29,8 @@ export function measureDelivery(
       evidence: [{ type: "measured", metric, maximum, witness: [...path, witness], bound }] });
     const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
       item.feature === feature && item.metric === metric);
-    if (!Number.isFinite(maximum) || (budget && (maximum > budget.maximum ||
+    // Own-arithmetic overflow sentinel check on recorded error maximum.
+    if (maximum === Infinity || (budget && (maximum > budget.maximum ||
       (budget.coverage === "continuous" && (bound === null || bound > budget.maximum))))) return false;
     if (maximum > 0 && !policy.allow.some((item): boolean => item.feature === feature && item.loss === "approximated" &&
       (!item.source || same(item.source, path)))) return false;
@@ -53,7 +54,8 @@ export function measureDelivery(
     let error: number = 0;
     const position: boolean = source.property === "attributes/POSITION" || source.property === "translation";
     for (let j: number = 0; j < a.length; ++j) {
-      if (!Number.isFinite(b[j]) || (attribute ? Math.fround(a[j]!) !== b[j] : a[j] !== b[j]))
+      // Binary32 overflow check on float32-narrowed attribute comparison.
+      if ((attribute ? Math.fround(a[j]!) !== b[j] || Math.abs(b[j]!) === Infinity : a[j] !== b[j]))
         return fail("A static attribute differs from the captured value.", ["resources", i, j]);
       if (position && j % 3 === 2) error = Math.max(error,
         Math.hypot(a[j - 2]! - b[j - 2]!, a[j - 1]! - b[j - 1]!, a[j]! - b[j]!));
@@ -86,9 +88,9 @@ export function measureDelivery(
         for (const [j, t] of channel.times.entries()) {
           const knot: number = reference.times[j]!;
           const row: readonly number[] = channel.values[j]!;
-          if (!(t >= 0 && Number.isFinite(t) && (j === 0 || t > channel.times[j - 1]!)) ||
+          if (t < 0 || (j > 0 && t <= channel.times[j - 1]!) ||
             t !== (capture.snapshot ? knot : Math.fround(knot)) ||
-            row.length !== reference.values[j]!.length || !row.every(Number.isFinite))
+            row.length !== reference.values[j]!.length)
             return fail("An encoded knot is missing, invalid or displaced.", [...reference.path, j]);
           for (const [axis, value] of row.entries()) {
             const original: number = reference.values[j]![axis]!;
@@ -106,7 +108,8 @@ export function measureDelivery(
       for (let j: number = first; j < outcomes.length; ++j) {
         const outcome: IAutoMovieExportOutcome = outcomes[j]!;
         const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
-        if (evidence.type !== "measured" || !Number.isFinite(evidence.maximum))
+        // Own-arithmetic overflow sentinel check from track/reduction residuals.
+        if (evidence.type !== "measured" || evidence.maximum === Infinity)
           return fail("The decoded sample is not finite.", outcome.source);
         const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
           item.feature === outcome.feature && item.metric === evidence.metric);

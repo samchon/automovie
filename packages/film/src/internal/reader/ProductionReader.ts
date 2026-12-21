@@ -113,7 +113,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   ): IFilmResult<Value> {
     const index: number | undefined = this.entryIndex(entryId);
     const span: ISpan | undefined = index === undefined ? undefined : this.bound.edit.spans[index];
-    if (!Number.isFinite(second) || !span?.entry.play)
+    if (!span?.entry.play)
       return refuse("film.layer", "presentation", ["entryId"], entryId, "A known play and finite shutter time",
         "There is no picture for this request.", "Select a play and specify a finite time.");
     const before: boolean = second < span.entry.activeStart;
@@ -138,7 +138,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
     publish: (view: IAutoMovieFilmView, local: number) => View,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
-    if (!(side === "left" ? second > 0 && second <= this.duration : second >= 0 && second < this.duration))
+    if (side === "left" ? second <= 0 || second > this.duration : second < 0 || second >= this.duration)
       return refuse("film.read", "presentation", ["second"], second, "An available production instant or limit",
         "The requested side is outside the edit.", "Use the left limit at the closing boundary.");
     return this.picture(editInstant(this.bound.edit, second), publish, side);

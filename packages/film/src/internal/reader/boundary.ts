@@ -19,8 +19,8 @@ export function boundary(input: IAutoMovieClassifyPlaybackBoundary.IProps): IAut
       reason: "An endpoint, deliberate break or retained edit is unavailable.",
       fix: "Use ordered instants within the production, outside gaps." }] };
   }
-  if (!(production instanceof ProductionReader && input.before >= 0 && input.after >= input.before &&
-    input.after < production.duration)) return unavailable();
+  if (!(production instanceof ProductionReader) || input.before < 0 || input.after < input.before ||
+    input.after >= production.duration) return unavailable();
   const edit: IEdit = production.bound.edit;
   let cut: boolean = false;
   function endpoint(second: number): IAutoMovieClassifyPlaybackBoundary.IEndpoint | null {
@@ -43,7 +43,7 @@ export function boundary(input: IAutoMovieClassifyPlaybackBoundary.IProps): IAut
   }
   let broken: boolean = false;
   for (const point of discontinuities) {
-    if (!(point.seconds >= 0 && Number.isFinite(point.seconds))) return unavailable();
+    if (point.seconds < 0) return unavailable();
     if (point.shot === before.shot && before.seconds < point.seconds && after.seconds >= point.seconds) broken = true;
   }
   return { success: true, value: { before, after, boundary: cut ? "cut" : broken ? "discontinuity" : "continuous" } };

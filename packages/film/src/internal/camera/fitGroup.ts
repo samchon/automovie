@@ -29,9 +29,12 @@ export function fitGroup(
     closest = Math.max(closest, local.z);
   }
   const z: number = Math.max((right - left) / (r - l), (top - bottom) / (t - b));
-  if (!(z > closest && Number.isFinite(z))) return null;
+  // Own-arithmetic overflow check on frustum plane intersection division.
+  if (z <= closest || Math.abs(z) === Infinity) return null;
   const x: number = (left - l * z) / 2 + (right - r * z) / 2;
   const y: number = (bottom - b * z) / 2 + (top - t * z) / 2;
   const position: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y, z });
-  return [position.x, position.y, position.z].every(Number.isFinite) ? { rotation, position } : null;
+  // Own-arithmetic overflow check on rotated camera coordinates.
+  return Math.abs(position.x) === Infinity || Math.abs(position.y) === Infinity || Math.abs(position.z) === Infinity
+    ? null : { rotation, position };
 }

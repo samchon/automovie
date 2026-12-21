@@ -10,12 +10,12 @@ export function rail(input: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotP
   const { keys, rotation } = input;
   let previous: number = -Infinity;
   for (const key of keys) {
-    if (!(key.distance >= 0 && key.distance <= path.length && key.seconds >= 0 &&
-      key.seconds > previous && Number.isFinite(key.seconds))) return null;
+    if (key.distance < 0 || key.distance > path.length || key.seconds < 0 ||
+      key.seconds <= previous) return null;
     previous = key.seconds;
   }
   return (second: number): IAutoMovieRigidTransform | null => {
-    if (!(second >= keys[0]!.seconds && second <= previous)) return null;
+    if (second < keys[0]!.seconds || second > previous) return null;
     let lo: number = 0;
     let hi: number = keys.length - 1;
     while (hi - lo > 1) {
