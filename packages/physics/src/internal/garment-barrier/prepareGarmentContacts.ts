@@ -108,6 +108,7 @@ export function prepareGarmentContacts(props: {
         looseEdgeScales,
         obstacles,
         positions,
+        steps,
         ends,
         clearances,
         outer,
@@ -206,14 +207,15 @@ export function prepareGarmentContacts(props: {
     ) => void,
     /** Cut the travel of a feature before its box is drawn. */
     shorten: (feature: IndexedClothFeature) => void = noopShorten,
-    onSkinChunk?: () => void,
+    onSkinChunk?: () => number,
+    initialLimit?: number,
   ): void {
     curAccept = accept;
     const mode = sweep ? "swept" : "still";
     const faces: IndexedClothSweptQuery = refitFaces(moments[mode]);
     const edges: IndexedClothSweptQuery = refitEdges(moments[mode]);
     if (stationaryIndex !== undefined) {
-      stationaryIndex.visit(sweep, accept, onSkinChunk);
+      stationaryIndex.visit(sweep, accept, onSkinChunk, initialLimit);
     } else {
       const nearFaces: IndexedClothSweptQuery = skinFaceTree!(mode);
       const nearEdges: IndexedClothSweptQuery = skinEdgeTree!(mode);
@@ -332,6 +334,10 @@ export function prepareGarmentContacts(props: {
     advanceTime = filtered.alphaMax;
     advanceBatchCount = 0;
   };
+  const flushAdvanceChunk = (): number => {
+    flushAdvance();
+    return advanceTime;
+  };
   const advanceAccept = (
     edges: boolean, a: number, b: number, c: number, d: number, offset: number,
   ): void => {
@@ -383,7 +389,7 @@ export function prepareGarmentContacts(props: {
         ends[i] = positions[i]! + limit * steps[i]!;
       advanceTime = limit;
       advanceBatchCount = 0;
-      visit(true, advanceAccept, advanceShorten, flushAdvance);
+      visit(true, advanceAccept, advanceShorten, flushAdvanceChunk, limit);
       flushAdvance();
       return advanceTime;
     },
