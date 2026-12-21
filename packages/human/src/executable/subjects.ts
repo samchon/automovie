@@ -43,7 +43,7 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * the authored sections before conversion to view lofts. `f1@loft-grid`
  * draws every sampled ring and longitudinal rail. `f1@report`
  * presents body poses, hand details and facial expressions.
- * `f1@underwear` draws a fitted sports set on a matte mannequin in
+ * `f1@underwear` and `f1-registered@underwear` draw a fitted sports set in
  * neutral, seated and sprint poses. Use the beauty pass for garment colour.
  * Each posed subject binds
  * its skin once. `f1@pose-matrix` and `f1@pose-closeups` use the driven
@@ -126,7 +126,10 @@ export function subjects(props?: unknown): Readonly<
       create: async () => neutralScene(native("f1-registered").inputs()),
     },
     ...Object.fromEntries(
-      ["body-matrix", "abduction", "arm-closeups", "leg-closeups", "hip-flexion", "hair-matrix", "blink-matrix", "expression-matrix", "mouth-matrix"].map(
+      [
+        "body-matrix", "abduction", "arm-closeups", "leg-closeups", "hip-flexion", "underwear",
+        "hair-matrix", "blink-matrix", "expression-matrix", "mouth-matrix",
+      ].map(
         (pose: string): [string, IAutoMovieRenderDrawSubject] => [
           `f1-registered@${pose}`,
           {
