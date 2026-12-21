@@ -21,11 +21,6 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (ref) visit(ref);
   }
   for (const part of action.parts) {
-    // enteredSupports establishes the two initial plants from measured
-    // ball heights even when the reader requests no display or audit data.
-    if (action.row.entryBase === "standing" && (part.type === "entered" || part.type === "enteredStanding" ||
-        part.type === "standingEntry" || (part.type === "stand" && !part.props.on && !part.props.side)))
-      names.add("ballLeft").add("ballRight");
     if (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
         (part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
           "type" in part.props.depth && part.props.depth.heels === "up") ||
@@ -101,7 +96,14 @@ export function supportSites(action: IHumanAction): readonly string[] {
           const suffix: string = effector.side === "left" ? "Left" : "Right";
           names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
         }
-        if (target && "type" in target && target.type !== "seat") visit(target);
+        if (target && "type" in target) {
+          if (target.type !== "seat") visit(target);
+          else for (const link of target.contacts ?? []) {
+            const side = link.side === "left" ? "Left" : "Right";
+            if (link.type === "handhold") names.add("grip" + side);
+            else names.add("ball" + side).add("heel" + side).add("toe" + side);
+          }
+        }
       }
     }
   }
