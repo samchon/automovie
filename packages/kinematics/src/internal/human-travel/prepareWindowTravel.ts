@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRegistry as Registry,
@@ -11,6 +14,7 @@ import { motionFinding } from "../motion/motionFinding";
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelInput } from "./ITravelInput";
+import { locomoteToRoute } from "./locomoteToRoute";
 import { planWalkableRoute } from "./planWalkableRoute";
 import { prepareTravelClock } from "./prepareTravelClock";
 import { scaleTravelClock } from "./scaleTravelClock";
@@ -86,15 +90,11 @@ export function prepareWindowTravel(
     }
     return fit(part, entry, measure, last - first, resolved);
   }
+  const converted = locomoteToRoute(part, entry, measure, last - first);
+  if (!converted.success) return converted;
   const p = part.props;
-  const fixed = p.facing && p.facing !== "path" ? p.facing : undefined;
+  const fixed = p.facing && p.facing !== "path" && p.facing.type === "yaw" ? p.facing : undefined;
   const goal = p.path?.at(-1);
-  if (p.mode !== "walk" || p.straight || p.cycles !== undefined ||
-      p.speed !== undefined || p.entry === "moving" || p.stop === "moving" || p.lead || p.ground ||
-      p.medium?.length || p.load || p.profile || p.entrain || (p.turn && p.turn !== "step") ||
-      (fixed && fixed.type !== "yaw") || (!goal && !fixed && p.face === undefined))
-    return motionFailure("motion.travel", "service", p.mode, "a level walk or stepped turn between rests",
-      "The timed route needs an additional gait, terrain or facing law.");
   const arrival = p.face !== undefined ? { type: "yaw" as const, yaw: p.face } : fixed ?? "path";
   if (p.within && p.path?.length) {
     const planned = planWalkableRoute(entry.position, p.path, p.within, measure);
@@ -163,18 +163,12 @@ export function prepareWindowTravel(
     }
     return { success: false, value: null, errors: [finding] };
   }
-  const route: ITravelInput["part"] = { type: "travel", props: {
-    target: { type: "world", transform: { position: goal ?? entry.position, rotation: Q.identity() } },
-    via: p.path?.slice(0, -1).map((position) => ({ type: "world", transform: { position, rotation: Q.identity() } })),
-    arrivalFacing: arrival, facing: goal ? fixed : undefined, start: p.start, end: p.end,
-    armSwing: p.armSwing, elbows: p.elbows, stride: p.stride,
-  } };
-  return fit(route, entry, measure, last - first);
+  return fit(converted.value, entry, measure, last - first);
 }
 
 function fit(route: ITravelInput["part"], entry: ITravelInput["entry"], measure: ITravelInput["measure"],
   seconds: number, resolved?: ITravelInput["resolved"], allowHold?: boolean): ReturnType<typeof prepareWindowTravel> {
-  if (!route.props.steps && route.props.pace === undefined) {
+  if (!route.props.steps && (route.props.pace === undefined || route.props.pace.duty !== undefined)) {
     const timed = prepareTravelClock({ part: route, entry, measure, seconds, ...(resolved ? { resolved } : {}) });
     if (timed.success) return { success: true, value: { route, clock: timed.value } };
     if (!allowHold) return timed;

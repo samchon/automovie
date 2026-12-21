@@ -388,10 +388,14 @@ export function prepareHumanTracks(
         const plants = { left: row.interval.start, right: row.interval.start };
         const plantHeight = { left: travel.entry.position.y, right: travel.entry.position.y };
         const flights: { start: number; end: number }[] = [];
+        const pivotBall = !!(travel.heels || travel.pelvisDrop);
         function plant(side: "left" | "right", until: number): void {
           const end = Math.min(row.interval.end, until);
           if (plants[side] > end || (plants[side] === end && end !== row.interval.end)) return;
-          const contact: Reader.IContact = { performer: subject.id, action: row.action, kind: "plant",
+          const onBall = pivotBall && plants[side] > start;
+          const contact: Reader.IContact = { performer: subject.id, action: row.action,
+            kind: onBall ? "pivot" : "plant",
+            ...(onBall ? { socket: "ball" as const } : {}),
             part: side === "left" ? "leftFoot" : "rightFoot", support: { kind: "ground", height: plantHeight[side] },
             start: plants[side], end, counterpart: null };
           // A landing at the cut belongs to the next hold. The route

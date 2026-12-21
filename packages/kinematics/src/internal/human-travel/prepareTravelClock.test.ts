@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { ITravelInput } from "./ITravelInput";
+import { locomoteToRoute } from "./locomoteToRoute";
 import { prepareTravelClock } from "./prepareTravelClock";
 import { scaleTravelClock } from "./scaleTravelClock";
 
@@ -361,4 +362,61 @@ test("mild mat step-off is admitted over a positive run while steep drops and ve
       } },
     }).success);
   }
+});
+
+test("locomoteToRoute translates run, backpedal and medium-drag walks and gait styles preserve crouch and tiptoe parameters", () => {
+  const measure = { hipHeight: 0.93, thigh: 0.43, shank: 0.43 };
+  const goal = { x: 0, y: 0, z: 4 };
+  const backpedal = locomoteToRoute(
+    { type: "stepLocomote", props: { mode: "backpedal", start: "s", end: "e", path: [{ x: 0, y: 0, z: -2 }] } },
+    entry, measure,
+  );
+  assert.ok(backpedal.success);
+  assert.equal(backpedal.value.props.facing, "entry");
+  assert.equal(backpedal.value.props.arrivalFacing, "entry");
+
+  const run = locomoteToRoute(
+    { type: "stepLocomote", props: { mode: "run", start: "s", end: "e", path: [goal] } },
+    entry, measure, 2,
+  );
+  assert.ok(run.success);
+  assert.ok(run.value.props.pace && "duty" in run.value.props.pace && run.value.props.pace.duty !== undefined);
+
+  const water = locomoteToRoute(
+    { type: "stepLocomote", props: { mode: "walk", start: "s", end: "e", path: [goal], medium: [{ type: "water", depth: 0.4 }] } },
+    entry, measure,
+  );
+  const sand = locomoteToRoute(
+    { type: "stepLocomote", props: { mode: "walk", start: "s", end: "e", path: [goal], medium: [{ type: "sand", depth: 0.1 }] } },
+    entry, measure,
+  );
+  assert.ok(water.success && sand.success);
+  assert.ok(water.value.props.pace && "froude" in water.value.props.pace && water.value.props.pace.froude < 0.25);
+  assert.ok(sand.value.props.pace && "froude" in sand.value.props.pace && sand.value.props.pace.froude < 0.25);
+
+  const { steps: explicit, ...route } = part.props;
+  assert.ok(explicit);
+  const crouch = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route,
+      target: { type: "world", transform: { ...entry, position: goal } },
+      gait: { froude: 0.05, bob: { mean: -0.25, amplitude: 0 } },
+    } },
+  });
+  assert.ok(crouch.success);
+  assert.ok(nclose(crouch.value.pelvisDrop!, 0.25 * measure.hipHeight, rounding));
+  assert.ok(crouch.value.advance < 0.45);
+
+  const tiptoe = prepareTravelClock({
+    entry, measure,
+    part: { type: "travel", props: {
+      ...route,
+      target: { type: "world", transform: { ...entry, position: goal } },
+      gait: { froude: 0.03, heels: 20, arms: { shoulder: 18, elbow: 12, swing: 0.4 } },
+    } },
+  });
+  assert.ok(tiptoe.success);
+  assert.equal(tiptoe.value.heels, 20);
+  assert.deepEqual(tiptoe.value.arms, { shoulder: 18, elbow: 12, swing: 0.4 });
 });

@@ -51,6 +51,18 @@ function flatStep(thigh: number, shank: number) {
   return { length: 2 * half, lift: FOOT_BEARING + (16 / 27) * half * slope };
 }
 
+// In the sagittal plane, a crouched stance leg lowered by pelvisDrop places
+// the knee at max loaded ankle dorsiflexion (39 deg). Bound the horizontal
+// advance of the hip ahead of the planted ankle so ankle flexion stays in ROM.
+function crouchStep(thigh: number, shank: number, pelvisDrop: number): number {
+  const loaded = Rom.ANKLE_DORSIFLEXION.loaded * Math.PI / 180;
+  const height = thigh + shank - pelvisDrop;
+  const dy = height - shank * Math.cos(loaded);
+  if (dy >= thigh) return Infinity;
+  const half = shank * Math.sin(loaded) - Math.sqrt(Math.max(0, thigh * thigh - dy * dy));
+  return half > 0 ? 2 * half : 0;
+}
+
 // IHMC 4d2cfccb, simplePlanners/TurnWalkTurnPlanner.java:144-153,
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
 // Explicit steps bypass body scaling and describe one straight walk.
@@ -68,9 +80,9 @@ export function prepareTravelClock(
       "a straight level walk from rest with regular steps", reason,
       "Supply regular steps or a measured walking pace."));
   }
-  const fr = pace === undefined ? PREFERRED : "froude" in pace ? pace.froude
+  const fr = pace === undefined ? (route.gait?.froude ?? PREFERRED) : "froude" in pace ? pace.froude
     : pace.speed > 0 ? pace.speed ** 2 / (Gravity.STANDARD * pace.hipHeight) : NaN;
-  if (agreed !== undefined && (authored || route.pace !== undefined || !(agreed > 0 && Number.isFinite(agreed))))
+  if (agreed !== undefined && (authored || (route.pace !== undefined && route.pace.duty === undefined) || agreed <= 0))
     return motionFailure(owner, "timing", agreed, "one positive walking duration",
       "Shared timing requires an unpaced route without an independent step clock.");
   if (!authored) {
@@ -101,14 +113,42 @@ export function prepareTravelClock(
     if (route[key] !== undefined) unsupported(key, route[key], "This route needs an additional movement law.");
   if (route.track && resolved?.stationary === false)
     unsupported("track", route.track, "The destination must be stationary.");
+  let pelvisDrop: number | undefined;
+  let heels: number | undefined;
+  let arms: ITravelClock["arms"];
   if (route.gait) {
-    const { swing, lift, ...style } = route.gait;
+    const { swing, lift, froude: gaitFroude, bob, heels: gaitHeels, arms: gaitArms, ...style } = route.gait;
     if (Object.values(style).some((item) => item !== undefined) ||
-        ((authored || pace?.duty !== undefined) && (swing !== undefined || lift !== undefined)))
+        ((authored || pace?.duty !== undefined) && (swing !== undefined || lift !== undefined)) ||
+        (pace !== undefined && gaitFroude !== undefined) ||
+        (authored && (gaitFroude !== undefined || bob !== undefined || gaitHeels !== undefined || gaitArms !== undefined)))
       unsupported("gait", route.gait, "The style competes with the selected step law.");
-    else if ((swing !== undefined && !(swing > 0 && swing <= 1)) ||
-        (lift !== undefined && !(lift > 0 && Number.isFinite(lift))))
-      unsupported("gait", route.gait, "Walking needs positive lift and a swing in (0, 1].");
+    else if ((swing !== undefined && (swing <= 0 || swing > 1)) ||
+        (lift !== undefined && lift <= 0) ||
+        (gaitFroude !== undefined && gaitFroude <= 0))
+      unsupported("gait", route.gait, "Walking needs positive lift, Froude number and a swing in (0, 1].");
+    if (bob !== undefined) {
+      if (bob.mean > 0 || bob.amplitude < 0)
+        unsupported("gait", route.gait, "Pelvis crouch requires non-positive mean displacement and non-negative amplitude.");
+      else if (bob.amplitude !== 0)
+        unsupported("gait", route.gait, "Pelvis vertical oscillation needs a separate bob law.");
+      else if (hip && bob.mean < 0)
+        pelvisDrop = -bob.mean * hip;
+    }
+    if (gaitHeels !== undefined) {
+      if (pace?.duty !== undefined)
+        unsupported("gait", route.gait, "Heel elevation competes with a running flight phase.");
+      else if (gaitHeels <= 0 || gaitHeels > 45)
+        unsupported("gait", route.gait, "Heel elevation must lie in (0, 45] degrees.");
+      else
+        heels = gaitHeels;
+    }
+    if (gaitArms !== undefined) {
+      if (gaitArms.shoulder < 0 || gaitArms.elbow < 0 || gaitArms.elbow > 150 || gaitArms.swing < 0)
+        unsupported("gait", route.gait, "Arm carriage angles must lie within clinical ranges.");
+      else
+        arms = { shoulder: gaitArms.shoulder, elbow: gaitArms.elbow, swing: gaitArms.swing };
+    }
   }
   if (route.armSwing !== undefined && !(route.armSwing >= 0 && route.armSwing <= 2))
     unsupported("armSwing", route.armSwing, "Arm swing must be in [0, 2].");
@@ -288,7 +328,11 @@ export function prepareTravelClock(
       const length = Math.hypot(offset.x, offset.z);
       const together = fixed !== undefined && (direction - fixed) % 360 !== 0
         ? Q.rotateVector(Q.inverse(current.rotation), V.scale(offset, 1 / length)) : undefined;
-      const result = straight(current, point, offset, length, route, measure, hip, fr, undefined, together);
+      const result = straight(current, point, offset, length, route, measure, hip, fr, undefined, together, {
+      ...(pelvisDrop !== undefined && { pelvisDrop }),
+      ...(heels !== undefined && { heels }),
+      ...(arms !== undefined && { arms }),
+    });
       if (!result.success) return result;
       spans.push(result.value);
       current = result.value.exit;
@@ -361,13 +405,19 @@ export function prepareTravelClock(
     }
     return { success: true, value: combined };
   }
-  return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed);
+  const extras = {
+    ...(pelvisDrop !== undefined && { pelvisDrop }),
+    ...(heels !== undefined && { heels }),
+    ...(arms !== undefined && { arms }),
+  };
+  return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed, undefined, extras);
 }
 
 function straight(
   entry: ITravelInput["entry"], goal: IAutoMovieVector3, delta: IAutoMovieVector3, distance: number,
   route: ITravelInput["part"]["props"], measure: ITravelInput["measure"], hip: number | undefined,
   fr: number | undefined, agreed?: number, together?: ITravelClock["together"],
+  extras?: Pick<ITravelClock, "pelvisDrop" | "heels" | "arms">,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const owner = "motion.travel";
   const { steps: authored, stride = 1, pace } = route;
@@ -377,11 +427,20 @@ function straight(
   let delayedLift = false;
   if (steps) count = Math.ceil(distance / steps.length);
   else {
-    const speed = agreed === undefined ? Math.sqrt(fr! * Gravity.STANDARD * hip!) : distance / agreed;
-    const froude = agreed === undefined ? fr! : speed * speed / (Gravity.STANDARD * hip!);
+    const speed = agreed === undefined || duty !== undefined
+      ? Math.sqrt(fr! * Gravity.STANDARD * hip!) : distance / agreed;
+    const froude = agreed === undefined || duty !== undefined
+      ? fr! : speed * speed / (Gravity.STANDARD * hip!);
     // Grieve & Gear (1966). Fit a whole number of steps inside the reach limit.
     const length = stride * hip! * Math.min(LONGEST, 1.2 * Math.sqrt(Math.sqrt(froude)));
     count = Math.max(1, Math.round(distance / length), Math.ceil(distance / (stride * hip! * LONGEST)));
+    if (agreed !== undefined && duty !== undefined) {
+      // Cavagna et al. (1988): keep running near its natural spring-mass
+      // step frequency by adding shorter steps rather than stretching flight.
+      const naturalPeriod = length / speed;
+      const minSteps = Math.ceil(agreed / naturalPeriod - 1 + 2 * duty) - 1;
+      if (minSteps > count) count = minSteps;
+    }
     let lift = hip! * (route.gait?.lift ?? LIFT);
     if (!(lift > FOOT_BEARING && Number.isFinite(lift)))
       return motionFailure(owner, "reach", lift, "lift above the sole bearing band",
@@ -400,6 +459,11 @@ function straight(
         count = Math.max(count, Math.ceil(distance * (2 * bound) / flat.length));
       } else {
         count = Math.max(count, Math.ceil(distance / flat.length));
+        if (extras?.pelvisDrop && extras.pelvisDrop > 0) {
+          const crouchLen = crouchStep(thigh!, shank!, extras.pelvisDrop);
+          if (crouchLen > 0 && crouchLen < Infinity)
+            count = Math.max(count, Math.ceil(distance / crouchLen));
+        }
         if (route.gait?.lift !== undefined && lift > flat.lift)
           return motionFailure(owner, "reach", lift, "lift within the available ankle range",
             "The prescribed lift exceeds the trailing ankle clearance.", ["props", "gait", "lift"]);
@@ -407,8 +471,9 @@ function straight(
         delayedLift = true;
       }
     }
-    const period = agreed === undefined ? distance / count / speed : agreed / (count + 1);
-    if (agreed !== undefined && distance / count / period > Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!))
+    const period = agreed === undefined ? distance / count / speed
+      : duty !== undefined ? agreed / (count + 2 * duty) : agreed / (count + 1);
+    if (agreed !== undefined && duty === undefined && distance / count / period > Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!))
       return motionFailure(owner, "timing", agreed, "an attainable walking duration",
         "The shared clock requires a speed beyond fast walking.");
     steps = { length, period, swing: route.gait?.swing ?? 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
@@ -454,6 +519,9 @@ function straight(
   return { success: true, value: {
     entry: structuredClone(entry), exit: { position: V.copy(goal), rotation: Q.copy(entry.rotation) },
     armSwing: route.armSwing ?? (authored ? 0 : 1), elbows: route.elbows ?? 0,
+    ...(extras?.pelvisDrop !== undefined && { pelvisDrop: extras.pelvisDrop }),
+    ...(extras?.heels !== undefined && { heels: extras.heels }),
+    ...(extras?.arms !== undefined && { arms: extras.arms }),
     ...(duty && { duty }),
     ...(together && { together }),
     seconds, period: steps.period, lift: steps.lift, advance, footfalls, ...(delayedLift && { delayedLift }),
