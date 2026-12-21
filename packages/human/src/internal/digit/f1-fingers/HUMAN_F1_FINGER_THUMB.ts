@@ -4,9 +4,9 @@ import { humanF1JointsThumb1 } from "../../kinematics/f1-joints/humanF1JointsThu
 import { humanF1JointsThumb2 } from "../../kinematics/f1-joints/humanF1JointsThumb2";
 import { humanF1JointsThumb3 } from "../../kinematics/f1-joints/humanF1JointsThumb3";
 import { humanF1JointsThumbEnd } from "../../kinematics/f1-joints/humanF1JointsThumbEnd";
-import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
-import { placeHumanDistalSections } from "../../limbs/distal-wall/placeHumanDistalSections";
+import { buildHumanHandSketches } from "../../limbs/distal-wall/buildHumanHandSketches";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { HUMAN_F1_HAND_SKETCHES } from "../../native-body/f1/HUMAN_F1_HAND_SKETCHES";
 
 const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
   centres: [humanF1JointsThumb1, humanF1JointsThumb2, humanF1JointsThumb3, humanF1JointsThumbEnd],
@@ -37,102 +37,5 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
   // own skin along this path, proud of it on the radial and palmar sides, where the hand's wall ends in a corner at the metacarpophalangeal
   // joint, and inside it toward the palm and the first web; `HUMAN_F1_DIGIT_ROOTS` registers them on the person's hand. The section
   // fitted at 43 mm crossed the web and is left out.
-  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
-  // The centre and tangential offsets can fall on half divisions.
-  ...buildHumanDigitWall(
-    placeHumanDistalSections(path, { metacarpal: 0, proximal: 1, distal: 2 }, [
-      {
-        at: ["metacarpal", 4],
-        depth: 2730,
-        breadth: 2660,
-        centre: [-85, 130],
-        contour: {
-          contacts: [-230, -215, -330, -115],
-          shoulders: [0.44, 0.44, 0.44, 0.44],
-        },
-      },
-      {
-        at: ["metacarpal", 14],
-        depth: 2840,
-        breadth: 2920,
-        centre: [-130, 210],
-        contour: {
-          contacts: [-310, -320, -510, -70],
-          shoulders: [0.44, 0.44, 0.44, 0.44],
-        },
-      },
-      {
-        at: ["metacarpal", 26],
-        depth: 2800,
-        breadth: 2820,
-        centre: [-200, 130],
-        contour: {
-          contacts: [-250, -300, -430, -100],
-          shoulders: [0.44, 0.44, 0.44, 0.44],
-        },
-      },
-      {
-        at: ["metacarpal", 38],
-        depth: 2660,
-        breadth: 2610,
-        centre: [-210, 65],
-        contour: {
-          contacts: [-205, -290, -415, -190],
-          shoulders: [0.44, 0.44, 0.44, 0.44],
-        },
-      },
-      {
-        at: ["proximal", 7.63],
-        depth: 1931,
-        breadth: 1802,
-        centre: [-189.5, 32],
-        contour: {
-          contacts: [-120, -7.5, -201, -151.5],
-          shoulders: [0.4192, 0.3892, 0.3862, 0.4014],
-        },
-      },
-      {
-        at: ["proximal", 19.13],
-        depth: 1765,
-        breadth: 1764,
-        centre: [-94.5, -14],
-        contour: {
-          contacts: [-29, 25.5, -208, -128.5],
-          shoulders: [0.4131, 0.4841, 0.3453, 0.4262],
-        },
-      },
-      {
-        at: ["proximal", 24.13],
-        depth: 1758,
-        breadth: 1834,
-        centre: [-125, -19],
-        contour: {
-          contacts: [30, -30, -47, -79],
-          shoulders: [0.4185, 0.4096, 0.4468, 0.4372],
-        },
-      },
-      {
-        at: ["distal", 16.71],
-        depth: 1255,
-        breadth: 1636,
-        centre: [-347.5, -41],
-        contour: {
-          contacts: [42, -7.5, 9, 129.5],
-          shoulders: [0.3427, 0.395, 0.4817, 0.3428],
-        },
-      },
-      {
-        at: ["distal", 23.71],
-        depth: 983,
-        breadth: 1284,
-        centre: [-194.5, -31],
-        contour: {
-          contacts: [48, -106.5, 83, 11.5],
-          shoulders: [0.3321, 0.332, 0.4928, 0.3615],
-        },
-      },
-    ]),
-    95.63,
-    100,
-  ),
+  ...buildHumanHandSketches(path, HUMAN_F1_HAND_SKETCHES["finger.thumb"]!),
 };

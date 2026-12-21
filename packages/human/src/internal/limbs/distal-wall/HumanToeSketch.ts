@@ -1,9 +1,4 @@
-type Point = readonly [u: number, v: number];
-type Four = readonly [number, number, number, number];
+import type { HumanDistalSketch } from "./HumanDistalSketch";
 
-/** Signed hinge offset and contacts in mm, followed by four or eight arc controls. */
-export type HumanToeSketch = readonly [
-  distanceMm: number,
-  dorsal: Point, positive: Point, plantar: Point, negative: Point,
-  ...arcs: [shoulders: Four] | [shoulders: readonly [...Four, ...Four], medians: Four],
-];
+/** Signed distance from the toe hinge in mm. */
+export type HumanToeSketch = HumanDistalSketch<number>;

@@ -54,6 +54,7 @@ import { editHumanTrunkSketches } from "../trunk-sketch/editHumanTrunkSketches";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
+import { buildHumanF1HandEdits } from "./buildHumanF1HandEdits";
 import { buildHumanF1ToeEdits } from "./buildHumanF1ToeEdits";
 import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
 import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
@@ -305,12 +306,28 @@ export namespace AutoMovieHumanF1 {
       const leg = { ...BODY.leg, ...buildHumanLegSketches(rows, BODY.leg) };
       neutral = { ...neutral, body: { ...neutral.body, leg } };
     }
+    if (fields.handSketches !== undefined) neutral = buildHumanF1HandEdits(neutral, fields.handSketches);
     if (fields.toeSketches !== undefined)
       neutral = { ...neutral, digits: buildHumanF1ToeEdits(neutral.digits, fields.toeSketches) };
     if (neutral !== NEUTRAL) {
       // The port calibrations and the source readers must see the same
       // outlines as the placed family. Never mutate the borrowed bank.
       bank = prepareBank(placeHumanAssembly(neutral));
+    }
+    if (fields.handSketches !== undefined) {
+      // A changed outline also changes the bank's reference caliper.
+      // Carry only intentional axis overrides onto the new reference.
+      const extremities = { ...fields.extremities };
+      for (const key of ["hand", "finger"] as const) {
+        const before = prepared.fields.extremities[key];
+        const after = bank.fields.extremities[key];
+        const input = fields.extremities[key];
+        extremities[key] = {
+          depth: input.depth === before.depth ? after.depth : input.depth,
+          breadth: input.breadth === before.breadth ? after.breadth : input.breadth,
+        };
+      }
+      fields = { ...fields, extremities };
     }
     return bank.apply(fields, placeHumanAssembly(neutral, undefined, bind.chain, bind.local));
   }
