@@ -1,8 +1,8 @@
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
 import type { IPlaygroundComposition } from "@automovie/gallery";
+import { digestSceneComposition } from "../scenes/internal/scene-take-key/digestSceneComposition";
 import { BakeJobs } from "./BakeJobs";
 import type { IBakedManifest } from "./IBakedManifest";
 
@@ -53,10 +53,6 @@ export namespace BakedManifest {
    * @returns Its hash.
    */
   export function hash(composition: IPlaygroundComposition): string {
-    return crypto
-      .createHash("sha256")
-      .update(JSON.stringify(composition))
-      .digest("hex")
-      .slice(0, 16);
+    return digestSceneComposition(composition);
   }
 }

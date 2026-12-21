@@ -157,7 +157,7 @@ export namespace GalleryCatalogue {
     if (Object.keys(made.producers).length === 0 || list.length === 0)
       return undefined;
     const replacements: IGalleryCatalogue.IAliasVariant[] = [];
-    const used: Set<string> = new Set();
+    const used: Map<string, Set<string>> = new Map();
     for (const id of list) {
       const selected: IProducer | undefined = made.producers[id];
       if (selected === undefined || selected.call === made.call) return undefined;
@@ -168,9 +168,13 @@ export namespace GalleryCatalogue {
         made.producerVariants?.[id] ?? (choices.length === 0 ? "" : id);
       if (choices.length === 0 ? variant !== "" : !choices.includes(variant))
         return undefined;
-      const key: string = JSON.stringify([subject, variant]);
-      if (used.has(key)) return undefined;
-      used.add(key);
+      let seen: Set<string> | undefined = used.get(subject);
+      if (seen === undefined) {
+        seen = new Set();
+        used.set(subject, seen);
+      }
+      if (seen.has(variant)) return undefined;
+      seen.add(variant);
       replacements.push({ id, subject, variant });
     }
     return replacements;

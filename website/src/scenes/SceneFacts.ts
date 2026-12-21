@@ -61,13 +61,21 @@ export namespace SceneFacts {
             ? Object.values(value).some(names)
             : false;
     }
+    function hasSeat(value: unknown): boolean {
+      if (Array.isArray(value)) return value.some(hasSeat);
+      if (typeof value !== "object" || value === null) return false;
+      return (
+        Object.prototype.hasOwnProperty.call(value, "$seat") ||
+        Object.values(value).some(hasSeat)
+      );
+    }
     function visit(action: IPlaygroundComposition.IAction): void {
       if (action.over !== undefined && action.over.length !== 0)
         found.add("performed over another action");
       if (action.until !== undefined) found.add("cut early and redirected");
       if (action.sync !== undefined)
         found.add("timed to another person's instant");
-      if (JSON.stringify(action.params).includes('"$seat"'))
+      if (hasSeat(action.params))
         found.add("seated");
       if (action.name === "ride") found.add("riding");
       if (names(action.params)) found.add("with a placed object");
