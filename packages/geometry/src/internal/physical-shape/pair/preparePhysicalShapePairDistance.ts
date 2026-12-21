@@ -26,10 +26,6 @@ import { physicalBoxEdges } from "./physicalBoxEdges";
 import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
 
-// Re-entrancy-guarded overwritten GJK workspace; nested calls allocate fresh.
-let sharedGjkWork: IHullSegmentWorkspace | undefined =
-  createHullSegmentWorkspace();
-
 /**
  * Prepare the signed distance of two placed shapes.
  *
@@ -68,8 +64,20 @@ export function preparePhysicalShapePairDistance(
       return distance < best ? distance : best;
     };
   }
-  return (poseA, poseB, best = Infinity) =>
-    readShapePairDistance(a, b, poseA, poseB, best);
+  // Instance-owned GJK workspace reused across sequential distance queries on
+  // this prepared pair; re-entrant calls allocate fresh. Zero module globals.
+  let instanceGjkWork: IHullSegmentWorkspace | undefined =
+    createHullSegmentWorkspace();
+  return (poseA, poseB, best = Infinity) => {
+    const borrowed: IHullSegmentWorkspace | undefined = instanceGjkWork;
+    instanceGjkWork = undefined;
+    const work: IHullSegmentWorkspace = borrowed ?? createHullSegmentWorkspace();
+    try {
+      return readShapePairDistance(a, b, poseA, poseB, best, work);
+    } finally {
+      if (borrowed !== undefined) instanceGjkWork = borrowed;
+    }
+  };
 }
 
 /**
@@ -201,6 +209,7 @@ function readShapePairDistance(
   poseA: IAutoMovieRigidTransform,
   poseB: IAutoMovieRigidTransform,
   best: number,
+  work: IHullSegmentWorkspace,
 ): number {
   const frameA: IPhysicalShapeFrame = a.frame(poseA);
   const frameB: IPhysicalShapeFrame = b.frame(poseB);
@@ -249,7 +258,14 @@ function readShapePairDistance(
 
   // One direct convex-vs-convex GJK distance solve for separated cores.
   if (a.gjkReady && b.gjkReady) {
-    const gjk: number | null = solveConvexPairGjk(a, b, frameA, frameB, best);
+    const gjk: number | null = solveConvexPairGjk(
+      a,
+      b,
+      frameA,
+      frameB,
+      best,
+      work,
+    );
     if (gjk !== null) return gjk < best ? gjk : best;
   }
 
@@ -272,6 +288,7 @@ function solveConvexPairGjk(
   frameA: IPhysicalShapeFrame,
   frameB: IPhysicalShapeFrame,
   best: number,
+  work: IHullSegmentWorkspace,
 ): number | null {
   // Inverse of A's rotation (unit conjugate).
   const aq: IAutoMovieQuaternion = frameA.rotation;
@@ -328,12 +345,7 @@ function solveConvexPairGjk(
   const tol: number = Math.max(a.tolerance, b.tolerance);
   const tolSq: number = tol * tol;
 
-  const borrowed: IHullSegmentWorkspace | undefined = sharedGjkWork;
-  sharedGjkWork = undefined;
-  const work: IHullSegmentWorkspace = borrowed ?? createHullSegmentWorkspace();
-
-  try {
-    const supports: readonly IHullSegmentVertex[] = work.supports;
+  const supports: readonly IHullSegmentVertex[] = work.supports;
 
     // Support of Minkowski difference (CoreA - CoreB) in A's local frame.
     function support(
@@ -488,9 +500,6 @@ function solveConvexPairGjk(
         used |= 1 << simplex.vertices[i]!.slot;
     }
     return null;
-  } finally {
-    if (borrowed !== undefined) sharedGjkWork = borrowed;
-  }
 }
 
 /** Read one shape's wires against the other shape, in their original order. */

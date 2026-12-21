@@ -22,19 +22,6 @@ import { prepareRoots } from "./prepareRoots";
 
 const shortestDegrees = AutoMovieGeometryMath.shortestDegrees;
 
-interface IClosedRootsEndCache {
-  readonly basis: IFitHingedClosedRootsPropsEnd["basis"];
-  readonly frame: IFitHingedClosedRootsPropsEnd["frame"];
-  readonly rootsOf: (sampled: readonly IAutoMovieQuaternion[]) => number[];
-  readonly decompose: (
-    q: IAutoMovieQuaternion,
-  ) => IAutoMovieResolvedJointAngles;
-  readonly holds: (read: IAutoMovieResolvedJointAngles) => boolean;
-}
-
-const CLOSED_ROOTS_END_CACHE: WeakMap<object, IClosedRootsEndCache> =
-  new WeakMap();
-
 /**
  * Answer a hinged fit that asks an effector rotation from the swivels its
  * effector joint closes, in one straight pass: the leg's case, whose ankle
@@ -78,32 +65,20 @@ export function prepareFitHingedClosedRoots(
     (constraint.swingDeg !== undefined && constraint.swingDeg !== null)
   )
     return (): null => null;
-  let cached: IClosedRootsEndCache | undefined =
-    CLOSED_ROOTS_END_CACHE.get(constraint);
-  if (
-    cached === undefined ||
-    cached.basis !== basis ||
-    cached.frame !== frame
-  ) {
-    const immobile: AutoMovieGeometrySwivelJointReadings.Axis[] = [];
-    if (constraint.flexion === null) immobile.push("flexion");
-    if (constraint.abduction === null) immobile.push("abduction");
-    if (constraint.twist === null) immobile.push("twist");
-    if (immobile.length !== 1) return (): null => null;
-    cached = {
+  const immobile: AutoMovieGeometrySwivelJointReadings.Axis[] = [];
+  if (constraint.flexion === null) immobile.push("flexion");
+  if (constraint.abduction === null) immobile.push("abduction");
+  if (constraint.twist === null) immobile.push("twist");
+  if (immobile.length !== 1) return (): null => null;
+  const rootsOf: (sampled: readonly IAutoMovieQuaternion[]) => number[] =
+    prepareRoots(end, immobile[0]!);
+  const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
       basis,
       frame,
-      rootsOf: prepareRoots(end, immobile[0]!),
-      decompose:
-        AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
-          basis,
-          frame,
-        ),
-      holds: prepareHolds(constraint),
-    };
-    CLOSED_ROOTS_END_CACHE.set(constraint, cached);
-  }
-  const { rootsOf, decompose, holds }: IClosedRootsEndCache = cached;
+    );
+  const holds: (read: IAutoMovieResolvedJointAngles) => boolean =
+    prepareHolds(constraint);
   return ({
     geometry,
     near,

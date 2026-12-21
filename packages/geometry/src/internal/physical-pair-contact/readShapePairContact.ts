@@ -38,10 +38,6 @@ import { SHAPE_NEAREST_AT } from "./SHAPE_NEAREST_AT";
 import type { ShapeNearestAt } from "./ShapeNearestAt";
 import { readRoundPair } from "./readRoundPair";
 
-// Re-entrancy-guarded overwritten GJK contact workspace; nested calls allocate fresh.
-let sharedContactWork: IContactGjkWorkspace | undefined =
-  createContactGjkWorkspace();
-
 export function readShapePairContact(
   a: IShapeContact,
   b: IShapeContact,
@@ -348,15 +344,11 @@ function solveConvexPairContact(
   const r21: number = ryz + rwx;
   const r22: number = 1 - rxx - ryy;
 
-  const borrowed: IContactGjkWorkspace | undefined = sharedContactWork;
-  sharedContactWork = undefined;
-  const work: IContactGjkWorkspace = borrowed ?? createContactGjkWorkspace();
-
-  try {
-    const gjk: IHullSegmentWorkspace = work.gjk;
-    const aPoints: Float64Array = work.aPoints;
-    const bPoints: Float64Array = work.bPoints;
-    const supports: readonly IHullSegmentVertex[] = gjk.supports;
+  const work: IContactGjkWorkspace = createContactGjkWorkspace();
+  const gjk: IHullSegmentWorkspace = work.gjk;
+  const aPoints: Float64Array = work.aPoints;
+  const bPoints: Float64Array = work.bPoints;
+  const supports: readonly IHullSegmentVertex[] = gjk.supports;
 
     function support(
       dx: number,
@@ -591,7 +583,4 @@ function solveConvexPairContact(
         used |= 1 << simplex.vertices[i]!.slot;
     }
     return FALLBACK;
-  } finally {
-    if (borrowed !== undefined) sharedContactWork = borrowed;
-  }
 }

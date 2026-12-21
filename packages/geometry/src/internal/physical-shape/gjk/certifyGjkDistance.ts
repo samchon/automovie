@@ -50,12 +50,6 @@ function createExactCertifyWorkspace(): IExactCertifyWorkspace {
 const FAST_MIN: number = powBinary64(2, -450);
 const FAST_MAX: number = powBinary64(2, 450);
 
-// Re-entrancy-guarded overwritten certified GJK simplex workspaces; nested
-// calls allocate fresh so concurrent/re-entrant probes never alias.
-let sharedCertifySimplex: IGjkSimplex | undefined = createGjkSimplex(true);
-let sharedExactWork: IExactCertifyWorkspace | undefined =
-  createExactCertifyWorkspace();
-
 export function certifyGjkDistance<Point>(
   a: readonly Point[],
   b: readonly Point[],
@@ -182,12 +176,8 @@ export function certifyGjkDistance<Point>(
 
   // As in Jolt 7f019b7, GJKClosestPoint.h, the first support can settle
   // the limit before the query needs a simplex.
-  const borrowed: IGjkSimplex | undefined = sharedCertifySimplex;
-  sharedCertifySimplex = undefined;
-  const simplex: IGjkSimplex = borrowed ?? createGjkSimplex(true);
-  simplex.count = 0;
-  try {
-    let direction: IAutoMovieVector3 = representative(start.difference);
+  const simplex: IGjkSimplex = createGjkSimplex(true);
+  let direction: IAutoMovieVector3 = representative(start.difference);
     appendGjkSimplex(
       simplex,
       direction.x,
@@ -247,16 +237,6 @@ export function certifyGjkDistance<Point>(
       };
       squared = after;
     }
-  } finally {
-    if (borrowed !== undefined) {
-      borrowed.count = 0;
-      borrowed.sources.length = 0;
-      borrowed.stagedSources.length = 0;
-      borrowed.proof!.pairs.length = 0;
-      borrowed.proof!.staged.length = 0;
-      sharedCertifySimplex = borrowed;
-    }
-  }
 }
 
 function scaledDirection(
@@ -491,19 +471,14 @@ function certifyExactCoords(
       : { lower, upper };
   }
 
-  const borrowed: IExactCertifyWorkspace | undefined = sharedExactWork;
-  sharedExactWork = undefined;
-  const work: IExactCertifyWorkspace = borrowed ??
-    createExactCertifyWorkspace();
+  const work: IExactCertifyWorkspace = createExactCertifyWorkspace();
   const simplex: IGjkSimplex = work.simplex;
   const probeA: Float64Array = work.probeA;
   const probeB: Float64Array = work.probeB;
   const coords: Float64Array = work.coords;
   const staged: Float64Array = work.staged;
-  simplex.count = 0;
 
-  try {
-    let startAx: number;
+  let startAx: number;
     let startAy: number;
     let startAz: number;
     let startBx: number;
@@ -754,14 +729,6 @@ function certifyExactCoords(
     return lower > 0 && hasAxis
       ? { lower, upper, axis: { x: axisX, y: axisY, z: axisZ } }
       : { lower, upper };
-  } finally {
-    if (borrowed !== undefined) {
-      borrowed.simplex.count = 0;
-      borrowed.simplex.sources.length = 0;
-      borrowed.simplex.stagedSources.length = 0;
-      sharedExactWork = borrowed;
-    }
-  }
 }
 
 function addScalarLower(a: number, b: number): number {

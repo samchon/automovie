@@ -4,15 +4,6 @@ import type { IPhysicalHullMesh } from "./IPhysicalHullMesh";
 import type { IPhysicalHullTriangle } from "./IPhysicalHullTriangle";
 import { joinPhysicalHullTriangles } from "./joinPhysicalHullTriangles";
 
-// Re-entrancy-guarded overwritten scratch arrays for point coordinates and
-// quickhull horizon bookkeeping (zero cross-call caching; reset on exit).
-let sharedBusy: boolean = false;
-let sharedPx: Float64Array = new Float64Array(64);
-let sharedPy: Float64Array = new Float64Array(64);
-let sharedPz: Float64Array = new Float64Array(64);
-let sharedEdgeByFrom: Int32Array = new Int32Array(64).fill(-1);
-let sharedEdgeByTo: Int32Array = new Int32Array(64).fill(-1);
-
 /**
  * Triangulate a point set's convex hull by quickhull, returning both the flat
  * triangle index array and the live face adjacency graph plus discarded
@@ -31,35 +22,18 @@ export function buildPhysicalHullMesh(
   const count: number = points.length;
   if (count < 4) return { triangles: [], faces: [], discarded: [] };
 
-  const ownShared: boolean = !sharedBusy;
-  if (ownShared) {
-    sharedBusy = true;
-    if (sharedPx.length < count) {
-      const cap: number = Math.max(count, sharedPx.length * 2);
-      sharedPx = new Float64Array(cap);
-      sharedPy = new Float64Array(cap);
-      sharedPz = new Float64Array(cap);
-      sharedEdgeByFrom = new Int32Array(cap).fill(-1);
-      sharedEdgeByTo = new Int32Array(cap).fill(-1);
-    }
-  }
-  const px: Float64Array = ownShared ? sharedPx : new Float64Array(count);
-  const py: Float64Array = ownShared ? sharedPy : new Float64Array(count);
-  const pz: Float64Array = ownShared ? sharedPz : new Float64Array(count);
-  const edgeByFrom: Int32Array = ownShared
-    ? sharedEdgeByFrom
-    : new Int32Array(count).fill(-1);
-  const edgeByTo: Int32Array = ownShared
-    ? sharedEdgeByTo
-    : new Int32Array(count).fill(-1);
+  const px: Float64Array = new Float64Array(count);
+  const py: Float64Array = new Float64Array(count);
+  const pz: Float64Array = new Float64Array(count);
+  const edgeByFrom: Int32Array = new Int32Array(count).fill(-1);
+  const edgeByTo: Int32Array = new Int32Array(count).fill(-1);
 
-  try {
-    for (let i: number = 0; i < count; ++i) {
-      const p: IAutoMovieVector3 = points[i]!;
-      px[i] = p.x;
-      py[i] = p.y;
-      pz[i] = p.z;
-    }
+  for (let i: number = 0; i < count; ++i) {
+    const p: IAutoMovieVector3 = points[i]!;
+    px[i] = p.x;
+    py[i] = p.y;
+    pz[i] = p.z;
+  }
 
     function createTriangle(
       i: number,
@@ -353,7 +327,4 @@ export function buildPhysicalHullMesh(
       }
     }
     return { triangles, faces: aliveFaces, discarded };
-  } finally {
-    if (ownShared) sharedBusy = false;
-  }
 }
