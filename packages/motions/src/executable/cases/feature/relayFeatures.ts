@@ -27,6 +27,8 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
   });
   const time: number = 3.9;
   const hold: number = 0.2;
+  // Both runners sprint through the exchange and the return to arm swing.
+  // The former ten-metre lanes ended before the 4.55 s overlay exit.
   const incoming = AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "athletics",
@@ -36,7 +38,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .play({
       id: "sprint",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 32, column: 7 },
-      ...AutoMovieMotionHumanGait.sprint({ to: { x: 3, y: 0, z: 0 } }),
+      ...AutoMovieMotionHumanGait.sprint({ to: { x: 8, y: 0, z: 0 } }),
     })
     .over((overlay) =>
       overlay.play({
@@ -63,7 +65,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .play({
       id: "sprint",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 56, column: 7 },
-      ...AutoMovieMotionHumanGait.sprint({ to: { x: 3.04, y: 0, z: 0.42 } }),
+      ...AutoMovieMotionHumanGait.sprint({ to: { x: 8.04, y: 0, z: 0.42 } }),
     })
     .over((overlay) =>
       overlay.play({
