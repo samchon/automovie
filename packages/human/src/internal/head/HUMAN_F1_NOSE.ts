@@ -1,4 +1,5 @@
 import type { IHumanNasalFamilyParams } from "../native-body/placement/IHumanNasalFamilyParams";
+import { buildHumanNasalSections } from "./head-section/buildHumanNasalSections";
 
 /*
  * f1's nose tape wall.
@@ -20,29 +21,14 @@ export const HUMAN_F1_NOSE: IHumanNasalFamilyParams = {
   name: "nose",
   halves: [],
   depth: 1,
-  knots: [5.5, 8.5, 13.5, 16.5, 24.5, 27.5],
-  values: [
-    // front (+u) extreme: u, mm
-    [26.27, 26.12, 26.21, 21.19, 9.65, 5.73],
-    // median fullness f of the arc pair around anchor 1, share
-    [0.5906, 0.4558, 0.2097, 0.1743, 0.4022, 0.3524],
-    // side (+v) extreme: u, mm
-    [-8.19, -9.12, -5.49, -2.34, 0.81, 0.74],
-    // side (+v) extreme: v, mm
-    [18.37, 18.04, 17.21, 15.25, 8.34, 5.15],
-    // median fullness f of the arc pair around anchor 3, share
-    [0.7198, 0.5024, 0.3119, 0.2734, 0.3301, 0.3617],
-    // back (-u) extreme: u, mm
-    [-13.33, -13.28, -12.88, -11.26, -7.61, -3.8],
-    // shoulder rho of the arc after anchor 0, share
-    [0.7084, 0.7179, 0.7035, 0.7056, 0.4523, 0.6425],
-    // shoulder rho of the arc after anchor 1, share
-    [0.4072, 0.2584, 0.3119, 0.2908, 0.4845, 0.6178],
-    // shoulder rho of the arc after anchor 2, share
-    [0.3834, 0.3511, 0.3814, 0.7002, 0.4438, 0.5807],
-    // shoulder rho of the arc after anchor 3, share
-    [0.5179, 0.4824, 0.6956, 0.5071, 0.5352, 0.4764],
-  ],
+  ...buildHumanNasalSections([
+    [5.5, 26.27, -13.33, [-8.19, 18.37], [0.5906, 0.7084, 0.4072], [0.7198, 0.5179, 0.3834]],
+    [8.5, 26.12, -13.28, [-9.12, 18.04], [0.4558, 0.7179, 0.2584], [0.5024, 0.4824, 0.3511]],
+    [13.5, 26.21, -12.88, [-5.49, 17.21], [0.2097, 0.7035, 0.3119], [0.3119, 0.6956, 0.3814]],
+    [16.5, 21.19, -11.26, [-2.34, 15.25], [0.1743, 0.7056, 0.2908], [0.2734, 0.5071, 0.7002]],
+    [24.5, 9.65, -7.61, [0.81, 8.34], [0.4022, 0.4523, 0.4845], [0.3301, 0.5352, 0.4438]],
+    [27.5, 5.73, -3.8, [0.74, 5.15], [0.3524, 0.6425, 0.6178], [0.3617, 0.4764, 0.5807]],
+  ]),
 
   // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from` inside the domain so the wall keeps its dome curvature.
   tips: [null, { from: 26, tip: 28.63, centre: [0.74, 0], own: true }],

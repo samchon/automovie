@@ -1,4 +1,11 @@
 import type { IHumanNasalFamilyParams } from "../native-body/placement/IHumanNasalFamilyParams";
+import { buildHumanHeadRings } from "./head-section/buildHumanHeadRings";
+
+// The first closed section also drives the open lead to the nasal floor.
+const mouth = [
+  [5.14, -1.62, 0.3172], [-3.12, 3.84, 0.4779],
+  [-6.49, 2.04, 0.3855], [4.09, -4.59, 0.283],
+] as const;
 
 /**
  * f1's nostril tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -30,35 +37,10 @@ export const HUMAN_F1_NOSTRIL: IHumanNasalFamilyParams = {
   name: "nostril",
   halves: [],
   depth: 0,
-  knots: [0, 3, 6, 9, 11, 13],
-  values: [
-    // Knots 0 to 9 carry knot 11's section (the corrected mouth, above); fitted, knot 9 stood at 8.24, 4.86, 3.07, 6.11, -6.08, 2.57,
-    // 2.4, -3.59 and shoulders 0.3156, 0.4296, 0.317, 0.3321.
-    // front (+u) extreme: u, mm
-    [5.14, 5.14, 5.14, 5.14, 5.14, 5.09],
-    // front (+u) extreme: v, mm
-    [-1.62, -1.62, -1.62, -1.62, -1.62, -2.06],
-    // side (+v) extreme: u, mm
-    [-3.12, -3.12, -3.12, -3.12, -3.12, -4.01],
-    // side (+v) extreme: v, mm
-    [3.84, 3.84, 3.84, 3.84, 3.84, 3.72],
-    // back (-u) extreme: u, mm
-    [-6.49, -6.49, -6.49, -6.49, -6.49, -5.87],
-    // back (-u) extreme: v, mm
-    [2.04, 2.04, 2.04, 2.04, 2.04, 1.12],
-    // side (-v) extreme: u, mm
-    [4.09, 4.09, 4.09, 4.09, 4.09, 3.07],
-    // side (-v) extreme: v, mm
-    [-4.59, -4.59, -4.59, -4.59, -4.59, -4.43],
-    // shoulder rho of the arc after anchor 0, share
-    [0.3172, 0.3172, 0.3172, 0.3172, 0.3172, 0.3193],
-    // shoulder rho of the arc after anchor 1, share
-    [0.4779, 0.4779, 0.4779, 0.4779, 0.4779, 0.4724],
-    // shoulder rho of the arc after anchor 2, share
-    [0.3855, 0.3855, 0.3855, 0.3855, 0.3855, 0.3368],
-    // shoulder rho of the arc after anchor 3, share
-    [0.283, 0.283, 0.283, 0.283, 0.283, 0.4845],
-  ],
+  ...buildHumanHeadRings([
+    [0, ...mouth], [3, ...mouth], [6, ...mouth], [9, ...mouth], [11, ...mouth],
+    [13, [5.09, -2.06, 0.3193], [-4.01, 3.72, 0.4724], [-5.87, 1.12, 0.3368], [3.07, -4.43, 0.4845]],
+  ]),
 
   // The part closes in a point at `tip`, a station placed by anatomy; its cap starts at `from`.
   tips: [null, { from: 13, tip: 16 }],
