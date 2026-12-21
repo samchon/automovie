@@ -27,6 +27,7 @@ import { sampleHumanConicInput } from "./sampleHumanConicInput";
 export function registeredCaptureFigure(
   admission: AutoMovieHumanParameters.IAdmission,
   inspect: boolean,
+  construction: "conic" | "cage" = "conic",
 ): AutoMovieHumanCaptureFigure.IOutput {
   const { parameters, identity } = admission;
   const rig = humanParameterRig(parameters);
@@ -34,7 +35,9 @@ export function registeredCaptureFigure(
   const { skeleton, bind } = rig.value;
   const input = {
     identity, parameters, skeleton, bind,
-    construction: { detail: "draw" as const, ...HUMAN_REFERENCE_SAMPLING },
+    construction: construction === "cage"
+      ? { detail: "draw" as const, construction, piecesChord: HUMAN_REFERENCE_SAMPLING.piecesChord }
+      : { detail: "draw" as const, ...HUMAN_REFERENCE_SAMPLING },
   };
   if (!inspect) {
     const result = constructRegisteredHuman(input, "human.skin");

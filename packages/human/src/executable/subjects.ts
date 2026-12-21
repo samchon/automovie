@@ -68,7 +68,8 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
  *
  * With explicit human parameters, `human@registered` draws the neutral
- * construction. `human@registered-inputs` also reads its actual section
+ * construction. `human@registered-cage` draws its subdivision surface
+ * with the same bind. `human@registered-inputs` also reads its actual section
  * records and bind paths for the curve/section and bind marks.
  *
  * `f-average` and `m-average` are generated from parameters alone and draw
@@ -100,6 +101,9 @@ export function subjects(props?: unknown): Readonly<
       ...commission("human", admission.value.parameters),
       "human@registered": {
         create: async () => neutralScene(registeredCaptureFigure(admission.value, false)),
+      },
+      "human@registered-cage": {
+        create: async () => neutralScene(registeredCaptureFigure(admission.value, false, "cage")),
       },
       "human@registered-inputs": {
         create: async () => neutralScene(registeredCaptureFigure(admission.value, true)),
