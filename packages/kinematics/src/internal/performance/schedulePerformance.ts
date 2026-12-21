@@ -339,7 +339,9 @@ export function schedulePerformance(
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({
         ...e, segments: [...path, ...e.segments],
-        ...(instances && { act: call.program.id, instance: instances.get(call)! }),
+        act: call.program.id, ...(instances && { instance: instances.get(call)! }),
+        ...(e.kind === "parameter" && typeof e.segments.at(-1) === "string" &&
+          !("axis" in e) && { axis: e.segments.at(-1) }),
       })));
       active.delete(call);
       done.set(call, []);
@@ -347,7 +349,7 @@ export function schedulePerformance(
     }
     const rows: readonly Reader.IAction[] = placed.value;
     if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
-      return refuse("timing", "The overlay outlasts its carrier.", "overlay");
+      return refuse("timing", `The overlay ends at ${rows.at(-1)!.interval.end} s after its carrier ends at ${chain.at(-1)!.interval.end} s.`, "overlay");
     if (targets) for (const [name, target] of targets) {
       if (target !== measured?.get(name))
         return refuse("timing", "The realized instant misses its pin.", "pins");

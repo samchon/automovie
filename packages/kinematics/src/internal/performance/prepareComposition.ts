@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerQueryContext as Context,
@@ -103,6 +103,23 @@ export function prepareComposition(
       branches.set(part, chosen.value);
       if (chosen.value) parts.push(chosen.value);
     } else parts.push(part);
+  }
+  // A dorsal contact is an open-hand reach. Lower it before collecting
+  // frame demands so both the moving surface and its carrier are retained.
+  for (const [index, part] of parts.entries()) if (part.type === "handBack") {
+    const { side, site, contact, release, back, elbow, turn } = part.props;
+    if (!Number.isFinite(turn)) return motionFailure("motion.hand", "range", turn,
+      "a finite turn in degrees", "The contact turn cannot be represented.", ["parts", index, "turn"]);
+    parts[index] = { type: "reachArm", props: {
+      side, back, elbow, shape: "flat", stages: [{
+        type: "goal", start: contact, end: release, touch: true,
+        goal: {
+          effector: { type: "hand", side, surface: "handBack" },
+          target: { type: "site", site }, align: "contact", track: "live",
+          offset: { position: { x: 0, y: 0, z: 0 }, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(turn) },
+        },
+      }],
+    } };
   }
   const facts = shared?.call.facts;
   const station = (id: string, site?: string) =>
@@ -398,26 +415,37 @@ export function prepareComposition(
   let travelAnchors = travel && {
     lastFootfall: travel.footfalls.at(-1)?.time ?? 0, arrive: travel.seconds,
   };
-  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
-    phases: sequence.phases.map((phase) => {
-      if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
-        return { ...phase, length: lengths[phase.name]! };
-      const { length } = phase;
-      if (typeof length === "number" || length.type !== "operation") return phase;
+  function bindLength(length: Context.IData<Phases.Length>): Context.IData<Phases.Length> {
+      if (typeof length === "number") return length;
+      if (length.type === "part") return { ...length, of: bindLength(length.of) };
+      if (length.type === "longest") return { ...length, of: length.of.map(bindLength) };
+      if (length.type === "split") return { ...length, of: bindLength(length.of), lead: bindLength(length.lead) };
+      if (length.type === "reaction") return { ...length, movement: bindLength(length.movement) };
+      if (length.type === "until" || length.type === "film") return {
+        ...length, before: length.before === undefined ? undefined : bindLength(length.before),
+        ...(length.type === "until" && length.after !== undefined ? { after: bindLength(length.after) } : {}),
+      };
+      if (length.type !== "operation") return length;
       const op = length.operation;
       const operand = op.type === "input" ? binding?.operands?.[op.name] : op;
       const active = operand && branches.has(operand) ? branches.get(operand) : operand;
       if (intercept && active?.type === "intercept" && length.end === "caught")
-        return { ...phase, length: intercept.clock.approach };
+        return intercept.clock.approach;
       const owner = route ?? stepOver ?? flight ?? stairs ?? transition ?? answer ?? passage;
       if (!owner || !active || owner.type !== active.type ||
-          (owner !== active && context.digest(owner) !== context.digest(active))) return phase;
+          (owner !== active && context.digest(owner) !== context.digest(active))) return length;
       const seconds = travel?.seconds ?? step?.seconds ?? aerial?.seconds ?? operation?.seconds ?? score?.seconds;
       const anchors: Readonly<Record<string, number>> | undefined =
         travelAnchors ?? step?.anchors ?? aerial?.anchors ?? operation?.anchors ?? score?.anchors;
       const from = length.start === undefined ? 0 : anchors?.[length.start];
       const until = length.end === undefined ? seconds : anchors?.[length.end];
-      return typeof from === "number" && typeof until === "number" ? { ...phase, length: until - from } : phase;
+      return typeof from === "number" && typeof until === "number" ? until - from : length;
+  }
+  let declared: IPhaseRequest["sequence"] = !lengths && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
+    phases: sequence.phases.map((phase) => {
+      if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
+        return { ...phase, length: lengths[phase.name]! };
+      return { ...phase, length: bindLength(phase.length) };
     }) };
   if (shared && timing.type !== "agreed")
     declared = measureAimedSites(declared, shared.call, request.start, selection);
@@ -612,9 +640,27 @@ export function prepareComposition(
     if (!phases.success) return phases;
   }
   let closure = false;
-  for (const part of resolved) if (part.type === "handClose" && part.events !== "none") {
+  for (const part of resolved) if ((part.type === "handClose" && part.events !== "none") ||
+      part.type === "handSequence" || part.type === "handFasten") {
     const anchors: Record<string, number> = {};
-    for (const [name, at] of [["gripClosed", part.props.start], ["gripOpen", part.props.end]] as const) {
+    if (part.type === "handSequence") {
+      let previous: number = -Infinity;
+      for (const [index, key] of part.props.keys.entries()) {
+        const instant = phases.value.instants.find((item) => item.name === key.time);
+        if (!instant || instant.filmSecond <= previous)
+          return motionFailure("motion.hand", "parameter", key.time, "a later digit key on this clock",
+            "The digit keys need distinct, increasing instants.", ["keys", index, "time"]);
+        previous = instant.filmSecond;
+        if (key.event === undefined) continue;
+        if (Object.hasOwn(anchors, key.event))
+          return motionFailure("motion.hand", "parameter", key.event, "a unique event",
+            "Two digit keys emit the same event.", ["keys", index, "event"]);
+        anchors[key.event] = previous;
+      }
+      if (!Object.keys(anchors).length) continue;
+    } else for (const [name, at] of part.type === "handFasten"
+      ? [["pinched", part.props.time], ["fastened", part.props.holdEnd]] as const
+      : [["gripClosed", part.props.start], ["gripOpen", part.props.end]] as const) {
       if (at === undefined) continue;
       const instant = phases.value.instants.find((item) => item.name === at);
       if (!instant) return motionFailure("motion.hand", "reference", at, "a grip instant on this action",
