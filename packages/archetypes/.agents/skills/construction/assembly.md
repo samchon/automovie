@@ -6,7 +6,7 @@ Declare each connection once. Identify a boundary by its part occurrence, author
 
 ## Remove a part
 
-When a variant lacks an optional part, reconsider its mass, constraints and usable sites together.
+When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
 
 ## Resolve connections
 

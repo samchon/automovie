@@ -1,12 +1,11 @@
 ---
 name: verification
-description: Checks motion declarations against displayed actions and replay.
+description: Checks motion declarations and their displayed performance.
 ---
 
 # Verification
 
 | Task | Read |
 | --- | --- |
-| Check contact, balance, interruptions, garment motion or continuous clearance | [Check the performance](performance.md) |
-| Check the need for a primitive or template and identify hidden compiler work | [Expose the work](plans.md#expose-the-work) |
-| Compare revisions, frame rates or seek orders | [Replay a performance](replay.md) |
+| Check what a declaration leaves to the compiler | [Expose the work](declarations.md#expose-the-work) |
+| Check approach, weight transfer, contact, interruptions or garment motion | [Check the performance](performance.md) |

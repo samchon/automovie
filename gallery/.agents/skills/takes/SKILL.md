@@ -15,7 +15,7 @@ Time preparation, sampling and packing separately. Report the stage a refused ta
 
 Request each rate through the same compiler session. Keep `SCENE_FPS` a divisor of `FILM_FPS`, so every stored frame time is also a film frame time.
 
-After changing preparation or sampling, require `compareTakeRates` to find no mismatch between the two recordings. [Replay](../../../../packages/motions/.agents/skills/verification/replay.md#challenge-playback) the decoded track in every seek order as well.
+After changing preparation or sampling, require `compareTakeRates` to find no mismatch between the two recordings. [Replay](../../../../.agents/skills/development/testing/unit.md#work-count-guards) the decoded track in every seek order as well.
 
 ## Refusals apart from errors
 

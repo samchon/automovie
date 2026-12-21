@@ -2,7 +2,7 @@
 
 ## Model compiler boundary
 
-Check the need for the model, its variants and each control against the intended use. The [family](../construction/family.md) declares those choices through the SDK. The [owners table](../construction/principle.md#owners) assigns the remaining work.
+The [family](../construction/family.md) declares the model, its variants and each control through the SDK. The [owners table](../construction/principle.md#owners) assigns the remaining work.
 
 ## No hidden calculation
 

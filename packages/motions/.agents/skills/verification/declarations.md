@@ -4,7 +4,6 @@
 
 Judge each primitive or template by the choices it leaves to the compiler.
 
-- Identify the distinct outcome and the case that requires it. Compare the result with the closest existing composition. Challenge redundant operations and options that change no observable behavior.
 - Trace every helper against [what a template or primitive never holds](../action-design/principle.md#what-a-template-or-primitive-never-holds).
 - Apply the [arithmetic and ownership test](../action-design/principle.md#recognize-a-hidden-calculation) to expressions, including those with only authored operands.
 - Change one target, contact, freedom or instant. Only the fields that express that choice may change.

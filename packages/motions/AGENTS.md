@@ -2,17 +2,16 @@
 
 `@automovie/motions` declares reusable outcomes and combines them into actions for every kind of entity. `@automovie/interface` owns the authoring types. The compiler owns motion algorithms, physical calculations, scheduling, optimization, execution and playback.
 
-Read the [declaration boundary](.agents/skills/action-design/principle.md) and each applicable skill before starting.
+Read the [declaration boundary](.agents/skills/action-design/principle.md) before starting.
 
-Trace a change through the displayed action. Check [combined movements](.agents/skills/action-design/composition.md) and [replay](.agents/skills/verification/replay.md) together when ownership changes.
+Trace a change through the displayed action. Check [combined movements](.agents/skills/action-design/composition.md) when control of a prop or channel passes.
 
 | Task | Skill |
 | --- | --- |
 | Write or change a primitive or a template, or combine movements and partners | [Action design](.agents/skills/action-design/SKILL.md) |
 | Test the promise of a motion primitive or template | [Motion contracts](.agents/skills/contracts/SKILL.md) |
 | Trace an unmet action to its execution owner | [Declaration owners](.agents/skills/action-design/principle.md#owners) |
-| Measure what a repeated request or an edit costs | [Optimization](.agents/skills/optimization/SKILL.md) |
-| Check a declaration, a plan, a replay or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |
+| Check a declaration or a displayed performance | [Verification](.agents/skills/verification/SKILL.md) |
 
 ## Extending the vocabulary
 

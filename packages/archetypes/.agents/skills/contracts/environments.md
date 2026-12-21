@@ -2,7 +2,7 @@
 
 ## Environment compiler boundary
 
-Identify the intended use of each space, connection and prop. Check that each option changes an intended layout choice and that every required relation can be expressed. Declare references, frames, openings, surfaces and clearances through the SDK. The [owners table](../construction/principle.md#owners) assigns the remaining work.
+Check that each option changes an intended layout choice and that every required relation can be expressed. Declare references, frames, openings, surfaces and clearances through the SDK. The [owners table](../construction/principle.md#owners) assigns the remaining work.
 
 ## No hidden calculation
 

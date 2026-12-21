@@ -1,6 +1,6 @@
 # Model and environment declarations
 
-Identify the use that needs the declaration. Check what the user must control and what a consumer must observe. Test whether an existing composition already expresses it. Keep a distinct family or variant only for a distinct requirement. Reconsider redundant options, missing constraints and assumptions that work for one specimen.
+Identify the use that needs the declaration. Check what the user must control and what a consumer must observe. Test whether an existing composition already expresses it. Keep a distinct family or variant only for a distinct requirement. Remove redundant options, add missing constraints and replace assumptions that hold for one specimen.
 
 ## Owners
 
@@ -12,7 +12,7 @@ Identify the use that needs the declaration. Check what the user must control an
 
 ## Recognize a bypass
 
-Judge an expression by what it decides. Write ordinary arithmetic directly when composing authored parameters. For example, `width / 2` can state the intended width of each of two equal panels. A formula for centre of mass, support or clearance belongs to the compiler even when it uses one operator.
+Write ordinary arithmetic directly when composing authored parameters. For example, `width / 2` can state the intended width of each of two equal panels. A formula for centre of mass, support or clearance belongs to the compiler even when it uses one operator.
 
 Use SDK builders to return declarations. Leave dependent measurements, solved placements and verdicts to compiler queries. Keep domain algorithms, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables. Do not wrap arithmetic in a helper to hide its purpose.
 

@@ -20,7 +20,7 @@ Compare each primitive with the outcomes already expressible by the SDK. Compare
 
 ## Evidence
 
-Keep artistic choices explicit. Trace measured action data to its source. For domain algorithms and numerical coefficients, cite the open-source implementation and tests by revision and location. Report a missing physical law. The compiler refuses the action that requires it. Another action fails with it only through a declared hard dependency on it. Expose a missing design choice as an authored parameter. Never supply a provisional value.
+Keep artistic choices explicit. Trace measured action data, such as physical ranges, to its source. Report a missing physical law. Expose a missing design choice as an authored parameter. Never supply a provisional value.
 
 ## What a template or primitive never holds
 
@@ -36,7 +36,7 @@ Keep artistic choices explicit. Trace measured action data to its source. For do
 
 ## Recognize a hidden calculation
 
-Judge an expression by what it decides. Simple arithmetic that assembles the author's choices is allowed. For example, two equal groups of an authored count can request twice that count. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices and all operands are parameters.
+Simple arithmetic that assembles the author's choices is allowed. For example, two equal groups of an authored count can request twice that count. A scaled physical duration, impact speed or clearance belongs to the compiler even if one multiplication suffices and all operands are parameters.
 
 When changing the body, support, target or neighbouring action can change the result, declare the relationship and let the compiler read its inputs. Pass a named cue and an authored offset together so timing changes propagate.
 
@@ -44,4 +44,4 @@ A builder may call a function while assembling data. Its result must contain onl
 
 ## When a capability is missing
 
-Add one general service to the compiler or one general primitive that serves every action with the same need. Give it the action's data as input. Never add a version, branch or option for one action.
+Add one general primitive that serves every action with the same need. When no combination of primitives can express the need, state the missing compiler capability as one general outcome that takes the action's data as input, independent of the requesting action. The compiler owner adds it as one service. Never add a version, branch or option for one action.

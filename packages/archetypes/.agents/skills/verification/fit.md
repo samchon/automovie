@@ -4,7 +4,7 @@ Recover dimensions independently from finished surfaces across contrasting propo
 
 ## Measure a pair
 
-Name both surfaces and measure signed separation after placement. Check joins for gaps and excessive inset. Check clearance against the minimum.
+Name both surfaces and measure signed separation after placement. Check each join for gaps and for inset deeper than its connection declares. Check clearance against the minimum.
 
 Record the witness points. Report a pair whose separation bounds straddle the minimum as undecided. Skipped pairs remain unverified.
 
