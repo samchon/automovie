@@ -20,7 +20,7 @@ import { parseJsonFile } from "../file/parseJsonFile";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
-import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 import { runRenderDraft } from "./runRenderDraft";
@@ -74,6 +74,7 @@ export async function renderProduction(
     });
     return { type: "draft", result: draft };
   }
+  const sdkIdentity = createCaptureSdkReader(root);
   const checkpoint: AutoMovieHostRender.ICheckpoint | undefined =
     options.checkpoint === null
       ? undefined
@@ -85,7 +86,7 @@ export async function renderProduction(
               options.backend,
               options.supersample ?? 2,
               props.env.CHROME_PATH ?? null,
-              await readProductionSdkIdentity(root, "process"),
+              await sdkIdentity(),
             ]),
           ),
         };
@@ -117,6 +118,7 @@ export async function renderProduction(
             // One host serves every session of the render; reuse its
             // prepared skins instead of re-reading them per session.
             reuseSkinArchives: true,
+            sdkIdentity,
           }, slot).then(
             (
               host: IOpenedCaptureHost,

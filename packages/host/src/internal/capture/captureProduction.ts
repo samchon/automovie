@@ -19,6 +19,7 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
 import { readProductionRevision } from "../production/readProductionRevision";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
@@ -178,6 +179,7 @@ export async function captureProduction(
     const module: string = options.module;
     // A drawn subject, through the draw page in headless Chromium.
     drawn = beginCaptureStage(observe, "capture-command");
+    const sdkIdentity = createCaptureSdkReader(root);
     const host: AutoMovieHostCaptureSession =
       await AutoMovieHostCaptureSession.open({
         root,
@@ -188,6 +190,7 @@ export async function captureProduction(
           ? {}
           : { supersample: options.supersample }),
         reuseSkinArchives: true,
+        sdkIdentity,
         env: props.env,
         ...(observe === undefined ? {} : { observe }),
       });
@@ -211,6 +214,7 @@ export async function captureProduction(
         module,
         props: options.props,
         backend: host.backend,
+        sdkIdentity,
       });
       digested?.();
       if (options.resume && source === null)

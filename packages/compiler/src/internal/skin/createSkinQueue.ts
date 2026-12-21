@@ -4,6 +4,7 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerSkinRequest, IAutoMovieCompilerStorage } from "../../session";
 import type { IDatabase } from "../database";
 import { finding } from "../diagnostics";
+import { skinAddress } from "./skinAddress";
 import type { IPending } from "./IPending";
 import type { ISkinJob } from "./ISkinJob";
 
@@ -36,7 +37,7 @@ export function createSkinQueue(
       if (stale()) return failure("stale", "The active source changed.");
       let stored: IAutoMovieCompilerStorage.IStored | null;
       try {
-        stored = await storage.read(identity);
+        stored = await storage.read(address);
       } catch (error) {
         return failure(stale() ? "stale" : "storage", String(error));
       }
@@ -56,7 +57,7 @@ export function createSkinQueue(
       const archive: Uint8Array<ArrayBuffer> = new Uint8Array(result.archive);
       try {
         const accepted: boolean = await storage.store({
-          address: identity, bytes: archive.slice(), expected: stored?.generation ?? null,
+          address, bytes: archive.slice(), expected: stored?.generation ?? null,
         });
         if (!accepted || stale()) return failure("stale", "The source or archive generation changed.");
       } catch (error) {
@@ -70,19 +71,20 @@ export function createSkinQueue(
       return failure("archive", "The byte limit must be a nonnegative integer.");
     if (!request.verifyInput())
       return failure("archive", "The preparation identity does not match its inputs.");
+    const address: string = skinAddress(identity, request.sdkIdentity);
     let queue: Map<string, IPending> | undefined = queues.get(storage);
     if (!queue) queues.set(storage, (queue = new Map()));
-    const prior: IPending | undefined = queue.get(identity);
+    const prior: IPending | undefined = queue.get(address);
     if (prior && (!replace || prior.replace) && prior.source === source && prior.limit === maximumBytes)
       return structuredClone(await prior.work);
     // Wait for either outcome of the prior job. Only its own caller receives its failure.
     const ready = prior ? prior.work.catch(() => undefined) : Promise.resolve();
     const work: ReturnType<AutoMovieCompiler["prepareSkin"]> = ready.then(produce);
-    queue.set(identity, { work, limit: maximumBytes, source, replace: !!replace });
+    queue.set(address, { work, limit: maximumBytes, source, replace: !!replace });
     try {
       return structuredClone(await work);
     } finally {
-      if (queue.get(identity)?.work === work) queue.delete(identity);
+      if (queue.get(address)?.work === work) queue.delete(address);
     }
   };
 }

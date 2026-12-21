@@ -13,7 +13,7 @@ test("join concurrent work and serialize one forced replacement behind ordinary 
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
   let builds: number = 0;
   const job: ISkinJob = {
-    identity: "one", maximumBytes: 1,
+    identity: "one", sdkIdentity: "sdk", maximumBytes: 1,
     verifyInput: (): boolean => true,
     verifyOutput: (bytes: Uint8Array): boolean => bytes.length === 1,
     storage: {
@@ -45,7 +45,7 @@ test("a rejected verification releases one queued replacement without retrying t
   const failure = new Error("archive decoder failed");
   const events: string[] = [];
   const job: ISkinJob = {
-    identity: "one", maximumBytes: 1,
+    identity: "one", sdkIdentity: "sdk", maximumBytes: 1,
     verifyInput: () => true,
     verifyOutput: () => {
       events.push("reject");
@@ -80,7 +80,7 @@ test("refuse invalid input and child output, stop on close and discard stale wor
     let runs: number = 0;
     let writes: number = 0;
     const result: Awaited<ReturnType<typeof enqueue>> = await enqueue("", {
-      identity: "one", maximumBytes: condition === "limit" ? 0 : 1,
+      identity: "one", sdkIdentity: "sdk", maximumBytes: condition === "limit" ? 0 : 1,
       verifyInput: (): boolean => condition !== "input",
       verifyOutput: (): boolean => assert.fail("oversized or mismatched data reached the decoder"),
       storage: {
@@ -106,4 +106,30 @@ test("refuse invalid input and child output, stop on close and discard stale wor
     assert.equal(runs, condition === "input" ? 0 : 1);
     assert.equal(writes, 0);
   }
+});
+
+test("an SDK edit separates concurrent work and stored archives without changing the envelope", async () => {
+  const enqueue = createSkinQueue(createDatabase());
+  const stored = new Map<string, IAutoMovieCompilerStorage.IStored>();
+  let builds = 0;
+  const job: ISkinJob = {
+    identity: "one", sdkIdentity: "first", maximumBytes: 1,
+    verifyInput: () => true,
+    verifyOutput: (bytes) => bytes.length === 1,
+    storage: {
+      async read(address) { return stored.get(address) ?? null; },
+      async store({ address, bytes }) {
+        assert.ok(!stored.has(address));
+        stored.set(address, { bytes, size: bytes.length, generation: address });
+        return true;
+      },
+    },
+    async run() { return { identity: "one", archive: new Uint8Array([++builds]) }; },
+  };
+  const edited = { ...job, sdkIdentity: "second" };
+  const results = await Promise.all([job, edited, job].map((request) => enqueue("", request)));
+  assert.deepEqual(results.map(({ value }) => value?.archive[0]), [1, 2, 1]);
+  assert.equal((await enqueue("", edited)).value?.archive[0], 2);
+  assert.equal((await enqueue("", job)).value?.identity, "one");
+  assert.equal(builds, 2);
 });

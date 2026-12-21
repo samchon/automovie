@@ -12,9 +12,11 @@ import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture"
 import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
 import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
+import { resolveHumanSkinArchive } from "./resolveHumanSkinArchive";
 import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
 
 describe("createHumanSkinCachePlugin", () => {
+  const SDK = "fixture-sdk";
   const HASH: string = "a".repeat(64);
   const IDENTITY: string = `sha256:${HASH}`;
   const ARCHIVE: Buffer = createSkinArchiveFixture(IDENTITY);
@@ -84,7 +86,7 @@ describe("createHumanSkinCachePlugin", () => {
     const port: number = (server.address() as net.AddressInfo).port;
     // The host header must name the server's port, so the plugin is built
     // once it is known; the dispatcher reads the routes live.
-    const plugin = createHumanSkinCachePlugin(root, port, options);
+    const plugin = createHumanSkinCachePlugin(root, port, { sdkIdentity: async () => SDK, ...options });
     plugin.configureServer({
       middlewares: {
         use: (
@@ -206,15 +208,7 @@ describe("createHumanSkinCachePlugin", () => {
   });
 
   function storeFile(root: string, hash: string = HASH, version: string = VERSION): string {
-    return path.join(
-      root,
-      "node_modules",
-      ".cache",
-      "automovie",
-      "human-skin",
-      version,
-      hash,
-    );
+    return resolveHumanSkinArchive(root, version, hash, SDK).file;
   }
 
   function writeStoreFile(
@@ -986,6 +980,26 @@ describe("createHumanSkinCachePlugin", () => {
   });
 
   describe("host reuse", () => {
+    test("an SDK edit misses on disk and in memory even with identical data and version", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        let sdk = SDK;
+        const server = await startServer(root, {
+          sdkIdentity: async () => sdk,
+          skinArchives: createHumanSkinMemoryStore(),
+        });
+        try {
+          assert.equal((await server.request("PUT", PATH, { headers: writeHeaders(server.port), body: ARCHIVE })).status, 204);
+          assert.deepEqual((await server.request("GET", PATH)).body, ARCHIVE);
+          sdk = "edited";
+          assert.equal((await server.request("GET", PATH)).status, 204);
+          sdk = SDK;
+          assert.deepEqual((await server.request("GET", PATH)).body, ARCHIVE);
+        } finally {
+          await server.close();
+        }
+      });
+    });
+
     test("a reused archive is served from memory after its file is gone", async () => {
       await withRoot(async (root: string): Promise<void> => {
         writeStoreFile(root, ARCHIVE);
@@ -1123,15 +1137,7 @@ describe("createHumanSkinCachePlugin", () => {
         .digest("hex")}`;
       return {
         identity,
-        file: path.join(
-          PACKAGE,
-          "node_modules",
-          ".cache",
-          "automovie",
-          "human-skin",
-          CHILD_VERSION,
-          identity.slice("sha256:".length),
-        ),
+        file: storeFile(PACKAGE, identity.slice("sha256:".length), CHILD_VERSION),
       };
     }
 

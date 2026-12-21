@@ -5,6 +5,7 @@ import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 import { AutoMovieCompilerModule } from "./internal/session";
+import { skinAddress } from "./internal/skin/skinAddress";
 import { refresh } from "./internal/bundle/refresh";
 import type {
   IAutoMovieCompilerBundle,
@@ -36,6 +37,11 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
 
   public constructor(props: AutoMovieCompiler.IProps = {}) {
     super(props);
+  }
+
+  /** Address a prepared archive by its input identity and the SDK that produces it. */
+  public static skinAddress(identity: string, sdkIdentity: string): string {
+    return skinAddress(identity, sdkIdentity);
   }
 
   /** Rebuild on a source change. Reload only if the emitted bytes changed. */

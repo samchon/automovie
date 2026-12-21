@@ -1,10 +1,24 @@
 import type { IAutoMovieRenderDrawFrameTransport } from "@automovie/render";
 
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
+import { resolveHumanSkinArchive } from "../internal/page/resolveHumanSkinArchive";
+import { readProductionSdkIdentity } from "../internal/production/imports/readProductionSdkIdentity";
 import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieHostPage {
+  /** Locate archives for the current SDK snapshot without preparing a skin. */
+  export async function skinArchiveLocator(
+    root: string,
+  ): Promise<(version: string, hash: string) => string> {
+    const sdk = await readProductionSdkIdentity(root, "process");
+    return (version: string, hash: string): string => {
+      if (!/^v[1-9]\d{0,8}$/u.test(version) || !/^[0-9a-f]{64}$/u.test(hash))
+        throw new Error("Expected a skin version and SHA-256 input hash.");
+      return resolveHumanSkinArchive(root, version, hash, sdk).file;
+    };
+  }
+
   /**
    * Ask the OS for a free port on `127.0.0.1`. The later bind can fail if the
    * port is taken.
@@ -38,6 +52,8 @@ export namespace AutoMovieHostPage {
      * bounded and released by `close`; they never survive the server.
      */
     reuseSkinArchives?: boolean;
+    /** Read the resolved SDK fingerprint for this capture. */
+    sdkIdentity?: () => Promise<string>;
   }
 
   /** Handle returned by the served subject draw page. */

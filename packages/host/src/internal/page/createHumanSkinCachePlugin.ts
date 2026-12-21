@@ -18,6 +18,7 @@ import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import type { IHumanSkinCachePlugin } from "./IHumanSkinCachePlugin";
 import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
 import type { IHumanSkinCacheServer } from "./IHumanSkinCacheServer";
@@ -51,6 +52,7 @@ export function createHumanSkinCachePlugin(
   const storage: IAutoMovieCompilerStorage = createCompilerStorage(resolvedRoot);
   let compiler: AutoMovieCompiler | undefined;
   const skinArchives = options?.skinArchives;
+  const sdkIdentity = options?.sdkIdentity ?? (() => readProductionSdkIdentity(resolvedRoot, "process"));
   const modulePath: string | undefined = options?.modulePath;
   const bundleCache: Map<string, string> | undefined =
     options?.bundleCache ??
@@ -164,10 +166,10 @@ export function createHumanSkinCachePlugin(
       resolvedRoot,
       match[1]!,
       match[2]!,
+      await sdkIdentity(),
     );
     if (req.method === "GET") {
-      const key: string = `${match[1]}/${match[2]}`;
-      const held: Uint8Array | undefined = skinArchives?.read(key);
+      const held: Uint8Array | undefined = skinArchives?.read(file);
       if (held !== undefined) {
         res.setHeader("Content-Type", "application/octet-stream");
         res.setHeader("Content-Length", held.byteLength);
@@ -175,7 +177,7 @@ export function createHumanSkinCachePlugin(
         return;
       }
       // Measure and stream the same file even if another page replaces it.
-      const fill = skinArchives?.beginFill(key);
+      const fill = skinArchives?.beginFill(file);
       let entry: FileHandle;
       try {
         entry = await open(file, "r");
@@ -233,7 +235,7 @@ export function createHumanSkinCachePlugin(
         signal,
       });
       await publishHumanSkinArchive(upload, file, key, length, signal);
-      skinArchives?.delete(key);
+      skinArchives?.delete(file);
     } finally {
       await rm(upload, { force: true });
     }
@@ -296,6 +298,7 @@ export function createHumanSkinCachePlugin(
       const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
       const result: Awaited<ReturnType<AutoMovieCompiler["prepareSkin"]>> =
         await session.prepareSkin({
+          sdkIdentity: await sdkIdentity(),
           preparation: record.preparation,
           maximumBytes: MAXIMUM_BYTES,
           replace: record.replace === true,
@@ -344,6 +347,7 @@ export function createHumanSkinCachePlugin(
       resolvedRoot,
       version,
       hash,
+      await sdkIdentity(),
     );
     const key: string = `${version}/${hash}`;
     // The archive may already be stored, by a previous page or process.
@@ -363,7 +367,7 @@ export function createHumanSkinCachePlugin(
       }
     }
     signal.throwIfAborted();
-    const existingInFlight: IInFlightPrepare | undefined = preparing.get(key);
+    const existingInFlight: IInFlightPrepare | undefined = preparing.get(file);
     let active: Promise<IHumanSkinPrepareOutcome>;
     if (
       existingInFlight !== undefined &&
@@ -383,9 +387,9 @@ export function createHumanSkinCachePlugin(
         ),
         replace,
       };
-      preparing.set(key, next);
+      preparing.set(file, next);
       active = next.promise.finally((): void => {
-        if (preparing.get(key) === next) preparing.delete(key);
+        if (preparing.get(file) === next) preparing.delete(file);
       });
     }
     const outcome: IHumanSkinPrepareOutcome = await active;
@@ -478,7 +482,7 @@ export function createHumanSkinCachePlugin(
           message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
         };
       await publishHumanSkinArchive(staged, file, key, outcome.bytes, signal);
-      skinArchives?.delete(key);
+      skinArchives?.delete(file);
       return outcome;
     } catch (error) {
       return { success: false, type: "run", message: messageOf(error) };

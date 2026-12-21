@@ -6,7 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import { serveProductionDrawPage } from "./serveProductionDrawPage";
 
 describe("serveProductionDrawPage", () => {
@@ -261,15 +261,8 @@ describe("serveProductionDrawPage", () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "c".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 17);
-      const storedPath: string = path.join(
-        root,
-        "node_modules",
-        ".cache",
-        "automovie",
-        "human-skin",
-        "v1",
-        hash,
-      );
+      const locate = await AutoMovieHostPage.skinArchiveLocator(root);
+      const storedPath: string = locate("v1", hash);
       const mountSkinGet = async (
         reuseSkinArchives: boolean | undefined,
       ): Promise<{

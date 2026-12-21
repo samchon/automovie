@@ -6,6 +6,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { IHumanSkinCachePlugin } from "../page/IHumanSkinCachePlugin";
 import { serveInspectorPage } from "./serveInspectorPage";
@@ -192,15 +193,8 @@ describe("serveInspectorPage", () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "b".repeat(64);
       const archive: Buffer = Buffer.alloc(64, 5);
-      const storedPath: string = path.join(
-        root,
-        "node_modules",
-        ".cache",
-        "automovie",
-        "human-skin",
-        "v1",
-        hash,
-      );
+      const locate = await AutoMovieHostPage.skinArchiveLocator(root);
+      const storedPath: string = locate("v1", hash);
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
       fs.writeFileSync(storedPath, archive);
       const { vite, configs } = recording();

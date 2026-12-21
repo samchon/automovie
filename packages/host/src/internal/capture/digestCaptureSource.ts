@@ -68,7 +68,7 @@ export async function digestCaptureSource(
         : await fs.readFile(path.resolve(root, props.props), "utf8"),
       props.backend,
       files,
-      await readProductionSdkIdentity(root, "process"),
+      await (props.sdkIdentity?.() ?? readProductionSdkIdentity(root, "process")),
     ]),
   );
 }
