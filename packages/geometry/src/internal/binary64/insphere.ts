@@ -1,0 +1,489 @@
+import { SHEWCHUK_EPSILON } from "./shewchuk/SHEWCHUK_EPSILON";
+import { SHEWCHUK_RESULT_ERR_BOUND } from "./shewchuk/SHEWCHUK_RESULT_ERR_BOUND";
+import { shewchukCrossProduct } from "./shewchuk/shewchukCrossProduct";
+import { shewchukEstimate } from "./shewchuk/shewchukEstimate";
+import { shewchukNegate } from "./shewchuk/shewchukNegate";
+import { shewchukScale } from "./shewchuk/shewchukScale";
+import { shewchukSum } from "./shewchuk/shewchukSum";
+import { shewchukSumThree } from "./shewchuk/shewchukSumThree";
+
+const ISP_ERR_BOUND_A: number = (16 + 224 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
+const ISP_ERR_BOUND_B: number = (5 + 72 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
+const ISP_ERR_BOUND_C: number =
+  (71 + 1408 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
+
+function sumThreeScale(
+  a: Float64Array,
+  b: Float64Array,
+  c: Float64Array,
+  az: number,
+  bz: number,
+  cz: number,
+  s8: Float64Array,
+  s8b: Float64Array,
+  s8c: Float64Array,
+  s16: Float64Array,
+  out: Float64Array,
+): number {
+  return shewchukSumThree(
+    shewchukScale(4, a, az, s8),
+    s8,
+    shewchukScale(4, b, bz, s8b),
+    s8b,
+    shewchukScale(4, c, cz, s8c),
+    s8c,
+    s16,
+    out,
+  );
+}
+
+function insphereExact(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+): number {
+  const ab: Float64Array = new Float64Array(4);
+  const bc: Float64Array = new Float64Array(4);
+  const cd: Float64Array = new Float64Array(4);
+  const de: Float64Array = new Float64Array(4);
+  const ea: Float64Array = new Float64Array(4);
+  const ac: Float64Array = new Float64Array(4);
+  const bd: Float64Array = new Float64Array(4);
+  const ce: Float64Array = new Float64Array(4);
+  const da: Float64Array = new Float64Array(4);
+  const eb: Float64Array = new Float64Array(4);
+
+  const abc: Float64Array = new Float64Array(24);
+  const bcd: Float64Array = new Float64Array(24);
+  const cde: Float64Array = new Float64Array(24);
+  const dea: Float64Array = new Float64Array(24);
+  const eab: Float64Array = new Float64Array(24);
+  const abd: Float64Array = new Float64Array(24);
+  const bce: Float64Array = new Float64Array(24);
+  const cda: Float64Array = new Float64Array(24);
+  const deb: Float64Array = new Float64Array(24);
+  const eac: Float64Array = new Float64Array(24);
+
+  const adet: Float64Array = new Float64Array(1152);
+  const bdet: Float64Array = new Float64Array(1152);
+  const cdet: Float64Array = new Float64Array(1152);
+  const ddet: Float64Array = new Float64Array(1152);
+  const edet: Float64Array = new Float64Array(1152);
+  const abdet: Float64Array = new Float64Array(2304);
+  const cddet: Float64Array = new Float64Array(2304);
+  const cdedet: Float64Array = new Float64Array(3456);
+  const deter: Float64Array = new Float64Array(5760);
+
+  const s8: Float64Array = new Float64Array(8);
+  const s8b: Float64Array = new Float64Array(8);
+  const s8c: Float64Array = new Float64Array(8);
+  const s16: Float64Array = new Float64Array(16);
+  const s48: Float64Array = new Float64Array(48);
+  const s48b: Float64Array = new Float64Array(48);
+  const s96: Float64Array = new Float64Array(96);
+  const s192: Float64Array = new Float64Array(192);
+  const s384x: Float64Array = new Float64Array(384);
+  const s384y: Float64Array = new Float64Array(384);
+  const s384z: Float64Array = new Float64Array(384);
+  const s768: Float64Array = new Float64Array(768);
+
+  function liftExact(
+    alen: number,
+    a: Float64Array,
+    blen: number,
+    b: Float64Array,
+    clen: number,
+    c: Float64Array,
+    dlen: number,
+    d: Float64Array,
+    x: number,
+    y: number,
+    z: number,
+    out: Float64Array,
+  ): number {
+    const len: number = shewchukSum(
+      shewchukSum(alen, a, blen, b, s48),
+      s48,
+      shewchukNegate(shewchukSum(clen, c, dlen, d, s48b), s48b),
+      s48b,
+      s96,
+    );
+    return shewchukSumThree(
+      shewchukScale(shewchukScale(len, s96, x, s192), s192, x, s384x),
+      s384x,
+      shewchukScale(shewchukScale(len, s96, y, s192), s192, y, s384y),
+      s384y,
+      shewchukScale(shewchukScale(len, s96, z, s192), s192, z, s384z),
+      s384z,
+      s768,
+      out,
+    );
+  }
+
+  shewchukCrossProduct(ax, ay, bx, by, ab);
+  shewchukCrossProduct(bx, by, cx, cy, bc);
+  shewchukCrossProduct(cx, cy, dx, dy, cd);
+  shewchukCrossProduct(dx, dy, ex, ey, de);
+  shewchukCrossProduct(ex, ey, ax, ay, ea);
+  shewchukCrossProduct(ax, ay, cx, cy, ac);
+  shewchukCrossProduct(bx, by, dx, dy, bd);
+  shewchukCrossProduct(cx, cy, ex, ey, ce);
+  shewchukCrossProduct(dx, dy, ax, ay, da);
+  shewchukCrossProduct(ex, ey, bx, by, eb);
+
+  const abcLen: number = sumThreeScale(ab, bc, ac, cz, az, -bz, s8, s8b, s8c, s16, abc);
+  const bcdLen: number = sumThreeScale(bc, cd, bd, dz, bz, -cz, s8, s8b, s8c, s16, bcd);
+  const cdeLen: number = sumThreeScale(cd, de, ce, ez, cz, -dz, s8, s8b, s8c, s16, cde);
+  const deaLen: number = sumThreeScale(de, ea, da, az, dz, -ez, s8, s8b, s8c, s16, dea);
+  const eabLen: number = sumThreeScale(ea, ab, eb, bz, ez, -az, s8, s8b, s8c, s16, eab);
+  const abdLen: number = sumThreeScale(ab, bd, da, dz, az, bz, s8, s8b, s8c, s16, abd);
+  const bceLen: number = sumThreeScale(bc, ce, eb, ez, bz, cz, s8, s8b, s8c, s16, bce);
+  const cdaLen: number = sumThreeScale(cd, da, ac, az, cz, dz, s8, s8b, s8c, s16, cda);
+  const debLen: number = sumThreeScale(de, eb, bd, bz, dz, ez, s8, s8b, s8c, s16, deb);
+  const eacLen: number = sumThreeScale(ea, ac, ce, cz, ez, az, s8, s8b, s8c, s16, eac);
+
+  const deterLen: number = shewchukSumThree(
+    liftExact(cdeLen, cde, bceLen, bce, debLen, deb, bcdLen, bcd, ax, ay, az, adet),
+    adet,
+    liftExact(deaLen, dea, cdaLen, cda, eacLen, eac, cdeLen, cde, bx, by, bz, bdet),
+    bdet,
+    shewchukSumThree(
+      liftExact(eabLen, eab, debLen, deb, abdLen, abd, deaLen, dea, cx, cy, cz, cdet),
+      cdet,
+      liftExact(abcLen, abc, eacLen, eac, bceLen, bce, eabLen, eab, dx, dy, dz, ddet),
+      ddet,
+      liftExact(bcdLen, bcd, abdLen, abd, cdaLen, cda, abcLen, abc, ex, ey, ez, edet),
+      edet,
+      cddet,
+      cdedet,
+    ),
+    cdedet,
+    abdet,
+    deter,
+  );
+
+  return deter[deterLen - 1]!;
+}
+
+function insphereAdapt(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+  permanent: number,
+): number {
+  const ab: Float64Array = new Float64Array(4);
+  const bc: Float64Array = new Float64Array(4);
+  const cd: Float64Array = new Float64Array(4);
+  const da: Float64Array = new Float64Array(4);
+  const ac: Float64Array = new Float64Array(4);
+  const bd: Float64Array = new Float64Array(4);
+
+  const s8: Float64Array = new Float64Array(8);
+  const s8b: Float64Array = new Float64Array(8);
+  const s8c: Float64Array = new Float64Array(8);
+  const s16: Float64Array = new Float64Array(16);
+  const s24: Float64Array = new Float64Array(24);
+  const s48: Float64Array = new Float64Array(48);
+  const xdet: Float64Array = new Float64Array(96);
+  const ydet: Float64Array = new Float64Array(96);
+  const zdet: Float64Array = new Float64Array(96);
+  const s192: Float64Array = new Float64Array(192);
+
+  const adet: Float64Array = new Float64Array(288);
+  const bdet: Float64Array = new Float64Array(288);
+  const cdet: Float64Array = new Float64Array(288);
+  const ddet: Float64Array = new Float64Array(288);
+  const abdet: Float64Array = new Float64Array(576);
+  const cddet: Float64Array = new Float64Array(576);
+  const fin: Float64Array = new Float64Array(1152);
+
+  function liftAdapt(
+    a: Float64Array,
+    b: Float64Array,
+    c: Float64Array,
+    azv: number,
+    bzv: number,
+    czv: number,
+    x: number,
+    y: number,
+    z: number,
+    out: Float64Array,
+  ): number {
+    const len: number = sumThreeScale(a, b, c, azv, bzv, czv, s8, s8b, s8c, s16, s24);
+    return shewchukSumThree(
+      shewchukScale(shewchukScale(len, s24, x, s48), s48, x, xdet),
+      xdet,
+      shewchukScale(shewchukScale(len, s24, y, s48), s48, y, ydet),
+      ydet,
+      shewchukScale(shewchukScale(len, s24, z, s48), s48, z, zdet),
+      zdet,
+      s192,
+      out,
+    );
+  }
+
+  const aex: number = ax - ex;
+  const bex: number = bx - ex;
+  const cex: number = cx - ex;
+  const dex: number = dx - ex;
+  const aey: number = ay - ey;
+  const bey: number = by - ey;
+  const cey: number = cy - ey;
+  const dey: number = dy - ey;
+  const aez: number = az - ez;
+  const bez: number = bz - ez;
+  const cez: number = cz - ez;
+  const dez: number = dz - ez;
+
+  const ab3: number = shewchukCrossProduct(aex, aey, bex, bey, ab);
+  const bc3: number = shewchukCrossProduct(bex, bey, cex, cey, bc);
+  const cd3: number = shewchukCrossProduct(cex, cey, dex, dey, cd);
+  const da3: number = shewchukCrossProduct(dex, dey, aex, aey, da);
+  const ac3: number = shewchukCrossProduct(aex, aey, cex, cey, ac);
+  const bd3: number = shewchukCrossProduct(bex, bey, dex, dey, bd);
+
+  const finLen: number = shewchukSum(
+    shewchukSum(
+      shewchukNegate(liftAdapt(bc, cd, bd, dez, bez, -cez, aex, aey, aez, adet), adet),
+      adet,
+      liftAdapt(cd, da, ac, aez, cez, dez, bex, bey, bez, bdet),
+      bdet,
+      abdet,
+    ),
+    abdet,
+    shewchukSum(
+      shewchukNegate(liftAdapt(da, ab, bd, bez, dez, aez, cex, cey, cez, cdet), cdet),
+      cdet,
+      liftAdapt(ab, bc, ac, cez, aez, -bez, dex, dey, dez, ddet),
+      ddet,
+      cddet,
+    ),
+    cddet,
+    fin,
+  );
+
+  let det: number = shewchukEstimate(finLen, fin);
+  let errbound: number = ISP_ERR_BOUND_B * permanent;
+  if (det >= errbound || -det >= errbound) return det;
+
+  let bvirt: number = ax - aex;
+  const aextail: number = ax - (aex + bvirt) + (bvirt - ex);
+  bvirt = ay - aey;
+  const aeytail: number = ay - (aey + bvirt) + (bvirt - ey);
+  bvirt = az - aez;
+  const aeztail: number = az - (aez + bvirt) + (bvirt - ez);
+  bvirt = bx - bex;
+  const bextail: number = bx - (bex + bvirt) + (bvirt - ex);
+  bvirt = by - bey;
+  const beytail: number = by - (bey + bvirt) + (bvirt - ey);
+  bvirt = bz - bez;
+  const beztail: number = bz - (bez + bvirt) + (bvirt - ez);
+  bvirt = cx - cex;
+  const cextail: number = cx - (cex + bvirt) + (bvirt - ex);
+  bvirt = cy - cey;
+  const ceytail: number = cy - (cey + bvirt) + (bvirt - ey);
+  bvirt = cz - cez;
+  const ceztail: number = cz - (cez + bvirt) + (bvirt - ez);
+  bvirt = dx - dex;
+  const dextail: number = dx - (dex + bvirt) + (bvirt - ex);
+  bvirt = dy - dey;
+  const deytail: number = dy - (dey + bvirt) + (bvirt - ey);
+  bvirt = dz - dez;
+  const deztail: number = dz - (dez + bvirt) + (bvirt - ez);
+
+  if (
+    aextail === 0 &&
+    aeytail === 0 &&
+    aeztail === 0 &&
+    bextail === 0 &&
+    beytail === 0 &&
+    beztail === 0 &&
+    cextail === 0 &&
+    ceytail === 0 &&
+    ceztail === 0 &&
+    dextail === 0 &&
+    deytail === 0 &&
+    deztail === 0
+  )
+    return det;
+
+  errbound = ISP_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
+
+  const abeps: number = aex * beytail + bey * aextail - (aey * bextail + bex * aeytail);
+  const bceps: number = bex * ceytail + cey * bextail - (bey * cextail + cex * beytail);
+  const cdeps: number = cex * deytail + dey * cextail - (cey * dextail + dex * ceytail);
+  const daeps: number = dex * aeytail + aey * dextail - (dey * aextail + aex * deytail);
+  const aceps: number = aex * ceytail + cey * aextail - (aey * cextail + cex * aeytail);
+  const bdeps: number = bex * deytail + dey * bextail - (bey * dextail + dex * beytail);
+  det +=
+    (bex * bex + bey * bey + bez * bez) *
+      (cez * daeps + dez * aceps + aez * cdeps + (ceztail * da3 + deztail * ac3 + aeztail * cd3)) +
+    (dex * dex + dey * dey + dez * dez) *
+      (aez * bceps - bez * aceps + cez * abeps + (aeztail * bc3 - beztail * ac3 + ceztail * ab3)) -
+    ((aex * aex + aey * aey + aez * aez) *
+      (bez * cdeps - cez * bdeps + dez * bceps + (beztail * cd3 - ceztail * bd3 + deztail * bc3)) +
+      (cex * cex + cey * cey + cez * cez) *
+        (dez * abeps + aez * bdeps + bez * daeps + (deztail * ab3 + aeztail * bd3 + beztail * da3))) +
+    2 *
+      ((bex * bextail + bey * beytail + bez * beztail) * (cez * da3 + dez * ac3 + aez * cd3) +
+        (dex * dextail + dey * deytail + dez * deztail) * (aez * bc3 - bez * ac3 + cez * ab3) -
+        ((aex * aextail + aey * aeytail + aez * aeztail) * (bez * cd3 - cez * bd3 + dez * bc3) +
+          (cex * cextail + cey * ceytail + cez * ceztail) * (dez * ab3 + aez * bd3 + bez * da3)));
+
+  if (det >= errbound || -det >= errbound) return det;
+
+  return insphereExact(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+    ex,
+    ey,
+    ez,
+  );
+}
+
+/**
+ * Exact adaptive-precision 3D insphere predicate (Shewchuk 1997).
+ *
+ * When `orient3d(a, b, c, d) > 0`, returns a positive value if `e` lies
+ * strictly inside the circumsphere of `(a, b, c, d)`, negative if outside,
+ * and `0` if cospherical. Reversing the orientation of `(a, b, c, d)` reverses
+ * the sign (so for positive right-hand tetrahedron volume `orient3d < 0`,
+ * strictly inside is negative). The Stage-A fast filter uses stack-local
+ * scalars only with zero heap allocations and zero module-level mutable
+ * scratch arrays.
+ *
+ * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
+ * `src/insphere.js:1-270`.
+ */
+export function insphere(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+): number {
+  const aex: number = ax - ex;
+  const bex: number = bx - ex;
+  const cex: number = cx - ex;
+  const dex: number = dx - ex;
+  const aey: number = ay - ey;
+  const bey: number = by - ey;
+  const cey: number = cy - ey;
+  const dey: number = dy - ey;
+  const aez: number = az - ez;
+  const bez: number = bz - ez;
+  const cez: number = cz - ez;
+  const dez: number = dz - ez;
+
+  const aexbey: number = aex * bey;
+  const bexaey: number = bex * aey;
+  const ab: number = aexbey - bexaey;
+  const bexcey: number = bex * cey;
+  const cexbey: number = cex * bey;
+  const bc: number = bexcey - cexbey;
+  const cexdey: number = cex * dey;
+  const dexcey: number = dex * cey;
+  const cd: number = cexdey - dexcey;
+  const dexaey: number = dex * aey;
+  const aexdey: number = aex * dey;
+  const da: number = dexaey - aexdey;
+  const aexcey: number = aex * cey;
+  const cexaey: number = cex * aey;
+  const ac: number = aexcey - cexaey;
+  const bexdey: number = bex * dey;
+  const dexbey: number = dex * bey;
+  const bd: number = bexdey - dexbey;
+
+  const alift: number = aex * aex + aey * aey + aez * aez;
+  const blift: number = bex * bex + bey * bey + bez * bez;
+  const clift: number = cex * cex + cey * cey + cez * cez;
+  const dlift: number = dex * dex + dey * dey + dez * dez;
+
+  const det: number =
+    dlift * (aez * bc - bez * ac + cez * ab) -
+    clift * (dez * ab + aez * bd + bez * da) +
+    (blift * (cez * da + dez * ac + aez * cd) -
+      alift * (bez * cd - cez * bd + dez * bc));
+
+  const aezplus: number = Math.abs(aez);
+  const bezplus: number = Math.abs(bez);
+  const cezplus: number = Math.abs(cez);
+  const dezplus: number = Math.abs(dez);
+  const aexbeyplus: number = Math.abs(aexbey) + Math.abs(bexaey);
+  const bexceyplus: number = Math.abs(bexcey) + Math.abs(cexbey);
+  const cexdeyplus: number = Math.abs(cexdey) + Math.abs(dexcey);
+  const dexaeyplus: number = Math.abs(dexaey) + Math.abs(aexdey);
+  const aexceyplus: number = Math.abs(aexcey) + Math.abs(cexaey);
+  const bexdeyplus: number = Math.abs(bexdey) + Math.abs(dexbey);
+  const permanent: number =
+    (cexdeyplus * bezplus + bexdeyplus * cezplus + bexceyplus * dezplus) * alift +
+    (dexaeyplus * cezplus + aexceyplus * dezplus + cexdeyplus * aezplus) * blift +
+    (aexbeyplus * dezplus + bexdeyplus * aezplus + dexaeyplus * bezplus) * clift +
+    (bexceyplus * aezplus + aexceyplus * bezplus + aexbeyplus * cezplus) * dlift;
+
+  const errbound: number = ISP_ERR_BOUND_A * permanent;
+  if (det > errbound || -det > errbound) return det;
+
+  return insphereAdapt(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+    ex,
+    ey,
+    ez,
+    permanent,
+  );
+}

@@ -1,54 +1,81 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { cross } from "../../vectors/vector3/cross";
-import { dot } from "../../vectors/vector3/dot";
-import { length } from "../../vectors/vector3/length";
-import { scale } from "../../vectors/vector3/scale";
-import { subtract } from "../../vectors/vector3/subtract";
+import { insphere } from "../../binary64/insphere";
+import { orient3d } from "../../binary64/orient3d";
 
 /**
- * Prepare whether points lie strictly inside a tetrahedron's circumsphere.
+ * Prepare whether points lie strictly inside a tetrahedron's circumsphere
+ * using exact adaptive-precision Shewchuk `orient3d` and `insphere`.
+ *
+ * Under the shared right-hand sign convention (`delaunayVolume = -orient3d`),
+ * a positively oriented tetrahedron has `orient3d(a, b, c, d) < 0` and a point
+ * `p` lies strictly inside its circumsphere iff `insphere(a, b, c, d, p) < 0`.
+ * For an inverted tetrahedron (`orient3d > 0`), strictly inside is
+ * `insphere > 0`. Flat tetrahedra (`orient3d === 0`) return `false`.
+ *
  * Parameter points: The points.
  * Parameter t: The tetrahedron.
- * Returns: A reader of whether a point lies inside; false for a flat
- * tetrahedron.
+ * Returns: A reader of whether a point lies strictly inside; false for a flat
+ * tetrahedron or cospherical points.
  */
 export function prepareDelaunayCircumscribesImplementation(
   points: readonly IAutoMovieVector3[],
   t: readonly [number, number, number, number],
 ): (p: IAutoMovieVector3) => boolean {
-  // The circumcentre c solves 2 (q_k - a) · c = |q_k|² - |a|² for the
-  // three other corners q_k, by Cramer's rule.
   const a: IAutoMovieVector3 = points[t[0]]!;
-  const rows: IAutoMovieVector3[] = [t[1], t[2], t[3]].map(
-    (i: number): IAutoMovieVector3 => scale(subtract(points[i]!, a), 2),
+  const b: IAutoMovieVector3 = points[t[1]]!;
+  const c: IAutoMovieVector3 = points[t[2]]!;
+  const d: IAutoMovieVector3 = points[t[3]]!;
+  const orientation: number = orient3d(
+    a.x,
+    a.y,
+    a.z,
+    b.x,
+    b.y,
+    b.z,
+    c.x,
+    c.y,
+    c.z,
+    d.x,
+    d.y,
+    d.z,
   );
-  const rhs: number[] = [t[1], t[2], t[3]].map(
-    (i: number): number => dot(points[i]!, points[i]!) - dot(a, a),
-  );
-  function det(
-    u: IAutoMovieVector3,
-    v: IAutoMovieVector3,
-    w: IAutoMovieVector3,
-  ): number {
-    return dot(u, cross(v, w));
-  }
-  function column(k: number): IAutoMovieVector3[] {
-    return rows.map((r: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-      k === 0
-        ? { x: rhs[i]!, y: r.y, z: r.z }
-        : k === 1
-          ? { x: r.x, y: rhs[i]!, z: r.z }
-          : { x: r.x, y: r.y, z: rhs[i]! },
-    );
-  }
-  const d: number = det(rows[0]!, rows[1]!, rows[2]!);
-  if (d === 0) return (): boolean => false;
-  const [cx, cy, cz] = [0, 1, 2].map((k: number): number => {
-    const m: IAutoMovieVector3[] = column(k);
-    return det(m[0]!, m[1]!, m[2]!) / d;
-  }) as [number, number, number];
-  const c: IAutoMovieVector3 = { x: cx, y: cy, z: cz };
-  const radius: number = length(subtract(a, c));
-  return (p: IAutoMovieVector3): boolean => length(subtract(p, c)) < radius;
+  if (orientation === 0) return (): boolean => false;
+  if (orientation < 0)
+    return (p: IAutoMovieVector3): boolean =>
+      insphere(
+        a.x,
+        a.y,
+        a.z,
+        b.x,
+        b.y,
+        b.z,
+        c.x,
+        c.y,
+        c.z,
+        d.x,
+        d.y,
+        d.z,
+        p.x,
+        p.y,
+        p.z,
+      ) < 0;
+  return (p: IAutoMovieVector3): boolean =>
+    insphere(
+      a.x,
+      a.y,
+      a.z,
+      b.x,
+      b.y,
+      b.z,
+      c.x,
+      c.y,
+      c.z,
+      d.x,
+      d.y,
+      d.z,
+      p.x,
+      p.y,
+      p.z,
+    ) > 0;
 }

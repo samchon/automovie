@@ -1,0 +1,296 @@
+import { SHEWCHUK_EPSILON } from "./shewchuk/SHEWCHUK_EPSILON";
+import { SHEWCHUK_RESULT_ERR_BOUND } from "./shewchuk/SHEWCHUK_RESULT_ERR_BOUND";
+import { shewchukCrossProduct } from "./shewchuk/shewchukCrossProduct";
+import { shewchukEstimate } from "./shewchuk/shewchukEstimate";
+import { shewchukScale } from "./shewchuk/shewchukScale";
+import { shewchukSum } from "./shewchuk/shewchukSum";
+import { shewchukTwoOneProduct } from "./shewchuk/shewchukTwoOneProduct";
+import { shewchukTwoProduct } from "./shewchuk/shewchukTwoProduct";
+
+const O3D_ERR_BOUND_A: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
+const O3D_ERR_BOUND_B: number = (3 + 28 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
+const O3D_ERR_BOUND_C: number =
+  (26 + 288 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
+
+function tailInit(
+  xtail: number,
+  ytail: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  a: Float64Array,
+  b: Float64Array,
+): number {
+  if (xtail === 0) {
+    if (ytail === 0) {
+      a[0] = 0;
+      b[0] = 0;
+      return 1;
+    }
+    shewchukTwoProduct(-ytail, ax, a);
+    shewchukTwoProduct(ytail, bx, b);
+    return 2;
+  }
+  if (ytail === 0) {
+    shewchukTwoProduct(xtail, ay, a);
+    shewchukTwoProduct(-xtail, by, b);
+    return 2;
+  }
+  shewchukCrossProduct(xtail, ax, ytail, ay, a);
+  shewchukCrossProduct(ytail, by, xtail, bx, b);
+  return 4;
+}
+
+function orient3dAdapt(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  permanent: number,
+): number {
+  const bc: Float64Array = new Float64Array(4);
+  const ca: Float64Array = new Float64Array(4);
+  const ab: Float64Array = new Float64Array(4);
+  const s8: Float64Array = new Float64Array(8);
+  const s8b: Float64Array = new Float64Array(8);
+  const s16: Float64Array = new Float64Array(16);
+  let fin: Float64Array = new Float64Array(192);
+  let fin2: Float64Array = new Float64Array(192);
+
+  function finAdd(finLen: number, alen: number, a: Float64Array): number {
+    const nextLen: number = shewchukSum(finLen, fin, alen, a, fin2);
+    const tmp: Float64Array = fin;
+    fin = fin2;
+    fin2 = tmp;
+    return nextLen;
+  }
+
+  const adx: number = ax - dx;
+  const bdx: number = bx - dx;
+  const cdx: number = cx - dx;
+  const ady: number = ay - dy;
+  const bdy: number = by - dy;
+  const cdy: number = cy - dy;
+  const adz: number = az - dz;
+  const bdz: number = bz - dz;
+  const cdz: number = cz - dz;
+
+  shewchukCrossProduct(bdx, bdy, cdx, cdy, bc);
+  shewchukCrossProduct(cdx, cdy, adx, ady, ca);
+  shewchukCrossProduct(adx, ady, bdx, bdy, ab);
+
+  let finLen: number = shewchukSum(
+    shewchukSum(
+      shewchukScale(4, bc, adz, s8),
+      s8,
+      shewchukScale(4, ca, bdz, s8b),
+      s8b,
+      s16,
+    ),
+    s16,
+    shewchukScale(4, ab, cdz, s8),
+    s8,
+    fin,
+  );
+
+  let det: number = shewchukEstimate(finLen, fin);
+  let errbound: number = O3D_ERR_BOUND_B * permanent;
+  if (det >= errbound || -det >= errbound) return det;
+
+  let bvirt: number = ax - adx;
+  const adxtail: number = ax - (adx + bvirt) + (bvirt - dx);
+  bvirt = bx - bdx;
+  const bdxtail: number = bx - (bdx + bvirt) + (bvirt - dx);
+  bvirt = cx - cdx;
+  const cdxtail: number = cx - (cdx + bvirt) + (bvirt - dx);
+  bvirt = ay - ady;
+  const adytail: number = ay - (ady + bvirt) + (bvirt - dy);
+  bvirt = by - bdy;
+  const bdytail: number = by - (bdy + bvirt) + (bvirt - dy);
+  bvirt = cy - cdy;
+  const cdytail: number = cy - (cdy + bvirt) + (bvirt - dy);
+  bvirt = az - adz;
+  const adztail: number = az - (adz + bvirt) + (bvirt - dz);
+  bvirt = bz - bdz;
+  const bdztail: number = bz - (bdz + bvirt) + (bvirt - dz);
+  bvirt = cz - cdz;
+  const cdztail: number = cz - (cdz + bvirt) + (bvirt - dz);
+
+  if (
+    adxtail === 0 &&
+    bdxtail === 0 &&
+    cdxtail === 0 &&
+    adytail === 0 &&
+    bdytail === 0 &&
+    cdytail === 0 &&
+    adztail === 0 &&
+    bdztail === 0 &&
+    cdztail === 0
+  )
+    return det;
+
+  errbound = O3D_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
+  det +=
+    adz * (bdx * cdytail + cdy * bdxtail - (bdy * cdxtail + cdx * bdytail)) +
+    adztail * (bdx * cdy - bdy * cdx) +
+    bdz * (cdx * adytail + ady * cdxtail - (cdy * adxtail + adx * cdytail)) +
+    bdztail * (cdx * ady - cdy * adx) +
+    cdz * (adx * bdytail + bdy * adxtail - (ady * bdxtail + bdx * adytail)) +
+    cdztail * (adx * bdy - ady * bdx);
+  if (det >= errbound || -det >= errbound) return det;
+
+  const atB: Float64Array = new Float64Array(4);
+  const atC: Float64Array = new Float64Array(4);
+  const btC: Float64Array = new Float64Array(4);
+  const btA: Float64Array = new Float64Array(4);
+  const ctA: Float64Array = new Float64Array(4);
+  const ctB: Float64Array = new Float64Array(4);
+  const bct: Float64Array = new Float64Array(8);
+  const cat: Float64Array = new Float64Array(8);
+  const abt: Float64Array = new Float64Array(8);
+  const s12: Float64Array = new Float64Array(12);
+  const u: Float64Array = new Float64Array(4);
+  const pair: Float64Array = new Float64Array(2);
+
+  function tailAdd(
+    currentLen: number,
+    a: number,
+    b: number,
+    k: number,
+    z: number,
+  ): number {
+    shewchukTwoProduct(a, b, pair);
+    shewchukTwoOneProduct(pair[1]!, pair[0]!, k, u);
+    let len: number = finAdd(currentLen, 4, u);
+    if (z !== 0) {
+      shewchukTwoOneProduct(pair[1]!, pair[0]!, z, u);
+      len = finAdd(len, 4, u);
+    }
+    return len;
+  }
+
+  const atLen: number = tailInit(adxtail, adytail, bdx, bdy, cdx, cdy, atB, atC);
+  const btLen: number = tailInit(bdxtail, bdytail, cdx, cdy, adx, ady, btC, btA);
+  const ctLen: number = tailInit(cdxtail, cdytail, adx, ady, bdx, bdy, ctA, ctB);
+
+  const bctLen: number = shewchukSum(btLen, btC, ctLen, ctB, bct);
+  finLen = finAdd(finLen, shewchukScale(bctLen, bct, adz, s16), s16);
+
+  const catLen: number = shewchukSum(ctLen, ctA, atLen, atC, cat);
+  finLen = finAdd(finLen, shewchukScale(catLen, cat, bdz, s16), s16);
+
+  const abtLen: number = shewchukSum(atLen, atB, btLen, btA, abt);
+  finLen = finAdd(finLen, shewchukScale(abtLen, abt, cdz, s16), s16);
+
+  if (adztail !== 0) {
+    finLen = finAdd(finLen, shewchukScale(4, bc, adztail, s12), s12);
+    finLen = finAdd(finLen, shewchukScale(bctLen, bct, adztail, s16), s16);
+  }
+  if (bdztail !== 0) {
+    finLen = finAdd(finLen, shewchukScale(4, ca, bdztail, s12), s12);
+    finLen = finAdd(finLen, shewchukScale(catLen, cat, bdztail, s16), s16);
+  }
+  if (cdztail !== 0) {
+    finLen = finAdd(finLen, shewchukScale(4, ab, cdztail, s12), s12);
+    finLen = finAdd(finLen, shewchukScale(abtLen, abt, cdztail, s16), s16);
+  }
+
+  if (adxtail !== 0) {
+    if (bdytail !== 0) finLen = tailAdd(finLen, adxtail, bdytail, cdz, cdztail);
+    if (cdytail !== 0) finLen = tailAdd(finLen, -adxtail, cdytail, bdz, bdztail);
+  }
+  if (bdxtail !== 0) {
+    if (cdytail !== 0) finLen = tailAdd(finLen, bdxtail, cdytail, adz, adztail);
+    if (adytail !== 0) finLen = tailAdd(finLen, -bdxtail, adytail, cdz, cdztail);
+  }
+  if (cdxtail !== 0) {
+    if (adytail !== 0) finLen = tailAdd(finLen, cdxtail, adytail, bdz, bdztail);
+    if (bdytail !== 0) finLen = tailAdd(finLen, -cdxtail, bdytail, adz, adztail);
+  }
+
+  return fin[finLen - 1]!;
+}
+
+/**
+ * Exact adaptive-precision 3D orientation predicate (Shewchuk 1997).
+ *
+ * Returns `det([a - d, b - d, c - d])`: positive when `d` lies below the
+ * right-hand plane of `(a, b, c)`, negative when `d` lies above it (positive
+ * right-hand tetrahedron volume `dot((b - a) x (c - a), d - a) = -orient3d`),
+ * and `0` when coplanar. The Stage-A fast filter uses stack-local scalars only
+ * with zero heap allocations and zero module-level mutable scratch arrays.
+ *
+ * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
+ * `src/orient3d.js:1-220`.
+ */
+export function orient3d(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+): number {
+  const adx: number = ax - dx;
+  const bdx: number = bx - dx;
+  const cdx: number = cx - dx;
+  const ady: number = ay - dy;
+  const bdy: number = by - dy;
+  const cdy: number = cy - dy;
+  const adz: number = az - dz;
+  const bdz: number = bz - dz;
+  const cdz: number = cz - dz;
+
+  const bdxcdy: number = bdx * cdy;
+  const cdxbdy: number = cdx * bdy;
+
+  const cdxady: number = cdx * ady;
+  const adxcdy: number = adx * cdy;
+
+  const adxbdy: number = adx * bdy;
+  const bdxady: number = bdx * ady;
+
+  const det: number =
+    adz * (bdxcdy - cdxbdy) +
+    bdz * (cdxady - adxcdy) +
+    cdz * (adxbdy - bdxady);
+
+  const permanent: number =
+    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
+    (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
+    (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz);
+
+  const errbound: number = O3D_ERR_BOUND_A * permanent;
+  if (det > errbound || -det > errbound) return det;
+
+  return orient3dAdapt(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+    permanent,
+  );
+}

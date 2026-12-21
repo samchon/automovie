@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { JOGGLE } from "./JOGGLE";
+
+import { orient3d } from "../../binary64/orient3d";
+import { prepareDelaunayCircumscribesImplementation } from "./prepareDelaunayCircumscribesImplementation";
 import { tetrahedralizeDelaunay } from "./tetrahedralizeDelaunay";
 
 /** Six times a tetrahedron's signed volume, by the 3x3 determinant. */
@@ -35,31 +37,65 @@ describe("tetrahedralizeDelaunay", () => {
   });
 
   test("splits a simplex at an interior point into four that keep its volume", () => {
-    const corners: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+    const corners: IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ];
     const mesh = tetrahedralizeDelaunay([...corners, { x: 0.25, y: 0.25, z: 0.25 }]);
     assert.equal(mesh.tetrahedra.length, 4);
-    const total: number = mesh.tetrahedra.reduce((sum: number, t) => sum + Math.abs(volume6(mesh.points, t)) / 6, 0);
-    assert.ok(Math.abs(total - 1 / 6) <= 1e-9);
+    const total: number = mesh.tetrahedra.reduce(
+      (sum: number, t) => sum + Math.abs(volume6(mesh.points, t)) / 6,
+      0,
+    );
+    assert.ok(Math.abs(total - 1 / 6) <= 1e-12);
   });
 
-  test("tiles the unit cube's cospherical corners with positive tetrahedra", () => {
+  test("tiles the unit cube's 8 cospherical corners with strictly positive tetrahedra and zero joggle", () => {
     const mesh = tetrahedralizeDelaunay(cube);
+    assert.deepStrictEqual(mesh.points, cube);
+    assert.ok(mesh.tetrahedra.length >= 5);
+    for (const t of mesh.tetrahedra) {
+      const a = mesh.points[t[0]]!;
+      const b = mesh.points[t[1]]!;
+      const c = mesh.points[t[2]]!;
+      const d = mesh.points[t[3]]!;
+      assert.ok(
+        orient3d(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z) < 0,
+      );
+      const inside = prepareDelaunayCircumscribesImplementation(mesh.points, t);
+      for (let i: number = 0; i < mesh.points.length; ++i) {
+        assert.equal(inside(mesh.points[i]!), false);
+      }
+    }
     const volumes = mesh.tetrahedra.map((t) => volume6(mesh.points, t) / 6);
     assert.ok(volumes.every((v: number) => v > 0));
-    assert.ok(Math.abs(volumes.reduce((s: number, v: number) => s + v, 0) - 1) < 1e-9);
+    assert.ok(Math.abs(volumes.reduce((s: number, v: number) => s + v, 0) - 1) <= 1e-12);
   });
 
-  test("joggles each coordinate within JOGGLE epsilons of the largest", () => {
+  test("preserves exact coordinates with zero joggle perturbation", () => {
     const scaled = cube.map((p) => ({ x: 4 * p.x, y: 4 * p.y, z: -4 * p.z }));
-    const bound = JOGGLE * Number.EPSILON * 4;
-    tetrahedralizeDelaunay(scaled).points.forEach((p, i: number) => {
-      assert.ok(Math.abs(p.x - scaled[i]!.x) <= bound);
-      assert.ok(Math.abs(p.y - scaled[i]!.y) <= bound);
-      assert.ok(Math.abs(p.z - scaled[i]!.z) <= bound);
-    });
+    const mesh = tetrahedralizeDelaunay(scaled);
+    assert.deepStrictEqual(mesh.points, scaled);
+    const total: number = mesh.tetrahedra.reduce(
+      (sum: number, t) => sum + volume6(mesh.points, t) / 6,
+      0,
+    );
+    assert.ok(Math.abs(total - 64) <= 1e-11);
   });
 
-  test("is deterministic", () => {
+  test("handles inverted circumsphere queries and is deterministic", () => {
+    const pts: IAutoMovieVector3[] = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ];
+    const invertedInside = prepareDelaunayCircumscribesImplementation(pts, [0, 1, 2, 3]);
+    assert.equal(invertedInside({ x: 0.5, y: 0.5, z: 0.5 }), true);
+    assert.equal(invertedInside({ x: 1, y: 1, z: 1 }), false);
+    assert.equal(invertedInside({ x: 2, y: 0, z: 0 }), false);
     assert.deepStrictEqual(tetrahedralizeDelaunay(cube), tetrahedralizeDelaunay(cube));
   });
 });
