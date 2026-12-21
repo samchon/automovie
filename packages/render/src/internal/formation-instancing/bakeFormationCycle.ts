@@ -103,22 +103,22 @@ export function bakeFormationCycle(
         reason: "bakeFormationCycle: every pose take holds the same positive count of poses",
         fix: "Sample the take at the same number of cycle phases as the admitted takes.",
       });
-    const periodValid = Number.isFinite(take.periodSeconds) && take.periodSeconds > 0;
-    const strideValid = take.strideMeters === undefined ||
-      (Number.isFinite(take.strideMeters) && take.strideMeters >= 0);
+    const periodValid: boolean = take.periodSeconds > 0;
+    const strideValid: boolean =
+      take.strideMeters === undefined || take.strideMeters >= 0;
     if (!periodValid)
       errors.push({
         domain: "constraint", kind: "range", severity: "error",
         path: `$input.takes[${index}].periodSeconds`, value: take.periodSeconds,
         expected: "A positive cycle duration in seconds",
-        reason: `bakeFormationCycle: gait "${take.gait}" needs a finite positive cycle period`,
+        reason: `bakeFormationCycle: gait "${take.gait}" needs a positive cycle period`,
         fix: "Supply the positive duration represented by the take.",
       });
     if (!strideValid)
       errors.push({
         domain: "constraint", kind: "range", severity: "error",
         path: `$input.takes[${index}].strideMeters`, value: take.strideMeters,
-        expected: "A finite nonnegative distance in metres",
+        expected: "A nonnegative distance in metres",
         reason: `bakeFormationCycle: gait "${take.gait}" has an invalid stride`,
         fix: "Use zero for a stationary cycle or omit the stride to estimate it.",
       });
