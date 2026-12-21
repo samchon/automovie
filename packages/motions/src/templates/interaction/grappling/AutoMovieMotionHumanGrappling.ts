@@ -128,7 +128,7 @@ export namespace AutoMovieMotionHumanGrappling {
             type: "goal", touch: true, start: "ready",
             goal: {
               effector: { type: "hand", side: props.side, surface: "indexTip" },
-              target: props.target, align: "point",
+              target: props.target,
             },
           },
           props.pull,
