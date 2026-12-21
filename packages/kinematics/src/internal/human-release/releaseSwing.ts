@@ -108,7 +108,7 @@ export function releaseSwing(
     if (last || swing.back !== undefined)
       return motionFailure("motion.release", "service", action, "a placed wind-up goal",
         "A stroke or an unplaced wind-up has no departure frame.", ["swing", "back"]);
-    const owner = context.base(performer, { filmSecond: start });
+    const owner = context.base(performer, start > 0 ? { filmSecond: start, side: "left" } : { filmSecond: start });
     const wrist = owner?.bones?.[Index[`${side}Hand`]];
     if (!wrist || !owner) return motionFailure("motion.release", "reference", performer, "the entered wrist",
       "The swing has no departure pose.");

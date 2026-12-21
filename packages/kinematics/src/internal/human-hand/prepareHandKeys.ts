@@ -64,9 +64,9 @@ export function prepareHandKeys(
     const { shape, stages, back } = part.props;
     const first = stages[0];
     const last = stages[stages.length - 1];
-    if ((shape !== "point" && shape !== "fist") || !first || !last ||
+    if ((shape !== "point" && shape !== "fist" && shape !== "flat") || !first || !last ||
         stages.some((stage) => stage.type !== "goal"))
-      return motionFailure("motion.hand", "service", shape ?? null, "one or more pointing or fist goal stages",
+      return motionFailure("motion.hand", "service", shape ?? null, "one or more pointing, flat or fist goal stages",
         "The hand shape needs a different digit track.", ["shape"]);
     const pose = handPreset(chain, shape);
     const release = last.end ?? back ?? "end";
@@ -90,8 +90,12 @@ export function prepareHandKeys(
   const poses: Map<Digit, Map<number, Joints>> = new Map();
   const holds = new Map<Digit, Set<number>>();
   for (const [i, item] of keys.entries()) {
-    if (item.event !== undefined) return motionFailure("motion.hand", "service", item.event,
-      "an event bound on the action clock", "A finger event needs an emitted instant.", ["keys", i, "event"]);
+    if (item.event !== undefined) {
+      const at = row.instants.find((anchor) => anchor.name === item.time);
+      if (!at || !row.instants.some((anchor) => anchor.name === item.event && anchor.filmSecond === at.filmSecond))
+        return motionFailure("motion.hand", "reference", item.event, "an event at the digit key",
+          "The finger event is absent or has a different instant.", ["keys", i, "event"]);
+    }
     for (const [j, digit] of item.digits.entries()) {
       const path: (string | number)[] = ["keys", i, "digits", j];
       const name: Digit = digit.type === "pose" ? digit.digit :

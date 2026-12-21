@@ -239,16 +239,27 @@ export function prepareReachFace(
   };
   const defaultSpin = { x: 0, y: 0, z: 1, w: 0 };
   if (fitsSpin(defaultSpin)) spin = defaultSpin;
-  else if (arrivalBend) {
-    const ray = V.subtract(regionAtArrival.position, arrivalBend);
+  else for (const anchor of [arrivalBend, arrivalShoulderWorld]) {
+    if (!anchor || spin) continue;
+    const ray = V.subtract(regionAtArrival.position, anchor);
     const localRay = Q.rotateVector(Q.inverse(regionAtArrival.rotation), ray);
     const planar = { x: localRay.x, y: 0, z: localRay.z };
     if (V.length(planar) > 1e-6) {
-      const aligned = Rotation.aimPlane(
-        { x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 },
-        { x: 0, y: -1, z: 0 }, V.normalize(planar), 0,
-      );
-      if (fitsSpin(aligned)) spin = aligned;
+      // Aim the measured wrist-to-contact ray down the approach, leaving
+      // its normal opposed. The two tangents also cover a purely axial ray.
+      const local = Q.rotateVector(Q.inverse(material.rotation), material.position);
+      const distal = { x: local.x, y: 0, z: local.z };
+      const axes = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
+      if (V.length(distal) > 0) axes.unshift(V.normalize(distal));
+      for (const axis of axes) {
+        const aligned = Rotation.aimPlane(
+          { x: 0, y: 1, z: 0 }, axis, { x: 0, y: -1, z: 0 }, V.normalize(planar), 0,
+        );
+        if (fitsSpin(aligned)) {
+          spin = aligned;
+          break;
+        }
+      }
     }
   }
   if (!spin)
