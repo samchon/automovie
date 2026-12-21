@@ -1,4 +1,3 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 
@@ -19,18 +18,15 @@ export const BOW_MODELS: Readonly<{
   longbow: {
     s1: {
       mass: 0.905,
-      draw:
-        108 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
+      draw: 108 * AutoMovieArchetypeUnits.POUND_FORCE,
     },
     s2: {
       mass: 0.868,
-      draw:
-        101 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
+      draw: 101 * AutoMovieArchetypeUnits.POUND_FORCE,
     },
     s3: {
       mass: 0.785,
-      draw:
-        141 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
+      draw: 141 * AutoMovieArchetypeUnits.POUND_FORCE,
     },
   },
   recurve: {

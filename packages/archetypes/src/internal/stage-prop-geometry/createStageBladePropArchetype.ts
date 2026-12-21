@@ -42,11 +42,14 @@ export function createStageBladePropArchetype(
   } as const;
   if (!Object.hasOwn(STAGE_BLADE_LENGTHS, kind)) return { ...identity, parts: [], physics: null };
   const profile: IStageBladeProfile = STAGE_BLADE_PROFILES[kind];
-  const grip: number = Math.min(0.016, 0.021 * length);
-  const handle: number = profile.grip * length;
-  const shaft: number = profile.shaft * length;
-  const guard: number = profile.guard * length;
-  const depth: number = STAGE_BLADE_GUARD_DEPTH * length;
+  const lengthRef = { dimension: "length" } as const;
+  const scaled = (factor: number) =>
+    ({ operator: "*", left: factor, right: lengthRef }) as const;
+  const grip = { operator: "min", left: 0.016, right: scaled(0.021) } as const;
+  const handle = scaled(profile.grip);
+  const shaft = scaled(profile.shaft);
+  const guard = scaled(profile.guard);
+  const depth = scaled(STAGE_BLADE_GUARD_DEPTH);
   const top = { part: "grip", align: { y: "max" } } as const;
 
   return {
@@ -74,7 +77,7 @@ export function createStageBladePropArchetype(
       {
         id: "endCap",
         color: "#fff0b2",
-        shape: { type: "sphere", radius: profile.cap * length },
+        shape: { type: "sphere", radius: scaled(profile.cap) },
       },
       kind === "longsword"
         ? {
@@ -84,7 +87,7 @@ export function createStageBladePropArchetype(
               type: "strut",
               radius: depth,
               round: true,
-              from: { ...top, offset: { x: -guard } },
+              from: { ...top, offset: { x: { operator: "*", left: -1, right: guard } } },
               to: { ...top, offset: { x: guard } },
             },
           }
@@ -102,8 +105,8 @@ export function createStageBladePropArchetype(
                 type: "strut",
                 radius: depth,
                 round: true,
-                from: { ...top, offset: { x: 0.82 * guard } },
-                to: { part: null, offset: { x: 0.45 * guard, y: depth } },
+                from: { ...top, offset: { x: { operator: "*", left: 0.82, right: guard } } },
+                to: { part: null, offset: { x: { operator: "*", left: 0.45, right: guard }, y: depth } },
               },
             },
           ] as const)
@@ -115,9 +118,9 @@ export function createStageBladePropArchetype(
               color: "#fff0b2",
               shape: {
                 type: "strut",
-                radius: (shaft + 0.003),
-                from: { part: null, offset: { y: 0.74 * length } },
-                to: { part: null, offset: { y: 0.77 * length } },
+                radius: { operator: "+", left: shaft, right: 0.003 },
+                from: { part: null, offset: { y: scaled(0.74) } },
+                to: { part: null, offset: { y: scaled(0.77) } },
               },
             },
           ] as const)
@@ -126,7 +129,7 @@ export function createStageBladePropArchetype(
     connections: [
       { parent: { part: null }, child: { part: "grip", align: { y: "min" } } },
       {
-        parent: { part: null, offset: { y: length } },
+        parent: { part: null, offset: { y: lengthRef } },
         child: { part: "endCap", align: { y: "max" } },
       },
       ...(kind === "longsword"
@@ -145,7 +148,7 @@ export function createStageBladePropArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: profile.hold,
-        aperture: 2 * grip,
+        aperture: { operator: "*", left: 2, right: grip },
         length: handle,
       },
       {
@@ -164,7 +167,7 @@ export function createStageBladePropArchetype(
               at: {
                 part: null,
                 offset: {
-                  y: 0.5 * (profile.edge[0] + profile.edge[1]) * length,
+                  y: scaled(0.5 * (profile.edge[0] + profile.edge[1])),
                   z: shaft,
                 },
                 facing: {
@@ -172,7 +175,7 @@ export function createStageBladePropArchetype(
                   along: { x: 0, y: 1, z: 0 },
                 },
               },
-              length: (profile.edge[1] - profile.edge[0]) * length,
+              length: scaled(profile.edge[1] - profile.edge[0]),
             },
           ] as const)),
     ],

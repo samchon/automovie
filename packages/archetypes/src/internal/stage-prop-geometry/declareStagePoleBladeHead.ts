@@ -1,11 +1,18 @@
-import type { IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
+
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A flat blade through its authored sections from the shaft's top to the display
@@ -13,15 +20,21 @@ import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
  */
 export function declareStagePoleBladeHead(
   kind: AutoMovieArchetypeStagePoleBladeProp.Kind,
-  height: number,
-  shaft: number,
+  shaft: Measure,
 ): IStageWeaponHead {
+  const height = { dimension: "height" } as const;
+  const scaled = (factor: number) =>
+    ({ operator: "*", left: factor, right: height }) as const;
   const { sections, edge }: IStagePoleBladePropBlade =
     STAGE_POLE_BLADE_PROP_BLADES[kind];
   const ratio: number = sections[0]![0];
-  const length: number = ratio * height;
-  const aperture: number = 2 * shaft;
-  const gripLength: number = Math.min(0.14, 0.18 * ratio * height);
+  const length = scaled(ratio);
+  const aperture = { operator: "*", left: 2, right: shaft } as const;
+  const gripLength = {
+    operator: "min",
+    left: 0.14,
+    right: scaled(0.18 * ratio),
+  } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -29,22 +42,22 @@ export function declareStagePoleBladeHead(
   function blade(
     id: string,
     outline: readonly StagePoleBladePropSection[],
-  ): IAutoMovieModelElement {
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
     return {
       id,
       color: "#968ccc",
       shape: {
         type: "extrusion",
-        depth: 2 * 0.012 * height,
+        depth: scaled(2 * 0.012),
         // Ascend the cutting edge, cross the tip and descend the back.
         outer: [
           ...outline.map(([y, , right]) => ({
-            x: right * height,
-            y: y * height,
+            x: scaled(right),
+            y: scaled(y),
           })),
           ...[...outline].reverse().map(([y, left]) => ({
-            x: left * height,
-            y: y * height,
+            x: scaled(left),
+            y: scaled(y),
           })),
         ],
       },
@@ -124,7 +137,7 @@ export function declareStagePoleBladeHead(
             at: {
               part: "shaft",
               align: { y: "min" },
-              offset: { y: at * ratio * height },
+              offset: { y: scaled(at * ratio) },
               facing: behind,
             },
             grip: "power",

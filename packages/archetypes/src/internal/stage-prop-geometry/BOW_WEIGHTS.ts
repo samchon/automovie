@@ -1,4 +1,3 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 
@@ -20,45 +19,15 @@ export const BOW_WEIGHTS: Readonly<
   >
 > = {
   horseBow: {
-    lb15: {
-      draw:
-        15 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb20: {
-      draw:
-        20 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb25: {
-      draw:
-        25 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb30: {
-      draw:
-        30 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb35: {
-      draw:
-        35 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb40: {
-      draw:
-        40 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb45: {
-      draw:
-        45 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb50: {
-      draw:
-        50 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb55: {
-      draw:
-        55 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
-    lb60: {
-      draw:
-        60 * AutoMovieArchetypeUnits.POUND * AutoMovieGeometryGravity.STANDARD,
-    },
+    lb15: { draw: 15 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb20: { draw: 20 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb25: { draw: 25 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb30: { draw: 30 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb35: { draw: 35 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb40: { draw: 40 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb45: { draw: 45 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb50: { draw: 50 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb55: { draw: 55 * AutoMovieArchetypeUnits.POUND_FORCE },
+    lb60: { draw: 60 * AutoMovieArchetypeUnits.POUND_FORCE },
   },
 };
