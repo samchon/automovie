@@ -29,3 +29,7 @@ Compare local volumes across bends using the same anatomical cuts and closure co
 Check triangle area and winding against the local surface orientation at rest and after deformation. If a step collapses or reverses an incident face, shorten it or refuse it. Recheck clearance after shortening.
 
 Remeasure gap, slip and penetration on the final posed skin in the contact frame. Compare those readings with the contact profile through engagement and release.
+
+## Garment wearer and follow
+
+Read wearer sections and bind posed garment-follow anchors against the same shared skeleton and rest-to-posed surface correspondence. Keep garment binding separate from neutral skin construction, rebind after any skin topology change and never derive a second skeleton for clothing.

@@ -51,6 +51,10 @@ Resolve each exported symbol through aliases and merged namespaces to its declar
 
 Refuse relative imports that cross package folders, including dynamic imports and import types in tests.
 
+## Predicate policy
+
+`pnpm run predicate` (`check-predicate.ts`) runs the Evidence checker against `packages/archetypes` and `packages/motions` and applies [inspectPredicateStatements](../../../src/evidence/inspectPredicateStatements.ts). Reject statements written in source files instead of `predicate/`, statements shared across multiple functions, self-citations and duplicated statement text across functions. Keep the policy and its unit tests aligned when changing claim layouts.
+
 ## Unused files
 
 After a liquidation or any change that removes callers, run `pnpm unused <package...> --apply` from the repository root and commit the deletions with that change. The [unused-file sweep](../../../src/unused/README.md) states its roots and deletion rules. Change those rules in `classifyUnusedFiles.ts` and its test together.

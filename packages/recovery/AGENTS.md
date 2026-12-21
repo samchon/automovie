@@ -1,6 +1,13 @@
 # Recovery
 
-`@automovie/recovery` reconstructs supplied models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates. Keep contracts in `interface` and file publication and command dispatch in the production's tool. [Package boundaries](../../.agents/skills/project/SKILL.md#packages) · [Mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md)
+`@automovie/recovery` turns external observations into explicitly qualified, editable model inputs. It reconstructs supplied models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates, never letting an assumption or converged residual pose as measured truth. Keep contracts in `@automovie/interface` and file publication and command dispatch in the production's tool. [Package boundaries](../../.agents/skills/project/SKILL.md#packages) · [Mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md)
+
+| Task | Skill |
+| --- | --- |
+| Define an observation's frame, units, scale or provenance, read silhouettes or portraits, save evidence or keep photo inputs local | [Measurement](.agents/skills/measurement/SKILL.md) |
+| Fix a gauge, seed or refine cameras, lenses or shape parameters, grow a map or weigh residuals | [Estimation](.agents/skills/estimation/SKILL.md) |
+| Observe mesh sections, approximate curves, fit metaballs, own shared boundaries or replay saved coefficients | [Reconstruction](.agents/skills/reconstruction/SKILL.md) |
+| Decide what a fit or replay may claim, hold out evidence, train a correction, bound sensitivity or compare with a source or photo | [Qualification](.agents/skills/qualification/SKILL.md) |
 
 ## Code
 
@@ -10,7 +17,7 @@ For curves, pass indexed triangles in millimetres to `AutoMovieRecoveryObservati
 
 ## Photos
 
-Keep photos, marks and inference on the user's device. Preserve the distinction between observations, assumptions and estimates when saving and replaying an edit. Test both the package root and the `./photo` entry. [Measurement](.agents/skills/measurement/SKILL.md)
+Keep photos, marks and inference on the user's device. Preserve the distinction between observations, assumptions and estimates when saving and replaying an edit. Test both the package root and the `./photo` entry.
 
 Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
@@ -21,14 +28,3 @@ When changing the face sampler, training law or packaged coefficients, reproduce
 ## Verify
 
 Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/recovery test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)
-
-## Skills
-
-Open the applicable skill under this package for the task.
-
-| Skill | Use when |
-| --- | --- |
-| [measurement](.agents/skills/measurement/SKILL.md) | Define an observation's frame, units, scale or provenance, read silhouettes or portraits, save evidence or handle private photo inputs |
-| [estimation](.agents/skills/estimation/SKILL.md) | Fix a gauge, seed or refine cameras, lenses or shape parameters, grow a map or weigh residuals |
-| [reconstruction](.agents/skills/reconstruction/SKILL.md) | Observe mesh sections, approximate curves, fit metaballs, own shared boundaries or replay saved coefficients |
-| [qualification](.agents/skills/qualification/SKILL.md) | Decide what a fit or replay may claim, hold out evidence, train a correction, bound sensitivity or compare with a source or photo |
