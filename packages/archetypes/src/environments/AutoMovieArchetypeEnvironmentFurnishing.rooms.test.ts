@@ -389,6 +389,15 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
           `seed ${seed}: the range top ${range} is level with ${counter}'s ${box(kitchen, counter).max.y}`,
         );
     }
+    const authored = build(
+      AutoMovieArchetypeEnvironmentFurnishing.kitchenKit(
+        { file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 363, column: 9 },
+        { counterLength: 1.8, counterMass: 65, counterHeight: 0.914, room: { width: 8, depth: 4 } },
+        1,
+      ),
+    );
+    assert.ok(nclose(box(authored, "range").max.y, 0.914, 1e-9));
+    assert.ok(nclose(box(authored, "counter-1").max.y, 0.914, 1e-9));
   });
 
   test("a living room centres the bookcase on the -x wall, keeps both table gaps and spaces the armchairs about the sofa", (): void => {

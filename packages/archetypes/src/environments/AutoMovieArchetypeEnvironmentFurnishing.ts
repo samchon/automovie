@@ -132,6 +132,11 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly counterLength: number;
     /** Assembled mass in kilograms. */
     readonly counterMass: number;
+    /**
+     * Installed worktop height in metres, shared by both counters and the
+     * freestanding range. Defaults to the counter table band's standard height.
+     */
+    readonly counterHeight?: number;
     /** One or two cooks, choosing the NKBA work aisle. The default is 1. */
     readonly cooks?: 1 | 2;
   }
