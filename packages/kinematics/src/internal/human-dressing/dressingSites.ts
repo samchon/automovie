@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { handSite } from "../human-goals/handSite";
 
 export function dressingSites(actions: readonly IHumanAction[], id: string) {
   const sites = new Set<string>();
@@ -23,6 +24,14 @@ export function dressingSites(actions: readonly IHumanAction[], id: string) {
     }
   }
   for (const { row: { performer }, parts } of actions) for (const part of parts) {
+    if (part.type === "handFasten" && part.props.fastener.type === "zip") {
+      if (performer === id) {
+        sites.add(handSite(part.props.side, "grip"));
+        sites.add(handSite(part.props.side, "thumbPad"));
+        sites.add(handSite(part.props.side, "indexPad"));
+      }
+      for (const target of part.props.fastener.pull) visit(target, performer);
+    }
     if (part.type !== "custodyPlace" && part.type !== "gripOn") continue;
     const place = part.type === "custodyPlace" ? part.props : part.props.place;
     if (place?.target.type !== "wear") continue;

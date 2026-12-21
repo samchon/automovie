@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { bindZipDrive } from "../human-dressing/bindZipDrive";
 import { bindGripMechanism } from "../human-hand/bindGripMechanism";
 import { bindHeldDrive } from "../human-hand/bindHeldDrive";
 import { bindToolDrive } from "../human-hand/bindToolDrive";
@@ -25,7 +26,7 @@ import { prepareDriveModel } from "./prepareDriveModel";
 interface IOperation {
   readonly minimumJerk?: true;
   readonly row: Reader.IAction;
-  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" }>;
+  readonly part: Extract<IHumanAction.Part, { type: "drive" | "gripDrive" | "gripDriveTool" | "handDriveHeld" | "handFasten" }>;
   readonly path: IDriveInput["path"];
 }
 
@@ -57,8 +58,10 @@ export function prepareDrives(
     }
     for (const [i, part] of parts.entries()) {
       if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "gripDriveTool" &&
-          part.type !== "handDriveHeld") continue;
-      const prop = part.type === "gripDrive"
+          part.type !== "handDriveHeld" && part.type !== "handFasten") continue;
+      const prop = part.type === "handFasten"
+        ? (part.props.fastener.type === "zip" ? part.props.fastener.pull[0].entity : undefined)
+        : part.type === "gripDrive"
         ? (part.props.target.type === "site" ? part.props.target.entity : undefined)
         : part.type === "gripDriveTool" ? part.props.target.entity : part.props.prop;
       if (prop === undefined) continue;
@@ -78,7 +81,8 @@ export function prepareDrives(
     const subject = prop?.subject;
     if (!prop || !subject || !request) {
       const first = operations[0];
-      const path = first ? [...first.path, ...(first.part.type === "gripDrive" || first.part.type === "gripDriveTool"
+      const path = first ? [...first.path, ...(first.part.type === "handFasten" ? ["fastener", "pull", 0, "entity"]
+        : first.part.type === "gripDrive" || first.part.type === "gripDriveTool"
         ? ["target", "entity"] : ["prop"])]
         : ["props", id, "travels"];
       errors.push(...motionFailure("motion.drive", prop ? "service" : "reference", id,
@@ -101,6 +105,13 @@ export function prepareDrives(
       if (part.type === "drive") {
         articulation = part.props.articulation;
         input = { row, path, keys: part.props.keys, minimumJerk };
+      } else if (part.type === "handFasten") {
+        const bound = bindZipDrive(model.value, row, part.props, path);
+        if (!bound.success) {
+          errors.push(...bound.errors);
+          continue;
+        }
+        ({ articulation, input } = bound.value);
       } else if (part.type === "handDriveHeld") {
         const bound = bindHeldDrive(model.value, row, part.props, path);
         if (!bound.success) {

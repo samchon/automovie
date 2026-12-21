@@ -107,7 +107,21 @@ export function prepareHandContacts(
     for (const { row, parts } of actions) {
       if (row.performer !== performer) continue;
       const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
-      for (const part of parts) {
+      for (const source of parts) {
+        let part = source;
+        if (source.type === "handFasten" && source.props.fastener.type === "zip") {
+          const { side, start, time, holdEnd, end } = source.props;
+          const [thumb, index] = source.props.fastener.pull;
+          // Both targets translate on a common slider. Keep the fitted
+          // joint angles until release and recheck both pads on playback.
+          part = { type: "handSequence", props: { side, start, back: end, keys: [
+            { time, digits: [
+              { type: "contact", digit: "thumbPad", target: thumb },
+              { type: "contact", digit: "indexPad", target: index },
+            ] },
+            { time: holdEnd, digits: [] },
+          ] } };
+        }
         if (part.type === "poseKeys") {
           // A later body pose may take over individual phalanges. These
           // curves already belong to the base, so only retain their bounds.
@@ -125,7 +139,7 @@ export function prepareHandContacts(
         }
         if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld" && part.type !== "handClose") ||
             !sides.has(part.props.side)) continue;
-        consumed.add(part);
+        consumed.add(source);
         const start = times.get(part.type === "handClose"
           ? part.approach?.start ?? part.props.open?.start ?? "start" : part.props.start ?? "start");
         if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
