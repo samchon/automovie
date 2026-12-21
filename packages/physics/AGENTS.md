@@ -1,15 +1,16 @@
 # Physics
 
-`@automovie/physics` owns AutoMovie's physical laws, continuous collision and clearance certification, contact mechanics, constrained solves, garment and cloth barriers, soft-body dynamics and fluid simulation over compiled shapes.
+`@automovie/physics` owns AutoMovie's physical laws, continuous collision and clearance certification, contact mechanics, constrained solves, cloth material laws, garment and cloth barriers, soft-body dynamics and fluid simulation over compiled shapes. Static narrowphase queries belong to `@automovie/geometry`, timing to `@automovie/kinematics`, and sessions and stores to `@automovie/compiler`.
 
-Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [package boundaries](../../.agents/skills/project/SKILL.md#packages). Import implementation code only through the public root of `@automovie/geometry`.
+Apply these rules to every change in the package.
+
+- Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
+- Import implementation code only through the public root of `@automovie/geometry`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+- Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
+- Cite the open-source implementation and tests behind each domain algorithm, solver and numerical coefficient under [evidence](../../.agents/skills/project/SKILL.md#evidence).
 
 | Task | Skill |
 | --- | --- |
-| Project constraints, certify contact and clearance or integrate rigid, cloth, soft-body or fluid dynamics | [Dynamics](.agents/skills/dynamics/SKILL.md) |
+| Project constraints, certify contact and clearance, calibrate cloth or integrate rigid, cloth, soft-body or fluid dynamics | [Dynamics](.agents/skills/dynamics/SKILL.md) |
 | Verify physical laws, continuous clearance certificates, stability and measured solver cost | [Verification](.agents/skills/verification/SKILL.md) |
-| Certify binary64 signs, enclosures, roots or tolerances | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
-
-Follow [optimization](../../.agents/skills/optimization/SKILL.md), its [order rule](../../.agents/skills/optimization/work.md#order), [evidence](../../.agents/skills/project/SKILL.md#evidence) and [repair](../../.agents/skills/development/repair.md#before-editing) for every calculation.
-
-Run focused suites under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Use the [test ttsc watch](../../.agents/skills/development/testing/SKILL.md#type-checking).
+| Certify binary64 signs, enclosures or roots, solve a linear system or draw reproducible values | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |

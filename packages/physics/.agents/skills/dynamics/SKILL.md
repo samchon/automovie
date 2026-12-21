@@ -1,16 +1,15 @@
 ---
 name: dynamics
-description: Projects constraints, certifies contact and clearance and integrates physical responses as reusable kernels.
+description: Projects constraints, certifies contact and clearance, calibrates cloth and integrates physical responses.
 ---
 
 # Dynamics
 
-A registered physics service owns every physical solve, including contact and joint constraints. Kinematics' timing services own timing.
-
-Return the achieved state, residuals, witnesses and termination as data. The owning compiler service reports a clamp, joint limit or exhausted budget and applies only a [declared recovery](../../../../interface/.agents/skills/findings/SKILL.md#causes). A consumer cannot infer success from the presence of a pose.
+Return the achieved state, residuals and witnesses with each result. Apply only a [declared alternative](../../../../interface/.agents/skills/findings/SKILL.md#causes).
 
 | Task | Read |
 | --- | --- |
 | Minimize a residual or energy, or project onto constraints | [Constrained solves](constraints.md) |
-| Distinguish touch, support, garment barrier contact and continuous clearance | [Contact and clearance](contact.md) |
-| Integrate rigid bodies, cloth, soft bodies, fluids or replay a checkpointed record | [Simulation](simulation.md) |
+| Separate proximity, contact and support, check continuous clearance or respond to a moving surface | [Contact and clearance](contact.md) |
+| Measure cloth strain or calibrate a cloth material law | [Cloth material](cloth.md) |
+| Integrate rigid bodies, cloth, soft bodies or fluids, or resume from a checkpoint | [Simulation](simulation.md) |
