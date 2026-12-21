@@ -90,7 +90,7 @@ const ROPE = textile("rope", "createCord", "rope", ROPE_X + 1.1, BAR, ROPE_DEPTH
   { length: 3, diameter: ROPE_DIAMETER, linearMass: 0.25 }, grid(1, 31, BAR, 1 / 180, 0.7));
 const ROPE_GRIPS = spread(ROPE_X, 0.4, BAR, ROPE_DEPTH);
 
-const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.49, 0, BAR, { length: 0.27, width: 0.115 });
+const SHOE = object("shoe", "createLaceUpShoe", undefined, ROPE_X, 0.44, 0, BAR, { length: 0.27, width: 0.115 });
 const LACE_DIAMETER = 0.0048;
 
 const CLOTH_AND_ROPE_ABOUT: SceneBuild.IAbout = {
@@ -153,10 +153,10 @@ export const SCENE_CLOTH_AND_ROPE: IScene = SceneBuild.lazyScene(
           act("tieShoelace", {
             prop: lace.subject, approach: 0.5, hold: 0.46, withdraw: 0.42,
             grasp: { left: { particle: 20, at: laceGrips.left }, right: { particle: 60, at: laceGrips.right } },
-            cross: { seconds: 0.62, to: { left: at(ROPE_X - 0.11, laceHeight + 0.11, laceZ - 0.08),
-              right: at(ROPE_X + 0.11, laceHeight + 0.015, laceZ + 0.04) } },
-            thread: { seconds: 0.58, to: { left: at(ROPE_X - 0.10, laceHeight + 0.015, laceZ + 0.095),
-              right: at(ROPE_X + 0.06, laceHeight + 0.1, laceZ - 0.10) } },
+            cross: { seconds: 0.62, to: { left: at(ROPE_X - 0.08, laceHeight + 0.10, laceZ - 0.08),
+              right: at(ROPE_X + 0.10, laceHeight + 0.015, laceZ + 0.03) } },
+            thread: { seconds: 0.58, to: { left: at(ROPE_X - 0.07, laceHeight + 0.02, laceZ + 0.03),
+              right: at(ROPE_X + 0.06, laceHeight + 0.1, laceZ - 0.09) } },
             cinch: { seconds: 0.64, to: spread(ROPE_X, 0.6, laceHeight + 0.025, laceZ - 0.04) },
           }),
         ]),
