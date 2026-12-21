@@ -129,6 +129,30 @@ test("separated swept actors need no narrow phase until their requested clearanc
   }
 });
 
+test("a spatial enclosure proves separation without a rate only for disjoint sweeps", () => {
+  class Unrated extends MotionEnvelope {
+    public override bound(id: string, window: Reader["interval"]) {
+      const bound = super.bound(id, window)!;
+      return { ...bound, maximumSpeed: null, pieces: bound.pieces.map((piece) => ({ ...piece, maximumSpeed: null })) };
+    }
+  }
+  for (const x of [2, 0.5]) {
+    const plans = [body("a", 0, [track]), body("b", x, [])];
+    const reader = preparePerformanceReader({
+      actions: [], events: [], custody: [], cues: [], contacts: [], interactions: [], simulations: [],
+    }, interval, (instant) => {
+      const rows = plans.map((plan) => plan.sample(instant));
+      return { success: true, value: { ...instant, performers: rows.map((row) => row.subject),
+        shapes: rows.flatMap((row) => row.shapes), effects: [], groupContacts: [], inHand: [], flights: [] } };
+    });
+    Object.defineProperty(reader, retainedMotion, { value: new Unrated(plans) });
+    const result = installAudit({ prepare: () => ({ success: true, value: reader }) })
+      .inspect(reader, { interval, pair: ["a", "b"], clearance: 0, representation: "proxy" });
+    assert.ok(result.success);
+    assert.equal(result.value.verdict.type, x === 2 ? "proof" : "undecided");
+  }
+});
+
 test("a held jump at closing keeps the incoming limit and the terminal pose distinct", () => {
   const plan = body("a", 0, [track, { ...track, start: 0.1, action: "jump",
     command: { type: "hold", start: "end", end: "end",

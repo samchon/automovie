@@ -133,7 +133,9 @@ export function assess(
         const solid = readPhysicalShape(shape);
         const piece = pieces?.get(shape.id);
         const rate = lo === hi ? 0 : piece?.maximumSpeed ?? null;
-        const box = rate === null || !solid ? null : lo === hi
+        // A spatial enclosure remains valid at a straight knee where
+        // joint speed is unbounded. Overlapping boxes still need rates.
+        const box = !solid ? null : lo === hi
           ? Geometry.preparePhysicalShapeBounds(solid)(shape.frame) : piece?.bounds;
         return { shape, solid, rate, box };
       });

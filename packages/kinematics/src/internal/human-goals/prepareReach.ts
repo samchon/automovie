@@ -7,6 +7,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieMotionFrameTarget,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
@@ -214,10 +215,16 @@ export function prepareReach(
   // A world hold prescribes the palm only from arrival through release.
   // Interpolating the wrist in space before contact can force a straight
   // resting arm through an infeasible swivel despite valid endpoints.
-  const world = opening.type === "goal" && !opening.touch && !props.shape && effector?.type === "hand" && (
+  function absolute(frame: IAutoMovieMotionFrameTarget): boolean {
+    return frame.type === "world" || (frame.type === "offset" && absolute(frame.of));
+  }
+  const aimed = props.shape === "flat" && target?.type === "aimed" &&
+    absolute(target.at) && absolute(target.toward) && absolute(target.roll);
+  const world = opening.type === "goal" && !opening.touch && effector?.type === "hand" &&
+    ((aimed && effector.surface === "palm") || (!props.shape && (
     (target?.type === "world" && (effector.surface ?? "palm") === "palm") ||
     (target?.type === "site" && target.entity !== undefined && effector.surface === "grip" &&
-      context.declarations.get(target.entity)?.fixed && !context.props.drives?.has(target.entity)));
+      context.declarations.get(target.entity)?.fixed && !context.props.drives?.has(target.entity)))));
   const keyed = elbow?.type === "preset" && !repeat && !enteredWrist && !held &&
     stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand") &&
     prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&

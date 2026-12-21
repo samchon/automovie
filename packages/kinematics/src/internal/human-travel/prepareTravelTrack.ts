@@ -190,5 +190,6 @@ function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<t
       limbs: { leftLeg: goal(legs.left, side === "left"), rightLeg: goal(legs.right, side === "right") },
     };
   }
-  return { success: true, value: { at, footfalls } };
+  const sweep = clock.elbows ? undefined : { clock, drop: dropLimit };
+  return { success: true, value: { at, footfalls, sweep } };
 }

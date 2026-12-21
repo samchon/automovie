@@ -23,6 +23,7 @@ import { boundHuman } from "../performance/boundHuman";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { prepareArmPath } from "./prepareArmPath";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { prepareGoalFits } from "./prepareGoalFits";
 import { prepareGripGoals } from "./prepareGripGoals";
 import { prepareHumanTracks } from "./prepareHumanTracks";
@@ -246,6 +247,15 @@ test("free reach and return fit only their contact boundaries and retain the liv
   for (const filmSecond of [1, 1.5, 2]) assert.ok(apply({ filmSecond }, subject).success);
   assert.equal(reads, 5);
   assert.equal(apply.spans, undefined);
+
+  const repeated = prepareGoalFits([0, 3].map((start): IGoalTrack => ({
+    performer: "a", action: "reach", limb: "rightArm", start, end: start + 3,
+    freeArm: { arrival: start + 1, release: start + 2, base: () => subject, fixed: true },
+    at: () => ({ success: true, value: { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact" } }),
+  })), new Map([["a", actor]]), 6);
+  assert.ok(repeated.success);
+  assert.deepEqual(repeated.value.get("a")!.spans?.map((span) => [span.start, span.end]),
+    [[0, 1], [2, 3], [3, 4], [5, 6]]);
 
   const spatial: number[] = [];
   const paired = prepareGoalFits([{

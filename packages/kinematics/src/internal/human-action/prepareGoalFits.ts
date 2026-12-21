@@ -116,8 +116,9 @@ export function prepareGoalFits(
         errors: errors.map((error) => ({ ...error, location: { subject: id, filmTime: filmSecond } })) }
         : { success: true, value: subject };
     };
-    const spans = tracks.length === 1 && !tracks[0]!.pickup ? paths?.[0]?.spans : undefined;
-    result.set(id, spans ? Object.assign(apply, { spans }) : apply);
+    const spans = paths?.every((path, i) => path?.spans && !tracks[i]!.pickup)
+      ? paths.flatMap((path) => path!.spans!) : undefined;
+    result.set(id, spans ? Object.assign(apply, { spans, windows: tracks.map(({ start, end }) => ({ start, end })) }) : apply);
   }
   return { success: true, value: result };
 }

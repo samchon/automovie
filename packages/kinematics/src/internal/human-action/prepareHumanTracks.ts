@@ -372,7 +372,8 @@ export function prepareHumanTracks(
         if (keys.start > row.interval.end) continue;
         const stop = Math.min(row.interval.end, keys.end);
         const final = keys.read(stop, true);
-        const pivot = part.type === "trunkLean" && final.frame && parts.some((p) => p.type === "footPlant")
+        const pivot = part.type === "trunkLean" && final.frame && parts.some((p) => p.type === "footPlant" ||
+          (part.props.recoil !== undefined && p.type === "footwork"))
           ? placement : undefined;
         if (final.frame && !pivot) root = final.frame;
         for (const joint of final.joints)
@@ -392,7 +393,7 @@ export function prepareHumanTracks(
     }
   }
   const bound = bind(subject, rig, tracks, contacts, walk, supports, holds, fits);
-  return { success: true, value: carried ? { ...bound, animated: true, groupMotion: null,
+  return { success: true, value: carried ? { ...bound, animated: true, groupMotion: null, articulated: undefined,
     footSpeed: () => null } : bound };
 }
 
@@ -410,6 +411,7 @@ function bind(
   const rates = new Map<Bone, number>();
   let speed = 0, spin = 0;
   let continuous = !walk.length && !holds.length && !supports.length;
+  let fingers = !holds.length && !supports.length;
   const footfalls = walk.flatMap(({ row, track, offset, stop }) => track.footfalls
     .filter(({ time }) => row.entry + (offset + time) <= stop)
     .map(({ side, point, velocity, time }, i): Reader.IFootfall => ({
@@ -429,6 +431,8 @@ function bind(
   let opening: ReturnType<Keys["read"]> | undefined;
   for (const { keys, stop, fixedChannels } of tracks) {
     const first = keys.read(keys.start, false);
+    if (!keys.directTurn() || first.frame || first.joints.some((j) =>
+      !/(Thumb|Index|Middle|Ring|Little)/.test(j.bone))) fingers = false;
     if (replaces) {
       opening ??= first;
       const basis = opening;
@@ -552,6 +556,12 @@ function bind(
     .filter(({ start }) => start < row.interval.end)
     .map(({ start, end }) => ({ start, end: Math.min(end, row.interval.end) })));
   for (const walkSpan of walk) for (const flight of walkSpan.flights) airborne.push(flight);
-  return { at, contacts, footfalls, footSpeed, airborne, animated: supports.length + tracks.length + holds.length + walk.length > 0,
-    groupMotion: continuous ? { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates } : null };
+  const motion = { times: [...times].sort((a, b) => a - b), speed, spin, joints: rates };
+  // Fingers cannot move the wrist. Between straight walks the shoulders
+  // remain fixed and each fitted arm can carry its own joint rates.
+  const articulated = fingers && orderedWalk && walk.every(({ start, stop, track }, i) =>
+    track.sweep && (!i || walk[i - 1]!.stop <= start) &&
+    !tracks.some((t) => t.keys.start < stop && t.stop > start)) ? { motion, walk } : undefined;
+  return { at, contacts, footfalls, footSpeed, airborne, articulated, animated: supports.length + tracks.length + holds.length + walk.length > 0,
+    groupMotion: continuous ? motion : null };
 }

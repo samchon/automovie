@@ -10,12 +10,16 @@ import type {
   IAutoMovieBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanWalkParams,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { boundHuman } from "../performance/boundHuman";
+import { prepareRootTracks } from "../performance/prepareRootTracks";
 import type { IRig } from "../performance/retainedRigs";
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import type { ITravelClock } from "./ITravelClock";
@@ -128,6 +132,43 @@ test("seek order preserves measured planted ankles and the closing footfall", ()
   assert.ok(vclose(middle.limbs.rightLeg!.point, { x: 1.89, y: 1.12, z: 0.3 }, rounding));
   assert.ok(vclose(at(0).limbs.rightLeg!.point, { x: 1.89, y: 1.08, z: 0 }, rounding));
   assert.equal(reads, 1);
+});
+
+test("open walk enclosures keep the interior pelvis drop and ankle lift across a cropped interval", () => {
+  const body: IRig = { ...rig(() => {}), geometry: { joints: [], segments: [], collisionExclusions: [] } };
+  const owner: Reader.ISubject = {
+    id: "a", root: entry, motion: null, placement: null, frames: [], velocity: null, angularVelocity: null,
+    bones: body.resolve!({ skeleton: "walker", joints: [], root: null }), clinical: null, polygon: null,
+    limbs: [], travel: [], layers: [], bindings: [], surfaces: [], coverage: null,
+  };
+  const travel = plan(0.6, steps);
+  const interval = { start: 0, end: travel.seconds };
+  const tracks = prepareHumanTracks(owner, body, [{ travel, row: {
+    performer: "a", action: "walk", program: "walk", role: null, overlay: null,
+    occurrence: { root: "walk", path: [], iterations: [] }, entry: 0, interval, requested: undefined,
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], decisive: null, instants: [], events: [],
+  }, parts: [{ type: "travel", props: { target: { type: "world", transform: travel.exit },
+    start: "start", end: "end", arrivalFacing: "path", gait: {} } }] }]);
+  assert.ok(tracks.success);
+  const solids = [["hips", 2, 1.9], ["leftFoot", 2.1, 1.1]] as const;
+  const root = prepareRootTracks(owner, solids.map(([partId, x, y]) => ({
+    id: partId, entryId: "a", partId, material: null, anchored: false,
+    geometry: { kind: "sphere", radius: 0.01 }, frame: { ...entry, position: { x, y, z: 0 } },
+    bounds: { min: { x: x - 0.01, y: y - 0.01, z: -0.01 }, max: { x: x + 0.01, y: y + 0.01, z: 0.01 } },
+  })), [], interval, [], body, tracks.value);
+  for (const window of [interval, { start: 0.16, end: 1.35 }]) {
+    const bound = boundHuman(root, body, undefined, window);
+    assert.ok(bound && bound.maximumSpeed === null);
+    for (const filmSecond of [1.3, 0.5, 0.3, 0.8]) {
+      const sample = root.sample({ filmSecond });
+      assert.equal(sample.errors?.length ?? 0, 0);
+      for (const shape of sample.shapes) {
+        const box = bound.pieces.find((piece) => piece.shape === shape.id)!.bounds;
+        for (const axis of ["x", "y", "z"] as const)
+          assert.ok(box.min[axis] <= shape.bounds.min[axis] && box.max[axis] >= shape.bounds.max[axis]);
+      }
+    }
+  }
 });
 
 test("a full-period swing changes support at the exact contact without losing the planted endpoint", () => {
