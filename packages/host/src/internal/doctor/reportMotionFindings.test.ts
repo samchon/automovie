@@ -9,12 +9,10 @@ function finding(
     Pick<IAutoMovieMotionError, "performer" | "act" | "instance" | "severity">,
 ): IAutoMovieMotionError {
   return {
-    domain: "compiler",
-    producer: "motion.solve",
+    domain: "motion",
     kind: "base",
-    segments: [],
-    iterations: [],
-    sources: [],
+    axis: "pose",
+    feasible: null,
     path: "$.actions[0]",
     value: null,
     expected: "a valid pose",
