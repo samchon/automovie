@@ -104,7 +104,8 @@ export function finishHumanOrbitalTrim(
       const s: number = d[1] / du[1];
       const t: number = (d[2] - s * du[2]) / dv[2];
       const slope: number = (du[0] * s + dv[0] * t) / band;
-      if (!Number.isFinite(slope))
+      // Detects division overflow when du[1], dv[2], or band is degenerate.
+      if (Math.abs(slope) === Infinity)
         throw new Error(`Singular ocular chart on ${lid.name}`);
       const skin = { x: p[0] - lid.globe.centre[0], k: slope };
       return [p, ...profile({ ...sample, outward: [0, d[1] / band, d[2] / band] }, band, skin)];

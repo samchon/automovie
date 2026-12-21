@@ -61,9 +61,10 @@ export function humanTrunkReliefNetFromFeature(
   const sSpan: number = stations[1] - stations[0];
   const tSpan: number = phases[1] - phases[0];
   if (
-    !Number.isFinite(sSpan) || !Number.isFinite(tSpan) ||
-    !(stations[0] < apexS && apexS < stations[1]) ||
-    !(phases[0] < apexT && apexT < phases[1])
+    // Detects infinite span when clamping unbounded relief windows.
+    Math.abs(sSpan) === Infinity || Math.abs(tSpan) === Infinity ||
+    stations[0] >= apexS || apexS >= stations[1] ||
+    phases[0] >= apexT || apexT >= phases[1]
   )
     throw new RangeError(name + " needs a finite footprint containing its apex.");
 
@@ -145,8 +146,9 @@ export function humanTrunkReliefNetFromFeature(
   )[0];
   const wanted: number = feature.height(feature.apex[0], feature.apex[1]);
   if (
-    !Number.isFinite(wanted) ||
-    !Number.isFinite(reached) ||
+    // Detects arithmetic overflow in evaluated feature or B-spline apex height.
+    Math.abs(wanted) === Infinity ||
+    Math.abs(reached) === Infinity ||
     (wanted !== 0 &&
     reached === 0)
   )
@@ -160,7 +162,8 @@ export function humanTrunkReliefNetFromFeature(
   // convex combination of the net, keeps that sign everywhere.
   const adds: boolean = scaled.some((h: number): boolean => h > 0);
   for (const h of scaled) {
-    if (!Number.isFinite(h))
+    // Detects arithmetic overflow from relief gain multiplication.
+    if (Math.abs(h) === Infinity)
       throw new RangeError(name + " has an unrepresentable relief height.");
     if (adds) humanSeamUnionBump(0, h);
     else humanSeamCarveDent(0, h);

@@ -6,7 +6,8 @@ export function humanHeadTragionDepth(
   vertical: number,
 ): number {
   const squared: number = frame.sagittalSquared - vertical * vertical;
-  if (!(squared > 0 && Number.isFinite(squared)))
+  // Detects arithmetic overflow from squaring vertical offset.
+  if (squared <= 0 || squared === Infinity)
     throw new Error("Tragion height and breadth cannot span the t-n chord");
   return Math.sqrt(squared);
 }

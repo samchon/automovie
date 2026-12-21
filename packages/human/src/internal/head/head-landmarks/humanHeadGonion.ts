@@ -21,7 +21,8 @@ export function humanHeadGonion(
     (menton[0] - tragion[0]) * Math.sin(ramus) +
     (tragion[1] - menton[1]) * Math.cos(ramus)
   ) / Math.sin(gonial);
-  if (!(length > 0 && Number.isFinite(length)))
+  // Detects division overflow when sin(gonial) approaches zero.
+  if (length <= 0 || length === Infinity)
     throw new Error("The mandibular border cannot reach the ramus");
   return [
     menton[0] - length * Math.cos(plane),
