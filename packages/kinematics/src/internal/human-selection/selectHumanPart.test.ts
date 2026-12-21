@@ -163,4 +163,46 @@ test("stance side selection resolves lead and rear feet from staggered, rotated,
   const choice = { instead: { when: { type: "oneFooted" }, play: { decisive: "recover" } } } as const;
   assert.equal(selectHumanBinding(choice, entry(2, [action([liftedRight])])).value?.decisive, "recover");
   assert.equal(selectHumanBinding(choice, entry(3, [action([southpaw])])).value?.decisive, undefined);
+
+  // Proportional foot targets stated in body-measure shares resolve lead/rear accurately.
+  const proportionalOrthodox: Operand = { type: "footwork", props: {
+    start: "start", end: "end", lift: 0.05,
+    steps: [
+      {
+        side: "right", leave: "start", time: "close",
+        target: {
+          type: "proportional", of: { type: "root" }, axes: "stance",
+          toward: { type: "site", entity: "peer", site: "face" },
+          x: { shares: { hipHalfWidth: -1 } },
+          z: { shares: { shoulderHalfWidth: -1.15 } },
+        },
+      },
+      {
+        side: "left", leave: "close", time: "open",
+        target: {
+          type: "proportional", of: { type: "root" }, axes: "stance",
+          toward: { type: "site", entity: "peer", site: "face" },
+          x: { shares: { hipHalfWidth: 1 } },
+          z: { shares: { shoulderHalfWidth: 1.15 } },
+        },
+      },
+    ],
+  } };
+  const measuredState = prepareHumanSelection({
+    start: 3, previous: [action([proportionalOrthodox])], performer: "actor", action: "care", occurrence,
+    performers: [{ id: "actor" }, { id: "peer" }], props: [],
+    body: () => ({
+      rig: {
+        parents: new Map(),
+        sites: new Map(),
+        measures: new Map([["hipHalfWidth", 0.12], ["shoulderHalfWidth", 0.2]]),
+      },
+      joints: [],
+    }),
+    station: (id, site) => id === "peer" && site === "face"
+      ? { position: { x: 0, y: 1.6, z: 1.2 }, rotation: identity } : undefined,
+    draw: () => assert.fail("Unexpected trial"), against: () => assert.fail("Unexpected peer read"),
+  });
+  assert.equal(selectHumanPart(lead, measuredState).value, left);
+  assert.equal(selectHumanPart(rear, measuredState).value, right);
 });

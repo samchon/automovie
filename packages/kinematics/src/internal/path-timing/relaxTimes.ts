@@ -16,11 +16,14 @@ export function relaxTimes(
 ): ITimed<bigint[]> | ITimeConflict {
   const times: bigint[] = new Array<bigint>(count).fill(0n);
   const incoming: ITimeEdge[] = new Array<ITimeEdge>(count);
+  const useHigh: boolean = bound === "high";
+  const edgeCount: number = edges.length;
   let changed: number = -1;
   for (let pass: number = 0; pass < count; pass++) {
     changed = -1;
-    for (const edge of edges) {
-      const value: bigint = times[edge.from] + edge[bound];
+    for (let i: number = 0; i < edgeCount; ++i) {
+      const edge: ITimeEdge = edges[i]!;
+      const value: bigint = times[edge.from] + (useHigh ? edge.high : edge.low);
       if (value >= times[edge.to]) continue;
       times[edge.to] = value;
       incoming[edge.to] = edge;

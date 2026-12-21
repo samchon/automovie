@@ -25,6 +25,9 @@ const columns = [
   ["right", "thumbTip", " "],
 ] as const;
 
+const keyColumns: ReadonlyMap<string, readonly [IScoreClock.IContact["side"], IScoreClock.IContact["digit"]]> =
+  new Map(columns.flatMap(([side, digit, keys]) => [...keys].map((key) => [key, [side, digit] as const])));
+
 // Sarlegna, Przybyla and Sainburg (2009), table 1: peak minimum-jerk stroke
 // speed 1.5 m/s, matching AutoMovie c86e551ac2^ preparePressSitesSchedule.
 const secondsPerMetre = Sampling.prepareMinimumJerk().rate(0.5) / 1.5;
@@ -74,15 +77,16 @@ export function prepareTypingClock(
   const transport = (-306.07 + 297.27 * Math.log10(amplitude)) / 1000;
   const strokes: Pick<IScoreClock.IContact, "index" | "side" | "digit" | "site" | "down" | "travel">[] = [];
   let cursor = start + transport;
-  const sequence = "text" in props ? [...props.text] : props.contacts;
-  for (const [index, item] of sequence.entries()) {
+  const sequence = "text" in props ? props.text : props.contacts;
+  let index = 0;
+  for (const item of sequence) {
     let side: IScoreClock.IContact["side"];
     let digit: IScoreClock.IContact["digit"];
     let site: string;
     let travel: number;
     if (typeof item === "string") {
       site = item;
-      const finger = columns.find((column) => column[2].includes(site));
+      const finger = keyColumns.get(site);
       if (!finger) return motionFailure("motion.typing", "parameter", site, "a lowercase QWERTY key",
         "The keyboard has no such key.", ["text", index]);
       const hands = "text" in props ? props.hands : undefined;
@@ -119,6 +123,7 @@ export function prepareTypingClock(
       cursor = next;
     }
     strokes.push({ index, side, digit, site, down: cursor, travel });
+    ++index;
   }
   const contacts: IScoreClock.IContact[] = [];
   const anchors: Record<string, number> = {};
@@ -128,7 +133,14 @@ export function prepareTypingClock(
     const { index, side, digit, site, down, travel } = strokes[i]!;
     const descent = travel * secondsPerMetre;
     const touch = down - descent;
-    const nextSameSide = strokes.slice(i + 1).find((item) => item.side === side);
+    let nextSameSide: typeof strokes[number] | undefined;
+    for (let j = i + 1; j < strokes.length; ++j) {
+      const candidate = strokes[j]!;
+      if (candidate.side === side) {
+        nextSameSide = candidate;
+        break;
+      }
+    }
     const maxLift = nextSameSide
       ? Math.min(nextSameSide.down - 2.5 * descent, down + (nextSameSide.down - down) * 0.4)
       : Infinity;
