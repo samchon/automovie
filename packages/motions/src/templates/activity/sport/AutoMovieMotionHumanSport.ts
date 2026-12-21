@@ -616,6 +616,12 @@ export namespace AutoMovieMotionHumanSport {
   export function kickBall(
     props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
   ): Play {
+    const instep = props.foot === "left" ? "instepLeft" : "instepRight";
+    const pitch = 8 * Math.PI / 180;
+    const rise = 40 * Math.PI / 180;
+    // Plantarflex the instep (+8 deg toes down) while keeping its lateral axis
+    // aligned with the kicker's heading (+X) so the hip does not twist and every
+    // sole socket stays clear of the floor through contact and pendulum follow.
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
@@ -627,10 +633,28 @@ export namespace AutoMovieMotionHumanSport {
       names: { strokeEnd: "relax" },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
     }, {
-      start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
+      start: "start", windupTime: "strokeStart",
+      windup: {
+        target: {
+          type: "proportional", of: { type: "site", site: instep },
+          axes: "heading", y: { metres: 0.2 },
+        },
+      },
+      bend: {
+        type: "pole",
+        target: {
+          type: "proportional", of: { type: "site", site: instep },
+          axes: "heading", y: { shares: { hipHeight: 0.5 } }, z: { metres: 1 },
+        },
+      },
+      limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
       speed: props.contactSpeed, follow: props.follow,
+      through: { x: 0, y: -Math.sin(pitch + rise), z: Math.cos(pitch + rise) },
       ...(props.follow > 0 && { braking: "rational" as const }),
+    }, undefined, {
+      y: { x: 0, y: -Math.cos(pitch), z: -Math.sin(pitch) },
+      z: { x: 0, y: -Math.sin(pitch), z: Math.cos(pitch) },
     });
   }
 
@@ -671,9 +695,14 @@ export namespace AutoMovieMotionHumanSport {
     name: string,
     { ball, speed, lift, target }: { ball: string; speed?: number; lift?: number; target?: ILine },
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow" | "braking">
-      & { effector: IAutoMovieMotionHumanEffector },
+    delivery: Pick<
+      IAutoMovieMotionHumanWeapon.IStrike<string>,
+      "start" | "limb" | "speed" | "follow" | "braking" | "through" | "bend" | "windup" | "windupTime"
+    > & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
+    facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 } = {
+      y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 },
+    },
   ): Play {
     const centre = { type: "centre", entity: ball } as const;
     const toward: IAutoMovieMotionFrameTarget | undefined =
@@ -690,7 +719,7 @@ export namespace AutoMovieMotionHumanSport {
         tracking: "live", outcome: { type: "land" },
         target: {
           type: "proportional", of: line, z: { radii: { [ball]: -1 } },
-          facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
+          facing,
         },
       }),
     ];
