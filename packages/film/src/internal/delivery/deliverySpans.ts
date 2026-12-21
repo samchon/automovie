@@ -71,11 +71,11 @@ export function deliverySpans(
     else if (evaluation.type === "snapshot") {
       const clip: IAutoMovieExportSource.IClip | undefined = clips.get(evaluation.clip);
       const t: number = evaluation.seconds;
-      if (!clip || !(t >= 0 && t <= clip.duration)) return null;
+      if (!clip || t < 0 || t > clip.duration) return null;
       spans.push({ ...optics, entryId: clip.id, clip, output: [t, t], source: null, origin: t, localStart: t, localEnd: t });
     } else for (const item of evaluation.clips) {
       const clip: IAutoMovieExportSource.IClip | undefined = clips.get(item.id);
-      if (!clip || !(item.start >= 0 && item.start < item.end && item.end <= clip.duration)) return null;
+      if (!clip || item.start < 0 || item.start >= item.end || item.end > clip.duration) return null;
       spans.push({ ...optics, entryId: item.name ?? item.id, clip, output: [item.start, item.end], source: null,
         origin: item.start, localStart: item.start, localEnd: item.end });
     }

@@ -42,7 +42,7 @@ export function inspectSample(
       const screen: IAutoMovieVector2 | null = picturePoint(view, point);
       if (!screen) return { ...sample, result: "violated" };
       for (const zone of [{ left: 0, top: 0, right: 1, bottom: 1 }, region?.hard, region?.dead])
-        if (zone && !(screen.x >= zone.left && screen.x <= zone.right && screen.y >= zone.top && screen.y <= zone.bottom))
+        if (zone && (screen.x < zone.left || screen.x > zone.right || screen.y < zone.top || screen.y > zone.bottom))
           return { ...sample, result: "violated" };
     }
     return { ...sample, result: "passed" };

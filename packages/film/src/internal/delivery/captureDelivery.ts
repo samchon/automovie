@@ -120,13 +120,14 @@ export function captureDelivery(
       return null;
     }
     if (values.length !== readers.length) return null;
-    const copy: Float64Array[] = [];
-    for (const [i, value] of values.entries()) {
+    const copy: Float64Array[] = new Array<Float64Array>(readers.length);
+    for (let i: number = 0; i < readers.length; ++i) {
+      const value: ArrayLike<number> = values[i]!;
       const width: number = active[i]!.channel.path === "coneAngle" ? 2 : value.length;
       if (!Number.isSafeInteger(width) || width <= 0 || !reserve(width * Float64Array.BYTES_PER_ELEMENT, 0)) return null;
       const tuple: Float64Array | null = readers[i]!.read(value);
       if (!tuple || (rows.length && tuple.length !== rows[0]![i]!.length)) return null;
-      copy.push(tuple);
+      copy[i] = tuple;
     }
     if (side === "at") observations.set(t, copy);
     probes.push({ second: t === localEnd ? output[1] : origin + (t - localStart),
@@ -138,23 +139,31 @@ export function captureDelivery(
 
   const knots: Set<number>[] = tracks.map((track): Set<number> => new Set(track.times));
   let previous: readonly Float64Array[] | undefined;
-  for (const t of times) {
+  for (let ti: number = 0; ti < times.length; ++ti) {
+    const t: number = times[ti]!;
     const actual: readonly Float64Array[] | null = sample(t);
     if (!actual) return deliveryFailure(refusal ?? "A source probe was invalid.", [refusal ? entryId : "sample"], "binding", t);
-    for (const side of ["before", "after"] as const) {
-      if (side === "before" ? t === localStart : t === localEnd) continue;
+    for (let s: number = 0; s < 2; ++s) {
+      const side: "before" | "after" = s === 0 ? "before" : "after";
+      if (s === 0 ? t === localStart : t === localEnd) continue;
       const limit: readonly Float64Array[] | null = sample(t, side);
       if (!limit) return deliveryFailure(refusal ?? "A source limit was invalid.", [refusal ? entryId : "sample"], "binding", t);
-      for (const [i, track] of tracks.entries()) {
-        const reference: readonly Float64Array[] = side === "before" && track.interpolation === "STEP" ? previous! : actual;
+      for (let i: number = 0; i < tracks.length; ++i) {
+        const track: IAutoMovieExportSource.IChannel = tracks[i]!;
+        const reference: readonly Float64Array[] = s === 0 && track.interpolation === "STEP" ? previous! : actual;
         if (trackResidual(track.path, limit[i]!, reference[i]!) !== 0)
           return deliveryFailure("One-sided limits contradict the channel law.", ["clips"], "interval", t);
       }
     }
-    for (const [i, track] of tracks.entries()) {
-      if (t === localStart) active[i] = { ...active[i]!, width: actual[i]!.length };
-      if (t === localStart || t === localEnd || knots[i]!.has(t)) active[i]!.keys.set(t, Array.from(actual[i]!));
-      else if (track.interpolation === "STEP" && trackResidual(track.path, actual[i]!, previous![i]!) !== 0)
+    for (let i: number = 0; i < tracks.length; ++i) {
+      const track: IAutoMovieExportSource.IChannel = tracks[i]!;
+      const tuple: Float64Array = actual[i]!;
+      if (t === localStart) active[i] = { ...active[i]!, width: tuple.length };
+      if (t === localStart || t === localEnd || knots[i]!.has(t)) {
+        const key: number[] = new Array<number>(tuple.length);
+        for (let k: number = 0; k < tuple.length; ++k) key[k] = tuple[k]!;
+        active[i]!.keys.set(t, key);
+      } else if (track.interpolation === "STEP" && trackResidual(track.path, tuple, previous![i]!) !== 0)
         return deliveryFailure("An undeclared step was observed.", paths[i], "binding", t);
     }
     previous = actual;

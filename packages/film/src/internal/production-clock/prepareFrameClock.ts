@@ -33,7 +33,7 @@ export function prepareFrameClock(
       seconds: number,
       rounding: "floor" | "ceiling" | "nearest",
     ): number | null {
-      if (!(seconds >= 0 && seconds <= Number.MAX_VALUE)) return null;
+      if (seconds < 0) return null;
       // Keep the exact binary input through the final choice of integer.
       const units: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
         [seconds, 1],

@@ -56,7 +56,9 @@ export function shareDeliveryRefinement(
       for (; cursor < grid.length && grid[cursor]! < right; ++cursor) {
         const t: number = grid[cursor]!;
         const u: number = (t - start - lo) / (hi - lo);
-        if (!(u > 0 && u < 1)) continue;
+        if (u > 0 && u < 1) {
+          // Valid interior ratio on the encoded interval.
+        } else continue;
         if (turn) {
           const q: IAutoMovieQuaternion = turn(u);
           estimate[0] = q.x;

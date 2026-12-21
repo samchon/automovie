@@ -10,7 +10,7 @@ export function admitSemanticMaskCapacity(
   required: number,
 ): IAutoMovieResult<null, IAutoMovieSemanticMaskCapacityError> {
   const limit: number = AutoMovieFilmSemanticMaskMaxEntries;
-  if (!(required > limit)) return { success: true, value: null };
+  if (required <= limit) return { success: true, value: null };
   return {
     success: false,
     value: null,

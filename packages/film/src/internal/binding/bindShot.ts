@@ -63,8 +63,8 @@ export function bindShot(
       fault(["subjects", i, "joints"], region.joints, "Duplicate joint.");
     for (const field of ["hard", "dead"] as const) {
       const zone = region[field];
-      if (zone && !(zone.left >= 0 && zone.left <= zone.right && zone.right <= 1 &&
-        zone.top >= 0 && zone.top <= zone.bottom && zone.bottom <= 1))
+      if (zone && (zone.left < 0 || zone.left > zone.right || zone.right > 1 ||
+        zone.top < 0 || zone.top > zone.bottom || zone.bottom > 1))
         fault(["subjects", i, field], zone, "Invalid closed screen rectangle.");
     }
     subjects.add(region.performer);
@@ -82,7 +82,7 @@ export function bindShot(
       if (!extent.success || a < extent.value.start || b > extent.value.end)
         fault(["source"], performer ?? performance.id, "The requested source exceeds the available interval.");
     }
-    if (shot.solve.type === "hold" && !(shot.solve.seconds >= a && shot.solve.seconds <= b))
+    if (shot.solve.type === "hold" && (shot.solve.seconds < a || shot.solve.seconds > b))
       fault(["solve", "seconds"], shot.solve.seconds, "The held solve is outside the shot.");
   }
   const events: ISourceEvent[] = [];
@@ -99,9 +99,13 @@ export function bindShot(
       continue;
     }
     const second: IRatio = subtractTime(at, start);
-    if (event.window && !(event.window.from >= 0 && event.window.from <= displayTime(second) &&
-      displayTime(second) <= event.window.to && event.window.to <= displayTime(subtractTime(end, start))))
-      fault(["events", i, "window"], event.window, "The event falls outside its required window.");
+    if (event.window) {
+      const eventSecond: number = displayTime(second);
+      const shotDuration: number = displayTime(subtractTime(end, start));
+      if (event.window.from < 0 || event.window.from > eventSecond ||
+        eventSecond > event.window.to || event.window.to > shotDuration)
+        fault(["events", i, "window"], event.window, "The event falls outside its required window.");
+    }
     events.push({ id: event.id, second });
   }
   if (!start || !end) return { success: false, value: null, errors };
@@ -110,8 +114,8 @@ export function bindShot(
   const duration: number = displayTime(subtractTime(end, start));
   for (const [i, marker] of markers.entries()) {
     if (markerIds.has(marker.id) || !marker.label.trim() ||
-      !(marker.startSeconds >= 0 && marker.startSeconds < duration &&
-        marker.endSeconds >= marker.startSeconds && marker.endSeconds <= duration))
+      marker.startSeconds < 0 || marker.startSeconds >= duration ||
+      marker.endSeconds < marker.startSeconds || marker.endSeconds > duration)
       fault(["editorialMarkers", i], marker.id, "A marker must be unique, labelled and inside the shot.");
     markerIds.add(marker.id);
   }

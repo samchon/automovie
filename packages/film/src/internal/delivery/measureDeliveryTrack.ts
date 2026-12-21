@@ -27,21 +27,36 @@ export function measureDeliveryTrack(
   const ordered: readonly number[] = channel.times;
   const keys: Map<number, number[]> = new Map();
   const required: Set<number> = new Set(ordered);
-  for (const [i, time] of capture.instants.entries()) {
+  const instants: readonly number[] = capture.instants;
+  for (let i: number = 0; i < instants.length; ++i) {
     if (capture.segment.probes[i]!.side) continue;
+    const time: number = instants[i]!;
     const tuple: Float64Array = capture.rows[i]![slot]!;
-    if (required.has(time)) keys.set(time, Array.from(tuple));
+    const isRequired: boolean = required.has(time);
+    let copied: number[] | undefined;
+    if (isRequired || sampled) {
+      copied = new Array<number>(tuple.length);
+      for (let k: number = 0; k < tuple.length; ++k) copied[k] = tuple[k]!;
+    }
+    if (isRequired) keys.set(time, copied!);
     else if (!sampled) {
       observed.push(time);
-      for (const v of tuple) observed.push(v);
+      for (let k: number = 0; k < tuple.length; ++k) observed.push(tuple[k]!);
     }
-    if (sampled) samples.set(time, [Array.from(tuple)]);
+    if (sampled) samples.set(time, [copied!]);
   }
   if (keys.size !== required.size) return deliveryTrackError("interval", JSON.stringify(source), keys.size,
     "Every required key", "A capture lost an authored knot.", "Rebuild the capture.");
+  let observations: Float64Array | undefined;
+  if (observed.length > 0) {
+    observations = new Float64Array(observed.length);
+    for (let i: number = 0; i < observed.length; ++i) observations[i] = observed[i]!;
+  }
   const track: IDeliveryTrack = { channel, width, metric, keys,
-    ...(observed.length ? { observations: Float64Array.from(observed), observed: observed.length } : {}) };
-  const times: Float32Array = Float32Array.from(streams[0]!.times);
+    ...(observations ? { observations, observed: observed.length } : {}) };
+  const rawTimes: readonly number[] = streams[0]!.times;
+  const times: Float32Array = new Float32Array(rawTimes.length);
+  for (let i: number = 0; i < rawTimes.length; ++i) times[i] = rawTimes[i]!;
   const cubic: boolean = channel.interpolation === "CUBICSPLINE";
   const stride: number = cubic ? 3 * width : width;
   const data: Float32Array = new Float32Array(times.length * stride);
@@ -49,7 +64,8 @@ export function measureDeliveryTrack(
   let shift: number = start;
   let maximum: number = 0;
   let witness: number = start;
-  for (const [i, time] of ordered.entries()) {
+  for (let i: number = 0; i < ordered.length; ++i) {
+    const time: number = ordered[i]!;
     const change: number = Math.abs(times[i]! - (time - start));
     if (change > drift) {
       drift = change;
@@ -57,10 +73,9 @@ export function measureDeliveryTrack(
     }
     const offset: number = i * stride;
     let cursor: number = offset;
-    for (const stream of streams) {
-      const row: readonly number[] = stream.values[i]!;
-      data.set(row, cursor);
-      cursor += row.length;
+    for (let s: number = 0; s < streams.length; ++s) {
+      const row: readonly number[] = streams[s]!.values[i]!;
+      for (let k: number = 0; k < row.length; ++k) data[cursor++] = row[k]!;
     }
     const first: number = offset + (cubic ? width : 0);
     const distance: number = trackResidual(channel.path, data.subarray(first, first + width), keys.get(time)!);

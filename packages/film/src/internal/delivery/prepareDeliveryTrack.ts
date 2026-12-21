@@ -61,7 +61,7 @@ export function prepareDeliveryTrack(
         match?.[1] !== (path === "coneAngle" ? "spot/outerConeAngle" : path)) return null;
       if (path === "coneAngle") {
         const fraction: number | undefined = target.spotPenumbra;
-        if (light.type !== "spot" || fraction === undefined || !(fraction > 0 && fraction <= 1)) return null;
+        if (light.type !== "spot" || fraction === undefined || fraction <= 0 || fraction > 1) return null;
         accepts = (tuple): boolean => {
           const outer: number = tuple[0]!;
           const inner: number = outer * (1 - fraction);

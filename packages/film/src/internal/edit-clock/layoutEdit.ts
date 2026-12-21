@@ -71,12 +71,20 @@ export function layoutEdit(
       sequence.entries[i - 1];
     const previous: Omit<IAutoMovieTransition, "location"> | null =
       before?.type === "play" ? before.transition : null;
-    const valid: boolean = playbackRate > 0 && playbackRate <= Number.MAX_VALUE;
+    const valid: boolean = playbackRate > 0;
     if (!valid) fault(i, "playbackRate", playbackRate, "The source map has no positive inverse.", "Choose a positive playback rate.");
-    if (transition && (sequence.entries[i + 1]?.type !== "play" ||
-      !(transition.inOffset >= 0 && transition.outOffset >= 0 &&
-        transition.inOffset + transition.outOffset > 0 && transition.inOffset + transition.outOffset <= Number.MAX_VALUE)))
-      fault(i, "transition", transition, "Invalid transition or missing next play.", "Join consecutive plays with nonnegative handles of positive total length.");
+    if (transition) {
+      // Detect overflow of combined transition handle offsets.
+      const span: number = transition.inOffset + transition.outOffset;
+      if (
+        sequence.entries[i + 1]?.type !== "play" ||
+        transition.inOffset < 0 ||
+        transition.outOffset < 0 ||
+        span <= 0 ||
+        span === Infinity
+      )
+        fault(i, "transition", transition, "Invalid transition or missing next play.", "Join consecutive plays with nonnegative handles of positive total length.");
+    }
     const failure: ReturnType<typeof playFailure> | undefined = failures?.get(i);
     if (failure) {
       for (const issue of playFailure(i, failure).errors) errors.push(issue);
@@ -91,7 +99,8 @@ export function layoutEdit(
     let offset: IRatio = zero;
     let limit: IRatio = length;
     if (trim?.type === "seconds") {
-      if (!(trim.start >= 0 && trim.duration > 0 && trim.start + trim.duration <= Number.MAX_VALUE)) {
+      // Detect overflow of trim start plus duration.
+      if (trim.start < 0 || trim.duration <= 0 || trim.start + trim.duration === Infinity) {
         fault(i, "trim", trim, "Invalid central span.", "Use a nonnegative start and a positive duration.");
         continue;
       }
@@ -118,7 +127,8 @@ export function layoutEdit(
     cursor = addTime(start, played);
     const head: number = previous?.inOffset ?? 0;
     const tail: number = transition?.outOffset ?? 0;
-    if (!(head >= 0 && tail >= 0 && head + tail <= Number.MAX_VALUE)) {
+    // Detect overflow of combined adjacent transition handles.
+    if (head < 0 || tail < 0 || head + tail === Infinity) {
       fault(i, "transition", { head, tail }, "Combined handles exceed clock range.", "Shorten the adjacent handles.");
       continue;
     }
@@ -133,11 +143,13 @@ export function layoutEdit(
     const active: IRatio = subtractTime(activeEnd, activeStart);
     for (const handle of [previous, transition])
       if (handle && handle.inOffset >= 0 && handle.outOffset >= 0 &&
-        handle.inOffset + handle.outOffset <= Number.MAX_VALUE &&
+        // Guard against own-sum overflow before constructing exact ratios.
+        handle.inOffset + handle.outOffset < Infinity &&
         subtractTime(active, addTime(exactSeconds(handle.inOffset), exactSeconds(handle.outOffset))).n <= 0n)
         fault(i, "transition", handle, "The blend consumes a whole active play.", "Shorten the transition.");
     if (previous && transition && previous.outOffset >= 0 && transition.inOffset >= 0 &&
-        (previous.outOffset + transition.inOffset > Number.MAX_VALUE ||
+        // Detect overflow of consecutive blend overlap sum.
+        (previous.outOffset + transition.inOffset === Infinity ||
         subtractTime(played, addTime(exactSeconds(previous.outOffset), exactSeconds(transition.inOffset))).n < 0n))
       fault(i, "transition", transition, "Three pictures would be active together.", "Keep consecutive blends disjoint.");
     spans.push({
@@ -155,8 +167,9 @@ export function layoutEdit(
   }
   if (errors.length || !clock) return { success: false, value: null, errors };
   const count: number | null = frameIndex(cursor, clock.rate, "nearest");
+  // Detect overflow of computed displayTime(activeEnd) or collapsed span bounds.
   if (count === null || spans.some(({ entry }: ISpan): boolean =>
-    !(entry.start < entry.end && entry.activeEnd <= Number.MAX_VALUE))) {
+    entry.start >= entry.end || entry.activeEnd === Infinity)) {
     fault(-1, "entries", sequence.id, "The edit exceeds clock precision.", "Use a shorter edit or longer distinguishable spans.");
     return { success: false, value: null, errors };
   }

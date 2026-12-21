@@ -205,11 +205,15 @@ export function refineDeliveryTrack(
       const time: number = i === 1 && pivot !== undefined
         ? pivot
         : left + (i + 1) * 0.25 * (right - left);
-      if (!(time > left && time < right))
+      if (time > left && time < right) {
+        // Distinct interior sample instant.
+      } else
         return deliveryTrackError("interval", address(), time, "Distinct verification instants",
           "The source clock cannot resolve this interval.", "Change the time origin.");
       const ratio: number = (time - start - first) / (last - first);
-      if (!(ratio > 0 && ratio < 1))
+      if (ratio > 0 && ratio < 1) {
+        // Interior encoded ratio.
+      } else
         return deliveryTrackError("interval", address(), time, "An interior encoded sample",
           `Rounding moved the check outside the encoded interval for [${left}, ${right}] seconds.`,
           "Check continuity at this interval or use a closer local time origin.");
