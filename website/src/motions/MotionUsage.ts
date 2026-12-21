@@ -1,5 +1,5 @@
 import { PlaygroundAddress, SCENES, type IPlaygroundComposition, type IScene } from "@automovie/gallery";
-import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
+import { MotionInventory, PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
 import {
   MOTION_SOLO_DEFAULTS,
   MOTION_SOLO_TRIAL_OBJECTS,
@@ -81,6 +81,8 @@ export namespace MotionUsage {
       }
       for (const mutual of composition.mutuals) {
         include(mutual.name, null, false);
+        for (const law of MotionInventory.mutual(mutual.name)?.laws ?? [])
+          include(law, null, false);
         for (const { act } of PlaygroundChain.parts(mutual, composition.objects ?? []).value ?? [])
           include(act.name, null, false);
       }

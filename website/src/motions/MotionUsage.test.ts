@@ -38,3 +38,9 @@ test("the floating trial opens immersed through swim and refuses only on the uns
   assert.ok(!("track" in take) && "message" in take);
   assert.match(take.message, /No joint trajectory and cadence are declared for this stroke/u);
 });
+
+test("mutual role laws resolve to their playing scene trial", (): void => {
+  const trial: MotionUsage.ITrial | null = MotionUsage.trial("assistedTransferBody");
+  assert.equal(trial?.alone, false);
+  assert.equal(trial?.scene, "supported-chair-to-bed");
+});
