@@ -131,6 +131,32 @@ export function resolveFrame(
     case "worn": break;
     case "surfacePatch": {
       const { of, placement } = target;
+      if (placement.type === "offset") {
+        if (!(Number.isFinite(placement.up) && Number.isFinite(placement.out)))
+          return motionFailure("motion.frame", "range", target.type, "finite surface offsets",
+            "The surface patch offset is not finite.");
+        let centre: Result;
+        if ("kind" in of && of.kind === "person") {
+          if (of.tangent !== undefined) break;
+          centre = locate(of.subject ?? actor.id, of.region);
+        } else if ("type" in of) {
+          centre = resolveFrame(actor, of, locate, rigs, props, against);
+        } else break;
+        if (!centre.success) return centre;
+        if (placement.up === 0 && placement.out === 0) return centre;
+        const { position, rotation } = centre.value;
+        const normal = Q.rotateVector(rotation, up);
+        const projected = V.subtract(up, V.scale(normal, V.dot(up, normal)));
+        const vertical = V.length(projected) > 1e-9
+          ? projected : V.subtract(forward, V.scale(normal, V.dot(forward, normal)));
+        if (!(V.length(vertical) > 1e-9)) break;
+        const axisUp = V.normalize(vertical);
+        const axisOut = V.normalize(V.cross(axisUp, normal));
+        return { success: true, value: {
+          position: V.add(V.addScaled(position, axisUp, placement.up), V.scale(axisOut, placement.out)),
+          rotation,
+        } };
+      }
       if (!("type" in of) || of.type !== "site" || placement.type !== "depth") break;
       const id = of.entity ?? actor.id;
       const depth = props?.depthAt?.(id, of.site) ??

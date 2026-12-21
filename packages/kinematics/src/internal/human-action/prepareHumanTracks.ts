@@ -143,6 +143,13 @@ export function prepareHumanTracks(
           pending.add(part);
           continue;
         }
+        const fistSide = part.type === "strike" && part.props.effector?.type === "hand" &&
+          part.props.effector.surface === "fist" ? part.props.effector.side : undefined;
+        const fistStrike = fistSide !== undefined && !digits.has(fistSide) &&
+          rig?.parents.has(`${fistSide}IndexProximal`) &&
+          !entered.some((j) => j.bone === `${fistSide}IndexProximal` && (j.flexion ?? 0) > 10) &&
+          !parts.some((other) => (other.type === "handShape" || other.type === "handSequence") &&
+            other.props.side === fistSide);
         if ((part.type === "footPlant" && parts.some((p) => p.type === "ride")) || part.type === "bearingBear" ||
             part.type === "strike" || part.type === "reachStrike" || part.type === "offerLimb" || part.type === "custodyTool" ||
             part.type === "typing" || part.type === "voice" ||
@@ -151,8 +158,8 @@ export function prepareHumanTracks(
             part.type === "aim" || part.type === "of" || part.type === "reachArm" || part.type === "meetingLink" ||
             (part.type === "limb" && (part.props.on || part.props.alternatives))) {
           pending.add(part);
-          if (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
-              part.props.shape !== "fist")) continue;
+          if (!fistStrike && (part.type !== "reachArm" || (part.props.shape !== "flat" && part.props.shape !== "point" &&
+              part.props.shape !== "fist"))) continue;
         }
       }
       const base = part.type === "stand" && !part.props.on && !part.props.side
@@ -383,6 +390,7 @@ export function prepareHumanTracks(
       const look = part.type === "lookAt" || part.type === "lookTilt";
       if ((look || trunk || (pending && part.type === "reachArm" &&
           (part.props.shape === "flat" || part.props.shape === "point" || part.props.shape === "fist")) ||
+          (pending && part.type === "strike" && part.props.effector?.type === "hand" && part.props.effector.surface === "fist") ||
           part.type === "poseKeys" || part.type === "handSequence" || part.type === "handShape" ||
           part.type === "reachOpenPalmReturn") &&
           rig?.skeleton && rig.resolve) {

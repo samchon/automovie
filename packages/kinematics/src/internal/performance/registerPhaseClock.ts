@@ -21,14 +21,33 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       const source = input.stimuli?.find((row) => row.performer === performer && row.action === action);
       return source && input.defender ? readDefence(request, input.defender, source) : null;
     },
+    quantity: (length) => {
+      if (length.type !== "range") return null;
+      const proficiency = input.proficiency ?? input.defender?.proficiency;
+      if (!proficiency) return null;
+      const { range, share = 1 } = length;
+      if (!(share > 0 && Number.isFinite(share) && Number.isFinite(range.novice) && Number.isFinite(range.elite)))
+        return null;
+      const p = proficiency.type === "level"
+        ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[proficiency.level] : proficiency.p;
+      const x = (range.axis ? proficiency.axes?.[range.axis] : undefined) ?? p;
+      if (!(x >= 0 && x <= 1)) return null;
+      const s = x * x * (3 - 2 * x);
+      const value = (range.novice + (range.elite - range.novice) * s) * share;
+      return value >= 0 && Number.isFinite(value) ? value : null;
+    },
     beats: (entity, event) => events?.get(JSON.stringify([entity, event]))?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>
         row.performer === key.performer && row.action === key.action);
       if (matches.length !== 1) return null;
-      return name === undefined ? matches[0]!.decisive :
-        matches[0]!.instants.find((instant) => instant.name === name)?.filmSecond ?? null;
+      if (name === undefined) {
+        return matches[0]!.decisive
+          ?? input.contacts?.find((row) => row.performer === key.performer && row.action === key.action)?.time
+          ?? null;
+      }
+      return matches[0]!.instants.find((instant) => instant.name === name)?.filmSecond ?? null;
     },
   });
 }

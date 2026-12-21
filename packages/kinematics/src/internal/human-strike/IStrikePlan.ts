@@ -23,6 +23,8 @@ export interface IStrikePlan {
   readonly braking?: "rational";
   readonly brace?: { readonly flexion: number; readonly twist: number };
   readonly feint?: number;
+  readonly clearance?: number;
+  readonly stop?: true;
   readonly swing?: number;
   readonly windup?: IAutoMovieMotionHumanReach.IWindup;
   readonly pole?: IAutoMovieMotionFrameTarget;

@@ -41,16 +41,22 @@ export function prepareBracedHand(
   if (!wristAxes || !elbowAxes || !collarAxes || !limit || !roll ||
       !(limit.min <= flexion && flexion <= limit.max && roll.min <= twist && twist <= roll.max)) return;
   const brace = Joint.prepareJointToQuaternionOnBasis(wristAxes, Rest[end])({ flexion, abduction: 0, twist: 0 });
-  const turn = Joint.prepareJointToQuaternionOnBasis(elbowAxes, Rest[lower])({ flexion: 0, abduction: 0, twist });
-  const forearm = Q.multiply(elbow.rest.rotation, turn);
+  const elbowAxis = Q.rotateVector(elbow.rest.rotation, V.scale(elbowAxes.flexion, Rest[lower]?.flexion?.sign ?? 1));
+  const turnFor = Joint.prepareJointToQuaternionOnBasis(elbowAxes, Rest[lower]);
   const palm = Q.multiply(wrist.rest.rotation, brace);
-  const rotation = Q.multiply(forearm, palm);
   const hand = V.add(wrist.rest.translation, Q.rotateVector(palm, point));
-  const chain = prepareLimbIK(elbow.rest.translation, Q.rotateVector(forearm, hand), {
-    axis: Q.rotateVector(elbow.rest.rotation, V.scale(elbowAxes.flexion, Rest[lower]?.flexion?.sign ?? 1)),
-    branch: 1, minimum: -Math.PI, maximum: Math.PI,
-  });
-  if (!chain.success) return;
+  const makeChain = (twistAngle: number) => {
+    const turn = turnFor({ flexion: 0, abduction: 0, twist: twistAngle });
+    const forearm = Q.multiply(elbow.rest.rotation, turn);
+    const rotation = Q.multiply(forearm, palm);
+    const ik = prepareLimbIK(elbow.rest.translation, Q.rotateVector(forearm, hand), {
+      axis: elbowAxis, branch: 1, minimum: -Math.PI, maximum: Math.PI,
+    });
+    return ik.success ? { ik, rotation } : undefined;
+  };
+  const baseChain = makeChain(twist);
+  if (!baseChain) return;
+  const chain = baseChain.ik;
   // At the reach boundary, protract the clavicle during follow-through.
   // Preserve the impact span where possible. The shoulder traces a circle
   // intersecting the sphere around the final contact (IK-Geo a3a1675, sp_3).
@@ -73,8 +79,10 @@ export function prepareBracedHand(
     }
   }
   return function aim(
-    owner: Reader.ISubject, target: Vector, pole: Vector, share: number,
+    owner: Reader.ISubject, target: Vector, pole: Vector, share: number, twistAngle?: number,
   ): ReturnType<IGoalTrack["at"]>["value"] {
+    const active = twistAngle === undefined || twistAngle === twist ? baseChain : makeChain(twistAngle);
+    if (!active) return null;
     const base = owner.motion?.pose ?? { skeleton: skeleton!.id, root: null, joints: [] };
     const pose = advance && share ? { ...base, joints: [...base.joints.filter((joint) => joint.bone !== collar),
       { bone: collar, flexion: advance * share, abduction: 0, twist: 0 }] } : undefined;
@@ -82,9 +90,9 @@ export function prepareBracedHand(
     const shoulder = (fitted ?? owner).bones?.[Index[upper]];
     if (!shoulder) return null;
     const from = Rigid.preparePoint(owner.root)(shoulder.worldPosition);
-    const solved = chain.solve({ point: V.subtract(target, from), pole: V.subtract(pole, from), weight: 1, twistRadians: 0 });
+    const solved = active.ik.solve({ point: V.subtract(target, from), pole: V.subtract(pole, from), weight: 1, twistRadians: 0 });
     if (!solved.success) return null;
-    const attitude = Q.multiply(Q.multiply(solved.upper, solved.lower), rotation);
+    const attitude = Q.multiply(Q.multiply(solved.upper, solved.lower), active.rotation);
     // Subtract the actual material offset from the requested position so
     // the final clinical fit still reports a miss outside the reach shell.
     return { point: V.subtract(target, Q.rotateVector(attitude, point)), rotation: attitude,

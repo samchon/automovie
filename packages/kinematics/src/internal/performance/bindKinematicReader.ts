@@ -28,6 +28,7 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import { prepareRelease } from "../human-release/prepareRelease";
 import { admitTaken } from "../human-against/admitTaken";
 import { prepareStrike, type IStrikeLocator } from "../human-strike/prepareStrike";
+import { clampOfferedTracks } from "../human-strike/clampOfferedTracks";
 import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import { fitRiders } from "./fitRiders";
 import { isMount, prepareMount } from "../human-mount/prepareMount";
@@ -298,7 +299,7 @@ export function bindKinematicReader(
       const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators,
         traceEntry(fits), carriedDrives);
       if (!goals.success) return goals;
-      collect(goals.value);
+      collect({ ...goals.value, arms: clampOfferedTracks(active, current, goals.value.arms) });
       const attach = activeGrips !== grips.value && (take || !takes.size);
       if (attach) activeGrips = grips.value;
       if (attach || goals.value.arms.length) {

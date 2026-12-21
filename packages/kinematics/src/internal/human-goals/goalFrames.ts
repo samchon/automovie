@@ -40,6 +40,14 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
     } else if (target.type === "meeting") {
       if (target.meeting.kind === "highFive" && target.meeting.at && target.meeting.roles[0])
         visit(target.meeting.at, target.meeting.roles[0].subject);
+    } else if (target.type === "surfacePatch") {
+      if ("kind" in target.of && target.of.kind === "person") {
+        if ((target.of.subject ?? owner) === id) sites.add(target.of.region);
+      } else if ("type" in target.of) {
+        visit(target.of, owner);
+      }
+      if (target.placement.type === "depth") visit(target.placement.from, owner);
+      else if (target.placement.type === "nearest") visit(target.placement.toward, owner);
     }
   }
   for (const { row, parts } of actions) {
@@ -69,6 +77,14 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
         const { effector, target } = part.props;
         if (row.performer === id && effector.type === "hand") sites.add(handSite(effector.side, effector.surface));
         visit(target, row.performer);
+      }
+      if (part.type === "offerLimb" && row.performer === id) {
+        const side = part.props.limb.startsWith("left") ? "left" : "right";
+        if (part.props.limb.endsWith("Arm")) {
+          sites.add(side === "left" ? "forearmLeft" : "forearmRight");
+          sites.add(side === "left" ? "wristLeft" : "wristRight");
+          sites.add(handSite(side, "palm"));
+        }
       }
       if (part.type === "strike" || part.type === "reachStrike") {
         const { limb, windup, bend } = part.props;

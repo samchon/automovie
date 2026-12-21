@@ -17,7 +17,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 
-type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" }>;
+type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" | "strike" }>;
 type Track = NonNullable<ReturnType<typeof poseKeys>>;
 type Key = IAutoMovieMotionHumanPartPoseKeys.IKey<string>;
 type Digit = Pose["digit"];
@@ -31,7 +31,10 @@ export function prepareHandKeys(
   bones: Iterable<Bone>,
   fit?: (contact: Contact, index: number) => Result<readonly IAutoMovieJointPose[], Finding, null>,
 ): Result<Track, Finding, null> {
-  const { side, start = "start" } = part.props;
+  const side = part.type === "strike"
+    ? (part.props.effector?.type === "hand" ? part.props.effector.side : "right")
+    : part.props.side;
+  const start = part.props.start ?? "start";
   const chain = digitChains(side);
   const available: Set<Bone> = new Set(bones);
   function key(time: string, joints: Joints, stop: boolean): Key {
@@ -49,6 +52,13 @@ export function prepareHandKeys(
       return motionFailure("motion.hand", "range", bone, "representable digit motion",
         "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
+  }
+  if (part.type === "strike") {
+    const pose = handPreset(chain, "fist");
+    const keys = start === part.props.time ? [] : [key(start, {}, true)];
+    keys.push(key(part.props.time, pose, true));
+    if (part.props.end && part.props.end !== part.props.time) keys.push(key(part.props.end, pose, true));
+    return bind(keys, Object.values(chain).flat());
   }
   if (part.type === "reachArm") {
     const { shape, stages, back } = part.props;

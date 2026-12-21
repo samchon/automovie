@@ -127,14 +127,19 @@ export function schedulePerformance(
   // Resolve a peer's wait only when its selected phase is evaluated. A
   // duration-only phase has no dependency on unrelated prior action rows.
   let beatIndex: ReturnType<typeof indexBeatCues> | undefined;
+  let activePerformer: string | undefined;
   const measure: typeof clock = (ctx, { input }) => {
     const prior = new Set<Reader.IAction>();
     let stimuli: (readDefence.IStimulus & { performer: string; action: string })[] | undefined;
+    let contacts: { performer: string; action: string; time: number }[] | undefined;
+    let ranged = false;
     const beats = new Map<string, number>();
     let cycle: ReturnType<typeof motionFailure> | undefined;
     function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
       if (typeof length === "number") return;
-      if (length.type === "until" || length.type === "reaction") {
+      if (length.type === "range") {
+        ranged = true;
+      } else if (length.type === "until" || length.type === "reaction") {
         const { performer, action } = length.against;
         const target = index.get(performer)?.get(action);
         if (target && active.has(target)) {
@@ -151,25 +156,36 @@ export function schedulePerformance(
         if (length.type === "reaction") {
           const placed = humans.find(({ row }) => row.performer === performer && row.action === action);
           const strike = placed?.parts.find((part) => part.type === "strike" || part.type === "reachStrike");
-          const launch = strike && rows[0]!.instants.find((a) => a.name === strike.props.start)?.filmSecond;
-          if (launch === undefined) {
+          const launchInstant = strike && rows[0]!.instants.find((a) => a.name === strike.props.start)?.filmSecond;
+          if (launchInstant === undefined) {
             cycle = motionFailure("motion.schedule", "reference", action, "a strike with a bound launch",
               "The referenced action has no strike to read.", [...path, "against"]);
             return;
           }
-          (stimuli ??= []).push({ performer, action, launch,
+          (stimuli ??= []).push({ performer, action, launch: rows[0]!.interval.start,
             telegraph: strike?.type === "strike" ? strike.props.telegraph ?? 0 : 0 });
+        } else if (length.event === undefined && rows.length === 1 && rows[0]!.decisive === null) {
+          const placed = humans.find(({ row }) => row.performer === performer && row.action === action);
+          const strikes = placed?.parts.filter((part) => part.type === "strike" || part.type === "reachStrike") ?? [];
+          if (strikes.length === 1) {
+            const time = rows[0]!.instants.find((a) => a.name === strikes[0]!.props.time)?.filmSecond;
+            if (time !== undefined) (contacts ??= []).push({ performer, action, time });
+          }
         }
         for (const row of rows) prior.add(row);
       } else if (length.type === "beat" && length.source.type !== "tempo") {
         const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
       } else if (length.type === "longest") length.of.forEach((l, i) => visit(l, [...path, "of", i]));
+      else if (length.type === "part") { visit(length.of, [...path, "of"]); visit(length.share, [...path, "share"]); }
+      else if (length.type === "split") { visit(length.of, [...path, "of"]); visit(length.lead, [...path, "lead"]); }
       else if (length.type === "entered") visit(length.otherwise, [...path, "otherwise"]);
     }
     for (const [i, phase] of input.sequence.phases.entries())
       if (typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
     if (cycle) return cycle;
+    const proficiency = ranged && !input.defender && activePerformer
+      ? selection?.performers.find(({ id }) => id === activePerformer)?.profile?.proficiency : undefined;
     const selected: Reader.ICue[] = [];
     for (const [key, count] of beats) {
       beatIndex ??= indexBeatCues(cues);
@@ -194,7 +210,10 @@ export function schedulePerformance(
         ++taken;
       }
     }
-    return clock(ctx, { type: "content", input: { ...input, ...(stimuli && { stimuli }), prior: [...prior], cues: selected } });
+    return clock(ctx, { type: "content", input: {
+      ...input, ...(proficiency && { proficiency }), ...(stimuli && { stimuli }),
+      ...(contacts && { contacts }), prior: [...prior], cues: selected,
+    } });
   };
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),
@@ -276,10 +295,13 @@ export function schedulePerformance(
     function attempt(entry: number): ReturnType<typeof placeAction> {
       progress?.({ type: "action", performer, act: action.id });
       const began = progress ? performance.now() : 0;
+      const savedPerformer = activePerformer;
+      activePerformer = performer;
       try {
         return placeAction(context, measure, call, entry,
           { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state, alignment);
       } finally {
+        activePerformer = savedPerformer;
         progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
       }
     }

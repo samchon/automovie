@@ -303,7 +303,8 @@ test("incomplete clocks, ambiguous grips and permission without a stopped held l
     [[tool, blade], "side", { ...ctx, custody: [grip, grip] }],
     [[tool, blade], "reference", { ...ctx, custody: [{ ...grip, interval: { start: 0, end: 1.5 } }] }],
     [[{ type: "custodyTool", props: { prop: "blade", tip: "absent" } }], "reference", ctx],
-    [[blow({ outcome: { type: "stop" } })], "service", ctx],
+    [[blow({ outcome: { type: "graze" } })], "service", ctx],
+    [[blow({ outcome: { type: "miss", clearance: 0 } })], "range", ctx],
     [[blow({ brace: { flexion: 0, twist: -75 } })], "conflict", ctx],
     [[blow({ brace: { flexion: NaN, twist: 0 }, bend: { type: "pole", target: { type: "world", transform: origin } },
       windup: { target: { type: "world", transform: origin } }, end: "back" })], "conflict", ctx],
@@ -376,4 +377,19 @@ test("a braced hand aims the striking surface with locked wrist and forearm angl
     ...braced, brace: { flexion: -180, twist: 0 },
   })] }), ctx);
   assert.ok(!outOfRange.success && outOfRange.errors[0]?.kind === "range");
+});
+
+test("a miss strike offsets the landing outward along the target normal and omits touch", () => {
+  const miss = blow({ outcome: { type: "miss", clearance: 0.15 }, end: "back" });
+  const result = prepareStrike(snapshot({ row, parts: [miss] }), context());
+  assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
+  const atImpact = read(result.value.arms[0]!, 2);
+  assert.equal(atImpact.touch, undefined);
+  assert.ok(vclose(atImpact.point, { x: 0, y: -0.85, z: 0 }, precision));
+});
+
+test("an offered limb refuses an inverted or missing window", () => {
+  const bad = { type: "offerLimb", props: { limb: "leftArm", start: "hit", end: "wind" } } as const;
+  const result = prepareStrike(snapshot({ row, parts: [bad] }), context());
+  assert.ok(!result.success && result.errors[0]?.kind === "timing");
 });
