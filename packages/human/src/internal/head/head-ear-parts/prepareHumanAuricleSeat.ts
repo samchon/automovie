@@ -99,7 +99,10 @@ export function prepareHumanAuricleSeat(
     port() {
       const outline: [number, number][] = [];
       const rays = samples.map((cut) => {
-        // The attachment follows the concha ellipse along each ray.
+        // Use the same radial cut on both faces of the sheet. The bowl
+        // ellipse fits the projected length and breadth calipers. It is
+        // a construction of the port, not a measured scalp insertion.
+        // An inscribed circle shortens the port on the longer axis.
         const start = scalp(cut.bowl * cut.x, cut.bowl * cut.y);
         const origin = mass.axis.at(start[1]).origin;
         outline.push([start[1], Math.atan2(start[2] - origin[2], start[0] - origin[0])]);

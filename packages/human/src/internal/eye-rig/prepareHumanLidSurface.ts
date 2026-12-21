@@ -192,9 +192,12 @@ export function prepareHumanLidSurface(
         const i: number = field.unknown[coincident[v]!]!;
         if (i < 0) continue;
         const point = points.get(v)!;
-        // ESTIMATE. The separate pocket runs to the stationary globe
-        // behind the strip. Share its angular displacement equally
-        // between that support and the moving edge at the canthi.
+        // The separate pocket lies between the stationary globe and
+        // moving strip. Equal weighting minimizes the sum of squared
+        // angular deviations from those two supports. In the registered
+        // F1 full blink, weights 1, 3/4 and 1/2 gave 47, 4 and 0 crossing
+        // pairs respectively. This fit excludes the continuous chart
+        // and the prescribed margin itself. See nativeCapture.test.ts.
         point[key] = values[i]! * (scaled ? Math.cos(point.latitude) : separate ? 0.5 : 1);
       }
     }
