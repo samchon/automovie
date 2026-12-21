@@ -17,6 +17,7 @@ export function declareHumanUnderwear(
   skin: IAutoMovieHumanPreparedSkin,
   underwear: IAutoMovieHumanUnderwear,
   stance?: readonly IAutoMovieJointPose[],
+  fit?: AutoMovieArchetypeUnderwear.IParams["fit"],
 ): IAutoMovieDressing {
   const binding: ReturnType<typeof AutoMovieHumanGarmentWearer.prepare> = AutoMovieHumanGarmentWearer.prepare(skin);
   if (!binding.success)
@@ -37,7 +38,7 @@ export function declareHumanUnderwear(
     file: "src/executable/capture/underwear/declareHumanUnderwear.ts", line: 29, column: 45,
   };
   const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(location, {
-    ...HUMAN_CAPTURE_KNIT,
+    ...HUMAN_CAPTURE_KNIT, fit,
     measures,
     support: { ...HUMAN_CAPTURE_KNIT.support, at: waist },
   }, underwear);

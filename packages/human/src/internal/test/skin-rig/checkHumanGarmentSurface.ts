@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
+import { profileGarmentStandoff } from "./profileGarmentStandoff";
 import { declareHumanUnderwear } from "../../../executable/capture/underwear/declareHumanUnderwear";
 import { AutoMovieHumanGarmentWearer as Wearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 
@@ -18,7 +19,7 @@ import { AutoMovieHumanGarmentWearer as Wearer } from "../../../generation/body/
  */
 export function checkHumanGarmentSurface(
   skin: IAutoMovieHumanPreparedSkin,
-  top: "bra" | "none",
+  defaultTop: "bra" | "none",
   record: Pick<IAutoMovieHumanBodyMeasures,
     "chestCircumference" | "waistCircumference" | "hipCircumference">,
 ): void {
@@ -31,14 +32,14 @@ export function checkHumanGarmentSurface(
   assert.ok(1000 * chest >= record.chestCircumference - 9, JSON.stringify(found));
   assert.ok(1000 * seat >= record.hipCircumference - 9, JSON.stringify(found));
   assert.ok(1000 * waist <= record.waistCircumference + 9, JSON.stringify(found));
-  const dressing = declareHumanUnderwear(skin, { top, bottom: "boxerBriefs", color: "#124155" }, [
+  const dressing = declareHumanUnderwear(skin, { top: "bra", bottom: "boxerBriefs", color: "#124155" }, [
     { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
     { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
-  ]);
+  ], "close");
   assert.equal(dressing.wearer.type, "surface");
   assert.notDeepEqual(dressing.wearer.joints.leftLowerLeg, binding.value.neutral.joints.leftLowerLeg);
   let fit: IAutoMovieGarmentStretchFit;
-  if (top === "none") {
+  if (defaultTop === "none") {
     // The Bibi block lowers the armhole by 4.5% of the armpit tape.
     // This wearer has less room than that between the fullest chest and armpit.
     const { hpsToWaistBack, waistToArmpit, hpsToBust } = taken.value.measures;
@@ -64,13 +65,16 @@ export function checkHumanGarmentSurface(
   } finally {
     compiler.close();
   }
-  assert.deepEqual(fit.layers.map(({ name }) => name), top === "bra" ? ["boxerBriefs", "bra"] : ["boxerBriefs"]);
-  const report: IAutoMovieGarmentStretchFit.IReport = fit.update(
-    dressing.wearer.positions,
-    fit.layers.map(({ positions }) => new Float32Array(positions.length)),
-  );
-  assert.ok(report.success, JSON.stringify(report));
-  assert.deepEqual(report.regions.map(({ name }) => name).sort(), top === "bra" ? ["chest", "pelvis"] : ["pelvis"]);
+  assert.deepEqual(fit.layers.map(({ name }) => name), ["boxerBriefs", "bra"]);
+  const buffers = fit.layers.map(({ positions }) => new Float32Array(positions.length));
+  const report = fit.update(dressing.wearer.positions, buffers);
+  if (!report.success) {
+    const selected = dressing.wearer.vertices && new Set(dressing.wearer.vertices);
+    const wearer = { ...dressing.wearer, accepts: (row: number) => selected?.has(row) ?? true };
+    const layers = fit.layers.map((layer, i) => ({ ...layer, positions: buffers[i]! }));
+    assert.fail(profileGarmentStandoff(wearer, layers, dressing.coverage!, dressing.layers[0]!.clearance) + " " + JSON.stringify(report));
+  }
+  assert.deepEqual(report.regions.map(({ name }) => name).sort(), ["chest", "pelvis"]);
   for (const region of report.regions) {
     assert.ok(region.success && region.required > 0, JSON.stringify(region));
     assert.equal(region.uncovered, 0);

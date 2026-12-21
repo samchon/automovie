@@ -317,7 +317,10 @@ function pieces(
     translation: {
       x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
       y: of({ waistBack: 1 }, -drop),
-      z: GARMENT_STAND.bodice[face],
+      // The close block raises its armhole toward the axilla. Start both
+      // oblique quarters at the larger of the two bodice clearances.
+      z: params.fit === "close" && face === "back"
+        ? -GARMENT_STAND.bodice.front : GARMENT_STAND.bodice[face],
     },
     // Each quarter faces the bisector between centre and side. Drawing
     // its lateral seam straight in from a frontal plane can trap an arm

@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly measures: IMeasures;
 
     /**
-     * Close sports cut with negative torso ease, an unlowered armhole
+     * Close sports cut with negative torso ease, a raised armhole
      * and uniform boxer stretch. Omit for the source blocks' usual ease.
      * Neither choice changes the cloth, stretch limit or required coverage.
      */
