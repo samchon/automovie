@@ -37,6 +37,8 @@ import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBi
 import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
 import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
 import { relaxHumanArmWeights } from "../body-weights/relaxHumanArmWeights";
+import { relaxHumanHipWeights } from "../body-weights/relaxHumanHipWeights";
+import { relaxHumanKneeWeights } from "../body-weights/relaxHumanKneeWeights";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
@@ -338,8 +340,11 @@ export function prepareHumanSkin(
     outBoneIndices: boneIndices,
     outWeights: weights,
   });
-  if (registered && registration !== null)
+  if (registered && registration !== null) {
     relaxHumanArmWeights(binding, boneIndices, weights);
+    relaxHumanHipWeights(binding, boneIndices, weights);
+    relaxHumanKneeWeights(binding, boneIndices, weights);
+  }
   splitHumanMouthLining({
     positions,
     coordinates: mesh.coordinates,

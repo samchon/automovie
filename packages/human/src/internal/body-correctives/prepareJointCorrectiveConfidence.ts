@@ -78,16 +78,16 @@ export function prepareJointCorrectiveConfidence(
 }
 
 /**
- * The rear F1 90 and 135 degree views showed a transverse crease where
- * the last trunk influence disappeared. At that edge the linear product
- * has a nonzero slope against the constant gain of the pure humerus.
- * On the arm side only, taper by 1 - ((arm - carrier) / (arm + carrier))².
- * Its slope vanishes at equal shares and the product is quadratic as
- * carrier tends to zero. Leave the chest side and balanced gain intact.
+ * In the registered F1 90 and 135 degree views, the rear arm has a
+ * transverse crease and the chest has a ledge beneath the axilla. At
+ * either end the product has a nonzero slope against the constant gain
+ * of an unmixed row. Multiply it by 1 - ((arm - carrier)/(arm + carrier))².
+ * This factor is one with zero slope at equal shares. The resulting
+ * overlap approaches zero quadratically at both ends of the blend.
  */
 function armOverlap(arm: number, carrier: number): number {
   const product = arm * carrier;
-  if (arm <= carrier || !product) return product;
+  if (!product) return 0;
   const total = arm + carrier;
   return product * (4 * product / (total * total));
 }
