@@ -458,3 +458,37 @@ test("a relative thigh brace on two knees does not pull the mass centre onto the
   assert.equal(solved.outside, 0);
   assert.ok(vclose(solved.root.position, root.position, Film.FILM_REFINEMENT));
 });
+
+test("stance fit resolves an out-of-hull balance violation via analytic CoM Jacobian and active-set inequality", () => {
+  const { input, root, rig } = hinge(() => {});
+  const skeleton: IAutoMovieSkeleton = { id: "balance-ineq", bones: [
+    { bone: "hips", parent: null, constraint: null, rest: Transform.identity() },
+    { bone: "spine", parent: "hips", rest: { ...Transform.identity(), translation: { x: 0, y: 0.5, z: 0 } },
+      constraint: { flexion: { min: -45, max: 45 }, abduction: null, twist: null } },
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const sites = new Map([
+    ["seat", { bone: "hips" as const, frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } } }],
+  ]);
+  // Mass sits on spine at y=+0.5, z=+0.5; tilting hips pitch or flexing spine pulls CoM back over z=0.
+  const body: IRig = {
+    ...rig, skeleton, sites,
+    parents: new Map(skeleton.bones.map((item) => [item.bone, item.parent])),
+    segments: { id: "load", mass: 1, centerOfMass: { x: 0, y: 1, z: 0.25 }, provenance: "Balance inequality test",
+      segments: [{ bone: "spine", mass: 1, neutral: root, centerOfMass: { x: 0, y: 0.5, z: 0.25 },
+        shapes: [], inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: root.rotation }], joints: [] },
+    resolve: (pose) => K.indexResolvedBones(resolve(pose)),
+  };
+  const bones = body.resolve!({ skeleton: skeleton.id, root: null, joints: [] });
+  const model = prepareStanceJoints({ rig: body, joints: [] }, new Set(["spine"]));
+  const fit = prepareStanceFit({ ...input, rig: body, bones }, model, 0);
+  const seatTask: IStanceTask = {
+    bearing: { part: "seat", site: "seat", start: 0, end: 1 },
+    target: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+  };
+  const preferred = model.angles(0, 0, { spine: [0, 0, 0] }, false);
+  const solved = fit([seatTask], 0, preferred, preferred, false, true);
+  assert.ok(solved.accepted, `expected balanced solution, got outside=${solved.outside} status=${solved.balanceStatus} miss=${solved.miss}`);
+  assert.equal(solved.balanceStatus, "supported");
+  assert.ok(solved.outside <= Film.FILM_REFINEMENT);
+});

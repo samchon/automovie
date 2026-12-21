@@ -22,6 +22,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { poseKeys } from "./poseKeys";
 import { prepareTrunkPivot } from "./prepareTrunkPivot";
 import { resolveFrame } from "./resolveFrame";
@@ -226,18 +227,15 @@ export function prepareTrunk(
         const chestEntry = entry.get("chest")?.flexion ?? 0;
         const turnX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
         function evaluateLean(candAngle: number) {
-          const candPitch = share === "spine" ? 0 : share === "rhythm" && candAngle > 0 ? 0.64 * candAngle : candAngle;
+          const candPitch = lumbopelvicRhythm.pelvisPitch(candAngle, share);
           const trunkJoints = [...entered];
           if (candAngle !== candPitch) {
             if (!spineRange || !chestRange) return undefined;
-            const delta = candAngle - candPitch;
-            const total = spineEntry + chestEntry + delta;
-            if (!(total >= spineRange.min + chestRange.min && total <= spineRange.max + chestRange.max)) return undefined;
-            const first = Math.max(spineRange.min, total - chestRange.max,
-              Math.min(spineRange.max, total - chestRange.min, spineEntry + (28 / 36) * delta));
-            const second = total - first;
+            const splitAngles = lumbopelvicRhythm.splitSpinalFlexion(
+              spineEntry, chestEntry, candAngle - candPitch, spineRange, chestRange);
+            if (!splitAngles) return undefined;
             const map = new Map(trunkJoints.map((j) => [j.bone, j]));
-            for (const [bName, val] of [["spine", first], ["chest", second]] as const) {
+            for (const [bName, val] of [["spine", splitAngles.spine], ["chest", splitAngles.chest]] as const) {
               const prev = map.get(bName);
               map.set(bName, { bone: bName, flexion: val, abduction: prev?.abduction ?? 0, twist: prev?.twist ?? 0 });
             }
@@ -256,7 +254,7 @@ export function prepareTrunk(
         const minSpine = spineRange && chestRange ? spineRange.min + chestRange.min - spineEntry - chestEntry : 0;
         const maxSpine = spineRange && chestRange ? spineRange.max + chestRange.max - spineEntry - chestEntry : 0;
         const loAng = share === "spine" ? minSpine : hipMin;
-        const hiAng = share === "spine" ? maxSpine : share === "rhythm" ? Math.min(hipMax / 0.64, maxSpine / 0.36) : hipMax;
+        const hiAng = lumbopelvicRhythm.maxTotalFlexion(hipMax, maxSpine, share);
         if (!(Number.isFinite(loAng + hiAng) && loAng < hiAng))
           return fail("reference", "A target lean requires measured joint travel.");
         // Limit the circular chord's sagitta to the site tolerance before
@@ -345,10 +343,8 @@ export function prepareTrunk(
       }
       angle = requested * peak;
     }
-    // Esola et al. 1996, Spine 21:71. The remaining 36% goes to the
-    // lumbar and thoracic joints in the ILean rhythm's 28:8 ratio.
-    pitch = share === "spine" ? 0 : share === "rhythm" && angle > 0 ? 0.64 * angle : angle;
-    if (angle !== pitch && !split("flexion", angle - pitch, 28 / 36))
+    pitch = lumbopelvicRhythm.pelvisPitch(angle, share);
+    if (angle !== pitch && !split("flexion", angle - pitch, lumbopelvicRhythm.lumbarOfSpinal))
       return fail("range", "The spine cannot supply the requested inclination.");
     if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
         !split("twist", part.props.twistDeg * peak, 0.4))

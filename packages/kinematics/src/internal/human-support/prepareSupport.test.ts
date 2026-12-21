@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
@@ -478,9 +479,9 @@ test("a static key checks the fitted centre of mass against the actual bearings"
     return prepareSupport(action(part), part, body, root, [], []);
   }
   assert.ok(balance(0).success);
-  // This support segment is one quarter metre long. A full metre's
-  // binary64 spacing is already distinguishable on that line.
-  assert.ok(!balance(Number.EPSILON).success);
+  // G5 unified Physics balance service shares FILM_REFINEMENT across solver and gate.
+  assert.ok(balance(Film.FILM_REFINEMENT / 2).success);
+  assert.ok(!balance(Film.FILM_REFINEMENT * 2).success);
   assert.ok(!balance(0.125).success);
   assert.ok(balance(0.125, true).success);
   assert.ok(!balance(0.25, true).success);

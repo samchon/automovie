@@ -22,6 +22,8 @@ import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import type { ITrunkBalanceState } from "./ITrunkBalanceState";
 import { armReachRadius } from "./armReachRadius";
+import { legSegmentLengths } from "./legSegmentLengths";
+import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { prepareTrunkShoulder } from "./prepareTrunkShoulder";
 import { trunkBalance } from "./trunkBalance";
 
@@ -291,8 +293,7 @@ export function prepareReachLean(
   // same hip or spine line as prepareTrunkPivot. IK-Geo a3a1675, subproblem 4.
   const pivot = { x: 0, y: pivotJoint.y, z: pivotJoint.z };
   const p = V.subtract(shoulder, pivot);
-  const foot = bones[Index.leftFoot]?.worldPosition;
-  const legHeight = foot && hip ? hip.y - foot.y : 0;
+  const legHeight = legSegmentLengths(bones, "left")?.total ?? 0;
   const fromWorld = fromTarget ? resolveFixed(fromTarget, fixed, ownLink, action.row.performer) : undefined;
   const fromFrame = fromWorld ? (() => {
     const fc = fromAlign === "contact"
@@ -340,7 +341,7 @@ export function prepareReachLean(
         const dy = Math.sqrt(Math.max(0, (legHeight - z) * (legHeight + z))) - legHeight;
         if (useRhythm && links) {
           let y = pivot.y + dy, pz = pivot.z + z;
-          for (const [i, factor] of [0.64, 0.92, 1].entries()) {
+          for (const [i, factor] of lumbopelvicRhythm.cumulativeShares.entries()) {
             const cos = Math.cos(angle * factor), sin = Math.sin(angle * factor), link = links[i]!;
             y += link.y * cos - link.z * sin;
             pz += link.y * sin + link.z * cos;
@@ -358,8 +359,8 @@ export function prepareReachLean(
       // horizontal shift. Preserve the exact hinge solution above.
       if (balance && hipLimit > 0 && Number.isFinite(hipLimit) && maxShift > 0) {
         const useRhythm = !!links && spineLimit > 0;
-        const maxTotalAngle = useRhythm ? Math.min(hipLimit / 0.64, spineLimit / 0.36) : hipLimit;
         const candShare: "hips" | "rhythm" = useRhythm ? "rhythm" : "hips";
+        const maxTotalAngle = lumbopelvicRhythm.maxTotalFlexion(hipLimit, spineLimit, candShare);
         interface ICandidate {
           state: ITrunkBalanceState;
           excess: number;
@@ -393,9 +394,7 @@ export function prepareReachLean(
         for (let iz = 0; iz <= zSteps; ++iz) {
           const z = -(maxShift * iz) / zSteps;
           const tilt = Math.asin(Math.max(-0.99, Math.min(0.99, z / legHeight)));
-          const maxAngle = useRhythm
-            ? Math.min((hipLimit + tilt) / 0.64, maxTotalAngle)
-            : hipLimit + tilt;
+          const maxAngle = lumbopelvicRhythm.maxCoupledFlexion(hipLimit, tilt, maxTotalAngle, useRhythm);
           if (!(maxAngle > 0)) continue;
           const findMin = (targetRadius: number): number => {
             for (let ia = 1; ia <= 32; ++ia) {
@@ -450,7 +449,7 @@ export function prepareReachLean(
               const plane = (V.dot(leg, leg) + V.dot(delta, delta) - bound * bound) / (2 * length);
               for (const tilt of Rotation.solveCirclePlane(V.normalize(delta), leg, { x: 1, y: 0, z: 0 }, plane)) {
                 if (tilt > 0 || tilt < ankleMin || tilt < -Math.PI / 2 ||
-                    (mode === "spine" ? 0 : useRhythm ? 0.64 * angle : angle) - tilt > hipLimit) continue;
+                    lumbopelvicRhythm.pelvisPitch(angle, mode) - tilt > hipLimit) continue;
                 const z = legHeight * Math.sin(tilt);
                 const sh = { x: center.x, y: center.y + legHeight * Math.cos(tilt), z: center.z + z };
                 if (fromWrist && V.distance(sh, fromWrist) < minArmDist) continue;

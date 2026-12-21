@@ -442,7 +442,7 @@ export function prepareStanceTrack(
     lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
-      if (solved.outside > 0 && (solved.miss <= GeometryFilm.FILM_REFINEMENT || solved.outside >= solved.miss))
+      if (solved.balanceStatus !== "supported" && (solved.miss <= GeometryFilm.FILM_REFINEMENT || solved.outside >= solved.miss))
         return fail("balance", solved.outside, "The fitted centre remains outside the support hull in metres.", name);
       return fail("reach", solved.miss, "The joint-limited fit misses " + solved.where +
         " by " + solved.miss + " m of position or equivalent normal displacement.", name);

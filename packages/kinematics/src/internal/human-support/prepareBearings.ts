@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -30,8 +31,8 @@ import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { lyingPatch } from "./lyingPatch";
 import { prepareInversion } from "./prepareInversion";
+import { prepareSupportBalanceModel } from "./prepareSupportBalanceModel";
 import { sameAttitude } from "./sameAttitude";
-import { supportBalance } from "./supportBalance";
 import { supportFootSpeed } from "./supportFootSpeed";
 import { supportPosture } from "./supportPosture";
 import { supportSocket } from "./supportSocket";
@@ -75,6 +76,7 @@ export function prepareBearings(
   } } : input, props);
   if (!plan.success) return plan;
   const { bearings, boundaries, flights } = plan.value;
+  const balance = props.balance === "free" ? undefined : prepareSupportBalanceModel(rig);
   const entry = new Map(input.joints.map((j) => [j.bone, j]));
   const authored = new Map<number, IKey>();
   const changes = new Set(boundaries);
@@ -303,10 +305,14 @@ export function prepareBearings(
           if (Math.abs(point.y - plane) <= FOOT_BEARING) targets.push({ ...point, y: plane });
         }
       }
-      const miss = supportBalance(rig, frame, bones, targets);
-      if (miss === undefined) return fail("balance", "Missing segment masses at a static key.", name);
-      if (!(miss === 0)) return fail("balance", `The fitted centre lies ${miss} m outside the support hull at ${name} ` +
-        `(support points ${targets.length}, contacts ${active.size}, material patches ${patches.size}).`, miss, "balance");
+      const evaluation = balance?.evaluate(frame, bones, targets, Film.FILM_REFINEMENT);
+      if (!evaluation || evaluation.status === "missingEvidence")
+        return fail("balance", "Missing segment masses at a static key.", name);
+      if (evaluation.status !== "supported") {
+        const miss: number = evaluation.margin < 0 ? -evaluation.margin : 0;
+        return fail("balance", `The fitted centre lies ${miss} m outside the support hull at ${name} ` +
+          `(status ${evaluation.status}, support points ${targets.length}, contacts ${active.size}, material patches ${patches.size}).`, miss, "balance");
+      }
     }
     const posture = source ? { ...source.posture, joints: { ...source.posture.joints } } :
       { ...first, joints: { ...first.joints } };

@@ -78,7 +78,8 @@ export function prepareFootBounce(
   const half = span / (2 * count);
   const zero = { x: 0, y: 0, z: 0 };
   if (!(start < start + half && end - half < end)) return fail("timing", "A beat has no distinct peak.");
-  const knots = [start, start + half, end];
+  const knots: number[] = [];
+  for (let k = 0; k <= 2 * count; ++k) knots.push(k === 2 * count ? end : start + k * half);
   return { success: true, value: {
     contacts: [{ ...plant, action: row.action, start: row.interval.start, end: input.end, socket: "ball" }],
     footfalls: [], knots,
