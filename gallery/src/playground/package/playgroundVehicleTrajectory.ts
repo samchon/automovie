@@ -106,17 +106,9 @@ export function playgroundVehicleTrajectory(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
-  // Hold only the root while a departure cue is unresolved. A door still
-  // follows the film clock while the driver boards the stationary vehicle.
   const prepared = object.tow !== undefined
     ? tow(object, model, leader, travels)
-    : begins === undefined
-      ? playgroundVehicleDrive.ride({
-          type: "entity", model: playMovement.reference(object.subject),
-          course: { type: "placement", placement: playgroundEntityLaw.placement(object) },
-          travels,
-        }, object.subject, [model.declaration])
-      : drive(object, model, begins, oceans, travels);
+    : drive(object, model, begins, oceans, travels);
   if (!prepared.success) return prepared;
   const ride = prepared.value;
   let previous: number | undefined;
@@ -248,16 +240,11 @@ export namespace playgroundVehicleTrajectory {
 function drive(
   object: IPlaygroundComposition.IObject,
   model: SceneArchetype.Model,
-  begins: number,
+  begins: number | undefined,
   oceans: ReadonlyMap<string, playgroundWaterLaw.IPlacedOcean> | undefined,
   travels: readonly IAutoMovieMotionTravelTrack[],
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const { at: _start, water, row, ...route } = object.trajectory!;
-  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
-    ...route,
-    time: begins,
-    start: { x: object.x, z: object.z, heading: object.yaw },
-  };
   const capability = ArchetypeRegistry.trajectoryCapability(model);
   if (capability === null)
     return PlaygroundConstraintRefusal.unavailable(
@@ -271,44 +258,56 @@ function drive(
       "The gait or rowing law owns the rig's articulation.",
       "Remove the separate vehicle joint keys.",
     );
-  if (capability !== "rowing") {
-    if (water !== undefined || row !== undefined)
-      return PlaygroundConstraintRefusal.unavailable(
-        object.subject, "trajectory", object.trajectory,
-        "This vehicle does not supply a scull for the rowing trajectory.",
-        "Use a stock double scull or remove the stroke and ocean references.",
-      );
-    if (capability === "legged")
-      return object.gait === undefined
-        ? PlaygroundConstraintRefusal.unavailable(
-            object.subject, "gait", object.gait,
-            "The animal has no gait clock.", "Supply the gait for this route.",
-          )
-        : playgroundLeggedMove(model, trajectory, object.subject, object.gait);
-    return capability === "vehicle"
-      ? playgroundVehicleDrive(model, trajectory, object.subject, travels)
-      : rigidRide(model, trajectory, object.subject, travels);
-  }
+  if (capability !== "rowing" && (water !== undefined || row !== undefined))
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "trajectory", object.trajectory,
+      "This vehicle does not supply a scull for the rowing trajectory.",
+      "Use a stock double scull or remove the stroke and ocean references.",
+    );
   const ocean = water === undefined ? undefined : oceans?.get(water)?.movement;
-  if (row === undefined || (water !== undefined && ocean === undefined))
+  if (capability === "rowing" && (row === undefined || (water !== undefined && ocean === undefined)))
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "trajectory.row", object.trajectory,
       "The scull has no stroke or its named ocean is unavailable.",
       "Author a stroke and place the referenced ocean.",
     );
+  if (capability === "legged" && object.gait === undefined)
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "gait", object.gait,
+      "The animal has no gait clock.", "Supply the gait for this route.",
+    );
+  // A pending cue holds a valid carrier at its placement. Its doors still follow the film clock.
+  if (begins === undefined)
+    return playgroundVehicleDrive.ride({
+      type: "entity", model: playMovement.reference(object.subject),
+      course: { type: "placement", placement: playgroundEntityLaw.placement(object) },
+      travels,
+    }, object.subject, [model.declaration]);
+  const trajectory: IAutoMovieMotionTrajectory.ITrajectory = {
+    ...route,
+    time: begins,
+    start: { x: object.x, z: object.z, heading: object.yaw },
+  };
+  if (capability === "legged")
+    return playgroundLeggedMove(model, trajectory, object.subject, object.gait!);
+  if (capability === "vehicle")
+    return playgroundVehicleDrive(model, trajectory, object.subject, travels);
+  if (capability === "rigid")
+    return rigidRide(model, trajectory, object.subject, travels);
+  const stroke = row!;
   return playgroundVehicleDrive.ride(
     AutoMovieMotionRowing.scull({
       model: playMovement.reference(object.subject),
       trajectory,
       surface: ocean,
       stroke: {
-        stroke: row.stroke,
-        catch: row.catch,
-        finish: row.finish,
-        slip: row.slip,
-        rhythm: row.rhythm,
-        clearance: row.bladeClearance,
-        slide: { driveEnd: row.driveEnd, recoveryStart: row.recoveryStart },
+        stroke: stroke.stroke,
+        catch: stroke.catch,
+        finish: stroke.finish,
+        slip: stroke.slip,
+        rhythm: stroke.rhythm,
+        clearance: stroke.bladeClearance,
+        slide: { driveEnd: stroke.driveEnd, recoveryStart: stroke.recoveryStart },
       },
     }),
     object.subject,

@@ -75,7 +75,14 @@ describe("playgroundVehicleTrajectory", (): void => {
       x: 0, z: 0, yaw: 0,
       trajectory: straight,
     };
-    const benchRide = playgroundVehicleTrajectory(bench, SceneArchetype.model(bench));
+    const benchModel = SceneArchetype.model(bench);
+    const benchRide = playgroundVehicleTrajectory(bench, benchModel);
+    const waiting = playgroundVehicleTrajectory({
+      ...bench,
+      trajectory: { ...straight, at: [{ of: "boarding", event: "end" }] },
+    }, benchModel);
+    assert.ok(!waiting.success);
+    assert.equal(waiting.errors[0]?.path, "trajectory.producer");
     assert.equal(benchRide.success, false);
     if (!benchRide.success) assert.equal(benchRide.errors[0]?.path, "trajectory.producer");
 
