@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
-import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
+import { AutoMovieGeometryBoneIndex, AutoMovieGeometryTransform } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -172,7 +172,14 @@ describe("compiler performance reader", (): void => {
           AutoMovieMotionHumanThrowing.pass({
             side: "right",
             ball: "ball",
-            release: { position: { x: -0.15, y: 1.35, z: 0.45 }, rotation: ROTATION },
+            release: {
+              position: { x: -0.22, y: 1.35, z: 0.38 },
+              rotation: AutoMovieGeometryTransform.facing(
+                { x: 0, y: 0, z: 0 },
+                { x: 0, y: 0, z: 1 },
+                { x: 0, y: 1, z: 0 },
+              ).rotation,
+            },
             velocity: { x: 0, y: 0, z: 8 },
             deliver: 0.2,
             recover: 0.2,
