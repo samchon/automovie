@@ -36,9 +36,6 @@ import type {
   IAutoMovieMotionHumanReachPole,
 } from "./IAutoMovieMotionHumanReachPole";
 import type {
-  IAutoMovieMotionHumanReachPreset,
-} from "./IAutoMovieMotionHumanReachPreset";
-import type {
   IAutoMovieMotionHumanReachRelease,
 } from "./IAutoMovieMotionHumanReachRelease";
 import type {
@@ -72,10 +69,10 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
-   * The elbow's or knee's bend: a named preset, a pole the joint bends toward,
+   * The elbow's or knee's bend, given by a pole the joint bends toward
    * or a rule that places the elbow for the hand goal.
    */
-  export type IElbow = IAutoMovieMotionHumanReachPreset | IAutoMovieMotionHumanReachPole | IAutoMovieMotionHumanReachStrain | IAutoMovieMotionHumanReachLevel | IAutoMovieMotionHumanReachForearmLevel;
+  export type IElbow = IAutoMovieMotionHumanReachPole | IAutoMovieMotionHumanReachStrain | IAutoMovieMotionHumanReachLevel | IAutoMovieMotionHumanReachForearmLevel;
 
   /**
    * One stage of a limb's trajectory: a goal held, a stroke repeated, or a path

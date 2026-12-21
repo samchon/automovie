@@ -12,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import type { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/AutoMovieMotionHumanThrowing";
@@ -146,7 +147,7 @@ function volleyDigArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachA
   };
   return {
     side,
-    elbow: { type: "preset", preset: "forward" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -176,7 +177,7 @@ function volleySetArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachA
     );
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -211,7 +212,7 @@ function throwInArm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm
   };
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",

@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
@@ -98,9 +99,9 @@ export namespace AutoMovieMotionHumanRest {
         }));
       const elbow: Arm["elbow"] =
         place === "hip"
-          ? { type: "preset", preset: "akimbo" }
+          ? AutoMovieMotionHumanBend.arm(side, "hips", 1, 0)
           : place === "chinRest"
-            ? { type: "preset", preset: "forward" }
+            ? AutoMovieMotionHumanBend.arm(side, "hips", 0, 1)
             : undefined;
       return { side, stages, ...(elbow ? { elbow } : {}), recourse: [] };
     }

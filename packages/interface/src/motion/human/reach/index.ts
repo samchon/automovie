@@ -4,7 +4,6 @@ export type * from "./IAutoMovieMotionHumanReachForearmLevel";
 export type * from "./IAutoMovieMotionHumanReachGoalStage";
 export type * from "./IAutoMovieMotionHumanReachLevel";
 export type * from "./IAutoMovieMotionHumanReachPole";
-export type * from "./IAutoMovieMotionHumanReachPreset";
 export type * from "./IAutoMovieMotionHumanReachRelease";
 export type * from "./IAutoMovieMotionHumanReachSpeed";
 export type * from "./IAutoMovieMotionHumanReachStrain";

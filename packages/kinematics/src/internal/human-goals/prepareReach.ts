@@ -66,8 +66,7 @@ export function prepareReach(
   if (props.beneath !== undefined || props.carrierRecourse?.length ||
       (props.shape && props.shape !== "flat" && props.shape !== "point" && props.shape !== "fist") ||
       props.keep || props.rests?.length || props.brace ||
-      (elbow && elbow.type !== "pole" && !(elbow.type === "preset" &&
-        (elbow.preset === "akimbo" || elbow.preset === "forward" || elbow.preset === "raised"))))
+      (elbow && elbow.type !== "pole"))
     return motionFailure("motion.reach", "service", action, "a free arm on its entered pose",
       "The arm needs an additional posture, bend, hand or clearance solve.", [action, side]);
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
@@ -107,19 +106,6 @@ export function prepareReach(
   function elbowAt(owner: Reader.ISubject, instant: Reader.IInstant): Frame["position"] | undefined {
     const middle = owner.bones?.[lower];
     if (!middle) return undefined;
-    if (elbow?.type === "preset") {
-      const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
-      const waist = owner.bones?.[Index.hips];
-      if (!shoulder || !waist) return undefined;
-      const width = V.distance(shoulder.worldPosition, middle.worldPosition);
-      const forward = elbow.preset === "forward";
-      const raised = elbow.preset === "raised";
-      return Rigid.preparePoint(owner.root)({
-        x: shoulder.worldPosition.x + (forward ? 0 : side === "left" ? width : -width),
-        y: raised ? shoulder.worldPosition.y : waist.worldPosition.y,
-        z: shoulder.worldPosition.z + (forward ? width : 0),
-      });
-    }
     if (elbow?.type === "pole") {
       const pole = goalFrame(context, elbow.target, instant, owner);
       return pole.success ? pole.value.position : undefined;
@@ -139,22 +125,28 @@ export function prepareReach(
         for (const s of freedomTouchStages) {
           const t = times.get(s.start);
           if (t === undefined || t > row.interval.end) continue;
-          const instant = { filmSecond: t };
-          const actor = context.base(performer, instant);
-          if (!actor?.bones) return false;
-          const stageBound = prepareHandStage(context, meetings, row, side, s, t, t, t, undefined,
+          const endTime = s.end === undefined ? t : times.get(s.end);
+          if (endTime === undefined || endTime < t) return false;
+          const stop = Math.min(endTime, row.interval.end);
+          const stageBound = prepareHandStage(context, meetings, row, side, s, t, stop, t, undefined,
             props.shape === "point", undefined, undefined, elbowAt, deg);
           if (!stageBound.success) return false;
-          const w = stageBound.value.wrist(instant, actor);
-          if (!w.success) return false;
-          const bend = elbowAt(actor, instant);
-          if (!bend) return false;
-          const pose = actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
-          const fitted = fit(actor.root, pose, actor.bones, {
-            point: w.value.position, rotation: w.value.rotation, bend, reach: "exact",
-            contact: stageBound.value.contact, limits: stageBound.value.limits,
-          }, action);
-          if (!fitted.success) return false;
+          const instants: Reader.IInstant[] = [{ filmSecond: t }];
+          if (stop > t) instants.push({ filmSecond: stop, side: "left" });
+          for (const instant of instants) {
+            const actor = context.base(performer, instant);
+            if (!actor?.bones) return false;
+            const w = stageBound.value.wrist(instant, actor);
+            if (!w.success) return false;
+            const bend = elbowAt(actor, instant);
+            if (!bend) return false;
+            const pose = actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+            const fitted = fit(actor.root, pose, actor.bones, {
+              point: w.value.position, rotation: w.value.rotation, bend, reach: "exact",
+              contact: stageBound.value.contact, limits: stageBound.value.limits,
+            }, action);
+            if (!fitted.success) return false;
+          }
         }
         return true;
       };
@@ -406,8 +398,8 @@ export function prepareReach(
     (target?.type === "world" && (effector.surface ?? "palm") === "palm") ||
     (target?.type === "site" && target.entity !== undefined && effector.surface === "grip" &&
       context.declarations.get(target.entity)?.fixed && !context.props.drives?.has(target.entity)))));
-  const keyed = (!elbow || elbow.type === "preset") && !repeat && !enteredWrist && !held &&
-    (elbow?.type === "preset" || stages.length > 1) &&
+  const keyed = !repeat && !enteredWrist && !held &&
+    (elbow !== undefined || stages.length > 1) &&
     stages.every((stage) => stage.type === "goal" && stage.goal.effector.type === "hand" &&
       !(stage.goal.target.type === "site" && stage.goal.target.entity && stage.goal.target.entity !== performer)) &&
     prepared.every((stage, i) => stage.start > (i ? prepared[i - 1]!.end : start)) &&
@@ -516,9 +508,11 @@ export function prepareReach(
   const meetingHold = opening.type === "goal" && opening.touch && target?.type === "meeting" && !repeat &&
     prepared[0]!.fixed !== undefined;
   const clasp = repeat?.stroke.type === "meeting" || meetingHold;
+  const roundTrip = opening.type === "stroke" && opening.stroke.type === "between" &&
+    opening.stroke.from.effector.type === "hand" && prepared[0]!.independent !== undefined;
   const free = stages.length === 1 && !enteredWrist && !held && start < away &&
-    ((selfHold && (!elbow || elbow.type === "preset")) ||
-      (!elbow && (answering || clasp || meetingHold || (!repeat && (local || offer || world || driven))) && back === end && release < end));
+    (selfHold ||
+      (!elbow && (answering || clasp || meetingHold || (!repeat && (local || offer || world || driven || roundTrip))) && back === end && release < end));
   const aimedHeld = !!aim && stages.length === 1 && !elbow && !enteredWrist && held !== undefined &&
     start < away && back === end && release < end;
   // Outside a single trace stroke the tool leaves and returns to the
@@ -549,12 +543,7 @@ export function prepareReach(
           bend = V.prepareLerp(bend, latPole)(poleWeight);
         }
       }
-      if (elbow?.type === "preset") {
-        const presetBend = elbowAt(owner, instant);
-        if (!presetBend) return motionFailure("motion.reach", "reference", performer,
-          "a shoulder and pelvis", "The wide elbow needs a waist-height pole.", [action, side]);
-        bend = presetBend;
-      } else if (elbow) {
+      if (elbow) {
         const pole = goalFrame(context, elbow.target, instant, owner);
         if (!pole.success) return pole;
         bend = pole.value.position;

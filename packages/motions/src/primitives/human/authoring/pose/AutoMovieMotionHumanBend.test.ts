@@ -115,8 +115,17 @@ describe("AutoMovieMotionHumanBend", () => {
   });
 
   test("arm, solve, level, forearmLevel and crossed declare bend policies and crossed-arm operations", () => {
-    assert.deepEqual(Bend.arm("akimbo"), { type: "preset", preset: "akimbo" });
-    assert.deepEqual(Bend.arm("hang"), { type: "preset", preset: "hang" });
+    for (const side of ["left", "right"] as const) {
+      const shoulder = { type: "link", link: `${side}UpperArm` };
+      assert.deepEqual(Bend.arm(side, "hips", 1, 0.5), {
+        type: "pole", target: {
+          type: "proportional", of: { type: "root" },
+          x: { from: shoulder, shares: { upperArm: side === "left" ? 1 : -1 } },
+          y: { from: { type: "link", link: "hips" } },
+          z: { from: shoulder, shares: { upperArm: 0.5 } },
+        },
+      });
+    }
     assert.deepEqual(Bend.solve(), { type: "strain" });
     assert.deepEqual(Bend.level(), { type: "level" });
     assert.deepEqual(Bend.forearmLevel(), { type: "forearmLevel" });
@@ -128,7 +137,7 @@ describe("AutoMovieMotionHumanBend", () => {
       back: "rest",
     });
     assert.equal(crossed.type, "reachBoth");
-    assert.deepEqual(crossed.props.left.elbow, { type: "preset", preset: "folded" });
+    assert.deepEqual(crossed.props.left.elbow, Bend.arm("left", "hips", 0, 1));
     assert.deepEqual(crossed.props.right.rests, [{ part: "lowerArm", on: "leftLowerArm" }]);
 
     const [action] = humanPerformer(location, "a", [{

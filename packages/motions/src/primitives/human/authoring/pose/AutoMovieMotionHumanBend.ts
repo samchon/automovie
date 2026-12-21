@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanReachForearmLevel,
   IAutoMovieMotionHumanReachLevel,
   IAutoMovieMotionHumanReachPole,
-  IAutoMovieMotionHumanReachPreset,
   IAutoMovieMotionHumanReachStrain,
 } from "@automovie/interface";
 
@@ -20,16 +19,28 @@ import type {
  */
 export namespace AutoMovieMotionHumanBend {
   /**
-   * Bend the elbow as a named pose holds it, such as `akimbo` for a hand on the
-   * hip.
+   * Place an elbow pole relative to the shoulder in the performer's root axes.
    *
-   * @param preset The elbow's place beside the trunk.
+   * @param side The reaching arm.
+   * @param height The joint whose height the pole follows.
+   * @param outward Upper arm lengths away from the body's midline.
+   * @param forward Upper arm lengths ahead of the shoulder.
    * @returns The bend.
    */
   export function arm(
-    preset: IAutoMovieMotionHumanBend.Arm,
-  ): IAutoMovieMotionHumanReachPreset {
-    return { type: "preset", preset };
+    side: AutoMovieHumanSide,
+    height: "hips" | "shoulder",
+    outward: number,
+    forward: number,
+  ): IAutoMovieMotionHumanReachPole {
+    const shoulder: IAutoMovieMotionFrameTarget = { type: "link", link: `${side}UpperArm` };
+    return toward({
+      type: "proportional",
+      of: { type: "root" },
+      x: { from: shoulder, shares: { upperArm: side === "left" ? outward : -outward } },
+      y: { from: height === "hips" ? { type: "link", link: "hips" } : shoulder },
+      z: { from: shoulder, shares: { upperArm: forward } },
+    });
   }
 
   /**
@@ -103,7 +114,7 @@ export namespace AutoMovieMotionHumanBend {
     ): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
       return {
         side,
-        elbow: { type: "preset", preset: "folded" },
+        elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
         stages: [
           {
             type: "goal",

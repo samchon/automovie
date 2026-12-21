@@ -17,6 +17,7 @@ import type {
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
@@ -151,7 +152,7 @@ export namespace AutoMovieMotionHumanCourt {
       const keys = props.marks;
       function reach(held: boolean): Operand {
         return AutoMovieMotionHumanReach.arm({
-          side, recourse: [], elbow: { type: "preset", preset: "akimbo" },
+          side, recourse: [], elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
           stages: [
             { type: "goal", goal: palm(side, keys.ready, props.prop, held), start: "ready", end: "ready", touch: true },
             { type: "goal", goal: palm(side, keys.stroke, props.prop, held), start: "stroke", end: "stroke", touch: true },

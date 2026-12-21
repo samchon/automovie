@@ -20,7 +20,9 @@ import { handSite } from "../human-goals/handSite";
 import type { IRetainedProps } from "../performance/retainedProps";
 import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import type { ITrunkBalanceState } from "./ITrunkBalanceState";
 import { armReachRadius } from "./armReachRadius";
+import { prepareTrunkShoulder } from "./prepareTrunkShoulder";
 import { trunkBalance } from "./trunkBalance";
 
 function resolveFixed(
@@ -54,7 +56,7 @@ export function prepareReachLean(
   fixed?: (id: string, site?: string) => Frame | undefined,
   frozen?: (id: string, site: string | undefined, until: number) => Frame | undefined,
   props?: IRetainedProps,
-): Extract<IHumanAction.Part, { type: "trunkLean" }> | undefined {
+): (Extract<IHumanAction.Part, { type: "trunkLean" }> & { props: { twistDeg?: number; bendDeg?: number } }) | undefined {
   const arm = action.parts.find((part) => part.type === "reachArm");
   const drive = !arm ? action.parts.find((part) => part.type === "gripDrive") : undefined;
   const grip = !arm && !drive ? action.parts.find((part) => part.type === "gripOn") : undefined;
@@ -258,6 +260,7 @@ export function prepareReachLean(
   const tip = bones[Index[`${side}Hand`]]?.worldPosition;
   if (!pivotJoint || !shoulder || !elbow || !tip) return;
   let wrist: Vector;
+  let rotation: Frame["rotation"] | undefined;
   if (heldProp) {
     // Estimate the held wrist position along the shoulder-to-meeting line,
     // subtracting half the meeting width and the prop's handle-to-rim radial reach.
@@ -274,7 +277,9 @@ export function prepareReachLean(
     const baseTarget = { x: localTarget.position.x, y: localTarget.position.y - dy, z: localTarget.position.z };
     wrist = toLen > 1e-6 ? V.addScaled(baseTarget, toTarget, -Math.min(pullback, toLen) / toLen) : baseTarget;
   } else {
-    wrist = grip ? localTarget.position : Rigid.prepareRelative(placement)(Rigid.prepareParent(site.frame)(contact)).position;
+    const localWrist = grip ? localTarget : Rigid.prepareParent(site.frame)(localTarget);
+    wrist = localWrist.position;
+    if (!grip && circleRadius === undefined) rotation = localWrist.rotation;
   }
   if (!seated && hip && localTarget.position.y < hip.y && (grip || arm?.props.recourse?.includes("lower"))) return;
   const a = V.distance(shoulder, elbow), b = V.distance(elbow, tip);
@@ -289,16 +294,19 @@ export function prepareReachLean(
   const foot = bones[Index.leftFoot]?.worldPosition;
   const legHeight = foot && hip ? hip.y - foot.y : 0;
   const fromWorld = fromTarget ? resolveFixed(fromTarget, fixed, ownLink, action.row.performer) : undefined;
-  const fromWrist = fromWorld ? (() => {
+  const fromFrame = fromWorld ? (() => {
     const fc = fromAlign === "contact"
       ? { position: fromWorld.position, rotation: Q.multiply(fromWorld.rotation, { x: 0, y: 0, z: 1, w: 0 }) } : fromWorld;
-    return Rigid.prepareRelative(placement)(Rigid.prepareParent(site.frame)(fc)).position;
+    return Rigid.prepareRelative(placement)(Rigid.prepareParent(site.frame)(fc));
   })() : undefined;
+  const fromWrist = fromFrame?.position;
   const elbowMaxFlex = (rig.skeleton.bones.find((item) => item.bone === `${side}LowerArm`)?.constraint
     ?? Rom[`${side}LowerArm`])?.flexion?.max ?? 145;
   const minArmDist = fromWrist ? Math.sqrt(Math.max(0, a * a + b * b + 2 * a * b * Math.cos(elbowMaxFlex * Q.DEG2RAD))) + Film.FILM_SITE : 0;
   let turn: number;
   let shift: number | undefined;
+  let twistDeg: number | undefined;
+  let bendDeg: number | undefined;
   let share: "hips" | "spine" | "rhythm" = seated ? "spine" : "hips";
   if (circleRadius === undefined) {
     if (V.distance(shoulder, wrist) <= limitRadius) return;
@@ -325,7 +333,9 @@ export function prepareReachLean(
       const tStageEnd = times.get(stageEnd), tEnd = times.get(upright ?? back);
       const tRise = tStart !== undefined && tStageStart !== undefined && tStageStart > tStart ? tStageStart - tStart : 0.5;
       const tFall = tStageEnd !== undefined && tEnd !== undefined && tEnd > tStageEnd ? tEnd - tStageEnd : 0.5;
-      const balance = trunkBalance(rig, entered, bones, tRise, tFall, { side, wrist });
+      const balance = trunkBalance(rig, entered, bones, tRise, tFall, { side, wrist, rotation });
+      const openingBalance = fromFrame && trunkBalance(rig, entered, bones, tRise, tFall,
+        { side, wrist: fromFrame.position, rotation: fromFrame.rotation });
       const shoulderAt = (angle: number, z: number, useRhythm: boolean): Vector => {
         const dy = Math.sqrt(Math.max(0, (legHeight - z) * (legHeight + z))) - legHeight;
         if (useRhythm && links) {
@@ -350,20 +360,34 @@ export function prepareReachLean(
         const useRhythm = !!links && spineLimit > 0;
         const maxTotalAngle = useRhythm ? Math.min(hipLimit / 0.64, spineLimit / 0.36) : hipLimit;
         const candShare: "hips" | "rhythm" = useRhythm ? "rhythm" : "hips";
-        let best: { angle: number; z: number; excess: number; spread: number; extended: boolean } | undefined;
-        const consider = (angle: number, z: number, extended: boolean) => {
-          const score = balance({ angleDeg: angle / Q.DEG2RAD, share: candShare, shiftZ: z, kneeDeg: 0, ankleDeg: 0 });
-          if (!best ||
-              score.excess < best.excess - 1e-5 ||
-              (Math.abs(score.excess - best.excess) <= 1e-5 && (
-                (score.excess === 0 && extended !== best.extended && !extended) ||
-                ((score.excess > 0 || extended === best.extended) && (
-                  score.spread < best.spread - 1e-4 ||
-                  (Math.abs(score.spread - best.spread) <= 1e-4 && angle < best.angle)
-                ))
-              ))) {
-            best = { angle, z, excess: score.excess, spread: score.spread, extended };
-          }
+        interface ICandidate {
+          state: ITrunkBalanceState;
+          excess: number;
+          spread: number;
+          extended: boolean;
+        }
+        let best: ICandidate | undefined;
+        const branches = new Map<string, ICandidate>();
+        const better = (candidate: ICandidate, prior: ICandidate | undefined): boolean => {
+          if (!prior) return true;
+          if (candidate.excess !== prior.excess) return candidate.excess < prior.excess;
+          if (!candidate.excess && candidate.extended !== prior.extended) return !candidate.extended;
+          return candidate.spread === prior.spread
+            ? candidate.state.angleDeg < prior.state.angleDeg
+            : candidate.spread < prior.spread;
+        };
+        const consider = (angle: number, z: number, extended: boolean, yaw = 0, mode: ITrunkBalanceState["share"] = candShare) => {
+          const state: ITrunkBalanceState = { angleDeg: angle / Q.DEG2RAD, share: mode, shiftZ: z, kneeDeg: 0, ankleDeg: 0, twistDeg: yaw };
+          const peak = balance(state);
+          if (!Number.isFinite(peak.excess) || !Number.isFinite(peak.spread)) return;
+          // A round trip enters and leaves the first endpoint. Check the
+          // opposite endpoint for fit but use the opening arm for the ramps.
+          const score = openingBalance ? openingBalance(state) : peak;
+          if (!Number.isFinite(score.excess) || !Number.isFinite(score.spread)) return;
+          const candidate: ICandidate = { state, excess: score.excess, spread: score.spread, extended };
+          const key = JSON.stringify([mode, yaw, extended]);
+          if (better(candidate, branches.get(key))) branches.set(key, candidate);
+          if (better(candidate, best)) best = candidate;
         };
         const zSteps = 24;
         for (let iz = 0; iz <= zSteps; ++iz) {
@@ -398,10 +422,62 @@ export function prepareReachLean(
           const angFull = margin ? NaN : findMin(limitRadius - Film.FILM_SITE);
           if (Number.isFinite(angFull)) consider(angFull, z, true);
         }
-        if (best) {
-          turn = best.angle;
-          shift = best.z !== 0 ? best.z : undefined;
-          if (useRhythm) share = "rhythm";
+        if ((!best || best.excess > 0) && rotation && arm) {
+          const project = prepareTrunkShoulder(rig, entered, side, bones);
+          const available = (bone: Bone, bound: "min" | "max"): number => {
+            const joint = rig.skeleton!.bones.find((item) => item.bone === bone);
+            const range = (joint?.constraint ?? Rom[bone])?.twist;
+            return range ? range[bound] - (entered.find((item) => item.bone === bone)?.twist ?? 0) : 0;
+          };
+          // The shoulder follows the planted legs' circle for a fixed
+          // trunk pose. Intersect it with the arm sphere as above.
+          const leg = { x: 0, y: legHeight, z: 0 };
+          const bound = limitRadius - Film.FILM_SITE;
+          if (project && bound > 0) for (const mode of [candShare, "spine"] as const)
+          for (const end of ["min", "max"] as const)
+          for (let step = 1; step <= 4; ++step) {
+            const yaw = (step / 4) * (available("spine", end) + available("chest", end));
+            if (!yaw) continue;
+            for (let ia = 1; ia <= 32; ++ia) {
+              const angle = (mode === "spine" ? spineLimit : maxTotalAngle) * ia / 32;
+              const at = project({ angleDeg: angle / Q.DEG2RAD, share: mode, shiftZ: 0,
+                kneeDeg: 0, ankleDeg: 0, twistDeg: yaw });
+              if (!at) continue;
+              const center = V.subtract(at, leg);
+              const delta = V.subtract(wrist, center);
+              const length = V.length(delta);
+              if (!(length > 0)) continue;
+              const plane = (V.dot(leg, leg) + V.dot(delta, delta) - bound * bound) / (2 * length);
+              for (const tilt of Rotation.solveCirclePlane(V.normalize(delta), leg, { x: 1, y: 0, z: 0 }, plane)) {
+                if (tilt > 0 || tilt < ankleMin || tilt < -Math.PI / 2 ||
+                    (mode === "spine" ? 0 : useRhythm ? 0.64 * angle : angle) - tilt > hipLimit) continue;
+                const z = legHeight * Math.sin(tilt);
+                const sh = { x: center.x, y: center.y + legHeight * Math.cos(tilt), z: center.z + z };
+                if (fromWrist && V.distance(sh, fromWrist) < minArmDist) continue;
+                consider(angle, z, true, yaw, mode);
+              }
+            }
+          }
+        }
+        // Compare ankle paths for each surviving trunk branch. Their
+        // capture points can rank differently during the return.
+        let refined: ICandidate | undefined;
+        for (const candidate of branches.values()) {
+          const score = (openingBalance ?? balance)(candidate.state, true);
+          if (!Number.isFinite(score.excess) || !Number.isFinite(score.spread)) continue;
+          const trial: ICandidate = {
+            ...candidate, excess: score.excess, spread: score.spread,
+            state: { ...candidate.state, bendDeg: score.bendDeg },
+          };
+          if (better(trial, refined)) refined = trial;
+        }
+        if (refined) {
+          const state = refined.state;
+          twistDeg = state.twistDeg || undefined;
+          bendDeg = state.bendDeg;
+          turn = state.angleDeg * Q.DEG2RAD;
+          shift = state.shiftZ || undefined;
+          share = state.share;
         }
       }
     }
@@ -452,6 +528,8 @@ export function prepareReachLean(
   return { type: "trunkLean", props: {
     start, end, toward: { type: "heading", azimuth: 0 }, share, angle: turn / Q.DEG2RAD,
     ...(shift !== undefined ? { shift } : {}),
+    ...(twistDeg !== undefined ? { twistDeg } : {}),
+    ...(bendDeg !== undefined ? { bendDeg } : {}),
     rise: { start, end: stageStart }, fall: { start: stageEnd, end },
   } };
 }
