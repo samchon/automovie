@@ -184,6 +184,7 @@ test("the fitted point must meet both radial bounds under the sourced touch dist
     for (const { result } of [
       prepare({ defaults: [limit], rootZ: rootZ + sign * Number.EPSILON }),
       prepare({ defaults: [zeroLimit], rootZ: 0.5 + sign * Number.EPSILON }),
+      prepare({ rootZ: 0.5 + sign * 64 * Number.EPSILON }),
       prepare({ rootZ: 0.5 + sign * 256 * Number.EPSILON }),
     ]) {
       assert.ok(!result.success);

@@ -61,10 +61,9 @@ export function sphereTouch(
         "The contact exceeds the coordinate range.", ["contact"]);
     terms.push([a, a], [-2, a, b], [b, b]);
   }
-  // When no contact.touch default is declared, admit metre-scale IEEE-754
-  // FK/IK roundoff (128 * EPSILON) while preserving exact zero when
-  // contact.touch is explicitly bound to 0.
-  const limit: number = tolerance ?? 128 * Number.EPSILON * Math.max(1, radius);
+  // Use the metre-scale allowance for two rigid products from
+  // prepareGoals.test.ts (bf34c2067b). An explicit zero stays exact.
+  const limit: number = tolerance ?? 32 * Number.EPSILON * Math.max(1, radius);
   terms.push([-radius, radius], [-limit, limit]);
   type Sign = ReturnType<typeof Binary.binary64SumProductsSign>;
   const outside: Sign = Binary.binary64SumProductsSign([...terms, [-2, radius, limit]]);
