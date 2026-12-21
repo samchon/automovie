@@ -88,8 +88,7 @@ export namespace AutoMovieMotionHumanGesture {
   /** Build a bilateral fist-pump stroke with neutral inward-palm facing and side-mirrored lateral placement. */
   function prepareFistPump(props: IFistPump): IAutoMovieMotionHumanGesture.IStroke {
     type Instant = IAutoMovieMotionHumanGesture.Instant;
-    const { side, hold, pump } = props;
-    const count: number = Math.max(1, Math.round(props.count));
+    const { side, count, hold, pump } = props;
     const sign: number = side === "left" ? 1 : -1;
     // Neutral fist orientation: palm normal (+Z) faces inward toward midline
     // while the knuckle axis (+Y) pitches with the forearm from raised at the

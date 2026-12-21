@@ -214,4 +214,22 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       `default: expected symmetric x, got left=${lateralBySide.left} right=${lateralBySide.right}`,
     );
   });
+
+  test("fistPump forwards invalid non-positive count to compiler refusal without clamping", (): void => {
+    const stroke = AutoMovieMotionHumanGesture.prepareStroke({
+      kind: "fistPump",
+      side: "right",
+      count: 0,
+      hold: 0.3,
+    });
+    assert.equal(stroke.clock.phases[1]?.length, 0);
+    const action = AutoMovieMotionHumanEveryday.gesture(stroke);
+    const prepared = motionSession().motion.prepare({
+      type: "performance",
+      id: "fist-pump-zero-count",
+      location,
+      performers: [humanPerformer(location, "a", [action])],
+    });
+    assert.equal(prepared.success, false);
+  });
 });

@@ -1548,6 +1548,10 @@ function rowing(): IScene {
   const scull: IPlaygroundComposition.IObject = {
     ...object("scull", "createDoubleScull", undefined, 0, 0),
     trajectory: {
+      at: [
+        { of: "bow:sit", event: "end" },
+        { of: "stroke:sit", event: "end" },
+      ],
       legs: [{ kind: "straight", length: 12 }],
       cruise: 1.3,
       acceleration: 0.3,
@@ -1610,7 +1614,11 @@ function rowing(): IScene {
   ): SceneBuild.Performer {
     const seatName = `${station}Seat`;
     return person(station, body, 0, z, 180, [
-      act("sitCarried", { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 }),
+      act(
+        "sitCarried",
+        { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 },
+        { anchor: `${station}:sit` },
+      ),
       act(
         "rideSeated",
         {

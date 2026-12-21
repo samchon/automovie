@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionRowing, AutoMovieMotionVehicle } from "@automovie/motions";
 
-import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
@@ -258,20 +258,27 @@ function drive(
     time: begins,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
-  if (travels.length && ["createDoubleScull", "createHorse", "createPony", "createDog", "createOx"].includes(object.producer))
+  const expression: string | undefined = ArchetypeRegistry.findTrajectoryExpression(object.producer);
+  if (expression === undefined)
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "trajectory.producer", object.producer,
+      `"${object.producer}" does not supply a vehicle trajectory.`,
+      "Use a stock model with a trajectory driver.",
+    );
+  if (travels.length && (expression === "AutoMovieMotionRowing.scull" || expression === "AutoMovieMotionLegged.move"))
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "joints", object.joints,
       "The gait or rowing law owns the rig's articulation.",
       "Remove the separate vehicle joint keys.",
     );
-  if (object.producer !== "createDoubleScull") {
+  if (expression !== "AutoMovieMotionRowing.scull") {
     if (water !== undefined || row !== undefined)
       return PlaygroundConstraintRefusal.unavailable(
         object.subject, "trajectory", object.trajectory,
         "This vehicle does not supply a scull for the rowing trajectory.",
         "Use a stock double scull or remove the stroke and ocean references.",
       );
-    return buildRide(object.producer, model, trajectory, object.subject, travels);
+    return buildRide(expression, object.producer, model, trajectory, object.subject, travels);
   }
   const ocean = water === undefined ? undefined : oceans?.get(water)?.movement;
   if (row === undefined || (water !== undefined && ocean === undefined))
@@ -347,42 +354,30 @@ function placed(at: IPlaygroundComposition.Seconds): number | undefined {
   return typeof at === "number" ? at : undefined;
 }
 
-/** Live trajectory builders paired with `ArchetypeRegistry.trajectoryExpression`. */
-const RIDE_BUILDERS: Readonly<
-  Record<
-    string,
-    (
-      model: SceneArchetype.Model,
-      trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-      subject: string,
-      travels: readonly IAutoMovieMotionTravelTrack[],
-    ) => IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null>
-  >
-> = {
-  createChariot: playgroundVehicleDrive,
-  createCar: playgroundVehicleDrive,
-  createBicycle: playgroundVehicleDrive,
-  createMotorcycle: playgroundVehicleDrive,
-  createHorse: (model, trajectory, subject) =>
-    playgroundLeggedMove(
-      model,
-      trajectory,
-      subject,
-    ),
-  createPony: (model, trajectory, subject) =>
-    playgroundLeggedMove(
-      model,
-      trajectory,
-      subject,
-    ),
-  createDog: (model, trajectory, subject) =>
-    playgroundLeggedMove(model, trajectory, subject),
-  createOx: (model, trajectory, subject) =>
-    playgroundLeggedMove(model, trajectory, subject),
-  createTransitBus: rigidRide,
-  createCart: rigidRide,
-  createCarriage: rigidRide,
-};
+/** Resolve and run the live trajectory builder declared by `ArchetypeRegistry.findTrajectoryExpression`. */
+function buildRide(
+  expression: string,
+  id: string,
+  model: SceneArchetype.Model,
+  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
+  subject: string,
+  travels: readonly IAutoMovieMotionTravelTrack[],
+): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
+  switch (expression) {
+    case "AutoMovieMotionVehicle.drive":
+      return playgroundVehicleDrive(model, trajectory, subject, travels);
+    case "AutoMovieMotionLegged.move":
+      return playgroundLeggedMove(model, trajectory, subject);
+    case "compiler.motion.program":
+      return rigidRide(model, trajectory, subject, travels);
+    default:
+      return PlaygroundConstraintRefusal.unavailable(
+        subject, "trajectory.producer", id,
+        `"${id}" does not supply a vehicle trajectory.`,
+        "Use a stock model with a trajectory driver.",
+      );
+  }
+}
 
 /** Carry the unchanged model and its passenger contacts along the planned route. */
 function rigidRide(
@@ -401,23 +396,6 @@ function rigidRide(
     subject,
     [model.declaration],
   );
-}
-
-/** Resolve and run the live trajectory builder for a producer. */
-function buildRide(
-  id: string,
-  model: SceneArchetype.Model,
-  trajectory: IAutoMovieMotionTrajectory.ITrajectory,
-  subject: string,
-  travels: readonly IAutoMovieMotionTravelTrack[],
-): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
-  if (!Object.hasOwn(RIDE_BUILDERS, id))
-    return PlaygroundConstraintRefusal.unavailable(
-      subject, "trajectory.producer", id,
-      `"${id}" does not supply a vehicle trajectory.`,
-      "Use a stock model with a trajectory driver.",
-    );
-  return RIDE_BUILDERS[id]!(model, trajectory, subject, travels);
 }
 
 interface IPosedSample {

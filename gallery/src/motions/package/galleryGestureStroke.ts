@@ -34,7 +34,7 @@ export function galleryGestureStroke(
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const sign: number = side === "left" ? 1 : -1;
   const hold: number = params.hold ?? 0.35;
-  const count: number = Math.max(1, Math.round(params.count ?? defaultCount(params.kind)));
+  const count: number = params.count ?? defaultCount(params.kind);
 
   if (params.kind === "palmsTogether") {
     const chestSite: IAutoMovieMotionFrameTarget = {
@@ -170,7 +170,7 @@ export function galleryGestureStroke(
         ],
       };
     case "bow": {
-      const depth = Math.min(80, Math.max(5, params.depth ?? 30));
+      const depth = params.depth ?? 30;
       return {
         clock: clock(0.4, 0.3, hold, 0.45),
         operations: [

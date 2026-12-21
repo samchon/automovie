@@ -242,13 +242,7 @@ function carRide(): IScene {
             "getIn",
             {
               seat: seat("car", role + "Seat"),
-              approach: {
-                type: "world",
-                transform: {
-                  position: { x: 0.75 * side, y: 0, z: -0.2 },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                },
-              },
+              approach: { type: "site", entity: "car", site: role + "Seat" },
               settling: 0.35,
               transfer: 0.85,
               swing: 0.65,
