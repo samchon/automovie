@@ -128,6 +128,6 @@ The scaffold ships no machinery, tests of AutoMovie's own code or unused fixture
 
 ## Runtime and commands
 
-Never lower the `engines.node` floor in a package or scaffold manifest. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
+Keep Node 22.23.2 as the `engines.node` floor of every package and generated project. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
 
 Build packages with `pnpm run build`, which also runs their correctness lint.
