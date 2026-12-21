@@ -12,6 +12,17 @@ import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
 import { isDeliveryRatio } from "./isDeliveryRatio";
 import { readDeliveryVideoMarkers } from "./readDeliveryVideoMarkers";
 
+const STREAM_LINE_RE: RegExp =
+  /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u;
+const SHOWINFO_PREFIX_RE: RegExp = /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u;
+const TIMEBASE_CONFIG_RE: RegExp = /^config in time_base:\s*(\d+)\/(\d+),/u;
+const SHOWINFO_ROW_RE: RegExp =
+  /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u;
+const METADATA_PREFIX_RE: RegExp = /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u;
+const METADATA_FRAME_RE: RegExp = /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u;
+const METADATA_MARKER_RE: RegExp =
+  /^lavfi\.(black_|freezedetect\.freeze_)(start|end)=(\S+)$/u;
+
 /**
  * Parse native decode records as they arrive. Retain the frame clocks
  * needed to resolve later detector events and skip unrelated diagnostic text.
@@ -36,16 +47,13 @@ export function createDeliveryVideoLog(
   }
 
   function push(line: string): void {
-    if (/^Input #0,/u.test(line)) listingInput = true;
+    if (line.startsWith("Input #0,")) listingInput = true;
     if (listingInput) {
       if (line === "Stream mapping:") {
         listingInput = false;
         inputListed = true;
       }
-      const match: RegExpExecArray | null =
-        /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u.exec(
-          line,
-        );
+      const match: RegExpExecArray | null = STREAM_LINE_RE.exec(line);
       if (match !== null) {
         const index: number = Number(match[1]);
         if (match[2] === "Video") videoIndex ??= index;
@@ -53,49 +61,46 @@ export function createDeliveryVideoLog(
       }
     }
 
-    const video: string | undefined =
-      /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u.exec(line)?.[1];
-    if (video !== undefined) {
-      const clock: RegExpExecArray | null =
-        /^config in time_base:\s*(\d+)\/(\d+),/u.exec(video);
-      if (clock !== null) {
-        if (timeBase !== undefined) malformed = true;
-        timeBase = [Number(clock[1]), Number(clock[2])];
-      }
+    if (line.startsWith("[Parsed_showinfo_")) {
+      const video: string | undefined = SHOWINFO_PREFIX_RE.exec(line)?.[1];
+      if (video === undefined) return;
       if (video.startsWith("n:")) {
-        const row: RegExpExecArray | null =
-          /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u.exec(
-            video,
-          );
+        const row: RegExpExecArray | null = SHOWINFO_ROW_RE.exec(video);
         const index: number = Number(row?.[1]);
         const pts: number = Number(row?.[2]);
         const ptsTime: string | undefined = row?.[3];
         const duration: number = Number(row?.[4]);
         if (
           ptsTime === undefined ||
-          ![index, pts, duration, pts + duration].every(Number.isSafeInteger) ||
+          !Number.isSafeInteger(index) ||
+          !Number.isSafeInteger(pts) ||
+          !Number.isSafeInteger(duration) ||
+          !Number.isSafeInteger(pts + duration) ||
           duration < 1
         )
           malformed = true;
         else frames.push({ index, pts, ptsTime: retainTime(ptsTime), duration });
+      } else {
+        const clock: RegExpExecArray | null = TIMEBASE_CONFIG_RE.exec(video);
+        if (clock !== null) {
+          if (timeBase !== undefined) malformed = true;
+          timeBase = [Number(clock[1]), Number(clock[2])];
+        }
       }
+      return;
     }
 
-    const metadata: string | undefined =
-      /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u.exec(line)?.[1];
+    if (!line.startsWith("[Parsed_metadata_")) return;
+    const metadata: string | undefined = METADATA_PREFIX_RE.exec(line)?.[1];
     if (metadata === undefined) return;
     if (metadata.startsWith("frame:")) {
-      const row: RegExpExecArray | null =
-        /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u.exec(metadata);
+      const row: RegExpExecArray | null = METADATA_FRAME_RE.exec(metadata);
       carrier = row === null ? undefined : Number(row[1]);
       if (carrier === undefined || !Number.isSafeInteger(carrier))
         malformed = true;
       return;
     }
-    const marker: RegExpExecArray | null =
-      /^lavfi\.(black_|freezedetect\.freeze_)(start|end)=(\S+)$/u.exec(
-        metadata,
-      );
+    const marker: RegExpExecArray | null = METADATA_MARKER_RE.exec(metadata);
     if (marker === null) return;
     if (carrier === undefined || marker[3] === undefined) malformed = true;
     else
