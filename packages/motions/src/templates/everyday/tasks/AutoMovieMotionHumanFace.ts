@@ -121,12 +121,13 @@ export namespace AutoMovieMotionHumanFace {
     contact: IAutoMovieMotionHumanReach.IFace<string>["contact"];
     arrival: string;
     prop?: string;
+    site?: string;
     strokeSeconds: number;
   }): IPlay {
     return play("handToFace", p, p.arrival, p.strokeSeconds, entry(p.hand, p.prop), [
       AutoMovieMotionHumanReach.face<string>({
         side: p.hand, region: p.region, contact: p.contact, start: "ready", end: "relax",
-        ...(p.prop === undefined ? {} : { prop: p.prop }),
+        ...(p.prop === undefined ? {} : { prop: p.prop, site: p.site }),
       }),
     ]);
   }

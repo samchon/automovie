@@ -63,11 +63,15 @@ test("prepareReachFace brings a held vessel lip to the mouth and refuses missing
     base: (id) => (id === "a" ? subject("a") : undefined),
     props: {
       declarations: [],
-      sites: new Map([["mug", new Map([["lip", frame(0, 0.05, 0.04)]])]]),
+      sites: new Map([["mug", new Map([["rim", frame(0, 0.05, 0.04)]])]]),
+      participants: new Map([["mug", {
+        subject: "mug", frame: frame(0, 0, 0), points: {},
+        affordances: [{ id: "rim", kind: "surface", extent: null, frame: Transform.identity() }],
+      }]]),
     },
   };
   const held = prepareReachFace(context, row, {
-    side: "right", region: "mouth", contact: "drink", prop: "mug", start: "ready", end: "relax",
+    side: "right", region: "mouth", surface: "grip", bearing: false, oppose: false, prop: "mug", start: "ready", end: "relax",
   });
   assert.ok(held.success);
   const atMouth = held.value.arm.at({ filmSecond: 2 }, subject("a"));
@@ -77,7 +81,7 @@ test("prepareReachFace brings a held vessel lip to the mouth and refuses missing
 
   // Bare-hand cover creates a bearing contact on the face region.
   const bare = prepareReachFace(context, row, {
-    side: "right", region: "mouth", contact: "cover", start: "ready", end: "relax",
+    side: "right", region: "mouth", surface: "palm", bearing: true, oppose: false, start: "ready", end: "relax",
   });
   assert.ok(bare.success);
   assert.equal(bare.value.contacts.length, 1);
@@ -85,10 +89,10 @@ test("prepareReachFace brings a held vessel lip to the mouth and refuses missing
 
   // Missing hold or unknown region are refused honestly.
   assert.equal(prepareReachFace({ ...context, custody: [] }, row, {
-    side: "right", region: "mouth", contact: "drink", prop: "mug", start: "ready", end: "relax",
+    side: "right", region: "mouth", surface: "grip", bearing: false, oppose: false, prop: "mug", start: "ready", end: "relax",
   }).success, false);
   assert.equal(prepareReachFace(context, row, {
-    side: "right", region: "forehead", contact: "cover", start: "ready", end: "relax",
+    side: "right", region: "forehead", surface: "palm", bearing: true, oppose: false, start: "ready", end: "relax",
   }).success, false);
 
   // Working site is resolved from declared affordance `direction` metadata without literal site names.
@@ -104,7 +108,7 @@ test("prepareReachFace brings a held vessel lip to the mouth and refuses missing
     },
   };
   const declared = prepareReachFace(declaredContext, row, {
-    side: "right", region: "mouth", contact: "drink", prop: "mug", start: "ready", end: "relax",
+    side: "right", region: "mouth", surface: "grip", bearing: false, oppose: false, prop: "mug", start: "ready", end: "relax",
   });
   assert.ok(declared.success);
   const atSpout = declared.value.arm.at({ filmSecond: 2 }, subject("a"));

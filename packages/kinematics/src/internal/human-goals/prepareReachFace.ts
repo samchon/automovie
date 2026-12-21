@@ -33,7 +33,7 @@ export function prepareReachFace(
   props: Extract<IHumanAction.Part, { type: "reachFace" }>["props"],
 ): IAutoMovieResult<IReachFace, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
-  const { side, region, contact, prop } = props;
+  const { side, region, surface, prop } = props;
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const start = row.entry;
   const arrival = times.get(props.start);
@@ -101,19 +101,16 @@ export function prepareReachFace(
     const grip = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
     const propSites = context.props.sites.get(prop);
     const propAffordances = context.props.participants?.get(prop)?.affordances;
-    // Resolve the prop's declared working affordance (any affordance declaring
-    // `direction` per IAutoMovieAffordance), preferring surface contacts when
-    // presenting a display/receiver to the face, without hardcoding prop names.
-    const workingAffordance = propAffordances?.find((a) =>
-      a.direction !== undefined && (contact === "phone" ? a.kind === "surface" : a.kind !== "surface") &&
-      propSites?.has(a.id))
-      ?? propAffordances?.find((a) => a.direction !== undefined && propSites?.has(a.id));
-    const working = (workingAffordance ? propSites?.get(workingAffordance.id) : undefined)
-      ?? (contact === "phone"
-        ? propSites?.get("screen")
-        : propSites?.get("lip") ?? propSites?.get("face") ?? propSites?.get("tip"));
-    const isSurfaceContact = workingAffordance?.direction === "normal" ||
-      (!workingAffordance && contact === "phone");
+    const directed = propAffordances?.filter((a) => a.direction !== undefined);
+    const candidates = props.site !== undefined ? propAffordances?.filter((a) => a.id === props.site)
+      : directed?.length ? directed : propAffordances?.filter((a) => a.kind === "surface");
+    if (props.site === undefined && candidates && candidates.length > 1)
+      return motionFailure("motion.reach", "reference", prop, "one working site",
+        "Several affordances can meet the region. Specify the working site.", [action, "site"]);
+    const workingAffordance = candidates?.[0];
+    const siteId = props.site ?? workingAffordance?.id;
+    const working = siteId === undefined ? undefined : propSites?.get(siteId);
+    const isSurfaceContact = props.oppose || workingAffordance?.direction === "normal";
     if (!grip || grip.bone !== hand || !working)
       return motionFailure("motion.reach", "reference", prop, "a held prop with a measured working site",
         "The held prop lacks a declared working site.", [action, "prop"]);
@@ -212,7 +209,6 @@ export function prepareReachFace(
   }
 
   // Bare-hand face contact or mime.
-  const surface = contact === "touch" ? "indexTip" : contact === "drink" || contact === "phone" ? "grip" : "palm";
   const siteName = handSite(side, surface);
   const site = rig.sites.get(siteName);
   let material: Frame | undefined;
@@ -281,7 +277,7 @@ export function prepareReachFace(
       } };
     },
   };
-  const contacts: Reader.IContact[] = contact !== "drink" && contact !== "phone" && arrival < Math.min(release, end)
+  const contacts: Reader.IContact[] = props.bearing && arrival < Math.min(release, end)
     ? [{
       performer, action, part: hand, kind: "bear", load: 0, counterpart: null,
       ...(surface === "palm" ? { region: side === "left" ? "palmLeft" as const : "palmRight" as const } : {}),

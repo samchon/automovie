@@ -596,6 +596,9 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** A prop the hand holds and brings to the region; none when absent. */
     prop?: string;
+
+    /** Working site on the held prop. Omit for a unique directed site or sole surface. */
+    site?: string;
   }
 
   /**
