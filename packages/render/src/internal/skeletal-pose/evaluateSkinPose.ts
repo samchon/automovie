@@ -207,6 +207,11 @@ export function evaluateSkinPose(
       } else {
         const posOffsets: Uint32Array = sparseLayout!.posOffsets;
         const posEntries: Float32Array = sparseLayout!.posEntries;
+        const sparseWeights: Float64Array = new Float64Array(
+          sparseLayout!.targetCount,
+        );
+        for (let i: number = 0; i < sparseWeights.length; ++i)
+          sparseWeights[i] = influences[i] ?? 0;
         for (let v: number = 0; v < count; ++v) {
           const i3: number = v * 3;
           const i4: number = v * 4;
@@ -217,7 +222,7 @@ export function evaluateSkinPose(
           const end: number = posOffsets[v + 1]!;
           for (let e: number = start; e < end; ++e) {
             const src: number = e * 4;
-            const weight: number = influences[posEntries[src + 3]!] ?? 0;
+            const weight: number = sparseWeights[posEntries[src + 3]!]!;
             if (weight === 0) continue;
             dx += posEntries[src]! * weight;
             dy += posEntries[src + 1]! * weight;
@@ -284,13 +289,23 @@ export function evaluateSkinPose(
       const posEntries: Float32Array | null = sparseMorphing
         ? sparseLayout!.posEntries
         : null;
+      let sparseWeights: Float64Array | null = null;
+      if (sparseMorphing) {
+        sparseWeights = new Float64Array(sparseLayout!.targetCount);
+        for (let i: number = 0; i < sparseWeights.length; ++i)
+          sparseWeights[i] = influences[i] ?? 0;
+      }
       for (let v: number = 0; v < count; ++v) {
-          const i3: number = v * 3;
-          const i4: number = v * 4;
+        const i3: number = v * 3;
+        const i4: number = v * 4;
         let px: number = p[i3]!;
         let py: number = p[i3 + 1]!;
         let pz: number = p[i3 + 2]!;
-        if (posOffsets !== null && posEntries !== null) {
+        if (
+          posOffsets !== null &&
+          posEntries !== null &&
+          sparseWeights !== null
+        ) {
           let dx: number = 0;
           let dy: number = 0;
           let dz: number = 0;
@@ -298,7 +313,7 @@ export function evaluateSkinPose(
           const end: number = posOffsets[v + 1]!;
           for (let e: number = start; e < end; ++e) {
             const src: number = e * 4;
-            const weight: number = influences[posEntries[src + 3]!] ?? 0;
+            const weight: number = sparseWeights[posEntries[src + 3]!]!;
             if (weight === 0) continue;
             dx += posEntries[src]! * weight;
             dy += posEntries[src + 1]! * weight;
