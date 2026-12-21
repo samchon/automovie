@@ -59,7 +59,10 @@ export function loftHumanCageLimb(
     bridgeHumanCageShoulder(cage, trunk.surface, source.surface, cage.loops.get(`shoulder.${side}`)!, rings[0]!);
     const wrist: number = stations.at(-1)!;
     const palm: number[] = humanCageInterval(wrist, source.site("knuckles"), 8).slice(1);
-    const thumb: AutoMovieVector3Tuple = body.hands[side].thumb.centres[0]!;
+    // Centre the web over the metacarpal shaft. The buried base would
+    // leave the distal palm across the emerging thumb.
+    const centres = body.hands[side].thumb.centres;
+    const thumb: AutoMovieVector3Tuple = V.scale(V.add(centres[0]!, centres[1]!), 0.5);
     // Cut the radial side in this hand's own frame. A mirrored hand
     // need not put the metacarpal at the same chart phase.
     let best: number = Infinity;
@@ -79,7 +82,7 @@ export function loftHumanCageLimb(
       { name: `thumb.port.${side}`, row: row - 1, column: column - 1, width: 2, height: 2 },
     ]);
     bridgeHumanCage(cage, rings.at(-1)!, hand[0]!, true);
-    loftHumanCageDigits(cage, body, side, hand.at(-1)!, true);
+    loftHumanCageDigits(cage, body, side, hand.at(-1)!, source.surface);
   } else {
     const foot: ReturnType<typeof humanCageSurface> = humanCageSurface(body, `foot.${side}`);
     const back: number = foot.site("ankle posterior contact");
@@ -95,7 +98,7 @@ export function loftHumanCageLimb(
     ]);
     capHumanCage(cage, sole[0]!, foot.at(foot.start, 0), foot.at);
     bridgeHumanCage(cage, rings.at(-1)!, cage.loops.get(port)!);
-    loftHumanCageDigits(cage, body, side, sole.at(-1)!, false);
+    loftHumanCageDigits(cage, body, side, sole.at(-1)!);
   }
   return rings[0]!;
 }
