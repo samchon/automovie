@@ -219,7 +219,7 @@ export function prepareHumanTracks(
           const incoming = contacts.slice(previousStart, previousEnd);
           if (previousTouches) incoming.push(...previousTouches);
           const entry = enteredSupports(action, base, incoming, fixed,
-            opening === action && rig && subject.bones && !subject.clinical && !subject.motion?.pose.root
+            opening === action && rig && subject.bones
               ? { rig, root: placement, bones: subject.bones } : undefined, previousStop);
           if (!entry.success) return entry;
           for (const contact of entry.value) {

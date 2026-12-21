@@ -20,6 +20,7 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import { poseCurve } from "./poseCurve";
+import { plantedLeg } from "./plantedLeg";
 import { prepareLimbFit } from "./prepareLimbFit";
 import type { poseKeys } from "./poseKeys";
 
@@ -31,6 +32,7 @@ export function prepareTrunkPivot(
   full: number, release: number, pitch: number, shift: number, knee: number, ankle: number, drop: number,
   recoil?: number,
   raised = false,
+  bendDeg = 0,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -258,18 +260,11 @@ export function prepareTrunkPivot(
     }
     const rotation = turn(pitch * u);
     const tilted: Vector = Q.rotateVector(rotation, pivot);
-    const t: number = (knee - shank) * Q.DEG2RAD, s: number = shank * Q.DEG2RAD;
-    // Flat heels, as in 2765abcd37 prepareHumanTrunkPoseKneeAngles.ts.
-    // For a pure shift the extended leg is a single bar of length height.
-    const z = shift * u;
-    const h: number = Math.sqrt((height - z) * (height + z));
-    const tilt = shift ? Math.asin(z / height) / Q.DEG2RAD : 0;
-    const dy = shift ? h - height : thigh * (Math.cos(t * u) - 1) + calf * (Math.cos(s * u) - 1);
-    const dz = shift ? z : calf * Math.sin(s * u) - thigh * Math.sin(t * u);
+    const leg = plantedLeg(thigh, calf, knee, shank, shift, bendDeg, u);
+    const { tilt, dy, dz, ds: s } = leg;
     const position = V.add(V.subtract(pivot, tilted), { x: 0, y: dy, z: dz });
     const spin = pitch * Q.DEG2RAD;
-    let vy = shift ? -z * shift / h : -thigh * t * Math.sin(t * u) - calf * s * Math.sin(s * u);
-    let vz = shift ? shift : calf * s * Math.cos(s * u) - thigh * t * Math.cos(t * u);
+    let { vy, vz } = leg;
     const heel = Math.max(0, shank * u - ankle);
     if (lever && (heel > 0 || (shank * u === ankle && (left ? rate < 0 : rate > 0)))) {
       const rotated = Q.rotateVector(turn(heel), lever);

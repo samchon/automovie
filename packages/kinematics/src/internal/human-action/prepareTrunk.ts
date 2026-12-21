@@ -86,9 +86,10 @@ export function prepareTrunk(
   }
   function set(bone: Bone, axis: "twist" | "flexion", value: number): void {
     const prior = entry.get(bone);
-    angles[bone] = [axis === "flexion" ? value : prior?.flexion ?? 0, prior?.abduction ?? 0,
-      axis === "twist" ? value : prior?.twist ?? 0];
-    bones.push(bone);
+    const current = angles[bone];
+    angles[bone] = [axis === "flexion" ? value : current?.[0] ?? prior?.flexion ?? 0, prior?.abduction ?? 0,
+      axis === "twist" ? value : current?.[2] ?? prior?.twist ?? 0];
+    if (!current) bones.push(bone);
   }
   let pitch = 0, shift = 0, knee = 0, ankle = 0, drop = 0;
   if (part.type === "add") {
@@ -212,12 +213,12 @@ export function prepareTrunk(
         const pivot = V.scale(V.add(lHip, rHip), 0.5);
         share = p.share ?? "rhythm";
         const hipMin = Math.max(
-          range("leftUpperLeg", "flexion")?.min ?? -30,
-          range("rightUpperLeg", "flexion")?.min ?? -30,
+          range("leftUpperLeg", "flexion")?.min ?? NaN,
+          range("rightUpperLeg", "flexion")?.min ?? NaN,
         );
         const hipMax = Math.min(
-          range("leftUpperLeg", "flexion")?.max ?? 90,
-          range("rightUpperLeg", "flexion")?.max ?? 90,
+          range("leftUpperLeg", "flexion")?.max ?? NaN,
+          range("rightUpperLeg", "flexion")?.max ?? NaN,
         );
         const spineRange = range("spine", "flexion");
         const chestRange = range("chest", "flexion");
@@ -252,20 +253,34 @@ export function prepareTrunk(
             shift: targetLocal.z - effPos.z,
           };
         }
-        const loAng = Math.max(-35, hipMin);
-        const hiAng = Math.min(75, hipMax);
+        const minSpine = spineRange && chestRange ? spineRange.min + chestRange.min - spineEntry - chestEntry : 0;
+        const maxSpine = spineRange && chestRange ? spineRange.max + chestRange.max - spineEntry - chestEntry : 0;
+        const loAng = share === "spine" ? minSpine : hipMin;
+        const hiAng = share === "spine" ? maxSpine : share === "rhythm" ? Math.min(hipMax / 0.64, maxSpine / 0.36) : hipMax;
+        if (!(Number.isFinite(loAng + hiAng) && loAng < hiAng))
+          return fail("reference", "A target lean requires measured joint travel.");
+        // Limit the circular chord's sagitta to the site tolerance before
+        // refining each zero of the remaining sagittal displacement.
+        const radius = V.distance(effRest.position, pivot);
+        const arc = 2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)) / Q.DEG2RAD;
+        const steps = Math.ceil((hiAng - loAng) / arc);
         let chosen: { angle: number; drop: number; shift: number } | undefined;
+        let nearest: typeof chosen | undefined;
         // Prefer the least lean that places the effector directly above/at
         // targetLocal.z with zero horizontal shift and non-negative hip drop.
         let prev = evaluateLean(loAng);
-        for (let step = 1; step <= 44; ++step) {
-          const deg = loAng + (hiAng - loAng) * (step / 44);
+        for (let step = 0; step <= steps; ++step) {
+          const deg = loAng + (hiAng - loAng) * (step / steps);
           const cur = evaluateLean(deg);
+          if (cur && cur.drop >= -Film.FILM_REFINEMENT &&
+              (!nearest || Math.abs(cur.shift) < Math.abs(nearest.shift) ||
+                (Math.abs(cur.shift) === Math.abs(nearest.shift) && Math.abs(cur.angle) < Math.abs(nearest.angle))))
+            nearest = { ...cur, drop: Math.max(0, cur.drop) };
           if (prev && cur && prev.shift * cur.shift <= 0) {
-            let aLo = loAng + (hiAng - loAng) * ((step - 1) / 44);
+            let aLo = prev.angle;
             let aHi = deg;
             let sLo = prev.shift;
-            for (let it = 0; it < 16; ++it) {
+            while (aHi - aLo > Film.FILM_REFINEMENT_ANGLE) {
               const mid = (aLo + aHi) / 2;
               const m = evaluateLean(mid);
               if (!m) break;
@@ -280,19 +295,7 @@ export function prepareTrunk(
           }
           prev = cur;
         }
-        if (!chosen) {
-          let bestScore = Infinity;
-          for (let step = 0; step <= 44; ++step) {
-            const deg = loAng + (hiAng - loAng) * (step / 44);
-            const cur = evaluateLean(deg);
-            if (!cur || cur.drop < -Film.FILM_REFINEMENT) continue;
-            const score = Math.abs(cur.shift) + 0.005 * Math.abs(cur.angle);
-            if (score < bestScore) {
-              bestScore = score;
-              chosen = { ...cur, drop: Math.max(0, cur.drop) };
-            }
-          }
-        }
+        chosen ??= nearest;
         if (!chosen) return fail("range", "No lean within joint range reaches the target.");
         angle = chosen.angle * peak;
         shift = chosen.shift * peak;
@@ -347,6 +350,9 @@ export function prepareTrunk(
     pitch = share === "spine" ? 0 : share === "rhythm" && angle > 0 ? 0.64 * angle : angle;
     if (angle !== pitch && !split("flexion", angle - pitch, 28 / 36))
       return fail("range", "The spine cannot supply the requested inclination.");
+    if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
+        !split("twist", part.props.twistDeg * peak, 0.4))
+      return fail("range", "The spine cannot supply the requested axial rotation.");
   }
   const instants = Array.from(new Set([a, full, release, b]), (filmSecond) => ({ filmSecond, name: String(filmSecond) }));
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = instants.map(({ filmSecond, name }) => ({
@@ -363,5 +369,6 @@ export function prepareTrunk(
   return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop,
     part.type === "trunkLean" ? part.props.recoil : undefined,
     part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
-      "type" in part.props.depth && part.props.depth.heels === "up");
+      "type" in part.props.depth && part.props.depth.heels === "up",
+    "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0);
 }

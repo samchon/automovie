@@ -21,7 +21,7 @@ export function prepareGripLowering(
   action: IHumanAction, rig: IRig, root: Frame, joints: readonly IAutoMovieJointPose[],
   frozen: (id: string, site: string, time: number) => Frame | undefined,
   props?: IRetainedProps,
-): Extract<IHumanAction.Part, { type: "trunkCrouch" }> | undefined {
+): (Extract<IHumanAction.Part, { type: "trunkCrouch" }> & { props: { bendDeg?: number } }) | undefined {
   const grip = action.parts.find((p) => p.type === "gripOn");
   const arm = !grip ? action.parts.find((p) => p.type === "reachArm") : undefined;
   if ((!grip && !arm) || action.row.entryBase !== "standing" || action.row.overlay !== null ||
@@ -130,15 +130,9 @@ export function prepareGripLowering(
         ? balance({ angleDeg: trial.pitch, share: "rhythm", shiftZ: 0, kneeDeg: trial.kneeDeg, ankleDeg: trial.ankleDeg })
         : { excess: 0, spread: Math.abs(trial.pitch) };
       if (!Number.isFinite(score.excess)) return;
-      if (!best ||
-          score.excess < best.excess - 1e-5 ||
-          (Math.abs(score.excess - best.excess) <= 1e-5 && (
-            (score.excess === 0 && functional !== best.functional && functional) ||
-            ((score.excess > 0 || functional === best.functional) && (
-              score.spread < best.spread - 1e-4 ||
-              (Math.abs(score.spread - best.spread) <= 1e-4 && u < best.u)
-            ))
-          ))) {
+      if (!best || score.excess < best.excess ||
+          (score.excess === best.excess && (score.spread < best.spread ||
+            (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u))))) {
         best = { depth: trial.depth, pitch: trial.pitch, pos: trial.pos, excess: score.excess, spread: score.spread, u, functional };
       }
     };
@@ -150,15 +144,19 @@ export function prepareGripLowering(
       if (!allowLean) consider(u, 0);
       else for (let ip = 0; ip <= pSteps; ++ip) consider(u, (cap * ip) / pSteps);
     }
+    // Refine the feasible cell down to the compiler's angular resolution.
+    // Re-centre on the accepted pair so a shift in one axis can free the other.
     if (best && allowLean) {
-      const baseU = best.u;
-      const baseP = best.pitch * Q.DEG2RAD;
-      const cap = poseAt(baseU, Infinity).maxPitch;
-      const du = 1 / uSteps, dp = cap / Math.max(1, pSteps);
-      for (let iu = -3; iu <= 3; ++iu) {
-        const u = Math.min(1, Math.max(0.01, baseU + (iu * du) / 3));
-        for (let ip = -3; ip <= 3; ++ip)
-          consider(u, baseP + (ip * dp) / 3);
+      let du = 1 / uSteps, dp = poseAt(best.u, Infinity).maxPitch / pSteps;
+      while (Math.max(du * fullKnee, dp) > Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) {
+        du /= 2;
+        dp /= 2;
+        const baseU = best.u, baseP = best.pitch * Q.DEG2RAD;
+        for (const u of [baseU - du, baseU, baseU + du]) {
+          if (!(u > 0 && u <= 1)) continue;
+          for (const p of [baseP - dp, baseP, baseP + dp])
+            if (u !== baseU || p !== baseP) consider(u, p);
+        }
       }
     }
     if (!best) return;
@@ -169,8 +167,12 @@ export function prepareGripLowering(
     const fallStart = lastLow.end;
     const end = upright ?? back;
     if (riseEnd === start || fallStart === end) return;
+    const peak = poseAt(best.u, best.pitch * Q.DEG2RAD);
+    const bendDeg = balance?.({ angleDeg: peak.pitch, share: "rhythm", shiftZ: 0,
+      kneeDeg: peak.kneeDeg, ankleDeg: peak.ankleDeg }, true).bendDeg;
     return { type: "trunkCrouch", props: {
       start, end, depth: best.depth, pitch: best.pitch,
+      ...(bendDeg ? { bendDeg } : {}),
       rise: { start, end: riseEnd }, fall: { start: fallStart, end },
     } };
   }

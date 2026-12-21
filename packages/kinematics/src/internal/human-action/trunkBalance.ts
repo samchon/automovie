@@ -1,12 +1,12 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryMath as Geometry,
   AutoMovieGeometryMotionSampling as Sampling,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone as Bone,
@@ -19,18 +19,13 @@ import type {
 import { capturePoint } from "../audit/capturePoint";
 import type { IRig } from "../performance/retainedRigs";
 import { enteredLimbPole } from "./enteredLimbPole";
+import type { ITrunkBalanceState } from "./ITrunkBalanceState";
 import { prepareArmPath } from "./prepareArmPath";
 import { prepareLimbFit } from "./prepareLimbFit";
-
-interface ITrunkBalanceState {
-  readonly angleDeg: number;
-  readonly share: "hips" | "spine" | "rhythm";
-  readonly shiftZ: number;
-  readonly kneeDeg: number;
-  readonly ankleDeg: number;
-}
+import { prepareTrunkPosture } from "./prepareTrunkPosture";
 
 interface ITrunkBalanceResult {
+  readonly bendDeg?: number;
   /** Worst capture-point distance outside the 2D foot support convex hull (0 = balanced). */
   readonly excess: number;
   /** Largest sagittal displacement from the mean footprint station, metres. */
@@ -38,10 +33,10 @@ interface ITrunkBalanceResult {
 }
 
 /**
- * Rank trunk candidates by sampled capture-point excursion before arm fitting.
+ * Rank trunk candidates by sampled capture-point excursion.
  *
- * The arm estimate preserves the measured centre's fraction along the
- * shoulder-to-wrist chord. The displayed motion audit uses the fitted arm.
+ * Fit an oriented wrist when available. Otherwise preserve the measured
+ * centre's fraction along the shoulder-to-wrist chord.
  */
 export function trunkBalance(
   rig: IRig,
@@ -56,12 +51,8 @@ export function trunkBalance(
   const skeleton = rig.skeleton;
   if (!profile?.segments.length || !resolve || !skeleton || !(profile.mass > 0 && Number.isFinite(profile.mass)) ||
       !(tRise > 0 && tFall > 0 && Number.isFinite(tRise + tFall))) return undefined;
-  const hip = bones[Index.leftUpperLeg]?.worldPosition;
-  const shin = bones[Index.leftLowerLeg]?.worldPosition;
-  const foot = bones[Index.leftFoot]?.worldPosition;
-  if (!hip || !shin || !foot) return undefined;
-  const thigh = hip.y - shin.y, calf = shin.y - foot.y, height = thigh + calf;
-  if (!(thigh > 0 && calf > 0 && Number.isFinite(height))) return undefined;
+  const posture = prepareTrunkPosture(rig, entered, bones);
+  if (!posture) return undefined;
 
   const soleNames = ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"] as const;
   const solePoints: Vector[] = [];
@@ -75,18 +66,8 @@ export function trunkBalance(
   const flatPoints = solePoints.map((pt) => ({ x: pt.x, y: floorY, z: pt.z }));
   const hull = Geometry.prepareConvexHull2D()(flatPoints);
   const hullDistance = Geometry.preparePointHullDistance(hull);
-  const centerZ = flatPoints.reduce((acc, pt) => acc + pt.z, 0) / flatPoints.length;
+  const centerZ = (Math.min(...flatPoints.map((p) => p.z)) + Math.max(...flatPoints.map((p) => p.z))) / 2;
 
-  const entry = new Map(entered.map((j) => [j.bone, j]));
-  const rangeOf = (bone: Bone) => {
-    const item = skeleton.bones.find((b) => b.bone === bone);
-    return (item?.constraint ?? Rom[bone])?.flexion;
-  };
-  const spineRange = rangeOf("spine"), chestRange = rangeOf("chest");
-  const spineEntry = entry.get("spine")?.flexion ?? 0;
-  const chestEntry = entry.get("chest")?.flexion ?? 0;
-  const turn = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const pivot: Vector = { x: 0, y: hip.y, z: hip.z };
 
   const armBones = reachingArm
     ? new Set<Bone>([`${reachingArm.side}UpperArm`, `${reachingArm.side}LowerArm`, `${reachingArm.side}Hand`])
@@ -111,13 +92,6 @@ export function trunkBalance(
     if (armMass > 0) armFraction /= armMass * length2;
   } else if (reachingArm) return undefined;
 
-  const baseJoints = entered.filter((j) =>
-    j.bone !== "spine" && j.bone !== "chest" &&
-    j.bone !== "leftUpperLeg" && j.bone !== "rightUpperLeg" &&
-    j.bone !== "leftLowerLeg" && j.bone !== "rightLowerLeg" &&
-    j.bone !== "leftFoot" && j.bone !== "rightFoot",
-  );
-  const spinePrior = entry.get("spine"), chestPrior = entry.get("chest");
   const segments = profile.segments.map((s) => ({
     index: Index[s.bone as Bone],
     mass: s.mass,
@@ -127,43 +101,11 @@ export function trunkBalance(
   const invMass = 1 / profile.mass;
   const fit = reachingArm?.rotation && prepareLimbFit(rig, `${reachingArm.side}Arm`);
 
-  function posture(state: ITrunkBalanceState, u: number) {
-    const pitch = state.share === "spine" ? 0
-      : state.share === "rhythm" && state.angleDeg > 0 ? 0.64 * state.angleDeg : state.angleDeg;
-    const spineDelta = (state.angleDeg - pitch) * u;
-    let spineVal = spineEntry, chestVal = chestEntry;
-    if (spineDelta !== 0 && spineRange && chestRange) {
-      const total = spineEntry + chestEntry + spineDelta;
-      spineVal = Math.max(spineRange.min, total - chestRange.max,
-        Math.min(spineRange.max, total - chestRange.min, spineEntry + (28 / 36) * spineDelta));
-      chestVal = total - spineVal;
-    }
-    const z = state.shiftZ * u;
-    const h = Math.sqrt(Math.max(0, (height - z) * (height + z)));
-    const tilt = state.shiftZ ? Math.asin(Math.max(-1, Math.min(1, z / height))) / Q.DEG2RAD : 0;
-    const t = (state.kneeDeg - state.ankleDeg) * Q.DEG2RAD;
-    const s = state.ankleDeg * Q.DEG2RAD;
-    const dy = state.shiftZ ? h - height : thigh * (Math.cos(t * u) - 1) + calf * (Math.cos(s * u) - 1);
-    const dz = state.shiftZ ? z : calf * Math.sin(s * u) - thigh * Math.sin(t * u);
-    const rotation = turn(pitch * u);
-    const tilted = Q.rotateVector(rotation, pivot);
-    const frame: Frame = { position: V.add(V.subtract(pivot, tilted), { x: 0, y: dy, z: dz }), rotation };
-    const joints: IAutoMovieJointPose[] = [
-      ...baseJoints,
-      { bone: "spine", flexion: spineVal, abduction: spinePrior?.abduction ?? 0, twist: spinePrior?.twist ?? 0 },
-      { bone: "chest", flexion: chestVal, abduction: chestPrior?.abduction ?? 0, twist: chestPrior?.twist ?? 0 },
-      { bone: "leftUpperLeg", flexion: (pitch + state.kneeDeg - state.ankleDeg) * u - tilt, abduction: 0, twist: 0 },
-      { bone: "rightUpperLeg", flexion: (pitch + state.kneeDeg - state.ankleDeg) * u - tilt, abduction: 0, twist: 0 },
-      { bone: "leftLowerLeg", flexion: state.kneeDeg * u, abduction: 0, twist: 0 },
-      { bone: "rightLowerLeg", flexion: state.kneeDeg * u, abduction: 0, twist: 0 },
-      { bone: "leftFoot", flexion: state.ankleDeg * u + tilt, abduction: 0, twist: 0 },
-      { bone: "rightFoot", flexion: state.ankleDeg * u + tilt, abduction: 0, twist: 0 },
-    ];
-    return { frame, pose: { skeleton: skeleton!.id, root: null, joints } };
-  }
 
   function comAt(state: ITrunkBalanceState, u: number, path?: ReturnType<typeof prepareArmPath>, t = 1): Vector | undefined {
-    const { frame, pose } = posture(state, u);
+    const sample = posture!(state, u);
+    if (!sample) return undefined;
+    const { frame, pose } = sample;
     const resolved = path ? path(t, pose, frame).bones : resolve!(pose);
     const toWorld = Rigid.prepareCompose(frame);
     let sx = 0, sy = 0, sz = 0;
@@ -209,7 +151,7 @@ export function trunkBalance(
     .filter((t) => t < 1).map((t) => ({ t, u: share(t), du: rate(t) }));
   const eps = Math.cbrt(Number.EPSILON);
 
-  return function evaluate(state: ITrunkBalanceState): ITrunkBalanceResult {
+  function evaluate(state: ITrunkBalanceState, refine = false): ITrunkBalanceResult {
     let excess = 0;
     let spread = 0;
     const check = (com: Vector, vel: Vector) => {
@@ -224,7 +166,9 @@ export function trunkBalance(
     };
     let path: ReturnType<typeof prepareArmPath> | undefined;
     if (fit && reachingArm?.rotation) {
-      const { frame, pose } = posture(state, 1);
+      const sample = posture!(state, 1);
+      if (!sample) return { excess: Infinity, spread: Infinity };
+      const { frame, pose } = sample;
       const posed = resolve!(pose);
       const bend = enteredLimbPole({ root: frame, bones: posed }, `${reachingArm.side}Arm`);
       if (!bend) return { excess: Infinity, spread: Infinity };
@@ -236,16 +180,38 @@ export function trunkBalance(
     const c1 = comAt(state, 1, path);
     if (!c1) return { excess: Infinity, spread: Infinity };
     check(c1, { x: 0, y: 0, z: 0 });
-    for (const { t, u, du } of probes) {
+    for (const { t, u, du } of refine ? detailed : probes) {
       const c = comAt(state, u, path, t);
       const cLo = comAt(state, u - eps, path, t - eps / du);
       const cHi = comAt(state, u + eps, path, t + eps / du);
       if (!c || !cLo || !cHi) return { excess: Infinity, spread: Infinity };
-      const step = Math.min(1, u + eps) - Math.max(0, u - eps);
-      const dcdu = V.scale(V.subtract(cHi, cLo), 1 / step);
+      const dcdu = V.scale(V.subtract(cHi, cLo), 1 / (2 * eps));
       check(c, V.scale(dcdu, du / tRise));
       check(c, V.scale(dcdu, -du / tFall));
     }
-    return { excess, spread };
+    return { excess, spread, bendDeg: state.bendDeg };
+  }
+  const detailed = stations.slice(1).flatMap((t, i) => {
+    const a = stations[i]!;
+    return [a + (t - a) / 4, (a + t) / 2, t - (t - a) / 4, t];
+  }).filter((t) => t < 1).map((t) => ({ t, u: share(t), du: rate(t) }));
+  const height = bones[Index.leftUpperLeg]!.worldPosition.y - bones[Index.leftFoot]!.worldPosition.y;
+  return function score(state: ITrunkBalanceState, refine = false): ITrunkBalanceResult {
+    let best = evaluate(state, refine);
+    if (!refine || !Number.isFinite(best.excess)) return best;
+    // Bound the derivative of the quadratic correction by each joint's
+    // minimum travel rate so the ankle and hip stay between their endpoints.
+    const pitch = state.share === "spine" ? 0 : state.angleDeg * (state.share === "hips" ? 1 : 0.64);
+    const limit = state.shiftZ ? Math.abs(state.shiftZ / height) / Q.DEG2RAD
+      : Math.min(state.ankleDeg, pitch + state.kneeDeg - state.ankleDeg);
+    for (let step = limit; step > Film.FILM_REFINEMENT_ANGLE; step /= 2) {
+      const base = best.bendDeg ?? 0;
+      for (const bendDeg of [base - step, base + step]) {
+        if (Math.abs(bendDeg) > limit) continue;
+        const next = evaluate({ ...state, bendDeg }, true);
+        if (next.excess < best.excess || (next.excess === best.excess && next.spread < best.spread)) best = next;
+      }
+    }
+    return best;
   };
 }
