@@ -4,6 +4,8 @@ import { humanConicReliefMirrored } from "../conic/conic-relief/humanConicRelief
 import { pairHumanMeasuredRelief } from "../conic/measured-section/pairHumanMeasuredRelief";
 import { HUMAN_F1_EYE_PARAMS } from "../head/HUMAN_F1_EYE_PARAMS";
 import { buildHumanUpperLidFold } from "../head/eyelid-profile/buildHumanUpperLidFold";
+import { buildHumanFrontalVault } from "../head/head-section/buildHumanFrontalVault";
+import { buildHumanLipProfile } from "../head/head-section/buildHumanLipProfile";
 import { humanF1JointsAxisCrown } from "../kinematics/f1-joints/humanF1JointsAxisCrown";
 import { humanF1JointsAxisFloor } from "../kinematics/f1-joints/humanF1JointsAxisFloor";
 import { HUMAN_F1_TRUNK_CROWN } from "./HUMAN_F1_TRUNK_CROWN";
@@ -47,6 +49,14 @@ export const HUMAN_F1_TRUNK: IAutoMovieHumanConicLoft.IFamily = {
 
   // Reliefs: heights in mm of a uniform cubic B-spline net over a window of the wall's chart, moved along `axis`; they carry the skin that lies inside the tape wall.
   reliefs: [
+    buildHumanFrontalVault(
+      HUMAN_F1_TRUNK_CROWN.tip,
+      humanF1PlacementDirection("trunk.frontalVault.axis"),
+    ),
+    buildHumanLipProfile(
+      humanF1PlacementFrame("mouth").origin[1] - humanF1JointsAxisFloor[1],
+      humanF1PlacementDirection("trunk.vermilion.axis"),
+    ),
     ...pairHumanMeasuredRelief(
       buildHumanUpperLidFold(
         HUMAN_F1_EYE_PARAMS.eyelidPort.hostArches,
