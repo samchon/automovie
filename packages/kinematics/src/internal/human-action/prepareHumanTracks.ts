@@ -274,7 +274,8 @@ export function prepareHumanTracks(
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)
           : reaction ? prepareContactLean(action, part, actions, rig, placement, entered, sources)
           : part.type === "support" || part.type === "standUp" || part.type === "scoot" || part.type === "footwork" || foot
-          ? prepareSupport(action, part, rig, placement, entered, contacts,
+          ? prepareSupport(action, part, rig, placement, entered,
+            previousTouches ? [...contacts, ...previousTouches] : contacts,
             part.type === "footPlant" && frozen ? (id, site) => frozen(id, site, row.entry) : fixed, props)
           : part.type === "stepClimb" && action.climb ? prepareClimbTrack(action.climb, rig, action)
           : part.type === "climb" && action.ladder ? prepareLadderClimbTrack(action.ladder, rig, action, entered)

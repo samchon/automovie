@@ -22,6 +22,11 @@ export function frameDemands(
   }
   function visit(value: unknown, actor: string): void {
     if (!value || typeof value !== "object") return;
+    if ("type" in value && value.type === "reachLeg") {
+      const dimensions = measures.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      dimensions.add("shankRadius");
+      measures.set(actor, dimensions);
+    }
     if ("type" in value && value.type === "stand" && "props" in value && value.props &&
         typeof value.props === "object" && "on" in value.props && typeof value.props.on === "string") {
       if (names.has(value.props.on)) selected.add(value.props.on);

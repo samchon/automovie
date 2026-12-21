@@ -65,6 +65,8 @@ export function supportSites(action: IHumanAction): readonly string[] {
       for (const suffix of ["Left", "Right"])
         names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
     }
+    if (part.type === "reachLeg")
+      for (const stage of part.props.stages) if (stage.type === "goal") visit(stage.goal.target);
     if (part.type === "footBounce") {
       const suffix = part.props.side === "left" ? "Left" : "Right";
       names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);

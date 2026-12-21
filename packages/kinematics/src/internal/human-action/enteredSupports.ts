@@ -99,6 +99,17 @@ export function enteredSupports(
       const limb = body === "leftFoot" ? "leftLeg" : "rightLeg";
       const swings: { from: number; until: number }[] = [];
       for (const p of parts) {
+        if (p.type === "reachLeg" && body === p.props.side + "Foot") {
+          const from = p.props.start === undefined ? row.entry :
+            row.instants.find((i) => i.name === p.props.start)?.filmSecond;
+          const until = p.props.back === undefined ? Infinity :
+            row.instants.find((i) => i.name === p.props.back)?.filmSecond;
+          if (from === undefined || until === undefined || !(from < until))
+            return motionFailure("motion.reachLeg", "timing", limb, "ordered launch and return",
+              "The foot cannot leave and restore its plant at these instants.");
+          if (from < interval.end) swings.push({ from, until });
+          continue;
+        }
         if ((p.type !== "strike" && p.type !== "reachStrike") || p.props.limb !== limb) continue;
         const from = row.instants.find((i) => i.name === p.props.start)?.filmSecond;
         const until = p.props.end === undefined ? Infinity :

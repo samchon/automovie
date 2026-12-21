@@ -29,13 +29,14 @@ import { prepareBearings } from "./prepareBearings";
 import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootBounce } from "./prepareFootBounce";
 import { prepareFootwork } from "./prepareFootwork";
+import { prepareLegReach } from "./prepareLegReach";
 import { prepareSeating } from "./prepareSeating";
 import { seatStation } from "./seatStation";
 import { crossedSurface } from "./crossedSurface";
 
 export function prepareSupport(
   action: IHumanAction,
-  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "scoot" | "footwork" | "footBounce" | "footPlant" | "footSlide" | "stepShuffle" | "stepLunge" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "scoot" | "footwork" | "reachLeg" | "footBounce" | "footPlant" | "footSlide" | "stepShuffle" | "stepLunge" }>,
   rig: IRig,
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
@@ -176,6 +177,7 @@ export function prepareSupport(
     : part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
       part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length))
     ? prepareSeating(input, part)
+    : part.type === "reachLeg" ? prepareLegReach(input, part)
     : part.type === "footBounce" ? prepareFootBounce(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
