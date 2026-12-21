@@ -108,6 +108,43 @@ test("paired toe charts bind both copies of each web seam to the digit pivot", (
   assert.deepEqual(boneIndices.map((_, i) => result.joints[result.boneIndices[4 * i]!]), expected);
 });
 
+test("the last web station anchors the toe and both palettes share the free pad weights", () => {
+  // The oblique web meets the wall at stations 1 and 3. Station 4 lies
+  // halfway through the transition to the distal pad at stations 5 to 7.
+  const skin: IAutoMovieMeshSkin = {
+    method: "linear", joints: ["rightFoot", "rightToes"],
+    weights: Array.from({ length: 7 }, () => [0.2, 0.8, 0, 0]).flat(),
+    boneIndices: Array.from({ length: 7 }, () => [0, 1, 0, 0]).flat(),
+  };
+  const indices = [0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5];
+  const palette = registeredToePalette(skin, {
+    owners: ["root.toe.index", "toe.index"],
+    coordinates: new Float64Array([0, 0, 0, 1, 1, 0, 1, 3, 0, 1, 4, 0, 1, 5, 0, 1, 7, 0, 0, 0, 0]),
+    bodyMesh: { indices, physicalVertices: {
+      vertices: [null, null, null, 0, null, null, 0],
+      sources: [{ domain: "human.skin.seam", id: 0 }],
+    } },
+  });
+  const restored = registeredBodyMesh({
+    positions: new Array<number>(21).fill(0), indices, skin, normals: null, uvs: null,
+  }, { joints: palette.joints, boneIndices: palette.boneIndices });
+  assert.equal(restored.skin!.weights, palette.weights);
+  assert.equal(skin.boneIndices[13], 1);
+  assert.equal(skin.boneIndices[14], 1);
+  assert.equal(Math.round(skin.weights[13]! * 65535) + Math.round(skin.weights[14]! * 65535), 52428);
+  for (let i = 0; i < 7; ++i) {
+    let total = 0;
+    let digit = 0;
+    for (let j = 4 * i; j < 4 * i + 4; ++j) {
+      total += palette.weights[j]!;
+      if (palette.joints[palette.boneIndices[j]!] === "rightToe2Proximal")
+        digit += palette.weights[j]!;
+    }
+    assert.ok(Math.abs(total - 1) < 1e-6);
+    assert.ok(Math.abs(digit - [0, 0, 0, 0.4, 0.8, 0.8, 0.4][i]!) < 1e-6);
+  }
+});
+
 test("toe charts retain separate pivots without changing the normalized drawing weights", (): void => {
   const survey: IAutoMovieModelProducts.ISkinPreparation = createRegisteredHumanSurvey();
   const rig: ReturnType<typeof registeredHumanSkinRig> = registeredHumanSkinRig(
