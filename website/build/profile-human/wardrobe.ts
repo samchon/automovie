@@ -233,7 +233,9 @@ export function wardrobe(cases: HumanCases): void {
     stroke: 0.4,
     hold: 0.3,
   }),
-    () => [inHand("glasses", "createSpectacles", "hold")]);
+    () => [inHand("glasses", "createSpectacles", "hold", "right", {
+      width: 0.14, thickness: 0.004, mass: 0.025,
+    })]);
   stage(cases, act("dressHelmet", { prop: "helmet", lift: 1, lower: 1, seat: 0.25, recover: 0.75 }),
     () => [stagedHelmet()], [
       act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0, reach: 0.45 }),
