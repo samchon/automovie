@@ -27,9 +27,9 @@ const EVERY: readonly number[] = [0, 1, 2, 3];
 
 interface IProjection {
   readonly active: readonly number[];
-  readonly basis: readonly (readonly number[])[];
+  readonly basisFlat: Float64Array;
   readonly chunks: number;
-  readonly frame: readonly (readonly number[])[];
+  readonly frameFlat: Float64Array;
 }
 
 /**
@@ -89,16 +89,23 @@ export function prepareGarmentBarrier(activation: number): {
 
   function projection(edges: boolean, active: readonly number[]): IProjection {
     const units = basis(active.length);
+    const chunks: number = active.length - 1;
     const rows = edges ? garmentPairBasis.edges : garmentPairBasis.point;
-    const frame: number[][] = [0, 1, 2].map((ky: number): number[] =>
-      units.map((unit: readonly number[]): number => {
+    const frameFlat: Float64Array = new Float64Array(3 * chunks);
+    for (let ky: number = 0; ky < 3; ++ky) {
+      for (let c: number = 0; c < chunks; ++c) {
+        const unit = units[c]!;
         let sum: number = 0;
         for (let a: number = 0; a < active.length; ++a)
           sum += rows[ky]![active[a]!]! * unit[a]!;
-        return sum;
-      }),
-    );
-    return { active, basis: units, chunks: active.length - 1, frame };
+        frameFlat[ky * chunks + c] = sum;
+      }
+    }
+    const basisFlat: Float64Array = new Float64Array(chunks * active.length);
+    for (let c: number = 0; c < chunks; ++c)
+      for (let a: number = 0; a < active.length; ++a)
+        basisFlat[c * active.length + a] = units[c]![a]!;
+    return { active, basisFlat, chunks, frameFlat };
   }
 
   function square(pair: IGarmentPair, positions: ArrayLike<number>): number {
@@ -181,25 +188,41 @@ export function prepareGarmentBarrier(activation: number): {
           force(vertices[i]!, fx, fy, fz);
         }
         if (!block) continue;
-        restrict(selected.frame, selected.chunks);
+        restrict(selected.frameFlat, selected.chunks);
         const dimension: number = 3 * selected.chunks;
         if (!projectSemidefinite(dimension, relative, vectors, values)) return false;
-        for (let i: number = 0; i < selected.active.length; ++i)
-          for (let j: number = 0; j < selected.active.length; ++j) {
-            const row: number = selected.active[i]!;
+        const activeLen: number = selected.active.length;
+        const chunks: number = selected.chunks;
+        const basisFlat: Float64Array = selected.basisFlat;
+        for (let i: number = 0; i < activeLen; ++i) {
+          const row: number = selected.active[i]!;
+          const vRow: number = vertices[row]!;
+          for (let j: number = 0; j < activeLen; ++j) {
             const column: number = selected.active[j]!;
-            if (vertices[row]! < vertices[column]!) continue;
+            const vCol: number = vertices[column]!;
+            if (vRow < vCol) continue;
             emitted.fill(0);
-            for (let k: number = 0; k < selected.chunks; ++k)
-              for (let l: number = 0; l < selected.chunks; ++l) {
-                const weight: number = selected.basis[k]![i]! * selected.basis[l]![j]!;
-                for (let p: number = 0; p < 3; ++p)
-                  for (let q: number = 0; q < 3; ++q)
-                    emitted[3 * p + q]! += weight *
-                      relative[dimension * (3 * k + p) + 3 * l + q]!;
+            for (let k: number = 0; k < chunks; ++k) {
+              const bki: number = basisFlat[k * activeLen + i]!;
+              if (bki === 0) continue;
+              const k3: number = 3 * k;
+              for (let l: number = 0; l < chunks; ++l) {
+                const blj: number = basisFlat[l * activeLen + j]!;
+                if (blj === 0) continue;
+                const weight: number = bki * blj;
+                const l3: number = 3 * l;
+                for (let p: number = 0; p < 3; ++p) {
+                  const src: number = dimension * (k3 + p) + l3;
+                  const dst: number = 3 * p;
+                  emitted[dst]! += weight * relative[src]!;
+                  emitted[dst + 1]! += weight * relative[src + 1]!;
+                  emitted[dst + 2]! += weight * relative[src + 2]!;
+                }
               }
-            block(vertices[row]!, vertices[column]!, emitted);
+            }
+            block(vRow, vCol, emitted);
           }
+        }
       }
       return true;
     },
@@ -224,24 +247,37 @@ export function prepareGarmentBarrier(activation: number): {
    * chunks. Only the active subspace is projected, matching the source's
    * per-feature Hessian size.
    */
-  function restrict(frame: readonly (readonly number[])[], chunks: number): void {
-    for (let k: number = 0; k < chunks; ++k)
-      for (let p: number = 0; p < 3; ++p)
-        for (let j: number = 0; j < 9; ++j) {
-          let sum: number = 0;
-          for (let l: number = 0; l < 3; ++l)
-            sum += frame[l]![k]! * hessian[9 * (3 * l + p) + j]!;
-          scratch[9 * (3 * k + p) + j] = sum;
-        }
+  function restrict(frameFlat: Float64Array, chunks: number): void {
+    for (let k: number = 0; k < chunks; ++k) {
+      const f0k: number = frameFlat[k]!;
+      const f1k: number = frameFlat[chunks + k]!;
+      const f2k: number = frameFlat[2 * chunks + k]!;
+      for (let p: number = 0; p < 3; ++p) {
+        const dstRow: number = 9 * (3 * k + p);
+        const h0: number = 9 * p;
+        const h1: number = 9 * (3 + p);
+        const h2: number = 9 * (6 + p);
+        for (let j: number = 0; j < 9; ++j)
+          scratch[dstRow + j] =
+            f0k * hessian[h0 + j]! + f1k * hessian[h1 + j]! + f2k * hessian[h2 + j]!;
+      }
+    }
     const dimension: number = 3 * chunks;
     for (let k: number = 0; k < chunks; ++k)
-      for (let p: number = 0; p < 3; ++p)
-        for (let l: number = 0; l < chunks; ++l)
-          for (let q: number = 0; q < 3; ++q) {
-            let sum: number = 0;
-            for (let m: number = 0; m < 3; ++m)
-              sum += scratch[9 * (3 * k + p) + 3 * m + q]! * frame[m]![l]!;
-            relative[dimension * (3 * k + p) + 3 * l + q] = sum;
-          }
+      for (let p: number = 0; p < 3; ++p) {
+        const srcRow: number = 9 * (3 * k + p);
+        const relRow: number = dimension * (3 * k + p);
+        for (let l: number = 0; l < chunks; ++l) {
+          const f0l: number = frameFlat[l]!;
+          const f1l: number = frameFlat[chunks + l]!;
+          const f2l: number = frameFlat[2 * chunks + l]!;
+          const relCol: number = relRow + 3 * l;
+          for (let q: number = 0; q < 3; ++q)
+            relative[relCol + q] =
+              scratch[srcRow + q]! * f0l +
+              scratch[srcRow + 3 + q]! * f1l +
+              scratch[srcRow + 6 + q]! * f2l;
+        }
+      }
   }
 }

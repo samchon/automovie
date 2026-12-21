@@ -509,6 +509,7 @@ export function prepareSoftBodyIntegrator(
       predicted,
       before: scratchBefore,
     };
+    const compliantMoment = { predicted, inverseMass, lambda };
 
     function advance(
     boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -619,7 +620,7 @@ export function prepareSoftBodyIntegrator(
       for (let sweep: number = 0; sweep < iterations; ++sweep) {
         if (sweepBends !== null) sweepBends(predicted, inverseMass, bendLambda);
         if (compliant !== null)
-        compliant.sweep({ predicted, inverseMass, lambda });
+          compliant.sweep(compliantMoment);
         else {
           const correction: Float64Array<ArrayBufferLike> = gatherCorrections!({
             predicted,

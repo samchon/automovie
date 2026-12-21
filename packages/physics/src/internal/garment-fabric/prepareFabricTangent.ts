@@ -131,14 +131,19 @@ export function prepareFabricTangent(
           }
         }
       if (!projectSemidefinite(6, nodal, vectors, values)) return false;
-      for (let i: number = 0; i < 3; ++i)
+      for (let i: number = 0; i < 3; ++i) {
+        const vi: number = vertices[i]!;
         for (let j: number = 0; j < 3; ++j) {
-          if (vertices[i]! < vertices[j]!) continue;
+          const vj: number = vertices[j]!;
+          if (vi < vj) continue;
           emitted.fill(0);
           for (let k: number = 0; k < 2; ++k) {
             const first: number = RELATIVE[k]![i]!;
+            if (first === 0) continue;
             for (let l: number = 0; l < 2; ++l) {
-              const weight: number = first * RELATIVE[l]![j]!;
+              const second: number = RELATIVE[l]![j]!;
+              if (second === 0) continue;
+              const weight: number = first * second;
               for (let p: number = 0; p < 3; ++p) {
                 const source: number = 6 * (3 * k + p) + 3 * l;
                 const target: number = 3 * p;
@@ -148,8 +153,9 @@ export function prepareFabricTangent(
               }
             }
           }
-          block(vertices[i]!, vertices[j]!, emitted);
+          block(vi, vj, emitted);
         }
+      }
     }
     if (!fabric.bending) return true;
     for (let i: number = 0; i < bends.length; ++i) {
@@ -163,28 +169,53 @@ export function prepareFabricTangent(
         fabric.bending * elements[face]!.area;
       const size: number = 3 * vertices.length;
       modes.fill(0, 0, 3 * size);
-      for (const { bend, parts, places } of rows)
+      const size2: number = size * 2;
+      for (let rIdx: number = 0; rIdx < rows.length; ++rIdx) {
+        const { bend, parts, places } = rows[rIdx]!;
+        const p0: number = parts[0];
+        const p1: number = parts[1];
+        const p2: number = parts[2];
+        const bendBase: number = 12 * bend;
         for (let i: number = 0; i < places.length; ++i) {
-          const place: number = places[i]!;
-          for (let mode: number = 0; mode < 3; ++mode)
-            for (let axis: number = 0; axis < 3; ++axis)
-              modes[size * mode + 3 * place + axis]! +=
-                parts[mode]! * slopes[12 * bend + 3 * i + axis]!;
+          const dst: number = 3 * places[i]!;
+          const src: number = bendBase + 3 * i;
+          const sx: number = slopes[src]!;
+          const sy: number = slopes[src + 1]!;
+          const sz: number = slopes[src + 2]!;
+          modes[dst]! += p0 * sx;
+          modes[dst + 1]! += p0 * sy;
+          modes[dst + 2]! += p0 * sz;
+          modes[size + dst]! += p1 * sx;
+          modes[size + dst + 1]! += p1 * sy;
+          modes[size + dst + 2]! += p1 * sz;
+          modes[size2 + dst]! += p2 * sx;
+          modes[size2 + dst + 1]! += p2 * sy;
+          modes[size2 + dst + 2]! += p2 * sz;
         }
-      for (let i: number = 0; i < vertices.length; ++i)
+      }
+      for (let i: number = 0; i < vertices.length; ++i) {
+        const row: number = vertices[i]!;
+        const i3: number = 3 * i;
         for (let j: number = 0; j < vertices.length; ++j) {
-          const row: number = vertices[i]!;
           const column: number = vertices[j]!;
           if (row < column) continue;
-          for (let p: number = 0; p < 3; ++p)
+          const j3: number = 3 * j;
+          for (let p: number = 0; p < 3; ++p) {
+            const m0i: number = modes[i3 + p]!;
+            const m1i: number = modes[size + i3 + p]!;
+            const m2i: number = modes[size2 + i3 + p]!;
+            const dst: number = 3 * p;
             for (let q: number = 0; q < 3; ++q) {
-              let sum: number = 0;
-              for (let mode: number = 0; mode < 3; ++mode)
-                sum += modes[size * mode + 3 * i + p]! * modes[size * mode + 3 * j + q]!;
-              emitted[3 * p + q] = stiffness * sum;
+              emitted[dst + q] = stiffness * (
+                m0i * modes[j3 + q]! +
+                m1i * modes[size + j3 + q]! +
+                m2i * modes[size2 + j3 + q]!
+              );
             }
+          }
           block(row, column, emitted);
         }
+      }
     }
     return true;
   };

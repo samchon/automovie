@@ -90,10 +90,18 @@ export function prepareGarmentContacts(props: {
   const skinPointTree = skinTree(skinPoints);
   const refitFaces: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothFaces, inner)();
   const refitEdges: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothEdges, inner)();
+  const isHeld: Uint8Array = new Uint8Array(count);
+  for (const i of held) if (i < count) isHeld[i] = 1;
   const free = (feature: IndexedClothFeature): boolean =>
-    feature.some((i) => i < count && !held.has(i));
+    feature.some((i) => i < count && isHeld[i] === 0);
   const freePoints: IndexedClothFeature[] = clothPoints.filter(free);
   const freeFaces: IndexedClothFeature[] = clothFaces.filter(free);
+  const clothFaceFree: Uint8Array = new Uint8Array(clothFaces.length);
+  for (let i: number = 0; i < clothFaces.length; ++i)
+    if (free(clothFaces[i]!)) clothFaceFree[i] = 1;
+  const clothEdgeFree: Uint8Array = new Uint8Array(clothEdges.length);
+  for (let i: number = 0; i < clothEdges.length; ++i)
+    if (free(clothEdges[i]!)) clothEdgeFree[i] = 1;
 
   /** Visit every pair whose boxes meet, with its offset and rest product. */
   function visit(
@@ -111,44 +119,62 @@ export function prepareGarmentContacts(props: {
     const nearFaces: IndexedClothSweptQuery = skinFaceTree(mode);
     const nearEdges: IndexedClothSweptQuery = skinEdgeTree(mode);
     const nearPoints: IndexedClothSweptQuery = skinPointTree(mode);
-    for (const point of freePoints) {
+    for (let idx: number = 0; idx < freePoints.length; ++idx) {
+      const point: IndexedClothFeature = freePoints[idx]!;
+      const p: number = point[0]!;
       shorten(point);
       nearFaces(point, 0, (slot: number): void => {
-        const [a, b, c] = skinFaces[slot]!;
-        accept(false, point[0]!, a!, b!, c!, clearances[a!]!, 0);
+        const face: IndexedClothFeature = skinFaces[slot]!;
+        const a: number = face[0]!;
+        accept(false, p, a, face[1]!, face[2]!, clearances[a]!, 0);
       });
     }
-    for (const face of freeFaces) {
+    for (let idx: number = 0; idx < freeFaces.length; ++idx) {
+      const face: IndexedClothFeature = freeFaces[idx]!;
+      const f0: number = face[0]!;
+      const f1: number = face[1]!;
+      const f2: number = face[2]!;
       shorten(face);
       nearPoints(face, 0, (slot: number): void => {
         const p: number = skinPoints[slot]![0]!;
-        accept(false, p, face[0]!, face[1]!, face[2]!, clearances[p]!, 0);
+        accept(false, p, f0, f1, f2, clearances[p]!, 0);
       });
     }
-    for (const point of clothPoints) {
+    for (let idx: number = 0; idx < clothPoints.length; ++idx) {
+      const point: IndexedClothFeature = clothPoints[idx]!;
       shorten(point);
       const p: number = point[0]!;
+      const pHeld: boolean = isHeld[p] === 1;
       faces(point, 0, (slot: number): void => {
-        const [a, b, c] = clothFaces[slot]!;
-        if (meets(p, a!) || meets(p, b!) || meets(p, c!) || (held.has(p) && !free(clothFaces[slot]!)))
+        const face: IndexedClothFeature = clothFaces[slot]!;
+        const a: number = face[0]!;
+        const b: number = face[1]!;
+        const c: number = face[2]!;
+        if (meets(p, a) || meets(p, b) || meets(p, c) || (pHeld && clothFaceFree[slot] === 0))
           return;
-        accept(false, p, a!, b!, c!, thickness, 0);
+        accept(false, p, a, b, c, thickness, 0);
       });
     }
-    for (const [i, edge] of clothEdges.entries()) {
-      const [a, b] = edge as readonly [number, number];
-      const loose: boolean = free(edge);
+    for (let i: number = 0; i < clothEdges.length; ++i) {
+      const edge: IndexedClothFeature = clothEdges[i]!;
+      const a: number = edge[0]!;
+      const b: number = edge[1]!;
+      const loose: boolean = clothEdgeFree[i] === 1;
+      const lenScale: number = 1e-3 * lengths[i]!;
       shorten(edge);
       if (loose)
         nearEdges(edge, 0, (slot: number): void => {
-          const [c, d] = skinEdges[slot]!;
-          accept(true, a, b, c!, d!, clearances[c!]!, 1e-3 * lengths[i]! * skinLengths[slot]!);
+          const se: IndexedClothFeature = skinEdges[slot]!;
+          const c: number = se[0]!;
+          accept(true, a, b, c, se[1]!, clearances[c]!, lenScale * skinLengths[slot]!);
         });
       edges(edge, i + 1, (slot: number): void => {
-        const [c, d] = clothEdges[slot]!;
-        if (meets(a, c!) || meets(a, d!) || meets(b, c!) || meets(b, d!) ||
-            !(loose || free(clothEdges[slot]!))) return;
-        accept(true, a, b, c!, d!, thickness, 1e-3 * lengths[i]! * lengths[slot]!);
+        const ce: IndexedClothFeature = clothEdges[slot]!;
+        const c: number = ce[0]!;
+        const d: number = ce[1]!;
+        if (meets(a, c) || meets(a, d) || meets(b, c) || meets(b, d) ||
+            !(loose || clothEdgeFree[slot] === 1)) return;
+        accept(true, a, b, c, d, thickness, lenScale * lengths[slot]!);
       });
     }
   }
@@ -165,6 +191,29 @@ export function prepareGarmentContacts(props: {
   let batchEdges: Uint8Array = new Uint8Array(batchCapacity);
   let batchVerts: Int32Array = new Int32Array(batchCapacity * 4);
   let batchOffsets: Float64Array = new Float64Array(batchCapacity);
+  const clearResult = { status: "clear" as const };
+  const hitResult: { readonly status: "hit"; toi: number } = { status: "hit", toi: 0 };
+  const evaluateCandidate = (index: number, tmax: number) => {
+    const base: number = index * 4;
+    quad[0] = batchVerts[base]!;
+    quad[1] = batchVerts[base + 1]!;
+    quad[2] = batchVerts[base + 2]!;
+    quad[3] = batchVerts[base + 3]!;
+    const next: number = advanceGarmentPair(
+      batchEdges[index] === 1,
+      quad,
+      positions,
+      steps,
+      batchOffsets[index]!,
+      tmax,
+      advanceScratch,
+    );
+    if (next < tmax) {
+      hitResult.toi = next;
+      return hitResult;
+    }
+    return clearResult;
+  };
   return {
     positions,
     steps,
@@ -202,23 +251,7 @@ export function prepareGarmentContacts(props: {
         }
         const filtered = collisionFreeStepSize(
           batchCount,
-          (index: number, tmax: number) => {
-            const base: number = index * 4;
-            quad[0] = batchVerts[base]!;
-            quad[1] = batchVerts[base + 1]!;
-            quad[2] = batchVerts[base + 2]!;
-            quad[3] = batchVerts[base + 3]!;
-            const next: number = advanceGarmentPair(
-              batchEdges[index] === 1,
-              quad,
-              positions,
-              steps,
-              batchOffsets[index]!,
-              tmax,
-              advanceScratch,
-            );
-            return next < tmax ? { status: "hit", toi: next } : { status: "clear" };
-          },
+          evaluateCandidate,
           time,
         );
         time = filtered.alphaMax;

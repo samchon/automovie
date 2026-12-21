@@ -33,8 +33,10 @@ export function prepareClothBoxQuery(
     if (window && window.first === firstSlot &&
         x > window.x && y > window.y && z > window.z &&
         highX < window.highX && highY < window.highY && highZ < window.highZ) {
-      for (const slot of window.slots) {
-        const base = 6 * (leaves + slot);
+      const slots: readonly number[] = window.slots;
+      for (let i: number = 0; i < slots.length; ++i) {
+        const slot: number = slots[i]!;
+        const base: number = 6 * (leaves + slot);
         if (x <= bounds[base + 3]! && bounds[base]! <= highX &&
             y <= bounds[base + 4]! && bounds[base + 1]! <= highY &&
             z <= bounds[base + 5]! && bounds[base + 2]! <= highZ) visit(slot);

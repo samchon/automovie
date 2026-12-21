@@ -9,7 +9,6 @@ import {
   prepareSeparateSoftCordSegments,
 } from "./prepareSeparateSoftCordSegments";
 import { softCordCellIndex } from "./softCordCellIndex";
-import { softCordParticleDistance } from "./softCordParticleDistance";
 
 function cordCellHash(x: number, y: number, z: number, mask: number): number {
   const h: number =
@@ -91,7 +90,7 @@ export function prepareProjectSoftCordSelfContact(
   const xs: number[] = [];
   const ys: number[] = [];
   const zs: number[] = [];
-  const candidates: number[] = [];
+  const candBuf: Int32Array = new Int32Array(Math.max(0, segments));
   let generation: number = 0;
 
   return (
@@ -106,10 +105,17 @@ export function prepareProjectSoftCordSelfContact(
     if (segments < 3) return 0;
 
     // The grid: a cell the longest segment plus two radii wide.
-    let longest: number = 0;
-    for (let s: number = 0; s < segments; ++s)
-      longest =
-        Math.max(longest, softCordParticleDistance(predicted, s, s + 1));
+    // IEEE-754 sqrt is monotone, so sqrt(max(d^2)) is bit-identical to max(sqrt(d^2)).
+    let longestSq: number = 0;
+    for (let s: number = 0; s < segments; ++s) {
+      const a3: number = s * 3;
+      const dx: number = predicted[a3]! - predicted[a3 + 3]!;
+      const dy: number = predicted[a3 + 1]! - predicted[a3 + 4]!;
+      const dz: number = predicted[a3 + 2]! - predicted[a3 + 5]!;
+      const d2: number = dx * dx + dy * dy + dz * dz;
+      if (d2 > longestSq) longestSq = d2;
+    }
+    const longest: number = Math.sqrt(longestSq);
     const cell: number = longest + reach;
     const originX: number = cordGridOrigin(predicted[0]!, cell, segments);
     const originY: number = cordGridOrigin(predicted[1]!, cell, segments);
@@ -152,15 +158,17 @@ export function prepareProjectSoftCordSelfContact(
       cordCellNeighbours(softCordCellIndex(predicted, cell, a, 0, originX), xs);
       cordCellNeighbours(softCordCellIndex(predicted, cell, a, 1, originY), ys);
       cordCellNeighbours(softCordCellIndex(predicted, cell, a, 2, originZ), zs);
-      candidates.length = 0;
+      let candCount: number = 0;
       let firstSlot: number = -1;
       for (let ix: number = 0; ix < xs.length; ++ix) {
         const x: number = xs[ix]!;
+        const hx: number = Math.imul(x | 0, 73856093);
         for (let iy: number = 0; iy < ys.length; ++iy) {
           const y: number = ys[iy]!;
+          const hxy: number = hx ^ Math.imul(y | 0, 19349663);
           for (let iz: number = 0; iz < zs.length; ++iz) {
             const z: number = zs[iz]!;
-            let slot: number = cordCellHash(x, y, z, mask);
+            let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
             let found: number = -1;
             while (stamps[slot] === stamp) {
               if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
@@ -174,25 +182,33 @@ export function prepareProjectSoftCordSelfContact(
               firstSlot = found;
               continue;
             }
-            if (candidates.length === 0) {
+            if (candCount === 0) {
               for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
-                if (cur >= minimum) candidates.push(cur);
+                if (cur >= minimum) candBuf[candCount++] = cur;
             }
             for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
-              if (cur >= minimum) candidates.push(cur);
+              if (cur >= minimum) candBuf[candCount++] = cur;
           }
         }
       }
       if (firstSlot === -1) continue;
-      if (candidates.length === 0) {
+      if (candCount === 0) {
         // The only contributing bucket already stores segments in ascending order.
         for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
           if (cur >= minimum && separate(moment, a, cur)) ++contacts;
         continue;
       }
-      candidates.sort((u: number, v: number): number => u - v);
-      for (let i: number = 0; i < candidates.length; ++i)
-        if (separate(moment, a, candidates[i]!)) ++contacts;
+      for (let i: number = 1; i < candCount; ++i) {
+        const key: number = candBuf[i]!;
+        let j: number = i - 1;
+        while (j >= 0 && candBuf[j]! > key) {
+          candBuf[j + 1] = candBuf[j]!;
+          --j;
+        }
+        candBuf[j + 1] = key;
+      }
+      for (let i: number = 0; i < candCount; ++i)
+        if (separate(moment, a, candBuf[i]!)) ++contacts;
     }
     return contacts;
   };

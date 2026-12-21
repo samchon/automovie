@@ -20,18 +20,38 @@ export function projectSemidefinite(
 ): boolean {
   const a: Float64Array = matrix;
   let converged: boolean = false;
-  vectors.fill(0, 0, n * n);
   // Rotate the upper triangle only. The lower one keeps the input.
   for (let i: number = 0; i < n; ++i) {
-    vectors[n * i + i] = 1;
     values[i] = a[n * i + i]!;
     values[n + i] = values[i]!;
     values[2 * n + i] = 0;
   }
+  let initialSum: number = 0;
+  for (let p: number = 0; p < n - 1; ++p) {
+    const pRow: number = n * p;
+    for (let q: number = p + 1; q < n; ++q) initialSum += Math.abs(a[pRow + q]!);
+  }
+  if (initialSum / (n * n) < TINY) {
+    vectors.fill(0, 0, n * n);
+    a.fill(0, 0, n * n);
+    for (let i: number = 0; i < n; ++i) {
+      vectors[n * i + i] = 1;
+      a[n * i + i] = values[i]! > 0 ? values[i]! : 0;
+    }
+    return true;
+  }
+  vectors.fill(0, 0, n * n);
+  for (let i: number = 0; i < n; ++i) vectors[n * i + i] = 1;
   for (let sweep: number = 0; sweep < 50; ++sweep) {
     let sum: number = 0;
-    for (let p: number = 0; p < n - 1; ++p)
-      for (let q: number = p + 1; q < n; ++q) sum += Math.abs(a[n * p + q]!);
+    if (sweep === 0) {
+      sum = initialSum;
+    } else {
+      for (let p: number = 0; p < n - 1; ++p) {
+        const pRow: number = n * p;
+        for (let q: number = p + 1; q < n; ++q) sum += Math.abs(a[pRow + q]!);
+      }
+    }
     const mean: number = sum / (n * n);
     if (mean < TINY) {
       converged = true;
@@ -103,14 +123,31 @@ export function projectSemidefinite(
     }
   }
   if (!converged) return false;
-  for (let i: number = 0; i < n; ++i)
-    for (let j: number = i; j < n; ++j) {
-      let sum: number = 0;
-      for (let k: number = 0; k < n; ++k)
-        if (values[k]! > 0)
-          sum += values[k]! * vectors[n * i + k]! * vectors[n * j + k]!;
-      a[n * i + j] = sum;
-      a[n * j + i] = sum;
+  let posCount: number = 0;
+  for (let k: number = 0; k < n; ++k) {
+    if (values[k]! > 0) {
+      values[n + posCount] = k;
+      ++posCount;
     }
+  }
+  if (posCount === 0) {
+    a.fill(0, 0, n * n);
+    return true;
+  }
+  for (let i: number = 0; i < n; ++i) {
+    const iRow: number = n * i;
+    for (let p: number = 0; p < posCount; ++p) {
+      const k: number = values[n + p]!;
+      values[2 * n + p] = values[k]! * vectors[iRow + k]!;
+    }
+    for (let j: number = i; j < n; ++j) {
+      const jRow: number = n * j;
+      let sum: number = 0;
+      for (let p: number = 0; p < posCount; ++p)
+        sum += values[2 * n + p]! * vectors[jRow + values[n + p]!]!;
+      a[iRow + j] = sum;
+      a[jRow + i] = sum;
+    }
+  }
   return true;
 }

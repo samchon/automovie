@@ -107,6 +107,24 @@ export function prepareGarmentDescent(props: {
   let linear: number | null = 0;
   const progress = { iterations: 0, speed: 0, share: 0 };
 
+  const noopForce = (): void => {};
+  const addPushForce = (i: number, fx: number, fy: number, fz: number): void => {
+    if (i >= count || still[i]) return;
+    push[3 * i]! += fx;
+    push[3 * i + 1]! += fy;
+    push[3 * i + 2]! += fz;
+  };
+  const addElasticBlock = (row: number, column: number, values: Float64Array): void => {
+    for (let i: number = 0; i < 9; ++i) scaled[i] = square * values[i]!;
+    add(row, column, scaled);
+  };
+  const addBarrierBlock = (row: number, column: number, values: Float64Array): void => {
+    if (row >= count || column >= count) return;
+    const k: number = stiffness?.value ?? 0;
+    for (let i: number = 0; i < 9; ++i) scaled[i] = k * values[i]!;
+    add(row, column, scaled);
+  };
+
   /**
    * Write the gradient of every energy but the barrier's and the barrier's at unit
    * stiffness, which the first call with a contact weighs against each other.
@@ -115,14 +133,14 @@ export function prepareGarmentDescent(props: {
   function slope(terms: readonly IGarmentTerm[]): boolean {
     if (!potential.evaluate(cloth, elastic).success) return false;
     push.fill(0);
-    barrier.differentiate(pairs, positions, (i, fx, fy, fz): void => {
-      if (i >= count || still[i]) return;
-      push[3 * i]! += fx;
-      push[3 * i + 1]! += fy;
-      push[3 * i + 2]! += fz;
-    });
-    for (let i: number = 0; i < size; ++i)
-      gradient[i] = square * elastic[i]! + masses[Math.floor(i / 3)]! * (cloth[i]! - free[i]!);
+    barrier.differentiate(pairs, positions, addPushForce);
+    for (let p: number = 0; p < count; ++p) {
+      const m: number = masses[p]!;
+      const b: number = 3 * p;
+      gradient[b] = square * elastic[b]! + m * (cloth[b]! - free[b]!);
+      gradient[b + 1] = square * elastic[b + 1]! + m * (cloth[b + 1]! - free[b + 1]!);
+      gradient[b + 2] = square * elastic[b + 2]! + m * (cloth[b + 2]! - free[b + 2]!);
+    }
     for (const term of terms) term.force(gradient);
     for (const i of held) gradient.fill(0, 3 * i, 3 * i + 3);
     if (stiffness === undefined && pairs.length > 0)
@@ -160,21 +178,17 @@ export function prepareGarmentDescent(props: {
       /** Write the Newton step over the gradient, or return null without a positive definite tangent. */
       function newton(): number | null {
         clear();
+        scaled.fill(0);
         for (let i: number = 0; i < count; ++i) {
-          scaled.fill(0);
-          for (const k of [0, 4, 8]) scaled[k] = masses[i]!;
+          const m: number = masses[i]!;
+          scaled[0] = m;
+          scaled[4] = m;
+          scaled[8] = m;
           add(i, i, scaled);
         }
         for (const term of terms) term.stiffen(add);
-        const taut: boolean = potential.tangent(cloth, (row, column, values): void => {
-          for (let i: number = 0; i < 9; ++i) scaled[i] = square * values[i]!;
-          add(row, column, scaled);
-        });
-        return taut && barrier.differentiate(pairs, positions, (): void => {}, (row, column, values): void => {
-          if (row >= count || column >= count) return;
-          for (let i: number = 0; i < 9; ++i) scaled[i] = (stiffness?.value ?? 0) * values[i]!;
-          add(row, column, scaled);
-        }) ? solve(direction) : null;
+        const taut: boolean = potential.tangent(cloth, addElasticBlock);
+        return taut && barrier.differentiate(pairs, positions, noopForce, addBarrierBlock) ? solve(direction) : null;
       }
 
       let energy: number = NaN;
