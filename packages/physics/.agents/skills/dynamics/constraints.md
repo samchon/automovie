@@ -1,6 +1,6 @@
 # Constrained solves
 
-Start, stop and accept a solve under the root `optimization` skill.
+Start, stop and accept a solve under [Solve and search](../../../../../.agents/skills/optimization/solving.md).
 
 ## Iterate
 

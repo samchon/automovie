@@ -27,7 +27,7 @@ Select a variant by its authored options. Compose nested assemblies by reference
 
 In this package:
 
-- Put public declarations and their parameter types under `src/models/` or `src/environments/` by subject.
+- Put public declarations under `src/models/` or `src/environments/` by subject, and their parameter types in `@automovie/interface`.
 - Keep private declaration helpers and family data under `src/internal/`.
 
 In a production, keep them in the production's source.

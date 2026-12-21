@@ -5,7 +5,7 @@ description: Declares garments and checks their cut, material response, fit and 
 
 # Garments
 
-Declare the cut and its requirements here. The compiler owns wearer measurements, pattern drafting, fitting, layer order checks and motion. Use the technical checks below to assess those services through the SDK.
+Declare the cut and its requirements here. Compiler services own the rest. `@automovie/human` owns wearer measurements, pattern drafting, fitting and layer order checks. `@automovie/physics` integrates the cloth. `@automovie/kinematics` orchestrates its deformation over time. Use the technical checks below to assess those services through the SDK.
 
 | Task | Read |
 | --- | --- |

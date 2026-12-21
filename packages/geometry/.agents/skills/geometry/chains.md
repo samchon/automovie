@@ -1,4 +1,6 @@
-# Kinematics
+# Chains
+
+Kinematics and physics services call these solvers and keep no second copy.
 
 ## Closed forms
 
@@ -12,7 +14,7 @@ For segment lengths $u,l>0$, clamp the requested distance to $d\in[\,|u-l|,\ u+l
 
 At full extension the turn is $0$ and the interior angle is $180^\circ$. At the inner reach limit the turn is $\pi$ and the interior angle is $0^\circ$. Convert units before taking the supplement. The hinge branch determines the sign of the turn after solving for its magnitude. If the target coincides with the root there is no target direction. Resolve that freedom from the reference pose or report it as undetermined. Equal lengths then give $d=0$, so skip the lift quotient.
 
-Report the original reach error separately from any joint limit that changes the pose. A clamped pose alone cannot certify contact.
+Return the clamp and the original reach error with the pose, apart from any joint limit that changes it. A search discards a candidate on that reported error. A clamped pose alone cannot certify contact.
 
 Validate segment lengths when preparing the solver and the reach at each call. Prepare per chain everything that does not depend on the target.
 

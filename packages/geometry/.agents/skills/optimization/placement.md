@@ -1,12 +1,10 @@
 # Placement
 
-These rules govern the services that place a model at given joint values.
-
 Prepare local shape, pivots and site frames once per set of dimensions. Evaluate travel from rest for the requested parts, their ancestors and the joints coupled to them.
 
 ## Place a part
 
-For a handle on a hinged door, rotate the local grip about the hinge and apply the parent's placement. Keep the handle dimensions fixed. A change in door angle can change the clearance around the grip.
+Rotate the part's local shape about its joint, then apply the parent's placement. Keep its dimensions fixed. A change in the joint value can change the clearance around the part.
 
 ## Check coupling
 

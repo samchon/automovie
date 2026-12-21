@@ -1,6 +1,6 @@
 # Material
 
-These checks apply to the compiler's cloth services. Trace each material law and coefficient to its source and test. Leave unsupported responses unavailable and report the missing evidence.
+These checks apply to the cloth material services of `@automovie/physics`. Trace each material law and coefficient to its source and test. Leave unsupported responses unavailable and report the missing evidence.
 
 ## Rest shape
 
@@ -10,7 +10,7 @@ Keep flat coordinates in metres along warp and weft at each panel corner. Derive
 
 Map each pattern corner to a physical particle. Weld stitched corners that move together. Keep coincident unjoined layers separate.
 
-Map each display vertex to its particle or to a triangle with interpolation weights. Split display vertices at texture and normal discontinuities. Count mass once per layer from retained flat area and areal density, including folded fabric.
+Map each display vertex to its particle or to a triangle with interpolation weights. Count mass once per layer from retained flat area and areal density, including folded fabric.
 
 Check that the solver preserves the draft. Indexed cloth derives lengths from world rest points and stores at most one UV pair per particle. Using a stretched pose as rest erases preload.
 

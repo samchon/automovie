@@ -13,18 +13,18 @@ When the producer can compute what would work, give it in the author's terms: a 
 
 Mark a finding as a warning only when the requested result is still usable.
 
-Return all independent findings of the first refusing stage in deterministic input order. Preserve their occurrence and current source location on repeated reads. Keep execution counters and cache diagnostics separate from authored events and findings.
+Return all independent findings of the first refusing stage in the [static error order](../../../../../.agents/skills/development/convention.md#public-sdk). Preserve their occurrence and current source location on repeated reads. Keep execution counters and store diagnostics separate from authored events and findings.
 
 ## Causes
 
-When an operation fails because of an upstream finding, carry that finding as typed data instead of copying its text into the reason. When an action fails because an earlier one was dropped, name the first dropped action, so the author repairs that one.
+When an operation fails because of an upstream finding, carry that finding as typed data instead of copying its text into the reason. When an action fails through a declared hard dependency on a refused action, name that refused action, so the author repairs that one.
 
-Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. Exhausted work does not prove the request impossible.
+Type a solver's termination, such as infeasible, unbounded or stalled, apart from the prose.
 
-When a required law lacks evidence, identify the unsupported request at the compiler service that owns it. A declaration or consumer cannot supply an inferred replacement. Represent an explicitly authored recovery choice in the contract and let the compiler evaluate it.
+When a required law lacks [evidence](../../../../../.agents/skills/project/SKILL.md#evidence), the finding names the unsupported request and the compiler service that owns it. Represent an explicitly authored recovery choice in the contract and let the compiler evaluate it.
 
 ## Verdicts
 
-Give each strength of evidence its own variant: a proof over the whole interval, a sampled violation with its witness and an undecided query with the reason it stopped. Record whether the verdict read the displayed shape or a proxy.
+Give each verdict strength its own variant: a proof over the whole interval, a sampled violation with its witness and an undecided query with the reason it stopped. An undecided verdict, `IAutoMovieCompilerUndecided`, neither proves nor disproves the limit. Record whether the verdict read the displayed shape or a proxy.
 
 Keep a valid negative answer apart from a refusal. A flight that meets no surface is a miss, while a query that could not run is refused.

@@ -8,7 +8,7 @@ Judge the result through the final consumer. A valid local solve can fail after 
 - At each change of ownership, compare the displayed transform with the governing frame on both sides of the change and between stored keys.
 - Inspect approach, weight transfer, contact and recovery at playback speed and frame by frame. Check balance, joint limits, clearance and response timing.
 - Interrupt while moving. Compare pose, rates, ownership and events immediately before, at and after the cut. A completed stop can hide lost velocity.
-- Challenge each interval check with a path that is clear at both ends and the midpoint but collides between them. Then make its bound unavailable. The first case must report a collision and the second an unresolved interval.
+- Challenge each interval check with a path that is clear at both ends and the midpoint but collides between them. Then make its bound unavailable. The first case must report a collision and the second an undecided interval.
 
 ## Check a garment
 

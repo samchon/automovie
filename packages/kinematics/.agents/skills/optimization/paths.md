@@ -1,7 +1,5 @@
 # Fit and verify a path
 
-These rules govern the compiler's path and playback services.
-
 Place keys at changes of support, direction or constraint, including impact and release. Add a waypoint when a span cannot clear an obstacle.
 
 ## Prepare the curve
@@ -28,7 +26,7 @@ Check the speed limit at the midpoint, where the peak occurs.
 
 ## Check the interval
 
-Check clearance and contact over each interval under the root `optimization` skill. To bound the travel of a surface, add root translation and each ancestor joint's angular travel in radians times its maximum lever length over the interval.
+Check clearance and contact over each interval under [Keep the accuracy](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval).
 
 Split where a collider appears, disappears or changes shape. Check each new surface at its first instant, including a fixed terminal pose. An incoming sweep can only certify the shapes it followed.
 
@@ -42,11 +40,7 @@ Resolve fixed holds once in their support frame. For a live goal moving relative
 
 For a triangular blend over two continuous parameters, prepare the triangulation once. Use neighbouring triangles to accelerate lookup only if every starting triangle gives the same result as exhaustive search.
 
-Integrate a simulated response with all coupled participants. Specify how to interpolate recorded states. Test rotating attachments between records.
-
-For a garment passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
-
-Start each cloth time step from the last accepted pose and its velocities. Move the skin and the held band over the same interval. Then check contact along the delivered interpolation, including the straight segment when playback is linear.
+Request a simulated response from the physics [simulation service](../../../../physics/.agents/skills/dynamics/simulation.md) with all coupled participants. Specify how playback interpolates recorded states. Test rotating attachments between records.
 
 ## Use recorded motion
 
@@ -54,7 +48,7 @@ Start each cloth time step from the last accepted pose and its velocities. Move 
 
 Refit a clip to the target proportions and joint limits. To infer a planted interval, check both height and speed relative to the support over the entire interval. A sliding foot can stay at ground height.
 
-For floor-relative motion, measure root pelvis travel from standing. Scale descent by the ratio of target to source standing crotch height. Preserve ascent in metres when the action specifies a rise.
+For floor-relative motion, measure root travel from the standing pose. Scale descent by the ratio of target to source standing root height above the support. Preserve ascent in metres when the action specifies a rise.
 
 Test a crouch and a jump on the source and target rigs. Check the rates where the scale changes at neutral.
 

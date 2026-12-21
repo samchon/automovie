@@ -28,10 +28,10 @@ Isolate distinct roots before refining them. Convert coefficients to exact integ
 V(a)-V(b).
 ```
 
-Seed narrow intervals from closed-form estimates and keep each only when the count certifies it. Split the widest uncertain interval next. When the split budget runs out, return an unknown result.
+Seed narrow intervals from closed-form estimates and keep each only when the count certifies it. Split the widest undecided interval next. When the split budget runs out, return an undecided result.
 
 ## Claims
 
 State which parts of a verdict are certified, which rest on a budget and which were skipped. Keep the witness, such as the violating point, time or interval, with every refusal.
 
-Test a predicate on adjacent representable values on both sides of its threshold, with signed zeros, extreme exponents and degenerate configurations such as collinear, coincident and tangent inputs. Compare against exact arithmetic or exhaustive small cases.
+Compare predicates against exact arithmetic or exhaustive small cases.

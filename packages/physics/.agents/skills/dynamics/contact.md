@@ -8,6 +8,10 @@ Identify the two material regions, the frame of the measurement and the interval
 
 ## What the interval establishes
 
-A claim of continuous clearance needs evidence covering motion between observations. Include rotation and deformation when either can move a surface into the gap. Split the claim at a discontinuity and account for each applicable side.
+Check continuous clearance under [Keep the accuracy](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval). Include rotation and deformation when either can move a surface into the gap.
 
-Keep a possible collision distinct from a confirmed intersection. If a bound cannot decide the interval, preserve that uncertainty in the result. Follow [accuracy](../../../../../.agents/skills/optimization/accuracy.md) when choosing a bound.
+Keep a possible collision distinct from a confirmed intersection.
+
+## Respond to a moving surface
+
+Resolve an impact response relative to the surface velocity at the contact point, then add that velocity back. A speed bound alone cannot supply the velocity.

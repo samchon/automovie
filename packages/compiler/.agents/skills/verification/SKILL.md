@@ -7,7 +7,7 @@ description: Checks compiler results, dependency tracking and cost through publi
 
 Prove each dependency and reuse rule with [unit tests at its owner](../../../../../.agents/skills/development/testing/unit.md#work-count-guards). Use small queries whose inputs, outputs and execution counts are known independently of any motion or model library.
 
-Compare a request after an edit with a fresh request for the same inputs. Establish the expected behavior independently. Two paths through the same faulty calculation can agree.
+Compare a request after an edit with a fresh request for the same inputs.
 
 | Change | What must hold |
 | --- | --- |

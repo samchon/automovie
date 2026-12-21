@@ -1,6 +1,6 @@
 # Construction and placement
 
-Share a neutral form across rigid placements. Preserve the response to an edit. A change to a section can affect adjacent lofts and the topology of a join. Reuse depends on which constraints still hold across that boundary.
+Share a neutral form across rigid placements. A change to a section can affect adjacent lofts and the topology of a join. Reuse depends on which constraints still hold across that boundary.
 
 For a site request, include every joint and coupling that can move it. Charge shared work once per configuration. For anatomical surfaces, preserve [one person across representations](../../../../human/.agents/skills/construction/identity.md).
 

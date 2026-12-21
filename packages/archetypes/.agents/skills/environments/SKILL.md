@@ -17,4 +17,4 @@ Start with what must happen in the space. A doorway may need to admit a person c
 
 Distinguish a space from each occurrence of a model placed in it. Name the supports, openings and destinations that an action depends on. Keep a fixed route distinct from a traversal of that route.
 
-Express the required passage and the state in which it must remain usable. Leave the choice of a feasible placement and the clearance calculation to the compiler. Preserve the offending relationship when the layout cannot accommodate the intended action.
+Express the required passage and the state in which it must remain usable. Preserve the offending relationship when the layout cannot accommodate the intended action.

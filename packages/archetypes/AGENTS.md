@@ -2,7 +2,7 @@
 
 Archetypes declares parametric models, garments and environments through the SDK. The compiler resolves them and owns their physics, checks and optimization. Motion declarations belong to `motions`.
 
-Start every model and environment change with the [declaration boundary](.agents/skills/construction/principle.md). Reassess the purpose of each declaration and the meaning of its parameters before choosing SDK calls.
+Start every model and environment change with the [declaration boundary](.agents/skills/construction/principle.md).
 
 | Task | Skill |
 | --- | --- |
@@ -12,4 +12,8 @@ Start every model and environment change with the [declaration boundary](.agents
 | Define how a space accommodates an action | [Environment design](.agents/skills/environments/SKILL.md) |
 | Trace an incorrect assembly or placement to its owner | [Declaration owners](.agents/skills/construction/principle.md#owners) |
 | Measure the cost of a selected product or an edit | [Optimization](.agents/skills/optimization/SKILL.md) |
-| Check a declaration, the finished form, an edit or the cost | [Verification](.agents/skills/verification/SKILL.md) |
+| Check a declaration or the finished form | [Verification](.agents/skills/verification/SKILL.md) |
+
+## Verify
+
+In this repository, run the `capture` and `inspect` scripts with `pnpm --filter @automovie/archetypes <script>`. They run the CLI source without a type check.

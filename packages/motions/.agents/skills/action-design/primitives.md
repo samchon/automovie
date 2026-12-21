@@ -7,7 +7,7 @@ A primitive returns data that states one outcome several actions need.
 1. State the outcome as goals and contacts, without naming an action that uses it.
 2. Look for a primitive that already states it. If one does with another target, side or instant, use that one.
 3. Choose the operation or command in the public authoring types that states the outcome for the moved subject.
-4. Accept as parameters the moving side or surface, the target, the instants and every choice the outcome leaves to the author. Accept a target as a reference to a site, body part or prop.
+4. Accept as parameters the moving side or surface, the target, the instants and every choice the outcome leaves to the author. Accept a target as an id of a site, body part or prop. The compiler binds each id to its model or environment product.
 5. Declare each [part of the outcome](#declare-each-part).
 6. Return the declaration.
 7. Check that the primitive [exposes its work](../verification/plans.md#expose-the-work).

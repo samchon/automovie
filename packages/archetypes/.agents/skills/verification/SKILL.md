@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Checks declarations, finished geometry, edits and construction cost.
+description: Checks declarations and finished geometry.
 ---
 
 # Verification
@@ -9,4 +9,3 @@ description: Checks declarations, finished geometry, edits and construction cost
 | --- | --- |
 | Check the purpose, inputs and ownership of a model, garment or environment | [Check the declarations](declarations.md) |
 | Measure the assembled model in use | [Form and fit](fit.md) |
-| Find stale or shared state, or decide whether preparation pays off | [Edits and cost](../optimization/SKILL.md) |

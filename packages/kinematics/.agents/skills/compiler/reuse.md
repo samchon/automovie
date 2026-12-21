@@ -1,7 +1,5 @@
 # Reuse
 
-These rules govern the compiler.
-
 ## Share a value
 
 Use the compiler database for reuse. Record frame ancestry and side when a result reads them. Include the interpolation support keys and coefficients on both sides of a playback window and the ancestors of each requested joint. A changed key outside the window can change a sample inside it.
@@ -16,4 +14,4 @@ A changed partner can invalidate a world transform while leaving the local grip 
 
 Bind a trial to its occurrence, entry, placement prefix and clock. Recheck refinements in order against each constraint at the instants it applies to. Reuse a curve only after its interpolated motion passes the current checks. A matching duration alone proves nothing about its path.
 
-Keep each trial's changes private until accepted. A failed trial leaves other accepted results intact. Report an unsettled group when the last declared round still changes a member.
+Keep each trial's changes private until accepted. A failed trial leaves other accepted results intact. Report a group whose residual has not converged under [solve and search](../../../../../.agents/skills/optimization/solving.md#accept).

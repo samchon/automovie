@@ -5,9 +5,7 @@ description: Decides numerical results in binary64 at film tolerance and certifi
 
 # Numerics
 
-Read the root `optimization` skill first.
-
-The owning compiler service sets each tolerance and iteration budget under [Algorithms](../../../../../.agents/skills/development/convention.md#algorithms). State the units, applicable range and source. Keep measurements for a single case with that case. A missing bound cannot justify a clearance certificate.
+The owning compiler service sets each tolerance and iteration budget under [Algorithms](../../../../../.agents/skills/development/convention.md#algorithms). State the units, applicable range and [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). A missing bound cannot justify a clearance certificate.
 
 ## Keep values representable
 

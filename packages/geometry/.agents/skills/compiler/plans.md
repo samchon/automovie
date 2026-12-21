@@ -10,7 +10,9 @@ Check that editing and delivery request the same result from the same service. V
 
 Identify each result by occurrence and role. A part and a contact can share a name.
 
-Share immutable ordering for equal layouts. Resolve draws with the entry's seed. Share forms for equal resolved service inputs. Reject a pose input used as a layout constant.
+Share immutable ordering for equal layouts. Resolve draws under [reproducible draws](../numerics/determinism.md). Share forms for equal resolved service inputs. Reject a pose input used as a layout constant.
+
+## Share a wearer
 
 Prepare a wearer once for all its section cuts and once for all its contact queries. Query the contacts again as the cloth settles.
 

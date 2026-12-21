@@ -5,7 +5,7 @@ description: Traces model and environment results to their compiler inputs and s
 
 # Model and environment queries
 
-A model must answer questions about use before anyone draws it. Keep a part's local shape distinct from its placement. A moving handle changes its world position while retaining its dimensions and its relationship to the door.
+A model must answer questions about use before anyone draws it. Keep a part's local shape distinct from its placement.
 
 | Task | Read |
 | --- | --- |

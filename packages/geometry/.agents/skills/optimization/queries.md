@@ -1,12 +1,10 @@
 # Queries
 
-These rules govern the model compiler and its services.
-
 | Requested fact | Required work after input checks |
 | --- | --- |
 | Point or section on a generating surface | Evaluate the local formula at the requested coordinates. |
 | Height of a face that a dimension states | Resolve the part that carries the face and read the dimension directly. Subtracting and adding the part's thickness can change rounding. |
-| Lowest point on an upright circular wheel | Take the placed axle centre minus one radius along world up. Compare its height with level ground to test contact. |
+| Extreme point of a shape with a closed-form support | Evaluate the support function of the placed shape along the query direction. |
 | Surviving boundary or attachment | Include every join, cut or deformation that can alter the region, including later operations. |
 | Delivered triangle | Follow the final tessellation, winding and index remapping. |
 | Prescribed total mass | Read the accepted total directly. |

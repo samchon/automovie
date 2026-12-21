@@ -25,6 +25,6 @@ Document separately what an absent field, `null` and an empty list mean wherever
 
 Separate identity from display text. A diagnostic can print a name, but a reference resolves by an identifier that two siblings cannot share.
 
-Carry the authored source location on each authored node, so every diagnostic can point back at the text that produced it. A definition used several times has one source location and many occurrences. Address each occurrence by its path and its iteration at every enclosing repeat, so a shared calculation keeps separate events and findings.
+Carry the authored source location on each authored node, so every diagnostic can point back at the text that produced it. A definition used several times has one source location and many occurrences. Address each occurrence by its path and its iteration at every enclosing repeat.
 
 Use stable declared identifiers for references across families. Keep positional paths internal to the compiler. A source-line edit updates the reported location without changing a physical value. Reordering two independent siblings must leave the references to both intact.
