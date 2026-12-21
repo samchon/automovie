@@ -228,7 +228,12 @@ export function prepareStanceFit(
     // a stationary hold needs no Jacobian and no iterative fit.
     let x = entered ? preferred : model.project(preferred);
     let result = read(x);
-    if (!entered && !valid(result)) {
+    // A bent knee and a planted foot share the same chain. Accepting a
+    // predictor at the film threshold while solving its neighbours to a
+    // quarter of it creates a speed spike on the planted foot.
+    const tolerance = transfer ? precision / 4 : precision;
+    const refine = !equilibrium && transfer && result.miss > tolerance && tasks.some((task) => task.shin);
+    if (!entered && (!valid(result) || refine)) {
       const seeds: (readonly number[])[] = [];
       if (equilibrium) {
         if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent ||
@@ -271,7 +276,7 @@ export function prepareStanceFit(
         const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
           primary: read(x).primary, secondary: [],
         }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium || transfer,
-          tolerance: () => transfer ? precision / 4 : precision, maxIterations: 50, skipFinalJacobian: true });
+          tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
         const candidate = read(attempt.values);
         if (candidate.outside > 0 && candidate.outside <= precision && candidate.miss <= precision) {
           // A metric tolerance is insufficient to establish inclusion.
