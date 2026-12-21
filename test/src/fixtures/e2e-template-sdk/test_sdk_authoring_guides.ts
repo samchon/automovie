@@ -3,10 +3,25 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+const REQUIRED_SKILLS: Readonly<Record<string, readonly string[]>> = {
+  "@automovie/motions": [
+    ".agents/skills/action-design/SKILL.md",
+    ".agents/skills/contracts/SKILL.md",
+    ".agents/skills/verification/SKILL.md",
+  ],
+  "@automovie/archetypes": [
+    ".agents/skills/construction/SKILL.md",
+    ".agents/skills/contracts/SKILL.md",
+    ".agents/skills/environments/SKILL.md",
+    ".agents/skills/garments/SKILL.md",
+    ".agents/skills/verification/SKILL.md",
+  ],
+};
+
 /** A production can follow each installed authoring guide into its skills. */
 export function test_sdk_authoring_guides(): void {
   const load: NodeJS.Require = createRequire(path.resolve("package.json"));
-  for (const name of ["@automovie/motions", "@automovie/archetypes"]) {
+  for (const [name, required] of Object.entries(REQUIRED_SKILLS)) {
     const entry: string = load.resolve(`${name}/AGENTS.md`);
     const pages = new Set<string>(["AGENTS.md"]);
     for (const page of pages) {
@@ -25,6 +40,7 @@ export function test_sdk_authoring_guides(): void {
         pages.add(target);
       }
     }
-    assert.ok(pages.has(".agents/skills/optimization/SKILL.md"), entry);
+    for (const skill of required)
+      assert.ok(pages.has(skill), `${entry} missing ${skill}`);
   }
 }
