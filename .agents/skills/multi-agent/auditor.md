@@ -27,7 +27,7 @@ Run these checks every 10 minutes on the schedule the supervisor starts. Report 
 
 ## Warnings
 
-Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, hardcoding, monkey patches, symptom fixes and missed warnings.
+Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, hardcoding, monkey patches, [patches around defective logic](../development/repair.md#the-fix) and missed warnings.
 
 - Send one warning per cause with the rule, evidence, location and correction.
 - Contact agents other than the supervisor only to warn them.

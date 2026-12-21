@@ -10,7 +10,11 @@ Group a round's findings by cause. Trace each cause and fix through consumers, f
 
 ## The fix
 
-Fix each cause at its owner and delete the compensations the fix makes unnecessary.
+Fix each cause at its owner by changing, replacing or deleting the defective logic itself, however much existing code that removes. Never keep a defective path and compensate around it with a new branch, special case, fallback, guard, clamp, retry, flag or adapter.
+
+Delete the compensations the fix makes unnecessary, including those that earlier repairs left on the same cause.
+
+Before the fix lands, read its diff. A diff that adds code around the defective lines while those lines stay unchanged is a patch, not a fix. Redo it at the defective logic. If the fix needs a redesign beyond the assignment, report the redesign instead of patching.
 
 Before the fix lands, run each regression test the repair adds or changes on the unrepaired code. Record the failure it showed where the change records its verification, such as its pull request or commit message. A test that passes there does not guard the defect, so change it until it fails. A test of new behavior that repairs nothing needs no such run.
 
