@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as Rotation,
@@ -13,9 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
-import { lowFive } from "./lowFive";
+import { placeMeeting } from "./placeMeeting";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { MeetingFrames } from "./MeetingFrames";
@@ -24,7 +26,7 @@ export function prepareMeetings(
   context: IGoalContext,
   actions: readonly IHumanAction[],
 ): IAutoMovieResult<MeetingFrames, IAutoMovieCompilerFinding, null> {
-  const low = new Map<string, Frame>();
+  const placed = new Map<string, Frame>();
   const pairs = new Map<string, Map<string, Frame>>();
   const frames = new Map<number, Map<Meeting, Frame>>();
   const turns = new Map<string, Frame["rotation"]>();
@@ -41,8 +43,10 @@ export function prepareMeetings(
       const rim = meeting.kind === "toast" && effector.type === "held" && effector.site !== undefined;
       const fist = (meeting.kind === "fistBump" || (meeting.kind === "toast" && effector.type === "hand")) &&
         effector.type === "hand" && effector.surface === "fist";
+      const autoPlaced = meeting.kind === "lowFive" || meeting.kind === "highFive" ||
+        meeting.kind === "handshake" || meeting.kind === "fistBump" || (meeting.kind === "toast" && fist);
       if ((!rim && !fist && meeting.kind !== "handshake" && meeting.kind !== "highFive" && meeting.kind !== "lowFive") || target.contact === "elbow" || meeting.prop !== undefined ||
-          (!meeting.at && meeting.kind !== "lowFive") || (stage.goal.track === "live" && meeting.at?.type !== "world"))
+          (!meeting.at && !autoPlaced) || (stage.goal.track === "live" && meeting.at?.type !== "world"))
         return motionFailure("motion.meeting", "service", meeting.kind, "a placed high five, low five, handshake, fist bump or pair of rims",
           "The meeting has no supported placement law or measured height bands.", [row.action, role]);
       const [first, second] = meeting.roles;
@@ -70,12 +74,15 @@ export function prepareMeetings(
           "The meeting requires both arrival and separation.", [row.action, role]);
       let frame: Frame;
       if (!meeting.at) {
-        const key = JSON.stringify([start, first.subject, first.side, second.subject, second.side]);
-        const placed = low.get(key) ?? lowFive(context, start, first, second);
-        if (!placed) return motionFailure("motion.meeting", "reach", role, "two reachable palms at hip height",
-          "The low five needs two measured arms and a shared hip-height reach.", [row.action, role]);
-        low.set(key, placed);
-        frame = placed;
+        const autoKind = meeting.kind === "lowFive" || meeting.kind === "highFive" ||
+          meeting.kind === "handshake" || meeting.kind === "fistBump" || meeting.kind === "toast"
+          ? meeting.kind : undefined;
+        const key = JSON.stringify([meeting.kind, start, first.subject, first.side, second.subject, second.side]);
+        const resolved = placed.get(key) ?? (autoKind ? placeMeeting(context, start, autoKind, first, second) : undefined);
+        if (!resolved) return motionFailure("motion.meeting", "reach", role, "two reachable hands on the meeting band",
+          "The meeting needs two measured arms and a shared reachable height band.", [row.action, role]);
+        placed.set(key, resolved);
+        frame = resolved;
       } else if (meeting.at.type === "world") frame = meeting.at.transform;
       else {
         // Both roles read the first listed performer's measures and pose at arrival.
@@ -140,17 +147,45 @@ export function prepareMeetings(
           return motionFailure("motion.meeting", "reference", role, "two separated participants",
             "The pair has no horizontal line of approach.", [row.action, role]);
         if (fist) {
-          const dir = actor === first ? line : V.scale(line, -1);
+          const subject = context.base(actor.subject, { filmSecond: start });
+          const side = part.props.side;
+          const shoulder = subject?.bones?.[Index[`${side}UpperArm`]];
+          const reach = subject && shoulder
+            ? V.subtract(frame.position, Rigid.preparePoint(subject.root)(shoulder.worldPosition))
+            : undefined;
+          const dir = reach && V.length(V.cross(vertical, reach)) > 1e-4
+            ? reach : actor === first ? line : V.scale(line, -1);
+          const dirUnit = V.normalize(V.addScaled(dir, vertical, -V.dot(dir, vertical)));
           // fist sockets register +Y on the knuckles and +Z on the palm side.
-          // Mimed toasts keep the palm inward (thumb up); fist bumps keep the
-          // palm down.
+          // Mimed toasts keep the palm inward (thumb up); fist bumps prefer
+          // the palm down and roll about the knuckle normal only if needed for ROM.
           const palmAxis = meeting.kind === "toast"
-            ? V.scale(V.cross(vertical, dir), actor.side === "right" ? 1 : -1)
+            ? V.scale(V.cross(vertical, dirUnit), side === "right" ? 1 : -1)
             : V.scale(vertical, -1);
-          at.set(target, {
-            position: frame.position,
-            rotation: Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dir, palmAxis, 0),
-          });
+          let fistRot = Rotation.aimPlane(up, { x: 0, y: 0, z: 1 }, dirUnit, palmAxis, 0);
+          const rig = context.rigs.get(actor.subject);
+          const fistSite = rig?.sites.get(handSite(side, "fist"));
+          const elbow = subject?.bones?.[Index[`${side}LowerArm`]];
+          const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
+          if (subject && subject.bones && elbow && fistSite && rig?.skeleton && fit) {
+            const parent = Rigid.prepareParent(fistSite.frame);
+            const pose = subject.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+            const bend = Rigid.preparePoint(subject.root)(elbow.worldPosition);
+            const fits = (rot: Frame["rotation"]): boolean => {
+              const w = parent({ position: frame.position, rotation: rot });
+              return fit(subject.root, pose, subject.bones!, {
+                point: w.position, rotation: w.rotation, bend, reach: "exact", contact: fistSite.frame.position,
+              }, row.action).success;
+            };
+            if (!fits(fistRot)) {
+              const spin = Q.prepareAxisAngle(up);
+              for (const deg of [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90]) {
+                const candidate = Q.multiply(fistRot, spin(deg));
+                if (fits(candidate)) { fistRot = candidate; break; }
+              }
+            }
+          }
+          at.set(target, { position: frame.position, rotation: fistRot });
           continue;
         }
         if (!facing) {
@@ -168,13 +203,17 @@ export function prepareMeetings(
             const wristToProp = Rigid.prepareCompose(grip.frame)(hold.frame);
             const wristInProp = Rigid.prepareLocalPoint(wristToProp)({ x: 0, y: 0, z: 0 });
             const lipRadius = Math.hypot(lipLocal.position.x, lipLocal.position.z);
-            if (lipRadius > 0 && wristInProp.x * lipLocal.position.x + wristInProp.z * lipLocal.position.z > 0) {
-              // The holder grips the vessel on its registered lip side (e.g.
-              // after a round-handle pickup turn). Keep the hand on its own
-              // side and touch the opposite point of the circular rim at frame.
+            const wristRadius = Math.hypot(wristInProp.x, wristInProp.z);
+            const roundHandle = context.props.participants?.get(effector.prop)?.affordances
+              ?.some((a) => a.kind === "handle" && a.symmetry === "round");
+            if (lipRadius > 0 && wristRadius > 0 &&
+                (roundHandle || wristInProp.x * lipLocal.position.x + wristInProp.z * lipLocal.position.z > 0)) {
+              // Keep the gripping hand directly on the holder's own side across any
+              // round carry yaw, and touch the circular rim at frame.position.
               const dir = V.normalize(V.addScaled(line, vertical, -V.dot(line, vertical)));
               const toward = actor === first ? dir : V.scale(dir, -1);
-              const propRotation = actor === first ? Q.multiply(facing, { x: 0, y: 1, z: 0, w: 0 }) : facing;
+              const wYaw = Math.atan2(wristInProp.x, wristInProp.z) / Q.DEG2RAD;
+              const propRotation = Q.multiply(facing, Q.prepareAxisAngle(up)(actor === first ? 180 - wYaw : -wYaw));
               const propCenter = V.addScaled(
                 V.addScaled(frame.position, vertical, -lipLocal.position.y),
                 toward,
