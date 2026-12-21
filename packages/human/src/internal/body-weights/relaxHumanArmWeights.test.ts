@@ -78,7 +78,7 @@ test("an isolated row or a pure upper arm cannot acquire torso influences", () =
   }
 });
 
-test("a connected deltoid patch requires a fixed boundary", () => {
+test("a uniform deltoid component needs no external anchor", () => {
   const input = fixture("right");
   const { indices, weights } = pack(input);
   input.indices = [0, 1, 2];
@@ -87,7 +87,18 @@ test("a connected deltoid patch requires a fixed boundary", () => {
     indices.copyWithin(8 * v, 0, 8);
     weights.copyWithin(8 * v, 0, 8);
   }
-  assert.throws(() => relaxHumanArmWeights(input, indices, weights), /no fixed arm or trunk boundary/);
+  const before = weights.slice();
+  relaxHumanArmWeights(input, indices, weights);
+  assert.deepEqual(weights.slice(0, 8), weights.slice(24, 32));
+  for (const v of [0, 1, 2]) {
+    const row = weights.slice(8 * v, 8 * v + 8);
+    assert.ok(Math.abs(row.reduce((sum, w) => sum + w, 0) - 1) < 1e-14);
+    // The uniform 3/4 share becomes 39/64 under the symmetric cubic.
+    const arm = row.reduce((sum, w, i) => sum + (indices[8 * v + i]! < 2 ? w : 0), 0);
+    assert.ok(Math.abs(arm - 0.8 * 39 / 64) < 1e-14);
+    assert.equal(row[indices.slice(8 * v, 8 * v + 8).indexOf(4)], 0.2);
+  }
+  assert.deepEqual(weights.slice(32), before.slice(32));
 });
 
 test("a small positive chest influence preserves the packed row mass", () => {

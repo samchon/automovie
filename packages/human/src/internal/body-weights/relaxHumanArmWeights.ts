@@ -1,4 +1,3 @@
-import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 
 /**
@@ -57,51 +56,81 @@ export function relaxHumanArmWeights(
   }
   if (!vertices.length) return;
 
-  // PMP 40d0f15a, src/pmp/algorithms/parameterization.cpp:120-154.
-  // Restrict the clamped cotangent Dirichlet system to the overlap,
-  // prescribing arm shares on the boundary instead of UV coordinates.
-  const local = new Map<number, number>();
-  const patch: number[] = [];
-  const points: number[] = [];
-  const triangles: number[] = [];
-  function vertex(v: number): number {
-    const known = local.get(v);
-    if (known !== undefined) return known;
-    const index = patch.length;
-    local.set(v, index);
-    patch.push(v);
-    points.push(positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!);
-    return index;
+  // Mean value coordinates reproduce a linear weight ramp on a planar
+  // patch even when the two sides have different triangle densities.
+  // Each corner contributes tan(angle / 2) to its two outgoing edges.
+  // See libigl fef4d6da6a19, include/igl/mvc.cpp:145-150.
+  const edges: number[] = [];
+  const coefficients: number[] = [];
+  const degree = new Float64Array(vertices.length);
+  const fixed = new Float64Array(vertices.length);
+  function connect(i: number, b: number, weight: number): void {
+    const j = rowOf[b]!;
+    if (boundary[b]! < 0 || i === j) return;
+    degree[i] = degree[i]! + weight;
+    if (j < 0) fixed[i] = fixed[i]! + weight * boundary[b]!;
+    else {
+      edges.push(i, j);
+      coefficients.push(weight);
+    }
+  }
+  function corner(a: number, b: number, c: number): void {
+    const i = rowOf[a]!;
+    if (i < 0) return;
+    const ux = positions[3 * b]! - positions[3 * a]!;
+    const uy = positions[3 * b + 1]! - positions[3 * a + 1]!;
+    const uz = positions[3 * b + 2]! - positions[3 * a + 2]!;
+    const vx = positions[3 * c]! - positions[3 * a]!;
+    const vy = positions[3 * c + 1]! - positions[3 * a + 1]!;
+    const vz = positions[3 * c + 2]! - positions[3 * a + 2]!;
+    const u = Math.hypot(ux, uy, uz), v = Math.hypot(vx, vy, vz);
+    const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    if (!area) return;
+    const dot = ux * vx + uy * vy + uz * vz;
+    // Use the conjugate form at obtuse angles to avoid cancellation.
+    const tangent = dot < 0 ? (u * v - dot) / area : area / (u * v + dot);
+    connect(i, b, tangent / u);
+    connect(i, c, tangent / v);
   }
   for (let h = 0; h < indices.length; h += 3) {
     const a = coincident[indices[h]!]!, b = coincident[indices[h + 1]!]!, c = coincident[indices[h + 2]!]!;
     if (rowOf[a]! < 0 && rowOf[b]! < 0 && rowOf[c]! < 0) continue;
-    if (boundary[a]! < 0 || boundary[b]! < 0 || boundary[c]! < 0) continue;
-    triangles.push(vertex(a), vertex(b), vertex(c));
+    corner(a, b, c);
+    corner(b, c, a);
+    corner(c, a, b);
   }
-  const field = prepareHumanHarmonicField(
-    points, triangles, Int32Array.from(patch, (_, i) => i),
-    Uint8Array.from(patch, (v) => rowOf[v]! >= 0 ? 1 : 0),
-  );
-  if (!field) return;
-  const rhs = new Float64Array(field.nodes.length);
-  const complement = new Float64Array(field.nodes.length);
-  field.boundary((i, j, weight) => {
-    const fraction = boundary[patch[j]!]!;
-    rhs[i] = rhs[i]! + weight * fraction;
-    complement[i] = complement[i]! + weight * (1 - fraction);
+  // A symmetric cubic keeps both endpoints and a balanced row fixed.
+  // For t + k t(1-t)(1-2t), the central slope is 1-k/2. Choosing
+  // k = 1.5 leaves a quarter of the donor gradient at equal influence.
+  // The half-step averages the current and adjacent shares each sweep.
+  // Calibration on 1,312 mixed SOMA-X triangles (01ab5b5c0876), rotating
+  // the arm about the fixed shoulder to 135 degrees without correctives:
+  // after 4/16/64/128 sweeps, 12/18/0/0 faces retained less than 33%
+  // of their rest area. The first tested count clearing that threshold
+  // was 64 (minimum ratio 0.342). This is a donor-only measurement.
+  const values = Float64Array.from(vertices, (v, i) => {
+    const own = boundary[v]!;
+    const t = own / (own + carriers[i]!);
+    return t + 1.5 * t * (1 - t) * (1 - 2 * t);
   });
-  const values = field.solve(rhs);
-  const others = field.solve(complement);
-  for (let node = 0; node < field.nodes.length; ++node) {
-    const v = patch[field.nodes[node]!]!, i = rowOf[v]!, side = sides[i]!;
-    const sum = values[node]! + others[node]!;
-    if (!(sum > 0)) throw new Error("A deltoid component has no fixed arm or trunk boundary.");
+  const sum = new Float64Array(vertices.length);
+  for (let pass = 0; pass < 64; ++pass) {
+    sum.set(fixed);
+    for (let k = 0; k < coefficients.length; ++k) {
+      const i = edges[2 * k]!, j = edges[2 * k + 1]!, w = coefficients[k]!;
+      sum[i] = sum[i]! + w * values[j]!;
+    }
+    for (let i = 0; i < values.length; ++i)
+      if (degree[i]! > 0) values[i] = (values[i]! + sum[i]! / degree[i]!) / 2;
+  }
+  for (let i = 0; i < vertices.length; ++i) {
+    const v = vertices[i]!, side = sides[i]!;
+    if (!degree[i]) continue;
     // Subtracting a near-unit arm fraction from one loses precision in
     // a small carrier. Preserve each group's original mass explicitly.
     const own = boundary[v]!, carrier = carriers[i]!;
     const total = own + carrier;
-    const next = Math.max(0, Math.min(1, values[node]! / sum));
+    const next = Math.max(0, Math.min(1, values[i]!));
     const start = stride * v, end = start + stride;
     for (let k = start; k < end; ++k) {
       const slot = slots[k]!;
