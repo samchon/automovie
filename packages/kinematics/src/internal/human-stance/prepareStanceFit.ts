@@ -1003,12 +1003,12 @@ export function prepareStanceFit(
         }
         seeds.push(prior, model.middle, x);
       } else seeds.push(x);
-      // Keep Ceres default initialRadius (1e4) when static balance active-set
-      // inequalities are present so DAQP soft-slack scaling stays exact; use a
-      // 1-radian initial radius on pure equality solves (crawl, inversion,
-      // span midpoints) so straight-limb steps do not overshoot joint stops.
-      solveOnce(seeds, equilibrium ? undefined : localRadius);
-      if (atKey && !valid(result)) solveOnce(seeds, equilibrium ? localRadius : undefined);
+      // Try the 1-radian local trust-region radius first so warm-started keys
+      // and span midpoints stay on the continuous limb branch; fall back to
+      // Ceres default initialRadius (1e4) on infeasible keys so large-basin
+      // active-set equilibrium solves (with DAQP soft-slack scaling) converge.
+      solveOnce(seeds, localRadius);
+      if (atKey && !valid(result)) solveOnce(seeds, undefined);
     }
 
     // Active-set crossing discovery: if moving into the solved pose activated
@@ -1047,6 +1047,7 @@ export function prepareStanceFit(
               : read(v, undefined, false),
           stopAtTolerance: true,
           tolerance: () => precision / 2,
+          initialRadius: localRadius,
           minDiagonal: distalDiagonalFloor,
           maxIterations: 150,
           skipFinalJacobian: true,
