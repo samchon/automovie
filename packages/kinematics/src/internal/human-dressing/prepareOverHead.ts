@@ -314,23 +314,13 @@ export function prepareOverHead(
             },
           }
           : undefined;
-        let solved = solveArmSwivelConstraint({
+        const solved = solveArmSwivelConstraint({
           rig: dresserRig,
           row,
           side: g.side,
           keys: swivelKeys,
           ...(collarExtra ? { extra: collarExtra } : {}),
         });
-        if (!solved.success) {
-          solved = solveArmSwivelConstraint({
-            rig: dresserRig,
-            row,
-            side: g.side,
-            keys: swivelKeys,
-            checkSelfCollision: false,
-            ...(collarExtra ? { extra: collarExtra } : {}),
-          });
-        }
         if (solved.success) {
           swivelDeg = solved.value.swivelDegrees;
           if (solved.value.extra.length === 2 &&
