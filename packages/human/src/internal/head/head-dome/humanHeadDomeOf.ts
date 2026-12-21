@@ -14,10 +14,13 @@ import { humanHeadDomeSagitta } from "./humanHeadDomeSagitta";
  * The dome as a view part.
  *
  * @param dome Its views.
+ * @param grooveDepth For a facial groove, the depth of the apex below
+ *   the contact plane. The extents then describe that plane.
  * @returns The part, its top a pole at the apex.
  */
 export function humanHeadDomeOf(
   dome: IAutoMovieHumanHeadDome.IDome,
+  grooveDepth?: number,
 ): IAutoMovieViewPart {
   const w: [number, number, number] = dome.outward;
   const u: [number, number, number] = dome.along;
@@ -64,23 +67,27 @@ export function humanHeadDomeOf(
     ),
   ];
 
-  /**
-   * Signed profile ordinates on the one shared station list.
-   */
+  // Draw both transverse sections on the same meridian. With u the
+  // square root of relative distance from the pole, (u + u^3)/2 has
+  // unit reach at contact, a regular pole and twice the radial slope
+  // of a parabola at the rim. The lip-facing edge rolls into the skin
+  // instead of ending in the near-vertical wall of an ellipse.
+  const fractions: number[] = stations.map((s, i) => {
+    if (i === stations.length - 1) return 0;
+    if (grooveDepth !== undefined) {
+      const t: number = (h - Math.max(sink, s)) / grooveDepth;
+      return (1 + t) * Math.sqrt(t) / 2;
+    }
+    return s <= sink ? 1 :
+      AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow((s - sink) / rise, profile), 1 / profile);
+  });
   function outline(e0: number, sign: number): IAutoMovieViewPart.IOutline {
     return {
       knots: stations.map(
         (s: number, k: number): IAutoMovieViewPart.IKnot => ({
           site: `${dome.name}.${k}`,
           station: s,
-          value:
-            k === stations.length - 1
-              ? 0
-              : s <= sink
-                ? sign * e0
-                : sign *
-                  e0 *
-                  AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow((s - sink) / rise, profile), 1 / profile),
+          value: k === stations.length - 1 ? 0 : sign * e0 * fractions[k]!,
         }),
       ),
     };

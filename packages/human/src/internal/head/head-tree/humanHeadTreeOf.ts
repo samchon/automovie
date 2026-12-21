@@ -124,6 +124,17 @@ function join(
       feature.size.halfExtent,
     ) * HUMAN_HEAD_TREE_METRES;
   }
+  if (wing && !feature.elongated) {
+    // The upper alar arc is clear of the nostril. Give it the span of
+    // the wing itself and retain the reserved widths under the opening.
+    const outer: number = feature.size.halfExtent / 2 * HUMAN_HEAD_TREE_METRES;
+    for (const rail of [width, hostWidth]) {
+      rail.clock = "phase";
+      rail.caps = Array.from({ length: count }, (_, i): number =>
+        rail.cap + (outer - rail.cap) * readHumanQuinticShare(Math.cos(2 * Math.PI * i / count)),
+      );
+    }
+  }
   if (lip) {
     // The aperture bounds only the wet margin. On the opposite half
     // the available material runs from the border to the crest, half a

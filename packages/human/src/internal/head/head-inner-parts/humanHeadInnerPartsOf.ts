@@ -290,8 +290,12 @@ function part(
     });
     return [];
   }
+  const depth: number = h - HUMAN_HEAD_INNER_PARTS_INSET;
   const source: IAutoMovieHumanHeadDome.IPart | null =
-    humanHeadDomeAttempt(dome, host, seed, attempts, alarRoot);
+    humanHeadDomeAttempt(
+      dome, host, seed, attempts, alarRoot,
+      name === "philtrum" || name === "sulcus.mentolabial" ? depth : undefined,
+    );
   return source === null
     ? []
     : [
@@ -304,7 +308,7 @@ function part(
               ? HUMAN_HEAD_INNER_PARTS_INSET
               : source.stations.at(-1)! - h + source.attachment.parameter,
           size: {
-            height: h - HUMAN_HEAD_INNER_PARTS_INSET,
+            height: depth,
             halfExtent: Math.min(...e),
           },
           parent,

@@ -8,9 +8,11 @@ import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMo
 import { humanBodyPreparationTrunkSource } from "../../body-anatomy/body-preparation/humanBodyPreparationTrunkSource";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
+import { humanEyelidRule } from "../eyelid/humanEyelidRule";
 import { humanHeadEarPartsOf } from "../head-ear-parts/humanHeadEarPartsOf";
 import { humanHeadFeaturesPrepare } from "../head-features/humanHeadFeaturesPrepare";
 import { HUMAN_HEAD_INNER_PARTS_INSET } from "../head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
+import { humanHeadMassPartFrontAt } from "../head-mass-part/humanHeadMassPartFrontAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadTreeLeaf } from "./humanHeadTreeLeaf";
 import { humanHeadTreeOf } from "./humanHeadTreeOf";
@@ -37,6 +39,25 @@ test.each([M_AVERAGE, F_AVERAGE])("projecting the facial groove anchors onto the
     const attempt = originals.attachments.find((entry) => entry.name === name);
     assert.ok(attempt?.attachment);
     assert.ok(Math.hypot(...attempt.attachment.point.map((v, i) => v - attempt.point[i]!)) < 1e-8, name);
+  }
+});
+
+test.each([M_AVERAGE, F_AVERAGE])("facial grooves turn into the skin at least as gradually as a parabola", (person) => {
+  const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
+  assert.ok(head.success);
+  const originals = head.value.originals(["philtrum", "sulcus.mentolabial"]);
+  for (const feature of originals.parts) {
+    if (feature.join !== "diff") continue;
+    const knots = feature.part.side.positive.knots;
+    const upper: number = knots.findIndex(({ station }) => station > feature.contact);
+    assert.ok(upper > 0);
+    const a = knots[upper - 1]!;
+    const b = knots[upper]!;
+    // For a parabola, squared width is linear in distance to the pole.
+    // A flatter outer edge sheds more squared width per unit depth.
+    const loss: number = (a.value ** 2 - b.value ** 2) / (b.station - a.station);
+    const parabolic: number = a.value ** 2 / (knots.at(-1)!.station - a.station);
+    assert.ok(loss >= parabolic, JSON.stringify({ name: feature.part.name, loss, parabolic }));
   }
 });
 
@@ -80,6 +101,23 @@ test.each([M_AVERAGE, F_AVERAGE])("the auricles and orbit cutters join the origi
     chord: 0.00005, skin: false, sources,
   });
   assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 130)]), []);
+});
+
+test.each([M_AVERAGE, F_AVERAGE])("the orbital wall follows the seated eyes through to the brow", (person) => {
+  const head = AutoMovieHumanBodyLaw.prepareSources(person.params).headSource();
+  assert.ok(head.success);
+  const { plan, part } = head.value.source.closed().tape;
+  const eye = head.value.eyes[0]!;
+  const z: number = Math.abs(eye.centre[2]);
+  const wall: number = humanHeadMassPartFrontAt(part, plan.nasion, z);
+  const target: number = eye.centre[0] + eye.radius + humanEyelidRule.upper;
+  // The exterior brow should not run forward faster than it rises.
+  const g: number = plan.landmarks.glabella[1];
+  const rise: number = (plan.vertex - g) / 4;
+  const lateral: number = 2 * z;
+  const run: number = humanHeadMassPartFrontAt(part, g + rise, lateral) -
+    humanHeadMassPartFrontAt(part, g, lateral);
+  assert.ok(Math.abs(wall - target) < 1e-8 && run < rise, JSON.stringify({ wall, target, run, rise }));
 });
 
 test("the closed brow tape supports independent, reusable ear originals", () => {
