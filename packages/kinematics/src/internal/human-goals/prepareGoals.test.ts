@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { mergeGrips } from "../human-action/mergeGrips";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
@@ -65,6 +66,23 @@ function snapshot(...humans: IHumanAction[]): IPerformanceSnapshot {
 function prepare(...actions: IHumanAction[]) {
   return prepareGoals(snapshot(...actions), props, rigs, [actor("a"), actor("b")], (id) => actor(id));
 }
+
+test("a palm throw replaces only the matching passive carry before release", () => {
+  const thrower = action("a", {
+    type: "reachArm", props: { side: "right", stages: [{ type: "goal", start: "meet",
+      goal: { effector: right, target: { type: "world", transform: origin } } }] },
+  }, {
+    type: "custodyLaunch", props: { holding: true, prop: "ball", sides: ["right"], time: "release",
+      aim: { type: "target", target: { type: "world", transform: origin }, duration: 1, tolerance: 0 } },
+  });
+  const result = prepare(thrower);
+  assert.ok(result.success);
+  const reach = result.value.arms[0]!;
+  const tail = { ...reach, held: undefined, transport: { prop: "ball", stop: 0 } };
+  assert.deepEqual(mergeGrips([tail], [reach]), [reach]);
+  for (const transport of [{ prop: "other", stop: 0 }, { prop: "ball", stop: 1 }])
+    assert.equal(mergeGrips([{ ...tail, transport }], [reach]).length, 2);
+});
 
 test("a repeated withdrawal follows the moving surface once per seek, independent of count", () => {
   const target = { type: "site", entity: "b", site: "sternum" } as const;

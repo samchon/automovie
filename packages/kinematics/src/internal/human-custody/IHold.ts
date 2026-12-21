@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGripWindow } from "./IGripWindow";
+import type { IArmTrack } from "./IArmTrack";
 
 export interface IHold {
   readonly index: number;
@@ -16,6 +17,7 @@ export interface IHold {
     readonly action: string;
     readonly start: number;
     readonly stop: number;
+    readonly carry?: IArmTrack["carry"];
     bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
     at(second: number, owner: Reader.ISubject): Frame;
   }[];

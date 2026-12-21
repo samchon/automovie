@@ -39,6 +39,7 @@ export function publishHold(
       const end: number = Math.min(grip.end, paths[i + 1]?.start ?? grip.end);
       if (start < end) arms.push({
         performer, side: grip.side, action: path.action, start, end, bend: path.bend, transport: { prop, stop: path.stop },
+        carry: hold.grips.length === 1 ? path.carry : undefined,
         at(instant, owner) {
           return Rigid.prepareCompose(path.at(instant.filmSecond, owner))(grip.local);
         },

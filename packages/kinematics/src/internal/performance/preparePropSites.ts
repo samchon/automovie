@@ -33,7 +33,15 @@ export function preparePropSites(
   const declarations = [...props];
   const participants = new Map<string, Prop>();
   const physical = new Set<string>();
+  const pickups = new Map<string, Set<string>>();
   for (const { parts } of snapshot.timing.humans ?? []) for (const part of parts) {
+    if (part.type === "gripOn" && part.props.take && !part.props.use && !part.props.freedom &&
+        part.props.target.type === "site" && part.props.target.entity) {
+      const { entity, site } = part.props.target;
+      let handles = pickups.get(entity);
+      if (!handles) pickups.set(entity, handles = new Set());
+      handles.add(site);
+    }
     const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
     if (entity) physical.add(entity);
   }
@@ -56,7 +64,10 @@ export function preparePropSites(
         { type: "performance", id: selection.id }, { type: "prop", id }] };
     const available = request.model.product(model, { type: "affordances" });
     if (!available.success) return available;
-    const solids = physical.has(id) ? request.model.product(model, { type: "solids" }) : undefined;
+    const handles = pickups.get(id);
+    const round = handles && !spheres.has(id) && available.value.some((site) =>
+      handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);
+    const solids = physical.has(id) || round ? request.model.product(model, { type: "solids" }) : undefined;
     if (solids && !solids.success) return solids;
     participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
       ...(solids && { shapes: Object.values(solids.value).flat() }),

@@ -12,6 +12,7 @@ import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
 import { preparePickup } from "./preparePickup";
+import { prepareArmPath } from "./prepareArmPath";
 import { prepareLimbFit } from "./prepareLimbFit";
 
 /** Invert the measured hand-to-grip transform once for each moving grip. */
@@ -30,7 +31,7 @@ export function prepareGripGoals(
       "a grip measured in the holding hand", "The requested grip has no wrist-local frame.");
     const parent = Rigid.prepareParent(grip.frame);
     const elbow = Index[side === "left" ? "leftLowerArm" : "rightLowerArm"];
-    goals.push({
+    const goal: IGoalTrack = {
       pickup: track.pickup && rig ? preparePickup(track, rig, grip.frame, bind) : undefined,
       follows: track.follows && `${track.follows}Arm`,
       performer, action, start, end, transport: track.transport, limb: side === "left" ? "leftArm" : "rightArm",
@@ -49,7 +50,15 @@ export function prepareGripGoals(
           reach: "exact", contact: grip.frame.position,
         } };
       },
-    });
+    };
+    const { carry } = track;
+    if (carry && rig?.resolve && start <= carry.start && carry.end <= end && carry.start < carry.end) {
+      if (start < carry.start) goals.push({ ...goal, end: carry.start });
+      goals.push({ ...goal, start: carry.start, end: carry.end,
+        pickup: prepareArmPath(side, rig.resolve, carry.start, carry.end,
+          carry.opening, carry.closure, grip.frame.position) });
+      if (carry.end < end) goals.push({ ...goal, start: carry.end });
+    } else goals.push(goal);
   }
   return { success: true, value: goals };
 }

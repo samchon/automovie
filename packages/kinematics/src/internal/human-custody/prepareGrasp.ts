@@ -24,7 +24,7 @@ import { bearingHandle } from "./bearingHandle";
 import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
-import { preparePrecisionGrip } from "./preparePrecisionGrip";
+import { selectLiftGrip } from "./selectLiftGrip";
 import { prepareRigidPath } from "./prepareRigidPath";
 import { prepareUseHandle } from "./prepareUseHandle";
 
@@ -100,9 +100,17 @@ export function prepareGrasp(
   if (drive && (held || request.take !== false)) return motionFailure("motion.custody", "service", prop,
     "a driven contact without transport", "The moving handle needs its own attachment law.");
   let fitted: IAutoMoviePose | undefined;
-  const precision = request.take && !held && !request.use && !request.freedom && handle === raw &&
-    site?.grip === "precision" && (site.symmetry === "round" || site.symmetry === "half");
-  const prepared = precision ? prepareHeldStages(context, owner, prop, entry, time, stages) : undefined;
+  let carry: IHold["paths"][number]["carry"];
+  const free = request.take && !held && !request.use && !request.freedom && handle === raw;
+  const precision = free && site?.grip === "precision" && (site.symmetry === "round" || site.symmetry === "half");
+  const solids = props.participants?.get(prop)?.shapes;
+  const solid = solids?.length === 1 ? solids[0] : undefined;
+  const sphere = props.spheres?.get(prop);
+  const centre = sphere?.centre ?? (solid?.kind === "sphere" ? solid.transform.position : undefined);
+  const radius = sphere?.radius ?? (solid?.kind === "sphere" ? solid.radius : undefined);
+  const ball = free && site?.kind === "handle" && site.symmetry === "round" && radius !== undefined &&
+    radius > 0 && site.aperture === 2 * radius && centre !== undefined && V.equals(centre, raw.position);
+  const prepared = precision || ball ? prepareHeldStages(context, owner, prop, entry, time, stages) : undefined;
   if (prepared && !prepared.success) return prepared;
   if (request.use) {
     const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
@@ -111,10 +119,17 @@ export function prepareGrasp(
     handle = use.value.handle;
     fitted = use.value.pose;
   } else if (prepared) {
-    const choice = preparePrecisionGrip(context, rig, side, owner, grip.frame, raw, prepared.value);
+    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball);
     if (choice) {
       handle = choice.handle;
-      fitted = choice.pose;
+      fitted = choice.poses[0];
+      // After the vertical lift a free transfer to the carrying posture
+      // follows the arm. Preserve the two exact, rigid attachment endpoints.
+      const last = stages?.at(-1);
+      if (ball && last?.type === "goal" && last.goal.target.type === "proportional" &&
+          choice.poses.length === prepared.value.length && choice.poses.length >= 3)
+        carry = { start: prepared.value.at(-2)!.time, end: prepared.value.at(-1)!.time,
+          opening: choice.poses.at(-2)!, closure: choice.poses.at(-1)! };
     }
   }
   const rowing = live && context.rowing?.hull === prop ? context.rowing : undefined;
@@ -217,7 +232,7 @@ export function prepareGrasp(
   };
   const keys = prepared ?? prepareHeldStages(context, owner, prop, entry, time, stages);
   if (!keys.success) return keys;
-  const moved = prepareHoldPath(hold, row, keys.value, false, base);
+  const moved = prepareHoldPath(hold, row, keys.value, false, base, carry);
   if (!moved.success) return moved;
   hold.grips.push({ side, site: target.site, local: handle, start: time, end });
   if (!held) custody.push({ interval: { start: time, end }, prop, carrier: performer,

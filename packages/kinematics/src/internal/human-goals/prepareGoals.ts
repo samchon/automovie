@@ -155,7 +155,18 @@ export function prepareGoals(
         const palm = prepareLowFiveArm(context, track.value, part.props.side, arrival, release);
         if (!palm.success) return palm;
         arms.push(palm.value);
-      } else if (track.value.start <= track.value.end) arms.push(track.value);
+      } else if (track.value.start <= track.value.end) {
+        // A throw targets the palm, but moves the held prop until release.
+        // Only a release inside this same reach can claim the passive carry.
+        const launch = track.value.held === undefined && parts.find((item) => {
+          if (item.type !== "custodyLaunch" || !item.props.prop ||
+              !item.props.sides.includes(part.props.side)) return false;
+          const release = row.instants.find(({ name }) => name === item.props.time)?.filmSecond;
+          return release !== undefined && track.value.start < release && release <= track.value.end;
+        });
+        arms.push(launch && launch.type === "custodyLaunch"
+          ? { ...track.value, held: launch.props.prop } : track.value);
+      }
     } else if (part.type === "meetingLink") {
       if (consumed.has(part)) continue;
       const { partner, start, end, holds, role, compliance, delay, anchor } = part.props;

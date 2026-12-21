@@ -130,6 +130,39 @@ test("a use fitted at closure retains its tangent and removes the second pickup 
   assert.deepEqual(driver.value.handle, axial);
 });
 
+test("a lifted sphere uses one FK per free transfer seek and retains the rigid lift and tail", () => {
+  const body = rig();
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const closure: IAutoMoviePose = { ...rest, joints: [
+    { bone: "rightLowerArm", flexion: 90, abduction: 0, twist: 35 },
+  ] };
+  let resolutions = 0;
+  const actor: IRig = { ...body, human: true, sites: new Map([["gripRight", { bone: "rightHand", frame }]]),
+    resolve(pose) { ++resolutions; return body.resolve!(pose); } };
+  const rigs = new Map([["a", actor]]);
+  const goals = prepareGripGoals([{ performer: "a", side: "right", action: "take", start: 0, end: 3,
+    carry: { start: 1, end: 2, opening: rest, closure }, transport: { prop: "sphere", stop: 2 },
+    at() { assert.fail("the rigid path must not be sampled during free transport"); },
+  }], rigs);
+  assert.ok(goals.success);
+  assert.deepEqual(goals.value.map((g) => [g.start, g.end, !!g.pickup]),
+    [[0, 1, false], [1, 2, true], [2, 3, false]]);
+  const fits = prepareGoalFits(goals.value, rigs, 3);
+  assert.ok(fits.success);
+  const before = resolutions;
+  for (const filmSecond of [1.5, 1.25, 1.75, 1.5]) {
+    const result = fits.value.get("a")!({ filmSecond }, subject);
+    assert.ok(result.success);
+    assert.equal(result.value.limbs[0]!.limits.length, 0);
+    assert.ok(result.value.limbs[0]!.contacts[0]!.errorMetres < 1e-12);
+  }
+  assert.equal(resolutions - before, 4);
+});
+
 test("a free pickup samples one FK per interior pose and retains the exact closure goal", () => {
   const body = rig();
   const subject: Reader.ISubject = {
