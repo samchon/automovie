@@ -1,6 +1,6 @@
 # Brief
 
-Complete assigned [research](../planning/research.md#when-to-study) before writing the brief. One brief can serve several shorts.
+One brief can serve several shorts.
 
 ## What it holds
 

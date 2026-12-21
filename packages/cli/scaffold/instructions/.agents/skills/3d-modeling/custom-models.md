@@ -22,8 +22,6 @@ Write anything that takes a time, a phase, a speed or a clock as an [action](../
 6. Vary a dimension or placement and verify the compiled form, fit, support and contacts in the intended environment.
 7. [Test](../development/testing.md) the model. Then [inspect](inspection.md) it.
 
-Request only the [results the production needs](../optimization/SKILL.md#request).
-
 ## Missing capability
 
 <!-- @reference Published @automovie/archetypes package guide and declaration boundary. -->

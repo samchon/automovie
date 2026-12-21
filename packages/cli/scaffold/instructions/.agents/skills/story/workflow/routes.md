@@ -27,7 +27,7 @@ Settle [undelegated choices](../planning/requirements.md#asking-the-user), recor
 
 ### Fixed screenplay
 
-[Preserve the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Refer missing or unperformable decisions to the user under [concretization](../correction/repair.md#concretization).
+[Preserve the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Resolve missing or unperformable decisions under [concretization](../correction/repair.md#concretization).
 
 ## One chain
 

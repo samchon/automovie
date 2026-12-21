@@ -6,7 +6,7 @@ Direct the commission within the user's [delegated choices](../story/planning/di
 
 ## Assignments
 
-Confirm [scope and authority](project-context.md#intake). Assign drafts and revisions to the writer. Working alone, perform the assigned roles yourself. For [authorized subagents](../multi-agent/SKILL.md), assign those roles within the user's limits.
+Assign drafts and revisions to the writer. Working alone, perform the assigned roles yourself. For [authorized subagents](../multi-agent/SKILL.md), assign those roles within the user's limits.
 
 When a route requires a [separate context](../story/workflow/routes.md#separate-contexts), keep that review pending until an independent reviewer can perform it. The director decides acceptance.
 

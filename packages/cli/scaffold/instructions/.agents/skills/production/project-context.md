@@ -63,7 +63,3 @@ The delivered render follows this profile, and a channel render follows its rece
 ## When to read and update it
 
 Read `PROJECT.md` on start or resumption. Record changes before use. Update affected owners together and follow [narrative repair](../story/correction/repair.md) for closed narrative work.
-
-## How it controls the work
-
-Judge acceptance against the recorded scope, decisions and exclusions.

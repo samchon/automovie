@@ -30,7 +30,7 @@ For fixed text, record delegated staging limits in instructions. Refer missing o
 
 Preserve the checked revision in its record. Its verdict covers only that revision.
 
-Reopen a decision when performance exposes a defect, a source changes its basis or the user requests revision. Recheck the manuscript and consumers under the applicable review. The director rereads affected passages in order, or the whole screenplay if causal sequence or overall rhythm changed. For commissioned performance, inspect the rebuilt film.
+Reopen a decision when performance exposes a defect, a source changes its basis or the user requests revision. Recheck the manuscript and consumers under the review the route requires. The director rereads affected passages in order, or the whole screenplay if causal sequence or overall rhythm changed. For commissioned performance, inspect the rebuilt film.
 
 If a closed unit is rewritten, replace its current review and update its descendants. Follow the adopted route for newly commissioned scope.
 

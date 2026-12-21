@@ -16,6 +16,7 @@ Commit images and generation requests where redistribution is allowed. Keep audi
 | `media/acquired/models/`, `media/diffusion/models/` | 3D and motion sources |
 | Ignored `media/capture/<film>/` | Stills, sheets and record until recaptured |
 | Ignored `media/automovie/<film>/` | The pipeline's files for one film |
+| Ignored `media/automovie/review/` | Review recordings and marks |
 | `media/manifest.json` | One record for every media file Git does not hold |
 
 Keep frozen 3D form and motion clip sources with their sidecars.
@@ -37,6 +38,7 @@ The pipeline keeps one film's files in these folders of `media/automovie/<film>/
 | Folder | Holds |
 | --- | --- |
 | `frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
+| `previews/` | Draft clips from `render --draft` |
 | `videos/` | Renders and their reports |
 | `videos/controls/` | Render guide passes from `--passes` and `record.json` |
 | `transparent/` | Straight-alpha backgroundless `film.mov` and report |
@@ -59,6 +61,7 @@ Include these fields in each manifest entry or generation request.
 - Source URL and creator, or the generation request
 - License, attribution and usage terms
 - Content digest
+- Content credentials and watermarks, if present
 
 For guide passes, record the SHA-256 of `videos/controls/record.json`. It seals every frame digest in that record.
 

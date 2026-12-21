@@ -12,7 +12,7 @@ Compare each documented behavior with the implementation and the sources it cite
 
 ## The actual consumer
 
-Test changed and preserved behavior in the actual consumer. Trace displayed poses and joins to their supplying actions and overriding layers. Inspect the relevant surfaces in [diagnostic stills](../visual-debugging/capture.md#times). Use [video review](delivery-review.md#video) for media approval.
+Test changed and preserved behavior in the actual consumer. Trace displayed poses and joins to their supplying actions and overriding layers. Inspect the changed surfaces in [diagnostic stills](../visual-debugging/capture.md#times). Use [video review](delivery-review.md#video) for media approval.
 
 Check each scene's beat citations and stated choices against the screenplay and studies. Follow those choices to their implementations. Check the played scene under [passage review](../motion/playback.md#passage-review).
 

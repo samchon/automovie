@@ -28,6 +28,6 @@ For deliberate quiet that triggers the silence check, add a `silence` interval t
 
 ## Loudness record
 
-Set the delivery intent’s `loudness` to the profile targets. Give dialogue a separate target when it has its own level. Without a record, the render defaults to −23 LUFS with 0.5 LU tolerance and a −1 dBTP limit under EBU R 128. Verify the settings against the profile.
+Set the delivery intent’s `loudness` to the profile targets. Give dialogue a separate target when it has its own level. Verify the settings against the profile.
 
-The render levels each adopted line to the dialogue target and refuses a line that needs more than 12 dB either way. Regenerate such a line nearer the target. `IAutoMovieLoudnessIntent` sets how the render brings the mix to the targets, and `IAutoMovieDeliveryContentAudit` names the loudness findings that block publication.
+Regenerate a line the render refuses for its level nearer the dialogue target. `IAutoMovieLoudnessIntent` sets how the render brings the mix to the targets, and `IAutoMovieDeliveryContentAudit` names the loudness findings that block publication.

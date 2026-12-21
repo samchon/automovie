@@ -15,7 +15,7 @@ For long work with passes, draft from notes and verify against both parents.
 3. Preserve event order. Compose pictures and sound afresh. Write dialogue from each exchange's intent, information and outcome.
 4. Check the draft against the treatments and scripts.
 
-For a short with passes, derive events, consequences, setups, payoffs and ending from instructions. Decide when the audience and characters learn dangers and secrets. Cite the [brief](brief.md) and complete assigned [research](../planning/research.md#when-to-study).
+For a short with passes, derive events, consequences, setups, payoffs and ending from instructions. Decide when the audience and characters learn dangers and secrets. Cite the [brief](brief.md).
 
 For direct writing, base creative decisions on adopted instructions and assigned research.
 

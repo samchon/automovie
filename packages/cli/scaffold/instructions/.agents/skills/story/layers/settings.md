@@ -2,7 +2,7 @@
 
 Define world facts and baseline states for each subject. [Treatments](treatments.md) decide how events change or reveal them.
 
-Use [instructions](../planning/requirements.md#requirements), initial [discovery](../planning/discovery.md) and planned scenes to identify needed facts. Complete [research](../planning/research.md#when-to-study) and cite support and uncertainty.
+Use [instructions](../planning/requirements.md#requirements), initial [discovery](../planning/discovery.md) and planned scenes to identify needed facts. Cite support and uncertainty.
 
 ## Records
 

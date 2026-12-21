@@ -5,8 +5,6 @@ description: Prepares canon references, shot frames and turnaround views.
 
 # Image
 
-Use the motion hint for pose and camera. Use image references for appearance.
-
 | Read | To |
 | --- | --- |
 | [Image diffusion](diffusion/SKILL.md) | Generate, edit or finish an image |

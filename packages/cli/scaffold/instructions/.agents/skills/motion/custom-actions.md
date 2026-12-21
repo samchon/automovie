@@ -20,8 +20,6 @@ Read the motion guide at `node_modules/@automovie/motions/AGENTS.md` in the prod
 6. Vary a target or a starting pose and verify the resulting contacts and timing against the intended performance.
 7. [Test](../development/testing.md#motion-checks) the action. Then play it in the beat as an installed action under [passage review](playback.md#passage-review).
 
-Request only the [results the beat needs](../optimization/SKILL.md#request).
-
 ## Missing capability
 
 <!-- @reference Published @automovie/motions package guide, When a capability is missing. -->

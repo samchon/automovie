@@ -6,7 +6,7 @@ Keep language, register and factual constraints with requirements. Put facts in 
 
 ## Checkpoints
 
-Repeat discovery only on the long route with narrative passes. Inspect the available material at each applicable checkpoint.
+Repeat discovery only on the long route with narrative passes. Inspect the available material at each checkpoint below that the commission reaches.
 
 | Checkpoint, in order | What it looks for |
 | --- | --- |

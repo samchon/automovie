@@ -10,9 +10,9 @@ Build one film per screenplay folder. Compare the assembled scenes with the scre
 
 <!-- @reference `AutoMovieRenderVideo.planVideoEncoding`, `AutoMovieRenderProductionAacProfile` and `AutoMovieRenderMp4SrgbColour` in `@automovie/render` define the native profile. -->
 
-Check the [delivery profile](project-context.md#the-delivery-profile) against the native encoder before committing to a render. Its normal output is full-range sRGB H.264 MP4 at a positive even raster and an exact frame rate. Set a duration that yields whole frames.
+Check the [delivery profile](project-context.md#the-delivery-profile) against the native encoder before committing to a render. Set a duration that yields whole frames.
 
-The encoder writes one 48 kHz stereo AAC track when given a soundtrack. Plan separate assembly for other formats, color encodings or additional tracks. Check the decoded final file after any conversion.
+Plan separate assembly for a format, color encoding or track the native encoder does not produce. Check the decoded final file after any conversion.
 
 For a new host or changed export, decode a shot through a join before scaling. Compare matched frames with the delivery renderer or graded take and on both sides of any conversion or lossy intermediate. Verify darks, highlights and colors under the declared color range.
 

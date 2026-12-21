@@ -14,7 +14,7 @@ Stage every subject a direct render must show. For a generated film, describe un
 
 Declare each person's body parameters and use the shared Human skeleton for both coarse and detailed representations. Unless commissioned otherwise, draw a polygon man with `AutoMovieRenderHumanPolygon.createFigure` from `@automovie/render`. Its cartoon face shows facing and gaze. Reserve `build` for a faceless silhouette or a custom face.
 
-Omit clothing, modeled faces, skin and unrecorded changes of build from the coarse body. Fit worn and held [objects](#objects) under [rigging](../3d-modeling/rigging.md#binding).
+Omit clothing, modeled faces, skin and unrecorded changes of build from the coarse body. Fit worn and held [objects](#objects) under [rigging](../3d-modeling/rigging.md#attachments).
 
 ### Objects
 

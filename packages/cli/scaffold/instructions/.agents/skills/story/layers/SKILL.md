@@ -13,4 +13,6 @@ description: Writes each narrative layer and its notation.
 | [Scripts](scripts.md) | First-draft scenes, exchanges and release boundaries |
 | [Screenplay](screenplay.md) | Final action, dialogue, pictures and sound |
 
+Complete the layer's assigned [research](../planning/research.md#when-to-study) before writing it.
+
 Use [notation](notation.md) for stable scene headings and screenplay blocks.

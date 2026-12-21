@@ -45,7 +45,7 @@ Render the hint and [control channels](../../motion/shot.md#align-the-controls) 
 
 <!-- @reference `IAutoMovieGeneratedAcquisition.inputs` and `IAutoMovieControlRecord` in `@automovie/interface`. -->
 
-Include the scene file, hint interval, input roles and controls in the [request record](../../production/media-records.md#records). Locate cues by beat address or fixed passage and intervals in the [verified render report](../../production/media-records.md#render-reports)'s `cut`. Inspect submitted frames through transitions.
+Include the scene file, hint interval, input roles and controls in the [request record](../../production/media-records.md#records). Locate cues by beat address or fixed passage and intervals in the [verified render report](../../production/media-records.md#render-reports)'s `cut`.
 
 If the model receives guide passes, record the passes and frames it receives. Cite that render's `controls/record.json` asset path in `IAutoMovieGeneratedAcquisition.inputs`.
 

@@ -2,7 +2,7 @@
 
 ## Measurements and tool observations
 
-Check the model’s input modalities and audio tools before claiming to have heard a take. Measure duration, silence, clipping and loudness from decoded audio as applicable. Log decoding, playback commands and transcripts as tool operations.
+Check the model’s input modalities and audio tools before claiming to have heard a take. Measure duration, silence, clipping and loudness from decoded audio. Log decoding, playback commands and transcripts as tool operations.
 
 For a script comparison, report the recognized words, recognizer and uncertainty.
 

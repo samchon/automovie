@@ -8,7 +8,7 @@ Preserve fixed premises, meanings, events, reveal order and wording. Mark each r
 
 Write for the commissioned audience and the next layer. Follow the adopted language, voice and form, including fixed quotations and deliberate departures.
 
-Cite the relevant instruction sections in settings and treatments, or in the short or directly written screenplay. [Propagate changes and withdrawals](../correction/repair.md).
+Cite the instruction sections each decision realizes in settings and treatments, or in the short or directly written screenplay. [Propagate changes and withdrawals](../correction/repair.md).
 
 ## Asking the user
 

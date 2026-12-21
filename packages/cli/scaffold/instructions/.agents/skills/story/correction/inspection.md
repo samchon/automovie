@@ -12,7 +12,7 @@ Pair each paragraph with its parent. Check that it adds the decisions this layer
 
 Record the revision, coverage and checked failure types once. For screenplay sentences, keep a table with each locator and the failures found, or `-` for none. Record other losses to the recipient and support each finding.
 
-Lock findings before reading the author's response. The author repairs or objects on factual grounds. The classifier rules on objections by the effect on the recipient. Record every instance of recurring causes and send uncovered classes to discovery.
+Lock findings before reading the author's response. The author repairs or objects on factual grounds. The classifier rules on objections by the effect on the recipient. Record every instance of recurring causes.
 
 ## Changed work
 

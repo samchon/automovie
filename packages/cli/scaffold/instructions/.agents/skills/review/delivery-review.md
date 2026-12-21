@@ -2,15 +2,15 @@
 
 Inspect the complete current output against the [commission](../production/project-context.md). Use a [separate context](../story/workflow/routes.md#separate-contexts) for independent review. Label unavailable checks.
 
-## Output reviews
-
-### Narrative
+## Narrative
 
 For [direct writing or fixed text](../story/workflow/routes.md#who-writes-the-screenplay), check completeness and compare fixed text verbatim with the supplied revision. Record the handoff without a narrative verdict.
 
 Where narrative passes apply, check setups, consequences, ending, promises, duration, narrative records and commissioned references.
 
-### Video
+Use the recorded screenplay revision and narrative verdict under [route completion](../story/workflow/routes.md#completion). For later repairs, follow [closed passes](../story/correction/repair.md#closed-passes). Limit a pilot verdict to its inspected slice.
+
+## Video
 
 Give the independent viewer only the commission, screenplay, exact delivered cut and its decoded frames. Withhold film source, test logs, repair notes and passage observations until the viewer records initial findings.
 
@@ -22,13 +22,13 @@ Review [decoded frames](#decoded-frame-review) separately. Sparse sheets and dow
 
 Check the commissioned [control channels](../motion/shot.md#preserve-the-cue), [direct render](../video/rendering/preview.md#beauty-checks) or generated takes. On routes with narrative passes, check their records after the independent viewing.
 
-#### Decoded frame review
+### Decoded frame review
 
 Decode the exact candidate under [visual debugging](../visual-debugging/SKILL.md) and the [capture timing rules](../visual-debugging/capture.md#times). Follow every visible actor, including secondary and background cast, in presentation order on chronological sheets and consecutive strips. Open full-size frames for unclear details.
 
 Record frame indices, times, observations and every defect in each window, including slight unnatural motion or reactions.
 
-#### Measurement and comparison
+### Measurement and comparison
 
 Compare source and delivery across scenes and joins. For an AutoMovie render, use the check command's diagnostics and captures. Label sheets in film time.
 
@@ -40,21 +40,17 @@ Compare each release unit and the assembled running time with the commission. Tr
 
 Verify the assembled file's [delivery profile](../production/project-context.md#the-delivery-profile), including raster, frame count, presentation times and commissioned audio levels. Measure picture on output frames and sound on decoded audio. Compare revisions at [matching times](../visual-debugging/comparison.md). Keep accepted sheets and measurements under [media records](../production/media-records.md#files). Repair regressions or obtain the owner's acceptance.
 
-##### Generated cue verification
+### Generated cue verification
 
 Trace required cues and state changes from the request and selected take through trim and conform to the decoded cut. Include cues added in finishing. Record their decoded locations or omissions.
 
 Check reveal, continuity and commissioned sound on both sides of affected joins.
 
-### Assets
+## Assets
 
 Open each commissioned [appearance reference](../image/canon-references.md) from its subject record, compare it with the description and record which views the user accepted.
 
 Test visual assets in the commissioned use, including promised views and controls. For a 3D asset, inspect shape, contact, deformation and movement under [form inspection](../3d-modeling/inspection.md). For audio, follow [listening](../audio/listening.md).
-
-## Narrative records
-
-Use the recorded screenplay revision and narrative verdict under [route completion](../story/workflow/routes.md#completion). For later repairs, follow [closed passes](../story/correction/repair.md#closed-passes). Limit a pilot verdict to its inspected slice.
 
 ## Acceptance record
 
@@ -76,20 +72,6 @@ Limit retake verdicts to the interval checked. Promote only a cut with current w
 Open the acceptance record when the director assigns the first passage. Name the subject or candidate, intended interval and view. After capture or playback, add the source or file, observed frames or seconds, viewing mode, observer and open questions. Record the extent of planned and observed coverage.
 
 Record what the diagnostic view establishes and what the delivery view shows separately.
-
-### First-candidate record
-
-<!-- @reference The `automovie candidate` command help defines the candidate operations and options. -->
-
-When measuring the first candidate, run `pnpm run candidate open --output <name> --commission <kind> --production <mode>` at intake to create `docs/acceptance/<name>.candidate.json`. Use `pnpm run candidate <operation> --output <name>` with the same name for each later operation. Omitting the operation prints usage and fails.
-
-Mark the production `independent` for an observational benchmark that keeps its own decisions. Mark it `assisted` when anyone besides the commissioning user and the production's agents helped.
-
-Use `present` when the director first presents the output to the user. Give the delivered file or render report, your observation mode, the observed scope, your decision, each unresolved question and any recorded cost.
-
-For a screenplay split into scene files, give `--file` the complete reading copy or a fixed manifest of the presented revision. List each scene's path and SHA-256 in reading order in the manifest.
-
-Use `request` for each user request against that candidate, with its review mark when one exists. Use `correction` for an actionable defect within the [commissioned scope](../production/project-context.md#commissioned-scope) and `revision` for any other change. Run `complete` when the user's review of the first candidate ends. Keep later candidates in the acceptance record and its marks.
 
 ## Repairs
 

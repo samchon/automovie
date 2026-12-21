@@ -25,10 +25,10 @@ Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `-
 
 ## Type checking
 
-Reuse a running `pnpm run watch`. If none is running, start it once at the workspace root or standalone production root.
+Reuse a running `pnpm run watch`. If none is running, start it once at the workspace root or standalone production root. Never start `pnpm run lint` beside it; both run the same compile.
 
 ## Finishing a change
 
-Finish with `pnpm run lint` and `pnpm test` in the production.
+Finish with a clean result in the running `pnpm run watch` and with `pnpm test` in the production.
 
 Verify preserved and changed behavior in its actual consumer. Inspect the affected stills when a change alters a picture.
