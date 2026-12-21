@@ -39,7 +39,8 @@ export function refreshSkinPosePalette(
     16,
   );
   let changed: boolean = reset;
-  for (const [i, slot] of used.entries()) {
+  for (let i: number = 0; i < used.length; ++i) {
+    const slot: number = used[i]!;
     const at: number = 32 + i * 32;
     const world: boolean = rememberSkinPoseMatrix(
       pose,
@@ -72,7 +73,8 @@ export function refreshSkinPosePalette(
       pose.stretch = new Float64Array(stretchSize);
       changed = true;
     }
-    for (const slot of used)
+    for (let i: number = 0; i < used.length; ++i) {
+      const slot: number = used[i]!;
       changed =
         writeSkinStretch(
           mesh,
@@ -82,6 +84,7 @@ export function refreshSkinPosePalette(
           slot * SKIN_STRETCH_STRIDE,
           pose.jointMatrix,
         ) || changed;
+    }
   } else if (pose.stretch !== null) {
     pose.stretch = null;
     changed = true;
