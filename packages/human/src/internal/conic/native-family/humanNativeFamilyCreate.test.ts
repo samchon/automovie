@@ -9,6 +9,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
+import { humanNativeCalipersRead } from "../../calibration/native-calipers/humanNativeCalipersRead";
+import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import { humanConicLoftMirror } from "../conic-loft/humanConicLoftMirror";
 import { humanConicLoftPart } from "../conic-loft/humanConicLoftPart";
 import { humanConicLoftSource } from "../conic-loft/humanConicLoftSource";
@@ -107,4 +109,22 @@ test("refuses unresolved station requests before native outline preparation", ()
   });
   for (const invalid of [NaN, Infinity, -Infinity])
     assert.throws(() => humanConicLoftPart(family, [0, invalid, 30]), /stations must increase/u);
+});
+
+test("a registered digit keeps the root landing and the authored inter-knot calipers", () => {
+  const original = tube();
+  const part = humanConicLoftSource(original);
+  const family = humanNativeFamilyCreate({
+    original, bone: original, axis: part.axis, originals: new Map([[part.name, part]]),
+    features: [], protection: [], station: (s) => s,
+    scale: humanNativeScaleProfileCreate([[0, [1, 1]], [15, [1.1, 0.9]], [30, [1, 1]]]),
+    digitSections: [[15, [1.1, 0.9]]],
+  });
+  const values = family.values.map((row) => row.slice());
+  values[0]![0] = 7;
+  const source = humanConicLoftSource({ ...family, values });
+  assert.equal(source.front.positive.knots[0]!.value, 7);
+  const section = humanNativeCalipersRead(source, 15);
+  assert.ok(nclose(section.depth, 13.2, 1e-10));
+  assert.ok(nclose(section.breadth, 10.8, 1e-10));
 });

@@ -56,6 +56,7 @@ import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttac
 import { prepareHumanWallPoint } from "../native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-scaling/reflectHumanViewAxis";
 import { resolveHumanArmSections } from "../native-scaling/resolveHumanArmSections";
+import { resolveHumanLegSections } from "../native-scaling/resolveHumanLegSections";
 import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
 import { validateHumanNativeCalipers } from "../native-scaling/validateHumanNativeCalipers";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
@@ -212,6 +213,7 @@ export function buildHumanF1Native(
     ): AutoMovieVector2Tuple =>
       scales((net.stations.start + net.stations.end) / 2),
     resolvedFeatures?: IAutoMovieLoftRelief[],
+    digitSections?: AutoMovieHumanNativeFamily.ISpec["digitSections"],
   ): IAutoMovieHumanConicLoft.IFamily {
     maps.set(prior.name, { forward });
     const features: IAutoMovieLoftRelief[] =
@@ -229,6 +231,7 @@ export function buildHumanF1Native(
         originals,
         axis,
         scale: scales,
+        digitSections,
         station: forward,
         features,
         protection,
@@ -345,6 +348,9 @@ export function buildHumanF1Native(
   const armSections = request.scope === "all" && request.fields.armSections !== undefined
     ? resolveHumanArmSections(request.fields.armSections, original, originals, preset.armEndMm)
     : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
+  const legSections = request.scope === "all" && request.fields.legSections !== undefined
+    ? resolveHumanLegSections(request.fields.legSections, original, originals)
+    : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
   const {
     rootPorts,
     rootPrepared,
@@ -355,6 +361,7 @@ export function buildHumanF1Native(
     buildHumanF1NativeRoots(
       {
         armSections,
+        legSections,
         request,
         original,
         bone,
@@ -555,7 +562,7 @@ export function buildHumanF1Native(
       }
       const prior = original.digits[k]!.family;
       const axis = mapHumanMaterialAxis(prior, digit.family);
-      const extra = armSections.get(prior.name);
+      const extra = (digit.limb === "arm" ? armSections : legSections).get(prior.name);
       if (!extra)
         return { ...digit, family: make(prior, digit.family, () => size, axis) };
       // Keep the shared web at the base scale. A local phalanx edit must
@@ -573,7 +580,7 @@ export function buildHumanF1Native(
       return {
         ...digit,
         family: make(prior, digit.family, profile, axis,
-          measured(prior, axis, features, extra), identity, undefined, features),
+          [], identity, undefined, features, extra),
       };
     },
   );
