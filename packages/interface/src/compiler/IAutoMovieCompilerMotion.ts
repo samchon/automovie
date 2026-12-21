@@ -149,6 +149,26 @@ export interface IAutoMovieCompilerMotion {
     null
   >;
 
+  /**
+   * Solve the earliest drag-free launch to a world mark at a given speed, or
+   * read a known launch after a positive elapsed time. Gravity acts along -Y.
+   * The result gives the initial velocity in m/s, seconds and final position
+   * in metres. Refuse an unreachable target or an unrepresentable flight.
+   */
+  ballistic(
+    input: { from: IAutoMovieVector3 } & (
+      | { to: IAutoMovieVector3; speed: number; constraint: "total" | "horizontal" }
+      | { velocity: IAutoMovieVector3; time: number }
+    ),
+  ): IAutoMovieResult<{
+    time: number;
+    velocity: IAutoMovieVector3;
+    position: IAutoMovieVector3;
+  }, IAutoMovieConstraintError, null>;
+
+  /** Seconds to fall a finite nonnegative distance in metres from rest under standard gravity. */
+  freeFallTime(drop: number): IAutoMovieResult<number, IAutoMovieConstraintError, null>;
+
   /** Pin each continuous stance run from parallel resolved frames and ground observations. */
   pinStance(
     input: IAutoMoviePinStanceTargets.IProps,

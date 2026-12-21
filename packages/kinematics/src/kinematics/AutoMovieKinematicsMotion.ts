@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionMoved,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
-import { AutoMoviePhysicsInspection } from "@automovie/physics";
+import { AutoMoviePhysicsInspection, AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 import { installAudit } from "../internal/audit/installAudit";
 import { judgeCondition } from "../internal/audit/judgeCondition";
@@ -21,6 +21,7 @@ import { garment } from "../internal/playback/garment";
 import { installRecording } from "../internal/playback/installRecording";
 import { installSimulation } from "../internal/playback/installSimulation";
 import { installProgram } from "../internal/program/installProgram";
+import { ballistic } from "../internal/projectile-flight/ballistic";
 import { constraintResult } from "../internal/rig/constraintResult";
 import { preparePlayback } from "../internal/rig/preparePlayback";
 import { prepareRig } from "../internal/rig/prepareRig";
@@ -52,6 +53,8 @@ export namespace AutoMovieKinematicsMotion {
         prepareRig,
         preparePlayback,
         prepareScene,
+        ballistic,
+        freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
         pinStance,
         garment,
         ...presentation,

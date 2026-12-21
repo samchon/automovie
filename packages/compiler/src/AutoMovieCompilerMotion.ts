@@ -45,6 +45,14 @@ export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements 
     return this.services.motion.effect;
   }
 
+  public get ballistic(): IAutoMovieCompilerMotion["ballistic"] {
+    return this.services.motion.ballistic;
+  }
+
+  public get freeFallTime(): IAutoMovieCompilerMotion["freeFallTime"] {
+    return this.services.motion.freeFallTime;
+  }
+
   public get pinStance(): IAutoMovieCompilerMotion["pinStance"] {
     return this.services.motion.pinStance;
   }
