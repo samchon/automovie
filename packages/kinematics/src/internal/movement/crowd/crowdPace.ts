@@ -26,7 +26,7 @@ export function crowdPace(
   const fear = flight && effects?.morale;
   const share: number = spread ? Math.max(spread.least,
     1 + spread.deviation / spread.mean * effect(fear?.fluctuation, morale) * normal("pace")) : 1;
-  const speed: number = Math.sqrt((pace.gait === "walk" ? 0.25 : 1.3) * Gravity.STANDARD *
+  const speed: number = Math.sqrt(pace.froude * Gravity.STANDARD *
     (rig.measures?.get("hipHeight") ?? NaN)) * share *
     effect(effects?.fatigue.pace, rig.attributes?.fatigue ?? 0) * effect(fear?.speed, morale);
   const delay = latency ? responseDelay(latency, Random.deriveSeed(pace.seed, "group", subject, "latency"), morale) : 0;

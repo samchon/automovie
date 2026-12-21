@@ -40,7 +40,7 @@ function plan(spacing: Spacing, starts: Point[]) {
 }
 const walk: Spacing = {
   type: "avoiding", members: [{ subject: "0", goals: [point(0, 10)] }],
-  pace: { gait: "walk", seed: "s" }, start: 0, end: 20,
+  pace: { froude: 0.25, seed: "s" }, start: 0, end: 20,
 };
 
 test("the group avoids a moving course and preserves world offsets", () => {

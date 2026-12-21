@@ -73,6 +73,7 @@ describe("AutoMovieMotionHumanGroup", () => {
     });
     assert.deepEqual(crowded.map(({ subject }) => subject), ["team.0", "team.1"]);
     assert.equal(crowded[0]!.group.spacing.type, "avoiding");
+    assert.deepEqual(crowded[0]!.group.spacing.pace, { seed: PACE.seed, froude: 0.25 });
 
     const wide: IAutoMovieMotionHumanFormation = {
       ...FORMATION,
