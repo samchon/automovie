@@ -10,4 +10,4 @@ Constructs the literal clear condition token from the authored props, without me
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCondition.clear: Returns a finished-film clearance condition requiring passing bodies to stay apart by their margins; the compiler checks separation. The public SDK test `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` ("clear keeps the movers, fixed bodies and margins for every passing pair") exercises `AutoMovieMotionCondition.clear` directly and asserts that clear keeps the movers, fixed bodies and margins for every passing pair.
+The public SDK test `"clear holds for two bodies kept a metre apart over the interval and breaches, naming the pair and its margin, when they stand a quarter metre apart"` in `packages/motions/src/primitives/entity/fixture/AutoMovieMotionCondition.test.ts` exercises `AutoMovieMotionCondition.clear` through `AutoMovieCompiler.motion.judge`, asserting clearance holds at 1 m separation and reports a breach at 0.25 m. The test currently fails in `motion.judge` (`kind: "reference"`, `"A condition input is unavailable or ambiguous."`).

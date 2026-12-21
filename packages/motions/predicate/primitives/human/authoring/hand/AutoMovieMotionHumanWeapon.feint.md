@@ -16,10 +16,8 @@ The test requires:
 
 - `delivery` comes before `shown`;
 - `delivery` to `shown` lasts between the share of the elite delivery and the share of the novice delivery;
-- the fist travels at least `AutoMovieCoreFilmTolerance.SITE` over that part;
+- the fist travels at least `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` over that part;
 - the fist stays apart from `b`'s sternum at `shown`;
-- the fist is back within `SITE` of where it was at `delivery` by the end of the film.
-
-At HEAD every case is refused at its operand, because the compiler has no service for the `"strike"` that shows the blow (#5396, #5448).
+- the fist is back within `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` of where it was at `delivery` by the end of the film.
 
 The test does not measure a feint shown with other limbs, the partner's reading of it, or the bounds of the played motion.

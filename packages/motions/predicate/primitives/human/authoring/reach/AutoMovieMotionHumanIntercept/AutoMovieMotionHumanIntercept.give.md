@@ -18,4 +18,4 @@ AutoMovieMotionHumanIntercept.give stops a prop in flight with open hands and gi
 
 Three parts of the promise stay unmeasured: that the ball stops, that the hands are open at the contact, and that the hands give with it.
 
-The test fails until the compiler gains an operation-length law and a service for `intercept` (#5396).
+The test passes.

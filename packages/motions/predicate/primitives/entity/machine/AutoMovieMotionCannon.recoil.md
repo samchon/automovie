@@ -10,4 +10,7 @@ Assembles literal travels and a minimum-jerk profile from the authored travel, r
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCannon.recoil: Returns an entity movement placing the cannon and declaring recoil, optional held elevation, run-up track and wheel roll travels; the compiler solves the carriage motion. The public SDK test `packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts` ("cannon recoil declares the backward travel, elevation and return to battery") exercises `AutoMovieMotionCannon.recoil` directly and asserts that cannon recoil declares the backward travel, elevation and return to battery.
+Two passing public SDK tests in `packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts` exercise `AutoMovieMotionCannon.recoil`:
+
+- `"one plan schedules the return relative to the measured recoil end"` verifies scheduling the run-up relative to recoil end.
+- `"recoil runs the carriage back its travel from the shot's momentum, braked evenly so a carriage twice as heavy takes twice as long, holds the laid elevation and runs up to battery"` verifies backward travel, mass-scaled braking time, held elevation, and return to battery.

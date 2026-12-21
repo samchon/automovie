@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Keep the entered cart-relative offset at the stop unless the author supplies a separate floor destination.
+The walker's body keeps its authored offset from the cart as it drives the cart to the arrival frame, optionally holding the handles past the stop.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -10,4 +10,9 @@ AutoMovieMotionHumanCarrier.pushCart binds authored values to public declaration
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Keep the entered cart-relative offset at the stop unless the author supplies a separate floor destination. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` ("carrier pushCart refuses an unstaged forward cart") calls `AutoMovieMotionHumanCarrier.pushCart` on carrier `cart` by its `leftHandle` and `rightHandle` sites against a 10 N resistance to a point 1 m ahead, its params cast past the type, in the `humanTemplateFixture` context, which stages an average performer and a partner standing 0.52 m ahead but no prop, and asserts that the result is refused with a finding whose path is not empty. It does not check which parameter the refusal names. No case pushes a staged cart, so the push itself is unmeasured.
+Two tests in `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` exercise `AutoMovieMotionHumanCarrier.pushCart`:
+
+- `"a retained push keeps the walker's offset and omits the release after settling"` (passing) verifies the emitted `travel` kept-offset target, `stop` end, omitted `custodyPush` release, and `stand` interrupt keeping `"grip"`.
+- `"pushCart refuses the unstaged cart"` runs `pushCart` through `AutoMovieCompiler.motion.prepare` without staging `cart` and asserts a refusal naming `"cart"`; it currently fails because `motion.prepare` returns `motion.action` `kind: "service"` `value: "custodyPush"` before checking the unstaged carrier.
+
+Playing a staged cart push is not exercised by this unit test.

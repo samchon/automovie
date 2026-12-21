@@ -10,13 +10,4 @@ It calls no helper and returns the literal `strike` operation record without eva
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.strike drives a point of the body through its target at a stated speed and brings it back. The public SDK test "strike drives the palm through its target and brings it back, faster at the contact for a faster stated speed, for any body" in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` checks this. On the `m-average` and `f-small` bodies, the right palm strikes a point at chest height ahead of the right shoulder at 4 m/s. The test requires four things:
-
-- the palm meets the point at `impact`;
-- the hand ends within `AutoMovieCoreFilmTolerance.SITE` of where it started;
-- the play keeps the bounds every motion keeps, and two plays give the same poses;
-- on `m-average`, the hand moves faster at the contact when 6 m/s is stated than when 4 m/s is.
-
-The hand's speed is measured across a window of one `AutoMovieCoreFilmTolerance.REFINEMENT` step at the stated speed on either side of the contact. The test does not compare it with the stated value, so the stated speed itself stays unmeasured.
-
-The test fails until the compiler gains a service for `strike` (#5396).
+The test `"both, meet, wrap, face, point, thread, openPalmReturn, overHead, strike, leg, side and travel declare valid reach operations"` in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` imports `AutoMovieMotionHumanReach` from `@automovie/motions`, builds a palm `strike` operation at 4 m/s with `outcome: { type: "land" }`, asserts `struck.type === "strike"`, and admits it through `AutoMovieCompiler.motion.program`. Played palm impact, return to entry, and speed scaling are not exercised by this unit test.

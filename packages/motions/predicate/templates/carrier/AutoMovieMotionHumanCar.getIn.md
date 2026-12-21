@@ -10,8 +10,4 @@ The caller supplies a doorway and the required crown clearance in metres. HumanB
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The runtime case in `src/templates/carrier/AutoMovieMotionHumanCar.test.ts` checks the order of the entry cues, the linked rest times, and continuity into a seated action.
-
-Prior coverage before the SDK migration follows. The current implementation is unverified.
-
-AutoMovieMotionHumanCar.getIn: Combines the declared car-entry clock and operation with a crown keep-clear region through CAR_ENTRY; the compiler solves the seated entry. The feature case `carrier-car-get-in` in `packages/motions/src/executable/cases/feature/carrierFeatures.ts` stands an average performer beside the driver's door of a stock sedan, facing the car, and plays `getIn` onto the prepared `driverSeat` through the `driverAperture`. It requires `leadIn`, `seated` and `swung` in that order, and the performer to end seated.
+The public SDK unit test `"the driver sits through the specified aperture before the trailing foot enters"` in `packages/motions/src/templates/carrier/AutoMovieMotionHumanCar.test.ts` prepares `AutoMovieMotionHumanCar.getIn` followed by a seated hold on a staged `AutoMovieArchetypeVehicle` sedan through `AutoMovieCompiler.motion.prepare`, asserting `leadIn < seated < swung`, aperture clearance, and continuity into the seated action. The test currently fails in `motion.selection` (`path: "$.performers[0].actions[0].parts[0].by"`, `value: "toward"`, `"This side needs additional placement or pose evidence."`), which drops the entry action.

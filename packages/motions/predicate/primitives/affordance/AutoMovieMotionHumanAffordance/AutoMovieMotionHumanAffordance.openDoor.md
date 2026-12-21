@@ -10,6 +10,7 @@ Function `AutoMovieMotionHumanAffordance.openDoor` builds only the `reach`/`held
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The runtime cases in `packages/motions/src/primitives/affordance/AutoMovieMotionHumanAffordance.declarations.test.ts` cover a moving handle and both insertion outcomes.
+Two public SDK unit tests exercise `AutoMovieMotionHumanAffordance.openDoor`:
 
-AutoMovieMotionHumanAffordance.openDoor: Motion primitive. It returns the Motion compiler's prepared result for a hand taking a door handle and following the leaf; `src/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.human` computes the reach, grip and body recourse through the compiled `DOOR_HOLD` declaration. The public SDK test `packages/motions/src/primitives/affordance/AutoMovieMotionHumanAffordance.test.ts` ("openDoor holds the door handle from the reach") exercises `AutoMovieMotionHumanAffordance.openDoor` directly and asserts that openDoor holds the door handle from the reach.
+- `"openDoor declares a handle grip on the door and admits the program through the compiler"` in `packages/motions/src/primitives/affordance/AutoMovieMotionHumanAffordance.test.ts` compiles the declared door-handle grip program through `AutoMovieCompiler.motion.program`.
+- `"the same moving door site controls the reach and grip"` in `packages/motions/src/primitives/affordance/AutoMovieMotionHumanAffordance.declarations.test.ts` verifies the reach phase and `gripOn` operand bind the same moving door handle site with `take: false`.

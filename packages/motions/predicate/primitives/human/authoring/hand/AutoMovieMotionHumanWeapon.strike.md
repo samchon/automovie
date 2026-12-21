@@ -16,8 +16,6 @@ The test requires:
 
 - `launch` comes before `impact`;
 - with a `land` outcome, the right fist socket meets `b`'s sternum at `impact`;
-- with a `miss` outcome of clearance 0.1 m or 0.2 m, the fist stays apart from the sternum at `impact` by that clearance, within `AutoMovieCoreFilmTolerance.SITE`.
-
-At HEAD every case is refused at its operand, because the compiler has no service for `"strike"` (#5396, #5448).
+- with a `miss` outcome of clearance 0.1 m or 0.2 m, the fist stays apart from the sternum at `impact` by that clearance, within `AutoMovieGeometryFilmToleranceOperations.FILM_SITE`.
 
 The test does not measure the fist's speed at contact, a `stop` or `through` outcome, other limbs or striking points, or the bounds of the played blow.

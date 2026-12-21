@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The leading foot meets its live destination at lead, the other at boarded. Keep both planted during the settling interval before continuing on the carrier.
+Boarding declares a `board` transfer onto both live foot targets between `lead` and `boarded` and exposes an interrupt window into `rideMovingSupport` starting at `boarded`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -10,4 +10,4 @@ AutoMovieMotionHumanMovingSupport.supportTransfer binds authored values to publi
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The leading foot meets its live destination at lead, the other at boarded. Keep both planted during the settling interval before continuing on the carrier. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanMovingSupport.test.ts` ("moving support supportTransfer refuses an unstaged destination deck") calls `AutoMovieMotionHumanMovingSupport.supportTransfer` leading with the left foot onto the `leftFoot` and `rightFoot` sites of prop `deck`, its params cast past the type, in the `humanTemplateFixture` context, which stages an average performer and a partner standing 0.52 m ahead but no prop, and asserts that the call throws an error whose message contains "no prop named deck". The template throws here instead of returning a refusal. No case transfers onto a staged deck, so the transfer itself is unmeasured.
+The passing test `"boarding retains both live foot targets and refuses the missing deck"` in `packages/motions/src/templates/carrier/AutoMovieMotionHumanMovingSupport.test.ts` verifies `AutoMovieMotionHumanMovingSupport.supportTransfer` emits a `board` operand from `lead` to `boarded` with a `rideMovingSupport` interrupt at `boarded`, and runs it through `AutoMovieCompiler.motion.prepare` without staging `deck`, verifying a refusal with a non-empty path naming `"deck"`. Boarding a staged deck is not exercised by this unit test.

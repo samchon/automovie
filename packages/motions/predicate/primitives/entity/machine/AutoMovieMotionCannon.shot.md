@@ -10,4 +10,4 @@ Passes half the authored diameter as radius and forwards the supplied inertia ra
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCannon.shot: Returns a rigid movement declaring a round shot launched from the gun muzzle over a level ground plane; the compiler integrates ballistic flight and impacts. The public SDK test `packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts` ("cannon shot declares flight from the gun muzzle over level ground") exercises `AutoMovieMotionCannon.shot` directly and asserts that cannon shot declares flight from the gun muzzle over level ground.
+The passing public SDK test `"shot leaves the muzzle at its speed as the gun fires, a faster shot farther, and bounds over the ground without passing below it"` in `packages/motions/src/primitives/entity/machine/AutoMovieMotionCannon.test.ts` exercises `AutoMovieMotionCannon.shot`, verifying muzzle launch speed scaling, range, and ground-plane bounce without penetration.

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Seat and floorboard sites carry the rider while the hands reach separate live grips.
+The seated rider places both soles on the floorboard sites and grips both moving handlebar sites.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -10,4 +10,4 @@ AutoMovieMotionHumanVehicleRiding.rideScooter binds authored values to public de
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Seat and floorboard sites carry the rider while the hands reach separate live grips. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts` ("vehicle riding rideScooter refuses an unstaged scooter") calls `AutoMovieMotionHumanVehicleRiding.rideScooter` on the seat, foot and grip sites of prop `scooter`, its params cast past the type, in the `humanTemplateFixture` context, which stages an average performer and a partner standing 0.52 m ahead but no prop, and asserts that the result is refused with a finding whose path is not empty. It does not check which parameter the refusal names. No case rides a staged scooter, so the ride itself is unmeasured.
+The passing test `"vehicle riding rideScooter refuses an unstaged scooter"` in `packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.test.ts` runs `AutoMovieMotionHumanVehicleRiding.rideScooter` through `AutoMovieCompiler.motion.prepare` without staging `scooter` and verifies a refusal with a non-empty finding path naming `"scooter"`. Staged scooter playback is exercised in Gallery vehicle checks rather than this unit test.

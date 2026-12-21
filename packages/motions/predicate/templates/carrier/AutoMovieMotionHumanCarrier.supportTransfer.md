@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The two-surface docking relation requires corner drift and level checks. A service finding retains the full request until the compiler admits this relation.
+A co-moving dock transfer requires an explicit docking service; when unavailable, the call returns a structured service refusal naming the docking requirement rather than publishing a transfer.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
@@ -10,4 +10,4 @@ AutoMovieMotionHumanCarrier.supportTransfer binds authored values to public decl
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The two-surface docking relation requires corner drift and level checks. A service finding retains the full request until the compiler admits this relation. The public SDK test `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` ("carrier supportTransfer refuses an unstaged dock surface") calls `AutoMovieMotionHumanCarrier.supportTransfer` onto surface `deck` of prop `dock`, its params cast past the type, in the `humanTemplateFixture` context, which stages an average performer and a partner standing 0.52 m ahead but no prop, and asserts that the result is refused with a finding whose path is not empty. It does not check which parameter the refusal names. No case transfers onto a staged surface, so the transfer itself is unmeasured.
+The passing test `"a docking refusal keeps the missing dock surfaces and the co-moving requirement"` in `packages/motions/src/templates/carrier/AutoMovieMotionHumanCarrier.test.ts` calls `AutoMovieMotionHumanCarrier.supportTransfer` with `docking: "co-moving"` and verifies it returns `success: false`, `value: null`, and a `service` finding at `path: "supportTransfer.docking"`. Playing a transfer onto a staged dock is not exercised by this unit test.

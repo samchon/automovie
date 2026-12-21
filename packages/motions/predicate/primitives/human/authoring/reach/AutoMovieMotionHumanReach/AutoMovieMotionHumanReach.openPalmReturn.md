@@ -10,9 +10,7 @@ It uses no helper and returns only the `reachOpenPalmReturn` declaration built f
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.openPalmReturn reaches an open palm out, holds it still on its target and returns it by the way it came. The case `reach-open-palm-and-return` of `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` checks this. It is played by the public SDK feature suite `packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts` on the `m-average` body after a stand. The palm faces ahead with the fingers up. The case requires four things:
+Two public SDK suites cover `AutoMovieMotionHumanReach.openPalmReturn`:
 
-- the right palm travels at least `AutoMovieCoreFilmTolerance.SITE` to `hold`;
-- the palm moves no more than `AutoMovieCoreFilmTolerance.SITE` from `hold` to the hold's end;
-- the hand is back within 1 cm of where it started by the film's end;
-- the play keeps the bounds every motion keeps.
+- The unit test `"both, meet, wrap, face, point, thread, openPalmReturn, overHead, strike, leg, side and travel declare valid reach operations"` in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` asserts `openPalmReturn` emits a `reachOpenPalmReturn` operation and admits it through `AutoMovieCompiler.motion.program`.
+- The feature case `reach-open-palm-and-return` in `packages/motions/src/executable/cases/feature/reachArmFeatures.ts` (run by `packages/motions/src/executable/cases/feature/checkMotionFeatureCase.test.ts`) plays it on `m-average` after a stand and verifies the right palm travels at least `AutoMovieGeometryFilmToleranceOperations.FILM_SITE` to `hold`, stays within `FILM_SITE` during the hold, returns within 1 cm of entry by film end, and keeps all motion bounds.

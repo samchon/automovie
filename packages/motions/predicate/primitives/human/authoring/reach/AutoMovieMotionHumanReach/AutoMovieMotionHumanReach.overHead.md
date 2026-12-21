@@ -10,11 +10,4 @@ It calls no helper and only returns the literal `reachOverHead` operation with t
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionHumanReach.overHead lifts a held rigid shell over the crown, seats it on the head and lets go of it. The public SDK test "overHead lifts a held helmet over the crown, seats its wear site on the head and lets go of it, for any body" in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` checks this. On the `m-average` and `f-small` bodies, the right hand holds a cycling helmet at hip height before the body. The test requires four things:
-
-- `lifted`, `placed` and `release` come in order;
-- the helmet's `wear` site meets the crown at `release` and at the film's end;
-- neither hand grips the helmet at the end;
-- the play keeps the bounds every motion keeps, and two plays give the same poses.
-
-The test fails until the over-head route clears the head (#5405) and the helmet's seated pose does too (#5410). On HEAD, the compiler refuses the traverse over the crown. The head or body gap is -2.29 mm at 62.5% of it on `m-average` and -3.05 mm at 50.0% on `f-small`, against a -2.00 mm minimum.
+The passing test `"both, meet, wrap, face, point, thread, openPalmReturn, overHead, strike, leg, side and travel declare valid reach operations"` in `packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts` imports `AutoMovieMotionHumanReach` from `@automovie/motions`, builds a `reachOverHead` operation for putting on `helmet` across `lifted`/`placed`/`release`, asserts `overHead.type === "reachOverHead"`, and admits it through `AutoMovieCompiler.motion.program`. Played helmet placement over the crown is exercised by the feature case `helmet-put-on` rather than this unit test.
