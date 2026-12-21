@@ -149,8 +149,9 @@ export function measureDelivery(
             row.length !== refRow.length)
             return fail("An encoded knot is missing, invalid or displaced.", [...reference.path, j]);
           for (let axis: number = 0; axis < row.length; ++axis) {
+            const value: number = row[axis]!;
             const original: number = refRow[axis]!;
-            if (row[axis]! !== (snapshot ? original : Math.fround(original)))
+            if (value !== (snapshot ? original : Math.fround(original)))
               return fail("A channel tuple differs from its source.", [...reference.path, j, axis]);
           }
         }
