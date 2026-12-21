@@ -29,7 +29,7 @@ export namespace AutoMovieMotionHumanAnimalLeading {
             props: {
               target: { type: "site", entity: on, site: point },
               side: hand, start: "start", time: "grip", release: "release", back: "end",
-              take: false, recourse: [],
+              take: false, recourse: ["lower"],
             },
           },
         },

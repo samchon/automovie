@@ -8,7 +8,7 @@ test("one arm follows the lead while the handler and animal retain their separat
   const lead = binding?.operands?.lead;
   assert.ok(lead?.type === "gripOn");
   assert.equal(lead.props.take, false);
-  assert.deepEqual(lead.props.recourse, []);
+  assert.deepEqual(lead.props.recourse, ["lower"]);
   assert.deepEqual(lead.props.target, { type: "site", entity: "dog", site: "lead" });
   assert.equal(lead.props.time, "grip");
   assert.equal(lead.props.release, "release");
