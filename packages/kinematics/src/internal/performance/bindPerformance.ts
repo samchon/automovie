@@ -231,8 +231,12 @@ export namespace bindPerformance {
         !timing.tracks.some((item) => item.performer === id && item.start < until) &&
         !timing.humans?.some((item) => item.row.performer === id && item.row.entry < until)) {
       if (site === undefined) return actor.root;
-      const frame = actor.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
-      return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+      for (let i = 0; i < actor.frames.length; ++i) {
+        const f = actor.frames[i]!;
+        if (f.type === "site" && f.path.length === 1 && f.path[0] === site)
+          return { position: f.world.translation, rotation: f.world.rotation };
+      }
+      return undefined;
     }
     if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
       return drives.at(id, site, { filmSecond: start });
@@ -282,7 +286,11 @@ export namespace bindPerformance {
     const projection = projections?.get(id)?.get(site)?.resolve;
     return (time: number, left: boolean) => {
       const { root, bones } = plan.pose(time, left, overlays, projection);
-      return Rigid.prepareCompose(root)(rigSite(rig, bones!, site)!);
+      const local = rigSite(rig, bones!, site)!;
+      return {
+        position: V.add(root.position, Q.rotateVector(root.rotation, local.position)),
+        rotation: Q.normalize(Q.multiply(root.rotation, local.rotation)),
+      };
     };
   }
   // Seat bindings require the complete material frame. The dependency
@@ -293,8 +301,12 @@ export namespace bindPerformance {
     if (!plan || rigs.get(id)?.human) return undefined;
     const sample = plan.sample(instant, undefined, undefined, "subject").subject;
     if (site === undefined) return sample.root;
-    const frame = sample.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
-    return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+    for (let j = 0; j < sample.frames.length; ++j) {
+      const f = sample.frames[j]!;
+      if (f.type === "site" && f.path.length === 1 && f.path[0] === site)
+        return { position: f.world.translation, rotation: f.world.rotation };
+    }
+    return undefined;
   }
   const notesCollected: Motion.IPlacedError[] = [];
   const supports = { ...retained, carrier };

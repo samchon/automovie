@@ -28,11 +28,31 @@ const QUATERNION_NORM_TOLERANCE = 1e-3;
 function normalizeZero<T>(value: T): T {
   if (typeof value === "number") return (value === 0 ? 0 : value) as T;
   if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map(normalizeZero) as T;
+  if (Array.isArray(value)) {
+    let out: unknown[] = value;
+    for (let i = 0; i < value.length; ++i) {
+      const item: unknown = value[i];
+      const next: unknown = normalizeZero(item);
+      if (!Object.is(next, item)) {
+        if (out === value) out = value.slice();
+        out[i] = next;
+      }
+    }
+    return out as T;
+  }
   if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return value;
-  const result: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value)) result[key] = normalizeZero(item);
-  return result as T;
+  const source = value as Record<string, unknown>;
+  let target: Record<string, unknown> = source;
+  for (const key in source) {
+    if (!Object.hasOwn(source, key)) continue;
+    const item: unknown = source[key];
+    const next: unknown = normalizeZero(item);
+    if (!Object.is(next, item)) {
+      if (target === source) target = { ...source };
+      target[key] = next;
+    }
+  }
+  return target as T;
 }
 
 function selectDeclaration(
@@ -264,10 +284,17 @@ export function installRecording(
           "a continuous joint hierarchy", "The recorded set of bones changes in this schedule.");
         tracks.push(...bound);
       }
-      const effects = filmSeconds.map((filmSecond) => ({
-        filmSecond, samples: structuredClone(samples.get(filmSecond)!.effects),
-      }));
-      const payload = normalizeZero({ rate, tracks, effects, particles: [], custody: structuredClone(reader.custody) });
+      const effects = new Array<Motion.IEffects>(filmSeconds.length);
+      for (let i = 0; i < filmSeconds.length; ++i) {
+        const filmSecond = filmSeconds[i]!;
+        const frameEffects = samples.get(filmSecond)!.effects;
+        effects[i] = {
+          filmSecond,
+          samples: frameEffects.length ? structuredClone(frameEffects) : [],
+        };
+      }
+      const custody = reader.custody.length ? structuredClone(reader.custody) : [];
+      const payload = normalizeZero({ rate, tracks, effects, particles: [], custody });
       const provenance = provenanceOf(source, reader, opening, schedule);
       if (!provenance.success) return { ...provenance, value: null };
       const payloadKey = request.run({}, (context) => ({ success: true, value: context.digest(payload) }));

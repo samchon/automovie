@@ -63,9 +63,21 @@ export function assess(
     }
   }
   function select(sample: Reader.ISample, id: string): Shape[] {
-    if (!sample.performers.some((s) => s.id === id)) return [];
+    let found = false;
+    for (let i = 0; i < sample.performers.length; ++i) {
+      if (sample.performers[i]!.id === id) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) return [];
     seen.add(id);
-    return sample.shapes.filter((s) => s.entryId === id);
+    const out: Shape[] = [];
+    for (let i = 0; i < sample.shapes.length; ++i) {
+      const s = sample.shapes[i]!;
+      if (s.entryId === id) out.push(s);
+    }
+    return out;
   }
   function matching(actual: Shape[], expected: Shape[]): boolean {
     const len = expected.length;
@@ -89,16 +101,22 @@ export function assess(
     return true;
   }
   const sweeps = new Map<number, ReturnType<typeof Contact.prepareSweep>>();
-  const solidCache = new Map<string, { shape: Shape; solid: ReturnType<typeof readPhysicalShape> }>();
+  type SolidEntry = {
+    shape: Shape;
+    solid: ReturnType<typeof readPhysicalShape>;
+    bounds?: ReturnType<typeof Geometry.preparePhysicalShapeBounds>;
+  };
+  const solidCache = new Map<string, SolidEntry>();
   const pairDistanceCache = new Map<object, Map<object, ReturnType<typeof Geometry.preparePhysicalShapePairDistance>>>();
   let sweepBoxes = new Float64Array(0);
 
-  function solidOf(shape: Shape): ReturnType<typeof readPhysicalShape> {
+  function solidEntryOf(shape: Shape): SolidEntry {
     const cached = solidCache.get(shape.id);
-    if (cached && same(shape, cached.shape)) return cached.solid;
+    if (cached && same(shape, cached.shape)) return cached;
     const solid = readPhysicalShape(shape);
-    solidCache.set(shape.id, { shape, solid });
-    return solid;
+    const entry: SolidEntry = { shape, solid };
+    solidCache.set(shape.id, entry);
+    return entry;
   }
 
   function pairDistanceOf(
@@ -154,32 +172,44 @@ export function assess(
     // at each distinct split, including a failed observation. The end is
     // the left limit and must never be read as the exact boundary pose.
     function index(shapes: Shape[]) {
-      return new Map(shapes.map((s) => [s.id, s.frame]));
+      const map = new Map<string, Shape["frame"]>();
+      for (let i = 0; i < shapes.length; ++i) map.set(shapes[i]!.id, shapes[i]!.frame);
+      return map;
     }
-    const limits = closing.map(index);
+    const limits = [index(closing[0]!), index(closing[1]!)];
     const interior = new Map<number, typeof limits | null>();
     function at(t: number) {
       if (t === hi) return limits;
       const known = interior.get(t);
       if (known !== undefined) return known;
       const sample = reader.read({ filmSecond: t });
-      const rows = sample.success ? pair.map((id) => select(sample.value, id)) : null;
-      const result = rows && matching(rows[0]!, first) && matching(rows[1]!, second) ? rows.map(index) : null;
+      const rows = sample.success ? [select(sample.value, pair[0]), select(sample.value, pair[1])] : null;
+      const result = rows && matching(rows[0]!, first) && matching(rows[1]!, second)
+        ? [index(rows[0]!), index(rows[1]!)] : null;
       interior.set(t, result);
       return result;
     }
     function bind(shapes: Shape[], i: number) {
       const pieces = spans[i]?.pieces;
-      return shapes.map((shape) => {
-        const solid = solidOf(shape);
+      const out = new Array<{
+        shape: Shape;
+        solid: ReturnType<typeof readPhysicalShape>;
+        rate: number | null;
+        box: Shape["bounds"] | null | undefined;
+      }>(shapes.length);
+      for (let k = 0; k < shapes.length; ++k) {
+        const shape = shapes[k]!;
+        const entry = solidEntryOf(shape);
+        const solid = entry.solid;
         const piece = pieces?.get(shape.id);
         const rate = lo === hi ? 0 : piece?.maximumSpeed ?? null;
         // A spatial enclosure remains valid at a straight knee where
         // joint speed is unbounded. Overlapping boxes still need rates.
         const box = !solid ? null : lo === hi
-          ? Geometry.preparePhysicalShapeBounds(solid)(shape.frame) : piece?.bounds;
-        return { shape, solid, rate, box };
-      });
+          ? (entry.bounds ??= Geometry.preparePhysicalShapeBounds(solid))(shape.frame) : piece?.bounds;
+        out[k] = { shape, solid, rate, box };
+      }
+      return out;
     }
     const left = bind(first, 0);
     const right = bind(second, 1);
