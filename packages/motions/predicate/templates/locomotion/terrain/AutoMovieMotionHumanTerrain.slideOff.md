@@ -6,7 +6,7 @@ Retain palm support as both feet return to the ground.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The builder binds authored marks and named inputs. The compiler owns timing, geometry, contact fitting and playback.
+Template `AutoMovieMotionHumanTerrain.slideOff` maps `durations`, `bear` and `insets` (`seat`, `palms`) into a three-stance `Base.support` sequence (`braced`, `landed`, `standing`), leaving ledge drop height and weight transfer to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ Compose the rear palm-heel drive through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.palmHeel` forwards `props` to `punch` with `hand: 'rear'` and `technique: 'palmHeel'` (`palm` effector plus lead `Guard.hold`), leaving wrist extension and thrust path to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

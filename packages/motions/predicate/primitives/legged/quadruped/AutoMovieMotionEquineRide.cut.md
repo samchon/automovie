@@ -6,8 +6,8 @@ Name the cow movement, watch target and response delay, with hind support at rev
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.cut` returns a `legged` movement declaring a world-frame `beside` trajectory following `cow` with `delay`, haunches reversal (`leftHind`/`rightHind` pivot, `head`/`neck`/`trunk` lead) and `attention` on `['neck', 'head']`, solving no pursuit kinematics locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` compares the world positions of the leader and follower. The new case is unverified.
+Test `equine ride cut follows the cow at the authored offset` in `AutoMovieMotionEquineRide.test.ts` compiles a cow and cutting horse with `offset: { x: 0.7, z: 0.2 }` and `delay: 0.2`, checking lateral offset at `t = 1`.

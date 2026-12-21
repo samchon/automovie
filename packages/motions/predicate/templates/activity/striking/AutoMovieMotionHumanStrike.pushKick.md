@@ -6,7 +6,7 @@ Compose the lead-foot push kick through the kick template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.pushKick` forwards `props` to `kick` with `leg: 'lead'` and `technique: 'push'` (`ball` effector), leaving lead-leg thrust extension and hip drive to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

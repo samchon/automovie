@@ -6,7 +6,7 @@ Declare fixed lowering and settling phases for crawlDown.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Builds AutoMovieMotionHumanBase.crawlDown with quadruped posture and fixed lower, palms and optional still down phases from props.toPalms, props.settle and props.hold. Computes no palm descent heights, knee-flexion curves or ground-contact offsets.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ Compose the rear-hand uppercut through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.rearUppercut` forwards `props` to `punch` with `hand: 'rear'` and `technique: 'uppercut'` (`fist` effector plus lead `Guard.hold`), leaving rising rear-fist path to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ The handle site drives both the aimed approach and the grip. The hand may lean o
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The compiler measures the approach and solves the contact. Timing, contacts and custody are named operands in the action.
+Function `AutoMovieMotionHumanAffordance.openDoor` builds only the `reach`/`held` phase list and one `gripOn` operand with `take: false` and `recourse: ["lean", "step"]`; reach distance, hand trajectory and leaf tracking are solved by the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

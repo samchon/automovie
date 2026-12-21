@@ -6,7 +6,7 @@ Layer the longitudinal tumble from prepareLogRoll over the entered lying base.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Pairs the operation and clock from AutoMovieMotionHumanBase.prepareLogRoll as a "tumble" part over AutoMovieMotionHumanBase.lie() with names.end bound to ["rolled", "settled"]. Computes no longitudinal roll angles, lateral displacement or body-roll inertia.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

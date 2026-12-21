@@ -8,6 +8,6 @@ The planted stance supports an authored lateral shift with an optional return.
 
 AutoMovieMotionHumanEveryday.shiftStandingWeight binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The planted stance supports an authored lateral shift with an optional return. The public SDK feature cases in packages/motions/src/executable/cases/feature/everydayFeatures.ts ("shift", "tilt") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

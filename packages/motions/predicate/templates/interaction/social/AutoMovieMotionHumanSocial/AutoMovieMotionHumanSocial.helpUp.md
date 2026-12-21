@@ -6,7 +6,7 @@ Both roles maintain the grip across the authored change of support.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Emits "helper" and "helped" contactPlay entries pairing each role's authored support operand with a gripOn targeting the partner's "palmLeft" or "palmRight" from "clasp" to "standing". Computes no pulling force, rise trajectory or balance recovery.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

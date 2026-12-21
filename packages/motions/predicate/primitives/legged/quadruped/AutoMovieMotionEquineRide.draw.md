@@ -6,8 +6,8 @@ Apply the supplied bearing observations to a pull at the named harness site.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.draw` returns `{ ...props, links: ['neck', 'head'] }` directly without interpolating load-bearing shares or computing draught posture lean locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride draw compiles a legged movement leaning into its load` in `AutoMovieMotionEquineRide.test.ts` attaches Ortiz-Laurel and Cowell bearing rows at `force: 700, rise: 18` to a harness horse walk and verifies positive compiled duration.

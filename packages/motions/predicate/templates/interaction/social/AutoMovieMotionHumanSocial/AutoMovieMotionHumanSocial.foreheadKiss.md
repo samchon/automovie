@@ -6,7 +6,7 @@ The mouth follows the forehead through the hold.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to Touch.kiss targeting the partner's "forehead" site and renames the play "foreheadKiss". Computes no height-difference lean, forehead contact normal or head-pose trajectory.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

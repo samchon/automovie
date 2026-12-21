@@ -6,7 +6,7 @@ The palm alternates twice between the shoulder and a clearance frame.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls stroke("shoulderPat", props, props.away, 2, "palm") to build a Touch.touch repeat operand dividing props.hold across 2 palm strokes between target and props.away. Computes no pat impulse, wrist bounce or shoulder tracking paths.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

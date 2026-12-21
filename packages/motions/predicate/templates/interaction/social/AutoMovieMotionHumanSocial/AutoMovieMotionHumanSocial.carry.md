@@ -6,7 +6,7 @@ The bearer and borne roles read the same body keys and support interval.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Returns [Group.bearing(props, "bearer"), Group.borne(props)] and appends Group.bearing(props, "second") when props.partners.second is present. Computes no load distribution, lifting path or carrier synchronization.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

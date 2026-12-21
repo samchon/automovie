@@ -6,7 +6,7 @@ The mouth follows the left cheek through the hold.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to Touch.kiss targeting the partner's "cheekLeft" site and renames the play "cheekKiss". Computes no cheek surface normal, approach arc or cervical-spine IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

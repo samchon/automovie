@@ -6,8 +6,8 @@ Advance by the stated length with each leap from the hind legs.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.courbette` constructs an `alternating` program via `AutoMovieMotionLegged.act` with `32.5`-degree rear and airborne `tuckHind` keys, `count: props.leaps` and `advance.length: props.length`, leaving leap arcs and landings to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.courbette` with `leaps: 2, length: 0.35, gather: 0.06` in `EQUINE_ACTS`, checks its `leggedAct` type and compiles a positive-duration rig plan on `HORSE`.

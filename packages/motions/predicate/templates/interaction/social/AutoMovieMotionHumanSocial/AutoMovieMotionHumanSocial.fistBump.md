@@ -6,7 +6,7 @@ The fist reaches the shared meeting before rebound.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to Touch.highFive with kind set to "fistBump" for the caller's role. Computes no knuckle-meeting frame, arm-extension timing or rebound velocity.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,8 +6,8 @@ Mark line boundaries, accents, phrases and named marks. Keep earlier valid lines
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration supplies the track kind and authored inputs. The compiler places and orders the cues in film seconds.
+Function `AutoMovieMotionHumanCue.dialogue` returns `{ type: "dialogue", lines }` directly without sorting lines, validating accent ranges or emitting cue arrays locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionHumanCue.test.ts` prepares the track in a performance with no dependent action, then compares the emitted names and film seconds. Execution is pending.
+Tests in `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts` prepare dialogue tracks through `motionSession().motion.prepare`, checking out-of-order line sorting, id-local twin cues, accents, phrase endings, named marks, and refusals for out-of-line cues, duplicate ids, unmarked ids and duplicate marks while preserving valid earlier lines.

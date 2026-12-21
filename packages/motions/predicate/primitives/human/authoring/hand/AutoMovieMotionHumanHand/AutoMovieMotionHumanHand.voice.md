@@ -10,4 +10,4 @@ AutoMovieMotionHumanHand.voice binds authored values to a `voice` declaration wi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionHumanHand.test.ts` ("voice plays each note's key at its onset counted from the passage's time, in order, for any body") and `AutoMovieMotionHumanEveryday.declarations.test.ts` exercise `AutoMovieMotionHumanHand.voice` through the public SDK and check the declared `voice` operand and note contact ordering.
+Test suites `AutoMovieMotionHumanHand.test.ts` ("voice plays each note's key at its onset counted from the passage's time, in order, for any body") and `AutoMovieMotionHumanEveryday.declarations.test.ts` exercise `AutoMovieMotionHumanHand.voice` through the public SDK and check the declared `voice` operand and note contact ordering.

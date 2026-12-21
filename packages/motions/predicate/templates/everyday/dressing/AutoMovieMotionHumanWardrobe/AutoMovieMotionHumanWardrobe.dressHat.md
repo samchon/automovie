@@ -6,8 +6,8 @@ Place a hat on the crown with a simultaneous steadying reach by the other hand.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the ready frame and approach distances. The compiler resolves both contacts.
+Template `AutoMovieMotionHumanWardrobe.dressHat` calls `headwear('dressHat', { ...p, item: 'hat' })`, binding `crown` placement and opposite-hand `palm` temple contact while leaving brim clearance and reach kinematics to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The dress feature requires the wear socket and steadying hand to reach their respective regions at stroke. The steadying hand stays in contact through the authored hold. Standing and walking may take over at relax before recovery ends.
+Tests in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` exercise `Wardrobe.dressHat`, verifying hat wear-socket seating on `crown`, steadying `palm` contact at the temple through `hold` and recovery interruption.

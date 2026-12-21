@@ -6,7 +6,7 @@ Bind crawl to a counted chest-down cycle sequence with an optional balance opera
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Builds AutoMovieMotionHumanBase.crawl with the authored kind, count, stride and lift across lower, counted down (cycle * count) and optional inchworm rising phases plus an optional balanceKeep operand. Computes no limb-swing trajectories, stride kinematics or floor-clearance integration.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ The held rims meet at the clink. A mimed toast uses closed hands.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Returns the initiator and responder pair from Touch.highFive with kind set to "toast", binding either glass-rim custody or closed-fist mime per participant. Computes no clink point, glass-tilt angle or wrist elevation.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

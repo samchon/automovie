@@ -10,4 +10,4 @@ The water, optional input speed and optional stroke belong to the same operation
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanSwimming.immersed` in "passive immersion and one breaststroke keep their fixed duration".
+Test suite `packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanSwimming.immersed` in "passive immersion and one breaststroke keep their fixed duration".

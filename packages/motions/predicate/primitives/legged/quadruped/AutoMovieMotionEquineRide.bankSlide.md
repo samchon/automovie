@@ -6,8 +6,8 @@ Request a hind slide with explicit advance, fold, pitch and lift.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.bankSlide` returns `{ type: 'slide', ...props, effectors: ['leftHind', 'rightHind'] }` directly; slope contact, hock flexion and forelimb steering lift are computed by the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride bankSlide compiles the folded hind slide` in `AutoMovieMotionEquineRide.test.ts` attaches `bankSlide` (`advance: { share: 0.25 }, fold: 40, pitch: 20, lift: 1`) to a walking horse and verifies positive compiled duration.

@@ -6,8 +6,8 @@ Slide both hind hooves by the authored advance.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.slideStop` returns `{ type: 'slide', ...props, effectors: ['leftHind', 'rightHind'] }` directly without computing braking deceleration or hind-hoof slide length locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride slideStop compiles the hind hoof slide` in `AutoMovieMotionEquineRide.test.ts` attaches `slideStop({ start: 1, end: 3, entry: 0.2, advance: 0.4 })` to a walking horse and verifies positive compiled duration.

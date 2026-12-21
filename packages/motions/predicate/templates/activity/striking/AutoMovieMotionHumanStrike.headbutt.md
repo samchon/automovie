@@ -6,7 +6,7 @@ Drive the forehead to the target with the staged trunk movement.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.headbutt` forwards `props` to `closeStrike` with `arm: 'rear'` and `technique: 'headbutt'` (`forehead` effector on the head), leaving neck flexion and impact control to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

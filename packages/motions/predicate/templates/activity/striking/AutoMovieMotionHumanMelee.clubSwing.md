@@ -6,7 +6,7 @@ Compose a level club swing from the club-hand side through Fencing.cut with stri
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Fencing receives the weapon site, windup and target-local direction. The compiler fits the held stroke.
+Template `AutoMovieMotionHumanMelee.clubSwing` delegates directly to `Fencing.cut` with `from: 'forehand'`, `edge: 'strike'`, `tip: 'strike'` and lateral `through.x` signed by `props.side`; swing path and contact velocity are compiler-owned.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

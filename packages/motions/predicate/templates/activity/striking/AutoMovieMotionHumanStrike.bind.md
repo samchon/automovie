@@ -6,7 +6,7 @@ Hold the parry on its line for the authored bind interval.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Reach.arm names the held axis, point share and live target. The compiler resolves the grip and target frames.
+Template `AutoMovieMotionHumanStrike.bind` re-tags `parry(p)` with `name: 'bind'`, emitting `Custody.tool` and a live-tracked `Reach.arm` blade-axis goal over `strokeStart` and `stroke` without solving blade engagement forces.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

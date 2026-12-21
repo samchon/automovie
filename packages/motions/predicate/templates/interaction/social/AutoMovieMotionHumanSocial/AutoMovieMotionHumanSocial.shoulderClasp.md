@@ -6,7 +6,7 @@ Each right palm reaches the opposite left shoulder.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls embrace(props, "shoulderClasp") to emit both "first" and "second" plays via Touch.touch with each right palm targeting the partner's "shoulderLeft". Computes no reach distance, body turning or palm contact orientation.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

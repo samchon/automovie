@@ -6,7 +6,7 @@ Compose the lead-hand straight jab through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.jab` forwards `props` to `punch` with `hand: 'lead'` and `technique: 'straight'` (`fist` effector plus rear `Guard.hold`), leaving lead-arm extension and guard hold to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

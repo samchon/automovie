@@ -6,7 +6,7 @@ Compose the lead-hand uppercut through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.leadUppercut` forwards `props` to `punch` with `hand: 'lead'` and `technique: 'uppercut'` (`fist` effector plus rear `Guard.hold`), leaving upward fist arc to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

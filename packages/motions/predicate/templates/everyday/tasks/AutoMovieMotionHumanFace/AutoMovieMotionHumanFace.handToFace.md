@@ -6,7 +6,7 @@ The handToFace declaration brings the hand or held prop to the specified anatomi
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.handToFace` forwards `hand`, `region`, `contact` and optional `prop` directly into `AutoMovieMotionHumanReach.face` on the `ready`–`relax` window without resolving live head frames locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ Use a single stepClimb for both movement and settling.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The builder binds authored marks and named inputs. The compiler owns timing, geometry, contact fitting and playback.
+Template `AutoMovieMotionHumanTerrain.climbStairs` passes `Step.climb({ ...params, end: 'arrived' })` to `play` with two operation-length phases split at `arrived`; riser geometry, step placement and ascent duration belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

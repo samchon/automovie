@@ -6,8 +6,8 @@ Pivot on the named inside hind hoof.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.pirouette` returns `{ type: 'facing', ...window, heading: { pivot: `${side}Hind` } }` directly, leaving pivot-foot contact and turning step trajectories to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride pirouette compiles its pivot figure on the gait` in `AutoMovieMotionEquineRide.test.ts` attaches `pirouette({ ...WINDOW, side: 'left' })` to a walking horse and verifies positive compiled duration.

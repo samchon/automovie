@@ -6,8 +6,8 @@ Set both hind feet back and raise the tail.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.campOut` emits two `stand` keys via `AutoMovieMotionLegged.keyed` placing `leftHind` and `rightHind` at `{ x: 0, y: 0, z: -props.back }` in rest space with `turns: { tail: [props.tail, 0, 0] }` and no local kinematics.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.campOut({ ...phases(), back: 0.2, tail: 40 })` in `EQUINE_ACTS`, checks its `leggedAct` type and compiles a positive-duration rig plan on `HORSE`.

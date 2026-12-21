@@ -6,7 +6,7 @@ The flat right palm travels to the authored frame and returns.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls contactPlay with a right-hand "flat" handShape and a right-palm reachArm aligned to props.to between "ready" and "relax". Computes no open-palm sweep trajectory, wrist extension curve or directional projection.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

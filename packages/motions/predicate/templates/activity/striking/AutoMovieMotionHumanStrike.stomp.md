@@ -6,7 +6,7 @@ Compose the rear sole downward stomp through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.stomp` forwards `props` to `footStrike` with `leg: 'rear'` and `technique: 'stomp'` (`sole` effector), leaving vertical leg lift and downward impact to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

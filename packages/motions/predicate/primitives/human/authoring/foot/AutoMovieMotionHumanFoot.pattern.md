@@ -6,7 +6,7 @@ Each authored window receives its lead or following foot and the specified shoul
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
+Function `AutoMovieMotionHumanFoot.pattern` maps each window and cyclic pattern tuple into a `proportional` heading-frame footfall record using `(lead === "right" ? 2 : -2) * lateral` and `2 * forward` shoulder-half-width shares plus `{ stature: props.clearance }`, leaving sole placement and swing clearance to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

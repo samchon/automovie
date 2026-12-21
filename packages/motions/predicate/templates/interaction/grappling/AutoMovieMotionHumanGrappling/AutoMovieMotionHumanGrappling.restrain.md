@@ -6,7 +6,7 @@ The two partner holds share the authored release.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Forwards props unchanged to clinch to sustain the caller's two partner holds and optional crouch, relabeling the returned play "restrain". Computes no restraining forces, joint-lock angles or partner resistance.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

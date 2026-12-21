@@ -6,7 +6,7 @@ The tray remains upright while the route and the prop path reach arrival togethe
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to carry with type set to "tray" so moveHeld locks orientation to "upright" along props.route toward props.arrival. Computes no tray leveling stabilization, wrist torque balancing or step cadence.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

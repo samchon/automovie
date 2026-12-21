@@ -6,7 +6,7 @@ The hand drives a declared mechanism or inserts a held tip. A withdrawal keeps t
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The compiler measures the approach and solves the contact. Timing, contacts and custody are named operands in the action.
+Function `AutoMovieMotionHumanAffordance.operate` delegates only to the pure AST builders `drive` and `insert`, emitting `gripDrive`, `reachArm`, `custodyCarry` or `custodyPlace` operands and operation-length phase bindings while leaving reach timing, stroke forces and contact fitting to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

@@ -6,7 +6,7 @@ Declares an `AutoMovieMotionHumanBase.support` operand keeping both rim grips th
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template assembles only the authored grip and foothold targets, phase durations and posture keys into declaration data. Press geometry, foot contact fitting and balance remain with the compiler.
+Template `AutoMovieMotionHumanLedge.climbUp` calls `ascend(props, 'climbUp', 'standing')`, passing rim grips, top footholds, five fixed phase lengths and four authored posture keys into `Base.support` while leaving contact forces and upright rise to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

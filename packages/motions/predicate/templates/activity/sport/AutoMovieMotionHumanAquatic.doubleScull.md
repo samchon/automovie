@@ -10,4 +10,4 @@ The authored stroke number identifies the first two cues. The following catch us
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.doubleScull` in "shares one placed stroke cue track while each rower keeps their own station".
+Test suite `packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.doubleScull` in "shares one placed stroke cue track while each rower keeps their own station".

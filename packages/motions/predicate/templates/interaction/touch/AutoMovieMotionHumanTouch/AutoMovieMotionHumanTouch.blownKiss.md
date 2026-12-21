@@ -6,7 +6,7 @@ The right index pad reaches the mouth and stays there at the cut.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls contactPlay with withdraw set to 0 and a right-hand "indexPad" reachArm touching the self "mouth" site from "ready" to "end" with end cue "send". Computes no hand-to-lip path, finger curl or wrist orientation.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

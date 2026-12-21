@@ -6,8 +6,8 @@ Name the turning supports and the hoof transfer order.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.spin` picks inside/outside side names from the sign of `props.degrees` and passes one `stand` key carrying `heading` (`degrees`, `round`, `about` supports, four-hoof `steps`) to `AutoMovieMotionLegged.keyed`, leaving multi-step turning kinematics to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` reads trunk frames to compare the requested angle or translation. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` compiles `spin` in `EQUINE_ACTS` as a `leggedAct` and verifies in the trunk-turn test that `+30` and `-15` degree spins about the haunches rotate the trunk heading by the requested degrees within `ANGLE` tolerance.

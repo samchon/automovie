@@ -6,7 +6,7 @@ Both hands follow the authored box pose as the last step arrives.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to carry with type set to "box" so moveHeld uses "hand" orientation along props.route toward props.arrival. Computes no box-tilt kinematics, grip-offset derivation or loaded footstep planning.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

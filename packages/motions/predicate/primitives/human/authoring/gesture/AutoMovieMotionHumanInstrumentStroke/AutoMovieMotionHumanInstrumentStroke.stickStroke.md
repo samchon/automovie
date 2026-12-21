@@ -6,7 +6,7 @@ The held striking face rises to a specified height, meets the playing surface an
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
+Function `AutoMovieMotionHumanInstrumentStroke.stickStroke` builds only the four-phase (`raise`, `ready`, `contact1`, `recover`) clock with proportional `raised` target and `reachArm` stages for the held stick `face`; transport durations, impact contact and rebound kinematics are solved by the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

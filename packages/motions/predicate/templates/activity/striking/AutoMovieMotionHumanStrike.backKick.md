@@ -6,7 +6,7 @@ Compose the rear backward heel thrust through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.backKick` forwards `props` to `footStrike` with `leg: 'rear'` and `technique: 'back'` (`heel` effector), letting the compiler solve rearward thrust alignment and single-leg support.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

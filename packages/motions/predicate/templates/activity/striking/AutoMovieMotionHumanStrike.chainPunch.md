@@ -6,7 +6,7 @@ Compose the lead vertical chain punch through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.chainPunch` forwards `props` to `punch` with `hand: 'lead'` and `technique: 'verticalFist'` (`fist` effector plus rear `Guard.hold`), leaving linear punch mechanics to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

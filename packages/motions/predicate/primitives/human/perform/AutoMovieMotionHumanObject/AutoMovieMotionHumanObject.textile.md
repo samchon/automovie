@@ -6,7 +6,7 @@ The grid and solver belong to the placement. The compiler derives the material f
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
+Function `AutoMovieMotionHumanObject.textile` attaches `soft: { type: "textile", ...props }` to `prop(placement)` without constructing cloth grids, reading thickness or solving drape dynamics.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

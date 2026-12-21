@@ -6,7 +6,7 @@ Compose the lead-knee drive through the knee template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.leadKnee` forwards `props` to `knee` with `leg: 'lead'` and `name: 'leadKnee'`, leaving lead-knee elevation and support-foot stability to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

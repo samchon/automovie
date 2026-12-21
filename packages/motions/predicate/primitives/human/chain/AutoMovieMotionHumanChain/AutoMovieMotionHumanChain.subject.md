@@ -10,4 +10,4 @@ The builder stores the id and an empty action list.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. The prefix stays one second long when a second action is appended to another track.
+Test suite `src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. The prefix stays one second long when a second action is appended to another track.

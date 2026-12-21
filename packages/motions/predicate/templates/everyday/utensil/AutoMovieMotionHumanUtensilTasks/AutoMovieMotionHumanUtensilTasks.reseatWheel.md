@@ -10,4 +10,4 @@ The placement requests the hub mount, a supported grip interval and an axial cle
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `reseatWheel`. The reseating case names the wheel, hub and supporting grip. The compiler must identify the missing wheel or hub with an input path.
+Test suite `AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `reseatWheel`. The reseating case names the wheel, hub and supporting grip. The compiler must identify the missing wheel or hub with an input path.

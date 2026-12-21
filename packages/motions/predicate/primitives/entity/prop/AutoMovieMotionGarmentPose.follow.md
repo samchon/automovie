@@ -10,5 +10,5 @@ The declaration preserves the supplied inputs and tags the movement as clothFoll
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCloth.test.ts checks the declared cloth, shared layer reference, strokes and passage instants before simulation.
+The test `"cloth declarations keep a shared cut and the authored crossing and closure times"` in `packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts` verifies that `AutoMovieMotionGarmentPose.follow` tags the movement `type: "clothFollow"` and retains the exact `PATCH` cloth reference for wearer `"actor"`.
 

@@ -10,4 +10,4 @@ The compiler determines the realized duration and checks the cut policy.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. A quarter-share cut on a four-second hold places the next entry at one second.
+Test suite `src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. A quarter-share cut on a four-second hold places the next entry at one second.

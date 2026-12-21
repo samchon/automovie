@@ -6,7 +6,7 @@ Compose the lead sideways heel thrust through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.sideKick` forwards `props` to `footStrike` with `leg: 'lead'` and `technique: 'side'` (`heel` effector), leaving chambering and lateral heel thrust to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

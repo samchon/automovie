@@ -6,7 +6,7 @@ The cord references the owner placement and its span. The compiler resolves the 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
+Function `AutoMovieMotionHumanObject.cord` returns an `IProp` descriptor tagging `soft: { type: "cord", owner: owner.id, span, ...material }` at the owner's frame without allocating particles or simulating catenary physics.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

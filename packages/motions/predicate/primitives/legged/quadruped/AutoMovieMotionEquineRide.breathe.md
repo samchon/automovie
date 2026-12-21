@@ -6,8 +6,8 @@ Bind the authored breathing amplitudes to ribcage and nostril joints, coupled to
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.breathe` binds `ribcage: 'trunk'`, `nostrils: ['leftNostril', 'rightNostril']` and `coupled: { gaits: ['canter', 'gallop'], effector: 'leftFore', depth }` into one `IAutoMovieMotionLeggedBreath` literal without evaluating respiratory waveforms.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` compares the resulting poses with an ordinary walk. The new case is unverified.
+Test `equine ride breathe compiles breathing on the horse's skin` in `AutoMovieMotionEquineRide.test.ts` compares a plain and breathing horse walk, verifying attached `skin` deformation, `trunk` ribcage, bilateral nostrils, bounded expansion and time variation.

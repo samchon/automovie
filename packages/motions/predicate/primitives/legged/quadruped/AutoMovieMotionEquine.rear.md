@@ -6,8 +6,8 @@ Gather and lift the forehand over the hind feet.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.rear` calls `AutoMovieMotionLegged.keyed` with two `rear` posture keys at `props.pitch` and a gather key `{ posture: 'stand', shift: { x: 0, y: -props.gather, z: 0 } }`, leaving forehand elevation and hind support to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` reads trunk frames to compare the requested angle or translation. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` compiles `rear` in `EQUINE_ACTS` as a `leggedAct` and verifies in the trunk-pose test that `pitch: 30` and `pitch: 15` raise the trunk's forward axis by the authored angle within `ANGLE` tolerance at hold midpoint.

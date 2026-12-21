@@ -6,8 +6,8 @@ Place glasses on the nose bridge with a simultaneous steadying reach by the othe
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the ready frame and approach distances. The compiler resolves both contacts.
+Template `AutoMovieMotionHumanWardrobe.dressGlasses` calls `headwear('dressGlasses', { ...p, item: 'glasses' })`, binding `noseBridge` placement and opposite-hand `indexTip` ear contact while leaving frame alignment and reach kinematics to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The dress feature requires the wear socket and steadying hand to reach their respective regions at stroke. The steadying hand stays in contact through the authored hold. Standing and walking may take over at relax before recovery ends.
+Tests in `packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.test.ts` exercise `Wardrobe.dressGlasses`, verifying glasses wear-socket seating on `noseBridge`, steadying `indexTip` contact on the ear during `hold` and recovery interruption.

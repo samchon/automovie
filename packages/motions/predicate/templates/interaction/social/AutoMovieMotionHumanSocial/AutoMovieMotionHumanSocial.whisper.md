@@ -6,7 +6,7 @@ The mouth follows the listener's left ear at an authored offset.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to Touch.kiss targeting the partner's "earLeft" site while forwarding props.offset, renaming the play "whisper". Computes no ear-frame offset math, head turn angles or torso lean.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

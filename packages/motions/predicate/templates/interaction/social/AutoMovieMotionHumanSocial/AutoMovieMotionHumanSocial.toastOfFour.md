@@ -6,7 +6,7 @@ Four roles share one clock and retain two distinct meeting pairs.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Builds two toast pairs from props.first and props.second, concatenates their four actors as "host", "guest", "third" and "fourth", and wraps each contact group in a four-role contactPlay. Computes no four-way spatial coordination or rim-meeting geometry.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

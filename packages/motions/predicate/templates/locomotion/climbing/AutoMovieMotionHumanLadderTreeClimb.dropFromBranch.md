@@ -6,7 +6,7 @@ Requires an entered hanging base and composes `AutoMovieMotionHumanFlight.fall` 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template binds only the authored hold and recovery durations and named fall/landing operands without solving release height, fall duration or landing absorption.
+Template `AutoMovieMotionHumanLadderTreeClimb.dropFromBranch` binds `holdSeconds`, `recover`, `Flight.fall` and two-foot `Flight.land` under `family: 'dropFromBranch'`, letting the compiler compute gravity fall time and touchdown mechanics.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

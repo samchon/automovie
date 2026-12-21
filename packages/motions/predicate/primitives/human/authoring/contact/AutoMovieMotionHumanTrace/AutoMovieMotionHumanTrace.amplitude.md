@@ -6,7 +6,7 @@ An authored range is copied onto the path axis. There is no measured general sca
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
+Function `AutoMovieMotionHumanTrace.amplitude` returns `{ ...structuredClone(range), axis: "path" }`, cloning caller-supplied bounds without sampling scatter, evaluating skill curves or resolving path length.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

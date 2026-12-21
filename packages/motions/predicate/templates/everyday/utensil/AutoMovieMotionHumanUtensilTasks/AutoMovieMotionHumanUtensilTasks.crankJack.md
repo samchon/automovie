@@ -10,4 +10,4 @@ The grip drives a signed swing on the handle’s own hinge. The jack supplies an
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `crankJack`. The crank case requests a signed 30-degree stroke on an unstaged jack handle. A refusal must identify the jack and carry an input path.
+Test suite `AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `crankJack`. The crank case requests a signed 30-degree stroke on an unstaged jack handle. A refusal must identify the jack and carry an input path.

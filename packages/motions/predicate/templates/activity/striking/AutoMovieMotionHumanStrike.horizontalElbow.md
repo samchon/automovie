@@ -6,7 +6,7 @@ Compose the rear horizontal elbow strike through the close-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.horizontalElbow` forwards `props` to `closeStrike` with `arm: 'rear'` and `technique: 'horizontalElbow'` (`elbow` effector), leaving transverse elbow arc and shoulder turn to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

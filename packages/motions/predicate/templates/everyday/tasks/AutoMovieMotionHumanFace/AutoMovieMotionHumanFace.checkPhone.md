@@ -6,7 +6,7 @@ The checkPhone declaration brings a held screen or mimed grip to the reading fra
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.checkPhone` composes `bow(p.head)` with `display(p)` (`held` `screen` or `grip` frame reach to `p.target`), leaving viewing posture and arm trajectory to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

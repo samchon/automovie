@@ -6,8 +6,8 @@ Declare the supplied habit rates and transitions on a seeded window.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.idle` returns `{ type: 'recurring', ...props }` directly without sampling random intervals, scheduling habit occurrences or blending clips locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` checks the recurring forms and interval. Execution is pending.
+Test `equine act idle compiles recurring habits over its window` in `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.idle` with a seeded 4 s window and one `rest` habit, asserting `type === 'recurring'`, one act entry and `end > start`.

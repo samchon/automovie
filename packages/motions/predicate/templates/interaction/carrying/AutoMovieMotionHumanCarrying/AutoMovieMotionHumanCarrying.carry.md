@@ -6,7 +6,7 @@ The load shares the route clock. Its attitude follows the box keys or stays upri
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Selects play name ("carryBox" or "carryTray") and orientation ("hand" or "upright") from props.type, forwarding { type: "world", transform: props.arrival } and props.route to move with policy.decisive at "arrive". Computes no loaded gait speed, spine lean or hand-pose interpolation.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

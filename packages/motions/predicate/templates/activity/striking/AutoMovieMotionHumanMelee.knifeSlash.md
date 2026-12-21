@@ -6,7 +6,7 @@ Compose a knife slash across from the knife-hand side through Fencing.cut.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Fencing receives the weapon site, windup and target-local direction. The compiler fits the held stroke.
+Template `AutoMovieMotionHumanMelee.knifeSlash` delegates directly to `Fencing.cut` with `from: 'forehand'` and lateral `through.x` set to `1` for right-handed or `-1` for left-handed; forehand blade arc and wrist alignment belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

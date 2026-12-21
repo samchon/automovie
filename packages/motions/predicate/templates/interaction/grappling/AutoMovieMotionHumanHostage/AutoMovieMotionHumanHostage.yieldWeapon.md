@@ -6,7 +6,7 @@ The armed role retains custody through a denial or until the agreed transfer.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls exchange(props, "armed") to emit a single custodyCarry operand on props.armedHand ending at "taken" or "end" and mapping armed cue "taken" to "released" when taken. Computes no weapon drop trajectory, finger release timing or arm recoil.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

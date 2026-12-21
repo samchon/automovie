@@ -6,7 +6,7 @@ The prop id and optional opening id select a passage. The compiler checks cleara
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
+Function `AutoMovieMotionHumanObject.aperture` returns `{ type: "aperture", entity: subject, ...(id === undefined ? {} : { id }) }` without reading model geometry or testing passage clearance.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

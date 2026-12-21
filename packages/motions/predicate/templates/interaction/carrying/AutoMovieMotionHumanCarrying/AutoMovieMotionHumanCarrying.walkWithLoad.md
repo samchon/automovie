@@ -6,7 +6,7 @@ The body follows the route while each hanging prop takes its specified pose rela
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Pairs the custodyMove operands from hanging(props) with a travel base route bound to props.route from "start" to "arrive". Computes no load-dependent stride scaling, trunk counterbalance or foot placement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

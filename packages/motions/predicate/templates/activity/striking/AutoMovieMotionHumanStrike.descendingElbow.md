@@ -6,7 +6,7 @@ Compose the rear descending elbow strike through the close-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.descendingElbow` forwards `props` to `closeStrike` with `arm: 'rear'` and `technique: 'descendingElbow'` (`elbow` effector), leaving downward elbow strike kinematics to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

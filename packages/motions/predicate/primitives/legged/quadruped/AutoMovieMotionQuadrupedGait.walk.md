@@ -10,4 +10,4 @@ The measured inputs are independent of the species chosen for a rig. Light et al
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionLegged.test.ts` requests footfalls and movement from one timing command, compares their stride records, checks tempo sensitivity and requires refusal of an incompatible rig. `AutoMovieMotionAnimalDraft.test.ts` uses the ox clock for a hitched cart. Neither case has been run on the new SDK.
+Test suite `AutoMovieMotionLegged.test.ts` requests footfalls and movement from one timing command, compares their stride records, checks tempo sensitivity and requires refusal of an incompatible rig. `AutoMovieMotionAnimalDraft.test.ts` uses the ox clock for a hitched cart. Neither case has been run on the new SDK.

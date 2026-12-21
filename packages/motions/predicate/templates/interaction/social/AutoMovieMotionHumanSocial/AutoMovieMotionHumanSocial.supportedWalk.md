@@ -6,7 +6,7 @@ The walker rests one forearm on each helper and leads the route.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls walk(props, "helped") to emit a travel operand along props.route and two "lead" meetingLink entries bearing left and right forearms on each helper's shoulder site from "walk" to "release". Computes no limp kinematics, step length or shoulder-rest offsets.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

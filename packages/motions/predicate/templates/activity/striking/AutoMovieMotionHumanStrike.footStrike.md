@@ -6,7 +6,7 @@ Bring the chosen heel or sole through the target over the staged support.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.footStrike` selects `sole` for `crescent`/`stomp`/`sweep` and `heel` for other techniques before calling `blow`, computing no foot trajectory or support balance locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

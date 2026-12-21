@@ -6,7 +6,7 @@ Compose an overhead club strike through Fencing.cut with strike tip and edge.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Fencing receives the weapon site, windup and target-local direction. The compiler fits the held stroke.
+Template `AutoMovieMotionHumanMelee.clubStrike` delegates directly to `Fencing.cut` with `from: 'above'`, `edge: 'strike'`, `tip: 'strike'` and `through: { x: 0, y: -1, z: 0 }`; overhead club trajectory and impact pose are solved by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

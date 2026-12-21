@@ -6,8 +6,8 @@ Declare the four halter crossings and optional bight lock with a duration per pa
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.tie` returns a `hitch` literal mapping four halter-hitch crossings (plus an optional fifth locking pass) to intervals `start + index * pass` through `start + (index + 1) * pass`; rope geometry and knot paths are solved by the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` checks the five crossing times and requests the motion. Execution is pending.
+Test `equine act tie declares a locked halter hitch with the authored passes` in `AutoMovieMotionEquine.test.ts` checks `type === 'hitch'`, five timed passes ending at `[1, 2, 3, 4, 5]`, and successful compilation via `playMovement`.

@@ -6,8 +6,8 @@ Declare the length, limb lifts and fold of each bound.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.scramble` returns `{ type: 'bound', ...window, length: bound }` directly without computing bank-climbing trajectories or limb lifts locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride scramble compiles the bounding climb` in `AutoMovieMotionEquineRide.test.ts` attaches `scramble` (`bound: 0.8, fold: 40` and per-limb lifts) to a walking horse and verifies positive compiled duration.

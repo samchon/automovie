@@ -6,8 +6,8 @@ Reach the muzzle toward a world point.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquineFace.muzzle` passes one world-frame reach `{ effector: 'muzzle', point: props.point, frame: 'world' }` to `hold` and `AutoMovieMotionLegged.keyed`; neck and head IK belong to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` (`FACE_ACTS` entry `muzzle`) compiles `AutoMovieMotionEquineFace.muzzle({ ...phases(), point: { x: 0.3, y: 0.8, z: 0.6 } })` as a `leggedAct` plan on `HORSE` with positive duration.

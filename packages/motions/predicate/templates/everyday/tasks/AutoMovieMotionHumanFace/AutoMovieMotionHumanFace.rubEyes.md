@@ -6,7 +6,7 @@ The rubEyes declaration brings the index fingertip twice across the bridge of th
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.rubEyes` emits a two-cycle `indexTip` `Reach.arm` stroke from `noseBridge` to `p.to` paired with a `noseBridge` contact record, leaving eye-rub trajectory solving to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,8 +6,8 @@ Lead with both forefeet and bring the hind feet forward in sequence.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.hop` calls `AutoMovieMotionLegged.act` with a `steps` program (`count: props.count`, `stride: { x: 0, z: props.length }`, `lift: props.lift`) ordering paired forelegs pitched by `props.pitch` before `leftHind` and `rightHind`, with no local footfall solver.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` reads trunk frames to compare the requested angle or translation. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` compiles `hop` in `EQUINE_ACTS` as a `leggedAct` and verifies in the trunk-displacement test that `(count: 2, length: 0.2)` and `(count: 1, length: 0.3)` advance the trunk along `+Z` by `count * length` within `SITE`.

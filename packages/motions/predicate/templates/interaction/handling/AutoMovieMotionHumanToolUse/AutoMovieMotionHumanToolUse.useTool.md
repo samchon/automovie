@@ -2,12 +2,12 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The entered support carries the working hand. The tool, carry and repeated reach share the same prop and grip.
+Template `AutoMovieMotionHumanToolUse.useTool` composes `AutoMovieMotionHumanCustody.tool`, `AutoMovieMotionHumanCustody.prepareCarry` and `AutoMovieMotionHumanTool.cycles(props).operation` as a chained `work` group over an `entered` base, timed by `cycles(props).clock` and decisive at `ready`.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the work frame, stroke geometry, count and cycle duration. The motion compiler resolves the grip, work contacts and return.
+Function `AutoMovieMotionHumanToolUse.useTool` binds only `side`, `prop` and the clock/operation pair returned by `AutoMovieMotionHumanTool.cycles(props)`; stroke waypoints, contact timing and grip kinematics belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-AutoMovieMotionHumanToolUse.test.ts exercises the left-handed saw, both endpoints, the three contacts and uninterrupted custody. The tool feature cases retain their contact and grip promises.
+Tool feature cases and `AutoMovieMotionHumanToolUse.test.ts` (via `useToolPlaying` forwarding to `useTool`) verify the `custodyTool`, `custodyCarry` and three-cycle `reachArm` `between` stroke from `near` to `far` on the left hand.

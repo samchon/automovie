@@ -6,7 +6,7 @@ The support hand stays through arrival. The named surface takes the load at that
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Declares a custodyPlace operand targeting { type: "rest", on: props.on } with authored setback, retreat and fixed left-site support while ending both grip claims at "arrive". Computes no surface landing contact geometry, drop clearance or withdrawal arcs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

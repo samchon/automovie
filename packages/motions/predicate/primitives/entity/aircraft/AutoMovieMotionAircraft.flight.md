@@ -6,7 +6,7 @@ Returns an entity movement declaring the flight course and optional propeller ra
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the model reference, course and optional shaft rates. The compiler integrates the rates and resolves leg times.
+Function `AutoMovieMotionAircraft.flight` returns a `{ type: "entity", course: { type: "flight", ... } }` declaration with an optional `+Z`-axis `rate` travel entry; takeoff roll, climb leg timing and propeller rate integration belong to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

@@ -6,7 +6,7 @@ A placement names a model and its frame. The compiler binds the declared points 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
+Function `AutoMovieMotionHumanObject.prop` spreads the supplied `IPlacement` and defaults omitted `points` to `{}` without resolving asset sites, world transforms or joint tracks.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

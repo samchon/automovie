@@ -6,7 +6,7 @@ The palm rests on a live target.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to Touch.touch with a single "palm" hand entry carrying props.side, props.target and optional props.delay, renaming the play "comfort". Computes no resting pressure profile, palm placement IK or partner tracking.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

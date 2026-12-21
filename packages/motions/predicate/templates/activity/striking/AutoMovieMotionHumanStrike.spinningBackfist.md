@@ -6,7 +6,7 @@ Compose the spinning rear backfist through the close-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Base.support names the pivot contacts and signed half and full turns. Weapon.strike receives the striking surface and windup.
+Template `AutoMovieMotionHumanStrike.spinningBackfist` passes `spinning(props)` (`180`/`360` degree trunk yaw signed by `turn`) into `closeStrike` with `arm: 'rear'` and `technique: 'spinningBackfist'` (`handBack` effector); turn timing and strike arc are compiler-owned.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

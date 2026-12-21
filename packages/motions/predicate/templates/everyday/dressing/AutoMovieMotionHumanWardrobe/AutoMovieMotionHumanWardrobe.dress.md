@@ -6,8 +6,8 @@ Place the selected headwear with a simultaneous steadying reach by the other han
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the ready frame and approach distances. The compiler resolves both contacts.
+Template `AutoMovieMotionHumanWardrobe.dress` delegates to `headwear('dress', p)`, mapping `item` to `crown`/`temple` or `noseBridge`/`ear` sites inside `Custody.place` and `Reach.arm` operands without computing headwear placement or arm paths locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The dress feature requires the wear socket and steadying hand to reach their respective regions at stroke. The steadying hand stays in contact through the authored hold. Standing and walking may take over at relax before recovery ends.
+Feature cases in `packages/motions/src/executable/cases/feature/dressFeatures.ts` call `AutoMovieMotionHumanWardrobe.dress` across headwear items, verifying wear-socket seating at `stroke`, steadying hand contact through `hold` and `stand`/`walk` interruption at `relax`.

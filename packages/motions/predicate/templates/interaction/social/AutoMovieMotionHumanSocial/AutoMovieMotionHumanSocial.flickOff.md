@@ -6,7 +6,7 @@ The index pad sweeps to the supplied frame and returns once.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls stroke("flickOff", props, props.to, 1, "indexPad") to build a Touch.touch repeat operand executing 1 fingertip stroke of duration props.hold / 1 from props.target to props.to. Computes no flick velocity, sweep curvature or wrist snap.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

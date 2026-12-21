@@ -6,8 +6,8 @@ Request straight foreleg swings to the specified angle.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.spanishWalk` returns `{ type: 'swing', ...props, effectors: ['leftFore', 'rightFore'], straight: true }` directly; elevated forelimb arcs and walk stance preservation are computed by the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride spanishWalk compiles the straight foreleg swing` in `AutoMovieMotionEquineRide.test.ts` attaches `spanishWalk({ ...WINDOW, turn: -60 })` to a walking horse and verifies positive compiled duration.

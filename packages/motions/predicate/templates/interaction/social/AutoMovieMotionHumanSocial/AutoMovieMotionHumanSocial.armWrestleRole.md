@@ -6,7 +6,7 @@ The right hand follows its role's clasp and finish stages.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Builds an "armWrestle" meeting over props.table and props.surface, converts each reversal timestamp difference (reversal.second - previous) and final pin into fixed phases and "turn" palm reach stages with a braced right elbow and Meeting.clasp. Performs only timestamp differencing and no force simulation, elbow IK or palm-rotation kinematics.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

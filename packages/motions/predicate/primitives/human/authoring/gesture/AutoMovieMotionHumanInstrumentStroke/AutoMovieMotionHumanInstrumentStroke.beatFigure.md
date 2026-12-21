@@ -6,7 +6,7 @@ The beat clock and both holder-dependent traces share the same named beats. The 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
+Function `AutoMovieMotionHumanInstrumentStroke.beatFigure` expands `bars * ictuses` into named `beat.<n>` phase descriptors and left/right mirrored `rebound` trace stages under a holder-selected `sided` operand; tempo timing, cue locking and arm inverse kinematics are computed by the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

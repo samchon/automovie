@@ -6,7 +6,7 @@ Compose a forward point-first knife thrust through Fencing.thrust.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Fencing receives the weapon site, windup and target-local direction. The compiler fits the held stroke.
+Template `AutoMovieMotionHumanMelee.knifeStab` delegates directly to `Fencing.thrust` with `through: { x: 0, y: 0, z: 1 }` and `name: 'knifeStab'`, leaving forward thrust timing and point guidance to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,8 +6,8 @@ Place commands in execution order and require each caution to follow the previou
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration supplies the track kind and authored inputs. The compiler places and orders the cues in film seconds.
+Function `AutoMovieMotionHumanCue.orders` returns `{ type: "orders", orders }` without sorting execution commands, subtracting caution offsets or checking command overlaps locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionHumanCue.test.ts` prepares the track in a performance with no dependent action, then compares the emitted names and film seconds. Execution is pending.
+The test `"orders commands by execution time and places each caution before it, refusing an overlapped caution"` in `packages/motions/src/primitives/human/perform/AutoMovieMotionHumanCue.test.ts` prepares `AutoMovieMotionHumanCue.orders` through the public motion session, verifying chronological ordering of `march`, `left` and `halt` with their cautions, repeatability, and refusals for overlapping or nonpositive cautions.

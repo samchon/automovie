@@ -6,7 +6,7 @@ Compose the rear vertical chain punch through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.rearChainPunch` forwards `props` to `punch` with `hand: 'rear'` and `technique: 'verticalFist'` (`fist` effector plus lead `Guard.hold`), leaving rear vertical-fist delivery to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

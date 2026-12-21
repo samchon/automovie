@@ -10,4 +10,4 @@ The join names each preceding occurrence. The compiler resolves their latest exi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. The two roles start at three seconds after unequal waits and one delayed start.
+Test suite `src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. The two roles start at three seconds after unequal waits and one delayed start.

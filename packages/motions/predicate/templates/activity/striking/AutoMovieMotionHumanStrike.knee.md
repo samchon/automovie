@@ -6,7 +6,7 @@ Drive the selected knee from chamber to impact over the authored support.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.knee` delegates directly to `blow('knee', p, leg, 'knee', 'knee')`, binding only the authored knee-strike phases, stance body and `Weapon.strike` operand.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -10,4 +10,4 @@ The tool drive binds the wrench and fastener sites to one signed travel and clea
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `turnFastener`. The fastener case binds a 30-degree turn to the wrench grip and nut hex. It requires a named turn and a compiler finding identifying the absent wrench or nut.
+Test suite `AutoMovieMotionHumanUtensilTasks.remaining.test.ts` exercises `turnFastener`. The fastener case binds a 30-degree turn to the wrench grip and nut hex. It requires a named turn and a compiler finding identifying the absent wrench or nut.

@@ -6,8 +6,8 @@ Alternate the pitched buck with square stands for the stated count.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.buck` invokes `AutoMovieMotionLegged.act` with an `alternating` program pairing `{ posture: 'buck', pitch: -props.pitch }` and `{ posture: 'stand' }`, repeating `props.count` times after the `-props.gather` stand shift without solving kick trajectories.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.buck({ ...phases(), gather: 0.06, pitch: 12, count: 2 })` in `EQUINE_ACTS`, checks its `leggedAct` type and compiles a positive-duration rig plan on `HORSE`.

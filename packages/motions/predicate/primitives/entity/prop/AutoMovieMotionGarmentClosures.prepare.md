@@ -10,5 +10,5 @@ The declaration preserves the supplied inputs and tags the movement as clothClos
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-AutoMovieMotionCloth.test.ts checks the declared cloth, shared layer reference, strokes and passage instants before simulation.
+The test `"cloth declarations keep a shared cut and the authored crossing and closure times"` in `packages/motions/src/primitives/entity/prop/AutoMovieMotionCloth.test.ts` checks that `AutoMovieMotionGarmentClosures.prepare` emits `type: "clothClosure"`, preserves the shared coat layer `topology`, and aligns zipper `strokes[0]` with the dressing passages.
 

@@ -6,8 +6,8 @@ Bind a relative pose program to a model, ground and entry, hold and exit interva
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionLegged.act` returns one `{ type: 'leggedAct', model, table, ground, start, entry, hold, exit, program, ... }` record forwarding optional `trajectory`, `attention`, `breath` and `twitches` with zero computation.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` binds the horse acts and reads their durations. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` compiles every `AutoMovieMotionEquine` and `AutoMovieMotionEquineFace` program constructed through `AutoMovieMotionLegged.act` on `HORSE`, asserting `leggedAct` type, positive durations and verified trunk angles and displacements.

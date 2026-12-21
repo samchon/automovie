@@ -6,7 +6,7 @@ Returns a vehicle movement declaring a sculling shell's stroke settings along it
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The guide carries the authored stroke, model reference and course. The compiler binds the hull and resolves blade and seat motion.
+Function `AutoMovieMotionRowing.scull` forwards the sliding-seat `IScull` stroke (including drive and recovery `slide` shares) and trajectory directly to `AutoMovieMotionVehicle.drive({ ...course, rowing: stroke })`, leaving shell velocity, seat slide and synchronized scull motion to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

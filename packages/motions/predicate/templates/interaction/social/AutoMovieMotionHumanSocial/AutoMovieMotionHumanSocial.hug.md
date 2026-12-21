@@ -6,7 +6,7 @@ Each partner places both palms across the other's upper and lower back.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls embrace(props, "hug") to emit both "first" and "second" plays via Touch.touch, pairing each right palm to partner "upperBack" and left palm to partner "lowerBack". Computes no torso wrap clearance, shoulder offsets or arm-crossing IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

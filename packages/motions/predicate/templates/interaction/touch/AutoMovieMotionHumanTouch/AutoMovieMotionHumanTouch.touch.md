@@ -6,7 +6,7 @@ The hands reach live sites. A staged offset omits the exact touch demand. Option
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Converts each entry in props.hands into a live reachArm (defaulting indexTip to "point" and setting offset instead of touch on a staged miss), optional handShape and optional repeat operand inside a fixed three-phase contactPlay.sequence. Computes no live-target prediction, reach arcs or contact offsets.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

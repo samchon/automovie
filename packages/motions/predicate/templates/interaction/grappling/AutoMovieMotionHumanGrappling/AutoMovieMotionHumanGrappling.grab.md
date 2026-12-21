@@ -6,7 +6,7 @@ The selected hand grips the moving site until relax and returns.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls grip("grab", props, []) to emit a single gripOn operand for props.side on props.target across "start", "ready", "relax" and "end". Computes no finger-closing kinematics, approach path planning or garment deformation.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

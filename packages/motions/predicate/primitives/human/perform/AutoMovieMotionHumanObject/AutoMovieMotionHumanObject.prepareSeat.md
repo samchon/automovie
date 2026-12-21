@@ -6,7 +6,7 @@ The carrier id and optional seat point select a seat. The compiler follows the l
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
+Function `AutoMovieMotionHumanObject.prepareSeat` returns `{ carrier }` or `{ carrier, point }` as a plain seat reference without inspecting carrier meshes or seat frame offsets.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

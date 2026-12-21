@@ -6,7 +6,7 @@ Delegates to `AutoMovieMotionHumanLadderTreeClimb.dropFromBranch` with `dropDown
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template binds only the authored hold and recovery durations and named fall/landing operands without solving release height, fall duration or landing absorption.
+Template `AutoMovieMotionHumanLedge.dropDown` delegates to `AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(props)` and overrides only `name: 'dropDown'` and `policy.family: 'dropDown'`, adding zero local kinematics or fall timing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

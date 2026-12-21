@@ -6,7 +6,7 @@ Use prepareCrabWalk to link settling to chest-up travel.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Pairs the operation and clock from AutoMovieMotionHumanBase.prepareCrabWalk with names.end bound to "arrived" inside play. Computes no inverted torso height, arm-leg step cadence or arrival trajectory geometry.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

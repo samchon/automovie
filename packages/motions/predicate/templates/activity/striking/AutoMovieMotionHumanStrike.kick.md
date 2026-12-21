@@ -6,7 +6,7 @@ Strike with the shin for a round kick or the ball of the foot for a push kick.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.kick` selects `shin` for `round` and `ball` otherwise before forwarding to `blow`, assembling only the phase clock and `Weapon.strike` leg operand.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

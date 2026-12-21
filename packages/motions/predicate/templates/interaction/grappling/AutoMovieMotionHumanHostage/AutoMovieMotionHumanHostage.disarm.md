@@ -6,7 +6,7 @@ The defender holds both sites and receives control only on a taken outcome.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls exchange(props, "defender") to emit a "lead" meetingLink gripping props.wrist and props.forearm, adding handClose and custodyTransfer at "taken" when outcome is "taken", with policy.decisive set to outcome. Computes no wrist-leverage torque, weapon-strip trajectories or transfer IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

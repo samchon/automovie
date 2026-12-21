@@ -6,7 +6,7 @@ Both hands pump one shared clasp for the requested count.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls Meeting.share with kind "handshake" and emits "first" and "second" contactSequence plays with approach, clasp (pumpSeconds), still shakeEnd (hold - pumpSeconds) and release phases combining right-palm reachArm, Meeting.clasp and an "of" pump (pumpSeconds / count). Performs only phase subtraction and cycle division and no thumb kinematics or handshake IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

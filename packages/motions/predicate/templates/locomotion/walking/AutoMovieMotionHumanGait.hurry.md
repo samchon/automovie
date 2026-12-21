@@ -4,10 +4,10 @@
 
 Use fast walking with the supplied stride and arm swing. Bind one travel operation as the base and as the source of phase duration.
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Kinematics resolves the route, footfalls, heading and elapsed time. The declaration only names the operation and the interruption windows.
+Template `AutoMovieMotionHumanGait.hurry` forwards `AutoMovieMotionHumanStep.prepareWalk({ ...props, pace: 'fast' })` with authored `stride` and `armSwing` to `travel` under the `walk` family, leaving fast-walk timing and footfalls to the compiler.
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 Use fast walking with the supplied stride and arm swing. The public SDK feature cases in packages/motions/src/executable/cases/feature/gaitFeatures.ts ("tiptoe", "stroll", "hurry") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

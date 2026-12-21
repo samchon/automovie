@@ -6,7 +6,7 @@ The lightCigarette declaration brings the lighter to a frame short of the lips.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.lightCigarette` emits one frame-aligned `Reach.arm` goal to `p.target` using `tool(p, 'palm')` with zero stroke duration and decisive `atFlame`, leaving flame-clearance positioning to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

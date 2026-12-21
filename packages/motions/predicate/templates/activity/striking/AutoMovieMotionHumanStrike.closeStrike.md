@@ -6,7 +6,7 @@ Bring an elbow, the back of a hand or the forehead to the target on the authored
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.closeStrike` maps `headbutt` to `forehead`, `spinningBackfist` to `handBack`, and other techniques to `elbow` before invoking `blow`, computing no strike trajectory or joint limits locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

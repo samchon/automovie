@@ -6,7 +6,7 @@ The two roles share the meeting frame and the meet and rebound instants. A toast
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls AutoMovieMotionHumanMeeting.share for props.kind, then pairs either custodyCarry (for glass) or handShape ("fist" or "flat") with a reachArm targeting meeting.frames[role] inside contactPlay. Computes no midpoint plane, impact velocity or arm trajectory.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,8 +6,8 @@ Reach one fore hoof to a world target during a rear.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.strike` passes two `rear` keys (`pitch: props.pitch`) with one world-frame reach for `${props.side}Fore` to `AutoMovieMotionLegged.keyed`; forelimb reach trajectory and hind balance are compiler-owned.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.strike({ ...sided(), pitch: 30, point: { x: 0, y: 1, z: 1 } })` in `EQUINE_ACTS`, checks its `leggedAct` type and compiles a positive-duration rig plan on `HORSE`.

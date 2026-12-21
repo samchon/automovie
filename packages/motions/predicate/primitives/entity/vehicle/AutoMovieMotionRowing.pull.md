@@ -6,7 +6,7 @@ Returns a vehicle movement declaring a fixed-seat rowing guide along the authore
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The guide carries the authored stroke, model reference and course. The compiler binds the hull and resolves blade and seat motion.
+Function `AutoMovieMotionRowing.pull` forwards the fixed-seat `IPull` stroke and trajectory directly to `AutoMovieMotionVehicle.drive({ ...course, rowing: stroke })`, leaving hull kinematics, catch timing and blade motion to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

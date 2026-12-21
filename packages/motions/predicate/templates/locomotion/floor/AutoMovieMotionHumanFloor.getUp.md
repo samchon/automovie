@@ -6,7 +6,7 @@ Use getUp to bind authored stances to arrival cues.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Maps each entry in props.route into a timed phase and an AutoMovieMotionHumanBase.getUp rise stage, renaming the final "stood" cue to "standing" and binding names.end to "standing". Computes no center-of-mass rise curves, foot-plant timestamps or joint torques.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

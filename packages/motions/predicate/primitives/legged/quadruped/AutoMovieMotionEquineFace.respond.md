@@ -6,8 +6,8 @@ Time a threat from a cue and response latency.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquineFace.respond` adds `props.cue + props.latency` for `start` and delegates directly to `threaten`; ear pinning, neck turn and film scheduling belong to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` (`FACE_ACTS` entry `respond`) compiles `AutoMovieMotionEquineFace.respond` with `cue: 0, latency: 0.2` and pinned ears as a `leggedAct` plan on `HORSE` with positive duration.

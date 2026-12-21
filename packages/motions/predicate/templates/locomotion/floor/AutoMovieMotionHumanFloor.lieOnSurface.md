@@ -6,7 +6,7 @@ Bind lieOn to an edge and a surface on the same prop.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Constructs the stage cue list ("lateral" first when position is "supine", then "seated" when rise is true or position otherwise) and forwards prop, edge, optional surface, position and rise to AutoMovieMotionHumanBase.lieOn with transferClock. Computes no surface-edge heights, leg-swing arcs or mattress clearance.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

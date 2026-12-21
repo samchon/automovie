@@ -6,8 +6,8 @@ The surface bout uses the supine floating stroke.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The declaration names each cycle boundary on the same stroke operand. The compiler measures its duration, poses and water interaction.
+Template `AutoMovieMotionHumanAquatic.floating` delegates directly to `surfaceInPlace({ ...props, kind: "float" })`, binding only the supine float stroke name, water plane and cycle count while the compiler computes buoyancy and pose.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.floating` in "each surface technique leaves the swimmer immersed".
+Test suite `packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.floating` in "each surface technique leaves the swimmer immersed".

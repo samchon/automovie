@@ -6,7 +6,7 @@ The hand follows the supplied pull stage between gripping the hair and releasing
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls grip("hairPull", props, [props.pull]) to embed the caller's single pull reach stage inside gripOn between "ready" and "relax". Computes no hair-strand tension, head-tilt displacement or pull-arc interpolation.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

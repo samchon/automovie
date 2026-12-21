@@ -8,6 +8,6 @@ Launch from the selected foot on a course to the world mark. The compiler determ
 
 AutoMovieMotionHumanJumping.jump binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
 
-## @evidence .agents/skills/contracts/templates.md#primitive-composition
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 Launch from the selected foot on a course to the world mark. The compiler determines flight duration and apex. Both feet absorb the landing and the body settles on the named support. The public SDK feature cases in packages/motions/src/executable/cases/feature/jumpFeatures.ts ("jump-forward", "jump") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.

@@ -6,7 +6,7 @@ The photograph declaration brings the camera screen to the nose bridge while aim
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.photograph` composes `screen`-to-`noseBridge` reach, `AutoMovieMotionHumanLook.aim` on `lens`, and opposite-hand `Grip.on` on `support` (or holder-selected `sided` wrappers), computing no aim vectors locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

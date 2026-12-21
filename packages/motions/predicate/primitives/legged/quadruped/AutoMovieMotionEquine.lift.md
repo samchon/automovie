@@ -6,8 +6,8 @@ Fold one limb and keep the other three planted.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.lift` forwards `(props, props.limb, props.fold)` to `folded`, declaring three planted hooves, zero load on `props.limb` and four joint-angle tuples via `turnEquineLimb` without solving tripod balance.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.lift({ ...limbed(), fold: [-20, 35, 50, 0] })` in `EQUINE_ACTS`, checks its `leggedAct` type and compiles a positive-duration rig plan on `HORSE`.

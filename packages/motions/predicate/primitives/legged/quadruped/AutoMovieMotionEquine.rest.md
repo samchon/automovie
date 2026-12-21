@@ -6,8 +6,8 @@ Move an unloaded hind hoof forward.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.rest` passes two `stand` keys via `AutoMovieMotionLegged.keyed` that reach `${props.side}Hind` to `{ x: 0, y: 0, z: props.forward }` in rest space with `bears: 0`, leaving pelvis drop and support shift to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.rest({ ...sided(), forward: 0.05 })` in `EQUINE_ACTS` and inside the `idle` habit test, verifying its `leggedAct` type and compiling a positive-duration rig plan on `HORSE`.

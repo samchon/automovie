@@ -6,8 +6,8 @@ Apply the authored signed heading through the facing window.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.twoTrack` returns `{ type: 'facing', ...window, heading: toward === 'left' ? -angle : angle }` directly without computing diagonal crossover footfalls or trunk yaw locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride twoTrack compiles the angled body through its window` in `AutoMovieMotionEquineRide.test.ts` attaches `twoTrack({ ...WINDOW, toward: 'left', angle: 15 })` to a walking horse and verifies positive compiled duration.

@@ -6,7 +6,7 @@ Transfer through palms, right knee and left foot before freeing the hands.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The builder binds authored marks and named inputs. The compiler owns timing, geometry, contact fitting and playback.
+Template `AutoMovieMotionHumanTerrain.scramble` maps `durations`, `lift` and `insets` (`palms`, `knee`, `feet`) into an eight-stance `Base.support` sequence ending `standing`, leaving ledge height fitting and limb clearance to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

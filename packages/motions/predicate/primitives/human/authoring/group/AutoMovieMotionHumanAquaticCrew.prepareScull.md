@@ -10,4 +10,4 @@ The declared lean angles, phase names and named hull sites feed ride, trunk lean
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew.test.ts` places two performers on the same shell and swaps their stations. It checks contact windows, seat and handle alignment at three hull instants and the direction of spine flexion through drive and recovery.
+Test suite `packages/motions/src/primitives/human/authoring/group/AutoMovieMotionHumanAquaticCrew.test.ts` places two performers on the same shell and swaps their stations. It checks contact windows, seat and handle alignment at three hull instants and the direction of spine flexion through drive and recovery.

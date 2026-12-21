@@ -6,8 +6,8 @@ Name the mare movement and the offset beside it.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.follow` returns a `legged` movement whose `beside` trajectory offsets `{ x: side === 'left' ? out : -out, z: -back }` from `mare`; path tracking and foal gait timing are compiler-owned.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` compares the world positions of the leader and follower. The new case is unverified.
+Test `equine ride follow keeps a foal beside its mare's route` in `AutoMovieMotionEquineRide.test.ts` compiles a mare and following foal (`side: 'left', out: 0.8, back: 1.5`), checking lateral and trailing offsets at `t = 1`.

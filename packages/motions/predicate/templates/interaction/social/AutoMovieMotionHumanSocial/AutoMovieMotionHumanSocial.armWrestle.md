@@ -6,7 +6,7 @@ Both seated opponents share the clasp and elbow supports.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Returns [armWrestleRole(props, "first"), armWrestleRole(props, "second")] so both opponents share the same IBout inputs. Computes no table meeting frame, leverage torque or elbow-pad placement.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

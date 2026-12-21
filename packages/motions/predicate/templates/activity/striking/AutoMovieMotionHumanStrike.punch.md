@@ -6,7 +6,7 @@ Strike with the selected hand and keep the opposite glove on guard throughout re
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.punch` appends a `Guard.hold` layer for the non-striking hand and selects `palm`, `handBack` or `fist` before calling `blow`, computing no strike path or timing locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

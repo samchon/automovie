@@ -6,8 +6,8 @@ The swim operand drives both the surface support and the cycle clock.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The declaration names each cycle boundary on the same stroke operand. The compiler measures its duration, poses and water interaction.
+Template `AutoMovieMotionHumanAquatic.swim` creates `count` cycle phases (`cycle1`..`cycle<count>`) keyed to `stroke` operation events (`stroke2`..`stroke<count>`) and delegates the base operand to `AutoMovieMotionHumanBase.swim`, leaving stroke speed, cadence and water forces to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.swim` in "cycle names and stroke events refer to the same measured instants".
+Test suite `packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.swim` in "cycle names and stroke events refer to the same measured instants".

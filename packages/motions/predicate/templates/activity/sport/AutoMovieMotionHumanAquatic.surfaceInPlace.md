@@ -6,8 +6,8 @@ An in-place bout binds the selected stroke with the authored water level and cyc
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The declaration names each cycle boundary on the same stroke operand. The compiler measures its duration, poses and water interaction.
+Template `AutoMovieMotionHumanAquatic.surfaceInPlace` forwards `{ kind: props.kind, water: props.water, count: props.cycles }` to `swim` without waypoints or local duration math; stroke cycle timing and surface immersion are computed by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.surfaceInPlace` in "each surface technique leaves the swimmer immersed".
+Test suite `packages/motions/src/templates/activity/sport/AutoMovieMotionHumanAquatic.test.ts` exercises `AutoMovieMotionHumanAquatic.surfaceInPlace` in "each surface technique leaves the swimmer immersed".

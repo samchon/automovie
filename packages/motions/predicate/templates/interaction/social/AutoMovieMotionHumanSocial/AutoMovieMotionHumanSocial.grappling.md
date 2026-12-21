@@ -6,7 +6,7 @@ Both roles share the accent but retain separate blocking choices.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Builds a shared initiator/responder participant list and forwards props.blocking.initiator and props.blocking.responder into two Grappling.grapple calls. Computes no bout kinematics, contact resolution or relative stance geometry.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

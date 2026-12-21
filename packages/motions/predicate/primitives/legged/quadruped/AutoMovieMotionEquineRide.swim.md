@@ -6,8 +6,8 @@ Put the authored fore and hind joint cycles on opposite diagonal phases.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive selects named links and authored gait inputs. The compiler owns the trajectory, stride events and support fit.
+Function `AutoMovieMotionEquineRide.swim` maps `fore` and `hind` four-joint angle tuples via `stroke` onto diagonal phases `0` and `0.5` with `turns: { neck: [-neck, 0, 0] }`, leaving buoyancy immersion and cyclic joint integration to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquineRide.test.ts` requests a timed movement on the horse model with this declaration and requires a positive interval. The new case is unverified.
+Test `equine ride swim compiles the diagonal stroke figure` in `AutoMovieMotionEquineRide.test.ts` attaches `swim` with Santosuosso fore/hind angle cycles (`water: 1, immersion: 0.4, neck: 20, cycle: 1.2`) and verifies positive compiled duration.

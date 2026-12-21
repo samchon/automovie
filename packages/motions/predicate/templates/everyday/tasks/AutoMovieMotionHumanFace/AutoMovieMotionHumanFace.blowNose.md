@@ -6,7 +6,7 @@ The blowNose declaration brings the head and hand toward the nose together.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.blowNose` composes `bow(p.head)`, one `Reach.arm` contact on `nose` via `tool(p, 'palm')` and an optional mimed `nose` contact; head tilt blending and reach IK belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

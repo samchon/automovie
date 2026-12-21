@@ -6,7 +6,7 @@ Compose the rear hammerfist downward blow through the punch template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.hammerfist` forwards `props` to `punch` with `hand: 'rear'` and `technique: 'hammerfist'` (`fist` effector plus lead `Guard.hold`), leaving hammer-strike path solving to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ The holder leads the route with the requested partner holds and optional weapon 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls escort(props, "holder") to combine a travel operand along props.route, an optional live-tracking reachArm for props.weapon and a "lead" meetingLink with props.holds between "held" and "loosed". Computes no escort spacing, aim vectors or coupled gait kinematics.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

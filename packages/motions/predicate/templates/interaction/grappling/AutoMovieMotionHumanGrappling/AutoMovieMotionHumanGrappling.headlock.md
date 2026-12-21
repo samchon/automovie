@@ -6,7 +6,7 @@ The forearm and opposite palm follow the neck and back of the head respectively.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Calls clinch with two "bear" holds pairing the chosen side forearm against props.neck and the opposite palm against props.backOfHead, relabeling the returned play "headlock". Computes no neck-wrap geometry, partner head-offset solving or forearm IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

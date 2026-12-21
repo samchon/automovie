@@ -6,7 +6,7 @@ The applyCream declaration brings two flat palms across the cheeks twice.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.applyCream` emits flat-hand `Hand.shape`, two-stroke `Reach.arm` sweeps on `cheekLeft` and `cheekRight` and grip `contact` records for both free hands; bilateral palm paths belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ Compose the rear shin round kick through the kick template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.roundKick` forwards `props` to `kick` with `leg: 'rear'` and `technique: 'round'` (`shin` effector), leaving hip turnover and roundhouse sweep to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ Both grip sites stay occupied while the performer steps around the entry root to
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Pairs a both-hand custodyCarry operand with a travel base route targeting { type: "root" } and { type: "yaw", yaw: props.facing } across fixed move and arrive phases. Computes no pivot stepping, foot rotation angles or carried-load inertia.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

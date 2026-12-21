@@ -6,7 +6,7 @@ Compose the capoeira spinning rear hook through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Base.support names the pivot contacts and signed half and full turns. Weapon.strike receives the striking surface and windup.
+Template `AutoMovieMotionHumanStrike.armada` wraps `spinningHookKick(props)` under `name: 'armada'`, declaring the `180`/`360` degree yaw support keys and rear-leg `hook` strike while leaving turning balance and kicking trajectory to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

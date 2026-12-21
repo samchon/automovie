@@ -6,8 +6,8 @@ Pin the ears and turn the neck and head.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquineFace.threaten` passes `directions: props.pinned` and `turns: props.turns` into `hold` (`AutoMovieMotionLegged.keyed`) without evaluating neck limits or ear orientation locally.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` (`FACE_ACTS` entry `threaten`) compiles `AutoMovieMotionEquineFace.threaten` with pinned ears and neck/head turns as a `leggedAct` plan on `HORSE` with positive duration.

@@ -6,7 +6,7 @@ Compose the spinning rear hook heel kick through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Base.support names the pivot contacts and signed half and full turns. Weapon.strike receives the striking surface and windup.
+Template `AutoMovieMotionHumanStrike.spinningHookKick` passes `spinning(props)` (`180`/`360` degree trunk yaw signed by `turn`) into `footStrike` with `leg: 'rear'` and `technique: 'hook'` (`heel` effector); spin-kick balance and arc belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

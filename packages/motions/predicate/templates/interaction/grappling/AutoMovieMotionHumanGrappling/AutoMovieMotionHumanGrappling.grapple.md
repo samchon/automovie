@@ -6,7 +6,7 @@ The cast shares an accent. Denial leaves the entered stance without a contact or
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Maps props.blocking ("turn" to trunkTurn, "dip" to trunkCrouch, "denied" to no body or contact operand) and optional props.contact (palm reachArm) into a three-phase contactSequence (approach, accent, release, end "settled"). Computes no collision impulse, weight shift or arm-reach IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

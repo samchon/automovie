@@ -6,7 +6,7 @@ Both roles place their fists on one shared meeting clock.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Returns the pair [fistBump({ ...props, role: "initiator" }), fistBump({ ...props, role: "responder" })] over the shared Five parameters. Computes no bilateral midpoint, arm collision avoidance or step adjustment.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

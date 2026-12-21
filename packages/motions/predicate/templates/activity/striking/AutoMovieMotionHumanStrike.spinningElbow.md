@@ -6,7 +6,7 @@ Compose the spinning rear elbow through the close-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Base.support names the pivot contacts and signed half and full turns. Weapon.strike receives the striking surface and windup.
+Template `AutoMovieMotionHumanStrike.spinningElbow` passes `spinning(props)` (`180`/`360` degree trunk yaw signed by `turn`) into `closeStrike` with `arm: 'rear'` and `technique: 'spinningElbow'` (`elbow` effector); pivot support and arm path belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

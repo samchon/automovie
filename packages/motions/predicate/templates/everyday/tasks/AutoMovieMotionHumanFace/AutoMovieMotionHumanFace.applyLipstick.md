@@ -6,7 +6,7 @@ The applyLipstick declaration brings an index tip or held lipstick across the mo
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.applyLipstick` emits one single-stroke `Reach.arm` sweep from `mouth` to `p.to` using `tool(p, 'indexTip')` (plus a `mouth` contact when mimed), leaving lip-contour tracking to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

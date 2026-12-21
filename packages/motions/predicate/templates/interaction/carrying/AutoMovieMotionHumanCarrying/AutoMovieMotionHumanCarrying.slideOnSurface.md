@@ -6,7 +6,7 @@ Both grips move to the requested X and Z while the prop keeps its entry height a
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Wraps props.to into a zero-elevation world mark and builds a moveHeld operand with a proportional x/z target on the prop root plus left and right grip claims and fixed move and arrive phases. Computes no surface friction, tabletop clearance or arm IK.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

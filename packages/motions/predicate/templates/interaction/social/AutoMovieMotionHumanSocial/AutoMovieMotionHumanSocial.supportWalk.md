@@ -6,7 +6,7 @@ Two helpers follow the same walker with distinct wrist and back holds.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Returns the three-role tuple [supportedWalk(props), supportingWalk(props, "helper"), supportingWalk(props, "second")] over the shared IWalk inputs. Computes no three-person spacing, shared gait cadence or load sharing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

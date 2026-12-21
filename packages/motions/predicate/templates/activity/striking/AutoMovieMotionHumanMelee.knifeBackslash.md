@@ -6,7 +6,7 @@ Compose a backhand knife slash from the off side through Fencing.cut.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Fencing receives the weapon site, windup and target-local direction. The compiler fits the held stroke.
+Template `AutoMovieMotionHumanMelee.knifeBackslash` delegates directly to `Fencing.cut` with `from: 'backhand'` and lateral `through.x` set to `-1` for right-handed or `1` for left-handed; reverse-slash kinematics belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

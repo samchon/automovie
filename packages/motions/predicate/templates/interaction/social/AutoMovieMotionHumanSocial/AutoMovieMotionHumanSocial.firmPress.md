@@ -6,7 +6,7 @@ A flat palm stays at the target during the authored hold.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates props to Touch.touch with a single "palm" hand entry forced to shape "flat" plus optional props.delay, renaming the play "firmPress". Computes no press force, elbow stiffness or surface-normal alignment.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

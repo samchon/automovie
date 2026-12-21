@@ -6,7 +6,7 @@ The right palm reaches the left chest with the fingers flat.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Delegates timing to touch with one right-hand flat-palm entry targeting the self site "chestLeft" and renames the play "handOnHeart". Computes no sternum surface normal, elbow-fold angle or palm seating offset.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

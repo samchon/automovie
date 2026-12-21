@@ -6,7 +6,7 @@ Compose the lead sole sweep through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.legSweep` forwards `props` to `footStrike` with `leg: 'lead'` and `technique: 'sweep'` (`sole` effector), leaving low sweeping foot clearance and balance to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

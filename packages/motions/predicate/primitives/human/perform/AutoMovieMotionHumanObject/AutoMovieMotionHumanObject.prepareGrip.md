@@ -6,7 +6,7 @@ The hand selects its grip site. A named bone selects a link. The compiler evalua
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration contains identifiers and authored inputs only. It reads no prepared geometry or live transforms.
+Function `AutoMovieMotionHumanObject.prepareGrip` selects either `{ type: "site", site: "gripLeft" | "gripRight" }` or `{ type: "link", link: grip.bone }` with optional `entity: performer` without reading bone transforms or prepared sockets.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

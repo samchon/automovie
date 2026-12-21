@@ -6,7 +6,7 @@ Compose an overhand knife stab with a point-down reverse grip through Fencing.cu
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Fencing receives the weapon site, windup and target-local direction. The compiler fits the held stroke.
+Template `AutoMovieMotionHumanMelee.stabOverhand` delegates directly to `Fencing.cut` with `from: 'above'`, `handle: 'reverseGrip'`, `edge: 'point'` and `through: { x: 0, y: -1, z: 0 }`; reverse-grip orientation and downward strike kinematics belong to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

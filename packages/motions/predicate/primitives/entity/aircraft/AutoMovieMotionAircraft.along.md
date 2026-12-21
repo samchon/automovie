@@ -6,7 +6,7 @@ Returns an entity movement with an authored trajectory course and optional cruis
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the model reference, course and optional shaft rates. The compiler integrates the rates and resolves leg times.
+Function `AutoMovieMotionAircraft.along` returns a `{ type: "entity", course: { type: "trajectory", ... } }` declaration with an optional `+Z`-axis `rate` travel entry; bank angle, trajectory sampling and propeller rotation integration belong to the compiler.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

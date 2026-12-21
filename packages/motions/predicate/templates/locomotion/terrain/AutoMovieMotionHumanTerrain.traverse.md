@@ -6,7 +6,7 @@ Bind each timed footfall to a footwork step and settle after the last landing.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The builder binds authored marks and named inputs. The compiler owns timing, geometry, contact fitting and playback.
+Template `AutoMovieMotionHumanTerrain.traverse` maps each `steps` entry to consecutive `footfall<i>` instants and fixed phase lengths plus `settle` inside `Base.footwork`, leaving sliding-foot loads and clearance to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

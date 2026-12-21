@@ -6,7 +6,7 @@ The selected hand draws the hair between the frog and tip across the given strin
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The declaration carries the authored choices. Kinematics resolves any physical targets, clock and motion.
+Function `AutoMovieMotionHumanInstrumentStroke.bowHair` returns one `{ type: "drawAcross", props }` literal binding `hairFrog`-to-`hairTip`, string site, sounding point, tilt, travel, clearance and `forearmLevel` elbow rule without solving bow geometry or arm pose.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 

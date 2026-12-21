@@ -1,7 +1,13 @@
 # src/templates/performance/percussion/AutoMovieMotionHumanPercussion.ts#AutoMovieMotionHumanPercussion.sideDrumStrike
 
-## @evidence .agents/skills/contracts/templates.mdRaise the held stick by the declared height and strike the batter head at contact1 before recovery.
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-## @evidence .agents/skills/contracts/templates.mdAutoMovieMotionHumanPercussion.sideDrumStrike binds authored values to public declarations. The compiler owns admission, timing, physical constraints and playback.
+Template `AutoMovieMotionHumanPercussion.sideDrumStrike` delegates to `strike("sideDrumStrike", stick, drum, "head")`, composing `AutoMovieMotionHumanBase.entered` (requiring `stick` held in `hand`) with `AutoMovieMotionHumanInstrumentStroke.stickStroke` aimed at the drum's `"head"` site and decisive at `contact1`.
 
-## @evidence .agents/skills/contracts/templates.mdRaise the held stick by the declared height and strike the batter head at contact1 before recovery. The public SDK feature cases in packages/motions/src/executable/cases/feature/percussionFeatures.ts ("percussion-side-drum", "strike", "percussion-cymbal") compile it and judge the compiled result together with the shared joint-range, clearance, continuity and balance verdicts.
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The function forwards authored stick stroke parameters and `{ type: "site", entity: drum, site: "head" }` into `Stroke.stickStroke`, leaving transport timing, batter-head contact alignment and arm kinematics to the compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The public SDK feature cases in `packages/motions/src/executable/cases/feature/percussionFeatures.ts` (`"percussion-side-drum"`, `"strike"`) compile `AutoMovieMotionHumanPercussion.sideDrumStrike` and judge the compiled batter-head strike together with the shared joint-range, clearance, continuity and balance verdicts.

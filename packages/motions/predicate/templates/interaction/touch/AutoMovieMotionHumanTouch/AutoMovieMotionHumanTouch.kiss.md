@@ -6,7 +6,7 @@ The mouth follows the requested frame between ready and relax, with the authored
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Emits a single trunkHead operand targeting props.target with the "mouth" head point, live tracking, contact alignment, optional offset and optional lean inside contactPlay. Computes no cervical-spine IK, lip-clearance offsets or torso lean integration.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

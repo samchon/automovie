@@ -10,4 +10,4 @@ The program and its operands remain separate declarations.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. Two holds occupy successive seconds. A duplicate occurrence id must refuse.
+Test suite `src/primitives/human/chain/AutoMovieMotionHumanChainCore.test.ts` requests playback through the compiler. Two holds occupy successive seconds. A duplicate occurrence id must refuse.

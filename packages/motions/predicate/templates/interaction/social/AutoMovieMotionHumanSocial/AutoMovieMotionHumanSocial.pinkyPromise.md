@@ -6,7 +6,7 @@ Closed fists meet without a finger hook.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author supplies the timing and targets. The compiler binds each occurrence to the entry posture and resolves the requested constraints.
+Reuses the contact operands returned by fistBump(props) inside a contactPlay named "pinkyPromise" with cues "meet" and "rebound". Computes no pinky-finger hook geometry, knuckle alignment or meeting coordinates.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

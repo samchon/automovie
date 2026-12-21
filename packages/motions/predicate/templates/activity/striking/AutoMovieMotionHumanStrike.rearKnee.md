@@ -6,7 +6,7 @@ Compose the rear-knee drive through the knee template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.rearKnee` forwards `props` to `knee` with `leg: 'rear'` and `name: 'rearKnee'`, leaving rear-hip drive and standing-leg equilibrium to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

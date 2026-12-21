@@ -6,7 +6,7 @@ Place the specified part of the blade on a drill line or track the opposing blad
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Reach.arm names the held axis, point share and live target. The compiler resolves the grip and target frames.
+Template `AutoMovieMotionHumanStrike.parry` delegates to `meet('parry', p, p.line, ...)` with fixed `approach` and `hold` phases, composing `Base.entered`, `Custody.tool` and a live `Reach.arm` blade goal while leaving parry kinematics to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

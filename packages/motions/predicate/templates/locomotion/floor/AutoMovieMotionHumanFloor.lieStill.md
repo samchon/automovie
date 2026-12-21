@@ -6,7 +6,7 @@ Use lieDown for the specified pose and hold.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Delegates props to lieDown with from set to "standing" so the requested lying or seated posture follows the standing descent stages and holds for props.hold. Computes no posture settling offsets or ground-plane elevations.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

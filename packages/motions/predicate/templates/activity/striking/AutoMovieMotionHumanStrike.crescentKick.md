@@ -6,7 +6,7 @@ Compose the rear outer crescent sweep through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.crescentKick` forwards `props` to `footStrike` with `leg: 'rear'` and `technique: 'crescent'` (`sole` effector), leaving sweeping hip arc and balance to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,8 +6,8 @@ Open the jaw or oscillate through the stated angle at the given chewing rate.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquineFace.jaw` converts `perMinute / 60` Hz and `degrees / 2` midpoint/amplitude for `chew` (or direct `degrees` for `open`/`yawn`) into `AutoMovieMotionLegged.act` `shakes` or `hold` keys without sampling jaw motion.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` (`FACE_ACTS` entries `jaw-chew` and `jaw-yawn`) compiles both `chew` (`6` deg at `47.1/min`) and `yawn` (`35` deg) as `leggedAct` plans on `HORSE` with positive durations.

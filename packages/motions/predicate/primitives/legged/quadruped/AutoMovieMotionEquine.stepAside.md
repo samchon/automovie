@@ -6,8 +6,8 @@ Step the near pair and then the far pair across one width.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionEquine.stepAside` calls `AutoMovieMotionLegged.act` with a single-cycle `steps` program signing `stride.x` by `props.side` and ordering near-fore, near-hind, far-fore, far-hind hoof transfers; crossing footfalls and body translation are compiler-owned.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` requires a positive played interval for the horse act. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` builds `AutoMovieMotionEquine.stepAside({ ...sided(), lift: 0.08, width: 0.4 })` in `EQUINE_ACTS`, verifies its `leggedAct` type and compiles a positive-duration rig plan on `HORSE`.

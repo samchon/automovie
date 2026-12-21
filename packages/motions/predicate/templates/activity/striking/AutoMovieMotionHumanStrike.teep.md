@@ -6,7 +6,7 @@ Drive the ball of the rear foot into the target and recover.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.teep` forwards `props` to `kick` with `leg: 'rear'` and `technique: 'push'` (`ball` effector), leaving rear front-kick extension and recovery to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

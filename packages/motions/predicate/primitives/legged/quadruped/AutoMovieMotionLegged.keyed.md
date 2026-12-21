@@ -6,8 +6,8 @@ Declare postures by share of the hold with an optional gather key.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The primitive supplies authored values and symbolic targets. The compiler resolves the movement at film time.
+Function `AutoMovieMotionLegged.keyed` forwards `props` and `{ type: 'keyed', keys, ...(gather === undefined ? {} : { gather }) }` directly to `AutoMovieMotionLegged.act` without resolving key timestamps or interpolating postures.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionEquine.test.ts` binds the horse acts and reads their durations. Execution is pending.
+Test suite `AutoMovieMotionEquine.test.ts` compiles keyed equine acts (`rear`, `shift`, `spin`, `air`, `bow`, `kneel`, `lie`, `carry`, `ears`, `muzzle`) produced via `AutoMovieMotionLegged.keyed`, verifying compiled intervals and target trunk pitch, shift and yaw.

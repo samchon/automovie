@@ -10,4 +10,4 @@ AutoMovieMotionHumanHand.type binds authored values to a `typing` declaration wi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionHumanHand.test.ts` ("type presses each character's key in the text's order with its touch-typing hand, for any body and one-handed") and `AutoMovieMotionHumanEveryday.declarations.test.ts` exercise `AutoMovieMotionHumanHand.type` through the public SDK and check the declared `typing` operand and touch-typing contact order.
+Test suites `AutoMovieMotionHumanHand.test.ts` ("type presses each character's key in the text's order with its touch-typing hand, for any body and one-handed") and `AutoMovieMotionHumanEveryday.declarations.test.ts` exercise `AutoMovieMotionHumanHand.type` through the public SDK and check the declared `typing` operand and touch-typing contact order.

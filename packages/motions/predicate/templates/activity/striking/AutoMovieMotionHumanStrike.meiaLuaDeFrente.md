@@ -6,7 +6,7 @@ Compose the capoeira front half-moon crescent through the foot-strike template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.meiaLuaDeFrente` forwards `props` to `footStrike` with `leg: 'rear'` and `technique: 'crescent'` under `name: 'meiaLuaDeFrente'`, leaving circular kick kinematics to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

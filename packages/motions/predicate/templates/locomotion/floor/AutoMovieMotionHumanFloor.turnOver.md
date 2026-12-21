@@ -6,7 +6,7 @@ Use lieDown to follow the chosen side to the final posture.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template names the phases and supports. The compiler resolves body placement, contact continuity and operation durations.
+Builds a one- or two-stage floor route, inserting "lateralLeft" or "lateralRight" from props.via before "prone" or "supine" or targeting a lateral side directly, and delegates to descend. Computes no roll torque, shoulder clearance or surface contact transitions.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -6,7 +6,7 @@ The fanSelf declaration brings the palm or fan through six repeated strokes.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The compiler resolves the live frames and hand path on the authored clock.
+Template `AutoMovieMotionHumanFace.fanSelf` emits one six-cycle `Reach.arm` stroke between `p.target` and `p.to` using `tool(p, 'palm')` with decisive `atFace`, leaving oscillating wrist and fan paths to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

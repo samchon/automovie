@@ -6,7 +6,7 @@ Compose the lead shin switch round kick through the kick template.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Weapon.strike receives the contact surface, windup, direction and outcome. The compiler fits the motion and resolves the entered stance for sided blows.
+Template `AutoMovieMotionHumanStrike.switchKick` forwards `props` to `kick` with `leg: 'lead'` and `technique: 'round'` (`shin` effector), leaving switch-leg shin sweep and balance to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

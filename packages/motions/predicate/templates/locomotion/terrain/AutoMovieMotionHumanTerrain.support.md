@@ -6,7 +6,7 @@ Bind the selected sequence of bearing stances to its own duration.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The builder binds authored marks and named inputs. The compiler owns timing, geometry, contact fitting and playback.
+Template `AutoMovieMotionHumanTerrain.support` wraps `Base.support(p)` (or a `sided` pair of `Base.support` operands) inside `stancePlay` with a single operation-length `transfer` phase, solving no contacts or balance locally.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
