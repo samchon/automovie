@@ -32,6 +32,7 @@ export function prepareActuation(
   function strength(key: string, fraction: number, time: number): number {
     return (softened.get(key) ?? 0) > time ? Math.min(fraction, policy.complianceStrength) : fraction;
   }
+  let activeStep: number = -1;
   let positionAt: ReturnType<typeof V.prepareLerp>;
   let velocity: Vector;
   return (step, tick, time) => {
@@ -40,10 +41,11 @@ export function prepareActuation(
     const withdrawn = released.has(id);
     const fraction = (tick + 1) / substeps;
     const drive = withdrawn ? 0 : strength(rootKey, target.strength, time);
-    if (!withdrawn && target.strength && policy.maximumRootForce) {
+    if (drive && policy.maximumRootForce) {
       const k = drive * policy.rootStiffness;
       const c = drive * policy.rootDamping;
-      if (!tick) {
+      if (activeStep !== step) {
+        activeStep = step;
         const a = before.segments[bone]!.position;
         const b = target.segments[bone]!.position;
         positionAt = V.prepareLerp(a, b);
@@ -54,7 +56,7 @@ export function prepareActuation(
       const demand: Vector = V.addScaled(V.scale(error, k), V.subtract(velocity, root.velocity), c);
       const impulse = V.scale(demand, dt / (1 + dt * (c + dt * k) * root.inverseMass));
       const size = V.length(impulse);
-      const cap = policy.maximumRootForce * dt;
+      const cap = drive * policy.maximumRootForce * dt;
       root.velocity = V.addScaled(root.velocity, impulse, root.inverseMass * (size > cap ? cap / size : 1));
     }
     const overrides = withdrawn ? target.releasedJointStrength ?? target.jointStrength : target.jointStrength;
