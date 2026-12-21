@@ -461,33 +461,61 @@ export function prepareGltfAsset(
         (asset.nodes[parent]!.children ??= []).push(index);
         asset.nodes.push({ name: `p${index}`, mesh, matrix: local });
       }
-      const points: ArrayLike<number> = streams.source.positions;
       let maximum: number = 0;
       let witness: number = 0;
       // Translation cancels exactly in a difference. Apply the composed
       // linear map so that each placed copy gets its own world-space error.
-      for (
-        let i: number = 0;
-        !streams.exactPositions && i < points.length;
-        i += 3
-      ) {
-        const x: number = points[i]! - streams.positions[i]!;
-        const y: number = points[i + 1]! - streams.positions[i + 1]!;
-        const z: number = points[i + 2]! - streams.positions[i + 2]!;
-        if (x === 0 && y === 0 && z === 0) continue;
-        const distance: number = world
-          ? Math.hypot(
-              world[0]! * x + world[4]! * y + world[8]! * z,
-              world[1]! * x + world[5]! * y + world[9]! * z,
-              world[2]! * x + world[6]! * y + world[10]! * z,
-            )
-          : Math.hypot(x, y, z);
-        // Detect overflow of the world-space vertex error norm.
-        if (distance === Infinity)
-          return refuse(address, "Unrepresentable world-space error.");
-        if (distance > maximum) {
-          maximum = distance;
-          witness = i / 3;
+      if (!streams.exactPositions) {
+        const points: ArrayLike<number> = streams.source.positions;
+        const narrowed: Float32Array = streams.positions;
+        if (world !== undefined) {
+          const w0: number = world[0]!;
+          const w1: number = world[1]!;
+          const w2: number = world[2]!;
+          const w4: number = world[4]!;
+          const w5: number = world[5]!;
+          const w6: number = world[6]!;
+          const w8: number = world[8]!;
+          const w9: number = world[9]!;
+          const w10: number = world[10]!;
+          for (let i: number = 0; i < points.length; i += 3) {
+            const x: number = points[i]! - narrowed[i]!;
+            const y: number = points[i + 1]! - narrowed[i + 1]!;
+            const z: number = points[i + 2]! - narrowed[i + 2]!;
+            if (x === 0 && y === 0 && z === 0) continue;
+            const wx: number = w0 * x + w4 * y + w8 * z;
+            const wy: number = w1 * x + w5 * y + w9 * z;
+            const wz: number = w2 * x + w6 * y + w10 * z;
+            const sq: number = wx * wx + wy * wy + wz * wz;
+            const distance: number =
+              sq >= 1e-300 && sq <= 1e300
+                ? Math.sqrt(sq)
+                : Math.hypot(wx, wy, wz);
+            // Detect overflow of the world-space vertex error norm.
+            if (distance === Infinity)
+              return refuse(address, "Unrepresentable world-space error.");
+            if (distance > maximum) {
+              maximum = distance;
+              witness = i / 3;
+            }
+          }
+        } else {
+          for (let i: number = 0; i < points.length; i += 3) {
+            const x: number = points[i]! - narrowed[i]!;
+            const y: number = points[i + 1]! - narrowed[i + 1]!;
+            const z: number = points[i + 2]! - narrowed[i + 2]!;
+            if (x === 0 && y === 0 && z === 0) continue;
+            const sq: number = x * x + y * y + z * z;
+            const distance: number =
+              sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
+            // Detect overflow of the world-space vertex error norm.
+            if (distance === Infinity)
+              return refuse(address, "Unrepresentable world-space error.");
+            if (distance > maximum) {
+              maximum = distance;
+              witness = i / 3;
+            }
+          }
         }
       }
       // The position error at a corresponding barycentric point is a convex
