@@ -332,3 +332,55 @@ test("a repeated floor knee binds the measured shank once and retains its suppor
     assert.ok(nclose(world(rigSite(body, bones, "kneeRight")!).position.y, 0.0625, Film.FILM_REFINEMENT));
   }
 });
+
+test("a relative thigh brace on two knees does not pull the mass centre onto the rear toes", () => {
+  const { input, root, rig } = hinge(() => {});
+  const down = { x: 0, y: 0, z: 1, w: 0 };
+  const skeleton: IAutoMovieSkeleton = { id: "both-knees", bones: [
+    { bone: "hips", parent: null, constraint: null, rest: Transform.identity() },
+    { bone: "leftFoot", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "rightFoot", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "leftLowerLeg", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "rightLowerLeg", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "rightHand", parent: "hips", constraint: {
+      flexion: { min: -45, max: 45 }, abduction: null, twist: null,
+    }, rest: { ...Transform.identity(), translation: { x: -0.125, y: 0.25, z: 0 } } },
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const sites = new Map([
+    ["toeLeft", { bone: "leftFoot" as const, frame: { position: { x: 0.125, y: 0, z: -0.5 }, rotation: down } }],
+    ["toeRight", { bone: "rightFoot" as const, frame: { position: { x: -0.125, y: 0, z: -0.5 }, rotation: down } }],
+    ["kneeLeft", { bone: "leftLowerLeg" as const, frame: { position: { x: 0.125, y: 0, z: 0 }, rotation: down } }],
+    ["kneeRight", { bone: "rightLowerLeg" as const, frame: { position: { x: -0.125, y: 0, z: 0 }, rotation: down } }],
+    ["palmRight", { bone: "rightHand" as const, frame: { position: { x: 0, y: 0, z: 0.125 }, rotation: Q.identity() } }],
+  ]);
+  const body: IRig = {
+    ...rig, skeleton, sites,
+    parents: new Map(skeleton.bones.map((item) => [item.bone, item.parent])),
+    segments: { id: "load", mass: 1, centerOfMass: { x: 0, y: 0.5, z: -0.1 }, provenance: "Two-knee balance",
+      segments: [{ bone: "hips", mass: 1, neutral: root, centerOfMass: { x: 0, y: 0.5, z: -0.1 },
+        shapes: [], inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: root.rotation }], joints: [] },
+    resolve: (pose) => K.indexResolvedBones(resolve(pose)),
+  };
+  const bones = body.resolve!({ skeleton: skeleton.id, root: null, joints: [] });
+  const model = prepareStanceJoints({ rig: body, joints: [] }, new Set(["rightHand"]));
+  const fit = prepareStanceFit({ ...input, rig: body, bones }, model, 0);
+  const tasks: IStanceTask[] = [
+    { bearing: { part: "leftFoot", site: "toeLeft", start: 0, end: 1 },
+      target: { position: { x: 0.125, y: 0, z: -0.5 }, rotation: Q.identity() } },
+    { bearing: { part: "rightFoot", site: "toeRight", start: 0, end: 1 },
+      target: { position: { x: -0.125, y: 0, z: -0.5 }, rotation: Q.identity() } },
+    { bearing: { part: "leftLowerLeg", site: "kneeLeft", start: 0, end: 1 },
+      target: { position: { x: 0.125, y: 0, z: 0 }, rotation: Q.identity() } },
+    { bearing: { part: "rightLowerLeg", site: "kneeRight", start: 0, end: 1 },
+      target: { position: { x: -0.125, y: 0, z: 0 }, rotation: Q.identity() } },
+    { bearing: { part: "rightHand", site: "palmRight", start: 0, end: 1 },
+      relative: { bone: "hips", frame: { position: { x: -0.125, y: 0.25, z: 0.125 }, rotation: down } },
+      tangent: "relative" },
+  ];
+  const preferred = model.angles(0, 0, { rightHand: [15, 0, 0] }, false);
+  const solved = fit(tasks, 0, preferred, preferred, false, true);
+  assert.ok(solved.accepted, `expected accepted fit, got miss=${solved.miss} outside=${solved.outside} at ${solved.where}`);
+  assert.equal(solved.outside, 0);
+  assert.ok(vclose(solved.root.position, root.position, Film.FILM_REFINEMENT));
+});

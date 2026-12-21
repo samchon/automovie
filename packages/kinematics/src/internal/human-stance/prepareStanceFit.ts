@@ -96,8 +96,9 @@ export function prepareStanceFit(
     const first = (pin ?? tasks[0])!;
     const clearance = crossing?.();
     const transfer = tasks.some((t) => t.tangent);
+    const guide = tasks.some((t) => t.tangent && t.tangent !== "relative");
     const bracing = equilibrium && tasks.some((t) => t.tangent === "relative");
-    const feet = transfer ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
+    const feet = guide ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
       ? [t.target.position] : []) : [];
     const turn = Q.multiply(root.rotation, yaw(heading));
     const free = soles.filter((name) => !tasks.some((task) => !task.moving && !task.relative &&
@@ -214,7 +215,7 @@ export function prepareStanceFit(
         }
       }
       const outside: number = equilibrium ? supportBalance(rig, frame, bones, points,
-        transfer ? { residual: primary, feet } : undefined,
+        guide ? { residual: primary, feet } : undefined,
         interior ? { margin: precision, residual: primary } : undefined) ?? Infinity : 0;
       primary.push(outside);
       return { primary, secondary: x.map((value, i) => (value - (preferred[i] ?? 0)) * Q.DEG2RAD * lever),
