@@ -10,11 +10,12 @@ import type { IInspectionSurface } from "../collision-inspection/IInspectionSurf
 import { digestSurfaceTopology } from "../collision-inspection/digestSurfaceTopology";
 import { readInspectionSurface } from "../collision-inspection/readInspectionSurface";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
+import type { IPreparedFrameInspectionRay } from "./IPreparedFrameInspectionRay";
 import type { ISurfaceOwner } from "./ISurfaceOwner";
 import type { ITrackRay } from "./ITrackRay";
 import { findSurfaceOwners } from "./findSurfaceOwners";
-import { frameInspectionRay } from "./frameInspectionRay";
 import { hideTrackRays } from "./hideTrackRays";
+import { prepareFrameInspectionRay } from "./prepareFrameInspectionRay";
 
 /**
  * Place surface points in one settled frame, in their order.
@@ -44,6 +45,7 @@ export function trackSurfacePoints(
     camera,
     new Set(points.map(({ path }: IAutoMovieDrawnSurfacePoint): string => path)),
   );
+  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(camera);
   const rays: ITrackRay[] = [];
   const tracked: IAutoMovieTrackedPoint[] = points.map(
     (point: IAutoMovieDrawnSurfacePoint, index: number): IAutoMovieTrackedPoint => {
@@ -71,15 +73,7 @@ export function trackSurfacePoints(
                 y: ((1 - clip.y / clip.w) / 2) * height,
               }
             : null,
-        depth: camera
-          .getWorldDirection(new THREE.Vector3())
-          .dot(
-            at
-              .clone()
-              .sub(
-                new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld),
-              ),
-          ),
+        depth: frameRay.depth(at),
         point: { x: at.x, y: at.y, z: at.z },
       };
       // The clip volume of the camera's own depth convention.
@@ -96,8 +90,7 @@ export function trackSurfacePoints(
         clip.z > clip.w
       )
         return placed;
-      const ray: IInspectionFrameRay | null = frameInspectionRay(
-        camera,
+      const ray: IInspectionFrameRay | null = frameRay.ray(
         clip.x / clip.w,
         clip.y / clip.w,
       );

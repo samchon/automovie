@@ -14,6 +14,8 @@ import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptio
 import { prepareInspectionRayTraversal } from "../collision-inspection/prepareInspectionRayTraversal";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
+import type { IPreparedFrameInspectionRay } from "../diagnostic-overlays/IPreparedFrameInspectionRay";
+import { prepareFrameInspectionRay } from "../diagnostic-overlays/prepareFrameInspectionRay";
 import type { ICameraRaySurface } from "./ICameraRaySurface";
 import type { INearSurfaceTally } from "./INearSurfaceTally";
 import { NEAR_SURFACE_GRID } from "./NEAR_SURFACE_GRID";
@@ -102,31 +104,7 @@ export function measureInspectionNearSurface(
   const traverse: IInspectionRayTraversal<ICameraRaySurface> = prepareInspectionRayTraversal(
     surfaces,
   );
-  const nearDepth: number = camera.reversedDepth
-    ? 1
-    : camera.coordinateSystem === THREE.WebGLCoordinateSystem
-      ? -1
-      : 0;
-  const farDepth: number = nearDepth === 1 ? 0 : 1;
-  const eye: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
-    camera.matrixWorld,
-  );
-  const forward: THREE.Vector3 = camera.getWorldDirection(new THREE.Vector3());
-  const originVec: THREE.Vector3 = new THREE.Vector3();
-  const endVec: THREE.Vector3 = new THREE.Vector3();
-  const dirVec: THREE.Vector3 = new THREE.Vector3();
-  const diffVec: THREE.Vector3 = new THREE.Vector3();
-  const rayOrigin: [number, number, number] = [0, 0, 0];
-  const rayDirection: [number, number, number] = [0, 0, 0];
-  const ray: IInspectionFrameRay = {
-    origin: rayOrigin,
-    direction: rayDirection,
-    travel: 0,
-    depth: (point: THREE.Vector3): number =>
-      forward.dot(diffVec.subVectors(point, eye)),
-    along: 0,
-    originDepth: 0,
-  };
+  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(camera);
   const step: THREE.Vector3 = new THREE.Vector3();
   const nodes: Map<string, INearSurfaceTally> = new Map<
     string,
@@ -139,31 +117,20 @@ export function measureInspectionNearSurface(
     const ndcY: number = 1 - ((row + 0.5) / NEAR_SURFACE_GRID) * 2;
     for (let column: number = 0; column < NEAR_SURFACE_GRID; ++column) {
       ++rays;
-      const ndcX: number = ((column + 0.5) / NEAR_SURFACE_GRID) * 2 - 1;
-      originVec.set(ndcX, ndcY, nearDepth).unproject(camera);
-      endVec.set(ndcX, ndcY, farDepth).unproject(camera);
-      dirVec.subVectors(endVec, originVec);
-      const travel: number = dirVec.length();
-      if (travel === 0) continue;
-      dirVec.divideScalar(travel);
-      const along: number = forward.dot(dirVec);
-      if (along <= 0) continue;
-      const originDepth: number = forward.dot(diffVec.subVectors(originVec, eye));
+      const ray: IInspectionFrameRay | null = frameRay.scratch(
+        ((column + 0.5) / NEAR_SURFACE_GRID) * 2 - 1,
+        ndcY,
+      );
+      if (ray === null || ray.along <= 0) continue;
       // Travel at which the ray reaches the distance, clipped to the far plane.
       const reach: number = Math.min(
-        travel,
-        (distance - originDepth) / along,
+        ray.travel,
+        (distance - ray.originDepth) / ray.along,
       );
       if (reach < 0) continue;
-      rayOrigin[0] = originVec.x;
-      rayOrigin[1] = originVec.y;
-      rayOrigin[2] = originVec.z;
-      rayDirection[0] = dirVec.x;
-      rayDirection[1] = dirVec.y;
-      rayDirection[2] = dirVec.z;
       let winning: number = -1;
       let nearest: number = reach;
-      traverse(rayOrigin, rayDirection, reach, 0, (
+      traverse(ray.origin, ray.direction, reach, 0, (
         surface: ICameraRaySurface,
         far: number,
       ): number => {
@@ -179,11 +146,11 @@ export function measureInspectionNearSurface(
       if (winning < 0) continue;
       const owner: ICameraRaySurface = surfaces[winning]!;
       if (held.has(owner.object)) continue;
-      at.copy(originVec).addScaledVector(
-        step.copy(dirVec),
+      at.set(ray.origin[0], ray.origin[1], ray.origin[2]).addScaledVector(
+        step.set(ray.direction[0], ray.direction[1], ray.direction[2]),
         nearest,
       );
-      const depth: number = forward.dot(diffVec.subVectors(at, eye));
+      const depth: number = ray.depth(at);
       // The reach rounds; the depth decides.
       if (depth >= distance) continue;
       ++near;
