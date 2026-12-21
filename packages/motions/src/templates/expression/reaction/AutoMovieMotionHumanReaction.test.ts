@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { analyticHuman } from "../../../internal/test/motions/analyticHuman";
+import { movementModel } from "../../../internal/test/motions/entity/playMovement";
 import { humanPerformer, motionSession, readPerformance } from "../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { F_SMALL } from "../../../internal/test/people/F_SMALL";
@@ -245,14 +246,14 @@ test("leanBack with recoil brakes from its impact angular velocity and steps cle
   }
 });
 
-test("a duck refuses both unreachable palm targets in a shallow crouch", () => {
-  const reader = perform(Reaction.duck({
+test("a duck refuses unreachable palm targets in a shallow crouch", () => {
+  const result = prepare(Reaction.duck({
     depth: { type: "knee", degrees: 35 }, pitch: 20, descend: 0.8, hold: 0.6, ascend: 0.8,
   }), { frames: [joint("hips")] });
-  const result = reader.read({ filmSecond: cue(reader, "lowest") });
   assert.ok(!result.success);
-  assert.deepEqual(result.errors.filter((error) => error.kind === "reach")
-    .map((error) => error.segments[0]), ["leftArm", "rightArm"]);
+  assert.ok(result.errors.some((error) =>
+    error.kind === "reach" && error.termination === "infeasible" && error.segments[0] === "duck",
+  ), JSON.stringify(result.errors));
 });
 
 test("a duck braces both palms during the low hold", () => {
@@ -334,10 +335,30 @@ test("the startle covers with free hands and retains a weapon on the same clock"
   const frames = [joint("leftHand"), joint("rightHand"), joint("chest")];
   const full = perform(Reaction.startle(pose), { frames });
   const half = perform(Reaction.flinch({ ...pose, intensity: 0.5 }), { frames });
+  const swordModel = movementModel(movementRig.entity("sword-model", [
+    movementRig.bone("blade", null, movementRig.ORIGIN.position, { type: "fixed" }),
+  ], {
+    sites: [{
+      id: "grip",
+      link: "blade",
+      affordance: {
+        id: "grip",
+        kind: "handle",
+        symmetry: "none",
+        extent: null,
+        frame: {
+          translation: movementRig.ORIGIN.position,
+          rotation: movementRig.ORIGIN.rotation,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      },
+    }],
+  }));
   const armed = perform(Reaction.flinch(pose), {
     frames,
     props: [{
       id: "sword", location, frame: movementRig.ORIGIN,
+      subject: swordModel.declaration,
       points: { grip: { point: movementRig.ORIGIN.position, normal: { x: 0, y: 1, z: 0 } } },
       held: { subject: "a", side: "right", site: "grip" },
     }],
