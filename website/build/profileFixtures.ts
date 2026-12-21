@@ -1,5 +1,5 @@
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
-import { ArchetypeRegistry, CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
+import { CANNON_DRILL, type IPlaygroundComposition, SceneBuild } from "@automovie/gallery";
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 
 import { MOTION_SOLO_TRIALS } from "../src/motions/MOTION_SOLO_TRIALS";
@@ -213,7 +213,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     fixtures.set(action.name, {
       version: 3, seed: action.name,
       performers: [person("a", "m2", 0, 0.3, 0, action === sit ? [sit] : [entry, action])],
-      objects: [object("chair", "createSeat", "office", 0, 0)],
+      objects: [object("chair", "createSeat", "office", 0, 0, 0, 0, { mass: 14, seatWidth: 0.48 })],
       mutuals: [],
     });
 
@@ -371,11 +371,9 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
 
   const downrangeGoal = worldAt(0, 1.45, 0.45);
   const downrangeRecoil = worldAt(0, 1.52, 0.42);
-  const crossbowTravel: number = ArchetypeRegistry.build(
-    "createStageStockBowProp",
-    { triggerTravel: 0.004 },
-    1,
-  ).affordance("string").travel!;
+  // Full string travel of the stock crossbow to the catch of its lock
+  // (Payne-Gallwey, The Crossbow, 1903, p. 134: 5.5 in = 0.1397 m).
+  const crossbowTravel: number = 0.1397;
   fixtures.set("spanStirrup", {
     version: 3,
     seed: "spanStirrup",
@@ -397,7 +395,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         approach: 0.4, release: 0.4, angle: 720, wind: 1.4,
       }),
     ])],
-    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9), fixed: true }],
+    objects: [{ ...object("crossbow", "createStageStockBowProp", undefined, -0.05, -0.08, 0, 0.9, { triggerTravel: 0.004 }), fixed: true }],
     mutuals: [],
   });
   fixtures.set("loadBolt", {
@@ -405,12 +403,14 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "loadBolt",
     performers: [person("a", "m1", 0, 0, 0, [
       act("pickUp", { prop: "bolt", handle: "nockGrip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right" }),
+      act("loadBolt", { crossbow: "crossbow", bolt: "bolt", hand: "right", carry: 0.45, placed: 0.2, release: 0.35, setback: 0.04, retreat: 0.04 }),
     ])],
     objects: [
-      { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98), fixed: true },
+      { ...object("crossbow", "createStageStockBowProp", undefined, -0.18, -0.42, 0, 0.98, { triggerTravel: 0.004 }), fixed: true },
       {
-        ...object("bolt", "createStageShaftToken", "bolt", -0.22, 0.28, 0, 0.98),
+        ...object("bolt", "createStageShaftToken", "bolt", -0.22, 0.28, 0, 0.98, {
+          model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
+        }),
         rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
       },
     ],
@@ -431,9 +431,11 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         action,
       ])],
       objects: [
-        object("crossbow", "createStageStockBowProp", undefined, -0.18, 0.72, 180, 0.95),
+        object("crossbow", "createStageStockBowProp", undefined, -0.18, 0.72, 180, 0.95, { triggerTravel: 0.004 }),
         ...(action.name === "shoot"
-          ? [object("bolt", "createStageShaftToken", "bolt", -0.2, 0.5, 0, 1.4)]
+          ? [object("bolt", "createStageShaftToken", "bolt", -0.2, 0.5, 0, 1.4, {
+              model: "nmm11461", headWidth: 0.014, mass: 0.068, pinch: 0.03,
+            })]
           : []),
       ],
       mutuals: [],
@@ -441,20 +443,30 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
 
   const bowLine = {
     type: "aimed" as const,
-    at: { type: "site" as const, site: "eyeRight" },
+    at: { type: "link" as const, link: "rightEye" as const },
     toward: worldAt(0, 1.5, 20),
     roll: { type: "world" as const, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
   };
-  const bowObj = object("bow", "createBow", "horseBow", 0.22, 0.32, 0, 0.96, { model: "warrior" });
-  const quiverObj = object("quiver", "createStageQuiver", undefined, -0.22, 0.14, 0, 0.55);
-  const arrowObj = object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 0.82, { model: "westminster", length: 0.78 });
+  const bowObj = object("bow", "createBow", "horseBow", 0.22, 0.32, 0, 0.96, {
+    model: "warrior", depth: 0.025, nockHeight: 0.012, riserLength: 0.25,
+  });
+  const quiverObj = object("quiver", "createStageQuiver", undefined, -0.22, 0.14, 0, 0.55, {
+    length: 0.5, diameter: 0.09, slots: 12, mass: 0.65,
+  });
+  const arrowObj = object("arrow", "createArrow", undefined, -0.22, 0.14, 0, 0.82, {
+    model: "westminster", length: 0.78, pinch: 0.03,
+  });
   const pickBow = act("pickUp", { prop: "bow", handle: "grip", hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") });
+  const drawArrow = act("quiverDraw", {
+    arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right",
+    lift: 0.12, reach: 0.4, gripClosed: 0.12, liftOff: 0.35,
+  });
   fixtures.set("quiverDraw", {
     version: 3,
     seed: "quiverDraw",
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
-      act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
+      drawArrow,
     ])],
     objects: [bowObj, quiverObj, arrowObj],
     mutuals: [],
@@ -464,7 +476,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "nock",
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
-      act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
+      drawArrow,
       act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
     ])],
     objects: [bowObj, quiverObj, arrowObj],
@@ -485,7 +497,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "loose",
     performers: [person("a", "m1", 0, 0, 0, [
       pickBow,
-      act("quiverDraw", { arrow: "arrow", quiver: "quiver", bow: "bow", hand: "right", lift: 0.12 }),
+      drawArrow,
       act("nock", { bow: "bow", arrow: "arrow", hand: "right", duration: 0.4, hold: 0.15 }),
       act("drawBow", { bow: "bow", hand: "right", line: bowLine, raise: 0.45, draw: 0.9, hold: 0.3 }),
       act("loose", { bow: "bow", arrow: "arrow", hand: "right", speed: 52, line: bowLine, delay: 0.1, release: 0.15, followThrough: 0.35 }),
@@ -510,7 +522,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
       seed: name,
       performers: [person("n1", "m1", 0.45, gunMuzzle.z + rammerShaftY + 0.12, -90, [
         act("pickUp", { prop: "rammer", handle: "shaft", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act(name, { gun: "gun", rammer: "rammer", hand: "right", depth: 0.25 }),
+        act(name, { gun: "gun", rammer: "rammer", hand: "right", depth: 0.25, reach: 0.35, stroke: 0.7, relax: 0.35 }),
       ])],
       objects: [gunObj, name === "ram" ? rammerInvertedObj : rammerObj],
       mutuals: [],
@@ -520,7 +532,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "load",
     performers: [person("n2", "m1", -0.45, gunMuzzle.z - 0.16, 90, [
       act("pickUp", { prop: "charge", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      act("load", { gun: "gun", charge: "charge", hand: "right" }),
+      act("load", { gun: "gun", charge: "charge", hand: "right", carry: 0.4, releaseSeconds: 0.18, release: 0.35, setback: 0.04, retreat: 0.04 }),
     ])],
     objects: [gunObj, chargeObj],
     mutuals: [],
@@ -530,7 +542,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     seed: "prime",
     performers: [person("n3", "m1", 0.45, gunVent.z + 0.16, -90, [
       act("pickUp", { prop: "wire", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-      act("prime", { kind: "prick", gun: "gun", wire: "wire", hand: "right" }),
+      act("prime", { kind: "prick", gun: "gun", wire: "wire", hand: "right", reach: 0.3, stroke: 0.4, relax: 0.3 }),
     ])],
     objects: [gunObj, wireObj],
     mutuals: [],
@@ -539,7 +551,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "point",
     performers: [person("gunner", "m1", gunScrew.x + 0.35, gunScrew.z - 0.35, -45, [
-      act("point", { kind: "elevate", gun: "gun", hand: "right", turn: 90 }),
+      act("point", { kind: "elevate", gun: "gun", hand: "right", turn: 90, reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 }),
     ])],
     objects: [gunObj],
     mutuals: [],
@@ -548,7 +560,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     version: 3,
     seed: "pullLanyard",
     performers: [person("n4", "m1", gunLanyard.x + 0.35, gunLanyard.z - 0.35, -45, [
-      act("pullLanyard", { gun: "gun", hand: "right" }),
+      act("pullLanyard", { gun: "gun", hand: "right", reach: 0.35, gripClosed: 0.14, stroke: 0.45, relax: 0.35 }),
     ])],
     objects: [gunObj],
     mutuals: [],

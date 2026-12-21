@@ -1,6 +1,6 @@
 import { PlaygroundAddress, SCENES, SceneBuild } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
-import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
+import { MotionInventory, PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
 import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
 
 /**
@@ -136,9 +136,11 @@ export namespace MotionUsage {
       use === undefined ? MOTION_SOLO_DEFAULTS.get(name) : use.solo;
     const actions: readonly IPlaygroundComposition.IAction[] | undefined =
       authored ?? (single === undefined ? undefined : [{ ...single }]);
-    // These transitions inherit a seat from their preceding action even
+    // Seated continuations inherit a seat from their preceding action even
     // though their own parameters contain no reference to the chair.
-    const seated: boolean = name === "rise" || name === "shift";
+    const { sit: _sit, sitCarried: _sitCarried, ...continuations } =
+      MotionInventory.PUBLIC_NAMES.AutoMovieMotionHumanSeatedTransitions;
+    const seated: boolean = (Object.values(continuations) as readonly string[]).includes(name);
     if (actions !== undefined)
       return {
         label: "Try it alone",
@@ -171,7 +173,14 @@ export namespace MotionUsage {
             },
           ],
           ...(seated
-            ? { objects: [SceneBuild.object("chair", "createSeat", "office", 0, -0.3)] }
+            ? {
+                objects: [
+                  SceneBuild.object("chair", "createSeat", "office", 0, -0.3, 0, 0, {
+                    mass: 14,
+                    seatWidth: 0.48,
+                  }),
+                ],
+              }
             : {}),
           mutuals: [],
         },
