@@ -1,6 +1,6 @@
 # Instrument
 
-The inspector in `viewer` and the capture host in `cli` drive this package's core with the same request text. This page states what the instrument draws, plans, records and omits; the [capture request reference](capture-requests.md) documents the request keys.
+The inspector in `viewer` and the capture host in `host` drive this package's core with the same request text. This page states what the instrument draws, plans, records and omits; the [capture request reference](capture-requests.md) documents the request keys.
 
 ## Drawing
 
@@ -63,7 +63,7 @@ The plan refuses, naming the cause:
 
 ### Reader budget
 
-Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets). Default to a 1568 px longest edge, a 1,176,000 px sheet area (1,568 visual tokens) and a 200 px minimum cell edge; the reader downsizes a sheet over either limit. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
+Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets). The [sheet keys](capture-requests.md#still-sheets-and-comparison) set its defaults; the reader downsizes a sheet over either limit. Captions count toward sheet size outside the cell. Downsample by averaging or nearest pixel for exact values. Keep stills at or below source size.
 
 ### Record
 
@@ -79,7 +79,7 @@ Match cells under [comparison](../../../.agents/skills/visual-debugging/comparis
 
 ### Video files
 
-Sample the video itself. Detect cuts at the configured FFmpeg threshold (default 10/100). Extract cut and event windows by frame index. Label frame and second. Match source cells by second. Record cut scores or zero cuts.
+Sample the video itself. Detect cuts at the `threshold` key's FFmpeg score. Extract cut and event windows by frame index. Label frame and second. Match source cells by second. Record cut scores or zero cuts.
 
 ## Left out by decision
 
@@ -100,12 +100,12 @@ Mount the viewer inspector with `AutoMovieViewerInspector.mountPage` over the sa
 
 The page's state is one request: every panel edits it, the address carries it, and the page shows the capture command that repeats the picture. An address the grammar refuses opens the request that asks for nothing and shows the refusal.
 
-Use the CLI's inspect mode for modules without their own page. It validates the request and prints the inspector URL.
+Use the CLI's inspect mode for modules without their own page. It serves the inspector page from the Vite dev server of the production or package, prints its address and serves until Ctrl+C stops it.
 
 ### The capture command
 
-Run `automovie` in the production folder. Use the [request keys](capture-requests.md) and select the subject module or video, root and browser backend.
+Run `automovie` in the production folder. Use the [request keys](capture-requests.md) and select the subject module or video and the browser backend. The command reads the production or package in its working directory.
 
-Draw the production's own bundled page in headless Chromium. Default to the GPU, draw with SwiftShader on request, and record the backend. Sample video via FFmpeg from the production's file or the environment-named path, using its clock and size.
+Serve the production's page from its own Vite dev server without a build, prepare Human skins in a Node child process, and draw in headless Chromium. Default to the GPU, draw with SwiftShader on request, and record the backend. Sample video via FFmpeg from the production's file or the environment-named path, using its clock and size.
 
 Record the production commit and whether the working tree differs from it. Exit with failure for any missing cell. Print failures and causes, and list unmatched or changed pairs.

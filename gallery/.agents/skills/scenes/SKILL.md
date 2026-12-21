@@ -5,7 +5,7 @@ description: Writes scene records against the installed packages and keeps their
 
 # Scenes
 
-A scene is a consumer's specification written only with the packages' public exports. It shows what the packages do. Fix a refusal at the package that refuses it, never by bending the scene.
+A scene is a consumer's specification written only with the packages' public exports. It shows what the packages do.
 
 | Task | Read |
 | --- | --- |

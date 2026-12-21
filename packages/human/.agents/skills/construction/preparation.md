@@ -2,7 +2,7 @@
 
 ## Select the work
 
-Share one accepted neutral definition across editing and delivery for skeleton, sections, contacts, polygon display and detailed skin. Keep pose and world placement separate.
+Share one accepted neutral definition across editing and delivery for skeleton, sections, contacts, polygon display and realistic skin. Keep pose and world placement separate.
 
 Prepare joint frames, section curves and contact sites separately. Account for cuts and joins at the requested boundary.
 
@@ -34,11 +34,11 @@ Require rounding to be idempotent. A decoded skin must match the cold one bit fo
 
 ## Reuse a prepared skin
 
-The compiler owns [reuse](../../../../../.agents/skills/optimization/reuse.md) and archive validity. The host transfers bytes. Keep caller-owned construction caches out of the generation services.
+Hold a prepared skin as a [store](../../../../../.agents/skills/optimization/reuse.md#decide). The host transfers its bytes.
 
 A key taken before construction must cover every table that construction reads. A key over the realized mesh and frames needs only the tables that preparation reads afterwards.
 
-Check reuse for equivalent admitted requests. Change one input at a time. A colour edit must leave geometry and binding intact. A skeleton edit must invalidate all bindings that read the changed frames. Compare each incremental result with fresh preparation.
+Test reuse under [store tests](../../../../../.agents/skills/optimization/reuse.md#test). A colour edit must leave geometry and binding intact. A skeleton edit must invalidate all bindings that read the changed frames.
 
 ## Restore an archive
 

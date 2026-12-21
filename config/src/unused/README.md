@@ -1,6 +1,6 @@
 # Unused files
 
-`pnpm unused <package...>` lists the source files of each named folder below `packages/` that the package no longer reaches. Add `--apply` to delete them. Run it from the repository root after a liquidation or any change that removes callers, then commit the deletions with that change.
+`pnpm unused <package...>` lists the source files of each named folder below `packages/` that the package no longer reaches. Add `--apply` to delete them. Run it from the repository root.
 
 ```bash
 pnpm unused motions archetypes          # list only

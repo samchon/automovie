@@ -4,7 +4,7 @@ Inspect the body in the checkout with the [commands](#commands). Use [capture re
 
 ## Commands
 
-The checkout's realistic-skin subject module is `src/executable/subjects.ts`. From `packages/human`, run `pnpm inspect --subject f1` to open it in the inspector. The F1 source is a checkout-only visual debugging subject. The published Human package excludes the capture entry and fitted source. For stills, install Chromium once from the checkout root with `pnpm exec playwright-core install chromium-headless-shell`. For the rigid polygon figure, use the separate [polygon-man module](#inspecting-the-polygon-man) (`src/executable/polygonSubjects.ts`) via `pnpm inspect:polygon` or `pnpm capture:polygon`.
+The checkout's realistic-skin subject module is `src/executable/subjects.ts`. From `packages/human`, run `pnpm inspect --subject f1` to open it in the inspector. The F1 source is a checkout-only visual debugging subject. The published Human package excludes the capture entry and fitted source. For stills, install Chromium once from the checkout root with `pnpm exec playwright-core install chromium-headless-shell`. For the polygon man, use the separate [polygon-man module](#inspecting-the-polygon-man) (`src/executable/polygonSubjects.ts`) via `pnpm inspect:polygon` or `pnpm capture:polygon`.
 
 Capture builds the full mesh before drawing. From `packages/human`, give it a ten-minute per-call budget.
 
@@ -42,13 +42,13 @@ Use the same prepared skin for the whole-body, face and dialogue views. Check th
 | `f-average@lash-matrix` and `m-average@lash-matrix` | Lash lengths, dyes and both representations through blinking, gaze and a turned head. Each still logs `human.lash.measure` with the attachment gap and the lid and globe crossings. |
 | `f-average@dressed` and `m-average@dressed` | The delivered skin, hair, brows, lashes and garment in the report's poses |
 
+`f1@body-matrix` keeps the original combinations and joint sweep first. Pelvis rotations and isolated motions of the paired left joints follow them. Each side uses its own limits. The original forward reach keeps its joint inputs under `arm-forward-adducted`. The final `arm-across-chest` uses the right hand fitted to the opposite shoulder, matching the contact and dialogue views. The regional subject keeps the original moving views, neutral and oblique cameras first. It then adds the new motions and the left limb close-ups. A group such as `left-hand` follows the left hand even when the other arm moves at the same time.
+
 A generated figure prepares its full skin in the page on every run and logs the delivered archive's bytes against the 15 MiB limit in its `delivery` stage. List every second to inspect in one `--at`. To draw another person, pass `--props` a JSON file with its Human parameters under `human` and select `human@dressed`, `human@hair-matrix` or `human@lash-matrix`.
 
-For the earlier rig, compare `f1@pose-matrix-corrective` with `f1@pose-matrix-lbs` to isolate linear blending and with `f1@pose-matrix-nocorrective` to isolate the corrective targets. The current `f1@pose-matrix` and `f1@pose-closeups` use the driven body rig.
+`f1@pose-matrix` and `f1@pose-closeups` show the driven body rig.
 
 ## Inspecting speech
-
-`f1@body-matrix` keeps the original combinations and joint sweep first. Pelvis rotations and isolated motions of the paired left joints follow them. Each side uses its own limits. The original forward reach keeps its joint inputs under `arm-forward-adducted`. The final `arm-across-chest` uses the right hand fitted to the opposite shoulder, matching the contact and dialogue views. The regional subject keeps the original moving views, neutral and oblique cameras first. It then adds the new motions and the left limb close-ups. A group such as `left-hand` follows the left hand even when the other arm moves at the same time.
 
 `f1@viseme-matrix` runs at 24 fps. Frames 0–59 show `sil` and the fourteen spoken visemes. Each appears from the front, front-right, right and below, in that order. Frames 60–107 show the two-second coarticulated phrase. Frames 108–111 show the jaw at its opening limit from the same four views.
 
@@ -109,7 +109,7 @@ A probe the generator could not place is listed with its reason and has no mark.
 
 ## Inspecting the polygon man
 
-Verify the rigid polygon figure apart from the continuous skin using `src/executable/polygonSubjects.ts` (`pnpm inspect:polygon` / `pnpm capture:polygon` from `packages/human`), keeping `src/executable/subjects.ts` dedicated to realistic skin without duplicating subject exports.
+Verify the polygon man apart from the realistic skin using `src/executable/polygonSubjects.ts` (`pnpm inspect:polygon` / `pnpm capture:polygon` from `packages/human`), keeping `src/executable/subjects.ts` dedicated to realistic skin without duplicating subject exports.
 
 | Subject | Description |
 | --- | --- |

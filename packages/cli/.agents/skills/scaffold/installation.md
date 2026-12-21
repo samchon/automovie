@@ -4,11 +4,11 @@
 
 ## Partition by owner
 
-Treat `AGENTS.md` and everything under `.agents/` as the installer's, and every other path as the production's once written. Replace the installer's set exactly: remove each file under `.agents/` this version does not ship, then write the shipped ones. Write any other path only when it is missing.
+Replace the installer's set exactly: remove each file under `.agents/` this version does not ship, then write the shipped ones. Write any other path only when it is missing.
 
 Remove before writing. On a case-insensitive file system, a page renamed only in letter case would otherwise be written and then deleted under its old name.
 
-A workspace member ships no instructions, so its reinstall removes nothing.
+A workspace member's reinstall removes nothing.
 
 ## Preconditions before the first write
 

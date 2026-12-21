@@ -19,7 +19,3 @@ A station is a ring, not a depth. The path is a short straight line along the ax
 A net vanishes at the pole. Keep the path short, 12 mm here, so the axial net has little to lose there, and give the last rings to the last 2 mm of the radius.
 
 Read the first ring's heights on the head's own loft instead of the reference. The band between them is then flush, and it shows no line on the cheek.
-
-## State
-
-The nets stand 0.02 mm from the cut curves on average. No edge of the auricle or its band folds by more than 61 degrees, where the pieces it replaced had 132 edges of 60 degrees or more on one ear. The pole shows as a soft spot a millimetre wide on the concha's floor.

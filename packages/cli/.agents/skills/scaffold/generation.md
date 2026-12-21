@@ -16,7 +16,7 @@ Admit the name before substituting it. It becomes a folder segment, so trim it a
 
 ## Shared skills from a rebuilt copy
 
-A placeholder names a repository skill item at the same path. The build copies every named item into the generated folder and rebuilds that folder whole on each run, so an item no placeholder names any longer cannot ship. Installation reads only the copy, so rebuild after changing a shared skill.
+A [placeholder](../../../../../.agents/skills/scaffold-prompting/SKILL.md#shared-skills) names a repository skill item. The build copies every named item into the generated folder and rebuilds that folder whole on each run, so an item no placeholder names any longer cannot ship. Installation reads only the copy.
 
 ## Source notes, not samples
 

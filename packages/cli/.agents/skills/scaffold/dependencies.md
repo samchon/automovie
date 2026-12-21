@@ -8,11 +8,11 @@ Completing an existing catalog keeps its ranges and gives only missing entries t
 
 ## One source per third-party range
 
-Give each third-party dependency the range of the single repository catalog entry that names it. Fail the build when no entry or several distinct ranges name it, rather than choose one. A production then never sees the repository's catalog names.
+Give each third-party dependency the range of the single repository catalog entry that names it. Fail the build when no entry or several distinct ranges name it, rather than choose one.
 
 ## Only the scaffold's build policy
 
-Copy the repository's build permissions only for packages the scaffold declares. The repository's policy for its own tools never reaches a production.
+Copy the repository's build permissions only for packages the scaffold declares.
 
 ## Linked siblings
 

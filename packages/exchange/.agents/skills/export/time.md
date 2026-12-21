@@ -12,11 +12,9 @@ Rebase each segment to its own start before conversion. Check that encoded times
 
 Evaluate before, at and after each declared boundary with the exact supplied second. Give a jump's value to the right side. Encode a jump only at a time float32 represents exactly. Otherwise rebase a segment to the boundary or refuse.
 
-A production may omit an inexact final step key that repeats the held value, because its timeline keeps the exact duration.
-
 ## Keep cubic keys exact
 
-Encode a cubic track only when float32 represents its times, values and tangents exactly. Otherwise refuse it and ask for a sampled evaluator with an error budget.
+Refuse a cubic track that breaks the [`CUBICSPLINE` guarantee](../../../docs/export.md#choose-a-clock) and ask for a sampled evaluator with an error budget.
 
 ## Refine a sampled curve
 
@@ -28,8 +26,8 @@ After encoding every channel, replay each curve at the instants sampled for the 
 
 ## Keep the rotation arc
 
-Two arcs are equally short at a half-turn. For every interpolated rotation, compare the sign of consecutive quaternion dot products before and after rounding the components. Refuse a zero or a sign change. Ask for an intermediate key on the intended arc.
+Check every interpolated rotation under the [half-turn rule](../../../docs/export.md#choose-a-clock), and ask for an intermediate key on the intended arc on refusal.
 
 ## Check the recipient clock
 
-A recipient can place imported keys with a different seconds-to-frames mapping than its playback. Verify key times and poses in each recipient before relying on synchronization.
+Verify key times and poses in each recipient under [its frame mapping](../../../docs/export.md#deliver-a-hard-cut-production).

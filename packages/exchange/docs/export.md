@@ -333,7 +333,7 @@ For clip animation the witness starts with the kind of comparison and the interp
 | `sampled-curve` | The adaptive evaluator was measured at its own test instants. |
 | `observed-curve` | An additional observation gave a larger residual, for example at another joint's key or a skinned surface's midpoint. |
 
-A single sample supplies all channels. Exchange checks additional observations against the encoded curve and rejects a contradiction of the declared law even if a large approximation budget would cover the difference. Numeric limits use the full measured residual. A verification sample cannot establish accuracy throughout the interval. These animation findings have `bound: null`, so a continuous animation budget fails. If refinement runs out of samples or time precision, the error remains unresolved. Contradictory one-sided values identify an invalid playback law independently.
+A single sample supplies all channels. Exchange checks additional observations against the encoded curve and rejects a contradiction of the declared law even if a large approximation budget would cover the difference. Numeric limits use the full measured residual. A verification sample cannot establish accuracy throughout the interval. These animation findings have `bound: null`, so a continuous animation budget fails. If refinement runs out of samples or time precision, the error remains undecided. Contradictory one-sided values identify an invalid playback law independently.
 
 ## Compare recipient formats
 

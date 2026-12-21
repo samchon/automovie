@@ -5,7 +5,7 @@ description: Checks installed trees, reinstalls and the installed launcher again
 
 # Verification
 
-Judge the files a production receives, not the scaffold sources. Rebuild the generated inputs first; a check on a stale copy proves nothing about the change.
+Judge the files a production receives, not the scaffold sources. Rebuild the generated inputs first under [scaffold prompting](../../../../../.agents/skills/scaffold-prompting/SKILL.md).
 
 ## Installed trees
 

@@ -1,13 +1,13 @@
 ---
 name: reuse
-description: Supplies identity evidence to the compiler and transfers authorized artifacts and frames.
+description: Supplies identity inputs to the compiler and transfers authorized artifacts and frames.
 ---
 
 # Reuse prepared work
 
-The [compiler](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) owns identity, invalidation, admission, scheduling and reuse. The host supplies observations, performs storage and process operations and returns their outcomes. Never implement a second lookup policy behind an SDK wrapper.
+Under [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership), the host supplies observations, performs storage and process operations and returns their outcomes. Never implement a second lookup policy behind an SDK wrapper.
 
-## Supply identity evidence
+## Supply identity inputs
 
 | Result | Inputs beyond the authored data |
 | --- | --- |
@@ -18,7 +18,7 @@ Include the resolved path because identical bundles can read different `__filena
 
 A linked SDK can change without a version or lockfile change. Take its identity from [readProductionSdkIdentity](../../../src/internal/production/imports/readProductionSdkIdentity.ts). Use the `process` scope for a draw and the `production` scope for a validation receipt.
 
-Report unavailable source evidence outside a git checkout. Require the compiler to decline reuse and withhold a resume key when identity is unverified.
+Report an unavailable source identity outside a git checkout. Require the compiler to decline reuse and withhold a resume key when identity is unverified.
 
 ## Accept a stored result
 

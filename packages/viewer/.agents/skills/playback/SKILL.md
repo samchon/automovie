@@ -5,7 +5,7 @@ description: Connects viewer clocks and audio output to compiler playback plans 
 
 # Playback
 
-Send elapsed wall time, the selected interval, speed and user actions to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Display the second the producer actually placed. The rules below describe observable behavior. Keep frame selection, cut mapping and cue arithmetic inside the SDK.
+Send elapsed wall time, the selected interval, speed and user actions to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Display the second the producer actually placed. Keep frame selection, cut mapping and cue arithmetic inside the SDK.
 
 ## Choose the clock
 

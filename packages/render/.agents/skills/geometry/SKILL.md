@@ -22,8 +22,8 @@ Run the [differential checks](../verification/SKILL.md#differential-checks) agai
 
 - A prepared template shares immutable typed views among its instances and uploads them by reference. Read them in place. A reader that boxes or retires a view takes the by-reference upload from every other reader.
 - Detach an instance's mutable buffers on its first write and reuse them afterwards. Siblings keep the template, and a repeated edit detaches no buffer.
-- Apply the compiler's upload plan for changed binary32 values. Upload nothing for an unchanged buffer.
-- Upload a changed span as a range only after the first full upload. Never narrow a pending full upload. Pass resource readiness to the planner so it can choose full or partial transfer.
+- Upload changed binary32 values only. Upload nothing for an unchanged buffer. `writeRestShapeGeometry` decides between a full and a partial upload.
+- Upload a changed span as a range only after the first full upload. Never narrow a pending full upload. Read resource readiness before choosing a partial transfer.
 
 ## Narrow at one boundary
 

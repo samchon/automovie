@@ -11,13 +11,13 @@
 
 ## Code
 
-Pass recovered geometry and editable parameters to the compiler as inputs. Use the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for model admission, physical properties, Human generation and reuse. Keep shared numerical and geometric evaluators in the compiler. Depend at runtime only on `interface` and the compiler packages whose public services recovery uses. Keep `three` out of `src/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
+Return recovered geometry and editable parameters as data. Callers pass them to the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for model admission, physical properties, Human generation and reuse. Keep shared numerical and geometric evaluators in `@automovie/geometry`. Depend at runtime only on `interface` and `geometry`. Use the compiler SDK only in tests. Keep `three` out of `src/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
 
 For curves, pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareInput`. Read the artifact from `observeMesh`, and reconstruct in metres with `AutoMovieRecoveryReconstruction.reconstructModel`. For rounded volumes, use `observeMetaballs` and `reconstructMetaballs` on the same namespaces. Report unresolved domains in `partial` diagnostics.
 
 ## Photos
 
-Keep photos, marks and inference on the user's device. Preserve the distinction between observations, assumptions and estimates when saving and replaying an edit. Test both the package root and the `./photo` entry.
+Follow [private inputs](.agents/skills/measurement/SKILL.md#private-inputs) and [saved evidence](.agents/skills/measurement/SKILL.md#saved-evidence). Test both the package root and the `./photo` entry.
 
 Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
@@ -27,4 +27,4 @@ When changing the face sampler, training law or packaged coefficients, reproduce
 
 ## Verify
 
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/recovery test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). [Testing](../../.agents/skills/development/testing/SKILL.md)

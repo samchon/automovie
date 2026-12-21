@@ -25,7 +25,7 @@ The guide in `src/content/docs/` tells the filmmaker what to do, what happens an
 | An archetype producer | Its ID in `../gallery/src/archetypes/ArchetypeRegistry.ts` |
 | Pre-export checks and baking | `build/` |
 
-Import packages by their roots or by the `@automovie/gallery/compute`, `@automovie/gallery/checks` and `@automovie/recovery/photo` entries. `build/imports.ts` refuses every other subpath and any relative import into `packages/`. After a change to the archetypes export map, run `generate:archetype-family-exports` to refresh `../gallery/src/archetypes/ArchetypeFamilyExports.generated.ts`; `check` fails while the generated file is stale.
+Import packages by their roots or by the `@automovie/gallery/compute`, `@automovie/gallery/checks` and `@automovie/recovery/photo` entries. `build/imports.ts` refuses every other subpath and any relative import into `packages/`. Refresh the gallery's [generated archetype exports](../gallery/AGENTS.md#catalogs-and-checks) after a change to the archetypes export map; `check` fails while they are stale.
 
 ## Skills
 
@@ -35,11 +35,11 @@ Import packages by their roots or by the `@automovie/gallery/compute`, `@automov
 
 ## Verify
 
-The root unit run and test watch exclude `website/`. Run affected units with `pnpm --filter @automovie/website test <path>` and follow the [website type-check instructions](../.agents/skills/development/testing/SKILL.md#type-checking).
+The root unit run excludes `website/`. Run affected units under the [local run rules](../.agents/skills/development/testing/running.md#local-runs) and follow the [website type-check instructions](../.agents/skills/development/testing/SKILL.md#type-checking).
 
-Check the pull request's [website workflow](../.github/workflows/website.yml) for preflight, gallery bake, export, bundle checks, browser smoke tests, scene checks and the full site unit suite. Manual dispatch [publishes the site](../.agents/skills/development/testing/running.md#ci).
+Check the pull request's [website workflow](../.github/workflows/website.yml) for preflight, gallery bake, export, bundle checks, browser smoke tests, scene checks and the full site unit suite.
 
-To inspect a changed page locally, run `pnpm run build` and then `pnpm run serve` in `website/`. The server prints its address and defaults to port 4173. Use the page URL under that address. Stop the server when finished.
+To inspect a changed page locally, run `pnpm run build` and then `pnpm run serve` in `website/`. Use the page URL under the address the server prints. Stop the server when finished.
 
 In a second PowerShell session in `website/`, run `pnpm run shots --full --scroll --width 1440 name=url`. Repeat at 390 px, in both themes and with reduced motion. Use `--dark` and `--reduced` for those variants. Give each capture a distinct name. Inspect the relevant baked stills with `pnpm run posters --kind scenes <id>` or `--kind motions`. Judge them under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
 
@@ -47,8 +47,6 @@ In a second PowerShell session in `website/`, run `pnpm run shots --full --scrol
 
 From the repository root, run `node --experimental-strip-types website/build/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
 
-Compare timings and read scene checks only from runs without `--work`. The flag adds observer cost to the timings and skips the check. A completed gallery take reports a `digest` of its baked bytes. Before comparing its timings across revisions, confirm that the digests match.
+Compare timings and read scene checks only from runs without `--work`. The flag adds observer cost to the timings and skips the check. A completed gallery take reports a `digest` of its baked bytes. Before comparing its timings across versions, confirm that the digests match. Build the two versions under [judging on HEAD](../.agents/skills/development/testing/running.md#judging-on-head) and run them under [measurement](../.agents/skills/optimization/measurement.md#judge-the-change). Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).
 
 Read `status` and `check` separately. `status` leaves out the check verdict, so a `measured` take can still fail its check. An `unread` verdict means that no check reads the take, so its motion is unverified.
-
-Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).

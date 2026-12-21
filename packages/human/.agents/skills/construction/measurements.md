@@ -2,7 +2,7 @@
 
 ## Define the observation
 
-Record side, landmarks, posture, breathing or contraction state, units and anatomical frame. Specify the measurement operator.
+Define each measure under [dimensions](../../../../archetypes/.agents/skills/construction/dimensions.md), and record side, posture, breathing or contraction state and anatomical frame.
 
 | Measure | Required definition |
 | --- | --- |
@@ -11,7 +11,7 @@ Record side, landmarks, posture, breathing or contraction state, units and anato
 | Surface distance | Route on the skin between landmarks |
 | Girth | Tape path, tension convention and section plane for a planar cut |
 
-Locate skeletal landmarks, joint centres and skin landmarks separately. Derive tissue offsets from independent evidence. Keep stature and measured segment lengths independent. Check their compatibility in the recorded stance with the offsets at the head, joints and soles.
+Keep stature and measured segment lengths independent. Check their compatibility in the recorded stance with the offsets at the head, joints and soles.
 
 ## Resolve the person
 
@@ -25,8 +25,4 @@ Report conflicting input paths and residuals. Distinguish impossible dimensions 
 
 ## Verify an edit
 
-Remeasure the finished body from its landmarks and surface with an independent implementation of the protocol. A round trip through the builder's own inverse can repeat its error.
-
-Vary each control alone across its range. Measure its effect at the intended site and verify that unrelated regions stay fixed in their local frames.
-
-Flag an ineffective shape control. For a conditional control, test both its active and inactive states.
+Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/crafting/construction.md#tests). Remeasure with an independent implementation of the protocol. A round trip through the builder's own inverse can repeat its error. Check that unrelated regions stay fixed in their local frames. Test a conditional control in both its active and inactive states.

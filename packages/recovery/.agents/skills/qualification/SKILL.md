@@ -13,7 +13,7 @@ Return one of three outcomes: refused with located reasons, partial with the est
 
 Qualify coverage, fit and continuity separately. A complete coverage report says nothing about tolerance, and a met tolerance says nothing about smoothness across a shared boundary. Keep the plane allowance, the observation fit error and the approximation error as separate quantities.
 
-A sampled maximum is not a continuous bound. Name the samples behind every maximum, and claim a bound between samples only with an interval argument.
+Name the samples behind every maximum. Claim a bound between samples only under [interval checks](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval).
 
 ## Hold out before fitting
 
@@ -35,7 +35,7 @@ Let j be the target column in physical increments and B the nuisance columns, ea
 
 - Lower bound: for any nonzero u, ‖j + By‖ ≥ (uᵀj − Σ rₖ|uᵀBₖ|)/‖u‖ by Cauchy–Schwarz ([Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf)). Keep the best floor over the free residual, feasible faces and the final feasible point.
 - Upper bound: evaluate ‖j + By‖ at a feasible point of the box fit, an active-set solve after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf).
-- Decide: a lower bound above the detection threshold certifies separation; an upper bound at or below it proves that an admitted compensation suffices; overlapping bounds are inconclusive.
+- Decide: a lower bound above the detection threshold certifies separation; an upper bound at or below it proves that an admitted compensation suffices; overlapping bounds are undecided.
 
 Round every product, sum and division outward. When a dot-product interval contains zero, test exact cancellation on the binary64 product grid. A coordinate with an unknown or unbounded radius admits every finite change, so any direction that uses it needs exact orthogonality. Refuse the screen on overflow.
 
@@ -49,7 +49,7 @@ Endpoint errors of at most e pixels give a span error of at most 2e, so two cand
 
 ## Compare in both directions
 
-Compare a reconstruction with its retained source by ID in both directions. Source samples reveal a lost branch; replay samples reveal a bridge across a gap. Check component topology and uncovered area as well as distance.
+Compare every reconstruction with its retained source under [comparison and correction](../../../../../.agents/skills/3d-modeling/crafting/recovery.md#comparison-and-correction).
 
 Regenerate accepted parameters through the public path and measure them again independently. Edit a parameter, restore it and compare the result with the original, so that an edit leaves no residue.
 
@@ -61,4 +61,4 @@ Cut the regenerated surface at each marked height instead of trusting a matching
 
 ## Test against known truth
 
-Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or inconclusive result as strictly as a success. Limit each conclusion to the stated inputs.
+Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or undecided result as strictly as a success. Limit each conclusion to the stated inputs.

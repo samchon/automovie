@@ -22,7 +22,7 @@ Cover what only packing and installation can break:
 
 ## Judge from independent evidence
 
-Derive expected bytes and values without the code path under test, such as encoding the expected wire format directly from its specification. Read results through the boundary's own outputs: files, exit status, JSON reports, decoded media or pixels.
+Derive expected bytes and values as [unit tests](../../../../.agents/skills/development/testing/unit.md#expectations) derive expectations, such as encoding the expected wire format directly from its specification. Read results through the boundary's own outputs: files, exit status, JSON reports, decoded media or pixels.
 
 Assert the observable contract, including refusals and partial results, rather than an internal intermediate the boundary does not publish.
 

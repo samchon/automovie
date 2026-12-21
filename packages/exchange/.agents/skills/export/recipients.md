@@ -4,7 +4,7 @@
 
 Require an untruncated Khronos validator report with zero errors and warnings. Resolve external resources only from the emitted files. Decode with an independent library and reimport with the reader each consumer uses, playing animation through its mixer.
 
-Run native importers only in CI, within the [probe limits](../../../../../.agents/skills/development/convention.md#tooling). Move the delivery out of the directory it was written to before importing, so a reference to the original location fails.
+Keep native importer probes within the [probe limits](../../../../../.agents/skills/development/convention.md#tooling). Move the delivery out of the directory it was written to before importing, so a reference to the original location fails.
 
 The validator checks structure, not meaning. It accepts a pointer that addresses the wrong property.
 

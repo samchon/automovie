@@ -8,14 +8,14 @@
 
 ## Code
 
-Mount the same subject record and request in the inspector as in capture, and add a missing view, pass or selection in `render` first. Keep the cleanup of `AutoMovieViewer.release` and a mount handle's `stop()` identical.
+Mount the same subject record and request in the inspector as in capture. Keep the cleanup of `AutoMovieViewer.release` and a mount handle's `stop()` identical.
 
 Use the public reader supplied with the subject. Keep the same `three` version as `render` and keep React and React DOM as peers.
 
 ## Verify
 
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/viewer test <path>` from the root. Test the inspector's scene mount with the recording host, subject and report in `src/internal/test/viewer/`.
+Run affected unit suites under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Test the inspector's scene mount with the recording host, subject and report in `src/internal/test/viewer/`.
 
-Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing in a production's inspector page, or report it as unverified.
+Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing in an inspector page that a production or a workspace package's `inspect` script serves, or report it as unverified.
 
 [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

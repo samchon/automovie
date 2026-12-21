@@ -47,7 +47,7 @@ Multiply residual and Jacobian by the same root weight and hold it fixed during 
 
 Require full undamped rank before each camera trial. Damping cannot settle a singular camera mode; fix the gauge or add independent constraints instead. A metaball block may be rank-deficient, because its damping only bounds the update.
 
-Evaluate the actual decrease with the full robust cost. Reject invalid geometry, a required point moving behind a camera and any trial that changes support. Give exhausted iterations, an exhausted trust region and invalid arithmetic separate stop reasons. Report a nonstationary stop apart from coverage.
+Evaluate the actual decrease with the full robust cost. Reject invalid geometry, a required point moving behind a camera and any trial that changes support. Give exhausted iterations, an exhausted trust region and the solver's own arithmetic overflow separate stop reasons. Report a nonstationary stop apart from coverage.
 
 Fit focal lengths in logarithmic coordinates.
 
@@ -55,7 +55,7 @@ Fit focal lengths in logarithmic coordinates.
 
 Factor the undamped design once per accepted state, in column-scaled coordinates, and reuse the factorization for every damped retry. Relinearize only after an accepted step.
 
-Follow the [Ceres Levenberg–Marquardt](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/levenberg_marquardt_strategy.cc#L158-L176) policy, written as damping, the reciprocal of the trust radius. Start at 10⁻⁴. Predict the decrease from the identically weighted rows without damping and reject a nonpositive prediction. Accept a step only when the actual-to-predicted gain is finite and above 10⁻³, then scale damping by max(1/3, 1 − (2ρ − 1)³), floored at 10⁻¹⁶. On rejection multiply damping by a factor that starts at two and doubles until the next acceptance. Damping at 10³² means the trust region is exhausted.
+Follow the [Ceres Levenberg–Marquardt](https://github.com/ceres-solver/ceres-solver/blob/70d6efc7c7562865e8939afae5ef15846369b6b1/internal/ceres/levenberg_marquardt_strategy.cc#L158-L176) policy, written as damping, the reciprocal of the trust radius. Start at 10⁻⁴. Predict the decrease from the identically weighted rows without damping and reject a nonpositive prediction. Accept a step only when the actual-to-predicted gain exceeds 10⁻³, written as a plain `>` test, then scale damping by max(1/3, 1 − (2ρ − 1)³), floored at 10⁻¹⁶. On rejection multiply damping by a factor that starts at two and doubles until the next acceptance. Damping at 10³² means the trust region is exhausted.
 
 ### Relative pair, resection and map
 
@@ -77,7 +77,7 @@ Commit the view, its landmarks and the refit together. If any check fails, refus
 
 Begin with the simplest supported model and add a term only when coverage and held-out views support it. A low validation residual alone never justifies fixing distortion elsewhere.
 
-Admit a lens only on a disk where the correction is injective. For the Brown model up to radius R, 3|k₁|R² + 5|k₂|R⁴ + 8R(|p₁| + |p₂|) < 1, evaluated with outward rounding, proves strict monotonicity. A failed bound is inconclusive, not a rejection of the lens. Invert a point by the contraction x′ = y − d(x), then check the forward residual on the encoded and decoded pixel and that its radius stays inside the disk.
+Admit a lens only on a disk where the correction is injective. For the Brown model up to radius R, 3|k₁|R² + 5|k₂|R⁴ + 8R(|p₁| + |p₂|) < 1, evaluated with outward rounding, proves strict monotonicity. A failed bound leaves the lens undecided, not rejected. Invert a point by the contraction x′ = y − d(x), then check the forward residual on the encoded and decoded pixel and that its radius stays inside the disk.
 
 ## Budget and cancellation
 

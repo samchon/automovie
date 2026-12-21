@@ -21,7 +21,7 @@ Take the frame count and seconds from the same published grid. Test a shortened 
 
 - Bind the supplied reader, morph dictionaries and pose writer when mounting the target. Traverse the scene only then. A clip swap replaces the reader and resets its cursor.
 - Apply the supplied expression before the pose. Contact projection belongs to the compiler and must include the expression's effect.
-- After writing bones or morph influences outside `applyPose`, call `invalidatePose` on each affected `PosedSkinnedMesh`.
+- After writing bones or morph influences outside `applyPose`, call `invalidatePose` on each affected `AutoMovieRenderSkinnedMesh`.
 - Place the drawn second again after sampling shutter times or trails, before reading marks, diagnostics or labels.
 - Use the same issued placement for its passes. A seek replaces the active placement even if a pass is still pending.
 

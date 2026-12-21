@@ -8,7 +8,7 @@ Check each name table against a shape derived from the package's exported types.
 
 Give each template, and each set of inputs a variant fixes on it, exactly one gallery name. A variant only fixes inputs of a public template and adds no behavior the package lacks. Two names for one binding would split its coverage and profile history.
 
-Regenerate a generated export table with its command after the package's exports change. Never edit it by hand.
+A generated export table changes only through its generator.
 
 ## Stable saved names
 
@@ -16,4 +16,4 @@ Saved scenes and addresses outlive renames. Resolve a stable authored ID through
 
 ## Bodies prepared as a production prepares them
 
-Register a body with its public Human parameters and any authored mass. Submit it through the same compiler entry point as a production. The compiler owns resolution, derived physical properties and reuse across requests. Never retain a second body cache in the page.
+Register a body with its public Human parameters and any authored mass. Submit it through the same compiler entry point as a production. Store nothing the compiler returns in the page.

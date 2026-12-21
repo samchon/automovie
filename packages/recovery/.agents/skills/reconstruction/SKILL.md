@@ -5,7 +5,7 @@ description: Turns a registered mesh into saved curve, chart and metaball coeffi
 
 # Reconstruction
 
-The saved coefficients define the recovered model. Retain the source mesh for comparison. Supply the recovered model to the compiler for admission and any derived physical properties.
+The saved coefficients define the recovered model. Retain the source mesh for comparison. A caller supplies the recovered model to the compiler for admission and any derived physical properties.
 
 ## Observe sections
 
@@ -26,9 +26,9 @@ Fit positive-weight rational quadratics, which represent conic sections exactly,
 
 Both take one-sided derivatives at each break and check samples excluded from the fit.
 
-To store fewer values, refit whole smooth charts with cubic to quintic pieces or, in mixed mode, conics. Source breaks still split the result. Source knots only place samples, so the pieces carry no source span identity.
+To store fewer values, refit whole smooth charts with cubic to quintic pieces or, in mixed mode, conics. Keep a compact refit only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. Source breaks still split the result. Source knots only place samples, so the pieces carry no source span identity.
 
-Qualified arcs or pieces survive an unresolved interval as a partial result. A work limit that stops refinement records the omitted intervals. Callback or admission failure returns no arcs.
+Qualified arcs or pieces survive an undecided interval as a partial result. A work limit that stops refinement records the omitted intervals. Callback or admission failure returns no arcs.
 
 ## Fit rounded volumes
 

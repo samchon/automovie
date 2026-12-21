@@ -11,4 +11,4 @@ The public API is `AutoMovieEvidenceConfig.create` and its option types. Keep it
 
 ## Verify
 
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/evidence test <path>` from the root. [Testing](../../.agents/skills/development/testing/running.md)
+Run affected unit suites under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs).

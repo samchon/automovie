@@ -1,6 +1,6 @@
 ---
 name: tooling
-description: Keeps shared test runs, comparison helpers, the SDK boundary check and the unused-file sweep exact across workspace packages.
+description: Keeps shared test runs, comparison helpers, the SDK boundary check, the predicate check and the unused-file sweep exact across workspace packages.
 ---
 
 # Shared tooling
@@ -25,15 +25,15 @@ Call `vi.mock`, `vi.doMock`, `vi.importActual`, `vi.importMock` and `vi.resetMod
 
 Build from the current sources on every run. Reuse no output whose key omits a source the test reaches. Vitest's `fsModuleCache` keys a test file by its own text, so keep it off.
 
-### Concurrent runs
+### Run folders
 
-Give each run its own output folder, so runs of one package need no lock or queue. Remove the folder when the run closes. Remove another run's folder only after its process has exited.
+Give each run its own output folder, so successive runs and CI shards share no output. Remove the folder when the run closes. Remove another run's folder only after its process has exited.
 
 ### Runner checks
 
 After changing the runner, run:
 
-- two suites of one package concurrently;
+- two suites of one package in succession, expecting the second to start from a fresh output folder;
 - one suite before and after a change to a workspace source it reaches, expecting the second result to follow the change;
 - a suite that imports a library addon;
 - a suite that replaces modules;
@@ -41,7 +41,7 @@ After changing the runner, run:
 
 ## Comparison helpers
 
-Add a helper here only when it is pure, used by several packages and independent of any package's code. Keep a non-finite difference failing every comparison. Let each call state its tolerance, as the [unit test rules](../../../../.agents/skills/development/testing/unit.md) require.
+Add a helper here only when it is pure, used by several packages and independent of any package's code. Write each comparison as a plain [acceptance test](../../../../.agents/skills/development/convention.md#inputs), such as `difference <= tolerance`. Let each call state its tolerance, as the [unit test rules](../../../../.agents/skills/development/testing/unit.md) require.
 
 ## SDK boundary
 
@@ -53,7 +53,11 @@ Refuse relative imports that cross package folders, including dynamic imports an
 
 ## Predicate policy
 
-`pnpm run predicate` (`check-predicate.ts`) runs the Evidence checker against `packages/archetypes` and `packages/motions` and applies [inspectPredicateStatements](../../../src/evidence/inspectPredicateStatements.ts). Reject statements written in source files instead of `predicate/`, statements shared across multiple functions, self-citations and duplicated statement text across functions. Keep the policy and its unit tests aligned when changing claim layouts.
+The predicate check is disabled. Write or change predicate statements only on the user's order.
+
+`check-predicate.ts` runs the Evidence checker against `packages/archetypes` and `packages/motions` and applies [inspectPredicateStatements](../../../src/evidence/inspectPredicateStatements.ts). Reject statements written in source files instead of `predicate/`, statements shared across multiple functions, self-citations and duplicated statement text across functions. Keep the policy and its unit tests aligned when changing claim layouts.
+
+Satisfy the contract in code before writing its statement. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
 
 ## Unused files
 

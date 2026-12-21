@@ -6,7 +6,7 @@ Limit a record to its cast, placements, composition, takes, camera and status. U
 
 Before keeping a primitive, template, environment or model in a scene, check the intended action or object, units, reference frame and interaction against the authored outcome. A new API call alone cannot establish that the old choice was meaningful. Report an incorrect declaration to its owner and test the corrected behavior in the scene.
 
-Import each package by its root. A record that reaches internal paths passes in the repository yet describes nothing a production can stage.
+Import only the roots of packages that the [production scaffold's manifest](../../../../packages/cli/scaffold/production/package.json) declares. A record that reaches internal paths or another package passes in the repository yet describes nothing a production can stage.
 
 ## The specification survives a refusal
 

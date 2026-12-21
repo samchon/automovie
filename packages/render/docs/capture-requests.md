@@ -78,6 +78,14 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `--projection-key`, `--video-sha256`, `--stream` | Which retained record |
 | `--review-rate`, `--review-frames`, `--decisive` | A native review plan |
 | `--checkpoint-dir`, `--checkpoint-identity` | Verified render frames |
+| `--supersample` | Beauty samples per side for `capture --module` and `render`, 1 or 2, 2 by default |
+| `--track` | Points that `render --passes` follows through the film |
+| `--flow` | Forward optical flow of each output frame for `render --passes`, not with `--draft` |
+| `--draft` | A bounded review clip from `render` |
+| `--fps` | Source samples per second for `render --draft`, 15 by default |
+| `--size` | Even pixel `<width>x<height>` for `render --draft`, 480x270 by default |
+| `--slow-motion` | Playback speed above zero and at most one for `render --draft` |
+| `--overlay` | Diagnostic witness cubes for `render --draft` |
 
 For capture, `--module` is required when no `--file` is supplied. `review --file film.mp4 --at 2.5 --note <note> --pick 0.42:0.61 --module src/subjects.ts` draws one `film` cell of the subject at the marked frame into the mark's `pick/` folder and records the hits under each point with the cell's record and its SHA-256. The picks describe the production as it builds now, `current-source`, not proven to be the source of the delivered file. A rebind picks the earlier points again on the new file. The default output is `media/capture/<subject>/` for capture, `media/automovie/<subject>/videos/` for render and `media/automovie/review/` for playback review.
 

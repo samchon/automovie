@@ -5,7 +5,7 @@ Check the generated skin at the sites defined for its input measurements. Use an
 ## Measurement sites
 
 - Separate bone centres, palpable landmarks and tape paths. Read a skin tape at its published site and posture. Use the plane normal to the local segment for a limb section where the protocol calls for it, and use a horizontal plane for a standing girth defined that way. Record when a mesh reading estimates a landmark that the protocol locates by palpation. [ISO 7250-1](../sources/iso-7250-1-2017.md), [ISO 8559-1 landmark definitions](../sources/iso-8559-1-2017-landmarks.md).
-- In an input response check, perturb one control in both directions and measure the intended site and related sites. Compare the displacement or girth change with the control change and any dependencies specified by the field. Use the permissible error for each applicable measurement type when comparing scanner-equivalent dimensions. [ISO 20685-1](../sources/iso-20685-1-2018.md).
+- In an [input response check](../../.agents/skills/construction/measurements.md#verify-an-edit), compare the displacement or girth change with the control change and any dependencies specified by the field. Use the permissible error for each applicable measurement type when comparing scanner-equivalent dimensions. [ISO 20685-1](../sources/iso-20685-1-2018.md).
 - Inspect the profile between measurement sites as well as its values at the sites. A calibrated circumference can coexist with an unintended peak, kink or crease between two sections. Use a curve read to locate the feature and a close frame to judge the surface.
 
 ## Regional profiles
@@ -31,8 +31,8 @@ Inspect realistic Human geometry with matched captures of the actual assembly. U
 
 ## Whole-figure acceptance
 
-Whole-figure acceptance is pending. The round must cover the neutral assembly, 20 length cases, the tissue cases, and 40 nail frames across all 20 nail sites. Check the assembled skin for closed topology, correct winding, genus, empty-space probes and contact gaps. Verify the overlap limit of 0.01 mm and record any crossing or gap with the implicated surfaces and its position.
+Cover the neutral assembly, the length and tissue cases and every nail site. Check the assembled skin for closed topology, correct winding, genus, empty-space probes and contact gaps. Verify the overlap limit of 0.01 mm and record any crossing or gap with the implicated surfaces and its position.
 
-Use the checkout's Human capture entry to render the selected source through its actual producer. Record the source, pose, revision and camera for each capture. Keep local F1 case sources and receipts out of package publication. [Capture instructions](../inspection.md#commands).
+Use the checkout's Human capture entry to render the selected source through its actual producer. Record the source, pose, revision and camera for each capture. [Capture instructions](../inspection.md#commands).
 
-Open the clay, curves over clay and close views of each joint beside the public reference where comparable. Include the shoulder from the front, back and below and the axilla close up. Include the hand from the back and palm, between the fingers and at the fingertips. Include the foot from above, from the sole, between the toes and from the side. Judge naturalness directly from those views. Record the frame and reason for each visual decision. Use differences from exemplars as optional diagnostics when they help explain a finding.
+Open the matched views of each joint beside the public reference where comparable. Include the shoulder from the front, back and below and the axilla close up. Include the hand from the back and palm, between the fingers and at the fingertips. Include the foot from above, from the sole, between the toes and from the side. Judge naturalness directly from those views. Record the frame and reason for each visual decision. Use differences from exemplars as optional diagnostics when they help explain a finding.
