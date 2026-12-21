@@ -33,10 +33,11 @@ export function test_sdk_underwear_wear(): void {
     const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(
       dressing.location,
       {
+        fit: "close",
         measures: taken.value.measures,
         support: {
-          // A knit of the garment tests, not a measured material. The legs of
-          // the boxer briefs are cut for 40 % stretch.
+          // A knit of the garment tests, not a measured material. The close leg
+          // opening is cut for 25 % stretch.
           fabric: {
             id: "knit",
             density: 0.2,
@@ -47,13 +48,13 @@ export function test_sdk_underwear_wear(): void {
             bending: 0.002,
             damping: 0,
           },
-          clearance: 0.002,
+          clearance: 0.0008,
           stretch: 0.5,
           at: taken.value.waist,
         },
         segments: 8,
         allowance: 0,
-        spacing: 0.03,
+        spacing: 0.02,
       },
       { bottom: "boxerBriefs", top: "bra", color: "#3D454B" },
     );
