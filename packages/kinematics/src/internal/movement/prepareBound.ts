@@ -8,9 +8,12 @@ import type {
   IAutoMovieMotionRigidShapeRound, IAutoMovieMotionRigidShapeUpright,
   IAutoMovieMotionSupportPlane, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
-import { AutoMoviePhysicsProp as Prop, type IAutoMoviePhysicsMotionPlan as Plan } from "@automovie/physics";
+import {
+  AutoMoviePhysicsPhysicalAirOperations as Air,
+  AutoMoviePhysicsProp as Prop,
+  type IAutoMoviePhysicsMotionPlan as Plan,
+} from "@automovie/physics";
 
-import { planeImpact } from "../projectile-flight/planeImpact";
 import { prepareArc } from "../projectile-flight/prepareArc";
 
 /** Sum the geometric sequence of normal returns on a level support. */
@@ -30,7 +33,7 @@ export function prepareBound(
   if (!arc) return null;
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const level: number = point.y + radius;
-  const hit = planeImpact(launch, arc, { ...plane, id: "floor", velocity: zero }, from.position.y - level);
+  const hit = Air.resolvePlaneImpact(launch, arc, { ...plane, id: "floor", velocity: zero }, from.position.y - level);
   if (typeof hit === "string") return null;
   const flat = { ...velocity, y: 0 };
   const spin = round ? V.scale({ x: flat.z, y: 0, z: -flat.x }, 1 / radius) : zero;
