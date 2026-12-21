@@ -42,12 +42,15 @@ export function humanEyelidColumns(
   });
 
   // Chords joining two points on a circle pass through its interior.
-  // Put both ends behind a shared tangent support at their angular
-  // bisector. Taking the larger incident reach preserves both supports.
+  // Put both ends strictly outside the closed projected disc behind a shared
+  // tangent support at their angular bisector (1e-9 mm margin prevents
+  // float64 world-coordinate subtraction from dropping a posterior-equator
+  // chord to |off| <= radius where span >= 0). Taking the larger incident
+  // reach preserves both supports.
   for (let i: number = 0; i < directions.length; i++) {
     const j: number = (i + 1) % directions.length;
     const normal = V.add(directions[i]!, directions[j]!);
-    const support: number = radius * V.norm(normal);
+    const support: number = (radius + 1e-9) * V.norm(normal);
     for (const k of [i, j]) {
       const slope: number = V.dot(normal, lid.columns[k]!.outward);
       if (slope <= 0)

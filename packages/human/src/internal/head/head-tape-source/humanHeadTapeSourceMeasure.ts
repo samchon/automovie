@@ -17,8 +17,14 @@ export function humanHeadTapeSourceMeasure(
   plane: IAutoMovieHumanHeadTapeSource.IPlane,
   subdivisions: number = 1,
   symmetry: "none" | "sagittal" = "none",
+  partitionCache?: Parameters<typeof humanHeadTapeStationPartition>[3],
 ): IAutoMovieHumanHeadTapeSource.MeasureResult {
-  const sites: number[] = humanHeadTapeStationPartition(reader, plane);
+  const sites: number[] = humanHeadTapeStationPartition(
+    reader,
+    plane,
+    symmetry,
+    partitionCache,
+  );
 
   const sources: IAutoMovieHumanHeadTapeStation.IOutput =
     humanHeadTapeStationCreate(reader, [plane.range.start, plane.range.end]);
