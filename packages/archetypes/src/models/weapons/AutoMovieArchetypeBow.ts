@@ -303,6 +303,9 @@ export namespace AutoMovieArchetypeBow {
     [K in Kind]: IKindParams<K>;
   }[Kind];
 
+  /** How a crossbow is spanned: by cranequin crank or directly by hand with a foot in the stirrup. */
+  export type Spanning = "cranequin" | "stirrup";
+
   /** One kind's parameters, offering only the models that kind reads. */
   export interface IKindParams<K extends Kind> extends Partial<
     Record<Dimension, number>
@@ -319,6 +322,13 @@ export namespace AutoMovieArchetypeBow {
      * have none.
      */
     weight?: Weight;
+
+    /**
+     * How a crossbow is spanned: `"cranequin"` (default) couples `string` to
+     * `crank`; `"stirrup"` omits `crank` so the hand draws `string` directly
+     * while a foot holds `stirrup`. Other bows have none.
+     */
+    spanning?: K extends "crossbow" ? Spanning : never;
 
     /** The model's id, unique in a scene; `bow` when absent. */
     id?: string;

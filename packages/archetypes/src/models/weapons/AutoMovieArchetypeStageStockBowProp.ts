@@ -64,11 +64,11 @@ export namespace AutoMovieArchetypeStageStockBowProp {
     | "upperLimb";
 
   /**
-   * The model's scene id and overrides of the bow's length, depth, brace and
-   * mass.
+   * The model's scene id, spanning mechanism and overrides of the bow's length,
+   * depth, brace and mass.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeBow.IParams,
-    "location" | "triggerTravel" | "id" | "length" | "depth" | "brace" | "mass"
+    Extract<AutoMovieArchetypeBow.IParams, { kind: "crossbow" }>,
+    "location" | "triggerTravel" | "spanning" | "id" | "length" | "depth" | "brace" | "mass"
   >;
 }
