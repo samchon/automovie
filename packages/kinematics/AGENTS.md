@@ -2,7 +2,7 @@
 
 `@automovie/kinematics` turns authored motion declarations into certified, time-continuous trajectories and prepared playback readers. It owns motion compilation, decisive pose solves, shared-clock coordination, path fitting, layered composition, retargeting, simulation orchestration and motion audits. Simulation orchestration orders, binds and calls physics services. The physical laws of impact, flight, balance and cloth stay in `@automovie/physics`. Motion declarations belong to `@automovie/motions`; sessions and stores belong to `@automovie/compiler`.
 
-Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership), the [package boundaries](../../.agents/skills/project/SKILL.md#packages) and the [development workflow](../../.agents/skills/development/workflow.md). Import implementation code only through the public roots of `@automovie/geometry`, `@automovie/human` and `@automovie/physics`.
+Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [package boundaries](../../.agents/skills/project/SKILL.md#packages). Import implementation code only through the public roots of `@automovie/geometry`, `@automovie/human` and `@automovie/physics`.
 
 | Task | Skill |
 | --- | --- |

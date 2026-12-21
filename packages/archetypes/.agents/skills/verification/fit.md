@@ -6,7 +6,7 @@ Recover dimensions independently from finished surfaces across contrasting propo
 
 Name both surfaces and measure signed separation after placement. Check joins for gaps and excessive inset. Check clearance against the minimum.
 
-Record the witness points and any uncertainty that can change the verdict. Skipped pairs remain unverified.
+Record the witness points. Report a pair whose separation bounds straddle the minimum as undecided. Skipped pairs remain unverified.
 
 ## Test use
 

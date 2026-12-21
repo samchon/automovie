@@ -10,7 +10,7 @@ Follow [unit tests](../../../../../.agents/skills/development/testing/unit.md) f
 ## Independent correctness
 
 - Derive expected trajectories, forces, impulses, equilibrium positions and contact reactions from closed forms, energy and momentum conservation, force balance or published reference implementations and tests.
-- Challenge continuous clearance and swept-contact services with a pair that clears both endpoints and the midpoint yet collides in between. Require a collision witness. Then remove the bound that decides the interval and require an undecided verdict.
+- Challenge continuous clearance and swept-contact services with a pair that clears both endpoints and the midpoint yet collides in between. Require a collision witness. Then supply a pair whose bounds cannot decide the interval and require an undecided verdict.
 - Test contact, friction, support and retention separately under [contact and clearance](../dynamics/contact.md), and require common translation to dissipate zero frictional energy.
 - Verify constrained solves against exact projections, active-set additions, rank-deficient or infeasible inputs, curved constraints and stall detection, reporting residuals and termination explicitly.
 - Verify cloth, garment barrier, soft-body and fluid services for rest-shape preservation, winding and non-inversion, substep convergence, and invariance under mesh reflection or diagonal flips.

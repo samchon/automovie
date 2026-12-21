@@ -68,7 +68,7 @@ pnpm capture --subject f1@contact-matrix --at 0 --timeout-ms 1200000
 
 Read the `human.skin.cache` line on standard error or in the inspector's browser console. A `stored` run prepares once in the page and reports `realizeCalls` 1; `stored after <cause>` records why the host could not prepare first. A `hit` reports zero `realizeCalls`, `prepareCalls` and `prepareMs` because neither realization nor preparation ran in the page; `prepared: host` reports the same zeros after the host's preparation child built and published the archive outside Chromium. Both report `hashMs`, archive `bytes` and `totalMs` from hashing through loading or saving. A refused archive triggers fresh preparation.
 
-If the final line is missing, check the last `human.skin.stage` entry. Each cache phase reports elapsed milliseconds at its start. During preparation each completed stage reports its own duration in milliseconds.
+If the final line is missing, check the last `human.skin.stage` entry. Each archive phase reports elapsed milliseconds at its start. During preparation each completed stage reports its own duration in milliseconds.
 
 Compare runs with the same `identity`. In the contact capture, also inspect `human.self-contact.cost` for the instance's `bindPreparations`, `anatomyGenerations` and `poseUpdates`.
 

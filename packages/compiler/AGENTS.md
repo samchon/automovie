@@ -1,6 +1,6 @@
 # Compiler
 
-`@automovie/compiler` is AutoMovie's executable SDK boundary. It owns declaration sessions, incremental database state, lazy family registration, dependency tracking, stored results, archive adoption and the revision binding of prepared readers, turning authored data into deterministic products while leaving domain algorithms to the layered implementation packages. Keep the authoring AST and shared data contracts in `@automovie/interface`. Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [development workflow](../../.agents/skills/development/workflow.md).
+`@automovie/compiler` is AutoMovie's executable SDK boundary. It owns declaration sessions, incremental database state, lazy family registration, dependency tracking, stored results, archive adoption and the revision binding of prepared readers, turning authored data into deterministic products while leaving domain algorithms to the layered implementation packages. Keep the authoring AST and shared data contracts in `@automovie/interface`. Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership).
 
 Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages). Keep database storage, session internals and tracking details private here.
 

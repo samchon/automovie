@@ -2,7 +2,7 @@
 
 `@automovie/geometry` owns AutoMovie's deterministic math, certified binary64 numerics, curve and solid construction, spatial queries, chain and joint-range solvers, mass and centre-of-mass evaluators, dependency planning, and model and environment queries. Sessions, stores and database state belong to `@automovie/compiler`.
 
-Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership), the [package boundaries](../../.agents/skills/project/SKILL.md#packages) and the [development workflow](../../.agents/skills/development/workflow.md).
+Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
 | Task | Skill |
 | --- | --- |
