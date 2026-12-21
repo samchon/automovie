@@ -19,6 +19,7 @@ import { prepareFloorRise } from "../human-floor/prepareFloorRise";
 import { coupledStance } from "../human-stance/coupledStance";
 import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
 import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
+import { prepareStepLunge } from "../human-step-shuffle/prepareStepLunge";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
@@ -33,7 +34,7 @@ import { crossedSurface } from "./crossedSurface";
 
 export function prepareSupport(
   action: IHumanAction,
-  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "scoot" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" | "stepLunge" }>,
   rig: IRig,
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
@@ -159,19 +160,32 @@ export function prepareSupport(
       return { frame, support: support ?? { kind: "ground", frame } };
     },
   };
-  const result = part.type === "support" && part.props.stances && part.props.ends === "standing" &&
-      action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated")
-    ? prepareFloorRise(input, part.props, action.standingEntry)
-    : part.type === "standUp" || (part.type === "support" &&
+  const floorRise = part.type === "support" && part.props.ends === "standing" &&
+    action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated" || row.entryBase === "kneeling") &&
+    (part.props.stances || part.props.contacts?.some((c) => c.effector.type === "foot"));
+  let result = floorRise
+    ? prepareFloorRise(input, part.props, action.standingEntry!)
+    : part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
       part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat"))
     ? prepareSeating(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
+    : part.type === "stepLunge" ? prepareStepLunge(input, part.props)
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
     : braced
       ? prepareBracedSteps(input, part.props, action.parts, retained)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
+  // When an uncoupled static-foot support fails balance at an authored key
+  // (e.g. a deep squat whose rigid trunk pitch puts the CoM just behind the
+  // heels), engage the coupled equilibrium stance solver over the same contacts.
+  if (!result.success && !floorRise && !coupled && !braced && part.type === "support" &&
+      part.props.balance !== "free" && !part.props.flights?.length && part.props.keys?.length &&
+      part.props.contacts?.length &&
+      result.errors.some((e) => e.kind === "balance")) {
+    const balanced = prepareStanceTrack(input, part.props, contacts);
+    if (balanced.success) result = balanced;
+  }
   if (!result.success) return result;
   const track = result.value;
   return { success: true, value: {

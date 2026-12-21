@@ -53,6 +53,32 @@ function action(part: IHumanAction.Part, entry = 0): IHumanAction {
 }
 const span = { start: "start", end: "end", rise: 1, fall: 1 };
 
+test("a raised-heel crouch rolls about both toe joints and needs the measured pivots", () => {
+  const part: IHumanAction.Part = { type: "trunkCrouch",
+    props: { ...span, depth: { type: "knee", degrees: 120, heels: "up" }, pitch: 20 } };
+  assert.ok(!prepareHumanTracks(actor, rig, [action(part)]).success);
+  const footRig: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
+    ...(["left", "right"] as const).map((side) => {
+      const joint = bone(`${side}Toes`, `${side}Foot`, -0.06);
+      return { ...joint, rest: { ...joint.rest, translation: { x: 0, y: -0.06, z: 0.15 } } };
+    })] };
+  const fk = K.prepareResolvePose(footRig, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const measured: IRig = { ...rig, skeleton: footRig, resolve: (p) => K.indexResolvedBones(fk(p)),
+    parents: new Map(footRig.bones.map(({ bone, parent }) => [bone, parent])) };
+  const initial = measured.resolve!({ skeleton: skeleton.id, root: null, joints: [] });
+  const bound = prepareHumanTracks({ ...actor, bones: initial }, measured, [action(part)]);
+  assert.ok(bound.success, bound.success ? undefined : JSON.stringify(bound.errors));
+  for (const t of [1, 0, 0.25, 0.75, 2.5, 3]) {
+    const posed = bound.value.at(t, true);
+    const world = Rigid.preparePoint(posed.route?.root ?? posed.pose?.frame ?? actor.root);
+    for (const side of ["left", "right"] as const) {
+      const toe = Index[`${side}Toes`], ankle = Index[`${side}Foot`];
+      assert.ok(vclose(world(posed.bones![toe]!.worldPosition), initial[toe]!.worldPosition, 1e-12));
+      if (t === 1) assert.ok(world(posed.bones![ankle]!.worldPosition).y > initial[ankle]!.worldPosition.y);
+    }
+  }
+});
+
 test("a live gaze reads one partner pose per active seek and a frozen gaze only its entry", () => {
   const eyes: IAutoMovieSkeleton = { ...skeleton, bones: [...skeleton.bones,
     bone("leftEye", "head", 0.05, 0.03), bone("rightEye", "head", 0.05, -0.03)] };

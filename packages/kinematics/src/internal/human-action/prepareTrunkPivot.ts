@@ -30,6 +30,7 @@ export function prepareTrunkPivot(
   track: Keys, root: Frame, entered: readonly IAutoMovieJointPose[], rig: IRig,
   full: number, release: number, pitch: number, shift: number, knee: number, ankle: number, drop: number,
   recoil?: number,
+  raised = false,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -38,6 +39,7 @@ export function prepareTrunkPivot(
   const posedLegs = entered.some((j) => (/Leg|Foot/.test(j.bone) || j.bone === "hips") &&
     (j.flexion || j.abduction || j.twist));
   if (posedLegs || (shift !== 0 && drop !== 0)) {
+    if (raised) return stance();
     const leftFit = prepareLimbFit(rig, "leftLeg");
     const rightFit = prepareLimbFit(rig, "rightLeg");
     const skeletonId = rig.skeleton?.id;
@@ -206,6 +208,14 @@ export function prepareTrunkPivot(
   // float to either side of its parent (notably the lateral hip offset).
   const aligned = (a: number, b: number): boolean =>
     a === b || (Number.isFinite(a) && Number.isFinite(b) && Math3.adjacentFloat64(a, b > a) === b);
+  // Choose the shank inclination that puts the hip over the ankle at
+  // maximum flexion. This is the argument of calf + thigh exp(i knee).
+  // The metatarsal pivot takes only the angle beyond dorsiflexion.
+  const shank = raised ? Math.atan2(thigh * Math.sin(knee * Q.DEG2RAD),
+    calf + thigh * Math.cos(knee * Q.DEG2RAD)) / Q.DEG2RAD : ankle;
+  const toe = bones[Index.leftToes]?.worldPosition;
+  const lever = raised && toe ? V.subtract(toe, foot) : undefined;
+  if (raised && (!lever || !(lever.z > 0 && shank > ankle))) return stance();
   for (const side of sides) {
     const a = bones[Index[`${side}UpperLeg`]]?.worldPosition;
     const b = bones[Index[`${side}LowerLeg`]]?.worldPosition;
@@ -213,7 +223,12 @@ export function prepareTrunkPivot(
     if (!a || !b || !c || a.y !== hip.y || b.y !== shin.y || c.y !== foot.y ||
         !aligned(a.x, b.x) || !aligned(a.x, c.x) || !aligned(a.z, hip.z) ||
         !aligned(a.z, b.z) || !aligned(a.z, c.z)) return stance();
-    if (!fits(`${side}UpperLeg`, pitch + knee - ankle - lean) ||
+    if (lever) {
+      const joint = bones[Index[`${side}Toes`]]?.worldPosition;
+      if (!joint || !aligned(joint.y - c.y, lever.y) || !aligned(joint.z - c.z, lever.z) ||
+          !fits(`${side}Toes`, shank - ankle)) return stance();
+    }
+    if (!fits(`${side}UpperLeg`, pitch + knee - shank - lean) ||
         !fits(`${side}LowerLeg`, knee) || !fits(`${side}Foot`, ankle + lean))
       return motionFailure("motion.trunk", "range", side, "a planted inclination within leg travel",
         "The requested depth or shift exceeds the leg's flexion range.");
@@ -243,7 +258,7 @@ export function prepareTrunkPivot(
     }
     const rotation = turn(pitch * u);
     const tilted: Vector = Q.rotateVector(rotation, pivot);
-    const t: number = (knee - ankle) * Q.DEG2RAD, s: number = ankle * Q.DEG2RAD;
+    const t: number = (knee - shank) * Q.DEG2RAD, s: number = shank * Q.DEG2RAD;
     // Flat heels, as in 2765abcd37 prepareHumanTrunkPoseKneeAngles.ts.
     // For a pure shift the extended leg is a single bar of length height.
     const z = shift * u;
@@ -253,12 +268,22 @@ export function prepareTrunkPivot(
     const dz = shift ? z : calf * Math.sin(s * u) - thigh * Math.sin(t * u);
     const position = V.add(V.subtract(pivot, tilted), { x: 0, y: dy, z: dz });
     const spin = pitch * Q.DEG2RAD;
-    const vy = shift ? -z * shift / h : -thigh * t * Math.sin(t * u) - calf * s * Math.sin(s * u);
-    const vz = shift ? shift : calf * s * Math.cos(s * u) - thigh * t * Math.cos(t * u);
+    let vy = shift ? -z * shift / h : -thigh * t * Math.sin(t * u) - calf * s * Math.sin(s * u);
+    let vz = shift ? shift : calf * s * Math.cos(s * u) - thigh * t * Math.cos(t * u);
+    const heel = Math.max(0, shank * u - ankle);
+    if (lever && (heel > 0 || (shank * u === ankle && (left ? rate < 0 : rate > 0)))) {
+      const rotated = Q.rotateVector(turn(heel), lever);
+      position.y += lever.y - rotated.y;
+      position.z += lever.z - rotated.z;
+      vy += s * rotated.z;
+      vz -= s * rotated.y;
+    }
+    if (lever) for (const side of sides)
+      sample.joints.push({ bone: `${side}Toes`, flexion: heel, abduction: 0, twist: 0 });
     for (const side of sides) sample.joints.push(
-      { bone: `${side}UpperLeg`, flexion: (pitch + knee - ankle) * u - tilt, abduction: 0, twist: 0 },
+      { bone: `${side}UpperLeg`, flexion: (pitch + knee - shank) * u - tilt, abduction: 0, twist: 0 },
       { bone: `${side}LowerLeg`, flexion: knee * u, abduction: 0, twist: 0 },
-      { bone: `${side}Foot`, flexion: ankle * u + tilt, abduction: 0, twist: 0 },
+      { bone: `${side}Foot`, flexion: shank * u - heel + tilt, abduction: 0, twist: 0 },
     );
     return { joints: sample.joints, frame: compose({ position, rotation }),
       velocity: Q.rotateVector(root.rotation, { x: 0, y: rate * (vy + spin * tilted.z), z: rate * (vz - spin * tilted.y) }),

@@ -28,7 +28,14 @@ export function seatStation(
   if (choices && choices.length !== 1) return undefined;
   const selected = choices?.[0];
   const name = selected?.id ?? point;
-  const surface = carrier !== undefined && name !== undefined ? station?.(carrier, name) : undefined;
+  let surface = carrier !== undefined && name !== undefined ? station?.(carrier, name) : undefined;
+  if (!surface && carrier !== undefined && name !== undefined && retained && !retained.drives?.has(carrier)) {
+    const prop = retained.declarations.find((item) => item.id === carrier);
+    const local = prop && !prop.held && !prop.worn && !prop.mounted && !prop.mate &&
+      !prop.tracks?.length && !prop.soft && !prop.softSpan
+      ? retained.sites.get(carrier)?.get(name) : undefined;
+    if (prop && local) surface = Rigid.prepareCompose(prop.frame)(local);
+  }
   if (carrier !== undefined ? !surface : point !== undefined) return undefined;
   const position = at ?? surface?.position;
   const rotation = yaw === undefined ? surface?.rotation : Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);

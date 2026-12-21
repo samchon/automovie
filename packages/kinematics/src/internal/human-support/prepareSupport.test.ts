@@ -145,6 +145,22 @@ test("the front edge locates a seated pelvis and both soles stay planted through
     if (t !== 2) assert.ok(vclose(pose.limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
   }
   assert.ok(!prepareSupport(placed, rise, body, final.root, final.joints, []).success);
+  for (const side of ["left", "right"] as const) {
+    const shift = { type: "scoot", props: { side, by: 0.05, times: { seatOff: "load", seatContact: "recover" } } } as const;
+    const seated = { ...placed, parts: [shift] };
+    const moved = prepareSupport(seated, shift, body, final.root, final.joints, prior);
+    assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
+    assert.deepEqual(moved.value.contacts.filter((c) => c.kind === "seat").map((c) => [c.start, c.end]),
+      [[2, 3], [4, 6]]);
+    const offset = side === "left" ? 0.05 : -0.05;
+    for (const t of [4, 3, 3.5, 6, 2]) {
+      const pose = moved.value.at(t, false);
+      assert.ok(nclose(pose.root.position.x, t <= 3 ? 0 : t >= 4 ? offset : offset / 2, rounding));
+      assert.equal(pose.root.position.y > final.root.position.y, t === 3.5);
+      assert.ok(vclose(pose.limbs.leftLeg!.point, { x: 0.125, y: 0.125, z: 0 }, rounding));
+    }
+    assert.ok(!prepareSupport(seated, shift, body, final.root, final.joints, []).success);
+  }
 });
 
 test("held support transfers keep the sole's entered orientation through the move", () => {
@@ -634,5 +650,58 @@ test("conflicting targets, an empty non-flight span and stopping in flight refus
   for (const part of support) {
     const refused = prepareSupport(action(part), part, rig(), root, [], []);
     assert.ok(!refused.success && refused.value === null);
+  }
+});
+
+test("a static two-foot squat whose rigid pitch puts CoM behind the heels engages coupled equilibrium", () => {
+  const base = rig();
+  const sole = { position: { x: 0, y: -0.125, z: 0 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const sites = new Map(base.sites);
+  sites.set("heelLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("heelRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: -0.04 } } });
+  sites.set("toeLeft", { bone: "leftFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  sites.set("toeRight", { bone: "rightFoot", frame: { ...sole, position: { x: 0, y: -0.125, z: 0.16 } } });
+  const body: IRig = {
+    ...base,
+    human: true,
+    sites,
+    segments: {
+      id: "athlete", mass: 70, centerOfMass: { x: 0, y: 1, z: 0 }, provenance: "squat balance test",
+      segments: [
+        { bone: "hips", mass: 40, neutral: root, centerOfMass: { x: 0, y: 0, z: -0.06 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+        { bone: "spine", mass: 30, neutral: root, centerOfMass: { x: 0, y: 0.25, z: 0 }, shapes: [],
+          inertia: { x: 2, y: 1, z: 2 }, inertiaRotation: Q.identity() },
+      ],
+      joints: [],
+    },
+  };
+  const part: Part = {
+    type: "support",
+    props: {
+      contacts: feet,
+      keys: [
+        { time: "start", posture: "entered", stop: true },
+        { time: "load", posture: {
+          pitch: 12,
+          joints: {
+            leftUpperLeg: { flexion: 95 },
+            rightUpperLeg: { flexion: 95 },
+            leftLowerLeg: { flexion: 105 },
+            rightLowerLeg: { flexion: 105 },
+          },
+        } },
+        { time: "recover", posture: "entered", stop: true },
+      ],
+    },
+  };
+  const prepared = prepareSupport(action(part), part, body, root, [], []);
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const atLoad = prepared.value.at(3, false);
+  const bones = body.resolve!({ skeleton: body.skeleton!.id, root: null, joints: [...atLoad.joints] });
+  const world = Rigid.preparePoint(atLoad.root);
+  for (const side of ["Left", "Right"] as const) {
+    const soleSite = rigSite(body, bones, `sole${side}`)!;
+    assert.ok(Math.abs(world(soleSite.position).y) <= 1e-3);
   }
 });

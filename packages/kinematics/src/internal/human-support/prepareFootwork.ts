@@ -42,12 +42,13 @@ interface IStep {
 export function prepareFootwork(
   input: ISupportInput,
   props: Omit<Base.IFootwork<string>, "phases">,
-  operation?: Extract<IHumanAction.Part, { type: "footPlant" | "footSlide" | "stepShuffle" }>,
+  operation?: Extract<IHumanAction.Part, { type: "footPlant" | "footSlide" | "stepShuffle" | "stepLunge" }>,
   course?: IBearingCourse,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row, bones, root, rig, times } = input;
   const shuffle = operation?.type === "stepShuffle";
-  const single = shuffle ? undefined : operation;
+  const multi = shuffle || operation?.type === "stepLunge";
+  const single = multi ? undefined : operation;
   const { action, performer } = row;
   const start = times.get(props.start), end = times.get(props.end);
   const fail = (field: string, reason: string, kind = "service", index?: number) =>
@@ -417,7 +418,7 @@ export function prepareFootwork(
     function goal(side: Side): IAutoMovieHumanLimbGoal {
       const foot = side === "left" ? l : r;
       // At entry even a straight knee already has a known clinical pose.
-      if (shuffle && second <= opening) return {
+      if (multi && second <= opening) return {
         point: legs[side].initial.position, rotation: legs[side].initial.rotation, reach: "exact",
         planted: foot.planted, contact: foot.contact, bend: legs[side].knee,
       };
@@ -443,7 +444,7 @@ export function prepareFootwork(
       return { point: foot.frame.position, rotation, reach: "exact",
         planted: foot.planted, contact: foot.contact, bend };
     }
-    return { root: shuffle && second <= opening ? root :
+    return { root: multi && second <= opening ? root :
       { position, rotation: turn ? Q.multiply(turn, root.rotation) : root.rotation }, velocity: kink ? null : velocity,
       angularVelocity: spin, joints: [], limbs: { leftLeg: goal("left"), rightLeg: goal("right") } };
   }

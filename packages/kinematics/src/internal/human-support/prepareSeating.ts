@@ -21,13 +21,14 @@ import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { supportBalance } from "./supportBalance";
 import { supportSocket } from "./supportSocket";
 import { supportPosture } from "./supportPosture";
 
 /** Transport the seat socket between standing and sitting while the feet stay planted. */
 export function prepareSeating(
   input: ISupportInput,
-  part: Extract<IHumanAction.Part, { type: "support" | "standUp" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "scoot" }>,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { root, bones, joints, row, rig, times, end, entry } = input;
   const { performer, action, interval: { start } } = row;
@@ -38,21 +39,72 @@ export function prepareSeating(
   const world = Rigid.prepareCompose(root);
   const origin = world(socket).position;
   const rising = part.type === "standUp";
+  const shifting = part.type === "scoot";
   const contacts: Reader.IContact[] = [];
   const pitch = [{ second: start, value: 0 }];
   let requested: ReturnType<typeof supportPosture>;
   let from: number, to: number, destination = origin;
-  if (rising) {
+  if (rising || shifting) {
     const prior = entry.find((c) => c.part === "seat" && c.kind === "seat");
     if (!prior || row.entryBase !== "seated") return fail("base", "The pelvis has no entered seat.");
-    if (part.props.push === "armrests" || (part.props.to && part.props.to !== "front"))
+    if (rising && (part.props.push === "armrests" || (part.props.to && part.props.to !== "front")))
       return fail("service", "An armrest push or pivot needs linked stations.");
     from = times.get(part.props.times.seatOff) ?? NaN;
-    to = times.get(part.props.times.standing) ?? NaN;
+    to = times.get(rising ? part.props.times.standing : part.props.times.seatContact) ?? NaN;
     contacts.push({ ...prior, action, start, end: from });
-    // Reverse the seated transition's knee-height forward lean (Janssen,
-    // Bussmann and Stam 2002, Phys Ther 82:866, AutoMovieMotionHumanBase.sitDown).
-    if (from > start) pitch.push({ second: from, value: 35 });
+    if (shifting) {
+      const offset = part.props.side === "left" ? part.props.by : -part.props.by;
+      destination = V.add(origin, Q.rotateVector(root.rotation, { x: offset, y: 0, z: 0 }));
+      if (!Number.isFinite(V.length(destination))) return fail("range", "Invalid lateral travel.");
+      const support = prior.support;
+      contacts.push({ ...prior, action, start: to, end,
+        support: support?.kind === "ground" && support.frame
+          ? { ...support, frame: { ...support.frame, position: destination } } : support });
+    }
+    // Use measured mass and support when available. A rig with no mass
+    // distribution supplies no equilibrium constraint on the trunk.
+    if (from > start) {
+      const footPoints: Frame["position"][] = [];
+      for (const s of ["left", "right"] as const) {
+        const suffix = s === "left" ? "Left" : "Right";
+        for (const p of ["heel", "ball", "toe"]) {
+          const site = rigSite(rig, bones, p + suffix);
+          if (site) footPoints.push(world(site).position);
+        }
+      }
+      let lean = 0;
+      if (footPoints.length >= 3 && (rig.segments ?? rig.profile)?.segments.length) {
+        const flexQ = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+        const spineList = (["spine", "chest"] as const).flatMap((bone) => rig.parents.has(bone)
+          ? [{ joint: joints.find((j) => j.bone === bone) ?? { bone, flexion: 0, abduction: 0, twist: 0 },
+            share: bone === "spine" ? 0.28 : 0.08 }] : []);
+        const pelvicShare = 1 - spineList.reduce((sum, item) => sum + item.share, 0);
+        const outsideAt = (deg: number): number => {
+          const rot = Q.multiply(root.rotation, flexQ(deg * pelvicShare));
+          const pos = V.subtract(origin, Q.rotateVector(rot, socket.position));
+          const posedJoints = deg === 0 ? [...joints] : [
+            ...joints.filter((j) => j.bone !== "spine" && j.bone !== "chest"),
+            ...spineList.map(({ joint, share }) => ({ ...joint, flexion: (joint.flexion ?? 0) + share * deg })),
+          ];
+          const posedBones = rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: posedJoints });
+          return supportBalance(rig, { position: pos, rotation: rot }, posedBones, footPoints) ?? Infinity;
+        };
+        if (outsideAt(0) <= Film.FILM_REFINEMENT) {
+          lean = 0;
+        } else {
+          let lo = 0, hi = 60;
+          if (outsideAt(hi) <= Film.FILM_REFINEMENT) {
+            for (let it = 0; it < 12; ++it) {
+              const mid = (lo + hi) / 2;
+              if (outsideAt(mid) > Film.FILM_REFINEMENT) lo = mid;
+              else hi = mid;
+            }
+            lean = hi;
+          }
+        }
+      }
+      if (lean > 0) pitch.push({ second: from, value: lean });
+    }
   } else {
     const list = part.props.contacts;
     const pelvis = list?.find((c) => c.effector.type === "pelvis");
@@ -87,7 +139,7 @@ export function prepareSeating(
     }
   }
   if (!(start <= from && from < to && to <= end)) return fail("timing", "Invalid seat transition interval.");
-  const settle = !rising && pitch.length > 1
+  const settle = shifting ? end : !rising && pitch.length > 1
     ? Math.min(end, ...row.instants.map((i) => i.filmSecond).filter((s) => s > to)) : to;
   // Keep the centre forward until the seat takes the load. Releasing
   // the lean before touchdown pulls the capture point behind the heels.
@@ -111,12 +163,13 @@ export function prepareSeating(
     if (!sole || !ankle || !straight || !knee || !fit) return fail("reference", "Missing planted leg.");
     const goal = world(ankle);
     const prior = entry.find((c) => c.part === foot && c.kind === "plant");
+    if ((rising || shifting) && !prior) return fail("contact", "Seat transfer requires both feet planted.");
     if (rising) {
       if (!prior) return fail("contact", "Rise requires both feet planted.");
       const target = V.add(goal.position, Q.rotateVector(root.rotation, V.subtract(socket.position, straight.position)));
       if (side === "left") destination = target;
       else if (V.distance(target, destination) > Film.FILM_SITE) return fail("contact", "The feet require a step.");
-    } else if (!part.props.contacts?.some((c) => c.effector.type === "foot" && c.effector.side === side))
+    } else if (!shifting && !part.props.contacts?.some((c) => c.effector.type === "foot" && c.effector.side === side))
       return fail("contact", "The seat needs both planted feet.");
     contacts.push({ performer, action, start, end, part: foot, kind: "plant", counterpart: null,
       support: prior?.support ?? { kind: "ground", height: Rigid.preparePoint(goal)(sole.position).y },
@@ -148,7 +201,7 @@ export function prepareSeating(
   // Rearward travel counters the forward lean while the vertical drop
   // continues to touchdown. Minimize the squared departures from both
   // timing profiles by taking their mean in the horizontal plane.
-  const retreat = !rising && pitch.length > 2 ? pitch[1]!.second : to;
+  const retreat = !rising && !shifting && pitch.length > 2 ? pitch[1]!.second : to;
   const across = { x: delta.x, y: 0, z: delta.z };
   // Esola et al. 1996, Spine 21:71, as in prepareTrunk. The pelvis
   // supplies 64% of forward flexion, lumbar and thoracic joints the rest.
@@ -163,10 +216,15 @@ export function prepareSeating(
     const arm = Q.rotateVector(rotation, socket!.position);
     const v = Math.max(0, Math.min(1, (second - from) / (retreat - from)));
     const seat = V.addScaled(origin, delta, rest.share(u));
+    // Lift clear of the contact tolerance and return at rest. The two
+    // minimum-jerk halves meet at the midpoint of the free interval.
+    const lift = shifting ? 2 * Math.min(u, 1 - u) : 0;
+    seat.y += Film.FILM_SITE * rest.share(lift);
     const position = V.subtract(V.addScaled(seat, across, (rest.share(v) - rest.share(u)) / 2), arm);
     const angularVelocity = V.scale(axis, a.rate * pelvic * Q.DEG2RAD);
     const rate = rest.rate(u) / (to - from);
     const speed = V.addScaled(V.scale(delta, rate), across, (rest.rate(v) / (retreat - from) - rate) / 2);
+    speed.y += Film.FILM_SITE * rest.rate(lift) * (u < 0.5 ? 2 : -2) / (to - from);
     const velocity = V.subtract(speed, V.cross(angularVelocity, arm));
     const base = second >= to ? landed : joints;
     return { root: { position, rotation }, velocity, angularVelocity, limbs, joints: a.value === 0 ? base :
@@ -174,5 +232,6 @@ export function prepareSeating(
         ({ ...joint, flexion: (joint.flexion ?? 0) + share * a.value }))] };
   }
   return { success: true, value: { contacts, footfalls: [], at,
-    knots: [...new Set([...pitch.map((key) => key.second), to, end])].sort((a, b) => a - b) } };
+    knots: [...new Set([...pitch.map((key) => key.second), from, to, end,
+      ...(shifting ? [from + (to - from) / 2] : [])])].sort((a, b) => a - b) } };
 }

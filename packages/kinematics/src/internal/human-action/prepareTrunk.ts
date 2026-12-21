@@ -316,7 +316,7 @@ export function prepareTrunk(
         return fail("service", "The crouch needs a measured depth or a different plant.");
       if (!(requested >= 0)) return fail("range", "Invalid pitch angle.");
       if (typeof depth === "object" && "type" in depth) {
-        if (typeof depth.degrees !== "number" || depth.heels === "up")
+        if (typeof depth.degrees !== "number")
           return fail("service", "The crouch needs a measured depth or a different plant.");
         if (!(depth.degrees > 0)) return fail("range", "Invalid knee angle.");
         knee = depth.degrees * peak;
@@ -361,5 +361,7 @@ export function prepareTrunk(
     return fail("range", "The joint curve has no representable rate.");
   if (pitch === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
   return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop,
-    part.type === "trunkLean" ? part.props.recoil : undefined);
+    part.type === "trunkLean" ? part.props.recoil : undefined,
+    part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
+      "type" in part.props.depth && part.props.depth.heels === "up");
 }
