@@ -419,6 +419,33 @@ describe("a deep bend agrees with SOMA-X's own output", (): void => {
     }
   });
 
+  test("small abductions keep shoulder and hip normals facing the source", (): void => {
+    const body: IBody = BODIES.template!;
+    const place = rig(body.surface, bonesAt(body.places, still));
+    for (const side of ["left", "right"])
+      for (const segment of ["Arm", "Leg"])
+        for (const degrees of [10, 15]) {
+          const bone: string = side + "Upper" + segment;
+          const bend: IBend = {
+            bone,
+            axis: (places) =>
+              new Vector3(-Math.sign(places[jointOf(bone)]!.z), 0, 0),
+            angle: (degrees * Math.PI) / 180,
+          };
+          const moves: Matrix4[] = moveJoints(body.places, bend, bend.angle);
+          const expected: Float64Array = shade(pose(body, moves, true));
+          const actual: Float64Array = shade(place(bonesAt(body.places, moves)));
+          for (const v of BODY) {
+            const normal = new Vector3().fromArray(expected, 3 * v);
+            if (normal.lengthSq() === 0) continue;
+            assert.ok(
+              normal.dot(new Vector3().fromArray(actual, 3 * v)) > 0,
+              `${bone} at ${degrees} degrees reversed normal ${v}`,
+            );
+          }
+        }
+  });
+
   test("bodies of other proportions follow it", (): void => {
     for (const body of [BODIES.longLimbed!, BODIES.shortLimbed!]) {
       const place = rig(body.surface, bonesAt(body.places, still));

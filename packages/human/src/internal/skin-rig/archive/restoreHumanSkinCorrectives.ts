@@ -22,7 +22,7 @@ export function restoreHumanSkinCorrectives(
   const count: number = triangles.length;
   if (
     movedBits.length !== Math.ceil(vertexCount / 8) ||
-    cornerShares.length !== 2 * count
+    cornerShares.length !== 3 * count
   )
     throw new Error("Prepared skin correctives do not match the body.");
   const moved: Uint32Array = new Uint32Array(count);
@@ -38,15 +38,14 @@ export function restoreHumanSkinCorrectives(
   const shares: Float32Array = new Float32Array(3 * count);
   for (let i: number = 0; i < count; ++i) {
     const triangle: number = 3 * triangles[i]!;
-    const second: number = cornerShares[2 * i]!;
-    const third: number = cornerShares[2 * i + 1]!;
-    if (triangle >= indices.length || second + third > 65_535)
+    const at: number = 3 * i;
+    const total: number = cornerShares[at]! + cornerShares[at + 1]! + cornerShares[at + 2]!;
+    if (triangle >= indices.length || total === 0 || total > 65_535)
       throw new Error("Prepared skin correctives leave the template.");
-    for (let k: number = 0; k < 3; ++k)
-      corners[3 * i + k] = indices[triangle + k]!;
-    shares[3 * i] = (65_535 - second - third) / 65_535;
-    shares[3 * i + 1] = second / 65_535;
-    shares[3 * i + 2] = third / 65_535;
+    for (let k: number = 0; k < 3; ++k) {
+      corners[at + k] = indices[triangle + k]!;
+      shares[at + k] = cornerShares[at + k]! / 65_535;
+    }
   }
   return {
     network,
