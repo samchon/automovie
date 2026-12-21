@@ -331,7 +331,7 @@ export function prepareGrasp(
         "a measured seat and arm", "The rower's attachment is unavailable.");
     const rotation = posed.root.rotation;
     const position = V.subtract(station.position, Q.rotateVector(rotation, seat.position));
-    const root = { position, rotation };
+    const root = seated?.root ?? { position, rotation };
     const reach = V.distance(shoulder.worldPosition, elbow.worldPosition) +
       V.distance(elbow.worldPosition, wrist.worldPosition) + V.length(grip.frame.position);
     const distance = V.distance(Rigid.preparePoint(root)(shoulder.worldPosition), targetFrame.position);
