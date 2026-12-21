@@ -43,7 +43,9 @@ export function prepareHumanKneeFold(
     const dz = positions[3 * i + 2]! - origin.z;
     const x = dx * up.x + dy * up.y + dz * up.z;
     const y = dx * back.x + dy * back.y + dz * back.z;
-    const gain = smooth((y / length + 0.03) / 0.09);
+    // Centre the fade on the hinge plane. A strip that is still partly
+    // driven by the rigid blend a full 3% behind it can reverse at 150°.
+    const gain = smooth(0.5 + y / (0.06 * length));
     if (gain === 0 || Math.abs(x) >= 0.9 * length) continue;
     vertices.push(i);
     rows.push(x, y, gain);

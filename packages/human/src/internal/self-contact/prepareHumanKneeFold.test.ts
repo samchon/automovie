@@ -18,8 +18,8 @@ test("the posterior knee stays ordered across the hinge and preserves the side r
       positions.push(-0.06, row / 1000, z);
       vertexRegions.push(row < 0 ? 0 : 1);
     }
-    const fold = prepareHumanKneeFold({
-      positions, vertexRegions,
+    const prepare = (points: number[], regions: number[]) => prepareHumanKneeFold({
+      positions: points, vertexRegions: regions,
       restBones: [rest(`${side}UpperLeg`, 0.4), rest(bone, 0), rest(`${side}Foot`, -0.4)],
       jointAxes: { [bone]: {
         flexion: { x: 0, y: 0, z: -1 },
@@ -27,8 +27,29 @@ test("the posterior knee stays ordered across the hinge and preserves the side r
         twist: { x: 0, y: 1, z: 0 },
       } },
     }, { bone, joint: 0, pairs: [[0, 1]], limit: 150 });
+    const fold = prepare(positions, vertexRegions);
     assert.ok(fold);
     assert.equal(fold(0), undefined);
+    // A steep two-bone blend can reverse the side of the crease before
+    // the most posterior surface reaches its contact limit.
+    const flank = [-0.001, 0.001].flatMap((y) => [-0.012, y, z]);
+    const refineFlank = prepare(flank, [0, 1])?.(150);
+    assert.ok(refineFlank);
+    const turn = 150 * Math.PI / 180;
+    const blend = [-0.001, 0.001].flatMap((y) => {
+      const w = (1 - Math.tanh(y / 0.016)) / 2;
+      return [
+        -0.012 * (1 - w + w * Math.cos(turn)) + w * y * Math.sin(turn),
+        y * (1 - w + w * Math.cos(turn)) + w * 0.012 * Math.sin(turn),
+        z,
+      ];
+    });
+    const flankShift = refineFlank(blend, { vertices: new Int32Array(), shifts: new Float64Array() });
+    assert.deepEqual(flankShift.vertices, Int32Array.of(0, 1));
+    const along = (p: number[]): number =>
+      (p[3]! - p[0]!) * Math.sin(turn / 2) + (p[4]! - p[1]!) * Math.cos(turn / 2);
+    assert.ok(along(blend) < 0);
+    assert.ok(along(blend.map((value, i) => value + flankShift.shifts[i]!)) > 0);
     for (const angle of [15, 50, 75, 90, 120, 150]) {
       const half = angle * Math.PI / 360;
       const s = Math.sin(half);
