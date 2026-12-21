@@ -134,7 +134,7 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
     let weight: number = 0;
     for (let slot: number = stride * vertex; slot < stride * (vertex + 1); ++slot)
       if (carried[binding.boneIndices[slot]!]) weight += binding.weights[slot]!;
-    if (!(weight > 0.35)) continue;
+    if (weight <= 0.35) continue;
     for (const k of [0, 1, 2] as const) {
       low[k] = Math.min(low[k], positions[3 * vertex + k]!);
       high[k] = Math.max(high[k], positions[3 * vertex + k]!);
@@ -145,7 +145,12 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
     (low[k]! + high[k]!) / 2) as AutoMovieVector3Tuple;
   const half: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
     (high[k]! - low[k]!) / 2) as AutoMovieVector3Tuple;
-  if (!half.every((extent: number): boolean => extent > 0 && extent < Infinity))
+  // Detect overflow in head bounding-box extents.
+  if (
+    half[0] <= 0 || half[0] === Infinity ||
+    half[1] <= 0 || half[1] === Infinity ||
+    half[2] <= 0 || half[2] === Infinity
+  )
     throw new Error("A hairline needs a head of finite size.");
 
   const backs: number[] = [];

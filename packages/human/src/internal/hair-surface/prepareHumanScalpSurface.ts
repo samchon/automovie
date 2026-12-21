@@ -49,11 +49,7 @@ export function prepareHumanScalpSurface(
     (left.y + right.y) / 2,
     (left.z + right.z) / 2,
   ];
-  if (
-    !origin.every(Number.isFinite) ||
-    !(left.z < right.z &&
-    floor < origin[1])
-  )
+  if (left.z >= right.z || floor >= origin[1])
     throw new Error("Expected a neutral upright head with separate eye centres.");
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
   const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
@@ -124,7 +120,7 @@ export function prepareHumanScalpSurface(
       [sine * Math.cos(azimuth), Math.cos(polar), sine * Math.sin(azimuth)];
     const hit: IAutoMovieDetailedMeshRayHit | null =
       caster.nearestDetailed(origin, direction, Infinity);
-    if (hit === null || !(hit.distance > 0)) return null;
+    if (hit === null || hit.distance <= 0) return null;
     const point: AutoMovieVector3Tuple = Vector.combine([[1, origin], [hit.distance, direction]]);
     return point[1] < floor ? null : point;
   }
@@ -133,7 +129,8 @@ export function prepareHumanScalpSurface(
     azimuth: number,
     fraction: number,
   ): ReturnType<IHumanScalpBinding["sample"]> {
-    if (!Number.isFinite(azimuth) || !(fraction >= 0 && fraction <= 1))
+    // Reject infinite azimuth before modulo reduction produces NaN.
+    if (Math.abs(azimuth) === Infinity || fraction < 0 || fraction > 1)
       throw new RangeError("Expected a finite azimuth and a hairline-to-crown fraction.");
     const turn: number = 2 * Math.PI;
     const remainder: number = azimuth % turn;
@@ -142,7 +139,7 @@ export function prepareHumanScalpSurface(
       ? 0
       : positive;
     const limit: number = extent(angle);
-    if (!(limit > 0 && limit < Math.PI))
+    if (limit <= 0 || limit >= Math.PI)
       throw new RangeError("Expected a hairline between the polar singularities.");
     const polar: number = (1 - fraction) * limit;
     const x: number = Math.cos(angle);
@@ -152,7 +149,7 @@ export function prepareHumanScalpSurface(
     const direction: AutoMovieVector3Tuple = [sine * x, cosine, sine * z];
     const hit: IAutoMovieDetailedMeshRayHit | null =
       caster.nearestDetailed(origin, direction, Infinity);
-    if (hit === null || !(hit.distance > 0))
+    if (hit === null || hit.distance <= 0)
       throw new Error(`Missing cranial contact at (${azimuth}, ${fraction}).`);
     const i: number = 3 * hit.triangle;
     const a: number = faces[i]!;
@@ -179,7 +176,7 @@ export function prepareHumanScalpSurface(
     // plane. Eliminate the unknown distance derivative using n dot dp = 0.
     const d: AutoMovieVector3Tuple = [-cosine * x, sine, -cosine * z];
     const incidence: number = Vector.dot(normal, direction);
-    if (!(incidence > 0)) throw new Error("Grazing scalp contact.");
+    if (incidence <= 0) throw new Error("Grazing scalp contact.");
     const tangent: AutoMovieVector3Tuple | null = Vector.unit(
       Vector.sub(d, Vector.scale(direction, Vector.dot(normal, d) / incidence)),
     );

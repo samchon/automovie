@@ -57,7 +57,7 @@ export function addressHumanSkinTriangles(
   function hashVertex(v: number): void {
     if (hashed[v] === 1) return;
     const owner: number = coordinates[3 * v]!;
-    if (!(Number.isInteger(owner) && owner >= 0 && owner < owners.length))
+    if (!Number.isInteger(owner) || owner < 0 || owner >= owners.length)
       throw new RangeError(
         `prepareHumanSkinMarks: vertex ${v} names no surface owner`,
       );

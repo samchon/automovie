@@ -121,7 +121,7 @@ export function prepareHumanLashRow(
     k = last + 1;
   }
   const span: number = end - start;
-  if (!(span > 0))
+  if (span <= 0)
     return fault(null, "no lash-bearing margin lies between the canthal exclusions");
   const corner: number = rule.cornerDensity;
   // G(u), the cumulative density over the span as a fraction of the middle's.
@@ -173,7 +173,7 @@ export function prepareHumanLashRow(
       posteriorWeight: column[1],
       away: 1,
     };
-    if (!(readHumanLashFrame(positions, binding, frame) > 0))
+    if (readHumanLashFrame(positions, binding, frame) <= 0)
       return fault(edge[1], "the margin has no depth at a root");
     // At rest the upper lid's away axis points up and the lower lid's down.
     const rise: number = frame[10]!;
@@ -242,7 +242,7 @@ export function prepareHumanLashRow(
         error / (corner +
         (1 -
         corner) * Math.sin(Math.PI * u));
-      if (!(next > below && next < above)) next = (below + above) / 2;
+      if (next <= below || next >= above) next = (below + above) / 2;
       if (Math.abs(next - u) <= 1e-15) return next;
       u = next;
     }

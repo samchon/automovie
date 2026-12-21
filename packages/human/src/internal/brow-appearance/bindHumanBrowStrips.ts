@@ -37,7 +37,8 @@ export function bindHumanBrowStrips(
     high[i % 2] = Math.max(high[i % 2]!, layout[i]!);
   }
   const width: number = high[0] - low[0];
-  if (!(width > 0 && width < Infinity))
+  // Detect overflow from subtracting brow layout bounds.
+  if (width <= 0 || width === Infinity)
     throw new Error("A brow needs a finite width.");
 
   /** Whether a skin vertex is near enough to carry the brow. */
@@ -73,13 +74,13 @@ export function bindHumanBrowStrips(
       const pz: number = z - positions[a + 2]!;
       const py: number = y - positions[a + 1]!;
       const determinant: number = uz * vy - uy * vz;
-      if (!(Math.abs(determinant) > 1e-14)) continue;
+      if (Math.abs(determinant) <= 1e-14) continue;
       const r: number = (pz * vy - py * vz) / determinant;
       const s: number = (py * uz - pz * uy) / determinant;
-      if (!(Math.min(1 - r - s, r, s) >= -1e-7)) continue;
+      if (Math.min(1 - r - s, r, s) < -1e-7) continue;
       const depth: number =
         (1 - r - s) * positions[a]! + r * positions[b]! + s * positions[c]!;
-      if (!(depth > depths[point]!)) continue;
+      if (depth <= depths[point]!) continue;
       depths[point] = depth;
       const kept: AutoMovieVector3Tuple =
         [Math.max(0, 1 - r - s), Math.max(0, r), Math.max(0, s)];

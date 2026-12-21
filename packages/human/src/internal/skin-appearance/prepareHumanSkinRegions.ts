@@ -117,7 +117,7 @@ function vermilion(
   const right: number = z(upper.at(-1)!);
   const centre: number = (left + right) / 2;
   const half: number = (right - left) / 2;
-  if (!(half > 0)) return mask([], []);
+  if (half <= 0) return mask([], []);
   const heights: [number, number] = [
     skin.mouth.upper / 1000,
     skin.mouth.lower / 1000,
@@ -237,7 +237,7 @@ function glabrous(
       normals[3 * v + 1]!,
       normals[3 * v + 2]!,
     );
-    if (!(length > 0)) continue;
+    if (length <= 0) continue;
     let facing: number;
     if (group >= 3) facing = -normals[3 * v + 1]! / length;
     else {

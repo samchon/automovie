@@ -20,7 +20,8 @@ export function listHumanScalpHairRefusals(
   const length: number = hair.length;
   if (length === 0) return [];
   const findings: string[] = [];
-  if (!(length >= 0 && length <= 1500))
+  const validLength: boolean = length >= 0 && length <= 1500;
+  if (!validLength)
     findings.push(`hair.length ${length} mm is outside the 0 to 1500 mm contract.`);
   if (HUMAN_HAIR_HELICES[hair.curl] === undefined)
     findings.push(`hair.curl ${hair.curl} has no sourced curve below 1.2 cm.`);

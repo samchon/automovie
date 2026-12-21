@@ -78,9 +78,10 @@ export function prepareHumanBrowAppearance(
     ): IHumanBrowSet | undefined => {
       const thickness: number = appearance.thickness ?? 1;
       const density: number = appearance.density ?? 0.85;
-      if (!(thickness >= 0.3 && thickness <= 2))
+      if (thickness < 0.3 || thickness > 2)
         throw new RangeError(side + " brow thickness outside the appearance contract");
-      if (!(density >= 0 && density <= 1))
+      const validDensity: boolean = density >= 0 && density <= 1;
+      if (!validDensity)
         throw new RangeError(side + " brow density outside the appearance contract");
       if (density === 0) return undefined;
       surface ??= read();

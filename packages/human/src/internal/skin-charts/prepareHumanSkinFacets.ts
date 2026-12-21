@@ -25,36 +25,36 @@ export function prepareHumanSkinFacets(
   const areas: Float64Array = new Float64Array(size);
   const lengths: Float64Array = new Float64Array(3 * size);
   for (let t: number = 0; t < size; ++t) {
-    const edges: [number, number, number][] = [0, 1, 2].map(
-      (k: number): [number, number, number] => {
-        const a: number = 3 * corners[3 * t + k]!;
-        const b: number = 3 * corners[3 * t + ((k + 1) % 3)]!;
-        return [
-          positions[b]! - positions[a]!,
-          positions[b + 1]! - positions[a + 1]!,
-          positions[b + 2]! - positions[a + 2]!,
-        ];
-      },
-    );
-    edges.forEach((edge: [number, number, number], k: number): void => {
-      lengths[3 * t + k] = Math.hypot(edge[0], edge[1], edge[2]);
-    });
-    const [u, v]: [number, number, number][] = [edges[0]!, edges[1]!];
-    const n: [number, number, number] = [
-      u![1] * v![2] - u![2] * v![1],
-      u![2] * v![0] - u![0] * v![2],
-      u![0] * v![1] - u![1] * v![0],
-    ];
-    const double: number = Math.hypot(n[0], n[1], n[2]);
-    const longest: number = Math.max(
-      lengths[3 * t]!,
-      lengths[3 * t + 1]!,
-      lengths[3 * t + 2]!,
-    );
+    const tri: number = 3 * t;
+    const a: number = 3 * corners[tri]!;
+    const b: number = 3 * corners[tri + 1]!;
+    const c: number = 3 * corners[tri + 2]!;
+    const e0x: number = positions[b]! - positions[a]!;
+    const e0y: number = positions[b + 1]! - positions[a + 1]!;
+    const e0z: number = positions[b + 2]! - positions[a + 2]!;
+    const e1x: number = positions[c]! - positions[b]!;
+    const e1y: number = positions[c + 1]! - positions[b + 1]!;
+    const e1z: number = positions[c + 2]! - positions[b + 2]!;
+    const e2x: number = positions[a]! - positions[c]!;
+    const e2y: number = positions[a + 1]! - positions[c + 1]!;
+    const e2z: number = positions[a + 2]! - positions[c + 2]!;
+    const l0: number = Math.hypot(e0x, e0y, e0z);
+    const l1: number = Math.hypot(e1x, e1y, e1z);
+    const l2: number = Math.hypot(e2x, e2y, e2z);
+    lengths[tri] = l0;
+    lengths[tri + 1] = l1;
+    lengths[tri + 2] = l2;
+    const nx: number = e0y * e1z - e0z * e1y;
+    const ny: number = e0z * e1x - e0x * e1z;
+    const nz: number = e0x * e1y - e0y * e1x;
+    const double: number = Math.hypot(nx, ny, nz);
+    const longest: number = Math.max(l0, l1, l2);
     // Rounding alone can leave a collinear triangle a normal in any direction.
-    if (!(double > 1e-9 * longest * longest)) continue;
+    if (double <= 1e-9 * longest * longest) continue;
     areas[t] = double / 2;
-    for (let k: number = 0; k < 3; ++k) faces[3 * t + k] = n[k]! / double;
+    faces[tri] = nx / double;
+    faces[tri + 1] = ny / double;
+    faces[tri + 2] = nz / double;
   }
 
   const opposite: Int32Array = pairEdges(corners, physical, groups, areas);
@@ -92,22 +92,31 @@ export function prepareHumanSkinFacets(
   const centroids: Float64Array = new Float64Array(3 * count);
   const moments: Float64Array = new Float64Array(10 * count);
   for (let f: number = 0; f < count; ++f) {
+    const mBase: number = 10 * f;
+    const fBase: number = 3 * f;
     for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) {
       const t: number = triangles[i]!;
-      area[f]! += areas[t]!;
+      const tArea: number = areas[t]!;
+      const tBase: number = 3 * t;
+      area[f]! += tArea;
+      normals[fBase]! += tArea * faces[tBase]!;
+      normals[fBase + 1]! += tArea * faces[tBase + 1]!;
+      normals[fBase + 2]! += tArea * faces[tBase + 2]!;
       for (let k: number = 0; k < 3; ++k) {
-        normals[3 * f + k]! += areas[t]! * faces[3 * t + k]!;
-        const p: number = 3 * corners[3 * t + k]!;
-        const [x, y, z]: [number, number, number] = [
-          positions[p]!,
-          positions[p + 1]!,
-          positions[p + 2]!,
-        ];
-        [1, x, y, z, x * x, x * y, x * z, y * y, y * z, z * z].forEach(
-          (value: number, m: number): void => {
-            moments[10 * f + m]! += value;
-          },
-        );
+        const p: number = 3 * corners[tBase + k]!;
+        const x: number = positions[p]!;
+        const y: number = positions[p + 1]!;
+        const z: number = positions[p + 2]!;
+        moments[mBase]! += 1;
+        moments[mBase + 1]! += x;
+        moments[mBase + 2]! += y;
+        moments[mBase + 3]! += z;
+        moments[mBase + 4]! += x * x;
+        moments[mBase + 5]! += x * y;
+        moments[mBase + 6]! += x * z;
+        moments[mBase + 7]! += y * y;
+        moments[mBase + 8]! += y * z;
+        moments[mBase + 9]! += z * z;
       }
     }
     const length: number = Math.hypot(

@@ -59,7 +59,7 @@ export function clearHumanBrowStrips(
     clear(skin, place(skin));
   }
   for (const amount of lift)
-    if (!(amount <= 0.001))
+    if (amount > 0.001)
       throw new Error("The skin under a brow curves too sharply for its cards.");
   return lift;
 

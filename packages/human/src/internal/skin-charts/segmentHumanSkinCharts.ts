@@ -63,16 +63,6 @@ export function segmentHumanSkinCharts(
     .sort((a: number, b: number): number => area[b]! - area[a]! || a - b);
   let nextSeed: number = 0;
 
-  function visit(f: number, use: (edge: number, other: number) => void): void {
-    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i)
-      for (let k: number = 0; k < 3; ++k) {
-        const edge: number = 3 * triangles[i]! + k;
-        const pair: number = opposite[edge]!;
-        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
-        if (other !== f) use(edge, other);
-      }
-  }
-
   function admissible(
     chart: IChart,
     plane: readonly number[],
@@ -105,27 +95,25 @@ export function segmentHumanSkinCharts(
 
   /** Chart boundary after `added` joins, given the chart number it would take. */
   function join(chart: IChart, added: number): number[] {
-    const edges: number[] = chart.boundary.filter((edge: number): boolean => {
+    const edges: number[] = [];
+    const old: number[] = chart.boundary;
+    for (let i: number = 0; i < old.length; ++i) {
+      const edge: number = old[i]!;
       const pair: number = opposite[edge]!;
-      return pair < 0 || facet[(pair / 3) | 0] !== added;
-    });
-    visit(added, (edge: number, other: number): void => {
-      if (other < 0 || owner[other] !== chart.id) edges.push(edge);
-    });
+      if (pair < 0 || facet[(pair / 3) | 0] !== added) edges.push(edge);
+    }
+    const chartId: number = chart.id;
+    for (let i: number = offsets[added]!; i < offsets[added + 1]!; ++i) {
+      const base: number = 3 * triangles[i]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = base + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other !== added && (other < 0 || owner[other] !== chartId))
+          edges.push(edge);
+      }
+    }
     return edges;
-  }
-
-  function growth(
-    chart: IChart,
-    added: number,
-  ): [boundary: number, inner: number, outer: number] {
-    let inner: number = 0;
-    let outer: number = 0;
-    visit(added, (edge: number, other: number): void => {
-      if (other >= 0 && owner[other] === chart.id) inner += lengths[edge]!;
-      else outer += lengths[edge]!;
-    });
-    return [Math.max(0, chart.length + outer - inner), inner, outer];
   }
 
   function deviation(chart: IChart, f: number): number {
@@ -139,7 +127,21 @@ export function segmentHumanSkinCharts(
   function cost(chart: IChart, f: number): number {
     const bend: number = deviation(chart, f);
     if (bend >= NORMAL_LIMIT) return Infinity;
-    const [boundary, inner, outer]: [number, number, number] = growth(chart, f);
+    let inner: number = 0;
+    let outer: number = 0;
+    const chartId: number = chart.id;
+    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) {
+      const base: number = 3 * triangles[i]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = base + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other === f) continue;
+        if (other >= 0 && owner[other] === chartId) inner += lengths[edge]!;
+        else outer += lengths[edge]!;
+      }
+    }
+    const boundary: number = Math.max(0, chart.length + outer - inner);
     const before: number = (chart.length * chart.length) / chart.area;
     const after: number = (boundary * boundary) / (chart.area + area[f]!);
     return (
@@ -177,7 +179,21 @@ export function segmentHumanSkinCharts(
       )
         return false;
     }
-    chart.length = growth(chart, f)[0];
+    let inner: number = 0;
+    let outer: number = 0;
+    const chartId: number = chart.id;
+    for (let i: number = offsets[f]!; i < offsets[f + 1]!; ++i) {
+      const base: number = 3 * triangles[i]!;
+      for (let k: number = 0; k < 3; ++k) {
+        const edge: number = base + k;
+        const pair: number = opposite[edge]!;
+        const other: number = pair < 0 ? -1 : facet[(pair / 3) | 0]!;
+        if (other === f) continue;
+        if (other >= 0 && owner[other] === chartId) inner += lengths[edge]!;
+        else outer += lengths[edge]!;
+      }
+    }
+    chart.length = Math.max(0, chart.length + outer - inner);
     chart.area += area[f]!;
     chart.plane = plane;
     chart.boundary = boundary;
@@ -302,7 +318,7 @@ export function segmentHumanSkinCharts(
           const [length, edges]: [number, number] = shared.get(cc)!;
           const facing: number = chart.plane[6]! * other.plane[6]! +
             chart.plane[7]! * other.plane[7]! + chart.plane[8]! * other.plane[8]!;
-          if (!(length > 0) || facing < MERGE_FACING) continue;
+          if (length <= 0 || facing < MERGE_FACING) continue;
           const wanted: boolean =
             (chart.triangles > 1 &&
               other.triangles === 1 &&
@@ -472,23 +488,42 @@ function angle(a: ArrayLike<number>, at: number, b: ArrayLike<number>): number {
 
 /** xatlas `Basis::computeTangent` and `computeBitangent`, then the normal. */
 function frame(n: readonly number[]): number[] {
-  const [x, y, z]: [number, number, number] = [
-    Math.abs(n[0]!),
-    Math.abs(n[1]!),
-    Math.abs(n[2]!),
-  ];
-  const axis: number = x < y && x < z ? 0 : y < z ? 1 : 2;
-  const t: number[] = [0, 1, 2].map(
-    (k: number): number => (k === axis ? 1 : 0) - n[k]! * n[axis]!,
-  );
-  const length: number = Math.hypot(t[0]!, t[1]!, t[2]!);
-  for (let k: number = 0; k < 3; ++k) t[k]! /= length;
+  const n0: number = n[0]!;
+  const n1: number = n[1]!;
+  const n2: number = n[2]!;
+  const x: number = Math.abs(n0);
+  const y: number = Math.abs(n1);
+  const z: number = Math.abs(n2);
+  let t0: number;
+  let t1: number;
+  let t2: number;
+  if (x < y && x < z) {
+    t0 = 1 - n0 * n0;
+    t1 = -n1 * n0;
+    t2 = -n2 * n0;
+  } else if (y < z) {
+    t0 = -n0 * n1;
+    t1 = 1 - n1 * n1;
+    t2 = -n2 * n1;
+  } else {
+    t0 = -n0 * n2;
+    t1 = -n1 * n2;
+    t2 = 1 - n2 * n2;
+  }
+  const length: number = Math.hypot(t0, t1, t2);
+  t0 /= length;
+  t1 /= length;
+  t2 /= length;
   return [
-    ...t,
-    n[1]! * t[2]! - n[2]! * t[1]!,
-    n[2]! * t[0]! - n[0]! * t[2]!,
-    n[0]! * t[1]! - n[1]! * t[0]!,
-    ...n,
+    t0,
+    t1,
+    t2,
+    n1 * t2 - n2 * t1,
+    n2 * t0 - n0 * t2,
+    n0 * t1 - n1 * t0,
+    n0,
+    n1,
+    n2,
   ];
 }
 
@@ -509,18 +544,19 @@ function adopt(
       }
   while (open.length !== 0) {
     const rest: number[] = [];
-    for (const t of open) {
-      const ids: number[] = [0, 1, 2].map(
-        (k: number): number => physical[corners[3 * t + k]!]!,
-      );
-      const id: number | undefined = ids.find((entry: number): boolean =>
-        touching.has(entry),
-      );
-      if (id === undefined) rest.push(t);
+    for (let i: number = 0; i < open.length; ++i) {
+      const t: number = open[i]!;
+      const id0: number = physical[corners[3 * t]!]!;
+      const id1: number = physical[corners[3 * t + 1]!]!;
+      const id2: number = physical[corners[3 * t + 2]!]!;
+      const adopted: number | undefined =
+        touching.get(id0) ?? touching.get(id1) ?? touching.get(id2);
+      if (adopted === undefined) rest.push(t);
       else {
-        chart[t] = touching.get(id)!;
-        for (const entry of ids)
-          if (!touching.has(entry)) touching.set(entry, chart[t]!);
+        chart[t] = adopted;
+        if (!touching.has(id0)) touching.set(id0, adopted);
+        if (!touching.has(id1)) touching.set(id1, adopted);
+        if (!touching.has(id2)) touching.set(id2, adopted);
       }
     }
     if (rest.length === open.length)

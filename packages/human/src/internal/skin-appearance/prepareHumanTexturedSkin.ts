@@ -269,16 +269,23 @@ function layTone(
   const factors: Float32Array = own === undefined
     ? new Float32Array(length).fill(1)
     : Float32Array.from(own);
-  paint?.vertices.forEach((v: number, row: number): void => {
-    for (let c: number = 0; c < 3; ++c)
-      factors[3 * v + c] = paint.factors[3 * row + c]!;
-  });
+  if (paint !== undefined) {
+    const paintVertices: Uint32Array = paint.vertices;
+    const paintFactors: Float32Array = paint.factors;
+    for (let row: number = 0; row < paintVertices.length; ++row) {
+      const dst: number = 3 * paintVertices[row]!;
+      const src: number = 3 * row;
+      factors[dst] = paintFactors[src]!;
+      factors[dst + 1] = paintFactors[src + 1]!;
+      factors[dst + 2] = paintFactors[src + 2]!;
+    }
+  }
   const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
   for (let c: number = 0; c < 3; ++c) {
     let most: number = 0;
     for (let i: number = c; i < length; i += 3)
       most = Math.max(most, factors[i]!);
-    if (!(most > 1)) continue;
+    if (most <= 1) continue;
     base[c] = Math.min(1, base[c]! * most);
     for (let i: number = c; i < length; i += 3)
       factors[i] = Math.min(1, factors[i]! / most);
@@ -340,10 +347,15 @@ function drawSkin(
     skin.normalTexture = carry("relief", bakeHumanSkinRelief(
       unwrap, owners, positions, normals, active,
       (point, normal, triangle, weights): number => {
-        let lip: number = 0;
-        for (let k: number = 0; k < 3; ++k)
-          lip += Math.max(0, weights[k]!) * sites.lip[corners[3 * triangle + k]!]!;
-        return height(point[0]!, point[1]!, point[2]!, normal[0]!, Math.min(1, lip));
+        const tri: number = 3 * triangle;
+        const w0: number = weights[0]! > 0 ? weights[0]! : 0;
+        const w1: number = weights[1]! > 0 ? weights[1]! : 0;
+        const w2: number = weights[2]! > 0 ? weights[2]! : 0;
+        const lip: number =
+          w0 * sites.lip[corners[tri]!]! +
+          w1 * sites.lip[corners[tri + 1]!]! +
+          w2 * sites.lip[corners[tri + 2]!]!;
+        return height(point[0]!, point[1]!, point[2]!, normal[0]!, lip < 1 ? lip : 1);
       },
     ), size, "linear", [String(seed), String(finish.wrinkles)]);
     // Attenuate young-skin micro-relief normal scale smoothly by wrinkle depth

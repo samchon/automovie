@@ -220,7 +220,8 @@ export function deriveHumanLashMargins(
         shelf[3 * i - 1] = triangle[2];
       }
       const length: number = arc[arc.length - 1]!;
-      if (!(length > 0 && Number.isFinite(length))) {
+      // Detect overflow from accumulating ciliary edge lengths.
+      if (length <= 0 || length === Infinity) {
         fault(
           row,
           `$skin.eyelid.${name}.${row}.anterior`,

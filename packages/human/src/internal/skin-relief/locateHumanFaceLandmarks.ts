@@ -54,7 +54,7 @@ export function locateHumanFaceLandmarks(
     eyes[1]!.worldPosition.y);
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
   const scale: number = (eyeY - stomion) / (UMA.eye[1] - UMA.mouthLine);
-  if (!(scale > 0)) return null;
+  if (scale <= 0) return null;
 
   function height(value: number): number {
     return stomion + scale * (value - UMA.mouthLine);

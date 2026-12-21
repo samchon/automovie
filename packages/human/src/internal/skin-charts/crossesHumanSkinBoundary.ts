@@ -88,7 +88,7 @@ function crosses(a: ISegment, b: ISegment): boolean {
   const denominator: number = ux * vy - vx * uy;
   if (denominator === 0) return false;
   const s: number = (ux * (a.ay - b.ay) - uy * (a.ax - b.ax)) / denominator;
-  if (!(s > 0 && s < 1)) return false;
+  if (s <= 0 || s >= 1) return false;
   const t: number = (vx * (a.ay - b.ay) - vy * (a.ax - b.ax)) / denominator;
   return t > 0 && t < 1;
 }

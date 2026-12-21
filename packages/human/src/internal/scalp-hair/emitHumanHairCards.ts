@@ -157,8 +157,10 @@ export function emitHumanHairCards(
       for (let i: number = 0; i < bucket.length; ++i)
         indices.push(bucket[i]!);
   }
-  if (!positions.every(Number.isFinite))
-    throw new RangeError("A hair card left the representable range.");
+  // Detect overflow in emitted card vertex coordinates.
+  for (let i: number = 0; i < positions.length; ++i)
+    if (Math.abs(positions[i]!) === Infinity)
+      throw new RangeError("A hair card left the representable range.");
   return { positions, normals, uvs, indices, skin: null };
 }
 

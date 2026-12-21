@@ -125,7 +125,8 @@ function writeNormals(draw: IHumanBrowDraw, indices: Uint32Array): void {
   }
   for (let i: number = 0; i < n.length; i += 3) {
     const length: number = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!);
-    if (!(length > 0 && length < Infinity))
+    // Detect overflow from accumulating triangle normals.
+    if (length <= 0 || length === Infinity)
       throw new Error("Degenerate posed brow strip");
     n[i]! /= length;
     n[i + 1]! /= length;

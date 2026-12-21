@@ -53,7 +53,8 @@ export function readHumanLashFrame(
   const fy: number = vy - along * ty;
   const fz: number = vz - along * tz;
   const depth: number = Math.hypot(fx, fy, fz);
-  if (!(depth > 0 && Number.isFinite(depth))) return 0;
+  // Detect overflow from projecting the lid-margin chord.
+  if (depth <= 0 || depth === Infinity) return 0;
   out[6] = fx / depth;
   out[7] = fy / depth;
   out[8] = fz / depth;

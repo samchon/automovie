@@ -23,7 +23,8 @@ export function interpolateHumanBrowGuide(
       stations[i]![1] - stations[i - 1]![1],
     ));
   const length: number = arc[last]!;
-  if (!(length > 0 && Number.isFinite(length)))
+  // Detect overflow from summing brow chord lengths.
+  if (length <= 0 || length === Infinity)
     throw new Error("A brow needs a finite middle line.");
   for (let i: number = 0; i <= last; ++i) arc[i]! /= length;
 

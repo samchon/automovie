@@ -74,7 +74,7 @@ export function prepareHumanSkinAppearance(
     let oil: number | null = null;
     if (appearance !== undefined) {
       const oiliness: number = appearance.oiliness;
-      if (!(oiliness >= 0 && oiliness <= 1))
+      if (oiliness < 0 || oiliness > 1)
         throw new RangeError("Skin oiliness outside the appearance contract");
       oil = oiliness;
     }
@@ -87,11 +87,12 @@ export function prepareHumanSkinAppearance(
       return last;
     }
     const { melanin, eumelaninShare, haemoglobin, iris: color }: IAutoMovieHumanPigmentation = pigmentation;
-    if (!(melanin >= 0 && melanin <= 0.5))
+    if (melanin < 0 || melanin > 0.5)
       throw new RangeError("Melanin outside the pigmentation contract");
-    if (!(eumelaninShare >= 0 && eumelaninShare <= 1))
+    if (eumelaninShare < 0 || eumelaninShare > 1)
       throw new RangeError("Eumelanin share outside the pigmentation contract");
-    if (!(haemoglobin >= 0.001 && haemoglobin <= 0.32))
+    const validHaemoglobin: boolean = haemoglobin >= 0.001 && haemoglobin <= 0.32;
+    if (!validHaemoglobin)
       throw new RangeError("Haemoglobin outside the pigmentation contract");
     if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, color))
       throw new RangeError("Iris colour outside the pigmentation contract");
@@ -229,7 +230,7 @@ function prepareRows(
 
 function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
   const skin: readonly [number, number, number] = tone.skin.rgb;
-  if (!(skin[0] > 0 && skin[1] > 0 && skin[2] > 0))
+  if (skin[0] <= 0 || skin[1] <= 0 || skin[2] <= 0)
     throw new RangeError("Skin albedo must be positive to carry regional factors");
   const factors: Float32Array = new Float32Array(rows.prepared.length);
   for (let row: number = 0; row < rows.vertices.length; ++row) {

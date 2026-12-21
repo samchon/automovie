@@ -38,83 +38,81 @@ export function bakeHumanSkinRelief(
   ) => number,
 ): Uint8Array {
   const { size, sources, indices, charts, density }: IHumanSkinUnwrap = unwrap;
+  const chartOf: Int32Array = charts.chart;
+  const frames: Float64Array = charts.frames;
   const heights: Float32Array = new Float32Array(owners.length);
   const gradients: Float32Array = new Float32Array(owners.length);
   const weights: [number, number, number] = [0, 0, 0];
   const point: [number, number, number] = [0, 0, 0];
   const normal: [number, number, number] = [0, 0, 0];
 
-  /** Interpolate the texel's normal, which the gutter must not extrapolate. */
-  function face(triangle: number): void {
-    normal[0] = 0;
-    normal[1] = 0;
-    normal[2] = 0;
-    for (let k: number = 0; k < 3; ++k) {
-      const v: number = 3 * sources[indices[3 * triangle + k]!]!;
-      const w: number = weights[k]! > 0 ? weights[k]! : 0;
-      normal[0] += w * normals[v]!;
-      normal[1] += w * normals[v + 1]!;
-      normal[2] += w * normals[v + 2]!;
-    }
-    const length: number = Math.hypot(normal[0], normal[1], normal[2]);
-    normal[0] /= length;
-    normal[1] /= length;
-    normal[2] /= length;
-  }
-
   for (let y: number = 0, i: number = 0; y < size; ++y) {
     for (let x: number = 0; x < size; ++x, ++i) {
       const t: number = owners[i]!;
       if (t < 0 || active[t] === 0) continue;
       weighHumanSkinTexel(unwrap, t, x, y, weights);
-      point[0] = 0;
-      point[1] = 0;
-      point[2] = 0;
-      for (let k: number = 0; k < 3; ++k) {
-        const v: number = 3 * sources[indices[3 * t + k]!]!;
-        const w: number = weights[k]!;
-        point[0] += w * positions[v]!;
-        point[1] += w * positions[v + 1]!;
-        point[2] += w * positions[v + 2]!;
-      }
-      face(t);
+      const tri: number = 3 * t;
+      const v0: number = 3 * sources[indices[tri]!]!;
+      const v1: number = 3 * sources[indices[tri + 1]!]!;
+      const v2: number = 3 * sources[indices[tri + 2]!]!;
+      const w0: number = weights[0]!;
+      const w1: number = weights[1]!;
+      const w2: number = weights[2]!;
+      point[0] = w0 * positions[v0]! + w1 * positions[v1]! + w2 * positions[v2]!;
+      point[1] = w0 * positions[v0 + 1]! + w1 * positions[v1 + 1]! + w2 * positions[v2 + 1]!;
+      point[2] = w0 * positions[v0 + 2]! + w1 * positions[v1 + 2]! + w2 * positions[v2 + 2]!;
+      // Interpolate the texel's normal without gutter extrapolation.
+      const n0: number = w0 > 0 ? w0 : 0;
+      const n1: number = w1 > 0 ? w1 : 0;
+      const n2: number = w2 > 0 ? w2 : 0;
+      const nxRaw: number = n0 * normals[v0]! + n1 * normals[v1]! + n2 * normals[v2]!;
+      const nyRaw: number = n0 * normals[v0 + 1]! + n1 * normals[v1 + 1]! + n2 * normals[v2 + 1]!;
+      const nzRaw: number = n0 * normals[v0 + 2]! + n1 * normals[v1 + 2]! + n2 * normals[v2 + 2]!;
+      const nLen: number = Math.hypot(nxRaw, nyRaw, nzRaw);
+      normal[0] = nxRaw / nLen;
+      normal[1] = nyRaw / nLen;
+      normal[2] = nzRaw / nLen;
       heights[i] = height(point, normal, t, weights);
-      const chartBase: number = 9 * charts.chart[t]!;
+      const chartBase: number = 9 * chartOf[t]!;
       const dot0: number =
-        normal[0] * charts.frames[chartBase]! +
-        normal[1] * charts.frames[chartBase + 1]! +
-        normal[2] * charts.frames[chartBase + 2]!;
+        normal[0] * frames[chartBase]! +
+        normal[1] * frames[chartBase + 1]! +
+        normal[2] * frames[chartBase + 2]!;
       const dot1: number =
-        normal[0] * charts.frames[chartBase + 3]! +
-        normal[1] * charts.frames[chartBase + 4]! +
-        normal[2] * charts.frames[chartBase + 5]!;
+        normal[0] * frames[chartBase + 3]! +
+        normal[1] * frames[chartBase + 4]! +
+        normal[2] * frames[chartBase + 5]!;
       const tilt: number = Math.min(1, dot0 * dot0, dot1 * dot1);
       gradients[i] = Math.sqrt(1 - tilt);
     }
   }
 
   const pixels: Uint8Array = new Uint8Array(3 * owners.length);
-  for (let i: number = 0; i < owners.length; ++i) {
-    pixels[3 * i] = 128;
-    pixels[3 * i + 1] = 128;
-    pixels[3 * i + 2] = 255;
+  for (let i: number = 0, p: number = 0; i < owners.length; ++i, p += 3) {
+    pixels[p] = 128;
+    pixels[p + 1] = 128;
+    pixels[p + 2] = 255;
   }
   for (let y: number = 0, i: number = 0; y < size; ++y) {
     for (let x: number = 0; x < size; ++x, ++i) {
       const t: number = owners[i]!;
       if (t < 0 || active[t] === 0) continue;
-      const chart: number = charts.chart[t]!;
+      const chart: number = chartOf[t]!;
       const chartDensity: number = density[chart]!;
 
-      const aX: number = x > 0 && same(i - 1, chart) ? i - 1 : i;
-      const bX: number = x + 1 < size && same(i + 1, chart) ? i + 1 : i;
+      const oL: number = x > 0 ? owners[i - 1]! : -1;
+      const aX: number = oL >= 0 && chartOf[oL] === chart ? i - 1 : i;
+      const oR: number = x + 1 < size ? owners[i + 1]! : -1;
+      const bX: number = oR >= 0 && chartOf[oR] === chart ? i + 1 : i;
       const along: number =
         aX === bX
           ? 0
           : Math.max(-SLOPE, Math.min(SLOPE, ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX)));
 
-      const aY: number = y > 0 && same(i - size, chart) ? i - size : i;
-      const bY: number = y + 1 < size && same(i + size, chart) ? i + size : i;
+      const oU: number = y > 0 ? owners[i - size]! : -1;
+      const aY: number = oU >= 0 && chartOf[oU] === chart ? i - size : i;
+      const oD: number = y + 1 < size ? owners[i + size]! : -1;
+      const bY: number = oD >= 0 && chartOf[oD] === chart ? i + size : i;
       const down: number =
         aY === bY
           ? 0
@@ -125,17 +123,13 @@ export function bakeHumanSkinRelief(
       const nx: number = -along * gradient;
       const ny: number = -down * gradient;
       const length: number = Math.sqrt(nx * nx + ny * ny + 1);
-      pixels[3 * i] = Math.round((nx / length + 1) * 127.5);
-      pixels[3 * i + 1] = Math.round((ny / length + 1) * 127.5);
-      pixels[3 * i + 2] = Math.round((1 / length + 1) * 127.5);
+      const p: number = 3 * i;
+      pixels[p] = Math.round((nx / length + 1) * 127.5);
+      pixels[p + 1] = Math.round((ny / length + 1) * 127.5);
+      pixels[p + 2] = Math.round((1 / length + 1) * 127.5);
     }
   }
   return pixels;
-
-  /** Whether a neighbouring texel lies on one chart. */
-  function same(texel: number, chart: number): boolean {
-    return owners[texel]! >= 0 && charts.chart[owners[texel]!] === chart;
-  }
 }
 
 /** UMA's largest stored slope. */

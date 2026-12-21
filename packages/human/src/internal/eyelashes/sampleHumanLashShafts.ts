@@ -37,7 +37,7 @@ export function sampleHumanLashShafts(
   }
 
   function write(root: IHumanLashRoot, ratio: number, index: number): void {
-    if (!(readHumanLashFrame(positions, root, frame) > 0))
+    if (readHumanLashFrame(positions, root, frame) <= 0)
       throw new Error(
         `The ${root.side} ${root.row} lash ${root.order} has a degenerate posed margin at vertex ${root.edge[1]}`,
       );

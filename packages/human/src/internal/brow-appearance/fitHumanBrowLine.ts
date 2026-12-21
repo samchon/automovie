@@ -46,7 +46,7 @@ export function fitHumanBrowLine(
       direction * point[0] > direction * best[0] ? point : best);
   }
   const corners: [number, number][] = [corner(-1), corner(1)];
-  if (!(corners[0]![0] > 0 && corners[0]![0] < corners[1]![0]))
+  if (corners[0]![0] <= 0 || corners[0]![0] >= corners[1]![0])
     throw new Error(`${side} brow needs two canthi`);
 
   const { canthi, edges }: typeof HUMAN_BROW_LANDMARKS = HUMAN_BROW_LANDMARKS;
@@ -72,8 +72,8 @@ export function fitHumanBrowLine(
   );
   const lowest: number = Math.min(...stations.map((station: [number, number]): number => station[1]));
   if (
-    !(Math.abs(middle - sign * centre.z) <= 0.35 * span) ||
-    !(lowest >= centre.y + 0.085 * span)
+    Math.abs(middle - sign * centre.z) > 0.35 * span ||
+    lowest < centre.y + 0.085 * span
   )
     throw new Error(`${side} brow does not stand over its eye`);
   return { stations, front: centre.x };

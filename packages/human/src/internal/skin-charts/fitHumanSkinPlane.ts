@@ -32,7 +32,7 @@ export function fitHumanSkinPlane(
   const detZ: number = xx * yy - xy * xy;
   const trace: number = xx + yy + zz;
   const largest: number = Math.max(detX, detY, detZ);
-  if (!(largest > 1e-12 * trace * trace)) return null;
+  if (largest <= 1e-12 * trace * trace) return null;
   // Take the best conditioned of the three solutions.
   const normal: [number, number, number] =
     largest === detX

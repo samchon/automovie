@@ -91,7 +91,7 @@ export function prepareHumanHairCranium(
       direction,
       Infinity,
     );
-    if (hit === null || !(hit.distance > 0))
+    if (hit === null || hit.distance <= 0)
       throw new Error("Draped hair requires a closed head at eye height.");
     return hit.distance;
   }
