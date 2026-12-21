@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";

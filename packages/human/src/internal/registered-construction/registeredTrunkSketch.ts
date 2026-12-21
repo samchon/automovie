@@ -72,11 +72,11 @@ export function registeredTrunkSketch(
     const joint = neutral[pivot]!;
     const at: AutoMovieVector3Tuple = [joint[0] + offset, joint[1], 0];
     const own = frames[i]!(at).origin;
-    const adjacent = frames[t < 0.5 ? i - 1 : i + 1];
-    const other: AutoMovieVector3Tuple = adjacent
-      ? adjacent(at).origin
-      : [points[pivot]![0] + offset, points[pivot]![1], 0];
-    const gain = distance * distance * (3 - 2 * distance) * (adjacent ? 0.5 : 1);
+    const terminal = pivot === 0 || pivot === frames.length;
+    const other: AutoMovieVector3Tuple = terminal
+      ? [points[pivot]![0] + offset, points[pivot]![1], 0]
+      : frames[t < 0.5 ? i - 1 : i + 1]!(at).origin;
+    const gain = distance * distance * (3 - 2 * distance) * (terminal ? 1 : 0.5);
     return [
       centre[0] + gain * (other[0] - own[0]),
       centre[1] + gain * (other[1] - own[1]),
