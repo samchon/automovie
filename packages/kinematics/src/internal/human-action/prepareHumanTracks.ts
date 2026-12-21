@@ -22,6 +22,7 @@ import { isBar } from "../human-bar/isBar";
 import { prepareBar } from "../human-bar/prepareBar";
 import { prepareLieDown } from "../human-floor/prepareLieDown";
 import { prepareLieOn } from "../human-floor/prepareLieOn";
+import { prepareSwimTrack } from "../human-swim/prepareSwimTrack";
 import { prepareCrawl } from "../human-floor/prepareCrawl";
 import { prepareTumbleTrack } from "../human-tumble/prepareTumbleTrack";
 import { prepareLongRoll } from "../human-tumble/prepareLongRoll";
@@ -246,7 +247,7 @@ export function prepareHumanTracks(
       const ground = part.type === "crawlDown" || part.type === "crawl" ||
         part.type === "lieDown" || part.type === "lieOn" || part.type === "standUp" || part.type === "scoot" ||
         part.type === "answerForce" || reaction;
-      if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || foot || ground ||
+      if ((part.type === "support" || part.type === "footwork" || part.type === "tumble" || part.type === "swim" || foot || ground ||
           part.type === "stepOver" || part.type === "stepClimb" || part.type === "climb" || air) &&
           rig?.skeleton && rig.resolve) {
         if ((part.type === "stepOver" || part.type === "stepClimb") && (subject.clinical || subject.motion?.pose.root ||
@@ -265,6 +266,7 @@ export function prepareHumanTracks(
             ? prepareLongRoll(action, part, rig, placement, entered)
           : part.type === "lieDown" ? prepareLieDown(action, part, rig, placement, entered)
           : part.type === "lieOn" ? prepareLieOn(action, part, rig, supports.at(-1), props)
+          : part.type === "swim" ? prepareSwimTrack(action, part, rig, placement, times)
           : part.type === "crawl" || part.type === "crawlDown" ? prepareCrawl(action, part, rig, placement, entered, times)
           : part.type === "tumble" && action.tumble ? prepareTumbleTrack(action.tumble, action, part, rig, placement, entered)
           : part.type === "answerForce" ? prepareAnswerForce(action, part, rig, placement, entered)

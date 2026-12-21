@@ -13,6 +13,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { swingSeconds } from "../human-hand/swingSeconds";
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareTypingClock } from "../human-score/prepareTypingClock";
@@ -36,6 +37,7 @@ import { prepareStanceClock } from "../human-stance/prepareStanceClock";
 import { stanceEntry } from "../human-stance/stanceEntry";
 import { mergeOperationClock } from "./mergeOperationClock";
 import { mergeShuffleClock } from "./mergeShuffleClock";
+import { prepareSwimClock } from "../human-swim/prepareSwimClock";
 import { prepareStepClock } from "../human-step-over/prepareStepClock";
 import { prepareAerialClock } from "../human-aerial/prepareAerialClock";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
@@ -350,6 +352,9 @@ export function prepareComposition(
     score = planned.value;
   }
   const shuffle = parts.find((item) => item.type === "stepShuffle");
+  const swim = parts.find((item) => item.type === "swim");
+  const water = swim && prepareSwimClock(swim, measure("stature"), sequence.phases.length);
+  if (water && !water.success) return water;
   const answer = parts.find((item) => item.type === "answerForce");
   const transition = parts.find((item) => item.type === "stanceSupport");
   const stepOver = parts.find((item) => item.type === "stepOver");
@@ -361,7 +366,7 @@ export function prepareComposition(
       "The catch and force response both set the recovery instants.");
   if (Number(!!airborne) + parts.filter((item) => item.type === "travel" || item.type === "stepLocomote" || item.type === "stepOver" ||
       item.type === "stepClimb" || item.type === "climb" || item.type === "stepShuffle" || item.type === "stepLunge" ||
-      item.type === "answerForce" || item.type === "stanceSupport").length > 1)
+      item.type === "swim" || item.type === "answerForce" || item.type === "stanceSupport").length > 1)
     return motionFailure("motion.action", "conflict", input.performer, "one root trajectory",
       "The composition requests more than one independent root motion.");
   let climb: IClimbClock | undefined;
@@ -491,7 +496,7 @@ export function prepareComposition(
     const owner = owners.get(length);
     if (!owner) return length;
     const measured = owner === route ? travel && { seconds: travel.seconds, anchors: travelAnchors }
-      : owner === stepOver ? step : owner === flight ? aerial : owner === passage ? score
+      : owner === swim ? water?.value : owner === stepOver ? step : owner === flight ? aerial : owner === passage ? score
       : owner === stairs || owner === transition || owner === answer || owner.type === "intercept" ? operation
       : undefined;
     if (!measured) return length;
@@ -500,7 +505,7 @@ export function prepareComposition(
     const until = length.end === undefined ? measured.seconds : anchors?.[length.end];
     return typeof from === "number" && typeof until === "number" ? until - from : length;
   }
-  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score ? sequence : { ...sequence,
+  let declared: IPhaseRequest["sequence"] = !lengths && !choices.size && !intervals.size && !travel && !step && !aerial && !operation && !score && !water ? sequence : { ...sequence,
     phases: sequence.phases.map((phase) => {
       if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
         return { ...phase, length: lengths[phase.name]! };
@@ -520,6 +525,26 @@ export function prepareComposition(
       return motionFailure("motion.action", "parameter", i, "a bound cycle",
         "Only a repeated drive has a first pass or an advance.", ["parts", i, "props"]);
   }
+  for (const part of resolved) {
+    if (part.type !== "gripDrive") continue;
+    const { mechanism, target, time, driveStart = time, holdEnd = "end" } = part.props;
+    if (mechanism.type !== "swing" || !mechanism.load || target.type !== "site") continue;
+    const arm = facts?.hinges?.find((item) => item.id === target.entity && item.site === target.site);
+    if (!arm) continue;
+    const minimum = swingSeconds(mechanism, arm.radius);
+    if (!Number.isFinite(minimum)) return motionFailure("motion.drive", "range", target.site,
+      "positive acceleration under the available torque", "The hand cannot break the hinge free.");
+    const boundary = (name: string, at: string) => name === at || declared.names?.[at]?.includes(name);
+    const phases = declared.phases.map((phase, index) => {
+      const next = declared.phases[index + 1]?.name ?? "end";
+      if (phase.fixed || !boundary(driveStart, phase.name) || !boundary(holdEnd, next)) return phase;
+      const floor = minimum * (declared.manner?.pace ?? 1);
+      if (typeof phase.length === "number")
+        return phase.length < 0 ? phase : { ...phase, length: Math.max(phase.length, floor) };
+      return { ...phase, length: { type: "longest" as const, of: [phase.length, floor] } };
+    });
+    declared = { ...declared, phases };
+  }
   const responder = selection && declared.phases.some(({ length }) =>
     typeof length !== "number" && length.type === "reaction")
     ? selection.performers.find(({ id }) => id === input.performer) : undefined;
@@ -538,6 +563,12 @@ export function prepareComposition(
   if (!phases.success) return { ...phases, errors: phases.errors.map((error) => ({
     ...error, segments: ["timing", ...(timing.type === "sequence" ? ["props"] : []), ...error.segments],
   })) };
+  if (water) {
+    if (operation || phases.value.spans.length !== water.value.cycles || phases.value.spans.some((span) => !(span > 0)))
+      return motionFailure("motion.swim", "timing", input.performer, "one positive phase per cycle",
+        "The water rhythm requires an independent cycle clock.");
+    operation = water.value.place(phases.value);
+  }
   if (answer && !force) {
     const response = prepareForceClock(answer, facts, input.performer, entry?.(), request.start, phases.value);
     if (!response.success) return response;

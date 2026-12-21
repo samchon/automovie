@@ -361,12 +361,19 @@ export function placeAction(
     if (intercept && row.interval.end !== intercept.clock.secured)
       return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
         "An interrupted catch cannot claim the receiver's custody.");
+    if (parts[0]?.type === "swim" && !entry && index === 0 && row.overlay === null) base = "immersed";
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
     const primary = parts[0];
     const kind = primary?.type;
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "swim") {
+      if (row.overlay !== null || base !== "immersed")
+        return motionFailure("motion.swim", "base", row.action, "an immersed entry",
+          "Enter the water before starting an independent surface stroke.");
+      exit = "immersed";
+    }
     if (primary?.type === "crawlDown" || primary?.type === "crawl") {
       if (row.overlay !== null || (base !== "standing" && base !== "kneeling" && base !== "crouched"))
         return motionFailure("motion.crawl", "base", row.action, "a standing, kneeling or crouched entry",

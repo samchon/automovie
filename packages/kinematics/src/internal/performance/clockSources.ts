@@ -33,6 +33,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const landings = new Map<string, Set<Target>>();
   const travelers = new Set<string>();
   const stations = new Map<string, Set<string>>();
+  const hinges = new Map<string, Set<string>>();
   const allSites = new Set<string>();
   const approaches = new Map<string, Set<Model.IHumanoidSite["site"]>>();
   const initial = new Map<string, Set<string | undefined>>();
@@ -132,6 +133,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       return;
     }
     const need = dimensionsOf(actor);
+    if (part.type === "swim") need("stature");
     if (part.type === "tumble" && part.props.axis === "transverse") {
       tumblers.add(actor);
       travelers.add(actor);
@@ -177,6 +179,15 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
           else if (!names.has(target.subject)) names.set(target.subject, new Set());
         }
       } else station(target, actor, true);
+    }
+    if (part.type === "gripDrive" && part.props.mechanism.type === "swing" && part.props.mechanism.load) {
+      const { target } = part.props;
+      if (target.type === "site" && target.entity) {
+        const sites = hinges.get(target.entity) ?? new Set<string>();
+        sites.add(target.site);
+        hinges.set(target.entity, sites);
+        project({ entity: target.entity, site: target.site });
+      }
     }
     if (part.type === "stepClimb") {
       need("heel");
@@ -342,5 +353,5 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     const request = interceptRequest(call, 0, context);
     return request.success && request.value ? [request.value] : [];
   });
-  return { people, props, catches, animals: [...animals], forces: external ? root.field("forces")?.value : undefined };
+  return { people, props, hinges: [...hinges].map(([id, sites]) => ({ id, sites: [...sites] })), catches, animals: [...animals], forces: external ? root.field("forces")?.value : undefined };
 }
