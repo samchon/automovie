@@ -78,14 +78,14 @@ export function prepareHumanAudit(
   const rates = path && prepareJointRates(path.sample, record, unresolved);
   let previousJoints: ReturnType<typeof humanSignature>["joints"] | undefined;
   function unresolved(axis: string, time: number, reason: string, path = id): void {
-    const key = path === id ? axis : JSON.stringify([axis, path]);
+    const key = path === id ? axis : `${axis}\0${path}`;
     if (errors.has(key)) return;
     errors.set(key, { domain: "constraint", kind: "coverage", severity: "error", axis, path, value: time,
       expected: "retained evidence for " + axis, reason, location: { filmTime: time },
       fix: "Supply the required physical profile, supports and observations." });
   }
   function record(check: string, time: number, where: string, value: number, limit: number): void {
-    if (!(Math.abs(value) <= Number.MAX_VALUE)) unresolved(check, time, "The measurement is unrepresentable.");
+    if (Math3.overflowsBinary64(value)) unresolved(check, time, "The measurement is unrepresentable.");
     else if (value > limit && value > (worst.get(check)?.value ?? -Infinity))
       worst.set(check, placeFinding(reader, id, time, check, where, value, limit));
   }

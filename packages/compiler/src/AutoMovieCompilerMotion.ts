@@ -37,6 +37,10 @@ export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements 
     return this.services.motion.water;
   }
 
+  public get preparePool(): IAutoMovieCompilerMotion["preparePool"] {
+    return this.services.motion.preparePool;
+  }
+
   public get effects(): IAutoMovieCompilerMotion["effects"] {
     return this.services.motion.effects;
   }
@@ -59,6 +63,14 @@ export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements 
 
   public get certifyTrackClearance(): IAutoMovieCompilerMotion["certifyTrackClearance"] {
     return this.services.motion.certifyTrackClearance;
+  }
+
+  public get prepareClothExchange(): IAutoMovieCompilerMotion["prepareClothExchange"] {
+    return this.services.motion.prepareClothExchange;
+  }
+
+  public get prepareGarmentInspection(): IAutoMovieCompilerMotion["prepareGarmentInspection"] {
+    return this.services.motion.prepareGarmentInspection;
   }
 
   public get freeFallTime(): IAutoMovieCompilerMotion["freeFallTime"] {

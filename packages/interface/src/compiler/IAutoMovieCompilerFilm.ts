@@ -255,7 +255,7 @@ export interface IAutoMovieCompilerFilm {
   >;
 
   /** Admit export request parameters, captured basis/units/revision/budget, loss grants and error budgets. */
-  admitDelivery?(
+  admitDelivery(
     input: IAutoMovieCompilerFilm.IDeliveryAdmission,
   ): IAutoMovieResult<
     IAutoMovieExportReport,

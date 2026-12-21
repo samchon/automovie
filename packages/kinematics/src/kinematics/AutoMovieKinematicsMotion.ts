@@ -12,7 +12,9 @@ import { AutoMoviePhysicsInspection, AutoMoviePhysicsPhysicalAirOperations as Ai
 import { installAudit } from "../internal/audit/installAudit";
 import { judgeCondition } from "../internal/audit/judgeCondition";
 import { prepareClip } from "../internal/clip/prepareClip";
+import { prepareClothExchange } from "../internal/cloth-exchange/prepareClothExchange";
 import { presentation } from "../internal/effect-runtime/presentation";
+import { prepareGarmentInspection } from "../internal/garment-inspection/prepareGarmentInspection";
 import { pinStance } from "../internal/motion-planting/pinStance";
 import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
 import { certifyTrackClearance } from "../internal/track-clearance/certifyTrackClearance";
@@ -60,6 +62,8 @@ export namespace AutoMovieKinematicsMotion {
         harmonicRelease,
         prepareEntityDraw,
         certifyTrackClearance,
+        prepareClothExchange,
+        prepareGarmentInspection,
         freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
         pinStance,
         garment,

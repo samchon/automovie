@@ -1,10 +1,12 @@
-import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type {
+  AutoMovieSolverTermination,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionPerformance as Performance,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieSolverWitness,
 } from "@automovie/interface";
 
 import { prepareAgreement } from "../agreed-timing/prepareAgreement";
@@ -12,6 +14,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { readDefence } from "../human-strike/readDefence";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanDraw } from "../human-selection/prepareHumanDraw";
+import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { responseDelay } from "../human-selection/responseDelay";
 import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
@@ -102,12 +105,11 @@ export function schedulePerformance(
     let anticipation = 0;
     if (at.type === "cue" && at.latency === "reaction") {
       beatIndex ??= indexBeatCues(cues);
-      const warnings = beatIndex.get(JSON.stringify([at.track, at.event + "Caution"]));
+      const warnings = beatIndex.get(`${at.track}\0${at.event}Caution`);
       if (warnings?.rows.some((cue) => cue.index === at.index && cue.filmSecond < time - (at.offset ?? 0))) {
         const skill = profile?.proficiency;
         if (!skill) return null;
-        anticipation = skill.axes?.anticipation ?? (skill.type === "level"
-          ? { novice: 0, amateur: 1 / 3, trained: 2 / 3, elite: 1 }[skill.level] : skill.p);
+        anticipation = proficiencyShare(skill, "anticipation");
       }
     }
     return time + responseDelay(at.latency, seed, profile?.attributes?.morale, anticipation);
@@ -142,7 +144,7 @@ export function schedulePerformance(
     const opening = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
     const time = action.at === undefined ? opening : when(action.at, call);
-    if (time === null || !Number.isFinite(time) || time < opening) return null;
+    if (time === null || Math3.overflowsBinary64(time) || time < opening) return null;
     starts.set(call, time);
     return time;
   }
@@ -208,7 +210,7 @@ export function schedulePerformance(
           if (length.after !== undefined) visit(length.after, [...path, "after"]);
         }
       } else if (length.type === "beat" && length.source.type !== "tempo") {
-        const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
+        const key = `${length.source.entity}\0${length.source.event ?? "beat"}`;
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
       } else if (length.type === "longest") length.of.forEach((l, i) => visit(l, [...path, "of", i]));
       else if (length.type === "part") { visit(length.of, [...path, "of"]); visit(length.share, [...path, "share"]); }
@@ -280,10 +282,16 @@ export function schedulePerformance(
     if (cached) return cached;
     const { action, performer } = call;
     const path: (string | number)[] = ["performers", call.index, "actions", call.ordinal];
-    function refuse(kind: string, reason: string, field: string, dropped?: string): readonly Reader.IAction[] {
+    function refuse(
+      kind: string,
+      reason: string,
+      field: string,
+      dropped?: string,
+      detail?: { readonly termination?: AutoMovieSolverTermination; readonly witness?: IAutoMovieSolverWitness },
+    ): readonly Reader.IAction[] {
       if (diagnose && done.has(call)) return [];
       const base: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
-        action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.");
+        action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.", detail);
       const filmTime = starts.get(call);
       const error: IScheduleFinding = {
         ...base, performer, act: call.program.id, instance: instances.get(call)!,
@@ -348,29 +356,43 @@ export function schedulePerformance(
       return context.observe ? context.observe(`motion.action.${performer}.${action.id}`, run) : run();
     }
     // AutoMovie c86e551ac2^ prepareHumanScheduleAlignment. The lead to a
-    // named instant determines departure. Rebind at that departure so that
-    // absolute cues, hand selection and moving targets see the actual entry.
-    let placed = attempt(start);
+    // named instant determines departure. Iterate departure alignment on the
+    // feasible interval [opening, ...) so moving targets converge cleanly.
+    const MAX_PIN_ALIGNMENT_ITERATIONS = 4;
+    let currentEntry = start;
+    let placed = attempt(currentEntry);
     let measured = placed.success && targets ? pinTimes(placed.value, targets) : undefined;
+    let alignmentIterations = 0;
     if (measured && targets && alignment &&
         !(parent?.action.interruptedBy && action.overlay === undefined)) {
-      for (const [name, target] of targets) {
-        const instant = measured.get(name);
-        if (instant === undefined) return refuse("reference", "The pin needs one named instant.", "pins");
-        if (instant === target) continue;
-        const aligned = target - (alignment.leads.get(name) ?? (instant - start));
-        // Detect arithmetic overflow in the pin offset subtraction.
-        if (aligned >= opening && Math.abs(aligned) !== Infinity) {
-          pendingTracks.length = 0;
-          pendingEntities.length = 0;
-          pendingHumans.length = 0;
-          starts.set(call, aligned);
-          alignment.bind = true;
-          placed = attempt(aligned);
-          if (placed.success) measured = pinTimes(placed.value, targets);
-          break;
+      for (let iteration = 0; iteration < MAX_PIN_ALIGNMENT_ITERATIONS; ++iteration) {
+        let nextEntry: number | undefined;
+        for (const [name, target] of targets) {
+          const instant = measured?.get(name);
+          if (instant === undefined) return refuse("reference", "The pin needs one named instant.", "pins");
+          if (instant === target) continue;
+          const lead = iteration === 0 ? (alignment.leads.get(name) ?? (instant - currentEntry)) : (instant - currentEntry);
+          const aligned = target - lead;
+          if (aligned >= opening && !Math3.overflowsBinary64(aligned)) {
+            nextEntry = aligned;
+            break;
+          }
+          return refuse("timing", "The pinned approach would overlap its predecessor.", "pins", undefined, {
+            termination: "infeasible",
+            witness: { task: "schedule.pinAlignment", filmSecond: target, measured: aligned, bound: opening, unit: "s" },
+          });
         }
-        return refuse("timing", "The pinned approach would overlap its predecessor.", "pins");
+        if (nextEntry === undefined || nextEntry === currentEntry) break;
+        ++alignmentIterations;
+        currentEntry = nextEntry;
+        pendingTracks.length = 0;
+        pendingEntities.length = 0;
+        pendingHumans.length = 0;
+        starts.set(call, currentEntry);
+        alignment.bind = true;
+        placed = attempt(currentEntry);
+        if (!placed.success) break;
+        measured = pinTimes(placed.value, targets);
       }
     }
     if (blocked?.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
@@ -393,8 +415,20 @@ export function schedulePerformance(
     if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
       return refuse("timing", `The overlay ends at ${rows.at(-1)!.interval.end} s after its carrier ends at ${chain.at(-1)!.interval.end} s.`, "overlay");
     if (targets) for (const [name, target] of targets) {
-      if (target !== measured?.get(name))
-        return refuse("timing", "The realized instant misses its pin.", "pins");
+      const actual = measured?.get(name);
+      if (target !== actual) {
+        return refuse("timing", "The realized instant misses its pin.", "pins", undefined, {
+          termination: alignmentIterations >= MAX_PIN_ALIGNMENT_ITERATIONS ? "exhausted" : "infeasible",
+          witness: {
+            task: "schedule.pinAlignment",
+            filmSecond: target,
+            ...(actual !== undefined ? { measured: actual } : {}),
+            bound: target,
+            unit: "s",
+            ...(alignmentIterations > 0 ? { iterations: alignmentIterations } : {}),
+          },
+        });
+      }
     }
     if (done.has(call)) return [];
     tracks.push(...pendingTracks);
@@ -416,7 +450,7 @@ export function schedulePerformance(
     const key = item.command.type === "hold" ? item.command.constant : item.command.keys;
     const channels = key.type === "transform" ? ["position", "rotation"] : [key.type];
     for (const channel of channels) {
-      const id: string = JSON.stringify([key.channel.entity, key.channel.name, channel]);
+      const id: string = context.digest([key.channel.entity, key.channel.name, channel]);
       const writer = writers.get(id);
       if (writer && writer.stop > item.start)
         errors.push(motionFinding("motion.channel", "conflict", [], item.action, "a single active writer",

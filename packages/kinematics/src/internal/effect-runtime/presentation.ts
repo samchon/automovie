@@ -30,9 +30,8 @@ function stream<T>(
     const sample = prepare();
     function read({ time, cameraDistance }: Motion.IEffectTime): Result<T> {
       return admit(producer, () => {
-        if (!Number.isFinite(time) || (cameraDistance !== undefined &&
-            !(Number.isFinite(cameraDistance) && cameraDistance >= 0)))
-          throw new RangeError("Expected a finite time and nonnegative camera distance.");
+        if (cameraDistance !== undefined && cameraDistance < 0)
+          throw new RangeError("Expected a nonnegative camera distance.");
         return sample(time, cameraDistance);
       });
     }
@@ -40,15 +39,16 @@ function stream<T>(
   });
 }
 
-export const presentation: Pick<Motion, "water" | "effects" | "effect"> = {
+export const presentation: Pick<Motion, "water" | "preparePool" | "effects" | "effect"> = {
   water: (input) => stream("motion.water", () => AutoMoviePhysicsFluid.prepare(input)),
+  preparePool: AutoMoviePhysicsFluid.preparePool,
   effects: (input) => admit("motion.effects", () => materializeCompiledEffects(input)),
   effect: (input) => stream("motion.effect", () => {
     const effect = structuredClone(input);
     const { fixedStepDuration, recipe } = effect;
-    if (!(Number.isFinite(fixedStepDuration) && fixedStepDuration > 0 &&
-        Number.isSafeInteger(recipe.budget.maxParticles) && recipe.budget.maxParticles > 0 &&
-        Number.isSafeInteger(recipe.emission.burst) && recipe.emission.burst >= 0))
+    if (fixedStepDuration <= 0
+        || !Number.isSafeInteger(recipe.budget.maxParticles) || recipe.budget.maxParticles <= 0
+        || !Number.isSafeInteger(recipe.emission.burst) || recipe.emission.burst < 0)
       throw new RangeError("Invalid effect clock or particle budget.");
     admitEffectTransport(recipe);
     return prepareEffectSample(effect);

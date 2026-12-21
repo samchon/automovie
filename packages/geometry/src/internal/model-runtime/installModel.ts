@@ -14,6 +14,7 @@ import { drawModel } from "../model-draw/drawModel";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
 import { modelTangents } from "../model-tangents/modelTangents";
+import { prepareSkinContact } from "../skinning/prepareSkinContact";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import type { IModelInput } from "./IModelInput";
 import type { IModelMount } from "./IModelMount";
@@ -230,6 +231,7 @@ export function installModel(
       polygonContacts: (profile, partIds) => people().polygonContacts(profile, partIds),
       tangents: (input) => request.run({}, (context) => tangents(context, { type: "content", input })),
       encodeSkin: (input) => people().encodeSkin(input),
+      prepareSkinContact,
     };
     return view;
 

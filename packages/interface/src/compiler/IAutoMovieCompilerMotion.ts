@@ -2,8 +2,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieClip,
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerClothExchange,
   IAutoMovieCompilerEntityDraw,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerGarmentInspection,
   IAutoMovieCompilerHarmonicRelease,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
@@ -11,6 +13,7 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieCompilerTrackClearance,
   IAutoMovieCompilerVerdict,
+  IAutoMovieCompilerWaterPool,
   IAutoMovieConstraintError,
   IAutoMovieConstraintValidation,
   IAutoMovieEffectSample,
@@ -75,7 +78,13 @@ import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
 export interface IAutoMovieCompilerMotion
-  extends IAutoMovieCompilerHarmonicRelease, IAutoMovieCompilerEntityDraw, IAutoMovieCompilerTrackClearance {
+  extends
+    IAutoMovieCompilerHarmonicRelease,
+    IAutoMovieCompilerEntityDraw,
+    IAutoMovieCompilerTrackClearance,
+    IAutoMovieCompilerClothExchange,
+    IAutoMovieCompilerGarmentInspection,
+    IAutoMovieCompilerWaterPool {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
 

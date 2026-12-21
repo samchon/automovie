@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanPoseChannel,
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
   AutoMovieModelMaterial,
@@ -10,16 +11,22 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
+  IAutoMovieHelperPose,
   IAutoMovieHumanInput,
+  IAutoMovieJointAxes,
+  IAutoMovieMesh,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePhysicalProfile,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResolveHumanoidRingModules,
+  IAutoMovieRestFrame,
   IAutoMovieResult,
+  IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "..";
 
@@ -93,6 +100,11 @@ export interface IAutoMovieCompilerModel {
     model: IAutoMovieCompilerModel.ISource | IAutoMovieModelPublication,
     request: IAutoMovieModelReader.IPreparation,
   ): IAutoMovieResult<IAutoMovieModelReader, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, null>;
+
+  /** Prepare pure-geometry rest-pose implicit skin contact and corrective displacement bindings. */
+  prepareSkinContact(
+    request: IAutoMovieCompilerModel.ISkinContactRequest,
+  ): IAutoMovieCompilerModel.ISkinContactBinding;
 }
 
 export declare namespace IAutoMovieCompilerModel {
@@ -271,6 +283,29 @@ export declare namespace IAutoMovieCompilerModel {
   export interface IPolygonContacts extends Pick<IAutoMovieCompilerModel.IRings, "give"> {
     /** Each excluded unordered pair of distinct part identifiers occurs once. */
     readonly exclusions: readonly (readonly [string, string])[];
+  }
+
+  /** Request to prepare pure-geometry implicit skin contact and corrective displacement bindings. */
+  export interface ISkinContactRequest {
+    readonly mesh: IAutoMovieMesh;
+    readonly skeleton: IAutoMovieSkeleton;
+    readonly jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>;
+    readonly restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
+  }
+
+  /** Pure-geometry skin contact and corrective displacement binding. */
+  export interface ISkinContactBinding {
+    readonly restBones: readonly IAutoMovieResolvedBone[];
+    readonly hasContact: boolean;
+    readonly hasCorrectives: boolean;
+    /** Compute posed rest-space displacements into caller-owned buffers. */
+    evaluate(input: {
+      readonly bones: readonly IAutoMovieResolvedBone[];
+      readonly weights?: readonly (number | undefined)[];
+      readonly helpers?: readonly IAutoMovieHelperPose[];
+      readonly outPositions: Float32Array;
+      readonly outNormals?: Float32Array;
+    }): { readonly regions: number; readonly displacedCount: number };
   }
 
   /** Only products with distinct source requirements narrow the common input. */
