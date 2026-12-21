@@ -64,7 +64,8 @@ export function hasDirectedCycle(
     rawEdge(b, c);
     rawEdge(c, a);
   }
-  if ((rawBoundaryNum ?? rawBoundaryStr!).size === 0) return true;
+  if ((rawBoundaryNum !== null ? rawBoundaryNum.size : rawBoundaryStr!.size) === 0)
+    return true;
 
   const welds: Map<string, number> = new Map();
   const indices: Int32Array = new Int32Array(values.length);
@@ -107,5 +108,5 @@ export function hasDirectedCycle(
     edge(b, c);
     edge(c, a);
   }
-  return (boundaryNum ?? boundaryStr!).size === 0;
+  return (boundaryNum !== null ? boundaryNum.size : boundaryStr!.size) === 0;
 }
