@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
@@ -52,6 +53,26 @@ export function prepareStanceFit(
 ) {
   const { rig, root } = input;
   const crossing = input.crossing && prepareCrossingClearance(input);
+  // Two palm centres alone span a line. Retain the supporting vertices
+  // of the hand solids in the palm plane, once for each loaded hand.
+  const palms = new Map<string, readonly Vector[]>();
+  function palmPatch(name: string): readonly Vector[] {
+    const saved = palms.get(name);
+    if (saved) return saved;
+    const palm = rig.sites.get(name)!;
+    const local = Rigid.prepareLocalPoint(palm.frame);
+    const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === palm.bone)?.shapes;
+    const patch: Vector[] = [];
+    for (const shape of shapes ?? []) {
+      const core = Geometry.modelSolidCore(shape);
+      for (const point of core.points) {
+        const { x, y, z } = local(point);
+        if (Math.abs(y + core.radius) <= precision) patch.push({ x, y: 0, z });
+      }
+    }
+    palms.set(name, patch);
+    return patch;
+  }
   function site(task: IStanceTask, bones: Bones): Frame {
     return task.shin ? task.shin.read(bones) : rigSite(rig, bones, task.bearing.site)!;
   }
@@ -113,6 +134,8 @@ export function prepareStanceFit(
             error = Math.max(error, V.length(drift));
           }
           if (!relative && !moving) points.push(goal);
+          if (equilibrium && !relative && !moving && !bracing && !crossing && bearing.site.startsWith("palm"))
+            for (const p of palmPatch(bearing.site)) points.push(V.add(goal, Q.rotateVector(actual.rotation, p)));
           if (shin) {
             // Even a small tilt can put a different solid below the
             // retained feature. Check the actual minimum at every fit.
@@ -202,7 +225,9 @@ export function prepareStanceFit(
     if (!entered && !valid(result)) {
       const seeds: (readonly number[])[] = [];
       if (equilibrium) {
-        if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent)) seeds.push(x);
+        if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent ||
+            (!crossing && Math.abs(preferred[0]!) >= 90 && t.bearing.site.startsWith("palm"))))
+          seeds.push(x);
         // At full extension a knee has zero derivative along the leg.
         // Solve the sagittal triangle to the lifted socket. Removing
         // its horizontal travel would seed a vertical lift even when

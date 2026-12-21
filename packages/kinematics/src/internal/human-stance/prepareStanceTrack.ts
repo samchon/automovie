@@ -179,14 +179,14 @@ export function prepareStanceTrack(
       const suffix = item.part === "leftFoot" ? "Left" : "Right";
       for (const name of ["heel" + suffix, "toe" + suffix])
         if (!rigSite(rig, bones, name)) return fail("reference", name, "Missing sole measurement.", i);
-      // An unplaced landing takes the first posture it carries. Resolve
-      // an entered posture before building either half of the swing.
+      // A plant that holds through an entered posture must already be
+      // there at touchdown. The foot cannot slide during recovery.
       if (item.start > start && !item.frame && row.entryBase === "standing") {
-        const key = props.keys?.find((key) => {
+        const returns = props.keys?.some((key) => {
           const t = times.get(key.time);
-          return t !== undefined && item.start <= t && t <= item.end;
+          return key.posture === "entered" && t !== undefined && item.start <= t && t <= item.end;
         });
-        if (key?.posture === "entered") {
+        if (returns) {
           const position = world(rigSite(rig, bones, item.site)!).position;
           item.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
           item.support = { kind: "ground", height: floor };
