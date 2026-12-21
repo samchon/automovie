@@ -210,17 +210,22 @@ export namespace SceneTrack {
     );
     const stride: number = width * STRIDE;
     let values: Values = new Int16Array(count * stride);
+    let wide: boolean = false;
     let k: number = 0;
     for (let frame: number = 0; frame < count; ++frame) {
       const groups = read(frame);
       if (groups.length !== orders.length)
         throw new Error(`Frame ${frame} gives other groups than its order`);
-      for (const [group, placements] of groups.entries()) {
+      for (let group: number = 0; group < groups.length; ++group) {
+        const placements = groups[group]!;
         const order = orders[group]!;
-        if (placements.length !== order.length ||
-            placements.some((p, index) => p.bone !== order[index]))
+        if (placements.length !== order.length)
           throw new Error(`Frame ${frame} gives group ${group} other entries than its order`);
-        for (const placement of placements) {
+        for (let index: number = 0; index < placements.length; ++index)
+          if (placements[index]!.bone !== order[index])
+            throw new Error(`Frame ${frame} gives group ${group} other entries than its order`);
+        for (let index: number = 0; index < placements.length; ++index) {
+          const placement = placements[index]!;
           const { position } = placement;
           const x = Math.round(position.x * POSITION_SCALE);
           const y = Math.round(position.y * POSITION_SCALE);
@@ -244,9 +249,13 @@ export namespace SceneTrack {
                 },
               }],
             };
-          if (values instanceof Int16Array &&
-              (x < -32767 || x > 32767 || y < -32767 || y > 32767 || z < -32767 || z > 32767))
+          if (
+            !wide &&
+            (x < -32767 || x > 32767 || y < -32767 || y > 32767 || z < -32767 || z > 32767)
+          ) {
             values = new Int32Array(values);
+            wide = true;
+          }
           values[k] = x;
           values[k + 1] = y;
           values[k + 2] = z;
@@ -398,17 +407,23 @@ export namespace SceneTrack {
     }
     function sample(seconds: number): IPlacement[][] {
       seek(seconds);
-      return orders.map((order: string[], group: number): IPlacement[] =>
-        order.map((bone: string, entry: number): IPlacement => {
+      const out: IPlacement[][] = new Array<IPlacement[]>(orders.length);
+      for (let group: number = 0; group < orders.length; ++group) {
+        const order: string[] = orders[group]!;
+        const base: number = offsets[group]!;
+        const row: IPlacement[] = new Array<IPlacement>(order.length);
+        for (let entry: number = 0; entry < order.length; ++entry) {
           const placement: IPlacement = {
-            bone,
+            bone: order[entry]!,
             position: { x: 0, y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           };
-          read(offsets[group]! + entry * STRIDE, placement);
-          return placement;
-        }),
-      );
+          read(base + entry * STRIDE, placement);
+          row[entry] = placement;
+        }
+        out[group] = row;
+      }
+      return out;
     }
     return { width, offsets, seek, read, sample, sweep };
   }
