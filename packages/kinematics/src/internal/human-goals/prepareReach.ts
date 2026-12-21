@@ -379,6 +379,9 @@ export function prepareReach(
     absolute(target.at) && absolute(target.toward) && absolute(target.roll);
   const driven = opening.type === "goal" && opening.touch && effector?.type === "hand" &&
     target?.type === "site" && target.entity !== undefined && context.props.drives?.has(target.entity);
+  const freeTip = opening.type === "goal" && !opening.touch && effector?.type === "hand" &&
+    effector.surface === "indexTip" && target?.type === "site" && target.entity !== undefined &&
+    context.declarations.get(target.entity)?.fixed;
   const world = opening.type === "goal" && !opening.touch && effector?.type === "hand" &&
     ((aimed && effector.surface === "palm") || (!props.shape && (
     (target?.type === "world" && (effector.surface ?? "palm") === "palm") ||
@@ -415,7 +418,9 @@ export function prepareReach(
   let poleWeight = 0;
   const meetingClear = stages.length === 1 && opening.type === "goal" &&
     target?.type === "meeting" && opening.goal.effector.type === "hand";
-  if ((palmBodyContact || meetingClear) && !elbow && rig?.skeleton && rig.resolve) {
+  const fixedContacts = effector?.type === "hand" && stages.every((stage) => stage.type === "goal" &&
+    stage.goal.effector.type === "hand" && stage.goal.target.type === "world");
+  if ((palmBodyContact || meetingClear || fixedContacts || freeTip) && !elbow && rig?.skeleton && rig.resolve) {
     const geometry = rig.geometry ?? rig.segments ?? rig.profile;
     const fit = geometry ? prepareLimbFit(rig, `${side}Arm`) : null;
     const actor = fit ? context.base(performer, { filmSecond: ready }) : undefined;
@@ -446,6 +451,11 @@ export function prepareReach(
         // The repeated translation has two distinct extrema. One pole must
         // admit both so that changing stroke direction cannot flip an elbow.
         const wrists = [wristRes.value];
+        if (fixedContacts) for (const stage of prepared.slice(1)) {
+          const sample = stage.wrist({ filmSecond: stage.start }, actor);
+          if (!sample.success) return sample;
+          wrists.push(sample.value);
+        }
         if (repeat?.stroke.type === "meeting") {
           const stop = times.get(repeat.end)!;
           const peak = stage0.wrist({ filmSecond: ready + (stop - ready) / (2 * repeat.count) }, actor);
@@ -513,7 +523,7 @@ export function prepareReach(
     opening.stroke.from.effector.type === "hand" && prepared[0]!.independent !== undefined;
   const free = stages.length === 1 && !enteredWrist && !held && start < away &&
     (selfHold ||
-      (!elbow && (answering || clasp || (!repeat && (local || offer || world || driven || roundTrip))) && back === end && release < end));
+      (!elbow && (answering || clasp || (!repeat && (local || offer || world || freeTip || driven || roundTrip))) && back === end && release < end));
   const aimedHeld = !!aim && stages.length === 1 && !elbow && !enteredWrist && held !== undefined &&
     start < away && back === end && release < end;
   // Outside a single trace stroke the tool leaves and returns to the

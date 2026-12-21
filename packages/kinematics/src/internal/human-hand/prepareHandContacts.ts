@@ -241,15 +241,16 @@ export function prepareHandContacts(
       });
       if (!track.success) return track;
       const stop = Math.min(row.interval.end, track.value.end);
-      const sequence: ISequence = { start, stop, keys: track.value, windows,
+      const begin = part.type === "pressSites" ? track.value.start : start;
+      const sequence: ISequence = { start: begin, stop, keys: track.value, windows,
         exit: track.value.read(stop, true).joints, until: new Map() };
       for (const bone of track.value.rates.keys()) {
         const prior = previous.get(bone);
-        if ((prior && start < prior.stop) ||
-            poses.some((pose) => pose.bone === bone && pose.start < stop && start < pose.end))
+        if ((prior && begin < prior.stop) ||
+            poses.some((pose) => pose.bone === bone && pose.start < stop && begin < pose.end))
           return motionFailure("motion.hand", "conflict", bone, "one writer per digit",
             "Two tracks control the same finger segment.", [action, side]);
-        if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? start, start));
+        if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? begin, begin));
         for (const pose of poses) if (pose.bone === bone && pose.start >= stop)
           sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? pose.start, pose.start));
         previous.set(bone, sequence);

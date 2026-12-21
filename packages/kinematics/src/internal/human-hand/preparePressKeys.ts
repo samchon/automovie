@@ -42,6 +42,12 @@ export function preparePressKeys(
   const tolerance = precision?.value.metres ?? Film.FILM_SITE;
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = [];
   const solvers = new Map<string, NonNullable<ReturnType<typeof prepareDigitSolver>["value"]>>();
+  // The arm arrives with the fingers already spanning the chord. Blend
+  // from the entered fingers during approach, before the first key moves.
+  const approach = (times.get("start") ?? row.entry) < (times.get(props.start) ?? row.entry);
+  if (approach) keys.push({ time: "start", stop: true, posture: {
+    root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints: {},
+  } });
   const anchors = [props.start, first.time];
   if (times.get(first.hold) !== times.get(first.time)) anchors.push(first.hold);
   anchors.push(first.rest);
