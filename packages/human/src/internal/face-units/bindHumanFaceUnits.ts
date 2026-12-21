@@ -319,9 +319,12 @@ export function bindHumanFaceUnits(
   // together and split long ranges so dense surfaces have bounded leaf cost.
   // A bit per distinct polygon mask preserves correlations (jaw AND lid).
   const cell: number = 0.0045;
-  const grids: Map<number, IHumanFaceUnitsGrid | null> = new Map();
+  const gridByClass: (IHumanFaceUnitsGrid | null | undefined)[] = new Array<
+    IHumanFaceUnitsGrid | null | undefined
+  >(16);
+  let classGridCount: number = 0;
   const gridOf = (c: number): IHumanFaceUnitsGrid | null => {
-    const known: IHumanFaceUnitsGrid | null | undefined = grids.get(c);
+    const known: IHumanFaceUnitsGrid | null | undefined = gridByClass[c];
     if (known !== undefined) return known;
     const lo: number[] = [Infinity, Infinity, Infinity];
     let accept: number = 0;
@@ -337,7 +340,8 @@ export function bindHumanFaceUnits(
       members > NEIGHBOURS && (accept & movingMasks) !== 0
         ? { lo, accept, moverCells: new Map() }
         : null;
-    grids.set(c, grid);
+    gridByClass[c] = grid;
+    ++classGridCount;
     return grid;
   };
 
@@ -705,10 +709,12 @@ export function bindHumanFaceUnits(
     cx: number,
     cy: number,
     cz: number,
+    initWorstSq: number,
   ): number {
     const accept: number = grid.accept;
     let size: number = 0;
-    let worstSq: number = Infinity;
+    let worstSq: number = initWorstSq;
+    let anyTie: boolean = false;
     let top: number = 1;
     stackNode[0] = 0;
     stackDist[0] = boxDistSq(nodeBounds, 0, px, py, pz);
@@ -731,10 +737,32 @@ export function bindHumanFaceUnits(
           const dy: number = places[pOff + 1]! - py;
           const dz: number = places[pOff + 2]! - pz;
           const dSq: number = dx * dx + dy * dy + dz * dz;
+          if (dSq > worstSq) continue;
           if (size <= NEIGHBOURS) {
             if (track) ++heapUpdates;
             const s: number = q;
             let at: number = size++;
+            if (!anyTie) {
+              while (at > 0) {
+                const parent: number = (at - 1) >> 1;
+                const pd: number = heapDist[parent]!;
+                if (pd === dSq) {
+                  heapKey.fill(-1, 0, size);
+                  anyTie = true;
+                  break;
+                }
+                if (dSq < pd) break;
+                heapDist[at] = pd;
+                heapSample[at] = heapSample[parent]!;
+                at = parent;
+              }
+              if (!anyTie) {
+                heapDist[at] = dSq;
+                heapSample[at] = s;
+                if (size > NEIGHBOURS) worstSq = heapDist[0]!;
+                continue;
+              }
+            }
             let sk: number = -1;
             while (at > 0) {
               const parent: number = (at - 1) >> 1;
@@ -758,8 +786,98 @@ export function bindHumanFaceUnits(
             heapSample[at] = s;
             heapKey[at] = sk;
             if (size > NEIGHBOURS) worstSq = heapDist[0]!;
-          } else if (dSq <= worstSq) {
+          } else {
             const s: number = q;
+            if (!anyTie && dSq < worstSq) {
+              if (track) ++heapUpdates;
+              let at: number = 0;
+              for (;;) {
+                const l: number = (at << 1) + 1;
+                if (l >= size) break;
+                let most: number = l;
+                let md: number = heapDist[l]!;
+                const r: number = l + 1;
+                if (r < size) {
+                  const rd: number = heapDist[r]!;
+                  if (rd === md) {
+                    heapKey.fill(-1, 0, size);
+                    anyTie = true;
+                    break;
+                  }
+                  if (rd > md) {
+                    most = r;
+                    md = rd;
+                  }
+                }
+                if (dSq === md) {
+                  heapKey.fill(-1, 0, size);
+                  anyTie = true;
+                  break;
+                }
+                if (md < dSq) break;
+                heapDist[at] = md;
+                heapSample[at] = heapSample[most]!;
+                at = most;
+              }
+              if (!anyTie) {
+                heapDist[at] = dSq;
+                heapSample[at] = s;
+                worstSq = heapDist[0]!;
+                continue;
+              }
+              let sk: number = -1;
+              for (;;) {
+                const l: number = (at << 1) + 1;
+                if (l >= size) break;
+                let most: number = l;
+                let md: number = heapDist[l]!;
+                let ms: number = heapSample[l]!;
+                let mk: number = heapKey[l]!;
+                const r: number = l + 1;
+                if (r < size) {
+                  const rd: number = heapDist[r]!;
+                  const rs: number = heapSample[r]!;
+                  let rk: number = heapKey[r]!;
+                  if (rd === md) {
+                    if (mk < 0) {
+                      mk = cellTieKey(ms, cx, cy, cz);
+                      heapKey[l] = mk;
+                    }
+                    if (rk < 0) {
+                      rk = cellTieKey(rs, cx, cy, cz);
+                      heapKey[r] = rk;
+                    }
+                  }
+                  if (rd === md ? rk > mk : rd > md) {
+                    most = r;
+                    md = rd;
+                    ms = rs;
+                    mk = rk;
+                  }
+                }
+                if (dSq === md) {
+                  if (mk < 0) {
+                    mk = cellTieKey(ms, cx, cy, cz);
+                    heapKey[most] = mk;
+                  }
+                  if (sk < 0) sk = cellTieKey(s, cx, cy, cz);
+                }
+                if (md === dSq ? mk <= sk : md < dSq) break;
+                heapDist[at] = md;
+                heapSample[at] = ms;
+                heapKey[at] = mk;
+                at = most;
+              }
+              heapDist[at] = dSq;
+              heapSample[at] = s;
+              heapKey[at] = sk;
+              worstSq = heapDist[0]!;
+              continue;
+            }
+            if (!anyTie) {
+              heapKey.fill(-1, 0, size);
+              anyTie = true;
+            }
             let sk: number = -1;
             if (dSq === worstSq) {
               let wk: number = heapKey[0]!;
@@ -824,8 +942,9 @@ export function bindHumanFaceUnits(
       }
       const left: number = nodeLeft[id]!;
       const right: number = nodeRight[id]!;
-      const dl: number = boxDistSq(nodeBounds, left, px, py, pz);
-      const dr: number = boxDistSq(nodeBounds, right, px, py, pz);
+      const leftOk: boolean = (nodeMasks[left]! & accept) !== 0;
+      const rightOk: boolean = (nodeMasks[right]! & accept) !== 0;
+      if (!leftOk && !rightOk) continue;
       if (top + 2 > stackNode.length) {
         const nextCap: number = stackNode.length * 2;
         const nn: Int32Array = new Int32Array(nextCap);
@@ -835,26 +954,66 @@ export function bindHumanFaceUnits(
         nd.set(stackDist);
         stackDist = nd;
       }
-      if (dl <= dr) {
-        if (dr <= worstSq) {
-          stackNode[top] = right;
-          stackDist[top] = dr;
-          ++top;
-        }
-        if (dl <= worstSq) {
-          stackNode[top] = left;
-          stackDist[top] = dl;
-          ++top;
+      if (leftOk && rightOk) {
+        let bo: number = 6 * left;
+        let dl: number = 0;
+        let lo: number = nodeBounds[bo]!;
+        let hi: number = nodeBounds[bo + 3]!;
+        if (px < lo) { const d: number = lo - px; dl += d * d; }
+        else if (px > hi) { const d: number = px - hi; dl += d * d; }
+        lo = nodeBounds[bo + 1]!;
+        hi = nodeBounds[bo + 4]!;
+        if (py < lo) { const d: number = lo - py; dl += d * d; }
+        else if (py > hi) { const d: number = py - hi; dl += d * d; }
+        lo = nodeBounds[bo + 2]!;
+        hi = nodeBounds[bo + 5]!;
+        if (pz < lo) { const d: number = lo - pz; dl += d * d; }
+        else if (pz > hi) { const d: number = pz - hi; dl += d * d; }
+
+        bo = 6 * right;
+        let dr: number = 0;
+        lo = nodeBounds[bo]!;
+        hi = nodeBounds[bo + 3]!;
+        if (px < lo) { const d: number = lo - px; dr += d * d; }
+        else if (px > hi) { const d: number = px - hi; dr += d * d; }
+        lo = nodeBounds[bo + 1]!;
+        hi = nodeBounds[bo + 4]!;
+        if (py < lo) { const d: number = lo - py; dr += d * d; }
+        else if (py > hi) { const d: number = py - hi; dr += d * d; }
+        lo = nodeBounds[bo + 2]!;
+        hi = nodeBounds[bo + 5]!;
+        if (pz < lo) { const d: number = lo - pz; dr += d * d; }
+        else if (pz > hi) { const d: number = pz - hi; dr += d * d; }
+
+        if (dl <= dr) {
+          if (dr <= worstSq) {
+            stackNode[top] = right;
+            stackDist[top] = dr;
+            ++top;
+          }
+          if (dl <= worstSq) {
+            stackNode[top] = left;
+            stackDist[top] = dl;
+            ++top;
+          }
+        } else {
+          if (dl <= worstSq) {
+            stackNode[top] = left;
+            stackDist[top] = dl;
+            ++top;
+          }
+          if (dr <= worstSq) {
+            stackNode[top] = right;
+            stackDist[top] = dr;
+            ++top;
+          }
         }
       } else {
-        if (dl <= worstSq) {
-          stackNode[top] = left;
-          stackDist[top] = dl;
-          ++top;
-        }
-        if (dr <= worstSq) {
-          stackNode[top] = right;
-          stackDist[top] = dr;
+        const child: number = leftOk ? left : right;
+        const dc: number = boxDistSq(nodeBounds, child, px, py, pz);
+        if (dc <= worstSq) {
+          stackNode[top] = child;
+          stackDist[top] = dc;
           ++top;
         }
       }
@@ -929,9 +1088,20 @@ export function bindHumanFaceUnits(
     }
   };
 
+  // Per-class last solved vertex for exact triangle-inequality upper bound on
+  // the 33rd nearest sample distance, plus last-cell lookup shortcut.
+  const prevX: Float64Array = new Float64Array(16);
+  const prevY: Float64Array = new Float64Array(16);
+  const prevZ: Float64Array = new Float64Array(16);
+  const prevR: Float64Array = new Float64Array(16).fill(-1);
+  let lastGrid: IHumanFaceUnitsGrid | null = null;
+  let lastKey: number = -1;
+  let lastCached: boolean | undefined = undefined;
+
   for (let n: number = 0; n < count; ++n) {
     starts[n] = outLen;
-    const grid: IHumanFaceUnitsGrid | null = gridOf(classes[n]!);
+    const cls: number = classes[n]!;
+    const grid: IHumanFaceUnitsGrid | null = gridOf(cls);
     if (grid === null) continue;
     const v: number = vertices[n]!;
     const pOff: number = 3 * v;
@@ -952,8 +1122,17 @@ export function bindHumanFaceUnits(
       iz >= -4096 && iz < 4096
         ? ((ix + 4096) * 8192 + (iy + 4096)) * 8192 + (iz + 4096)
         : undefined;
-    const cached: boolean | undefined =
-      key === undefined ? undefined : grid.moverCells.get(key);
+    let cached: boolean | undefined;
+    if (key === undefined) {
+      cached = undefined;
+    } else if (grid === lastGrid && key === lastKey) {
+      cached = lastCached;
+    } else {
+      cached = grid.moverCells.get(key);
+      lastGrid = grid;
+      lastKey = key;
+      lastCached = cached;
+    }
     if (cached === false) {
       if (track) ++poolHits;
       continue;
@@ -961,7 +1140,18 @@ export function bindHumanFaceUnits(
     const cellCx: number = grid.lo[0]! + (ix + 0.5) * cell;
     const cellCy: number = grid.lo[1]! + (iy + 0.5) * cell;
     const cellCz: number = grid.lo[2]! + (iz + 0.5) * cell;
-    const found: number = findNearest33(
+    let initWorstSq: number = Infinity;
+    const pr: number = prevR[cls]!;
+    if (pr >= 0) {
+      const step: number = Math.hypot(
+        px - prevX[cls]!,
+        py - prevY[cls]!,
+        pz - prevZ[cls]!,
+      );
+      const rUpper: number = pr + step + 1e-9;
+      initWorstSq = rUpper * rUpper;
+    }
+    let found: number = findNearest33(
       grid,
       px,
       py,
@@ -969,8 +1159,25 @@ export function bindHumanFaceUnits(
       cellCx,
       cellCy,
       cellCz,
+      initWorstSq,
     );
+    if (found <= NEIGHBOURS && initWorstSq < Infinity) {
+      found = findNearest33(
+        grid,
+        px,
+        py,
+        pz,
+        cellCx,
+        cellCy,
+        cellCz,
+        Infinity,
+      );
+    }
     if (found <= NEIGHBOURS) continue;
+    prevX[cls] = px;
+    prevY[cls] = py;
+    prevZ[cls] = pz;
+    prevR[cls] = Math.sqrt(heapDist[0]!);
     let anyMoving: boolean = false;
     for (let i: number = 0; i < found; ++i) {
       if (movers[heapSample[i]!] === 1) {
@@ -980,7 +1187,10 @@ export function bindHumanFaceUnits(
     }
     if (!anyMoving) {
       if (cached === undefined) {
-        if (!cellHasMover(grid, key, cellCx, cellCy, cellCz)) continue;
+        const hasMover: boolean = cellHasMover(grid, key, cellCx, cellCy, cellCz);
+        if (key !== undefined && grid === lastGrid && key === lastKey)
+          lastCached = grid.moverCells.get(key);
+        if (!hasMover) continue;
       } else if (track) ++poolHits;
     }
     // Visit the max-heap from leaves to root so parents usually append
@@ -1109,7 +1319,15 @@ export function bindHumanFaceUnits(
         for (let q: number = 0; q < tied; ++q) add(nearest[q]!, wTied);
       }
     }
-    if (touchedCount > 1) touched.subarray(0, touchedCount).sort();
+    for (let i: number = 1; i < touchedCount; ++i) {
+      const val: number = touched[i]!;
+      let j: number = i - 1;
+      while (j >= 0 && touched[j]! > val) {
+        touched[j + 1] = touched[j]!;
+        --j;
+      }
+      touched[j + 1] = val;
+    }
     const need: number = outLen + touchedCount;
     if (need > outCap) {
       while (outCap < need) outCap *= 2;
@@ -1137,7 +1355,7 @@ export function bindHumanFaceUnits(
       milliseconds: performance.now() - tQuery,
       counts: {
         vertices: count,
-        classGrids: grids.size,
+        classGrids: classGridCount,
         indexedSamples: first,
         poolBuilds,
         poolHits,

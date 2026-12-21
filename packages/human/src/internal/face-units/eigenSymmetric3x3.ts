@@ -73,6 +73,12 @@ export function eigenSymmetric3x3(
   const SWEEPS: number = 12;
   const SKIP: number = 1e-30;
   for (let sweep: number = 0; sweep < SWEEPS; ++sweep) {
+    if (
+      Math.abs(a01) <= SKIP &&
+      Math.abs(a02) <= SKIP &&
+      Math.abs(a12) <= SKIP
+    )
+      break;
     // Pair (0, 1)
     if (Math.abs(a01) > SKIP) {
       const diff: number = a11 - a00;

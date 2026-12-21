@@ -52,66 +52,140 @@ export function splitHumanFaceUnitJaw(
       mandible[v]! += stencilWeights[k]! * units.jaw[stencilSources[k]!]!;
     }
 
-  const index: Map<AutoMovieSkinJoint, number> = new Map(
-    palette.map(
-      (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [j, i],
-    ),
-  );
-  const split: Map<number, number> = new Map();
-  binding.vertices.forEach((v: number, n: number): void => {
-    const from: number = binding.starts[n]!;
-    const to: number = binding.starts[n + 1]!;
-    if (from === to) return;
+  const stride: number =
+    coincident.length > 0 ? boneIndices.length / coincident.length : 4;
+  let identityCoincident: boolean = true;
+  for (let u: number = 0; u < coincident.length; ++u) {
+    if (coincident[u] !== u) {
+      identityCoincident = false;
+      break;
+    }
+  }
+  const splitOf: Int32Array | null = identityCoincident
+    ? null
+    : new Int32Array(coincident.length).fill(-1);
+  const index: Map<AutoMovieSkinJoint, number> | null =
+    stride === 4
+      ? new Map(
+          palette.map(
+            (j: AutoMovieSkinJoint, i: number): [AutoMovieSkinJoint, number] => [
+              j,
+              i,
+            ],
+          ),
+        )
+      : null;
+  const slotBuf: Int32Array = new Int32Array(stride + 2);
+  const weightBuf: Float64Array = new Float64Array(stride + 2);
+  const bVertices: Int32Array = binding.vertices;
+  const bStarts: Int32Array = binding.starts;
+  const bSources: Int32Array = binding.sources;
+  const bWeights: Float64Array = binding.weights;
+  const bCount: number = bVertices.length;
+  for (let n: number = 0; n < bCount; ++n) {
+    const from: number = bStarts[n]!;
+    const to: number = bStarts[n + 1]!;
+    if (from === to) continue;
+    const v: number = bVertices[n]!;
     let h: number = 0;
     let j: number = 0;
     for (let k: number = from; k < to; ++k) {
-      h += binding.weights[k]! * subtree[binding.sources[k]!]!;
-      j += binding.weights[k]! * mandible[binding.sources[k]!]!;
+      const bw: number = bWeights[k]!;
+      const src: number = bSources[k]!;
+      h += bw * subtree[src]!;
+      j += bw * mandible[src]!;
     }
     const share: number = h > 0 ? Math.min(1, Math.max(0, j / h)) : 0;
-    const stride: number =
-      coincident.length > 0 ? boneIndices.length / coincident.length : 4;
-    const pairs: [AutoMovieSkinJoint, number][] = [];
-    let total: number = 0;
-    for (let s: number = 0; s < stride; ++s) {
-      const w: number = weights[stride * v + s]!;
-      if (w <= 0) continue;
-      const b: number = boneIndices[stride * v + s]!;
-      if (b === head || b === jaw) total += w;
-      else pairs.push([palette[b]!, w]);
-    }
-    if (total <= 0) return;
-    pairs.push(["head", total * (1 - share)], ["jaw", total * share]);
+    const vOff: number = stride * v;
     if (stride === 4) {
+      const pairs: [AutoMovieSkinJoint, number][] = [];
+      let total: number = 0;
+      for (let s: number = 0; s < 4; ++s) {
+        const w: number = weights[vOff + s]!;
+        if (w <= 0) continue;
+        const b: number = boneIndices[vOff + s]!;
+        if (b === head || b === jaw) total += w;
+        else pairs.push([palette[b]!, w]);
+      }
+      if (total <= 0) continue;
+      pairs.push(["head", total * (1 - share)], ["jaw", total * share]);
       const shared: IAutoMovieHumanSkinWeightBinding =
         truncateAndNormalizeWeights(pairs);
       for (let s: number = 0; s < 4; ++s) {
-        boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;
-        weights[4 * v + s] = shared.weights[s]!;
+        boneIndices[vOff + s] = index!.get(shared.joints[s]!)!;
+        weights[vOff + s] = shared.weights[s]!;
       }
     } else {
-      const positive = pairs.filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]);
-      const kept = positive.slice(0, stride);
-      const sum: number = kept.reduce((acc, [, w]) => acc + w, 0);
-      const primary: number = index.get(kept[0]?.[0] ?? "head")!;
+      let total: number = 0;
+      let pairCount: number = 0;
       for (let s: number = 0; s < stride; ++s) {
-        const entry = kept[s];
-        boneIndices[stride * v + s] = entry ? index.get(entry[0])! : primary;
-        weights[stride * v + s] = entry && sum > 0 ? entry[1] / sum : 0;
+        const w: number = weights[vOff + s]!;
+        if (w <= 0) continue;
+        const b: number = boneIndices[vOff + s]!;
+        if (b === head || b === jaw) total += w;
+        else {
+          slotBuf[pairCount] = b;
+          weightBuf[pairCount] = w;
+          ++pairCount;
+        }
+      }
+      if (total <= 0) continue;
+      const headW: number = total * (1 - share);
+      if (headW > 0) {
+        slotBuf[pairCount] = head;
+        weightBuf[pairCount] = headW;
+        ++pairCount;
+      }
+      const jawW: number = total * share;
+      if (jawW > 0) {
+        slotBuf[pairCount] = jaw;
+        weightBuf[pairCount] = jawW;
+        ++pairCount;
+      }
+      // Stable descending sort matching Array.prototype.sort((a, b) => b[1] - a[1]).
+      for (let i: number = 1; i < pairCount; ++i) {
+        const sb: number = slotBuf[i]!;
+        const wb: number = weightBuf[i]!;
+        let p: number = i - 1;
+        while (p >= 0 && weightBuf[p]! < wb) {
+          slotBuf[p + 1] = slotBuf[p]!;
+          weightBuf[p + 1] = weightBuf[p]!;
+          --p;
+        }
+        slotBuf[p + 1] = sb;
+        weightBuf[p + 1] = wb;
+      }
+      const kept: number = pairCount < stride ? pairCount : stride;
+      let sum: number = 0;
+      for (let s: number = 0; s < kept; ++s) sum += weightBuf[s]!;
+      const primary: number = kept > 0 ? slotBuf[0]! : head;
+      for (let s: number = 0; s < stride; ++s) {
+        if (s < kept) {
+          boneIndices[vOff + s] = slotBuf[s]!;
+          weights[vOff + s] = sum > 0 ? weightBuf[s]! / sum : 0;
+        } else {
+          boneIndices[vOff + s] = primary;
+          weights[vOff + s] = 0;
+        }
       }
     }
-    if (!split.has(coincident[v]!)) split.set(coincident[v]!, v);
-  });
+    if (splitOf !== null) {
+      const c: number = coincident[v]!;
+      if (splitOf[c] === -1) splitOf[c] = v;
+    }
+  }
 
   // Seam copies of a split vertex take its weights.
-  const stride: number =
-    coincident.length > 0 ? boneIndices.length / coincident.length : 4;
-  for (let u: number = 0; u < coincident.length; ++u) {
-    const v: number | undefined = split.get(coincident[u]!);
-    if (v === undefined || v === u) continue;
-    for (let s: number = 0; s < stride; ++s) {
-      boneIndices[stride * u + s] = boneIndices[stride * v + s]!;
-      weights[stride * u + s] = weights[stride * v + s]!;
+  if (splitOf !== null) {
+    for (let u: number = 0; u < coincident.length; ++u) {
+      const v: number = splitOf[coincident[u]!]!;
+      if (v === -1 || v === u) continue;
+      const uOff: number = stride * u;
+      const vOff: number = stride * v;
+      for (let s: number = 0; s < stride; ++s) {
+        boneIndices[uOff + s] = boneIndices[vOff + s]!;
+        weights[uOff + s] = weights[vOff + s]!;
+      }
     }
   }
 }

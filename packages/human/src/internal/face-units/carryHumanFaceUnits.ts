@@ -69,41 +69,67 @@ export function carryHumanFaceUnits(
   const l21: number = linear[7]!;
   const l22: number = linear[8]!;
 
-  // Coincident groups among the bound vertices.
-  const groupOf: Int32Array = new Int32Array(count);
-  const firsts: Map<number, number> = new Map();
+  // Detect whether every bound vertex is a unique canonical vertex so the
+  // common registered-skin path skips building coincident-group tables.
+  const bVertices: Int32Array = binding.vertices;
+  let identityCoincident: boolean = true;
   for (let n: number = 0; n < count; ++n) {
-    const first: number = coincident[binding.vertices[n]!]!;
-    const g: number | undefined = firsts.get(first);
-    if (g === undefined) firsts.set(first, (groupOf[n] = firsts.size));
-    else groupOf[n] = g;
-  }
-  const groupCount: number = firsts.size;
-  // A fixed side of a seam fixes every copy. Apply the same share to
-  // all incident targets before recomputing their displaced normals.
-  const mobility: Float64Array = new Float64Array(groupCount).fill(1);
-  if (binding.mobility !== undefined) {
-    for (let n: number = 0; n < count; ++n) {
-      const g: number = groupOf[n]!;
-      const m: number = binding.mobility[n]!;
-      if (m < mobility[g]!) mobility[g] = m;
+    const v: number = bVertices[n]!;
+    if (coincident[v] !== v || (n > 0 && v <= bVertices[n - 1]!)) {
+      identityCoincident = false;
+      break;
     }
   }
-  const groupStarts: Int32Array = new Int32Array(groupCount + 1);
-  for (let n: number = 0; n < count; ++n) {
-    const idx: number = groupOf[n]! + 1;
-    groupStarts[idx] = groupStarts[idx]! + 1;
+
+  let groupOf: Int32Array | null = null;
+  let groupCount: number = count;
+  let mobility: Float64Array | null = null;
+  let groupStarts: Int32Array | null = null;
+  let groupMembers: Int32Array | null = null;
+  if (!identityCoincident) {
+    // Coincident groups among the bound vertices using a flat Int32Array map.
+    groupOf = new Int32Array(count);
+    const groupByFirst: Int32Array = new Int32Array(vertexCount).fill(-1);
+    let nextGroup: number = 0;
+    for (let n: number = 0; n < count; ++n) {
+      const first: number = coincident[bVertices[n]!]!;
+      let g: number = groupByFirst[first]!;
+      if (g === -1) {
+        g = nextGroup++;
+        groupByFirst[first] = g;
+      }
+      groupOf[n] = g;
+    }
+    groupCount = nextGroup;
+    // A fixed side of a seam fixes every copy. Apply the same share to
+    // all incident targets before recomputing their displaced normals.
+    mobility = new Float64Array(groupCount).fill(1);
+    if (binding.mobility !== undefined) {
+      for (let n: number = 0; n < count; ++n) {
+        const g: number = groupOf[n]!;
+        const m: number = binding.mobility[n]!;
+        if (m < mobility[g]!) mobility[g] = m;
+      }
+    }
+    groupStarts = new Int32Array(groupCount + 1);
+    for (let n: number = 0; n < count; ++n) {
+      const idx: number = groupOf[n]! + 1;
+      groupStarts[idx] = groupStarts[idx]! + 1;
+    }
+    for (let g: number = 0; g < groupCount; ++g)
+      groupStarts[g + 1] = groupStarts[g + 1]! + groupStarts[g]!;
+    groupMembers = new Int32Array(count);
+    const groupNext: Int32Array = groupStarts.slice(0, groupCount);
+    for (let n: number = 0; n < count; ++n) {
+      const g: number = groupOf[n]!;
+      const pos: number = groupNext[g]!;
+      groupNext[g] = pos + 1;
+      groupMembers[pos] = n;
+    }
   }
-  for (let g: number = 0; g < groupCount; ++g)
-    groupStarts[g + 1] = groupStarts[g + 1]! + groupStarts[g]!;
-  const groupMembers: Int32Array = new Int32Array(count);
-  const groupNext: Int32Array = groupStarts.slice(0, groupCount);
-  for (let n: number = 0; n < count; ++n) {
-    const g: number = groupOf[n]!;
-    const pos: number = groupNext[g]!;
-    groupNext[g] = pos + 1;
-    groupMembers[pos] = n;
-  }
+  const directMobility: Float64Array | undefined = identityCoincident
+    ? binding.mobility
+    : undefined;
 
   // Each subdivided vertex's binding entries, so a target visits only the
   // bound vertices its moved vertices reach. Build this first so the stencil
@@ -168,9 +194,15 @@ export function carryHumanFaceUnits(
   const carried: Float64Array = new Float64Array(3 * count);
   const reached: Uint8Array = new Uint8Array(count);
   const reachedVertices: Int32Array = new Int32Array(count);
-  const sums: Float64Array = new Float64Array(3 * groupCount);
-  const grouped: Uint8Array = new Uint8Array(groupCount);
-  const groups: Int32Array = new Int32Array(groupCount);
+  const sums: Float64Array | null = identityCoincident
+    ? null
+    : new Float64Array(3 * groupCount);
+  const grouped: Uint8Array | null = identityCoincident
+    ? null
+    : new Uint8Array(groupCount);
+  const groups: Int32Array | null = identityCoincident
+    ? null
+    : new Int32Array(groupCount);
   // Skip the whole-body 3 * vertexCount shift buffer when neither `shape` nor
   // `followers` reads global vertex offsets.
   const needGlobalShift: boolean = shape !== undefined || followers !== null;
@@ -231,6 +263,137 @@ export function carryHumanFaceUnits(
         carried[cOff + 2] = carried[cOff + 2]! + w * z;
       }
     }
+
+    if (identityCoincident && shift === null) {
+      const movedVertices: number[] = [];
+      const positions: number[] = [];
+      if (directMobility !== undefined) {
+        for (let i: number = 0; i < reachedCount; ++i) {
+          const n: number = reachedVertices[i]!;
+          const cOff: number = 3 * n;
+          const sx: number = carried[cOff]!;
+          const sy: number = carried[cOff + 1]!;
+          const sz: number = carried[cOff + 2]!;
+          carried[cOff] = 0;
+          carried[cOff + 1] = 0;
+          carried[cOff + 2] = 0;
+          reached[n] = 0;
+          const mob: number = directMobility[n]!;
+          const dx: number = (l00 * sx + l01 * sy + l02 * sz) * mob;
+          const dy: number = (l10 * sx + l11 * sy + l12 * sz) * mob;
+          const dz: number = (l20 * sx + l21 * sy + l22 * sz) * mob;
+          if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+          movedVertices.push(bVertices[n]!);
+          positions.push(dx, dy, dz);
+        }
+      } else {
+        for (let i: number = 0; i < reachedCount; ++i) {
+          const n: number = reachedVertices[i]!;
+          const cOff: number = 3 * n;
+          const sx: number = carried[cOff]!;
+          const sy: number = carried[cOff + 1]!;
+          const sz: number = carried[cOff + 2]!;
+          carried[cOff] = 0;
+          carried[cOff + 1] = 0;
+          carried[cOff + 2] = 0;
+          reached[n] = 0;
+          const dx: number = l00 * sx + l01 * sy + l02 * sz;
+          const dy: number = l10 * sx + l11 * sy + l12 * sz;
+          const dz: number = l20 * sx + l21 * sy + l22 * sz;
+          if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+          movedVertices.push(bVertices[n]!);
+          positions.push(dx, dy, dz);
+        }
+      }
+      if (movedVertices.length === 0) continue;
+      targets.push({
+        name: target.name,
+        indices: movedVertices,
+        positions,
+        normals: null,
+      });
+      continue;
+    }
+
+    if (identityCoincident && shift !== null) {
+      const movedVertices: number[] = [];
+      for (let i: number = 0; i < reachedCount; ++i) {
+        const n: number = reachedVertices[i]!;
+        const cOff: number = 3 * n;
+        const sx: number = carried[cOff]!;
+        const sy: number = carried[cOff + 1]!;
+        const sz: number = carried[cOff + 2]!;
+        carried[cOff] = 0;
+        carried[cOff + 1] = 0;
+        carried[cOff + 2] = 0;
+        reached[n] = 0;
+        const mob: number =
+          directMobility === undefined ? 1 : directMobility[n]!;
+        const dx: number = (l00 * sx + l01 * sy + l02 * sz) * mob;
+        const dy: number = (l10 * sx + l11 * sy + l12 * sz) * mob;
+        const dz: number = (l20 * sx + l21 * sy + l22 * sz) * mob;
+        if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+        const v: number = bVertices[n]!;
+        const vOff: number = 3 * v;
+        shift[vOff] = dx;
+        shift[vOff + 1] = dy;
+        shift[vOff + 2] = dz;
+        movedVertices.push(v);
+      }
+      if (followers !== null) {
+        const fVerts: Int32Array = followers.vertices;
+        const fStarts: Int32Array = followers.starts;
+        const fLeaders: Int32Array = followers.leaders;
+        const fWeights: Float64Array = followers.weights;
+        for (let n: number = 0; n < fVerts.length; ++n) {
+          const v: number = fVerts[n]!;
+          let dx: number = 0;
+          let dy: number = 0;
+          let dz: number = 0;
+          const end: number = fStarts[n + 1]!;
+          for (let k: number = fStarts[n]!; k < end; ++k) {
+            const leaderOff: number = 3 * fLeaders[k]!;
+            const w: number = fWeights[k]!;
+            dx += w * shift[leaderOff]!;
+            dy += w * shift[leaderOff + 1]!;
+            dz += w * shift[leaderOff + 2]!;
+          }
+          if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
+          const vOff: number = 3 * v;
+          shift[vOff] = dx;
+          shift[vOff + 1] = dy;
+          shift[vOff + 2] = dz;
+          movedVertices.push(v);
+        }
+      }
+      if (movedVertices.length === 0) continue;
+      if (shape !== undefined) {
+        targets.push({ name: target.name, ...shape(shift, movedVertices) });
+      } else {
+        const positions: number[] = new Array<number>(3 * movedVertices.length);
+        for (let i: number = 0; i < movedVertices.length; ++i) {
+          const vOff: number = 3 * movedVertices[i]!;
+          const pOff: number = 3 * i;
+          positions[pOff] = shift[vOff]!;
+          positions[pOff + 1] = shift[vOff + 1]!;
+          positions[pOff + 2] = shift[vOff + 2]!;
+        }
+        targets.push({
+          name: target.name,
+          indices: movedVertices,
+          positions,
+          normals: null,
+        });
+      }
+      for (let i: number = 0; i < movedVertices.length; ++i) {
+        const vOff: number = 3 * movedVertices[i]!;
+        shift[vOff] = 0;
+        shift[vOff + 1] = 0;
+        shift[vOff + 2] = 0;
+      }
+      continue;
+    }
+
     // Turn by the spline's affine part, then average over coincident copies.
     let touchedGroups: number = 0;
     for (let i: number = 0; i < reachedCount; ++i) {
@@ -243,37 +406,37 @@ export function carryHumanFaceUnits(
       carried[cOff + 1] = 0;
       carried[cOff + 2] = 0;
       reached[n] = 0;
-      const g: number = groupOf[n]!;
-      if (grouped[g] === 0) {
-        grouped[g] = 1;
-        groups[touchedGroups++] = g;
+      const g: number = groupOf![n]!;
+      if (grouped![g] === 0) {
+        grouped![g] = 1;
+        groups![touchedGroups++] = g;
       }
       const gOff: number = 3 * g;
-      sums[gOff] = sums[gOff]! + l00 * sx + l01 * sy + l02 * sz;
-      sums[gOff + 1] = sums[gOff + 1]! + l10 * sx + l11 * sy + l12 * sz;
-      sums[gOff + 2] = sums[gOff + 2]! + l20 * sx + l21 * sy + l22 * sz;
+      sums![gOff] = sums![gOff]! + l00 * sx + l01 * sy + l02 * sz;
+      sums![gOff + 1] = sums![gOff + 1]! + l10 * sx + l11 * sy + l12 * sz;
+      sums![gOff + 2] = sums![gOff + 2]! + l20 * sx + l21 * sy + l22 * sz;
     }
 
     if (shift === null) {
       const movedVertices: number[] = [];
       const positions: number[] = [];
       for (let i: number = 0; i < touchedGroups; ++i) {
-        const g: number = groups[i]!;
-        const gStart: number = groupStarts[g]!;
-        const gEnd: number = groupStarts[g + 1]!;
+        const g: number = groups![i]!;
+        const gStart: number = groupStarts![g]!;
+        const gEnd: number = groupStarts![g + 1]!;
         const size: number = gEnd - gStart;
         const gOff: number = 3 * g;
-        const mob: number = mobility[g]!;
-        const dx: number = (sums[gOff]! * mob) / size;
-        const dy: number = (sums[gOff + 1]! * mob) / size;
-        const dz: number = (sums[gOff + 2]! * mob) / size;
-        sums[gOff] = 0;
-        sums[gOff + 1] = 0;
-        sums[gOff + 2] = 0;
-        grouped[g] = 0;
+        const mob: number = mobility![g]!;
+        const dx: number = (sums![gOff]! * mob) / size;
+        const dy: number = (sums![gOff + 1]! * mob) / size;
+        const dz: number = (sums![gOff + 2]! * mob) / size;
+        sums![gOff] = 0;
+        sums![gOff + 1] = 0;
+        sums![gOff + 2] = 0;
+        grouped![g] = 0;
         if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
         for (let q: number = gStart; q < gEnd; ++q) {
-          movedVertices.push(binding.vertices[groupMembers[q]!]!);
+          movedVertices.push(bVertices[groupMembers![q]!]!);
           positions.push(dx, dy, dz);
         }
       }
@@ -289,22 +452,22 @@ export function carryHumanFaceUnits(
 
     const movedVertices: number[] = [];
     for (let i: number = 0; i < touchedGroups; ++i) {
-      const g: number = groups[i]!;
-      const gStart: number = groupStarts[g]!;
-      const gEnd: number = groupStarts[g + 1]!;
+      const g: number = groups![i]!;
+      const gStart: number = groupStarts![g]!;
+      const gEnd: number = groupStarts![g + 1]!;
       const size: number = gEnd - gStart;
       const gOff: number = 3 * g;
-      const mob: number = mobility[g]!;
-      const dx: number = (sums[gOff]! * mob) / size;
-      const dy: number = (sums[gOff + 1]! * mob) / size;
-      const dz: number = (sums[gOff + 2]! * mob) / size;
-      sums[gOff] = 0;
-      sums[gOff + 1] = 0;
-      sums[gOff + 2] = 0;
-      grouped[g] = 0;
+      const mob: number = mobility![g]!;
+      const dx: number = (sums![gOff]! * mob) / size;
+      const dy: number = (sums![gOff + 1]! * mob) / size;
+      const dz: number = (sums![gOff + 2]! * mob) / size;
+      sums![gOff] = 0;
+      sums![gOff + 1] = 0;
+      sums![gOff + 2] = 0;
+      grouped![g] = 0;
       if (dx * dx + dy * dy + dz * dz < 1e-10) continue;
       for (let q: number = gStart; q < gEnd; ++q) {
-        const v: number = binding.vertices[groupMembers[q]!]!;
+        const v: number = bVertices[groupMembers![q]!]!;
         const vOff: number = 3 * v;
         shift[vOff] = dx;
         shift[vOff + 1] = dy;

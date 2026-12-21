@@ -180,34 +180,61 @@ export function prepareHumanFaceUnitRegion(input: {
   const cheilionZ: number = l.cheilion[2]! / 1000;
   const sublabialeY: number = l.sublabiale[1]! / 1000;
   const subnasaleY: number = l.subnasale[1]! / 1000;
-  const vertices: number[] = [];
-  const classes: number[] = [];
+  const vertexCount: number = input.positions.length / 3;
+  const verticesBuf: Int32Array = new Int32Array(vertexCount);
+  const classesBuf: Uint8Array = new Uint8Array(vertexCount);
+  let faceCount: number = 0;
   const lining: number[] = [];
   const rims: number[] = [];
-  const vertexCount: number = input.positions.length / 3;
   const stride: number =
     vertexCount > 0 ? input.boneIndices.length / vertexCount : 4;
+  const inPositions: ArrayLike<number> = input.positions;
+  const inCoords: ArrayLike<number> = input.coordinates;
+  const inBoneIndices: ArrayLike<number> = input.boneIndices;
+  const inWeights: ArrayLike<number> = input.weights;
+  const inRimSides: Int8Array = input.rimSides;
+  const rGx: number = right.globe[0]!;
+  const rGy: number = right.globe[1]!;
+  const rGz: number = right.globe[2]!;
+  const rOrbit: number = right.orbit;
+  const lGx: number = left.globe[0]!;
+  const lGy: number = left.globe[1]!;
+  const lGz: number = left.globe[2]!;
+  const lOrbit: number = left.orbit;
+  const pPos0: number = planePos[0]!;
+  const pPos1: number = planePos[1]!;
+  const pPos2: number = planePos[2]!;
+  const pPos3: number = planePos[3]!;
+  const pNeg0: number = planeNeg[0]!;
+  const pNeg1: number = planeNeg[1]!;
+  const pNeg2: number = planeNeg[2]!;
+  const pNeg3: number = planeNeg[3]!;
   for (let v: number = 0; v < vertexCount; ++v) {
-    let head: number = 0;
+    let hasHead: boolean = false;
     const bOff: number = stride * v;
-    for (let k: number = 0; k < stride; ++k)
-      if (subtreeMask[input.boneIndices[bOff + k]!] === 1)
-        head += input.weights[bOff + k]!;
+    for (let k: number = 0; k < stride; ++k) {
+      if (subtreeMask[inBoneIndices[bOff + k]!] === 1) {
+        if (inWeights[bOff + k]! > 0) {
+          hasHead = true;
+          break;
+        }
+      }
+    }
     const pOff: number = 3 * v;
-    const x: number = input.positions[pOff]!;
-    const y: number = input.positions[pOff + 1]!;
-    const z: number = input.positions[pOff + 2]!;
+    const x: number = inPositions[pOff]!;
+    const y: number = inPositions[pOff + 1]!;
+    const z: number = inPositions[pOff + 2]!;
     if (
-      head <= 0 &&
+      !hasHead &&
       (x < lo0 || x > hi0 || y < lo1 || y > hi1 || z < lo2 || z > hi2)
     )
       continue;
-    if (ownerLining[input.coordinates[pOff]!] === 1) {
+    if (ownerLining[inCoords[pOff]!] === 1) {
       lining.push(v);
       continue;
     }
     let c: number = 0;
-    const rim: number = input.rimSides[v]!;
+    const rim: number = inRimSides[v]!;
     if (rim !== 0) rims.push(v);
     if (
       x >= tragionX &&
@@ -219,14 +246,34 @@ export function prepareHumanFaceUnitRegion(input: {
         rim !== 0 ? rim : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
       c |= side > 0 ? 1 : 3;
     }
-    const { globe, orbit } = z >= 0 ? right : left;
-    if (Math.hypot(x - globe[0]!, y - globe[1]!, z - globe[2]!) <= orbit) {
-      const plane: number[] = z >= 0 ? planePos : planeNeg;
-      c |=
-        plane[0]! * x + plane[1]! * y + plane[2]! * z + plane[3]! >= 0 ? 4 : 8;
+    if (z >= 0) {
+      const dx: number = x - rGx;
+      const dy: number = y - rGy;
+      const dz: number = z - rGz;
+      if (
+        Math.abs(dx) <= rOrbit &&
+        Math.abs(dy) <= rOrbit &&
+        Math.abs(dz) <= rOrbit &&
+        Math.hypot(dx, dy, dz) <= rOrbit
+      ) {
+        c |= pPos0 * x + pPos1 * y + pPos2 * z + pPos3 >= 0 ? 4 : 8;
+      }
+    } else {
+      const dx: number = x - lGx;
+      const dy: number = y - lGy;
+      const dz: number = z - lGz;
+      if (
+        Math.abs(dx) <= lOrbit &&
+        Math.abs(dy) <= lOrbit &&
+        Math.abs(dz) <= lOrbit &&
+        Math.hypot(dx, dy, dz) <= lOrbit
+      ) {
+        c |= pNeg0 * x + pNeg1 * y + pNeg2 * z + pNeg3 >= 0 ? 4 : 8;
+      }
     }
-    vertices.push(v);
-    classes.push(c);
+    verticesBuf[faceCount] = v;
+    classesBuf[faceCount] = c;
+    ++faceCount;
   }
   if (onSubStage !== undefined) {
     onSubStage({
@@ -235,7 +282,7 @@ export function prepareHumanFaceUnitRegion(input: {
       milliseconds: performance.now() - tWarp,
       counts: {
         hm08Vertices: units.vertexCount,
-        faceVertices: vertices.length,
+        faceVertices: faceCount,
         liningVertices: lining.length,
         rimVertices: rims.length,
       },
@@ -265,8 +312,8 @@ export function prepareHumanFaceUnitRegion(input: {
     units,
     subdivision,
     input.positions,
-    Int32Array.from(vertices),
-    Uint8Array.from(classes),
+    verticesBuf.slice(0, faceCount),
+    classesBuf.slice(0, faceCount),
     onSubStage,
   );
   return {
