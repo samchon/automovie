@@ -75,6 +75,13 @@ export namespace AutoMovieArchetypeUnderwear {
     readonly measures: IMeasures;
 
     /**
+     * Close sports cut with negative torso ease, an unlowered armhole
+     * and uniform boxer stretch. Omit for the source blocks' usual ease.
+     * Neither choice changes the cloth, stretch limit or required coverage.
+     */
+    readonly fit?: "close";
+
+    /**
      * The knitted cloth on this wearer. `at` is the centre of the waist. The
      * pieces are cut narrower than the body, the legs of the boxer briefs for a
      * stretch of 40 %, so `stretch` must admit what that asks of the cloth.

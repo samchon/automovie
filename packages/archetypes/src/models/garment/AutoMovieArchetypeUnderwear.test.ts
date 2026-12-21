@@ -179,6 +179,31 @@ describe("AutoMovieArchetypeUnderwear", (): void => {
     }
   });
 
+  test("the close cut changes the block ease without changing the wearer or fit gates", () => {
+    const location = { file: "src/models/garment/AutoMovieArchetypeUnderwear.test.ts", line: 184, column: 5 };
+    const compiler = new AutoMovieCompiler();
+    try {
+      const normal = AutoMovieArchetypeUnderwear.draft(location, PARAMS, BOTH);
+      const close = AutoMovieArchetypeUnderwear.draft(location, { ...PARAMS, fit: "close" }, BOTH);
+      assert.deepEqual(close.coverage, normal.coverage);
+      assert.deepEqual(close.layers.map(({ support }) => support), normal.layers.map(({ support }) => support));
+      for (const set of [normal, close]) {
+        const [boxer, bra] = set.layers;
+        const lower = compiler.model.product(boxer!.garment, { type: "cut" });
+        const upper = compiler.model.product(bra!.garment, { type: "cut" });
+        assert.ok(lower.success, lower.success ? "" : JSON.stringify(lower.errors));
+        assert.ok(upper.success, upper.success ? "" : JSON.stringify(upper.errors));
+        const fitted = set === close;
+        assert.equal(lower.value.solution.girth, 0.96 * (1 / (fitted ? 1.25 : 1.15)));
+        assert.equal(lower.value.solution.thigh, 0.55 * (1 / (fitted ? 1.25 : 1.4)));
+        assert.equal(upper.value.solution.chestWidth, (fitted ? 0.95 : 1.02) / 4);
+        assert.equal(upper.value.solution.underarm, 0.42 - 0.2 * (fitted ? 1 : 0.955));
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("omits a garment chosen as none, leaving no layer to cover its region", (): void => {
     const skin: IAutoMovieDressingSurface = wearer();
     const bare = fitUnderwear(

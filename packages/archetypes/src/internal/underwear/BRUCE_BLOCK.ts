@@ -9,6 +9,12 @@ export const BRUCE_BLOCK = {
   /** What is left of the hips and the leg once the cloth stretches. */
   scale: { hips: 1 / 1.15, leg: 1 / 1.4 },
 
+  /**
+   * The unique common stretch in the hip (5 to 25%) and thigh (25 to
+   * 45%) ranges of `back.mjs` 217-218.
+   */
+  close: { hips: 1 / 1.25, leg: 1 / 1.25 },
+
   /** Waistband above the hips (`rise`). */
   rise: 0.1,
 

@@ -34,7 +34,7 @@ export function declareBoxerBriefs(
     name: "boxerBriefs",
     density: params.support.fabric.density,
     spacing: params.spacing,
-    figures: figures(measures),
+    figures: figures(params),
     pieces: SIDES.flatMap((side) => pieces(params, side)),
     // The source meets two circles for both leg corners (`back.mjs` 33-40,
     // `side.mjs` 35-43) and steps the front's tusk until it fits the inset
@@ -130,9 +130,10 @@ function of(plus: Readonly<Record<string, number>>, at: number = 0): Coordinate 
 
 /** The shared figures of `init.mjs` 10-51 and the fitting's ranges. */
 function figures(
-  measures: Underwear.IMeasures,
+  { measures, fit }: Underwear.IParams,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
-  const { scale, leg, rise, inset, tusk } = BRUCE_BLOCK;
+  const { leg, rise, inset, tusk } = BRUCE_BLOCK;
+  const scale = fit === "close" ? BRUCE_BLOCK.close : BRUCE_BLOCK.scale;
   return [
     { id: "measures.hips", value: sectionGirth(measures.hips) },
     { id: "measures.upperLeg", value: measures.upperLeg },
@@ -171,7 +172,8 @@ function figures(
 /** The four pieces of one side, drawn as the right leg wears them. */
 function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
   const { segments, allowance } = params;
-  const { scale, rise, lift, curve, hips, leg, inset } = BRUCE_BLOCK;
+  const { rise, lift, curve, hips, leg, inset } = BRUCE_BLOCK;
+  const scale = params.fit === "close" ? BRUCE_BLOCK.close : BRUCE_BLOCK.scale;
   const out: 1 | -1 = side === "left" ? 1 : -1;
   const isLeft: boolean = side === "left";
   // Shares of the figures. Half of a piece that lies across the centre line.

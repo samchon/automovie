@@ -45,7 +45,7 @@ export function declareBra(
     name: "bra",
     density: params.support.fabric.density,
     spacing: params.spacing,
-    figures: figures(params.measures),
+    figures: figures(params),
     pieces: SIDES.flatMap((side) =>
       FACES.flatMap((face) => pieces(params, side, face)),
     ),
@@ -168,9 +168,10 @@ function of(
  * by the lines each step names.
  */
 function figures(
-  measures: Underwear.IMeasures,
+  { measures, fit }: Underwear.IParams,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
+  const { girth, underarm } = fit === "close" ? BIBI_BLOCK.close : BIBI_BLOCK;
   return [
     { id: "measures.chest", value: sectionGirth(measures.chest) },
     { id: "measures.waist", value: sectionGirth(measures.waist) },
@@ -185,7 +186,7 @@ function figures(
       value: {
         type: "sum", values: [
           hpsToWaistBack,
-          { type: "product", values: [-1, waistToArmpit, BIBI_BLOCK.underarm] },
+          { type: "product", values: [-1, waistToArmpit, underarm] },
         ],
       },
     },
@@ -232,13 +233,13 @@ function figures(
     // 42-53 and 88-95.
     {
       id: "chestWidth",
-      value: { type: "product", values: ["measures.chest", BIBI_BLOCK.girth.chest, 0.25] },
+      value: { type: "product", values: ["measures.chest", girth.chest, 0.25] },
     },
     {
       id: "waistWidth",
       value: {
         type: "most", values: [
-          { type: "product", values: ["measures.waist", BIBI_BLOCK.girth.waist, 0.25] },
+          { type: "product", values: ["measures.waist", girth.waist, 0.25] },
           { type: "product", values: ["chestWidth", BIBI_BLOCK.waist] },
         ],
       },
