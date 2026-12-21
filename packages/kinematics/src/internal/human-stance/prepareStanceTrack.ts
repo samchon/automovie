@@ -318,7 +318,10 @@ export function prepareStanceTrack(
   }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
-  const span = prepareStanceSpan(rig, root, model, fit, rest);
+  let discontinuity = "";
+  const span = prepareStanceSpan(rig, root, model, fit, rest, (reason) => {
+    discontinuity = " " + reason;
+  });
   const knots = [...events].sort((a, b) => a - b);
   const spans: ((second: number) => ITravelPose)[] = [];
   const footfalls: Reader.IFootfall[] = [];
@@ -439,10 +442,10 @@ export function prepareStanceTrack(
     lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
-      if (solved.outside > 0 && solved.outside >= solved.miss)
+      if (solved.outside > 0 && (solved.miss <= GeometryFilm.FILM_REFINEMENT || solved.outside >= solved.miss))
         return fail("balance", solved.outside, "The fitted centre remains outside the support hull in metres.", name);
       return fail("reach", solved.miss, "The joint-limited fit misses " + solved.where +
-        " in metres of position or equivalent normal displacement.", name);
+        " by " + solved.miss + " m of position or equivalent normal displacement.", name);
     }
     for (const bearing of held) {
       // Track one material point through the swing. When a heel
@@ -483,7 +486,7 @@ export function prepareStanceTrack(
       const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u, solved)]
         : approach.length ? (u, tasks) => u === 0.5 ? [...tasks, ...approach.map((b) => b.approach)] : tasks
           : undefined);
-      if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
+      if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move." + discontinuity, second);
       spans.push(curve);
     }
     previous = current;

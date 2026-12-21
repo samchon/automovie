@@ -54,15 +54,15 @@ export function prepareStanceFit(
 ) {
   const { rig, root } = input;
   const crossing = input.crossing && prepareCrossingClearance(input);
-  // Two palm centres alone span a line. Retain the supporting vertices
-  // of the hand solids in the palm plane, once for each loaded hand.
-  const palms = new Map<string, readonly Vector[]>();
-  function palmPatch(name: string): readonly Vector[] {
-    const saved = palms.get(name);
+  // A centreline alone discards the lateral extent of a loaded sole
+  // or palm. Keep only supporting vertices on the measured contact plane.
+  const patches = new Map<string, readonly Vector[]>();
+  function supportPatch(name: string): readonly Vector[] {
+    const saved = patches.get(name);
     if (saved) return saved;
-    const palm = rig.sites.get(name)!;
-    const local = Rigid.prepareLocalPoint(palm.frame);
-    const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === palm.bone)?.shapes;
+    const socket = rig.sites.get(name)!;
+    const local = Rigid.prepareLocalPoint(socket.frame);
+    const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === socket.bone)?.shapes;
     const patch: Vector[] = [];
     for (const shape of shapes ?? []) {
       const core = Geometry.modelSolidCore(shape);
@@ -71,7 +71,7 @@ export function prepareStanceFit(
         if (Math.abs(y + core.radius) <= precision) patch.push({ x, y: 0, z });
       }
     }
-    palms.set(name, patch);
+    patches.set(name, patch);
     return patch;
   }
   function site(task: IStanceTask, bones: Bones): Frame {
@@ -179,8 +179,13 @@ export function prepareStanceFit(
             error = Math.max(error, V.length(drift));
           }
           if (!relative && !moving && !bearing.grip) points.push(goal);
-          if (equilibrium && !relative && !moving && !bracing && !crossing && bearing.site.startsWith("palm"))
-            for (const p of palmPatch(bearing.site)) points.push(V.add(goal, Q.rotateVector(actual.rotation, p)));
+          if (equilibrium && !relative && !moving && !bracing && !crossing &&
+              (bearing.site.startsWith("palm") || bearing.part.endsWith("Foot") && bearing.support?.kind === "ground")) {
+            for (const p of supportPatch(bearing.site)) {
+              const offset = Q.rotateVector(actual.rotation, p);
+              if (Math.abs(V.dot(offset, face)) <= precision) points.push(V.add(goal, offset));
+            }
+          }
           if (shin) {
             // Even a small tilt can put a different solid below the
             // retained feature. Check the actual minimum at every fit.
