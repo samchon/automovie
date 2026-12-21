@@ -46,7 +46,7 @@ With publication authority, publish each accepted issue under the [published tex
 3. With the first pushed commit, open a draft pull request whose body lists every cycle issue without closing keywords.
 4. After each pushed commit, run an [individual self-review](../review/SKILL.md#individual-self-review).
 5. On the integrated head, run an [overall self-review](../review/SKILL.md#overall-self-review) while CI runs.
-6. Fix every failed check, pre-existing ones too, and repeat on the new head.
+6. Fix the failed checks and review findings by cause under the [workflow](../development/workflow.md#rounds), pre-existing failures included. Repeat on the new head.
 7. Once one head is green and review-clean, [merge](../pull-request/SKILL.md#merging).
 8. Delete the topic branch.
 9. Start the next cycle.
@@ -59,7 +59,7 @@ Close and reopen issues under [closing issues](../pull-request/SKILL.md#closing-
 
 When the user ends a campaign, hand off unfinished work and its checks as they stand:
 
-1. Relay the end order to every subagent. Each commits its changes, then sends its [final report](../multi-agent/worker.md#final-report) and stops.
+1. Relay the end order to every subagent, which then [ends its work](../multi-agent/worker.md#final-report).
 2. Publish one handoff issue with the general overview under the [published text](../pull-request/SKILL.md#published-text) rules. Keep everything else a fresh session needs in the user's gitignored working record.
 3. Comment on each open issue with its progress and the handoff.
 4. State met and unmet criteria in the pull request body. Merge as the user directs.

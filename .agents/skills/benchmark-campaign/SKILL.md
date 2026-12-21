@@ -15,9 +15,9 @@ If `examples/` is missing, clone it at the AutoMovie root:
 git clone https://github.com/samchon/automovie-examples.git examples
 ```
 
-Install this checkout's dependencies and run `pnpm --filter automovie prepare`. Check which SDK files the benchmark resolves. Run `pnpm run build` only if it needs emitted packages. Follow the [local type-checking rules](../development/testing/SKILL.md#type-checking).
+Install this checkout's dependencies and run `pnpm --filter automovie prepare`. Check which SDK files the benchmark resolves. Run `pnpm run build` only if it needs emitted packages.
 
-On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root. Preserve local choices, contracts and repairs in an existing production.
+On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root.
 
 ```powershell
 pnpm automovie create examples --workspace --name automovie-examples --force
@@ -34,7 +34,6 @@ Check that the member's `tsconfig.json` extends the workspace's `tsconfig.sdk.js
 
 - Match the `automovie` catalog links for the host, exchange and each SDK dependency to this checkout and its manifest name.
 - Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate obsolete imports, callers and dependencies to the installed public SDK for each [owning package](../project/SKILL.md#packages). Check the promised behavior through the production.
-- Follow the [media exchange migration](../../../packages/cli/scaffold/instructions/.agents/skills/development/sdk.md#media-exchange) with `link:../packages/exchange` in the workspace catalog.
 
 In `examples/`, run `pnpm install` once after all migrations, then `pnpm peers check`. Verify the lockfile's catalog and member links. In each selected member, check that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
@@ -47,7 +46,7 @@ To add a production, follow the workspace README.
 - Send it the commission, user decisions and subagent requirements.
 - Read each run's events from the console. Record run facts only in the production's run record.
 
-Use the commission's configured agent runtime, model, effort and tool permissions, with workspace write access, subagent dispatch and structured console event output enabled.
+Start the director with the commission's run configuration. The run must allow workspace writes and subagent dispatch and must emit structured console events.
 
 ## Monitoring and resumption
 
@@ -57,18 +56,17 @@ Record the session ID from the runtime's startup event and the observed runtime 
 
 Record each run's task, expected result, SDK and scaffold revisions, and the observed artifact or console output. Compare runs on the same inputs and conditions.
 
-Take each lesson to the rule it changes under [prompting](../prompting/SKILL.md).
+Propose each lesson as a change to its rule's owner under [rule ownership](../prompting/structure.md#rule-ownership).
 
 ### Blocking defects
 
-1. Pause the affected production step and continue independent work.
+1. Pause the affected production step.
 2. Keep the step's reproducer and last valid output.
 3. Trace the cause to the scaffold or [owning package](../project/SKILL.md#packages).
-   - For a broken viewer or capture, first [restore the instrument](../visual-debugging/capture.md#restoring-the-instrument).
-4. Repair the product and verify it through the failing production entry point.
-5. When authorized, [merge](../pull-request/SKILL.md#merging) the fix. Leave its release to the maintainer.
+4. Fix the cause at its owner under [repair](../development/repair.md) and verify it through the failing production entry point.
+5. When authorized, [merge](../pull-request/SKILL.md#merging) the fix.
 6. Repeat [scaffold wiring](#scaffold-wiring) if shipped files changed.
-7. Update and reinstall examples' dependencies; restart any running viewer.
+7. Update and reinstall examples' dependencies. Restart the viewers this campaign started.
 8. Verify which commands and dependency revisions examples uses.
 9. Repeat the failing case under the same conditions.
 10. Resume from the last valid output.

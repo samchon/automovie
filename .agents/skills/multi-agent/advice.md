@@ -2,7 +2,7 @@
 
 ## Supervisor
 
-When work stalls, consult three advisers only if the user requests them. Give each the same problem, constraints and prior attempts.
+When work stalls, consult advisers only at the user's request, as many as the user names. Give each the same problem, constraints and prior attempts.
 
 Compare the recommendations against the original case. If evidence conflicts, ask the owner to run the smallest test that could resolve it. Recommend the next step to the user once the evidence supports it.
 

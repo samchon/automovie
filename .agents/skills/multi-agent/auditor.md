@@ -19,11 +19,11 @@ Compare each assignment's timeline with the [workflow](../development/workflow.m
 
 ## Team checks
 
-Run these checks every 10 minutes on the schedule the supervisor starts. Report each finding to the supervisor at the end of the check.
+Run these checks at each time the supervisor's schedule sets.
 
 1. Reconcile all starts, resumptions and stops since the last check, including missed intervals. Confirm starts and resumptions from new activity.
 2. For each subagent that stopped since the last check, verify from its final report, commits, checks and artifacts that its assignment meets the acceptance criteria. Report each incomplete assignment with the missing work and its evidence.
-3. Compare the running subagents with the slots the user's orders define, such as a number of agents to keep running or the agents ordered for one piece of work. A slot without a running agent is a slot gap. For each slot gap, decide from orders, briefs, final reports and activity whether a reason justifies it, such as a completed order or a pending user decision, or whether the supervisor failed to start or resume an agent in time. Report each unjustified slot gap with the slot, the time it opened and the evidence.
+3. Compare the running subagents with the slots the user's orders define, such as a number of agents to keep running or the agents ordered for one piece of work. A slot without a running agent is a slot gap. Report each slot gap that no completed order or pending user decision justifies, with the slot, the time it opened and the evidence.
 
 ## Warnings
 
@@ -31,18 +31,17 @@ Warn the responsible agent immediately of every violation. Examples include skip
 
 - Send one warning per cause with the rule, evidence, location and correction.
 - Contact agents other than the supervisor only to warn them.
-- Copy the supervisor on coverage and workflow violations.
+- Copy the supervisor on each coverage or workflow warning when you send it.
 - Mark unsupported claims unverified and tell the supervisor what evidence is missing.
 
-Recheck each open finding at the next audit until its correction is verified. Report recurring violations to the supervisor.
+Recheck each open finding at the next audit until its correction is verified.
 
 ## Reports
 
 Report findings to the supervisor after the inspection. For recurring audits, read the clock at delivery. If late, give the scheduled time and cause without shifting later reports.
 
-- Give the revision, checks, findings and warnings.
-- Count each active agent once by thread ID across tools. Give each agent's name and assignment on one line, including your own.
+- Give the revision, checks, findings and warnings. Mark each violation that recurs after its correction.
+- Count each active agent once by thread ID, whichever tool started it. Give each agent's name and assignment on one line, including your own.
 - Separate active assignments from queued work.
-- Count product development and production separately. Count every agent that works in a production, such as its director, authors and reviewers, in production.
 - Report all roster changes. For each stop, give the reason or mark it unknown. Include the recovery outcome even if the agent resumed.
 - State when no agent stopped.

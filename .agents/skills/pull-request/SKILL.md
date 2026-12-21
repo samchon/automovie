@@ -1,6 +1,6 @@
 ---
 name: pull-request
-description: Opens, updates and merges automovie pull requests when authorized.
+description: Commits work, publishes issues and comments, and opens, updates and merges automovie pull requests when authorized.
 ---
 
 # Pull request
@@ -11,7 +11,7 @@ Use this workflow when the user authorizes the action, directly or through a bri
 
 Work in the one main checkout on the branch the user or brief names, or on the branch you [open a pull request](#opening-a-pull-request) from. Never create a git worktree, a per-agent branch or another copy of the checkout.
 
-Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Write the subject as an imperative sentence. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Never amend a commit, stage other changes, wrap git in a script block or write a ref with plumbing such as `commit-tree` or `update-ref`. Record a wrong commit message as an open item instead of rewriting it.
+Commit only the paths you own with one plain command: `git commit --only -m "<subject>" -m "<body>" -- <paths>`. Write the subject as an imperative sentence. Register a new file first with `git add --intent-to-add -- <path>`, adding `--force` under an ignored folder. Never amend a commit, stage other changes, wrap git in a script block or write a ref with plumbing such as `commit-tree` or `update-ref`. If `index.lock` blocks a commit, retry after it clears instead of deleting it. Record a wrong commit message as an open item in the pull request body instead of rewriting it.
 
 Before each commit, check that it resolves at HEAD:
 
@@ -21,7 +21,7 @@ Before each commit, check that it resolves at HEAD:
 
 ## Published text
 
-Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). In PowerShell, set `$OutputEncoding` to UTF-8 without a byte order mark, such as `[System.Text.UTF8Encoding]::new($false)`, before piping. Pass text through a single-quoted here-string (`@' ... '@`) piped to `--body-file -` so backticks are not parsed as escape characters. Read back the published text.
+Write pull requests, issues and comments under the [writing rules](../prompting/documentation.md). In PowerShell, set `$OutputEncoding` to UTF-8 without a byte order mark, such as `[System.Text.UTF8Encoding]::new($false)`, and pass text through a single-quoted here-string (`@' ... '@`) piped to `--body-file -`, so backticks are not parsed as escape characters. Read back the published text.
 
 Never name a path, tool or page of the user's gitignored working record in a commit, issue, pull request or comment. State only the result of the check it holds.
 
@@ -39,7 +39,15 @@ State the intent, scope, deferred work, local verification, reproduction steps a
 
 Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the lines they concern.
 
-While the current head's workflows run, prepare and commit the next batch locally. Push only when every workflow run on the remote head except `website.yml` has finished and its full log is available. Check the remote head's SHA and its runs in the same command as `git push <remote> <sha>:refs/heads/<branch>`, so no newer head can arrive between the check and the push.
+While the current head's workflows run, prepare and commit the next batch locally. Push a range only when:
+
+- every workflow run on the remote head except `website.yml` has finished and its full log is available;
+- the latest completed pass of the test ttsc watch shows no error in code the range covers;
+- every commit in the range [resolves at HEAD](#commits).
+
+Push a range that changes only Markdown files at once, without the first two conditions.
+
+Check the remote head's SHA and its runs in the same command as `git push <remote> <sha>:refs/heads/<branch>`, so no newer head can arrive between the check and the push. For a Markdown-only range, check in that command that `git diff --name-only <remote head> <sha>` lists only Markdown files.
 
 Report a defect or optimization outside the pull request's [review scope](../review/SKILL.md#review-rules) in a follow-up issue with its verified cause and measurements, and reference that issue in the pull request.
 
@@ -51,8 +59,7 @@ When an issue's acceptance needs the merged result, end its resolving commit wit
 
 ## Merging
 
-Verify the required checks on the exact head.
-
-1. Dispatch [format.yml](../../../.github/workflows/format.yml) on the pull request branch with `gh workflow run format.yml --ref <branch>` and wait for it to succeed. Skip this step for a documentation-only pull request. The workflow runs `pnpm format` and pushes any diff as `style: format workspace` with `GITHUB_TOKEN`, so pull request CI does not re-run.
-2. Squash-merge the pull request with `gh pr merge <number> --squash` or the pull request merge tool so the target branch's push workflows, including website deployment from `master`, run normally. Honor branch protection and report any block.
-3. Check out the target branch and run `git pull --ff-only`.
+1. Verify the required checks on the pull request's head.
+2. Dispatch [format.yml](../../../.github/workflows/format.yml) on the pull request branch with `gh workflow run format.yml --ref <branch>` and wait for it to succeed. Skip this step for a pull request that changes only Markdown files. The formatting commit it may push starts no pull request CI, so the checks of step 1 stand for the merge.
+3. Squash-merge the pull request with `gh pr merge <number> --squash` or the pull request merge tool so the target branch's push workflows, including website deployment from `master`, run normally. Honor branch protection and report any block.
+4. Check out the target branch and run `git pull --ff-only`.

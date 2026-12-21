@@ -5,11 +5,7 @@ description: Coordinates supervisors, workers, auditors, advisers and reviewers.
 
 # Multi-agent
 
-Follow the user's current instructions, including those relayed by the supervisor.
-
-Delegate a complete outcome with the authority and information to deliver it. User orders, briefs, applicable instructions and the methods they prescribe bind every agent. The owner decides only what they leave open and changes a method only under the [workflow](../development/workflow.md#prescribed-methods).
-
-Workers, auditors, advisers and reviewers carry their assignments through the [workflow](../development/workflow.md#no-waiting) without pausing for approval. Each stops after its [final report](worker.md#final-report). Actions the user reserves, such as delegating, pushing or destructive changes, still require the user's authorization.
+User orders, including those the supervisor relays, briefs, applicable instructions and the methods they prescribe bind every agent. Each owner decides only what they leave open and changes a method only under the [workflow](../development/workflow.md#prescribed-methods). Every subagent stops after its [final report](worker.md#final-report).
 
 | Role | Read |
 | --- | --- |
