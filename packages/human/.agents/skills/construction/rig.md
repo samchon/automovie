@@ -30,4 +30,4 @@ Remeasure gap, slip and penetration on the final posed skin in the contact frame
 
 ## Garment wearer and follow
 
-Read wearer sections and bind posed garment-follow anchors against the same shared skeleton and rest-to-posed surface correspondence. Keep garment binding separate from neutral skin construction. Check the fitted result against the archetypes [pattern](../../../../archetypes/.agents/skills/garments/pattern.md) and [fit](../../../../archetypes/.agents/skills/garments/fit.md) checks.
+Read wearer sections and bind posed garment-follow anchors against the same shared skeleton and rest-to-posed surface correspondence. Keep garment binding separate from neutral skin construction. Check the fitting services under [garment fitting](fitting.md).

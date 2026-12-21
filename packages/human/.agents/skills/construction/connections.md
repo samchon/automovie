@@ -32,6 +32,6 @@ For an ear, loft one family of closed rings. Join the first ring to the head thr
 
 Preserve the original section knots and evaluate the intersection on both surfaces. Measure the deviation of each boundary chord from the source curve and its clearance from neighbouring surfaces. Refine around the opening when a chord cuts across a narrow fold. Extra rows along the fold cannot recover that clearance.
 
-Use arc length to distribute samples along a crowded intersection. Keep the original phase correspondence where facing surfaces share a gap. Verify the clearance after both joins, including the closing chord.
+Distribute samples along an intersection by arc length when its parameter speed varies, because equal parameter steps then cluster samples. Keep the original phase correspondence where facing surfaces share a gap. Verify the clearance after both joins, including the closing chord.
 
 Compare the [armscye](../../../docs/techniques/armscye-join.md) and [joint construction](../../../docs/techniques/joint-logic.md) when a moving limb changes the shape of its opening.

@@ -9,5 +9,4 @@
 
 - Assess dynamic drape through motion, including folds, migration and settling after release.
 - Track band and hem displacement against the same skin landmarks as the wearer moves and returns to the first pose.
-- Check that the opening clears the body, intervening layers and hands throughout passage.
-- At pickup, verify that the grip bears the garment as it clears the hanger. At hand release, verify that the wearer and engaged closures carry the load.
+- Through pickup and hand release, check that the load passes from hanger to grip to the wearer and engaged closures with no unsupported interval.

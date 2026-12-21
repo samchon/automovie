@@ -5,7 +5,7 @@ description: Fits cameras, lenses, sparse maps and shape parameters to admitted 
 
 # Estimation
 
-A fit finds parameters that explain the admitted observations. It never decides what those parameters may claim; [qualification](../qualification/SKILL.md) does.
+A fit finds parameters that explain the admitted observations. It never decides what those parameters may claim. [Qualification](../qualification/SKILL.md) decides that.
 
 ## Fix the gauge first
 
@@ -20,7 +20,7 @@ Carry every unverified intrinsic as a nuisance column, even in a trial that fixe
 Seed each solve from a closed form on the original detector pixels, never from an assumed generic focal length.
 
 - Planar targets: fit a normalized homography per view under an explicit trial ceiling, then apply [Zhang](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf) with one common image similarity. A free upper-triangular K needs at least three views and five independent constraints. Reject orientations that are parallel or that supply fewer independent constraints than K needs, even when noise adds rank.
-- Recover K by Cholesky only from a positive definite B. If B is indefinite, initialize again; never project it silently onto the nearest positive matrix.
+- Recover K by Cholesky only from a positive definite B. If B is indefinite, initialize again. Never project it silently onto the nearest positive matrix.
 - Planar poses: choose the sign that puts the board in front of the camera and require positive depth at every retained corner.
 - Calibrated noncoplanar sets of six or more points: use resection.
 - Relative pairs: use epipolar consensus on eight or more matches. Score all four pose branches on the same inliers. Refuse a tie in positive-depth counts, parallax below the policy minimum or a homography whose share of the inliers reaches the policy's overlap limit.
@@ -36,9 +36,9 @@ Give each solve its own robust loss. Multiply residual and Jacobian by the same 
 
 ## Step and accept
 
-Require full undamped rank before each camera trial. Damping cannot settle a singular camera mode; fix the gauge or add independent constraints instead. A metaball block may be rank-deficient, because its damping only bounds the update.
+Require full undamped rank before each camera trial. Damping cannot settle a singular camera mode. Fix the gauge or add independent constraints instead. A metaball block may be rank-deficient, because its damping only bounds the update.
 
-Evaluate the actual decrease with the full robust cost. Reject invalid geometry, a required point moving behind a camera and any trial that changes support. Give exhausted iterations, an exhausted trust region and the solver's own arithmetic overflow separate stop reasons. Report a nonstationary stop apart from coverage. An exhausted iteration budget or trust region leaves the fit [undecided](../qualification/SKILL.md#report-what-was-established).
+Evaluate the actual decrease with the full robust cost. Reject invalid geometry, a required point moving behind a camera and any trial that changes support. Give exhausted iterations, an exhausted trust region and the solver's own arithmetic overflow separate stop reasons. Report a nonstationary stop apart from coverage. Report an exhausted iteration budget or trust region under [report what was established](../qualification/SKILL.md#report-what-was-established), never as a refusal.
 
 ### Board calibration
 
@@ -50,7 +50,7 @@ Request the feasible fit when every accepted step must keep the pixel limit. Cla
 
 ### Metaball
 
-Update the centre and radius of one ball at a time, and accept only a strict decrease of the whole component's cost. When sweeps stop reducing the cost, add a ball inward of the worst uncovered probe, and add one at once when no ball reaches that probe. Stop when no sweep succeeds and no ball can be added.
+Update the centre and radius of one ball at a time, and accept only a strict decrease of the whole component's cost.
 
 ## Grow a map
 

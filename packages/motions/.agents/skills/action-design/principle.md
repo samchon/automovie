@@ -4,7 +4,7 @@ Apply the ownership rules below to the entire call path.
 
 ## Establish the need
 
-Start from the observable promise in the public contract and the cases that exercise it. Identify the participants, beginning and end conditions, required contacts, timing relationships and meaningful variations. Check what should happen for an intended miss, an impossible request and a change of body or prop.
+Start from the observable promise in the public contract and the cases that exercise it. Identify the participants, beginning and end conditions, required contacts, timing relationships and the variations an author may choose. Check what should happen for an intended miss, an impossible request and a change of body or prop.
 
 Compare each primitive with the outcomes already expressible by the SDK. Compare each template with the compositions those primitives already express. Keep a distinct operation only for a distinct constraint, freedom, effect or result. Merge redundant forms while preserving supported promises and updating callers and checks.
 

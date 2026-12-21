@@ -8,7 +8,7 @@ Build one person from measurements. Rigging, binding and contact projection neve
 | --- | --- |
 | Parameterize formulas, resolve measurements, loft sections, build anatomy or appearance, or prepare and reuse skin | [Construction](.agents/skills/construction/SKILL.md) |
 | Place joint frames, bind skin, correct deformation, project contacts or bind garment wearers | [Human rig](.agents/skills/construction/rig.md) |
-| Record the measurement and derivation of a formula, or classify its provenance | [Research](.agents/skills/research/SKILL.md) |
+| Record the basis and derivation of a formula, or classify its provenance | [Research](.agents/skills/research/SKILL.md) |
 | Write universal unit tests, inspect skin or polygon captures or measure preparation cost | [Verification](.agents/skills/verification/SKILL.md) |
 | Supervise or audit work in this package | [Supervision](.agents/skills/supervision/SKILL.md) |
 
@@ -37,4 +37,4 @@ The polygon man is the rigid figure that motion verification and diffusion hints
 
 Run affected unit suites, and the motion suites that [automated tests](.agents/skills/verification/SKILL.md#automated-tests) names, under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Verify prepared-skin, archive and digest coverage in [CI](../../.agents/skills/development/testing/running.md#ci). Follow [inspection commands](docs/inspection.md#commands) and [testing](../../.agents/skills/development/testing/SKILL.md).
 
-The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts run the CLI source without a type check.
+The `capture`, `capture:polygon`, `inspect` and `inspect:polygon` scripts skip the type check, so check a changed tool under [type checking](../../.agents/skills/development/testing/SKILL.md#type-checking) before trusting its output.

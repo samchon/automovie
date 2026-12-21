@@ -14,6 +14,7 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 | [Head](head.md) | Construct facial openings or check expressions |
 | [Hands and feet](extremities.md) | Fit digits, grips and support surfaces |
 | [Rig](rig.md) | Place joints, bind skin or correct deformation |
+| [Garment fitting](fitting.md) | Check the clearance, support, pressure and coverage of a fitted garment |
 | [Appearance](appearance.md) | Apply pigmentation, marks or hair |
 | [One person across representations](identity.md) | Preserve anatomy across sketches, meshes and rigs |
 | [Preparation](preparation.md) | Select outputs, share rig work, or round, store or restore skin |

@@ -14,4 +14,4 @@ Start every model and environment change with [model and environment declaration
 
 ## Verify
 
-In this repository, run the `capture` and `inspect` scripts with `pnpm --filter @automovie/archetypes <script>`. They run the CLI source without a type check.
+In this repository, run the `capture` and `inspect` scripts with `pnpm --filter @automovie/archetypes <script>`. They skip the type check, so check a changed tool with the repository's test type check before trusting its output.

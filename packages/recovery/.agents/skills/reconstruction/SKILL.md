@@ -9,7 +9,7 @@ The saved coefficients define the recovered model.
 
 ## Observe sections
 
-Cut the frozen registered millimetre mesh at distinct physical planes, in the requested order, and keep each loop's winding and cross-section correspondence. Open contacts, local failures and unsupported slab evidence make the result partial; they never drop silently.
+Cut the frozen registered millimetre mesh at distinct physical planes, in the requested order, and keep each loop's winding and cross-section correspondence. Open contacts, local failures and unsupported slab evidence make the result partial. They never drop silently.
 
 In an automatic sweep, cut just below and just above each critical height, never through it. Record a plateau, a nonmanifold or higher-order critical vertex and an unresolvable height as a topology gap.
 
@@ -19,14 +19,9 @@ Break a span at every feature the approximation must not smooth over: span seams
 
 ## Approximate curves
 
-Fit positive-weight rational quadratics, which represent conic sections exactly, with endpoint weights of one. A near-flat chart may become a line.
+Fit positive-weight rational quadratics, which represent conic sections exactly, with endpoint weights of one. Take one-sided derivatives at each break and check samples excluded from the fit.
 
-- Tangent-aligned fitting balances sampled radial displacement. It needs derivatives through third order and curvature of one sign on each arc.
-- Bitangent fitting balances signed normal extrema. It needs derivatives through fourth order. Each arc needs curvature of one sign and monotone sampled affine curvature.
-
-Both take one-sided derivatives at each break and check samples excluded from the fit.
-
-To store fewer values, refit whole smooth charts with cubic to quintic pieces or, in mixed mode, conics. Keep a compact refit only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. Source breaks still split the result. Source knots only place samples, so the pieces carry no source span identity.
+Keep a compact refit of a smooth chart only when it passes two-way [qualification](../qualification/SKILL.md) against the source. Otherwise keep the observed sections. Source breaks still split the result. Source knots only place samples, so the pieces carry no source span identity.
 
 Qualified arcs or pieces survive an undecided interval as a partial result. A work limit that stops refinement records the omitted intervals. Callback or admission failure returns no arcs.
 
@@ -40,7 +35,7 @@ Place every seed and every moved centre inside the shell. Coverage is the area s
 
 A shared boundary has exactly one owner, a complete cubic, and its endpoint names keep their saved values. Adjacent charts reuse it and never refit it. Corner coefficients must match exactly and native parents stay unchanged. Report conflicting incidence as a local diagnostic instead of averaging the claims.
 
-Keep saved inputs immutable. A replacement curve binds to the verified hashes of the artifacts it extends; a hash, identity or ownership conflict throws before anything is published.
+Keep saved inputs immutable. A replacement curve binds to the verified hashes of the artifacts it extends. A hash, identity or ownership conflict throws before anything is published.
 
 ## Replay in metres
 

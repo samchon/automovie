@@ -15,7 +15,7 @@ For new anatomy, identify measurable controls and the surface or connection that
 
 ## Basis and sources
 
-Use primary anthropometry and anatomy references for measurements and frames. Check the population, posture and units before transferring a relation.
+When a measurement or frame comes from a reference, use a primary anthropometry or anatomy reference. Check its population, posture and units before transferring a relation.
 
 Use licensed public geometry, such as the [public reference](../../../docs/testing/consistency.md#public-reference), to observe and check form.
 
@@ -25,10 +25,10 @@ Classify every rule and parameter preset by its basis:
 
 | Basis | Meaning |
 | --- | --- |
-| `Source` | Published measurement, equation or inspected open-source model; cite section, table, commit or DOI |
+| `Source` | Published measurement, equation or inspected open-source model. Cite its section, table, commit or DOI. |
 | `Derived` | Follows from inputs or neighbouring surfaces by closed-form geometry with no free coefficient |
 | `Own` | Measured in-house under a stated anatomical definition, with the measurement sweep recorded |
-| `ESTIMATE` | Engineering or geometric parameter chosen from inspection or bounded trials when no primary source gives the value; state its formula, role, bounds and limitation |
+| `ESTIMATE` | Engineering or geometric parameter chosen from inspection or bounded trials when no primary source gives the value. State its formula, role, bounds and limitation. |
 
 Record the classification and calculation beside each formula and preset. An `ESTIMATE` coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
 
