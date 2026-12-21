@@ -8,6 +8,8 @@ import {
 import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 import type { AutoMovieHumanoidBone as Bone, IAutoMovieJointPose, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
+import { transverseGrip } from "../human-custody/transverseGrip";
+import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 
@@ -15,6 +17,7 @@ import type { IHumanAction } from "./IHumanAction";
 export function prepareGripLowering(
   action: IHumanAction, rig: IRig, root: Frame, joints: readonly IAutoMovieJointPose[],
   frozen: (id: string, site: string, time: number) => Frame | undefined,
+  props?: IRetainedProps,
 ): Extract<IHumanAction.Part, { type: "trunkCrouch" }> | undefined {
   const grip = action.parts.find((p) => p.type === "gripOn");
   if (!grip || action.row.entryBase !== "standing" || action.row.overlay !== null ||
@@ -26,18 +29,44 @@ export function prepareGripLowering(
   const site = frozen(target.entity, target.site, action.row.entry);
   const socket = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
   if (!site || !socket) return;
-  const point = Rigid.prepareRelative(root)(site).position;
+  const frame = Rigid.prepareRelative(root)(site);
+  const point = frame.position;
   const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
   const at = (bone: Bone) => bones[Index[bone]]?.worldPosition;
   const hip = at("leftUpperLeg"), shin = at("leftLowerLeg"), foot = at("leftFoot");
   const spine = at("spine"), chest = at("chest"), shoulder = at(`${side}UpperArm`);
   const elbow = at(`${side}LowerArm`), wrist = at(`${side}Hand`);
   if (!hip || !shin || !foot || !spine || !chest || !shoulder || !elbow || !wrist || point.y >= hip.y) return;
-  const a = V.distance(shoulder, elbow), b = V.distance(elbow, wrist), hand = V.length(socket.frame.position);
-  if (V.distance(shoulder, point) <= a + b + hand) return;
+  const a = V.distance(shoulder, elbow), b = V.distance(elbow, wrist);
+  const handle = props?.participants?.get(target.entity)?.affordances?.find((h) => h.id === target.site);
+  const diameter = handle?.kind === "handle" && handle.grip === "power" && handle.symmetry === "round" &&
+    handle.length && !grip.props.use ? handle.aperture : undefined;
+  const hand = diameter ? 0 : V.length(socket.frame.position);
+  // A transverse power grip rotates the wrist around the shaft. Keep the
+  // entire roll circle available so the loaded elbow can fold to a right
+  // angle while the wrist solver chooses an attitude for all stages.
+  const wristOffset = diameter && Rigid.prepareParent(socket.frame)(transverseGrip(frame, diameter, 1, 0));
+  const along = Q.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 });
+  const offset = wristOffset ? V.subtract(wristOffset.position, point) : { x: 0, y: 0, z: 0 };
+  const axial = V.dot(offset, along);
+  const ring = V.length(V.addScaled(offset, along, -axial));
+  const reach = Math.hypot(a, b);
+  const rise = Math.sqrt(Math.max(0, a * a - ring * ring));
+  function distance(y: number, z: number, folding = false) {
+    const delta = { x: shoulder!.x - point.x, y: y - point.y, z: z - point.z };
+    if (!diameter) return V.length(delta);
+    const height = V.dot(delta, along);
+    const far = Math.hypot(height - axial, V.length(V.addScaled(delta, along, -height)) + ring);
+    if (!folding) return far;
+    // A forearm transverse to the shaft leaves its axial rise to the
+    // upper arm. Reserve the wrist offset in that arm's reach triangle.
+    const excess = (height - axial) * Math.sign(along.y) - rise;
+    return Math.max(far, reach + excess);
+  }
+  if (distance(shoulder.y, shoulder.z) <= a + b + hand) return;
   // Use the same functional elbow margin as prepareReachLean. The grip
   // solver still has to satisfy the full oriented wrist frame.
-  const radius = Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(30 * Q.DEG2RAD)) + hand;
+  const radius = diameter ? reach : Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(30 * Q.DEG2RAD)) + hand;
   const thigh = hip.y - shin.y, calf = shin.y - foot.y;
   function maximum(bone: Bone) {
     const item = rig.skeleton!.bones.find((b) => b.bone === bone);
@@ -63,7 +92,7 @@ export function prepareGripLowering(
       y += link.y * cos - link.z * sin;
       z += link.y * sin + link.z * cos;
     }
-    return { depth, pitch: pitch / Q.DEG2RAD, distance: Math.hypot(shoulder!.x - point.x, y - point.y, z - point.z) };
+    return { depth, pitch: pitch / Q.DEG2RAD, distance: distance(y, z, true) };
   }
   let low = 0, high = 1, best = project(high);
   if (best.distance > a + b + hand) return;
