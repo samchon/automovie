@@ -65,113 +65,109 @@ export function solveRecoveryFeasibleDirection(
   if (charged?.success === false) return charged;
   const reconstruction: IAutoMovieRecoveryFeasibleArithmetic =
     measureRecoveryFeasibleArithmetic(rows, solution);
-  const step: number[] = solution.aggregate.map(
-    (value: number): number => -value,
-  );
-  const gamma: number = -solution.minimumPrice;
+  const agg: number[] = solution.aggregate;
+  const weights: readonly number[] = solution.weights;
+  const step: number[] = new Array<number>(width);
+  let stationarityScale: number = 0;
+  let stepUnbounded: boolean = false;
+  let objective: number = -solution.minimumPrice;
+  const gamma: number = objective;
   // The minimizer transfers this owned array; reuse it for an independent
   // original-QP stationarity reconstruction without another width allocation.
-  for (let axis: number = 0; axis < width; axis++)
-    solution.aggregate[axis] = step[axis]!;
+  for (let axis: number = 0; axis < width; axis++) {
+    const s: number = -agg[axis]!;
+    step[axis] = s;
+    agg[axis] = s;
+    const absS: number = Math.abs(s);
+    if (absS > stationarityScale) stationarityScale = absS;
+    if (absS === Infinity) stepUnbounded = true;
+    objective += 0.5 * s * s;
+  }
+  const absGamma: number = Math.abs(gamma);
   let maximumViolation: number = 0,
     complementarity: number = 0,
     arithmeticAllowance: number = 0;
-  let stationarityScale: number = step.reduce(
-    (maximum: number, value: number): number =>
-      Math.max(maximum, Math.abs(value)),
-    0,
-  );
   let rowsQualified: boolean = true,
     reconstructionRowsQualified: boolean = true;
+  let sum: number = 0;
+  let allWeightsNonNegative: boolean = true;
+  const adjacentFloat64 = AutoMovieGeometryMath.adjacentFloat64;
   for (let at: number = 0; at < rows.length; at++) {
     const row: IAutoMovieSimplexAtom = rows[at]!;
-    const slack: number = row.indices.reduce(
-      (sum: number, axis: number, entry: number): number =>
-        sum + row.values[entry]! * step[axis]!,
-      -gamma - row.offset,
-    );
-    const absoluteTerms: number = row.indices.reduce(
-      (total: number, axis: number, entry: number): number =>
-        total + Math.abs(row.values[entry]! * step[axis]!),
-      Math.abs(gamma) + row.offset,
-    );
-    const allowance: number =
-      64 * Number.EPSILON * (row.indices.length + 1) * absoluteTerms;
-    const rowNorm: number = row.values.reduce(
-      (total: number, value: number): number =>
-        AutoMovieGeometryMath.adjacentFloat64(total + Math.abs(value), true),
-      0,
-    );
-    const reconstructionAllowance: number = AutoMovieGeometryMath.adjacentFloat64(
+    const indices = row.indices;
+    const values = row.values;
+    const len: number = indices.length;
+    const wAt: number = weights[at]!;
+    sum += wAt;
+    if (wAt < 0) allWeightsNonNegative = false;
+    let slack: number = -gamma - row.offset;
+    let absoluteTerms: number = absGamma + row.offset;
+    let rowNorm: number = 0;
+    let rowMaximum: number = 0;
+    for (let entry: number = 0; entry < len; entry++) {
+      const axis: number = indices[entry]!;
+      const val: number = values[entry]!;
+      const prod: number = val * step[axis]!;
+      slack += prod;
+      absoluteTerms += Math.abs(prod);
+      rowNorm = adjacentFloat64(rowNorm + Math.abs(val), true);
+      const weighted: number = wAt * val;
+      agg[axis] = agg[axis]! + weighted;
+      const absW: number = Math.abs(weighted);
+      if (absW > rowMaximum) rowMaximum = absW;
+    }
+    const allowance: number = 64 * Number.EPSILON * (len + 1) * absoluteTerms;
+    const reconstructionAllowance: number = adjacentFloat64(
       allowance +
-        AutoMovieGeometryMath.adjacentFloat64(
-          AutoMovieGeometryMath.adjacentFloat64(
-            rowNorm * reconstruction.aggregate,
-            true,
-          ) + reconstruction.minimumPrice,
+        adjacentFloat64(
+          adjacentFloat64(rowNorm * reconstruction.aggregate, true) +
+            reconstruction.minimumPrice,
           true,
         ),
       true,
     );
-    arithmeticAllowance = Math.max(arithmeticAllowance, allowance);
+    if (allowance > arithmeticAllowance) arithmeticAllowance = allowance;
+    const absComp: number = Math.abs(wAt * slack);
     // An overflowing allowance bounds nothing, so it qualifies no row.
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     rowsQualified &&=
       allowance !== Infinity &&
       reconstructionAllowance !== Infinity &&
       slack <= tolerance + allowance &&
-      Math.abs(solution.weights[at]! * slack) <= tolerance + allowance;
+      absComp <= tolerance + allowance;
     reconstructionRowsQualified &&=
       slack <= tolerance + reconstructionAllowance &&
-      Math.abs(solution.weights[at]! * slack) <=
+      absComp <=
         tolerance +
-          AutoMovieGeometryMath.adjacentFloat64(
-            Math.max(1, solution.weights[at]!) * reconstructionAllowance,
+          adjacentFloat64(
+            (wAt > 1 ? wAt : 1) * reconstructionAllowance,
             true,
           );
-    let rowMaximum: number = 0;
-    for (let entry: number = 0; entry < row.indices.length; entry++) {
-      const value: number = solution.weights[at]! * row.values[entry]!;
-      solution.aggregate[row.indices[entry]!]! += value;
-      rowMaximum = Math.max(rowMaximum, Math.abs(value));
-    }
     stationarityScale += rowMaximum;
-    maximumViolation = Math.max(maximumViolation, slack);
-    complementarity = Math.max(
-      complementarity,
-      Math.abs(solution.weights[at]! * slack),
-    );
+    if (slack > maximumViolation) maximumViolation = slack;
+    if (absComp > complementarity) complementarity = absComp;
   }
-  const sum: number = solution.weights.reduce(
-    (total: number, value: number): number => total + value,
-    0,
-  );
-  const objective: number = step.reduce(
-    (total: number, value: number): number => total + 0.5 * value * value,
-    gamma,
-  );
-  const stationarityResidual: number = solution.aggregate.reduce(
-    (maximum: number, value: number): number =>
-      Math.max(maximum, Math.abs(value)),
-    0,
-  );
+  let stationarityResidual: number = 0;
+  for (let axis: number = 0; axis < width; axis++) {
+    const absA: number = Math.abs(agg[axis]!);
+    if (absA > stationarityResidual) stationarityResidual = absA;
+  }
   const stationarityAllowance: number =
     64 * Number.EPSILON * (rows.length + 1) * stationarityScale;
   const roundoffCandidate: boolean =
     solution.termination === "stalled" &&
     solution.gap <= tolerance + reconstruction.gap;
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-  function unbounded(value: number): boolean {
-    return Math.abs(value) === Infinity;
-  }
-  // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   const numericalChecks: boolean =
-    !step.some(unbounded) &&
-    ![gamma, objective, maximumViolation, complementarity].some(unbounded) &&
+    !stepUnbounded &&
+    absGamma !== Infinity &&
+    Math.abs(objective) !== Infinity &&
+    Math.abs(maximumViolation) !== Infinity &&
+    Math.abs(complementarity) !== Infinity &&
     Math.abs(sum - 1) <= 64 * Number.EPSILON * rows.length &&
     stationarityAllowance !== Infinity &&
     stationarityResidual <= tolerance + stationarityAllowance &&
-    solution.weights.every((value: number): boolean => value >= 0);
+    allWeightsNonNegative;
   const gapUpperBound: number = AutoMovieGeometryMath.adjacentFloat64(
     solution.gap + reconstruction.gap,
     true,

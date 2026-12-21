@@ -22,14 +22,16 @@ export function filterRecoveryImageGaussian(
   derivative: "none" | "x" | "y" = "none",
 ): Float64Array {
   const radius: number = Math.round(4 * sigma);
-  const gaussian: Float64Array = new Float64Array(2 * radius + 1);
+  const kernelSize: number = 2 * radius + 1;
+  const gaussian: Float64Array = new Float64Array(kernelSize);
   let total: number = 0;
   for (let offset: number = -radius; offset <= radius; offset++) {
-    const value: number = Math.exp(-0.5 * (offset / sigma) ** 2);
+    const scaled: number = offset / sigma;
+    const value: number = Math.exp(-0.5 * scaled * scaled);
     gaussian[offset + radius] = value;
     total += value;
   }
-  for (let at: number = 0; at < gaussian.length; at++) gaussian[at] /= total;
+  for (let at: number = 0; at < kernelSize; at++) gaussian[at] = gaussian[at]! / total;
   const differentiated: Float64Array =
     derivative === "none"
       ? gaussian
@@ -49,26 +51,44 @@ export function filterRecoveryImageGaussian(
   // Apply vertical then horizontal, matching the numerical observation chart.
   const intermediate: Float64Array = new Float64Array(source.length);
   const result: Float64Array = new Float64Array(source.length);
+  const rowBases: Int32Array = new Int32Array(kernelSize);
   for (let y: number = 0; y < height; y++) {
+    for (let k: number = 0; k < kernelSize; k++)
+      rowBases[k] = reflected(y + k - radius, height) * width;
+    const outRow: number = y * width;
     for (let x: number = 0; x < width; x++) {
       let value: number = 0;
-      for (let offset: number = -radius; offset <= radius; offset++) {
-        value +=
-          source[reflected(y + offset, height) * width + x]! *
-          verticalWeights[offset + radius]!;
-      }
-      intermediate[y * width + x] = value;
+      for (let k: number = 0; k < kernelSize; k++)
+        value += source[rowBases[k]! + x]! * verticalWeights[k]!;
+      intermediate[outRow + x] = value;
     }
   }
+  const leftEnd: number = radius < width ? radius : width;
+  const rightStart: number = width - radius > leftEnd ? width - radius : leftEnd;
   for (let y: number = 0; y < height; y++) {
-    for (let x: number = 0; x < width; x++) {
+    const rowOff: number = y * width;
+    for (let x: number = 0; x < leftEnd; x++) {
       let value: number = 0;
-      for (let offset: number = -radius; offset <= radius; offset++) {
+      for (let offset: number = -radius; offset <= radius; offset++)
         value +=
-          intermediate[y * width + reflected(x + offset, width)]! *
+          intermediate[rowOff + reflected(x + offset, width)]! *
           horizontalWeights[offset + radius]!;
-      }
-      result[y * width + x] = value;
+      result[rowOff + x] = value;
+    }
+    for (let x: number = leftEnd; x < rightStart; x++) {
+      let value: number = 0;
+      const base: number = rowOff + x - radius;
+      for (let k: number = 0; k < kernelSize; k++)
+        value += intermediate[base + k]! * horizontalWeights[k]!;
+      result[rowOff + x] = value;
+    }
+    for (let x: number = rightStart; x < width; x++) {
+      let value: number = 0;
+      for (let offset: number = -radius; offset <= radius; offset++)
+        value +=
+          intermediate[rowOff + reflected(x + offset, width)]! *
+          horizontalWeights[offset + radius]!;
+      result[rowOff + x] = value;
     }
   }
   return result;

@@ -165,11 +165,11 @@ export function refineRecoveryCameraMapFeasible(
           );
         if (projected === null)
           throw new Error("camera-feasible: final positive depth required");
-        total +=
-          Math.hypot(
-            projected.pixel[0] - observation.pixel[0],
-            projected.pixel[1] - observation.pixel[1],
-          ) ** 2;
+        const err: number = Math.hypot(
+          projected.pixel[0] - observation.pixel[0],
+          projected.pixel[1] - observation.pixel[1],
+        );
+        total += err * err;
       }
     return total;
   }
@@ -183,7 +183,8 @@ export function refineRecoveryCameraMapFeasible(
         ): ReturnType<Problem["evaluate"]> => {
           const charged: ReturnType<typeof charge> = charge(evaluationWork);
           if (charged?.success === false) return charged;
-          if (Math.abs(Math.hypot(...state.poses[1]!.translation) - 1) > 1e-10)
+          const t1 = state.poses[1]!.translation;
+          if (Math.abs(Math.hypot(t1[0], t1[1], t1[2]) - 1) > 1e-10)
             return null;
           let cost: number = 0,
             square: number = 0;
@@ -365,8 +366,9 @@ export function refineRecoveryCameraMapFeasible(
                   throw new Error(
                     "camera-sqp: ordered original inequality rows required",
                   );
+                const t1 = state.poses[1]!.translation;
                 if (
-                  Math.abs(Math.hypot(...state.poses[1]!.translation) - 1) >
+                  Math.abs(Math.hypot(t1[0], t1[1], t1[2]) - 1) >
                   1e-10
                 )
                   return null;
@@ -388,8 +390,9 @@ export function refineRecoveryCameraMapFeasible(
                       projected.pixel[0] - observation.pixel[0],
                       projected.pixel[1] - observation.pixel[1],
                     );
-                    const value: number =
-                      (norm / policy.maximumReprojectionErrorPx) ** 2 - 1;
+                    const ratio: number =
+                      norm / policy.maximumReprojectionErrorPx;
+                    const value: number = ratio * ratio - 1;
                     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
                     if (value === Infinity) return null;
                     values.push(value);

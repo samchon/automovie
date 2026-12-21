@@ -73,8 +73,8 @@ export function calibrateRecoveryPhotoBoards(
     policy.minimumSupport > 1 ||
     !Number.isInteger(policy.seed) || policy.seed < 0 || policy.seed > 0xffffffff ||
     // Detects overflow or underflow of this operation's squared loss scale.
-    policy.lossPx ** 2 <= 0 ||
-    policy.lossPx ** 2 === Infinity
+    policy.lossPx * policy.lossPx <= 0 ||
+    policy.lossPx * policy.lossPx === Infinity
   )
     return refuse("$input.policy", "Invalid calibration precision, sampling or loss policy.");
   let observations: number = 0;

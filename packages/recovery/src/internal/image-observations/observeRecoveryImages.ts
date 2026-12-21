@@ -174,17 +174,20 @@ export function observeRecoveryImages(
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
         [];
       const path: string = `$input.views[${index}]`;
+      const width: number = view.width;
+      const height: number = view.height;
+      const rgb8 = view.rgb8;
       let previousRow: number | undefined;
-      for (let row: number = 0; row < view.height; row++) {
-        let first: number = view.width,
+      for (let row: number = 0; row < height; row++) {
+        let first: number = width,
           last: number = -1,
           count: number = 0;
-        for (let column: number = 0; column < view.width; column++) {
-          const at: number = 3 * (row * view.width + column);
+        let at: number = 3 * row * width;
+        for (let column: number = 0; column < width; column++, at += 3) {
           if (
-            !redForeground[view.rgb8[at]] &&
-            !greenForeground[view.rgb8[at + 1]] &&
-            !blueForeground[view.rgb8[at + 2]]
+            redForeground[rgb8[at]!] === 0 &&
+            greenForeground[rgb8[at + 1]!] === 0 &&
+            blueForeground[rgb8[at + 2]!] === 0
           )
             continue;
           if (count === 0) first = column;
