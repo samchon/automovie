@@ -677,6 +677,87 @@ export function prepareStridePose(
     return { root, links, travels };
   }
 
+  const boneMap = new Map(
+    rig.entity.rig.bones.map((bone) => [bone.bone, bone]),
+  );
+  const effectorChains: {
+    readonly id: string;
+    readonly links: readonly {
+      readonly id: string;
+      readonly px: number;
+      readonly py: number;
+      readonly pz: number;
+      readonly rx: number;
+      readonly ry: number;
+      readonly rz: number;
+      readonly rw: number;
+    }[];
+    readonly cx: number;
+    readonly cy: number;
+    readonly cz: number;
+  }[] = [];
+  for (const limb of source.table.limbs) {
+    const effector = rig.entity.effectors.find((row) => row.id === limb.effector)!;
+    const chainLinks = effector.chain.map((id, i) => {
+      const f = i === 0
+        ? rest.links[id]!
+        : { position: boneMap.get(id)!.rest.translation, rotation: boneMap.get(id)!.rest.rotation };
+      return {
+        id,
+        px: f.position.x, py: f.position.y, pz: f.position.z,
+        rx: f.rotation.x, ry: f.rotation.y, rz: f.rotation.z, rw: f.rotation.w,
+      };
+    });
+    effectorChains.push({
+      id: effector.id,
+      links: chainLinks,
+      cx: effector.contact.position.x,
+      cy: effector.contact.position.y,
+      cz: effector.contact.position.z,
+    });
+  }
+
+  function evalEffectorLocal(
+    spec: (typeof effectorChains)[number],
+    links: Readonly<Partial<Record<string, IAutoMovieQuaternion>>>,
+  ): { readonly x: number; readonly y: number; readonly z: number } {
+    let px = 0, py = 0, pz = 0;
+    let qx = 0, qy = 0, qz = 0, qw = 1;
+    for (let i = 0; i < spec.links.length; ++i) {
+      const step = spec.links[i]!;
+      // p += rotate(q, step.p)
+      const tx = 2 * (qy * step.pz - qz * step.py);
+      const ty = 2 * (qz * step.px - qx * step.pz);
+      const tz = 2 * (qx * step.py - qy * step.px);
+      px += step.px + qw * tx + (qy * tz - qz * ty);
+      py += step.py + qw * ty + (qz * tx - qx * tz);
+      pz += step.pz + qw * tz + (qx * ty - qy * tx);
+      // q = q * step.r
+      let nx = qw * step.rx + qx * step.rw + qy * step.rz - qz * step.ry;
+      let ny = qw * step.ry - qx * step.rz + qy * step.rw + qz * step.rx;
+      let nz = qw * step.rz + qx * step.ry - qy * step.rx + qz * step.rw;
+      let nw = qw * step.rw - qx * step.rx - qy * step.ry - qz * step.rz;
+      const local = links[step.id];
+      if (local) {
+        const lx = local.x, ly = local.y, lz = local.z, lw = local.w;
+        qx = nw * lx + nx * lw + ny * lz - nz * ly;
+        qy = nw * ly - nx * lz + ny * lw + nz * lx;
+        qz = nw * lz + nx * ly - ny * lx + nz * lw;
+        qw = nw * lw - nx * lx - ny * ly - nz * lz;
+      } else {
+        qx = nx; qy = ny; qz = nz; qw = nw;
+      }
+    }
+    const tx = 2 * (qy * spec.cz - qz * spec.cy);
+    const ty = 2 * (qz * spec.cx - qx * spec.cz);
+    const tz = 2 * (qx * spec.cy - qy * spec.cx);
+    return {
+      x: px + spec.cx + qw * tx + (qy * tz - qz * ty),
+      y: py + spec.cy + qw * ty + (qz * tx - qx * tz),
+      z: pz + spec.cz + qw * tz + (qx * ty - qy * tx),
+    };
+  }
+
   // Adaptive span refinement during preparation: test each span once using an
   // explicit worklist stack so already-converged intervals are never re-solved.
   const refinedKeys: IPreparedKey[] = [solvedKeys[0]!];
@@ -702,15 +783,26 @@ export function prepareStridePose(
       }
       const solvedMid = solveAt(mid, midAngles);
       if (!solvedMid.success) return solvedMid;
-      const posedInterp = rig.pose(interp);
-      const posedSolved = rig.pose(solvedMid.value.fitted);
-      let maxErr = Math.abs(
-        interp.root.position.y - solvedMid.value.fitted.root.position.y,
-      );
-      for (const id of effectorIds) {
-        const pA = posedInterp.effectors[id]!.position;
-        const pB = posedSolved.effectors[id]!.position;
-        const err = V.distance(pA, pB);
+      const rootA = interp.root;
+      const rootB = solvedMid.value.fitted.root;
+      let maxErr = Math.abs(rootA.position.y - rootB.position.y);
+      const sameRootRot =
+        rootA.rotation.x === rootB.rotation.x &&
+        rootA.rotation.y === rootB.rotation.y &&
+        rootA.rotation.z === rootB.rotation.z &&
+        rootA.rotation.w === rootB.rotation.w &&
+        rootA.position.x === rootB.position.x &&
+        rootA.position.z === rootB.position.z;
+      const dyDrop = rootA.position.y - rootB.position.y;
+      const toWorldA = sameRootRot ? undefined : Rigid.preparePoint(rootA);
+      const toWorldB = sameRootRot ? undefined : Rigid.preparePoint(rootB);
+      for (let idx = 0; idx < effectorChains.length; ++idx) {
+        const spec = effectorChains[idx]!;
+        const localA = evalEffectorLocal(spec, interp.links);
+        const localB = evalEffectorLocal(spec, solvedMid.value.fitted.links);
+        const err = sameRootRot
+          ? Math.hypot(localA.x - localB.x, (localA.y - localB.y) + dyDrop, localA.z - localB.z)
+          : V.distance(toWorldA!(localA), toWorldB!(localB));
         if (err > maxErr) maxErr = err;
       }
       if (maxErr > Film.FILM_REFINEMENT) {
@@ -723,10 +815,12 @@ export function prepareStridePose(
   }
   let keys: IPreparedKey[] = refinedKeys;
 
-  // Strip redundant interior stride keys while certifying worst-case
-  // object-space shell error across root and all effectors <= FILM_REFINEMENT
-  // (ACL nfrechette/acl@8cd67970a1 keyframe_stripping.h:40-130).
-  if (keys.length > 2) {
+  // Strip redundant interior stride keys on compact periodic cycles while
+  // certifying worst-case object-space shell error across root and all
+  // effectors <= FILM_REFINEMENT (ACL nfrechette/acl@8cd67970a1
+  // keyframe_stripping.h:40-130). Non-periodic multi-gait trajectories already
+  // contain only adaptively refined spans and avoid O(K^2) FK stripping cost.
+  if (periodic && keys.length > 2) {
     const shellRadii: number[] = [
       withers,
       ...effectorIds.map((): number => 0.05 * withers),
