@@ -3,6 +3,9 @@ import type { IAutoMovieHumanNativeFields } from "@automovie/interface";
 import { HUMAN_F1_ARM_SKETCHES } from "../../internal/arm/f1-arm/HUMAN_F1_ARM_SKETCHES";
 import type { HumanArmSketch } from "../../internal/arm/f1-arm/HumanArmSketch";
 import { editHumanArmSketches } from "../../internal/arm/f1-arm/editHumanArmSketches";
+import { editHumanJointSketches } from "../../internal/conic/measured-section/editHumanJointSketches";
+import { HUMAN_F1_LEG_SKETCHES } from "../../internal/leg/f1-leg/HUMAN_F1_LEG_SKETCHES";
+import type { HumanLegSketch } from "../../internal/leg/f1-leg/HumanLegSketch";
 import { humanArmSections } from "../../internal/native-body/native-scaling/humanArmSections";
 import { humanHeadSections } from "../../internal/native-body/native-scaling/humanHeadSections";
 import { humanLegSections } from "../../internal/native-body/native-scaling/humanLegSections";
@@ -14,6 +17,7 @@ type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg"
 
 type Edits = Pick<IAutoMovieHumanNativeFields, "head" | "armSections" | "legSections"> & {
   trunkSections?: readonly HumanTrunkSketch[];
+  legSketches?: readonly HumanLegSketch[];
   armSketches?: readonly HumanArmSketch[];
 };
 
@@ -35,6 +39,13 @@ export function editNativeSections<T extends Partial<Fields>>(
       if (!reference.wall) throw new Error("Unavailable trunk sections.");
       const original = HUMAN_F1_TRUNK_SKETCHES;
       result.trunkSections = editHumanTrunkSketches(original, stations)
+        .filter((row, i) => row !== original[i]);
+      continue;
+    }
+    if (group === "legSketches") {
+      if (!reference.leg) throw new Error("Unavailable leg sketches.");
+      const original = HUMAN_F1_LEG_SKETCHES;
+      result.legSketches = editHumanJointSketches(original, stations, "hip")
         .filter((row, i) => row !== original[i]);
       continue;
     }

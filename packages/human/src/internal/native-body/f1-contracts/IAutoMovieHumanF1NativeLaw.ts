@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmSketch } from "../../arm/f1-arm/HumanArmSketch";
+import type { HumanLegSketch } from "../../leg/f1-leg/HumanLegSketch";
 import type { HumanTrunkSketch } from "../trunk-sketch/HumanTrunkSketch";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 
@@ -17,6 +18,8 @@ export namespace IAutoMovieHumanF1NativeLaw {
     trunkSections?: readonly HumanTrunkSketch[];
     /** Signed contacts and arc controls at the arm's original joint offsets. */
     armSketches?: readonly HumanArmSketch[];
+    /** Signed contacts and arc controls at the leg's original joint offsets. */
+    legSketches?: readonly HumanLegSketch[];
   }
   export type ITapeFields = IAutoMovieHumanNativeFields.ITapeFields;
 

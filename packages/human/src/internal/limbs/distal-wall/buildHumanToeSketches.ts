@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
+import { prepareHumanJointStations } from "../../kinematics/path-runs/prepareHumanJointStations";
 import type { IHumanDistalSection } from "./IHumanDistalSection";
 import { buildHumanDigitWall } from "./buildHumanDigitWall";
 
@@ -24,10 +24,7 @@ export function buildHumanToeSketches(
 ): ReturnType<typeof buildHumanDigitWall> {
   if (path.centres.length !== 3)
     throw new Error("Toe sketches require a single interphalangeal hinge.");
-  const hinge = humanPathRunsJoints(path.centres, path.halves)[1]!;
-  const origin = Math.round(100 * hinge);
-  const station = (offset: number): number =>
-    (origin + Math.round(100 * offset)) / 100;
+  const station = prepareHumanJointStations(path, { hinge: 1 });
   // Work in the fitted tape's hundredths of a millimetre. Half-division
   // centres then recover the signed contacts exactly after conversion.
   const point = ([u, v]: Point): Point => [Math.round(100 * u), Math.round(100 * v)];
@@ -41,7 +38,7 @@ export function buildHumanToeSketches(
       const u = (front[0] + back[0]) / 2;
       const v = (positive[1] + negative[1]) / 2;
       return {
-        stationMm: station(offset),
+        stationMm: station("hinge", offset),
         depth: front[0] - back[0],
         breadth: positive[1] - negative[1],
         centre: [u, v],
@@ -52,7 +49,7 @@ export function buildHumanToeSketches(
         },
       };
     }),
-    station(poleOffsetMm),
+    station("hinge", poleOffsetMm),
     100,
   );
 }

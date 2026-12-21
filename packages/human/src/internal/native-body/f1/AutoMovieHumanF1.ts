@@ -20,11 +20,14 @@ import { HUMAN_F1_ARM_MATCH } from "../../arm/f1-arm/HUMAN_F1_ARM_MATCH";
 import { HUMAN_F1_ARM_SKETCHES } from "../../arm/f1-arm/HUMAN_F1_ARM_SKETCHES";
 import { buildHumanArmSketches } from "../../arm/f1-arm/buildHumanArmSketches";
 import { editHumanArmSketches } from "../../arm/f1-arm/editHumanArmSketches";
+import { editHumanJointSketches } from "../../conic/measured-section/editHumanJointSketches";
 import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
 import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
+import { HUMAN_F1_LEG_SKETCHES } from "../../leg/f1-leg/HUMAN_F1_LEG_SKETCHES";
+import { buildHumanLegSketches } from "../../leg/f1-leg/buildHumanLegSketches";
 import { orderHumanDigitFan } from "../../limbs/digit-roots/orderHumanDigitFan";
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { HUMAN_DIGIT_FAN_SAMPLING } from "../body-construction/HUMAN_DIGIT_FAN_SAMPLING";
@@ -295,6 +298,11 @@ export namespace AutoMovieHumanF1 {
         ...buildHumanArmSketches(rows, HUMAN_F1_ARM, HUMAN_F1_ARM_MATCH),
       }, HUMAN_F1_ARM_ROOT);
       neutral = { ...neutral, body: { ...neutral.body, arm } };
+    }
+    if (fields.legSketches !== undefined) {
+      const rows = editHumanJointSketches(HUMAN_F1_LEG_SKETCHES, fields.legSketches, "hip");
+      const leg = { ...BODY.leg, ...buildHumanLegSketches(rows, BODY.leg) };
+      neutral = { ...neutral, body: { ...neutral.body, leg } };
     }
     if (neutral !== NEUTRAL) {
       // The port calibrations and the source readers must see the same
