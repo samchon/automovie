@@ -1,13 +1,11 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPointTriangulation,
   IAutoMovieSingularDecomposition,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
@@ -73,31 +71,36 @@ export function triangulateRecoveryCameraPoint(
     return null;
   const homogeneous: number[] = factors.rightColumns[3]!;
   if (homogeneous[3] === 0) return null;
-  const point: [number, number, number] = [
-    homogeneous[0]! / homogeneous[3]!,
-    homogeneous[1]! / homogeneous[3]!,
-    homogeneous[2]! / homogeneous[3]!,
-  ];
+  const px: number = homogeneous[0]! / homogeneous[3]!;
+  const py: number = homogeneous[1]! / homogeneous[3]!;
+  const pz: number = homogeneous[2]! / homogeneous[3]!;
   // A near-zero homogeneous weight overflows the point it divides. Test it
   // before the rotation, whose Engine action refuses an infinite product.
-  if (point.some(isInfinite) || point[2] === 0) return null;
-  const rotated: [number, number, number] = AutoMovieGeometryMatrix3.apply(
-    r,
-    point,
-  );
-  const inSecond: [number, number, number] = [
-    rotated[0] + t[0]!,
-    rotated[1] + t[1]!,
-    rotated[2] + t[2]!,
-  ];
-  if (inSecond.some(isInfinite) || inSecond[2] === 0) return null;
+  if (
+    Math.abs(px) === Infinity ||
+    Math.abs(py) === Infinity ||
+    Math.abs(pz) === Infinity ||
+    pz === 0
+  )
+    return null;
+  const point: [number, number, number] = [px, py, pz];
+  const s0: number = r[0]! * px + r[1]! * py + r[2]! * pz + t[0]!;
+  const s1: number = r[3]! * px + r[4]! * py + r[5]! * pz + t[1]!;
+  const s2: number = r[6]! * px + r[7]! * py + r[8]! * pz + t[2]!;
+  if (
+    Math.abs(s0) === Infinity ||
+    Math.abs(s1) === Infinity ||
+    Math.abs(s2) === Infinity ||
+    s2 === 0
+  )
+    return null;
   const projection1: [number, number, number] | null = projectCalibratedPoint(
     first.matrix,
-    [point[0] / point[2], point[1] / point[2], 1],
+    [px / pz, py / pz, 1],
   );
   const projection2: [number, number, number] | null = projectCalibratedPoint(
     second.matrix,
-    [inSecond[0] / inSecond[2], inSecond[1] / inSecond[2], 1],
+    [s0 / s2, s1 / s2, 1],
   );
   if (projection1 === null || projection2 === null) return null;
   const firstReprojectionPx: number = Math.hypot(
@@ -113,9 +116,9 @@ export function triangulateRecoveryCameraPoint(
     return null;
   return {
     point,
-    firstDepth: point[2],
-    secondDepth: inSecond[2],
-    positiveDepth: point[2] > 0 && inSecond[2] > 0,
+    firstDepth: pz,
+    secondDepth: s2,
+    positiveDepth: pz > 0 && s2 > 0,
     parallaxRadians,
     firstReprojectionPx,
     secondReprojectionPx,
@@ -128,12 +131,6 @@ export function triangulateRecoveryCameraPoint(
  * and the difference of the two products in each cross-product component.
  */
 const PARALLEL_RAY_RESOLUTION: number = 16 * Number.EPSILON;
-
-/** A point at infinity has no triangulated position. */
-// Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-function isInfinite(value: number): boolean {
-  return Math.abs(value) === Infinity;
-}
 
 /** Finite calibration can overflow the forward action, which leaves no image evidence. */
 function projectCalibratedPoint(
@@ -157,27 +154,27 @@ function measureParallax(
   rotation: readonly number[],
 ): number | null {
   // A free ray rotates into the first frame without a camera-centre shift.
-  const backward: [number, number, number] = AutoMovieGeometryMatrix3.apply(
-    AutoMovieGeometryMatrix3.transpose(rotation),
-    second,
-  );
-  const norm1: number = Math.hypot(...first);
-  const norm2: number = Math.hypot(...backward);
+  const bx: number =
+    rotation[0]! * second[0] + rotation[3]! * second[1] + rotation[6]! * second[2];
+  const by: number =
+    rotation[1]! * second[0] + rotation[4]! * second[1] + rotation[7]! * second[2];
+  const bz: number =
+    rotation[2]! * second[0] + rotation[5]! * second[1] + rotation[8]! * second[2];
+  const norm1: number = Math.hypot(first[0], first[1], first[2]);
+  const norm2: number = Math.hypot(bx, by, bz);
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (norm1 <= 0 || norm2 <= 0 || norm1 === Infinity || norm2 === Infinity)
     return null;
-  const unit1: IAutoMovieVector3 = {
-    x: first[0] / norm1,
-    y: first[1] / norm1,
-    z: first[2] / norm1,
-  };
-  const unit2: IAutoMovieVector3 = {
-    x: backward[0] / norm2,
-    y: backward[1] / norm2,
-    z: backward[2] / norm2,
-  };
-  const cross: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(unit1, unit2);
-  const sine: number = Math.hypot(cross.x, cross.y, cross.z);
+  const u1x: number = first[0] / norm1;
+  const u1y: number = first[1] / norm1;
+  const u1z: number = first[2] / norm1;
+  const u2x: number = bx / norm2;
+  const u2y: number = by / norm2;
+  const u2z: number = bz / norm2;
+  const cx: number = u1y * u2z - u1z * u2y;
+  const cy: number = u1z * u2x - u1x * u2z;
+  const cz: number = u1x * u2y - u1y * u2x;
+  const sine: number = Math.hypot(cx, cy, cz);
   if (sine <= PARALLEL_RAY_RESOLUTION) return null;
-  return Math.atan2(sine, AutoMovieGeometryVector3.dot(unit1, unit2));
+  return Math.atan2(sine, u1x * u2x + u1y * u2y + u1z * u2z);
 }

@@ -54,48 +54,63 @@ export function factorRecoveryMapCurvature(
   for (const row of physicalRows)
     validateRecoveryMapMetricRow(row, cameraWidth + 3 * pointScales.length);
   for (const point of blocks.points) {
+    const p0: number[] = point[0]!;
+    const p1: number[] = point[1]!;
+    const p2: number[] = point[2]!;
     for (let axis: number = 0; axis < 3; axis++) {
-      let value: number = point[axis]![axis]!;
-      for (let previous: number = 0; previous < axis; previous++)
-        value -= point[previous]![axis]! ** 2;
+      const pAxis: number[] = point[axis]!;
+      let value: number = pAxis[axis]!;
+      for (let previous: number = 0; previous < axis; previous++) {
+        const prev: number = point[previous]![axis]!;
+        value -= prev * prev;
+      }
       if (value <= 0)
         return { metric: null, rows: null, reason: "point-pivot" };
       const root: number = Math.sqrt(value);
       if (root <= 0) return { metric: null, rows: null, reason: "point-pivot" };
-      point[axis]![axis] = root;
+      pAxis[axis] = root;
       for (let column: number = axis + 1; column < cameraWidth + 3; column++) {
-        value = point[axis]![column]!;
+        value = pAxis[column]!;
         for (let previous: number = 0; previous < axis; previous++)
           value -= point[previous]![axis]! * point[previous]![column]!;
         value /= root;
         // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
         if (Math.abs(value) === Infinity)
           return { metric: null, rows: null, reason: "point-pivot" };
-        point[axis]![column] = value;
+        pAxis[column] = value;
       }
     }
-    for (let axis: number = 0; axis < cameraWidth; axis++)
+    for (let axis: number = 0; axis < cameraWidth; axis++) {
+      const cAxis: number[] = blocks.camera[axis]!;
+      const p0a: number = p0[3 + axis]!;
+      const p1a: number = p1[3 + axis]!;
+      const p2a: number = p2[3 + axis]!;
       for (let column: number = axis; column < cameraWidth; column++) {
-        let value: number = blocks.camera[axis]![column]!;
-        for (let component: number = 0; component < 3; component++)
-          value -=
-            point[component]![3 + axis]! * point[component]![3 + column]!;
+        const value: number =
+          cAxis[column]! -
+          p0a * p0[3 + column]! -
+          p1a * p1[3 + column]! -
+          p2a * p2[3 + column]!;
         // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
         if (Math.abs(value) === Infinity)
           return { metric: null, rows: null, reason: "camera-pivot" };
-        blocks.camera[axis]![column] = value;
+        cAxis[column] = value;
       }
+    }
   }
   for (let axis: number = 0; axis < cameraWidth; axis++) {
-    let value: number = blocks.camera[axis]![axis]!;
-    for (let previous: number = 0; previous < axis; previous++)
-      value -= blocks.camera[previous]![axis]! ** 2;
+    const cAxis: number[] = blocks.camera[axis]!;
+    let value: number = cAxis[axis]!;
+    for (let previous: number = 0; previous < axis; previous++) {
+      const prev: number = blocks.camera[previous]![axis]!;
+      value -= prev * prev;
+    }
     if (value <= 0) return { metric: null, rows: null, reason: "camera-pivot" };
     const root: number = Math.sqrt(value);
     if (root <= 0) return { metric: null, rows: null, reason: "camera-pivot" };
-    blocks.camera[axis]![axis] = root;
+    cAxis[axis] = root;
     for (let column: number = axis + 1; column < cameraWidth; column++) {
-      value = blocks.camera[axis]![column]!;
+      value = cAxis[column]!;
       for (let previous: number = 0; previous < axis; previous++)
         value -=
           blocks.camera[previous]![axis]! * blocks.camera[previous]![column]!;
@@ -103,7 +118,7 @@ export function factorRecoveryMapCurvature(
       // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
       if (Math.abs(value) === Infinity)
         return { metric: null, rows: null, reason: "camera-pivot" };
-      blocks.camera[axis]![column] = value;
+      cAxis[column] = value;
     }
   }
   const metric: IAutoMovieRecoveryMapTriangularMetric =

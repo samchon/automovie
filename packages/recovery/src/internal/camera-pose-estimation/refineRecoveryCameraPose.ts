@@ -70,30 +70,48 @@ export function refineRecoveryCameraPose(
   };
   for (; iterations < policy.maxIterations; iterations++) {
     if (prepared === null) {
-      const weighted: number[][] = [],
-        right: number[] = [],
-        scales: number[] = new Array<number>(5).fill(0);
-      for (let at: number = 0; at < linear.residuals.length; at++) {
+      const count: number = linear.residuals.length;
+      const weighted: number[][] = new Array<number[]>(count);
+      const right: number[] = new Array<number>(count);
+      let s0: number = 0;
+      let s1: number = 0;
+      let s2: number = 0;
+      let s3: number = 0;
+      let s4: number = 0;
+      for (let at: number = 0; at < count; at++) {
+        const res: number = linear.residuals[at]!;
         const weight: number =
-          1 /
-          Math.sqrt(Math.hypot(1, linear.residuals[at]! / policy.lossScalePx));
-        const row: number[] = linear.jacobian[at]!.map(
-          (value: number): number => value * weight,
-        );
-        weighted.push(row);
-        right.push(-linear.residuals[at]! * weight);
-        for (let column: number = 0; column < 5; column++)
-          scales[column] = Math.hypot(scales[column]!, row[column]!);
+          1 / Math.sqrt(Math.hypot(1, res / policy.lossScalePx));
+        const jRow: readonly number[] = linear.jacobian[at]!;
+        const r0: number = jRow[0]! * weight;
+        const r1: number = jRow[1]! * weight;
+        const r2: number = jRow[2]! * weight;
+        const r3: number = jRow[3]! * weight;
+        const r4: number = jRow[4]! * weight;
+        weighted[at] = [r0, r1, r2, r3, r4];
+        right[at] = -res * weight;
+        s0 = Math.hypot(s0, r0);
+        s1 = Math.hypot(s1, r1);
+        s2 = Math.hypot(s2, r2);
+        s3 = Math.hypot(s3, r3);
+        s4 = Math.hypot(s4, r4);
       }
-      if (scales.some((scale: number): boolean => scale <= 0))
+      if (s0 <= 0 || s1 <= 0 || s2 <= 0 || s3 <= 0 || s4 <= 0)
         throw new Error(
           "camera-refinement: unresolved local parameter direction",
         );
-      const rows: number[][] = weighted.map((row: number[]): number[] =>
-        row.map(
-          (value: number, column: number): number => value / scales[column]!,
-        ),
-      );
+      const scales: number[] = [s0, s1, s2, s3, s4];
+      const rows: number[][] = new Array<number[]>(count);
+      for (let at: number = 0; at < count; at++) {
+        const wRow: number[] = weighted[at]!;
+        rows[at] = [
+          wRow[0]! / s0,
+          wRow[1]! / s1,
+          wRow[2]! / s2,
+          wRow[3]! / s3,
+          wRow[4]! / s4,
+        ];
+      }
       const rank: IAutoMovieSingularDecomposition =
         AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
       const ratio: number = rank.singularValues[4]! / rank.singularValues[0]!;
@@ -103,7 +121,7 @@ export function refineRecoveryCameraPose(
       let gradient: number = 0;
       for (let column: number = 0; column < 5; column++) {
         let component: number = 0;
-        for (let at: number = 0; at < rows.length; at++)
+        for (let at: number = 0; at < count; at++)
           component += rows[at]![column]! * right[at]!;
         gradient = Math.max(gradient, Math.abs(component));
       }
@@ -115,29 +133,42 @@ export function refineRecoveryCameraPose(
     }
     const rootDamping: number = Math.sqrt(damping);
     const augmented: number[][] = prepared.rows.slice();
-    for (let row: number = 0; row < 5; row++)
-      augmented.push(
-        Array.from({ length: 5 }, (_: unknown, column: number): number =>
-          row === column ? rootDamping : 0,
-        ),
-      );
+    augmented.push(
+      [rootDamping, 0, 0, 0, 0],
+      [0, rootDamping, 0, 0, 0],
+      [0, 0, rootDamping, 0, 0],
+      [0, 0, 0, rootDamping, 0],
+      [0, 0, 0, 0, rootDamping],
+    );
     const factors: IAutoMovieSingularDecomposition =
       AutoMovieGeometryMath.decomposeSingularMatrix(augmented, options);
-    const scaledStep: number[] = new Array<number>(5).fill(0);
+    let ss0: number = 0;
+    let ss1: number = 0;
+    let ss2: number = 0;
+    let ss3: number = 0;
+    let ss4: number = 0;
+    const rightLen: number = prepared.right.length;
     for (let component: number = 0; component < 5; component++) {
+      const leftCol: readonly number[] = factors.leftColumns[component]!;
       let projection: number = 0;
-      for (let row: number = 0; row < prepared.right.length; row++)
-        projection +=
-          factors.leftColumns[component]![row]! * prepared.right[row]!;
+      for (let row: number = 0; row < rightLen; row++)
+        projection += leftCol[row]! * prepared.right[row]!;
       const coefficient: number =
         projection / factors.singularValues[component]!;
-      for (let column: number = 0; column < 5; column++)
-        scaledStep[column] +=
-          factors.rightColumns[component]![column]! * coefficient;
+      const rightCol: readonly number[] = factors.rightColumns[component]!;
+      ss0 += rightCol[0]! * coefficient;
+      ss1 += rightCol[1]! * coefficient;
+      ss2 += rightCol[2]! * coefficient;
+      ss3 += rightCol[3]! * coefficient;
+      ss4 += rightCol[4]! * coefficient;
     }
-    const step: number[] = scaledStep.map(
-      (value: number, at: number): number => value / prepared!.scales[at]!,
-    );
+    const step: number[] = [
+      ss0 / prepared.scales[0]!,
+      ss1 / prepared.scales[1]!,
+      ss2 / prepared.scales[2]!,
+      ss3 / prepared.scales[3]!,
+      ss4 / prepared.scales[4]!,
+    ];
     const candidate: typeof pose = stepRecoveryRelativePose(
       pose,
       model.tangent,
@@ -151,15 +182,17 @@ export function refineRecoveryCameraPose(
         firstPoints,
         secondPoints,
       );
-    if (
-      errors.some((error: (typeof errors)[number]): boolean => error === null)
-    )
-      throw new Error("camera-refinement: undefined trial pixel objective");
-    const nextCost: number = costOf(
-      errors.map(
-        (error: (typeof errors)[number]): number => error!.signedSampsonPx,
-      ),
-    );
+    let nextCost: number = 0;
+    for (let i: number = 0; i < errors.length; i++) {
+      const err = errors[i];
+      if (err === null || err === undefined)
+        throw new Error("camera-refinement: undefined trial pixel objective");
+      const residual: number = err.signedSampsonPx;
+      const absolute: number = Math.abs(residual);
+      nextCost +=
+        absolute *
+        (absolute / (Math.hypot(1, residual / policy.lossScalePx) + 1));
+    }
     if (nextCost < cost) {
       const decrease: number = cost - nextCost;
       pose = candidate;
@@ -171,7 +204,7 @@ export function refineRecoveryCameraPose(
         throw new Error(
           "camera-refinement: damping is no longer representable",
         );
-      if (Math.hypot(...step) <= 1e-8) {
+      if (Math.hypot(step[0]!, step[1]!, step[2]!, step[3]!, step[4]!) <= 1e-8) {
         termination = "step";
         iterations++;
         break;

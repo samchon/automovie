@@ -47,7 +47,9 @@ export function differentiateRecoveryMapProjection(
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     q[2]! <= 0 ||
-    q.some(isRecoveryCameraArithmeticOverflow) ||
+    isRecoveryCameraArithmeticOverflow(q[0]!) ||
+    isRecoveryCameraArithmeticOverflow(q[1]!) ||
+    isRecoveryCameraArithmeticOverflow(q[2]!) ||
     inverseDepth * inverseDepth === Infinity
   )
     return null;
@@ -86,103 +88,145 @@ export function differentiateRecoveryMapProjection(
     if (tangent === null) {
       for (let axis: number = 0; axis < 3; axis++) first[axis]![3 + axis] = 1;
     } else {
-      const norm: number = Math.hypot(...pose.translation);
+      const t0: number = pose.translation[0]!;
+      const t1: number = pose.translation[1]!;
+      const t2: number = pose.translation[2]!;
+      const norm: number = Math.hypot(t0, t1, t2);
       if (norm <= 0) return null;
-      const squared: number = norm * norm,
-        fourth: number = squared * squared;
-      const products: number[] = tangent.map((row: readonly number[]): number =>
-        row.reduce(
-          (sum: number, value: number, axis: number): number =>
-            sum + value * pose.translation[axis]!,
-          0,
-        ),
-      );
+      const squared: number = norm * norm;
+      const fourth: number = squared * squared;
+      const tan0 = tangent[0]!;
+      const tan1 = tangent[1]!;
+      const prod0: number = tan0[0] * t0 + tan0[1] * t1 + tan0[2] * t2;
+      const prod1: number = tan1[0] * t0 + tan1[1] * t1 + tan1[2] * t2;
       if (
-        [squared, fourth, ...products].some(isRecoveryCameraArithmeticOverflow)
+        isRecoveryCameraArithmeticOverflow(squared) ||
+        isRecoveryCameraArithmeticOverflow(fourth) ||
+        isRecoveryCameraArithmeticOverflow(prod0) ||
+        isRecoveryCameraArithmeticOverflow(prod1)
       )
         return null;
       const differential: [number, number, number][] | null =
         differentiateRecoveryMapTangent(pose.translation, tangent);
       if (differential === null) return null;
-      for (let axis: number = 0; axis < 2; axis++)
+      const products: readonly [number, number] = [prod0, prod1];
+      const dot00: number =
+        tan0[0] * tan0[0] + tan0[1] * tan0[1] + tan0[2] * tan0[2];
+      const dot01: number =
+        tan0[0] * tan1[0] + tan0[1] * tan1[1] + tan0[2] * tan1[2];
+      const dot11: number =
+        tan1[0] * tan1[0] + tan1[1] * tan1[1] + tan1[2] * tan1[2];
+      for (let axis: number = 0; axis < 2; axis++) {
+        const tanA = tangent[axis]!;
+        const prodA: number = products[axis]!;
         for (let component: number = 0; component < 3; component++) {
           first[component]![3 + axis] = differential[axis]![component]!;
+          const tComp: number = pose.translation[component]!;
+          const tanAComp: number = tanA[component]!;
+          const secCompAxis: number[] = second[component]![3 + axis]!;
           for (let other: number = 0; other < 2; other++) {
-            const dot: number = tangent[axis]!.reduce(
-              (sum: number, value: number, at: number): number =>
-                sum + value * tangent[other]![at]!,
-              0,
-            );
-            second[component]![3 + axis]![3 + other] =
+            const dot: number =
+              axis === other ? (axis === 0 ? dot00 : dot11) : dot01;
+            const prodO: number = products[other]!;
+            secCompAxis[3 + other] =
               -(
-                tangent[axis]![component]! * products[other]! +
-                tangent[other]![component]! * products[axis]! +
-                pose.translation[component]! * dot
+                tanAComp * prodO +
+                tangent[other]![component]! * prodA +
+                tComp * dot
               ) /
                 squared +
-              (3 *
-                pose.translation[component]! *
-                products[axis]! *
-                products[other]!) /
-                fourth;
+              (3 * tComp * prodA * prodO) / fourth;
           }
         }
-    }
-  }
-  for (let axis: number = 0; axis < 3; axis++) {
-    const column: number[] = [
-      pose.rotation[axis]!,
-      pose.rotation[3 + axis]!,
-      pose.rotation[6 + axis]!,
-    ];
-    for (let component: number = 0; component < 3; component++) {
-      first[component]![count + axis] = column[component]!;
-      if (count > 0)
-        for (let rotation: number = 0; rotation < 3; rotation++) {
-          const mixedDerivative: number = cross(rotation, column, component);
-          second[component]![count + axis]![rotation] = mixedDerivative;
-          second[component]![rotation]![count + axis] = mixedDerivative;
-        }
-    }
-  }
-  const jacobian: number[][] = [],
-    hessians: number[][][] = [];
-  for (let pixelAxis: number = 0; pixelAxis < 2; pixelAxis++) {
-    const local: number[] = new Array<number>(width).fill(0);
-    const hessian: number[][] = Array.from({ length: width }, (): number[] =>
-      new Array<number>(width).fill(0),
-    );
-    for (let axis: number = 0; axis < width; axis++) {
-      for (let component: number = 0; component < 3; component++)
-        local[axis]! +=
-          gradient[pixelAxis]![component]! * first[component]![axis]!;
-      for (let other: number = axis; other < width; other++) {
-        let value: number = 0;
-        for (let component: number = 0; component < 3; component++) {
-          value +=
-            gradient[pixelAxis]![component]! *
-            second[component]![axis]![other]!;
-          for (let next: number = 0; next < 3; next++) {
-            const quotient: number =
-              -(
-                (next === 2 ? gradient[pixelAxis]![component]! : 0) +
-                (component === 2 ? gradient[pixelAxis]![next]! : 0)
-              ) / q[2]!;
-            value += first[component]![axis]! * quotient * first[next]![other]!;
-          }
-        }
-        hessian[other]![axis] = value;
-        hessian[axis]![other] = value;
       }
     }
-    if (
-      local.some(isRecoveryCameraArithmeticOverflow) ||
-      hessian.some((row: number[]): boolean => row.some(isRecoveryCameraArithmeticOverflow))
-    )
-      return null;
+  }
+  const f0: number[] = first[0]!;
+  const f1: number[] = first[1]!;
+  const f2: number[] = first[2]!;
+  for (let axis: number = 0; axis < 3; axis++) {
+    const c0: number = pose.rotation[axis]!;
+    const c1: number = pose.rotation[3 + axis]!;
+    const c2: number = pose.rotation[6 + axis]!;
+    f0[count + axis] = c0;
+    f1[count + axis] = c1;
+    f2[count + axis] = c2;
+    if (count > 0) {
+      const col: number = count + axis;
+      // rotation = 0: cross(0, col, c): c=0 -> 0, c=1 -> -c2, c=2 -> c1
+      second[0]![col]![0] = 0;
+      second[0]![0]![col] = 0;
+      second[1]![col]![0] = -c2;
+      second[1]![0]![col] = -c2;
+      second[2]![col]![0] = c1;
+      second[2]![0]![col] = c1;
+      // rotation = 1: cross(1, col, c): c=0 -> c2, c=1 -> 0, c=2 -> -c0
+      second[0]![col]![1] = c2;
+      second[0]![1]![col] = c2;
+      second[1]![col]![1] = 0;
+      second[1]![1]![col] = 0;
+      second[2]![col]![1] = -c0;
+      second[2]![1]![col] = -c0;
+      // rotation = 2: cross(2, col, c): c=0 -> -c1, c=1 -> c0, c=2 -> 0
+      second[0]![col]![2] = -c1;
+      second[0]![2]![col] = -c1;
+      second[1]![col]![2] = c0;
+      second[1]![2]![col] = c0;
+      second[2]![col]![2] = 0;
+      second[2]![2]![col] = 0;
+    }
+  }
+  const jacobian: number[][] = [];
+  const hessians: number[][][] = [];
+  const q2: number = q[2]!;
+  const s0: number[][] = second[0]!;
+  const s1: number[][] = second[1]!;
+  const s2: number[][] = second[2]!;
+  for (let pixelAxis: number = 0; pixelAxis < 2; pixelAxis++) {
+    const grad: readonly number[] = gradient[pixelAxis]!;
+    const g0: number = grad[0]!;
+    const g1: number = grad[1]!;
+    const g2: number = grad[2]!;
+    const q02: number = -g0 / q2;
+    const q12: number = -g1 / q2;
+    const q22: number = -(g2 + g2) / q2;
+    const local: number[] = new Array<number>(width);
+    const hessian: number[][] = new Array<number[]>(width);
+    for (let i: number = 0; i < width; i++) hessian[i] = new Array<number>(width);
+    for (let axis: number = 0; axis < width; axis++) {
+      const f0a: number = f0[axis]!;
+      const f1a: number = f1[axis]!;
+      const f2a: number = f2[axis]!;
+      const locVal: number = g0 * f0a + g1 * f1a + g2 * f2a;
+      if (isRecoveryCameraArithmeticOverflow(locVal)) return null;
+      local[axis] = locVal;
+      const s0a: number[] = s0[axis]!;
+      const s1a: number[] = s1[axis]!;
+      const s2a: number[] = s2[axis]!;
+      const hAxis: number[] = hessian[axis]!;
+      for (let other: number = axis; other < width; other++) {
+        const f0o: number = f0[other]!;
+        const f1o: number = f1[other]!;
+        const f2o: number = f2[other]!;
+        let value: number = g0 * s0a[other]! + f0a * q02 * f2o;
+        value += g1 * s1a[other]! + f1a * q12 * f2o;
+        value +=
+          g2 * s2a[other]! +
+          f2a * q02 * f0o +
+          f2a * q12 * f1o +
+          f2a * q22 * f2o;
+        if (isRecoveryCameraArithmeticOverflow(value)) return null;
+        hessian[other]![axis] = value;
+        hAxis[other] = value;
+      }
+    }
     jacobian.push(local);
     hessians.push(hessian);
   }
-  if (pixel.some(isRecoveryCameraArithmeticOverflow)) return null;
+  if (
+    isRecoveryCameraArithmeticOverflow(pixel[0]) ||
+    isRecoveryCameraArithmeticOverflow(pixel[1])
+  )
+    return null;
   return { pixel, jacobian, hessians };
 }
