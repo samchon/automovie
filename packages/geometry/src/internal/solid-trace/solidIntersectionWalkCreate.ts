@@ -61,16 +61,26 @@ export function solidIntersectionWalkCreate(
         p.theta,
       ).value;
       if (a1 === null || b1 === null) return null;
-      const t1: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
-        AutoMovieGeometrySolidVector.cross(
-          AutoMovieGeometrySolidVector.cross(a1.u, a1.v),
-          AutoMovieGeometrySolidVector.cross(b1.u, b1.v),
-        ),
-      );
-      if (t1 === null) return null;
-      return along !== null && AutoMovieGeometrySolidVector.dot(t1, along) < 0
-        ? AutoMovieGeometrySolidVector.scale(t1, -1)
-        : t1;
+      const na0: number = a1.u[1] * a1.v[2] - a1.u[2] * a1.v[1];
+      const na1: number = a1.u[2] * a1.v[0] - a1.u[0] * a1.v[2];
+      const na2: number = a1.u[0] * a1.v[1] - a1.u[1] * a1.v[0];
+      const nb0: number = b1.u[1] * b1.v[2] - b1.u[2] * b1.v[1];
+      const nb1: number = b1.u[2] * b1.v[0] - b1.u[0] * b1.v[2];
+      const nb2: number = b1.u[0] * b1.v[1] - b1.u[1] * b1.v[0];
+      const cx: number = na1 * nb2 - na2 * nb1;
+      const cy: number = na2 * nb0 - na0 * nb2;
+      const cz: number = na0 * nb1 - na1 * nb0;
+      const len: number = Math.hypot(cx, cy, cz);
+      if (len <= 0) return null;
+      let tx: number = cx / len;
+      let ty: number = cy / len;
+      let tz: number = cz / len;
+      if (along !== null && tx * along[0] + ty * along[1] + tz * along[2] < 0) {
+        tx = -tx;
+        ty = -ty;
+        tz = -tz;
+      }
+      return [tx, ty, tz];
     }
     /*
      * Part partials at this accepted preimage.
@@ -127,10 +137,17 @@ export function solidIntersectionWalkCreate(
     c: AutoMovieVector3Tuple,
     m: AutoMovieVector3Tuple,
   ): IAutoMovieSolidTraceLaw.ILaw {
+    const cx: number = c[0];
+    const cy: number = c[1];
+    const cz: number = c[2];
+    const mx: number = m[0];
+    const my: number = m[1];
+    const mz: number = m[2];
+    const gradTuple: [AutoMovieVector3Tuple, number] = [m, 0];
     return {
       g: (p: AutoMovieVector3Tuple): number =>
-        AutoMovieGeometrySolidVector.dot(AutoMovieGeometrySolidVector.sub(p, c), m),
-      grad: (): [AutoMovieVector3Tuple, number] => [m, 0],
+        (p[0] - cx) * mx + (p[1] - cy) * my + (p[2] - cz) * mz,
+      grad: (): [AutoMovieVector3Tuple, number] => gradTuple,
       gt: (): number => 0,
       extra: (): number => 0,
       angle: (): number => 0,
@@ -197,6 +214,8 @@ export function solidIntersectionWalkCreate(
     x0,
     face0,
     tolerance,
+    undefined,
+    true,
   );
   if (seed === null) return refuseGeometry("mesh", "no meeting near the seed");
   // Bound after the refusal, so the hoisted walks below see a present start.
@@ -224,34 +243,32 @@ export function solidIntersectionWalkCreate(
     /*
      * World tangent prediction at the requested mm chord.
      */
-    const predicted: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
-      p.point,
-      AutoMovieGeometrySolidVector.scale(T, h),
-    );
-
-    /*
-     * Accepted preimages before the original secant guess.
-     */
-    const x: AutoMovieSolidChartVector4 = [p.s, p.phi, p.y, p.theta];
+    const predicted: AutoMovieVector3Tuple = [
+      p.point[0] + T[0] * h,
+      p.point[1] + T[1] * h,
+      p.point[2] + T[2] * h,
+    ];
 
     /** Previous accepted world chord, which may differ from the new step. */
     const previousChord: number =
       previous === null || previous.face !== p.face
         ? 0
-        : AutoMovieGeometrySolidVector.norm(
-            AutoMovieGeometrySolidVector.sub(p.point, previous.point),
+        : Math.hypot(
+            p.point[0] - previous.point[0],
+            p.point[1] - previous.point[1],
+            p.point[2] - previous.point[2],
           );
     const advance: number = previousChord === 0 ? 0 : h / previousChord;
 
     /** Same-face secant in the requested chord's scale. */
     const guess: AutoMovieSolidChartVector4 =
       previous === null || previousChord === 0
-        ? x
+        ? [p.s, p.phi, p.y, p.theta]
         : [
-            x[0] + (x[0] - previous.s) * advance,
-            x[1] + (x[1] - previous.phi) * advance,
-            x[2] + (x[2] - previous.y) * advance,
-            x[3] + (x[3] - previous.theta) * advance,
+            p.s + (p.s - previous.s) * advance,
+            p.phi + (p.phi - previous.phi) * advance,
+            p.y + (p.y - previous.y) * advance,
+            p.theta + (p.theta - previous.theta) * advance,
           ];
 
     if (observation !== undefined)
@@ -277,10 +294,13 @@ export function solidIntersectionWalkCreate(
       p.face,
       tolerance,
       observation,
+      observation === undefined,
     );
     if (next === null) return null;
-    const distance: number = AutoMovieGeometrySolidVector.norm(
-      AutoMovieGeometrySolidVector.sub(next.point, predicted),
+    const distance: number = Math.hypot(
+      next.point[0] - predicted[0],
+      next.point[1] - predicted[1],
+      next.point[2] - predicted[2],
     );
     const allowance: number = 0.25 * h + 10 * tolerance;
     if (observation?.step !== undefined && observation.step !== null) {

@@ -49,6 +49,7 @@ export function solidTraceSolveSolveOn(
   face: number,
   budget: ISolidTraceSolveSolveOnBudget,
   observation?: AutoMovieGeometrySolidTraceSolve.IObservation,
+  positionOnly: boolean = false,
 ): IAutoMovieSolidIntersection.IPoint | null {
   if (observation === undefined) {
     let x0: number = guess[0];
@@ -173,9 +174,28 @@ export function solidTraceSolveSolveOn(
             x1 = y1;
             x2 = by1.u;
             x3 = by1.v;
+            a1 = ay1;
+            b1 = by1.jet;
           }
         }
       }
+    }
+    if (positionOnly) {
+      if (!solveTrace4(a1, b1, law, t, 0, 0, 0, 0, mat, dx)) return null;
+      return {
+        t,
+        face: currentFace1,
+        s: x0,
+        phi: x1,
+        y: x2,
+        theta: x3,
+        point: a1.p,
+        tangent: [0, 0, 0],
+        second: [0, 0, 0],
+        rate: [0, 0, 0, 0],
+        rate2: [0, 0, 0, 0],
+        angle: 0,
+      };
     }
     const finalPart: ReturnType<typeof solidDomainJet> = solidDomainJet(
       part,

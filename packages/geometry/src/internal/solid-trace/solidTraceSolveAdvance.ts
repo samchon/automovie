@@ -1,7 +1,5 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieSolidChartVector4,
-  AutoMovieVector3Tuple,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
@@ -31,6 +29,7 @@ export function solidTraceSolveAdvance(
   const span: number = target - from.t;
   let h: number = span;
   let halvings: number = 0;
+  const guess: AutoMovieSolidChartVector4 = [0, 0, 0, 0];
 
   /*
    * Every accepted or rejected meeting candidate spends the same product work
@@ -43,21 +42,23 @@ export function solidTraceSolveAdvance(
   ) {
     const step: number =
       Math.abs(target - current.t) < Math.abs(h) ? target - current.t : h;
-    const x0: AutoMovieSolidChartVector4 = [
-      current.s,
-      current.phi,
-      current.y,
-      current.theta,
-    ];
-    const guess: AutoMovieSolidChartVector4 = x0.map(
-      (v: number, i: number): number =>
-        v + current.rate[i]! * step + (current.rate2[i]! * step * step) / 2,
-    ) as AutoMovieSolidChartVector4;
-    const predicted: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-      [1, current.point],
-      [step, current.tangent],
-      [(step * step) / 2, current.second],
-    ]);
+    const halfStep2: number = (step * step) / 2;
+    const rate: Readonly<AutoMovieSolidChartVector4> = current.rate;
+    const rate2: Readonly<AutoMovieSolidChartVector4> = current.rate2;
+    guess[0] = current.s + rate[0] * step + (rate2[0] * step * step) / 2;
+    guess[1] = current.phi + rate[1] * step + (rate2[1] * step * step) / 2;
+    guess[2] = current.y + rate[2] * step + (rate2[2] * step * step) / 2;
+    guess[3] = current.theta + rate[3] * step + (rate2[3] * step * step) / 2;
+
+    const cp0: number = current.point[0];
+    const cp1: number = current.point[1];
+    const cp2: number = current.point[2];
+    const pred0: number =
+      0 + 1 * cp0 + step * current.tangent[0] + halfStep2 * current.second[0];
+    const pred1: number =
+      0 + 1 * cp1 + step * current.tangent[1] + halfStep2 * current.second[1];
+    const pred2: number =
+      0 + 1 * cp2 + step * current.tangent[2] + halfStep2 * current.second[2];
     const t: number =
       Math.abs(target - current.t - step) === 0 ? target : current.t + step;
     if (t === current.t) return null;
@@ -71,9 +72,7 @@ export function solidTraceSolveAdvance(
       tolerance,
       observation,
     );
-    const length: number = AutoMovieGeometrySolidVector.norm(
-      AutoMovieGeometrySolidVector.sub(predicted, current.point),
-    );
+    const length: number = Math.hypot(pred0 - cp0, pred1 - cp1, pred2 - cp2);
 
     /*
      * The unchanged world-space predictor allowance, in mm.
@@ -87,8 +86,10 @@ export function solidTraceSolveAdvance(
     const defect: number =
       next === null
         ? Infinity
-        : AutoMovieGeometrySolidVector.norm(
-            AutoMovieGeometrySolidVector.sub(next.point, predicted),
+        : Math.hypot(
+            next.point[0] - pred0,
+            next.point[1] - pred1,
+            next.point[2] - pred2,
           );
     if (next !== null && defect <= allowance) {
       current = next;
@@ -112,9 +113,9 @@ export function solidTraceSolveAdvance(
     if (observation !== undefined)
       observation.step = {
         h: step,
-        predicted,
+        predicted: [pred0, pred1, pred2],
         tangent: current.tangent,
-        guess,
+        guess: [guess[0], guess[1], guess[2], guess[3]],
         halving: halvings,
         distance: next === null ? null : defect,
         allowance,

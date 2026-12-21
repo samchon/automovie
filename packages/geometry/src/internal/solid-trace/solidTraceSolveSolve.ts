@@ -21,6 +21,7 @@ export function solidTraceSolveSolve(
   face: number,
   tolerance: number,
   observation?: AutoMovieGeometrySolidTraceSolve.IObservation,
+  positionOnly: boolean = false,
 ): IAutoMovieSolidIntersection.IPoint | null {
   let f: number = face;
   let x: AutoMovieSolidChartVector4 = [guess[0], guess[1], guess[2], guess[3]];
@@ -38,6 +39,7 @@ export function solidTraceSolveSolve(
       f,
       budget,
       observation,
+      positionOnly,
     );
     if (p === null) return null;
     f = p.face;
