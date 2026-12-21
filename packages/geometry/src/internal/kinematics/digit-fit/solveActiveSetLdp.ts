@@ -8,10 +8,12 @@ const DUAL_TOL: number = 1e-12;
 /**
  * Solve the strictly convex active-set inequality QP subproblem
  * `min_h 0.5 (h - hUnc)^T (L L^T) (h - hUnc)` subject to `C_free h + c <= 0`
- * by reducing to a Least-Distance Problem `min_u 0.5 ||u||^2` s.t. `M u <= d`
- * (`u = L^T (h - hUnc)`, `M_i = L^-1 C_i^T / ||L^-1 C_i^T||`) and running
- * DAQP dual active-set pivoting over a caller-owned incremental `L D L^T`
- * factorization (`prepareIncrementalLdl`).
+ * (or, when `softSlack > 0`, the exact penalized trust-region subproblem
+ * `min_{u, s >= 0} 0.5 ||u||^2 + 0.5 / softSlack * ||s||^2` s.t. `v_i^T u - s_i <= d_i`
+ * with unnormalized `v_i = L^-1 C_{i,free}^T`, `d_i = -(c_i + C_{i,free} hUnc)`,
+ * and DAQP soft diagonal `rho = softSlack` so every pivot satisfies
+ * `D[k] >= softSlack`) by running DAQP dual active-set pivoting over a
+ * caller-owned incremental `L D L^T` factorization (`prepareIncrementalLdl`).
  *
  * Returns in O(q m) with zero pivots whenever `hUnc` already satisfies all
  * linearized inequalities. Each active-set add/drop runs in O(k^2) via DAQP
@@ -31,10 +33,12 @@ export function solveActiveSetLdp(
   c: readonly number[],
   ldl: IIncrementalLdlFactor,
   maxPivots?: number,
+  softSlack: number = 0,
 ): IActiveSetLdpResult {
   const q: number = c.length;
   if (q === 0 || m === 0)
     return { status: "optimal", h: hUnc.slice(), active: [], pivots: 0 };
+  const isSoft: boolean = softSlack > 0;
 
   // Fast O(q m) feasibility check at unconstrained step hUnc.
   const rhs: Float64Array = new Float64Array(q);
@@ -53,7 +57,9 @@ export function solveActiveSetLdp(
   if (!anyViolated)
     return { status: "optimal", h: hUnc.slice(), active: [], pivots: 0 };
 
-  // Transform rows M_i = L^-1 C_{i,free}^T and normalize to unit length.
+  // Transform rows v_i = L^-1 C_{i,free}^T. In hard mode normalize each row to
+  // unit length; in soft mode keep unnormalized v_i with DAQP diagonal slack
+  // rho = softSlack so (V_W V_W^T + softSlack * I) has every pivot >= softSlack.
   const rowsM: Float64Array[] = new Array<Float64Array>(q);
   const dNorm: Float64Array = new Float64Array(q);
   const usable: Uint8Array = new Uint8Array(q);
@@ -78,14 +84,20 @@ export function solveActiveSetLdp(
     // Detects own arithmetic overflow.
     if (overflowsBinary64(normSq))
       return { status: "infeasible", pivots: 0 };
-    const norm: number = Math.sqrt(normSq);
-    if (norm === 0) {
-      if (rhs[i]! < -PRIMAL_TOL) return { status: "infeasible", pivots: 0 };
+    if (normSq === 0) {
+      if (!isSoft && rhs[i]! < -PRIMAL_TOL)
+        return { status: "infeasible", pivots: 0 };
       rowsM[i] = v;
       continue;
     }
-    for (let r: number = 0; r < m; ++r) v[r] = v[r]! / norm;
-    const di: number = rhs[i]! / norm;
+    let di: number;
+    if (isSoft) {
+      di = rhs[i]!;
+    } else {
+      const norm: number = Math.sqrt(normSq);
+      for (let r: number = 0; r < m; ++r) v[r] = v[r]! / norm;
+      di = rhs[i]! / norm;
+    }
     rowsM[i] = v;
     dNorm[i] = di;
     usable[i] = 1;
@@ -104,7 +116,7 @@ export function solveActiveSetLdp(
   const lam: number[] = [0];
   const inWs: Uint8Array = new Uint8Array(q);
   inWs[mostViolated] = 1;
-  ldl.addRow(rowsM[mostViolated]!);
+  ldl.addRow(rowsM[mostViolated]!, softSlack);
 
   const u: Float64Array = new Float64Array(m);
   const negD: Float64Array = new Float64Array(m + q + 1);
@@ -195,7 +207,7 @@ export function solveActiveSetLdp(
       inWs[addIdx] = 1;
       ws.push(addIdx);
       lam.push(0);
-      ldl.addRow(rowsM[addIdx]!);
+      ldl.addRow(rowsM[addIdx]!, softSlack);
     } else {
       // Singular working set: move along nullspace direction p (p[s] = +1)
       // until an earlier active multiplier drops to zero; if none blocks,

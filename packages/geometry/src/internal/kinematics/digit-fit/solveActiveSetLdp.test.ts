@@ -121,4 +121,44 @@ describe("solveActiveSetLdp", (): void => {
     );
     assert.equal(infeasible.status, "infeasible");
   });
+
+  test("softSlack = 1 solves penalized one-sided QP exactly even with conflicting rows and J1 = 0", (): void => {
+    // Pure trust-region Hessian H = diag(2, 4), hUnc = [0, 0] (J1 = 0),
+    // with 3 inequalities (q = 3 > m = 2), including two conflicting constraints:
+    //   c0:  h0 + 1 <= 0  (violated at 0)
+    //   c1: -h0 + 2 <= 0  (violated at 0, conflicts with c0)
+    //   c2:  h1 - 5 <= 0  (satisfied at 0, inactive)
+    // Exact minimizer of 0.5*(2*h0^2 + 4*h1^2) + 0.5*(max(0, h0+1)^2 + max(0, -h0+2)^2 + max(0, h1-5)^2):
+    //   d/dh0 = 2*h0 + (h0 + 1) - (-h0 + 2) = 4*h0 - 1 = 0  =>  h0 = 0.25
+    //   (check both active: h0+1 = 1.25 > 0, -h0+2 = 1.75 > 0)
+    //   d/dh1 = 4*h1 = 0 => h1 = 0 (c2 = -5 <= 0 inactive).
+    const H: number[][] = [
+      [2, 0],
+      [0, 4],
+    ];
+    const lower: Float64Array = new Float64Array(4);
+    assert.notEqual(prepareDenseCholesky(H, 0, lower), null);
+    const ldl = prepareIncrementalLdl({ maxDimension: 2, maxActive: 6 });
+    const res = solveActiveSetLdp(
+      2,
+      lower,
+      [0, 0],
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+      ],
+      [0, 1],
+      [1, 2, -5],
+      ldl,
+      undefined,
+      1,
+    );
+    assert.equal(res.status, "optimal");
+    if (res.status === "optimal") {
+      assert.ok(Math.abs(res.h[0]! - 0.25) <= 1e-12, `h0=${res.h[0]}`);
+      assert.ok(Math.abs(res.h[1]!) <= 1e-12, `h1=${res.h[1]}`);
+      assert.deepEqual([...res.active].sort(), [0, 1]);
+    }
+  });
 });

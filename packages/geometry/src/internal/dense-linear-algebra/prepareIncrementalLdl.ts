@@ -200,7 +200,8 @@ export function prepareIncrementalLdl(
 
     // Scale l_i <- l_i / d_i and update Schur complement pivot d_new -= l^T D l.
     sum = D[k]!;
-    for (let i: number = 0, disp: number = newLStart; i < k; ++i, ++disp) {
+    for (let i: number = 0; i < k; ++i) {
+      const disp: number = newLStart + i;
       const tmp: number = L[disp]!;
       const scaled: number = tmp / D[i]!;
       L[disp] = scaled;
@@ -237,21 +238,20 @@ export function prepareIncrementalLdl(
     let wCount: number = 0;
 
     // Remove column rmInd and shift rows rmInd+1..activeCount-1 up by one.
-    for (
-      let i: number = rmInd + 1;
-      i < activeCount;
-      ++oldDisp, ++newDisp, ++i
-    ) {
+    for (let i: number = rmInd + 1; i < activeCount; ++i) {
       for (let j: number = 0; j < i; ++j) {
         if (j !== rmInd) L[newDisp++] = L[oldDisp++]!;
         else zldl[wCount++] = L[oldDisp++]!;
       }
+      ++oldDisp;
+      ++newDisp;
     }
 
     // Gill (1974) Algorithm C1 low-rank update of L D L^T.
     let alpha: number = D[rmInd]!;
     let blockDisp: number = arsum(rmInd) + rmInd;
-    for (let j: number = 0, i: number = rmInd + 1; j < nUpdate; ++j, ++i) {
+    for (let j: number = 0; j < nUpdate; ++j) {
+      const i: number = rmInd + 1 + j;
       const p: number = zldl[j]!;
       const di: number = D[i]!;
       const dbar: number = di + alpha * p * p;

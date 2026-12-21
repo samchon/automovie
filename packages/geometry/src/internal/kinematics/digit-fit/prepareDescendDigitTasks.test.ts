@@ -432,15 +432,13 @@ describe("prepareDescendDigitTasks", () => {
     assert.ok(Math.abs(resSe3.values[2]! - 2.25) <= 1e-8);
   });
 
-  test("solves coupled multi-inequality active-set QP directly without crossing satisfied barriers", () => {
-    // Primary pulls (x0, x1) toward (4, 3), subject to:
-    //   c0: x0 + x1 - 3 <= 0   (currently satisfied at start [0, 0] with margin -3)
-    //   c1: x0 - 1 <= 0        (currently satisfied at start [0, 0] with margin -1)
-    //   c2: -x1 <= 0           (inactive)
-    // Exact KKT constrained minimizer of 0.5*((x0-4)^2 + (x1-3)^2) s.t. x0 <= 1, x0 + x1 <= 3:
-    //   x0 = 1, x1 = 2 (duals: lam0 = 1 > 0, lam1 = 2 > 0).
-    // With DAQP active-set QP, the solver hits the exact KKT optimum without
-    // overshooting into violation on linear constraints.
+  test("solves coupled multi-inequality soft QP to exact merit optimum without singular collapse when J1 = 0", () => {
+    // 1) Overdetermined primary + multiple inequalities (initially satisfied at [0, 0]):
+    //    Minimize 0.5*((x0-4)^2 + (x1-3)^2) + 0.5*(max(0, x0+x1-3)^2 + max(0, x0-1)^2 + max(0, -x1)^2).
+    //    Stationarity with c0, c1 active and c2 inactive:
+    //      (x0-4) + (x0+x1-3) + (x0-1) = 3*x0 + x1 - 8 = 0
+    //      (x1-3) + (x0+x1-3)          = x0 + 2*x1 - 6 = 0
+    //    => exact unique global minimizer x0 = 2, x1 = 2 (c0 = 1, c1 = 1, c2 = -2).
     const solve = prepareDescendDigitTasks(2, identity);
     const res = solve({
       start: [0, 0],
@@ -459,9 +457,31 @@ describe("prepareDescendDigitTasks", () => {
       tolerance: () => 1e-6,
       maxIterations: 20,
     });
-    assert.ok(Math.abs(res.values[0]! - 1) <= 1e-6, `x0=${res.values[0]}`);
+    assert.ok(Math.abs(res.values[0]! - 2) <= 1e-6, `x0=${res.values[0]}`);
     assert.ok(Math.abs(res.values[1]! - 2) <= 1e-6, `x1=${res.values[1]}`);
-    assert.ok(res.metrics.maxInequalityViolation <= 1e-9);
     assert.ok(res.metrics.iterations <= 5, `iterations=${res.metrics.iterations}`);
+
+    // 2) Pure inequality feasibility problem with empty primary (J1 = 0,
+    //    mirrors solveArmSwivelConstraint): trust-region damping uses full
+    //    active inequality curvature and softSlack = 1 so nonlinear curvature
+    //    never triggers undamped jumps or singular termination.
+    const solvePureIneq = prepareDescendDigitTasks(1, identity);
+    const pureRes = solvePureIneq({
+      start: [0],
+      read: ([theta]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: [],
+        inequalities: [0.5 - Math.sin(theta!)],
+        secondary: [],
+        jacobian: () => [[-Math.cos(theta!)]],
+      }),
+      tolerance: () => 1e-6,
+      maxIterations: 30,
+    });
+    assert.notEqual(pureRes.metrics.termination, "singular");
+    assert.ok(
+      pureRes.metrics.maxInequalityViolation <= 1e-6,
+      `ineq=${pureRes.metrics.maxInequalityViolation}`,
+    );
+    assert.ok(Math.sin(pureRes.values[0]!) >= 0.5 - 1e-6);
   });
 });

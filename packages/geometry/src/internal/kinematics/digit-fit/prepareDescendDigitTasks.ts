@@ -576,24 +576,14 @@ export function prepareDescendDigitTasks(
         }
 
         let primaryOnlyGram: number[][];
-        let primaryOnlyDiagonal: number[];
         let primaryOnlyRight: number[];
         if (ineq.length > 0 && activeInequalities.length > 0) {
           primaryOnlyGram = gram(purePrimaryRows, free, gramActive, gramValues);
-          primaryOnlyDiagonal = new Array<number>(freeCount);
-          for (let p: number = 0; p < freeCount; ++p) {
-            const entry: number = primaryOnlyGram[p]![p]!;
-            primaryOnlyDiagonal[p] = Math.min(
-              maxDiagonal,
-              Math.max(minDiagonal, entry),
-            );
-          }
           primaryOnlyRight = new Array<number>(freeCount);
           for (let place: number = 0; place < freeCount; ++place)
             primaryOnlyRight[place] = -purePrimaryGradient[free[place]!]!;
         } else {
           primaryOnlyGram = G;
-          primaryOnlyDiagonal = diagonal;
           primaryOnlyRight = right;
         }
 
@@ -635,7 +625,7 @@ export function prepareDescendDigitTasks(
           diagonal,
           right,
           primaryOnlyGram,
-          primaryOnlyDiagonal,
+          primaryOnlyDiagonal: diagonal,
           primaryOnlyRight,
           secondary,
         };
@@ -663,7 +653,6 @@ export function prepareDescendDigitTasks(
           diagonal,
           right,
           primaryOnlyGram,
-          primaryOnlyDiagonal,
           primaryOnlyRight,
           secondary: J2f,
         }: ILinearization = linearization;
@@ -683,55 +672,41 @@ export function prepareDescendDigitTasks(
         if (d2Overflow)
           return resultOf(x, r1, r2, ineq, J1, "minRadius", false);
 
-        // When linearized inequalities exist, solve the strictly convex active-set
-        // QP subproblem via DAQP incremental LDL^T (prepareIncrementalLdl) over
-        // the pure primary Hessian H1 = J1^T J1 + diag(D1^2), falling back to the
-        // penalized active-set system only when local linearizations conflict.
+        // When linearized inequalities exist, solve the exact trust-region
+        // one-sided convex QP
+        //   min_h 0.5 ||J1 h + r1||^2 + 0.5 ||max(0, C h + c)||^2 + 0.5 h^T diag(d2) h
+        // via DAQP soft-constraint incremental LDL^T (prepareIncrementalLdl,
+        // rho_i = 1 / ||L^-1 C_i^T||^2) using the full Marquardt diagonal `d2`
+        // (including active inequality curvature so trust-region damping never
+        // collapses when J1 is zero).
         let ldpSolved: boolean = false;
         let h1: number[] = [];
         let choleskyPrimary: ((rhs: readonly number[]) => number[]) | null = null;
         let solvePrimary: ((rhs: readonly number[]) => number[]) | null = null;
-        let activeGram: number[][] = G;
-        let activeD2: number[] = d2;
 
         if (ineq.length > 0) {
-          const d2Pure: number[] = new Array<number>(m);
-          let d2PureOverflow: boolean = false;
-          for (let p: number = 0; p < m; ++p) {
-            const v: number = primaryOnlyDiagonal[p]! / radius;
-            // Detects the solver's own arithmetic overflow.
-            if (overflowsBinary64(v)) {
-              d2PureOverflow = true;
-              break;
-            }
-            d2Pure[p] = v;
-          }
-          if (!d2PureOverflow) {
-            const choleskyPure: ((rhs: readonly number[]) => number[]) | null =
-              prepareDenseCholesky(primaryOnlyGram, d2Pure, choleskyLower);
-            if (choleskyPure !== null) {
-              const hUnc: number[] = choleskyPure(primaryOnlyRight);
-              const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
-                m,
-                Math.max(m + 2, ineq.length + 1),
-              );
-              const ldp: IActiveSetLdpResult = solveActiveSetLdp(
-                m,
-                choleskyLower,
-                hUnc,
-                JIneq,
-                free,
-                ineq,
-                ldlWorkspace,
-              );
-              if (ldp.status === "optimal") {
-                ldpSolved = true;
-                h1 = ldp.h;
-                choleskyPrimary = choleskyPure;
-                solvePrimary = choleskyPure;
-                activeGram = primaryOnlyGram;
-                activeD2 = d2Pure;
-              }
+          const choleskyPure: ((rhs: readonly number[]) => number[]) | null =
+            prepareDenseCholesky(primaryOnlyGram, d2, choleskyLower);
+          if (choleskyPure !== null) {
+            const hUnc: number[] = choleskyPure(primaryOnlyRight);
+            const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
+              m,
+              Math.max(m + 2, ineq.length + 2),
+            );
+            const ldp: IActiveSetLdpResult = solveActiveSetLdp(
+              m,
+              choleskyLower,
+              hUnc,
+              JIneq,
+              free,
+              ineq,
+              ldlWorkspace,
+              undefined,
+              1,
+            );
+            if (ldp.status === "optimal") {
+              ldpSolved = true;
+              h1 = ldp.h;
             }
           }
         }
@@ -756,141 +731,168 @@ export function prepareDescendDigitTasks(
 
         let h: number[] = h1;
         if (J2f.length !== 0) {
-          const j2Rows: number = J2f.length;
-          // Non-scalar Marquardt Chiaverini null-space projector:
-          // A = G + diag(D^2) is SPD, so N = I - A^{-1} G = A^{-1} diag(D^2).
-          // Note N is not symmetric; M = J2f * A^{-1} * diag(D^2), and
-          // N * z = A^{-1} (diag(D^2) * z).
-          if (choleskyPrimary !== null && j2Rows + 1 < m) {
-            const M: number[][] = new Array<number[]>(j2Rows);
-            const b: number[] = new Array<number>(j2Rows);
-            for (let k: number = 0; k < j2Rows; ++k) {
-              const row: number[] = J2f[k]!;
-              const solved: number[] = choleskyPrimary(row);
-              for (let c: number = 0; c < m; ++c)
-                solved[c] = solved[c]! * activeD2[c]!;
-              M[k] = solved;
-              let s: number = 0;
-              for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
-              b[k] = r2[k]! + s;
-            }
-            const negGrad: number[] = times(M, local, b);
-            for (let i: number = 0; i < negGrad.length; ++i)
-              negGrad[i] = -negGrad[i]!;
-            const secondaryGram: number[][] = gram(
-              M,
-              local,
-              gramActive,
-              gramValues,
-            );
-            const d2Sec: number[] = new Array<number>(m);
-            for (let c: number = 0; c < m; ++c)
-              d2Sec[c] =
-                Math.min(maxDiagonal, Math.max(minDiagonal, secondaryGram[c]![c]!)) /
-                radius;
-            const solveSecondary:
-              | ((rhs: readonly number[]) => number[])
-              | null = prepareDenseCholesky(
-              secondaryGram,
-              d2Sec,
-              secondaryCholeskyLower,
-            );
-            const z: number[] | null =
-              solveSecondary !== null
-                ? solveSecondary(negGrad)
-                : solveDenseSystem(damped(secondaryGram, d2Sec), negGrad);
-            if (z !== null) {
-              const weighted: number[] = new Array<number>(m);
-              for (let c: number = 0; c < m; ++c)
-                weighted[c] = activeD2[c]! * z[c]!;
-              const nz: number[] = choleskyPrimary(weighted);
-              const combined: number[] = new Array<number>(m);
-              for (let a: number = 0; a < m; ++a)
-                combined[a] = h1[a]! + nz[a]!;
-              h = combined;
-            }
-          } else {
-            const P: number[][] = new Array<number[]>(m);
-            const colBuf: number[] = new Array<number>(m);
-            for (let c: number = 0; c < m; ++c) {
-              for (let r: number = 0; r < m; ++r) colBuf[r] = activeGram[r]![c]!;
-              P[c] = solvePrimary!(colBuf);
-            }
-            const N: number[][] = new Array<number[]>(m);
-            for (let a: number = 0; a < m; ++a) {
-              const rowN: number[] = new Array<number>(m);
-              for (let c: number = 0; c < m; ++c)
-                rowN[c] = (a === c ? 1 : 0) - P[c]![a]!;
-              N[a] = rowN;
-            }
-            const M: number[][] = new Array<number[]>(j2Rows);
-            const b: number[] = new Array<number>(j2Rows);
-            for (let k: number = 0; k < j2Rows; ++k) {
-              const row: number[] = J2f[k]!;
-              const outM: number[] = new Array<number>(m);
-              for (let c: number = 0; c < m; ++c) {
-                let s: number = 0;
-                for (let a: number = 0; a < m; ++a) s += row[a]! * N[a]![c]!;
-                outM[c] = s;
-              }
-              M[k] = outM;
-              let s: number = 0;
-              for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
-              b[k] = r2[k]! + s;
-            }
-            const negGrad: number[] = times(M, local, b);
-            for (let i: number = 0; i < negGrad.length; ++i)
-              negGrad[i] = -negGrad[i]!;
-            const secondaryGram: number[][] = gram(
-              M,
-              local,
-              gramActive,
-              gramValues,
-            );
-            const d2Sec: number[] = new Array<number>(m);
-            for (let c: number = 0; c < m; ++c)
-              d2Sec[c] =
-                Math.min(maxDiagonal, Math.max(minDiagonal, secondaryGram[c]![c]!)) /
-                radius;
-            const solveSecondary:
-              | ((rhs: readonly number[]) => number[])
-              | null = prepareDenseCholesky(
-              secondaryGram,
-              d2Sec,
-              secondaryCholeskyLower,
-            );
-            const z: number[] | null =
-              solveSecondary !== null
-                ? solveSecondary(negGrad)
-                : solveDenseSystem(damped(secondaryGram, d2Sec), negGrad);
-            if (z !== null) {
-              const combined: number[] = new Array<number>(m);
-              for (let a: number = 0; a < m; ++a) {
-                const rowN: number[] = N[a]!;
-                let s: number = 0;
-                for (let c: number = 0; c < m; ++c) s += rowN[c]! * z[c]!;
-                combined[a] = h1[a]! + s;
-              }
-              h = combined;
+          // Factor the full active primary+inequality Gram G + diag(d2) for the
+          // secondary null-space projector N = (G + diag(d2))^{-1} diag(d2)
+          // when inequalities were solved via primaryOnlyGram above.
+          if (solvePrimary === null) {
+            if (activeInequalities.length > 0) {
+              choleskyPrimary = prepareDenseCholesky(G, d2, choleskyLower);
+              solvePrimary = choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
+            } else {
+              choleskyPrimary = prepareDenseCholesky(
+                primaryOnlyGram,
+                d2,
+                choleskyLower,
+              );
+              solvePrimary =
+                choleskyPrimary ?? prepareDenseSolver(damped(primaryOnlyGram, d2));
             }
           }
-          // Project combined primary+secondary step onto linearized inequalities
-          // via DAQP incremental LDL^T so the secondary task never violates them.
-          if (ineq.length > 0 && choleskyPrimary !== null) {
-            const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
-              m,
-              Math.max(m + 2, ineq.length + 1),
-            );
-            const projectedSec: IActiveSetLdpResult = solveActiveSetLdp(
-              m,
-              choleskyLower,
-              h,
-              JIneq,
-              free,
-              ineq,
-              ldlWorkspace,
-            );
-            if (projectedSec.status === "optimal") h = projectedSec.h;
+          if (solvePrimary !== null) {
+            const j2Rows: number = J2f.length;
+            // Non-scalar Marquardt Chiaverini null-space projector:
+            // A = G + diag(D^2) is SPD, so N = I - A^{-1} G = A^{-1} diag(D^2).
+            // Note N is not symmetric; M = J2f * A^{-1} * diag(D^2), and
+            // N * z = A^{-1} (diag(D^2) * z).
+            if (choleskyPrimary !== null && j2Rows + 1 < m) {
+              const M: number[][] = new Array<number[]>(j2Rows);
+              const b: number[] = new Array<number>(j2Rows);
+              for (let k: number = 0; k < j2Rows; ++k) {
+                const row: number[] = J2f[k]!;
+                const solved: number[] = choleskyPrimary(row);
+                for (let c: number = 0; c < m; ++c)
+                  solved[c] = solved[c]! * d2[c]!;
+                M[k] = solved;
+                let s: number = 0;
+                for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
+                b[k] = r2[k]! + s;
+              }
+              const negGrad: number[] = times(M, local, b);
+              for (let i: number = 0; i < negGrad.length; ++i)
+                negGrad[i] = -negGrad[i]!;
+              const secondaryGram: number[][] = gram(
+                M,
+                local,
+                gramActive,
+                gramValues,
+              );
+              const d2Sec: number[] = new Array<number>(m);
+              for (let c: number = 0; c < m; ++c)
+                d2Sec[c] =
+                  Math.min(maxDiagonal, Math.max(minDiagonal, secondaryGram[c]![c]!)) /
+                  radius;
+              const solveSecondary:
+                | ((rhs: readonly number[]) => number[])
+                | null = prepareDenseCholesky(
+                secondaryGram,
+                d2Sec,
+                secondaryCholeskyLower,
+              );
+              const z: number[] | null =
+                solveSecondary !== null
+                  ? solveSecondary(negGrad)
+                  : solveDenseSystem(damped(secondaryGram, d2Sec), negGrad);
+              if (z !== null) {
+                const weighted: number[] = new Array<number>(m);
+                for (let c: number = 0; c < m; ++c)
+                  weighted[c] = d2[c]! * z[c]!;
+                const nz: number[] = choleskyPrimary(weighted);
+                const combined: number[] = new Array<number>(m);
+                for (let a: number = 0; a < m; ++a)
+                  combined[a] = h1[a]! + nz[a]!;
+                h = combined;
+              }
+            } else {
+              const P: number[][] = new Array<number[]>(m);
+              const colBuf: number[] = new Array<number>(m);
+              for (let c: number = 0; c < m; ++c) {
+                for (let r: number = 0; r < m; ++r) colBuf[r] = G[r]![c]!;
+                P[c] = solvePrimary(colBuf);
+              }
+              const N: number[][] = new Array<number[]>(m);
+              for (let a: number = 0; a < m; ++a) {
+                const rowN: number[] = new Array<number>(m);
+                for (let c: number = 0; c < m; ++c)
+                  rowN[c] = (a === c ? 1 : 0) - P[c]![a]!;
+                N[a] = rowN;
+              }
+              const M: number[][] = new Array<number[]>(j2Rows);
+              const b: number[] = new Array<number>(j2Rows);
+              for (let k: number = 0; k < j2Rows; ++k) {
+                const row: number[] = J2f[k]!;
+                const outM: number[] = new Array<number>(m);
+                for (let c: number = 0; c < m; ++c) {
+                  let s: number = 0;
+                  for (let a: number = 0; a < m; ++a) s += row[a]! * N[a]![c]!;
+                  outM[c] = s;
+                }
+                M[k] = outM;
+                let s: number = 0;
+                for (let a: number = 0; a < m; ++a) s += row[a]! * h1[a]!;
+                b[k] = r2[k]! + s;
+              }
+              const negGrad: number[] = times(M, local, b);
+              for (let i: number = 0; i < negGrad.length; ++i)
+                negGrad[i] = -negGrad[i]!;
+              const secondaryGram: number[][] = gram(
+                M,
+                local,
+                gramActive,
+                gramValues,
+              );
+              const d2Sec: number[] = new Array<number>(m);
+              for (let c: number = 0; c < m; ++c)
+                d2Sec[c] =
+                  Math.min(maxDiagonal, Math.max(minDiagonal, secondaryGram[c]![c]!)) /
+                  radius;
+              const solveSecondary:
+                | ((rhs: readonly number[]) => number[])
+                | null = prepareDenseCholesky(
+                secondaryGram,
+                d2Sec,
+                secondaryCholeskyLower,
+              );
+              const z: number[] | null =
+                solveSecondary !== null
+                  ? solveSecondary(negGrad)
+                  : solveDenseSystem(damped(secondaryGram, d2Sec), negGrad);
+              if (z !== null) {
+                const combined: number[] = new Array<number>(m);
+                for (let a: number = 0; a < m; ++a) {
+                  const rowN: number[] = N[a]!;
+                  let s: number = 0;
+                  for (let c: number = 0; c < m; ++c) s += rowN[c]! * z[c]!;
+                  combined[a] = h1[a]! + s;
+                }
+                h = combined;
+              }
+            }
+            // In Phase 2 (all inequalities currently satisfied), softly project
+            // the secondary step onto linearized inequalities so it does not
+            // step across an inactive inequality boundary.
+            if (
+              served &&
+              ineq.length > 0 &&
+              activeInequalities.length === 0 &&
+              choleskyPrimary !== null
+            ) {
+              const ldlWorkspace: IIncrementalLdlFactor = acquireLdl(
+                m,
+                Math.max(m + 2, ineq.length + 2),
+              );
+              const projectedSec: IActiveSetLdpResult = solveActiveSetLdp(
+                m,
+                choleskyLower,
+                h,
+                JIneq,
+                free,
+                ineq,
+                ldlWorkspace,
+                undefined,
+                1,
+              );
+              if (projectedSec.status === "optimal") h = projectedSec.h;
+            }
           }
         }
 
