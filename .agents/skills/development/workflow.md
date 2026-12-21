@@ -6,13 +6,15 @@ Run each mission in three steps. Finish each step over the whole scope before st
 2. Develop the whole scope, changing each export with its readers.
 3. Verify the whole scope in each round.
 
-One pass over the whole scope exposes the shared causes and side effects that fixing issues one at a time, or patching each symptom, leaves in place.
+An early failure hides the failures after it. A fix to one failure can move the failure to a neighbor. Fixing issues one at a time therefore surfaces one failure per round.
 
 ## Rounds
 
 A round is one finished pass of checks: a type check with the tests, renders and logs, a review or an inspection. Collect all its findings before fixing any.
 
 Group the findings by cause as [repair](repair.md#before-editing) describes. Investigate and fix each cause with its side effects across the scope in one batch, never one symptom at a time. The next round checks the batch.
+
+When the next round finds a failure the batch caused, or a cause the batch claimed to fix, the batch misidentified that cause. Return the cause to research.
 
 ## Prescribed methods
 

@@ -19,7 +19,7 @@ For a finding based on the [writing rules](../prompting/documentation.md), name 
 
 Check declared behavior and limits against the code and its sources. Fix each round's findings under the [workflow](../development/workflow.md#rounds) until a round finds no defect. Give each reviewer the decisions settled in earlier rounds.
 
-When findings recur, check the design and simplify or revert it.
+When a round returns a cause to research, check the design and simplify or revert it.
 
 ## Overall self-review
 
