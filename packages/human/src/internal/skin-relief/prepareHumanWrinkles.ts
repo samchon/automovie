@@ -74,6 +74,8 @@ export function prepareHumanWrinkles(
 
   const place: IPlace = { signed: 0, along: 0 };
   const masks: Float64Array = new Float64Array(ZONES);
+  let segAbsDist: Float64Array = new Float64Array(16);
+  let segAlong: Float64Array = new Float64Array(16);
 
   function tube(
     zone: number,
@@ -166,15 +168,28 @@ export function prepareHumanWrinkles(
         up > c.high[1]
       )
         continue;
+      const segCount: number = (end - start) >> 1;
       let best: number = Infinity;
       let signed: number = 0;
       let bestAlong: number = 0;
-      for (let e: number = start; e < end; e += 2) {
-        const squared: number = measure(c, list[e + 1]!, across, up, place);
-        if (squared >= best) continue;
-        best = squared;
+      if (segCount === 1) {
+        best = measure(c, list[start + 1]!, across, up, place);
         signed = place.signed;
         bestAlong = place.along;
+      } else {
+        if (segCount > segAbsDist.length) {
+          segAbsDist = new Float64Array(segCount);
+          segAlong = new Float64Array(segCount);
+        }
+        for (let e: number = start, sIdx: number = 0; e < end; e += 2, ++sIdx) {
+          const squared: number = measure(c, list[e + 1]!, across, up, place);
+          segAbsDist[sIdx] = Math.abs(place.signed);
+          segAlong[sIdx] = place.along;
+          if (squared >= best) continue;
+          best = squared;
+          signed = place.signed;
+          bestAlong = place.along;
+        }
       }
       const nearest: number = Math.abs(signed);
       if (nearest > c.reach) continue;
@@ -191,18 +206,17 @@ export function prepareHumanWrinkles(
       }
       if (shown <= 0) continue;
       let along: number = bestAlong;
-      if (end - start > 2) {
+      if (segCount > 1) {
         // The nearest point of a wavy line can jump between distant parts, so
         // candidates blend their place along the line.
         let sum: number = 0;
         let weighted: number = 0;
-        for (let e: number = start; e < end; e += 2) {
-          measure(c, list[e + 1]!, across, up, place);
-          const x: number = (Math.abs(place.signed) - nearest) / SOFT_NEAREST;
+        for (let sIdx: number = 0; sIdx < segCount; ++sIdx) {
+          const x: number = (segAbsDist[sIdx]! - nearest) / SOFT_NEAREST;
           if (x > 3) continue;
           const w: number = Math.exp(-x * x);
           sum += w;
-          weighted += w * place.along;
+          weighted += w * segAlong[sIdx]!;
         }
         along = weighted / sum;
       }

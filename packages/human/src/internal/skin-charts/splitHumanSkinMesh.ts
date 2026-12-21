@@ -47,11 +47,24 @@ export function splitHumanSkinMesh(
       : new (values.constructor as new (length: number) => T)(
           stride * sources.length,
         )) as T;
-    for (let v: number = 0; v < sources.length; ++v)
-      for (let k: number = 0; k < stride; ++k)
-        out[stride * v +
-        k] = values[stride * sources[v]! +
-        k]!;
+    if (stride === 3) {
+      for (let v: number = 0, dst: number = 0; v < sources.length; ++v, dst += 3) {
+        const src: number = 3 * sources[v]!;
+        out[dst] = values[src]!;
+        out[dst + 1] = values[src + 1]!;
+        out[dst + 2] = values[src + 2]!;
+      }
+    } else if (stride === 1) {
+      for (let v: number = 0; v < sources.length; ++v)
+        out[v] = values[sources[v]!]!;
+    } else {
+      for (let v: number = 0; v < sources.length; ++v) {
+        const dst: number = stride * v;
+        const src: number = stride * sources[v]!;
+        for (let k: number = 0; k < stride; ++k)
+          out[dst + k] = values[src + k]!;
+      }
+    }
     return out;
   }
 
@@ -62,29 +75,57 @@ export function splitHumanSkinMesh(
         ...morph, positions: gather(deltas, 3), normals: turns === null ? null : gather(turns, 3),
       };
     for (let i: number = 0; i < indices.length; ++i) row[indices[i]!] = i;
-    const vertices: number[] = Array.from(indices);
-    const rows: number[] = vertices.map((_: number, i: number): number => i);
+    const extraVertices: number[] = [];
+    const extraRows: number[] = [];
     for (let v: number = count; v < sources.length; ++v) {
       const from: number = row[sources[v]!]!;
       if (from < 0) continue;
-      vertices.push(v);
-      rows.push(from);
+      extraVertices.push(v);
+      extraRows.push(from);
     }
     for (let i: number = 0; i < indices.length; ++i) row[indices[i]!] = -1;
-    if (vertices.length === indices.length) return morph;
+    if (extraVertices.length === 0) return morph;
+    const baseCount: number = indices.length;
+    const totalCount: number = baseCount + extraVertices.length;
     function extend<T extends number[] | Float32Array>(values: T): T {
-      const out: T = (Array.isArray(values)
-        ? new Array<number>(3 * rows.length)
-        : new Float32Array(3 * rows.length)) as T;
-      rows.forEach((from: number, i: number): void => {
-        for (let k: number = 0; k < 3; ++k)
-          out[3 * i + k] = values[3 * from + k]!;
-      });
-      return out;
+      if (Array.isArray(values)) {
+        const out: number[] = new Array<number>(3 * totalCount);
+        for (let i: number = 0; i < 3 * baseCount; ++i) out[i] = values[i]!;
+        for (let i: number = 0; i < extraRows.length; ++i) {
+          const dst: number = 3 * (baseCount + i);
+          const src: number = 3 * extraRows[i]!;
+          out[dst] = values[src]!;
+          out[dst + 1] = values[src + 1]!;
+          out[dst + 2] = values[src + 2]!;
+        }
+        return out as T;
+      }
+      const out: Float32Array = new Float32Array(3 * totalCount);
+      out.set(values);
+      for (let i: number = 0; i < extraRows.length; ++i) {
+        const dst: number = 3 * (baseCount + i);
+        const src: number = 3 * extraRows[i]!;
+        out[dst] = values[src]!;
+        out[dst + 1] = values[src + 1]!;
+        out[dst + 2] = values[src + 2]!;
+      }
+      return out as T;
+    }
+    let nextIndices: number[] | Uint32Array;
+    if (Array.isArray(indices)) {
+      nextIndices = new Array<number>(totalCount);
+      for (let i: number = 0; i < baseCount; ++i) nextIndices[i] = indices[i]!;
+      for (let i: number = 0; i < extraVertices.length; ++i)
+        nextIndices[baseCount + i] = extraVertices[i]!;
+    } else {
+      nextIndices = new Uint32Array(totalCount);
+      nextIndices.set(indices);
+      for (let i: number = 0; i < extraVertices.length; ++i)
+        nextIndices[baseCount + i] = extraVertices[i]!;
     }
     return {
       ...morph,
-      indices: Array.isArray(indices) ? vertices : Uint32Array.from(vertices),
+      indices: nextIndices,
       positions: extend(deltas),
       normals: turns === null ? null : extend(turns),
     };
