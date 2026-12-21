@@ -28,15 +28,16 @@ export function scheduleGazes(
   stream: (subject: string) => string | number | undefined,
 ): IAutoMovieResult<readonly Row[], Registry.IRelative<string>, null> {
   const groups = new Map<string, { span: Context.IData<Gaze.ISpan>; path: (string | number)[] }[]>();
-  for (const [i, gaze] of gazes.entries()) {
-    const { subject, spans } = gaze;
+  for (let i = 0; i < gazes.length; ++i) {
+    const { subject, spans } = gazes[i]!;
     let group = groups.get(subject);
     if (!group) {
       group = [];
       groups.set(subject, group);
     }
     let last = interval.start;
-    for (const [j, span] of spans.entries()) {
+    for (let j = 0; j < spans.length; ++j) {
+      const span = spans[j]!;
       const path = ["gazes", i, "spans", j];
       if (span.start >= last && span.end > span.start && span.end <= interval.end) {
         group.push({ span, path });
@@ -79,14 +80,23 @@ export function scheduleGazes(
       if (!span.dwells.length) return motionFailure("motion.gaze", "parameter", subject,
         "at least one target", "An empty gaze span cannot open on a target.", [...path, "dwells"]);
       const weights: number[] = [];
-      for (const [k, { target, mean }] of span.dwells.entries()) {
+      for (let k = 0; k < span.dwells.length; ++k) {
+        const { target, mean } = span.dwells[k]!;
         if (mean > 0) {
           if (target.kind !== "aside") continue;
-          const values = directions.map((key) => target.directions[key] ?? 0);
-          const sum = values.reduce((a, b) => a + b, 0);
+          let sum = 0;
+          let allNonNegative = true;
+          for (let d = 0; d < directions.length; ++d) {
+            const v = target.directions[directions[d]!] ?? 0;
+            if (!(v >= 0)) {
+              allNonNegative = false;
+              break;
+            }
+            sum += v;
+          }
           // Detect arithmetic overflow in the direction weight sum.
           // Every span must open on an explicit target so an aside never inherits across a gap.
-          if (k > 0 && values.every((v) => v >= 0) && sum > 0 && sum !== Infinity) {
+          if (k > 0 && allNonNegative && sum > 0 && sum !== Infinity) {
             weights[k] = sum;
             continue;
           }
@@ -108,7 +118,15 @@ export function scheduleGazes(
         if (until > t) {
           if (target.kind === "aside") {
             let point = random.float(draw++) * weights[i]!;
-            const direction = directions.find((key) => (point -= target.directions[key] ?? 0) < 0);
+            let direction: (typeof directions)[number] | undefined;
+            for (let d = 0; d < directions.length; ++d) {
+              const key = directions[d]!;
+              point -= target.directions[key] ?? 0;
+              if (point < 0) {
+                direction = key;
+                break;
+              }
+            }
             if (!direction) return motionFailure("motion.gaze", "timing", point, "a direction inside the distribution",
               "The sampled direction falls outside the represented weights.", [...path, "dwells", i]);
             const aside = direction === "diagonal" ? (random.float(draw++) < 0.5 ? "diagonalLeft" : "diagonalRight") : direction;

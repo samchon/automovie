@@ -48,7 +48,8 @@ export function prepareCueTracks(
         const name = wave.distances === undefined ? "times" : "distances";
         const list = wave.distances ?? wave.times;
         if (!list.length) reject(["wave", name], null, "A wave needs at least one section.");
-        for (const [i, value] of list.entries()) {
+        for (let i = 0; i < list.length; ++i) {
+          const value = list[i]!;
           if (value >= 0 && (!i || value >= list[i - 1]!)) {
             add("section", wave.distances === undefined ? value : wave.start + value / wave.speed);
             continue;
@@ -94,7 +95,8 @@ export function prepareCueTracks(
       case "dialogue": {
         const rows: [string, number][] = [];
         const ids: Set<string> = new Set();
-        lines: for (const [i, line] of source.lines.entries()) {
+        lines: for (let i = 0; i < source.lines.length; ++i) {
+          const line = source.lines[i]!;
           const marks: Set<string> = new Set();
           if (line.end < line.start) {
             reject(["lines", i, "end"], line.end, "A dialogue line requires an ordered interval.");
@@ -107,7 +109,9 @@ export function prepareCueTracks(
             }
             ids.add(line.id);
           }
-          for (const [j, mark] of (line.marks ?? []).entries()) {
+          const lineMarks = line.marks;
+          if (lineMarks) for (let j = 0; j < lineMarks.length; ++j) {
+            const mark = lineMarks[j]!;
             const path = ["lines", i, "marks", j];
             if (!line.id) {
               reject(path, mark.name, "A named mark requires a named line.");
@@ -124,25 +128,29 @@ export function prepareCueTracks(
             reject([...path, "time"], mark.time, "A mark must lie within its line.");
             break lines;
           }
-          for (const key of ["accents", "phrases"] as const)
-            for (const [j, value] of (line[key] ?? []).entries()) {
+          for (const key of ["accents", "phrases"] as const) {
+            const values = line[key];
+            if (values) for (let j = 0; j < values.length; ++j) {
+              const value = values[j]!;
               if (value >= line.start && value <= line.end) continue;
               reject(["lines", i, key, j], value, "The event lies outside its line.");
               break lines;
             }
+          }
           function named(name: string, at: number): void {
             rows.push([name, at]);
             if (line.id !== undefined) rows.push([line.id + "/" + name, at]);
           }
           named("lineStart", line.start);
-          for (const mark of line.marks ?? []) {
-            if (line.id !== undefined) rows.push([line.id + "/mark/" + mark.name, mark.time]);
+          if (lineMarks) for (let j = 0; j < lineMarks.length; ++j) {
+            if (line.id !== undefined) rows.push([line.id + "/mark/" + lineMarks[j]!.name, lineMarks[j]!.time]);
           }
-          for (const accent of line.accents ?? []) named("accent", accent);
-          for (const phrase of line.phrases ?? []) named("phraseEnd", phrase);
+          if (line.accents) for (let j = 0; j < line.accents.length; ++j) named("accent", line.accents[j]!);
+          if (line.phrases) for (let j = 0; j < line.phrases.length; ++j) named("phraseEnd", line.phrases[j]!);
           named("lineEnd", line.end);
         }
-        rows.sort((a, b) => a[1] - b[1]).forEach(([name, time]) => add(name, time));
+        rows.sort((a, b) => a[1] - b[1]);
+        for (let i = 0; i < rows.length; ++i) add(rows[i]![0], rows[i]![1]);
         break;
       }
       case "orders": {
@@ -162,7 +170,8 @@ export function prepareCueTracks(
           previous = order.time;
           rows.push([order.word, order.time]);
         }
-        rows.sort((a, b) => a[1] - b[1]).forEach(([name, time]) => add(name, time));
+        rows.sort((a, b) => a[1] - b[1]);
+        for (let i = 0; i < rows.length; ++i) add(rows[i]![0], rows[i]![1]);
         break;
       }
       case "passing": {

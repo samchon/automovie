@@ -19,7 +19,8 @@ export function indexForest(
   const modified: number[] = [...previous.modified];
   let bytes: number = 0;
   function changed(type: IAutoMovieDeclaration["type"]): void {
-    modified.fill(revision, 0, durability(type) + 1);
+    const level = durability(type);
+    if (modified[level] !== revision) modified.fill(revision, 0, level + 1);
   }
   function append(member: IMember): void {
     const key: string = collectionKey(member.type, member.scope);
@@ -31,7 +32,8 @@ export function indexForest(
   for (const root of roots.values()) {
     bytes += root.bytes;
     append(root.node);
-    for (const child of root.children) append(child);
+    const children = root.children;
+    for (let i = 0; i < children.length; ++i) append(children[i]!);
   }
   for (const [key, members] of groups) {
     const old: ICollection | undefined = previous.collections.get(key);

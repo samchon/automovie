@@ -44,14 +44,28 @@ export function createContext(request: IRequest, frame: IFrame): IAutoMovieCompi
     check();
     const collection: string = collectionKey(type, scope);
     const group: ICollection | undefined = request.forest.collections.get(collection);
-    if (tracking) record(frame, {
+    if (!group) {
+      if (tracking) record(frame, {
+        type: "input", collection, id: undefined, path: [], mode: "index",
+        digest: digest([]),
+        revision: request.forest.revision, durability: durability(type),
+      });
+      return [];
+    }
+    const keys: string[] | undefined = tracking ? new Array<string>(group.members.size) : undefined;
+    const out: object[] = new Array<object>(group.members.size);
+    let idx = 0;
+    for (const [id, node] of group.members) {
+      if (keys) keys[idx] = id;
+      out[idx] = projectMember(request, frame, check, collection, node);
+      ++idx;
+    }
+    if (keys) record(frame, {
       type: "input", collection, id: undefined, path: [], mode: "index",
-      digest: digest([...(group?.members.keys() ?? [])]),
-      revision: group?.revision ?? request.forest.revision, durability: durability(type),
+      digest: digest(keys),
+      revision: group.revision, durability: durability(type),
     });
-    return Array.from(group?.members.values() ?? [], (node: IMember): object =>
-      projectMember(request, frame, check, collection, node)) as
-      IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
+    return out as IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
   }
   const context: IAutoMovieCompilerQueryContext = {
     member, index,
