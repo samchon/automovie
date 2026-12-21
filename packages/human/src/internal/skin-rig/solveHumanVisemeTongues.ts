@@ -190,6 +190,7 @@ export function solveHumanVisemeTongues(input: {
 
   const fieldVals: Float64Array = new Float64Array(Math.max(1, fieldTotal + 4));
   const hMoved: Uint8Array = new Uint8Array(helperCount);
+  const hMovedList: Int32Array = new Int32Array(helperCount);
   const hFlex: Float64Array = new Float64Array(helperCount);
   const hAbd: Float64Array = new Float64Array(helperCount);
   const hTwist: Float64Array = new Float64Array(helperCount);
@@ -392,20 +393,17 @@ export function solveHumanVisemeTongues(input: {
       if (counts !== undefined) counts.reachCalls += 1;
       for (let k: number = 0; k < activeFieldIds.length; ++k)
         fieldVals[activeFieldIds[k]!] = values[k]!;
-      hMoved.fill(0);
-      hFlex.fill(0);
-      hAbd.fill(0);
-      hTwist.fill(0);
-      hTx.fill(0);
-      hTy.fill(0);
-      hTz.fill(0);
+      let movedHelpers: number = 0;
       for (let m: number = 0; m < compiledMotionCount; ++m) {
         const fv: number = fieldVals[compiledMotionField[m]!]!;
         if (Math.sign(fv) !== compiledMotionDir[m]!) continue;
         const w: number = Math.abs(fv);
         if (w === 0) continue;
         const h: number = compiledMotionHelper[m]!;
-        hMoved[h] = 1;
+        if (hMoved[h] === 0) {
+          hMoved[h] = 1;
+          hMovedList[movedHelpers++] = h;
+        }
         hFlex[h] = hFlex[h]! + w * compiledMotionFlex[m]!;
         hAbd[h] = hAbd[h]! + w * compiledMotionAbd[m]!;
         hTwist[h] = hTwist[h]! + w * compiledMotionTwist[m]!;
@@ -455,6 +453,16 @@ export function solveHumanVisemeTongues(input: {
           hp.translation = sv;
         }
         activeHelperPoses.push(hp);
+      }
+      for (let i: number = 0; i < movedHelpers; ++i) {
+        const h: number = hMovedList[i]!;
+        hMoved[h] = 0;
+        hFlex[h] = 0;
+        hAbd[h] = 0;
+        hTwist[h] = 0;
+        hTx[h] = 0;
+        hTy[h] = 0;
+        hTz[h] = 0;
       }
       placeFlat(jawPx, jawPy, jawPz, jawQx, jawQy, jawQz, jawQw);
       let oxSum: number = 0;
@@ -579,7 +587,12 @@ function solveSignedControls(
 
 /** The residual includes both landmark error and control effort. */
 function squaredCost(r: readonly number[]): number {
-  return r.reduce((sum: number, v: number): number => sum + v * v, 0);
+  let sum: number = 0;
+  for (let i: number = 0; i < r.length; ++i) {
+    const v: number = r[i]!;
+    sum += v * v;
+  }
+  return sum;
 }
 
 /**
