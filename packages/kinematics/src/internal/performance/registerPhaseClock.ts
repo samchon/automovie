@@ -18,8 +18,6 @@ const DEFAULT_PHASE_SECONDS: Readonly<Record<string, number>> = {
   "grip.load": 0.15,
   // Finger closure on contact after hand arrival.
   "grip.closure": 0.15,
-  // Finger opening at grip release.
-  "grip.open": 0.2,
   // Hand-over overlap from receiver grip closure to giver release onset.
   "handover.overlap": 0.1,
 };

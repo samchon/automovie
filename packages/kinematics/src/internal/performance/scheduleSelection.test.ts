@@ -769,7 +769,7 @@ test("fixed-window travel fits measured steps and publishes per-foot toe-off and
   assert.ok(names.has("lastFootfall") && names.has("arrive"));
 });
 
-test("registerPhaseClock resolves all declared grip and handover default phase keys and refuses unknown keys", () => {
+test("registerPhaseClock resolves bound default phase keys and refuses unbound grip.open or unknown keys", () => {
   const resolved = clock(context, {
     type: "content",
     input: {
@@ -778,23 +778,24 @@ test("registerPhaseClock resolves all declared grip and handover default phase k
         phases: [
           { name: "load", length: { type: "default", key: "grip.load" } },
           { name: "close", length: { type: "default", key: "grip.closure" } },
-          { name: "open", length: { type: "default", key: "grip.open" } },
           { name: "overlap", length: { type: "default", key: "handover.overlap" } },
         ],
       },
     },
   });
   assert.ok(resolved.success, JSON.stringify(resolved));
-  assert.deepEqual(resolved.value.spans, [0.15, 0.15, 0.2, 0.1]);
+  assert.deepEqual(resolved.value.spans, [0.15, 0.15, 0.1]);
 
-  const unknown = clock(context, {
-    type: "content",
-    input: {
-      start: 0, cues: [], prior: [], parameters: {},
-      sequence: { phases: [{ name: "bad", length: { type: "default", key: "unknown.key" as "grip.open" } }] },
-    },
-  });
-  assert.equal(unknown.success, false);
+  for (const key of ["grip.open", "unknown.key" as "grip.open"] as const) {
+    const refused = clock(context, {
+      type: "content",
+      input: {
+        start: 0, cues: [], prior: [], parameters: {},
+        sequence: { phases: [{ name: "bad", length: { type: "default", key } }] },
+      },
+    });
+    assert.equal(refused.success, false, key);
+  }
 });
 
 test("missing phase length refuses cleanly without throwing during scheduling", () => {
