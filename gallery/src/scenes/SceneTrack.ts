@@ -319,11 +319,18 @@ export namespace SceneTrack {
 
     const fixed: number | undefined = at === undefined
       ? undefined : frameAt(fps, frames, duration, at);
+    const fixedWhole: boolean = fixed !== undefined && Number.isInteger(fixed);
+    const hasConstrainedJoint: boolean = figures !== undefined && figures.length > 0 &&
+      orders.slice(0, figures.length).some((order) =>
+        order.includes("leftLowerArm") || order.includes("rightLowerArm") ||
+        order.includes("leftHand") || order.includes("rightHand") ||
+        order.includes("jaw") || order.includes("leftEye") || order.includes("rightEye"));
     const skeleton: ReturnType<typeof prepareFigureTracks> | undefined =
-      figures === undefined || figures.length === 0 || (fixed !== undefined && Number.isInteger(fixed))
+      figures === undefined || figures.length === 0 || (fixedWhole && !hasConstrainedJoint)
         ? undefined
         : prepareFigureTracks(figures, orders, values, width,
-            fixed === undefined ? 0 : Math.floor(fixed), fixed === undefined ? frames : 2,
+            fixed === undefined ? 0 : Math.floor(fixed),
+            fixed === undefined ? frames : fixedWhole ? 1 : 2,
             STRIDE, POSITION_SCALE);
     let a: number = 0;
     let b: number = 0;
@@ -341,18 +348,33 @@ export namespace SceneTrack {
       a = lower * width;
       b = upper * width;
       if (t !== 0) skeleton?.pose(lower, t);
+      else if (skeleton?.hasHinges) skeleton.snap(lower);
     }
     function read(offset: number, into: ITransform): void {
-      if (t !== 0 && skeleton !== undefined && offset < skeleton.joints.length * STRIDE) {
-        const joint: typeof skeleton.joints[number] = skeleton.joints[offset / STRIDE]!;
-        into.position.x = joint.position.x;
-        into.position.y = joint.position.y;
-        into.position.z = joint.position.z;
-        into.rotation.x = joint.rotation.x;
-        into.rotation.y = joint.rotation.y;
-        into.rotation.z = joint.rotation.z;
-        into.rotation.w = joint.rotation.w;
-        return;
+      if (skeleton !== undefined && offset < skeleton.joints.length * STRIDE) {
+        const index: number = offset / STRIDE;
+        if (t !== 0) {
+          const joint: typeof skeleton.joints[number] = skeleton.joints[index]!;
+          into.position.x = joint.position.x;
+          into.position.y = joint.position.y;
+          into.position.z = joint.position.z;
+          into.rotation.x = joint.rotation.x;
+          into.rotation.y = joint.rotation.y;
+          into.rotation.z = joint.rotation.z;
+          into.rotation.w = joint.rotation.w;
+          return;
+        }
+        if (skeleton.hingeActive[index] === 1) {
+          into.position.x = translation(offset);
+          into.position.y = translation(offset + 1);
+          into.position.z = translation(offset + 2);
+          const rotation = skeleton.joints[index]!.rotation;
+          into.rotation.x = rotation.x;
+          into.rotation.y = rotation.y;
+          into.rotation.z = rotation.z;
+          into.rotation.w = rotation.w;
+          return;
+        }
       }
       if (t !== 0 && attached?.place(offset, time, a, b, into)) return;
       into.position.x = translation(offset);

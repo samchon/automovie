@@ -16,22 +16,8 @@ describe("typing and instrumental score performances in gallery scenes", () => {
   test("typing-at-the-counter take 0 plays all three typing passages cleanly through baking and motion audit", { timeout: PLAY }, () => {
     const played = checkPickupTakes.play("typing-at-the-counter", 0);
     const { performance, baked } = played;
-    const liveAudit = readPerformance.humanVerdicts(performance, 2 * FILM_FPS);
-    assert.ok(liveAudit.success, liveAudit.success ? undefined : JSON.stringify(liveAudit.errors));
-    assert.deepEqual(liveAudit.value.findings, [], `live audit findings: ${JSON.stringify(liveAudit.value.findings)}`);
+    checkHumanMotion.read({ performance, baked });
     assert.ok(baked.track.frames > 1);
-    const decodedAudit = readPerformance.humanVerdicts(
-      performance,
-      2 * FILM_FPS,
-      undefined,
-      checkHumanMotion.displayedCast(baked),
-    );
-    assert.ok(decodedAudit.success, decodedAudit.success ? undefined : JSON.stringify(decodedAudit.errors));
-    assert.deepEqual(
-      decodedAudit.value.findings.filter((f) => !(f.check === "range" && /^(left|right)LowerArm\.abduction$/.test(f.where))),
-      [],
-      `decoded non-elbow-gimbal findings: ${JSON.stringify(decodedAudit.value.findings)}`,
-    );
     const typing = readPerformance.actions(performance, "rec", false).filter(({ program }) => program === "typeText");
     assert.equal(typing.length, 3);
     for (const row of typing) {
@@ -118,12 +104,22 @@ describe("typing and instrumental score performances in gallery scenes", () => {
         "the displayed guitar rim rests on the playing actor's thigh",
       );
 
-      // Verify zero audit findings on the score actions themselves (typing, piano-phrase, guitar-phrase).
+      // Verify zero live and decoded 12 Hz audit findings on the score actions
+      // themselves (typing, piano-phrase, guitar-phrase).
       const scoreActs = new Set(["typing", "piano-phrase", "guitar-phrase"]);
       const liveAudit = readPerformance.humanVerdicts(performance, 2 * FILM_FPS);
       assert.ok(liveAudit.success, liveAudit.success ? undefined : JSON.stringify(liveAudit.errors));
       const scoreFindings = liveAudit.value.findings.filter((finding) => finding.act !== undefined && scoreActs.has(finding.act));
       assert.deepEqual(scoreFindings, [], `live score audit findings: ${JSON.stringify(scoreFindings)}`);
+      const decodedAudit = readPerformance.humanVerdicts(
+        performance,
+        2 * FILM_FPS,
+        undefined,
+        checkHumanMotion.displayedCast(baked),
+      );
+      assert.ok(decodedAudit.success, decodedAudit.success ? undefined : JSON.stringify(decodedAudit.errors));
+      const decodedScoreFindings = decodedAudit.value.findings.filter((finding) => finding.act !== undefined && scoreActs.has(finding.act));
+      assert.deepEqual(decodedScoreFindings, [], `decoded score audit findings: ${JSON.stringify(decodedScoreFindings)}`);
       assert.ok(baked.track.frames > 1);
     });
 });
