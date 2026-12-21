@@ -70,9 +70,9 @@ describe("AutoMovieMotionHumanForce declarations", () => {
       start: "start",
       end: "end",
     });
-    assert.equal(pull.type, "forcePull");
+    assert.equal(pull.type, "exertForce");
     assert.equal(pull.props.force, 80);
-    assert.equal(unbalance.type, "forceUnbalance");
+    assert.equal(unbalance.type, "exertForce");
     assert.equal(unbalance.props.subject, "b");
     admit(pull, phases);
     admit(unbalance, phases);
@@ -122,7 +122,7 @@ describe("AutoMovieMotionHumanForce declarations", () => {
       impulse: { x: 0, y: 0, z: 5 },
     });
     for (const op of [absorb, step, drawn]) {
-      assert.equal(op.type, "forceRespond");
+      assert.equal(op.type, "answerForce");
       admit(op, phases);
     }
   });
