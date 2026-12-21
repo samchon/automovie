@@ -11,6 +11,7 @@ import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceCut } from "./IMeasureCameraFrameEdgeSurfaceCut";
 import type { IMeasureCameraFrameEdgeSurfaceProps } from "./IMeasureCameraFrameEdgeSurfaceProps";
 import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
+import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { innermost } from "./innermost";
 import { leaves } from "./leaves";
@@ -97,6 +98,12 @@ export function measureCameraFrameEdgeSurface(
   let cut: IMeasureCameraFrameEdgeSurfaceCut | undefined;
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
+    const directIndex: ArrayLike<number> | null =
+      index !== null &&
+      index.getX === STOCK_ATTRIBUTE_X &&
+      Object.getOwnPropertyDescriptor(index, "array")?.get === undefined
+        ? index.array
+        : null;
     let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
@@ -115,6 +122,10 @@ export function measureCameraFrameEdgeSurface(
           readVertex(i, c0);
           readVertex(i + 1, c1);
           readVertex(i + 2, c2);
+        } else if (directIndex !== null) {
+          readVertex(directIndex[i]!, c0);
+          readVertex(directIndex[i + 1]!, c1);
+          readVertex(directIndex[i + 2]!, c2);
         } else {
           readVertex(index.getX(i), c0);
           readVertex(index.getX(i + 1), c1);

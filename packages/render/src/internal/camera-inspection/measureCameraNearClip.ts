@@ -18,6 +18,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
 import type { IMeasureCameraNearClipDeepest } from "./IMeasureCameraNearClipDeepest";
+import { STOCK_ATTRIBUTE_X } from "./STOCK_ATTRIBUTE_X";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { flipCameraPlane } from "./flipCameraPlane";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
@@ -135,6 +136,12 @@ export function measureCameraNearClip(
   const scratch: Vector3[] = Array.from({ length: 8 }, () => new Vector3());
   for (const { mesh, ranges, slack } of selected) {
     const index: BufferAttribute | null = mesh.geometry.index;
+    const directIndex: ArrayLike<number> | null =
+      index !== null &&
+      index.getX === STOCK_ATTRIBUTE_X &&
+      Object.getOwnPropertyDescriptor(index, "array")?.get === undefined
+        ? index.array
+        : null;
     let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
@@ -154,6 +161,10 @@ export function measureCameraNearClip(
           readVertex(i, c0);
           readVertex(i + 1, c1);
           readVertex(i + 2, c2);
+        } else if (directIndex !== null) {
+          readVertex(directIndex[i]!, c0);
+          readVertex(directIndex[i + 1]!, c1);
+          readVertex(directIndex[i + 2]!, c2);
         } else {
           readVertex(index.getX(i), c0);
           readVertex(index.getX(i + 1), c1);
