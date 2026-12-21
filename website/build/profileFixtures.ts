@@ -817,8 +817,14 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
   fixtures.set("mountSeated", {
     version: 3,
     seed: "mountSeated",
-    performers: [person("a", "m1", 0, -0.15, 0, [
-      act("seatedTransitionsSit", { seat: seat("bike", "seat"), ...sitTiming }),
+    performers: [person("a", "m2", 0, -0.1, 0, [
+      act("everydaySit", {
+        seat: { type: "site", entity: "bike", site: "seat" },
+        descent: 0.6,
+        forward: 0.4,
+        settle: 0.3,
+        hold: 0.25,
+      }),
       act("mountSeated", {
         on: "bike",
         seat: "seat",
@@ -827,16 +833,23 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         leave: 0.2,
         transfer: 0.5,
         dwell: 0.3,
-        lift: 0.055,
+        lift: 0.1,
       }),
     ])],
     objects: [
       {
         ...object("bike", "createMotorcycle", "motorcycle", 0, 0, 0, 0, {
           seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
-          forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34,
+          forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.18,
         }),
-        fixed: true,
+        trajectory: {
+          at: 4.6,
+          cruise: 0.5,
+          acceleration: 0.6,
+          deceleration: 0.6,
+          transition: 0.5,
+          legs: [{ kind: "straight", length: 2 }],
+        },
       },
     ],
     mutuals: [],
