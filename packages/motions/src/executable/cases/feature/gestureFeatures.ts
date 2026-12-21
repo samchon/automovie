@@ -124,9 +124,9 @@ function defaultStroke(kind: Exclude<Kind, "point" | "palmsTogether">): Stroke {
     case "slump":
       return poseStroke({ spine: [12, 0, 0], chest: [10, 0, 0], head: [10, 0, 0] });
     case "cheer":
-      return poseStroke({ leftUpperArm: [145, 15, 0], rightUpperArm: [145, -15, 0] });
+      return poseStroke({ leftUpperArm: [120, 15, 0], rightUpperArm: [120, -15, 0] });
     case "raiseHand":
-      return poseStroke({ rightUpperArm: [150, 0, 0], rightLowerArm: [10, 0, 0] });
+      return poseStroke({ rightUpperArm: [120, -15, 0], rightLowerArm: [10, 0, 0] });
     case "palmsUp":
       return poseStroke({
         leftUpperArm: [25, 15, 0], leftLowerArm: [85, 0, 0],
