@@ -1,4 +1,5 @@
 import type {
+  AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget,
   IAutoMoviePerformanceReader as Reader,
@@ -22,6 +23,8 @@ export interface ICustodyAction {
   readonly arms: IArmTrack[];
   base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
   moving(target: IAutoMovieMotionFrameTarget): boolean;
+  mountRests?(carrier: string, site: string, start: number, end: number): boolean;
+  futureKeys?(prop: string, side: AutoMovieHumanSide, carryLocal?: Frame): readonly { time: number; pose: Frame }[];
   resolve(target: IAutoMovieMotionFrameTarget, entry: Frame, prop: string, owner: Reader.ISubject, time: number):
     IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
 }

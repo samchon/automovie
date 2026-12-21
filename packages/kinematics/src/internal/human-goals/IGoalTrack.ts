@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
   IAutoMoviePerformanceReader as Reader,
@@ -17,6 +18,8 @@ export interface IGoalTrack {
     readonly collar?: boolean;
     /** Open the thumb web as the palm approaches an arm. */
     readonly thumb?: boolean;
+    /** Additional digit bones interpolated smoothly across the free approach. */
+    readonly digits?: ReadonlySet<AutoMovieHumanoidBone>;
     /** Keep the paired wrists on their shared spatial approach near a clasp. */
     readonly clasp?: boolean;
     /** Enter from and return to the preceding hold on the same arm. */
@@ -33,6 +36,8 @@ export interface IGoalTrack {
   };
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
+  /** Resolve a follower grip's fixed local attachment once from the live lead arm poses. */
+  resolveFollow?(leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined): void;
   /** An extended reach solves the shoulder girdle as well as the arm. */
   readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */

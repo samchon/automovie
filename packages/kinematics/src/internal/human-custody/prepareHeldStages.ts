@@ -1,4 +1,10 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
@@ -18,6 +24,7 @@ export function prepareHeldStages(
   entry: Frame,
   start: number,
   stages: Extract<IHumanAction.Part, { type: "gripOn" }>["props"]["stages"],
+  opposedSite?: string,
 ): IAutoMovieResult<IFrameKey[], IAutoMovieCompilerFinding, null> {
   const keys: IFrameKey[] = [{ time: start, pose: entry }];
   for (const stage of stages ?? []) {
@@ -36,28 +43,67 @@ export function prepareHeldStages(
     if (time === undefined || end === undefined || time > end)
       return motionFailure("motion.custody", "timing", stage.start,
         "ordered stage anchors", "The held stage has no bound window.");
-    if (target.type === "place" && target.name === "carry")
-      return motionFailure("motion.custody", "service", target.name,
-        "measured trunk clearance and the carry elbow angle",
-        "The carrying socket cannot be inferred from the lift distance.");
-    const moving = context.moving(target);
-    if (moving && end > time && goal.track !== "frozen")
-      return motionFailure("motion.custody", "service", prop,
-        "a frozen target", "Holding this target requires tracking a moving carrier.");
-    const at = moving && time !== start ? context.base(owner.id, { filmSecond: time }) : owner;
-    if (!at) return motionFailure("motion.custody", "reference", stage.start,
-      "a posed performer at the stage", "The target has no opening frame.");
-    const result = context.resolve(target, entry, prop, at, time);
-    if (!result.success) return result;
-    let pose: Frame = goal.offset ? Rigid.prepareCompose(result.value)(goal.offset) : result.value;
+    let pose: Frame;
+    let carrySocket: Frame | undefined;
+    if (target.type === "place" && target.name === "carry") {
+      const carrySide = target.side;
+      if (carrySide !== "left" && carrySide !== "right")
+        return motionFailure("motion.custody", "parameter", target.name,
+          "a single carrying side", "The carrying socket requires a left or right side.");
+      const rig = context.rigs.get(owner.id);
+      const grip = rig?.sites.get(carrySide === "left" ? "gripLeft" : "gripRight");
+      const at = time !== start ? context.base(owner.id, { filmSecond: time }) : owner;
+      const bones = at?.bones;
+      const shoulder = bones?.[Index[`${carrySide}UpperArm`]]?.worldPosition;
+      const elbow = bones?.[Index[`${carrySide}LowerArm`]]?.worldPosition;
+      const hand = bones?.[Index[`${carrySide}Hand`]];
+      if (!at || !rig || !grip || grip.bone !== `${carrySide}Hand` || !shoulder || !elbow || !hand)
+        return motionFailure("motion.custody", "reference", target.name,
+          "measured arm bones and grip socket", "The carrying socket cannot be computed from this rig.");
+      // Right-angle forearm carry derived from this performer's measured upper/lower arm bones,
+      // with lateral trunk clearance proportional to upper-arm length so the elbow clears the ribcage.
+      const up = { x: 0, y: 1, z: 0 };
+      const ahead = { x: 0, y: 0, z: 1 };
+      const outward = carrySide === "left" ? 1 : -1;
+      const upper = V.distance(elbow, shoulder);
+      const lower = V.distance(hand.worldPosition, elbow);
+      const forearm = V.normalize(V.subtract(hand.worldPosition, elbow));
+      const basePos = V.addScaled(V.addScaled(shoulder, up, -upper), ahead, lower);
+      const forearmRadius = rig.measures?.get("forearmRadius");
+      const clearance = forearmRadius !== undefined && forearmRadius > 0 ? 1.5 * forearmRadius : 0.15 * upper;
+      const wristLocal: Frame = {
+        position: { x: basePos.x + outward * clearance, y: basePos.y, z: basePos.z },
+        rotation: Q.multiply(Rotation.prepareShortestArcFrom(forearm)(ahead), hand.worldRotation),
+      };
+      const socketWorld = Rigid.prepareCompose(at.root)(Rigid.prepareCompose(wristLocal)(grip.frame));
+      pose = goal.offset ? Rigid.prepareCompose(socketWorld)(goal.offset) : socketWorld;
+      carrySocket = pose;
+    } else {
+      const moving = context.moving(target);
+      if (moving && end > time && goal.track !== "frozen")
+        return motionFailure("motion.custody", "service", prop,
+          "a frozen target", "Holding this target requires tracking a moving carrier.");
+      const at = moving && time !== start ? context.base(owner.id, { filmSecond: time }) : owner;
+      if (!at) return motionFailure("motion.custody", "reference", stage.start,
+        "a posed performer at the stage", "The target has no opening frame.");
+      const result = context.resolve(target, entry, prop, at, time);
+      if (!result.success) return result;
+      pose = goal.offset ? Rigid.prepareCompose(result.value)(goal.offset) : result.value;
+    }
     if (effector.site !== undefined) {
       const handle = context.props.sites.get(prop)?.get(effector.site);
       if (!handle) return motionFailure("motion.custody", "reference", effector.site,
         "an oriented site on the held prop", "The stage has no measured effector.");
-      pose = Rigid.prepareParent(handle)(pose);
+      // A proportional carry target aligns +Y with the inward palm normal.
+      // For a fixed-side handle whose outward normal opposes the palm, flip
+      // about its shaft axis (+X) so the palm stays inward and the shaft upright.
+      const frame = effector.site === opposedSite && target.type === "proportional"
+        ? { position: handle.position, rotation: Q.multiply(handle.rotation, { x: 1, y: 0, z: 0, w: 0 }) }
+        : handle;
+      pose = Rigid.prepareParent(frame)(pose);
     }
-    keys.push({ time, pose });
-    if (end > time) keys.push({ time: end, pose });
+    keys.push(carrySocket ? { time, pose, carrySocket } : { time, pose });
+    if (end > time) keys.push(carrySocket ? { time: end, pose, carrySocket } : { time: end, pose });
   }
   return { success: true, value: keys };
 }

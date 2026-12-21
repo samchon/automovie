@@ -10,6 +10,7 @@ export interface IHold {
   readonly index: number;
   readonly prop: string;
   readonly performer: string;
+  readonly round?: boolean;
   requiredUntil: number;
   readonly grips: IGripWindow[];
   loads?: readonly { start: number; end: number; share: number }[];

@@ -26,10 +26,10 @@ export function appendPlacementKeys(
     // Klampt 371bb984 Python/klampt/model/trajectory.py:2034-2044.
     // Divide the remaining approach time by the two translation lengths.
     const distance: number = V.distance(before.pose.position, position);
-    if (distance > 0) {
+    if (distance > 1e-9) {
       const arrival: number = before.time + (time - before.time) * (distance / (distance + setback));
       keys.push({ time: arrival, pose: { position, rotation: landing.rotation } });
-    } else if (distance !== 0 || Q.angle(before.pose.rotation, landing.rotation) !== 0)
+    } else if (!(distance <= 1e-9 && Q.angle(before.pose.rotation, landing.rotation) <= 1e-9))
       return motionFailure(producer, "timing", time, "time to align before insertion",
         "The previous key is at the approach point with a different attitude.");
   }

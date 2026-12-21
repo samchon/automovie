@@ -49,13 +49,57 @@ export function prepareGoalFits(
       fits.set(limb, fit);
     }
     const previous = new Map<AutoMovieHumanLimb, IGoalTrack>();
-    const paths = tracks.some((track) => track.freeArm)
-      ? tracks.map((track) => {
+    const paths = tracks.some((track) => track.freeArm || track.resolveFollow)
+      ? new Array<ReturnType<typeof prepareFreeReach> | undefined>(tracks.length) : undefined;
+    if (paths) {
+      for (const follow of [false, true]) for (const [index, track] of tracks.entries()) {
+        if (Boolean(track.follows) !== follow) continue;
         const prior = track.freeArm?.guard && previous.get(track.limb);
         previous.set(track.limb, track);
         const guard = prior && prior.end === track.start && prior.freeArm?.release === prior.end ? prior : undefined;
-        return track.freeArm && prepareFreeReach(track, rig, fits.get(track.limb)!, guard);
-      }) : undefined;
+        if (!track.freeArm && !track.resolveFollow) continue;
+        let boundTrack = track;
+        if (track.follows) {
+          const leadLimb = track.follows;
+          const leadList = indices.get(leadLimb);
+          const leadFit = fits.get(leadLimb);
+          const rawBase = track.freeArm?.base;
+          if (leadList && leadFit && rawBase) {
+            const leadAt = (instant: Parameters<NonNullable<IGoalTrack["freeArm"]>["base"]>[0]) => {
+              const owner = rawBase(instant);
+              if (!owner?.bones) return owner;
+              const { filmSecond } = instant;
+              const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
+              let subject = owner;
+              for (const idx of leadList) {
+                const lead = tracks[idx]!;
+                if (lead.start > filmSecond) break;
+                if (lead.start === lead.end || (left ? lead.start < filmSecond : filmSecond < lead.end)) {
+                  const pose = subject.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+                  const leadPath = lead.pickup ?? paths[idx]?.(filmSecond);
+                  const free = leadPath && (filmSecond < lead.end || !lead.pickup)
+                    ? leadPath(filmSecond, pose, subject.root) : undefined;
+                  const target: ReturnType<IGoalTrack["at"]> = free ? { success: true as const, value: free.goal } : lead.at(instant, subject);
+                  if (!target.success || !target.value || !subject.bones) break;
+                  const solved = free ?? target.value.fitted;
+                  const fitted = leadFit(subject.root, solved?.pose ?? pose, solved?.bones ?? subject.bones,
+                    target.value, lead.action);
+                  if (fitted.success && fitted.value)
+                    subject = { ...subject, bones: fitted.value.bones,
+                      motion: { pose: fitted.value.pose, expression: subject.motion?.expression ?? null } };
+                  break;
+                }
+              }
+              return subject;
+            };
+            track.resolveFollow?.(leadAt);
+            if (track.freeArm) boundTrack = { ...track, freeArm: { ...track.freeArm, base: leadAt } };
+          }
+        }
+        if (boundTrack.freeArm)
+          paths[index] = prepareFreeReach(boundTrack, rig, fits.get(track.limb)!, guard);
+      }
+    }
     const apply: ApplyGoals = (instant, owner) => {
       const { filmSecond } = instant;
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
@@ -103,7 +147,17 @@ export function prepareGoalFits(
             "A moving goal conflicts with the base pose.", [id, action, limb]).errors);
           continue;
         }
-        const solved = free ?? target.value.fitted;
+        const solved = free ?? (target.value.fitted && subject !== owner ? (() => {
+          const merged = new Map(pose.joints.map((j) => [j.bone, j]));
+          const orig = new Map((owner.motion?.pose.joints ?? []).map((j) => [j.bone, j]));
+          for (const j of target.value.fitted.pose.joints) {
+            const prev = orig.get(j.bone);
+            if (!prev || prev.flexion !== j.flexion || prev.abduction !== j.abduction || prev.twist !== j.twist)
+              merged.set(j.bone, j);
+          }
+          const nextPose = { ...pose, joints: [...merged.values()] };
+          return { pose: nextPose, bones: rig.resolve!(nextPose) };
+        })() : target.value.fitted);
         const fitted = fits.get(limb)!(subject.root, solved?.pose ?? pose, solved?.bones ?? subject.bones, target.value, action,
           left && track.regularAt === filmSecond);
         if (!fitted.success) errors.push(...fitted.errors);

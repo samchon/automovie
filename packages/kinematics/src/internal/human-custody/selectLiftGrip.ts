@@ -16,25 +16,51 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
+import { handleWraps } from "./handleWraps";
 import { transverseGrip } from "./transverseGrip";
 
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
   context: ICustodyAction, rig: IRig, side: AutoMovieHumanSide,
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
-  ball: boolean, diameter?: number,
+  ball: boolean, diameter?: number, opposed = false, _hook = false,
+  precisionRound = false, extraFrames?: readonly IFrameKey[],
 ): { handle: Frame; poses: IAutoMoviePose[] } | undefined {
   if (!rig.skeleton || !rig.human) return;
   const fit = prepareLimbFit(rig, `${side}Arm`);
   if (!fit) return;
   const parent = Rigid.prepareParent(grip);
   const elbow = Index[`${side}LowerArm`];
-  const frames = keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose }, index) => ({
-    place: Rigid.prepareCompose(pose), rotation: pose.rotation,
+  const frames = keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose, carrySocket }, index) => ({
+    place: Rigid.prepareCompose(pose), rotation: pose.rotation, carrySocket,
     actor: index === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" }),
   }));
-  const options: Frame[] = [handle];
-  if (ball) {
+  const elbowWorld = owner.bones?.[elbow]
+    ? Rigid.preparePoint(owner.root)(owner.bones[elbow]!.worldPosition) : undefined;
+  const extras = (extraFrames ?? []).map(({ time, pose }) => ({
+    place: Rigid.prepareCompose(pose),
+    actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
+  })).filter(({ actor }) => !!actor?.bones?.[elbow]);
+  const options: Frame[] = opposed
+    ? handleWraps(side, handle, {
+      includeRaw: true,
+      world: frames[0]?.place(handle),
+      elbow: elbowWorld,
+    })
+    : [handle];
+  if (opposed && frames.length > 1) {
+    const last = frames.at(-1)!;
+    const lastElbow = last.actor?.bones?.[elbow]
+      ? Rigid.preparePoint(last.actor.root)(last.actor.bones[elbow]!.worldPosition)
+      : elbowWorld;
+    if (lastElbow) {
+      for (const candidate of handleWraps(side, handle, { world: last.place(handle), elbow: lastElbow }).slice(4))
+        options.push(candidate);
+    }
+  }
+  if (opposed) {
+    // Axis-aligned palm-inward candidates come from handleWraps above.
+  } else if (ball) {
     // A sphere admits every diameter. Aim the neutral wrist-to-grip vector
     // from shoulder to centre, then test opposing palm orientations.
     const hand = Index[`${side}Hand`];
@@ -58,40 +84,137 @@ export function selectLiftGrip(
         options.push({ position: handle.position, rotation: Q.multiply(local, Q.multiply(turn(angle), aligned)) });
     }
   } else if (diameter !== undefined) {
-    // Rotate the measured wrist offset into the performer's sagittal
-    // plane about the handle. Both palms and both shaft directions are
-    // tested against the same attachment throughout the lift.
+    // Rotate the measured wrist offset into the performer's sagittal plane and
+    // along the measured shoulder-to-handle ray at closure and carry/downstream
+    // keys. Both palms and shaft directions are tested on the same rigid wrap.
     const world = frames[0]!.place(handle);
     const direction = Q.rotateVector(Q.multiply(Q.inverse(world.rotation), owner.root.rotation), { x: 0, y: 0, z: 1 });
     const local = Rigid.prepareRelative(handle);
+    const hasSagittal = Math.hypot(direction.y, direction.z) > 1e-4;
+    const sagittalAngle = hasSagittal ? Math.atan2(direction.z, direction.y) / Q.DEG2RAD : undefined;
+    const shoulderOf = (actor: Reader.ISubject | undefined, place: (f: Frame) => Frame): number | undefined => {
+      const sh = actor?.bones?.[Index[`${side}UpperArm`]];
+      if (!actor || !sh) return undefined;
+      const axis = Rigid.prepareRelative(place(handle))({
+        position: Rigid.preparePoint(actor.root)(sh.worldPosition), rotation: actor.root.rotation,
+      }).position;
+      return Math.hypot(axis.y, axis.z) > 1e-4 ? Math.atan2(axis.z, axis.y) / Q.DEG2RAD : undefined;
+    };
+    const closeAim = shoulderOf(owner, frames[0]!.place);
+    const endFrame = extras.at(-1) ?? (frames.length > 1 ? frames.at(-1) : undefined);
+    const endAim = endFrame ? shoulderOf(endFrame.actor, endFrame.place) : undefined;
+    const addBisect = (list: number[], a: number | undefined, b: number | undefined): void => {
+      if (a === undefined || b === undefined) return;
+      const sx = Math.cos(a * Q.DEG2RAD) + Math.cos(b * Q.DEG2RAD);
+      const sy = Math.sin(a * Q.DEG2RAD) + Math.sin(b * Q.DEG2RAD);
+      const mid = Math.hypot(sx, sy) > 1e-6 ? Math.atan2(sy, sx) / Q.DEG2RAD : a + 90;
+      list.push(mid, mid + 180, mid + 90, mid - 90);
+    };
     for (const sign of [1, -1]) {
       const point = parent(local(transverseGrip(handle, diameter, sign, 0))).position;
-      const roll = (Math.atan2(direction.z, direction.y) - Math.atan2(point.z, point.y)) / Q.DEG2RAD;
-      // The two tangents from the wrist to the shaft cross-section
-      // bound the additional approach directions afforded by its radius.
+      const offset = Math.atan2(point.z, point.y) / Q.DEG2RAD;
       const radius = Math.hypot(point.y, point.z);
       const tangent = radius > diameter / 2 ? Math.asin(diameter / (2 * radius)) / Q.DEG2RAD : 0;
-      for (const degrees of tangent ? [roll, roll + tangent, roll - tangent, roll + 180] : [roll, roll + 180])
-        options.push(transverseGrip(handle, diameter, sign, degrees));
+      const angles: number[] = [];
+      if (sagittalAngle !== undefined) {
+        const roll = sagittalAngle - offset;
+        angles.push(...(tangent ? [roll, roll + tangent, roll - tangent, roll + 180] : [roll, roll + 180]));
+        angles.push(roll + 90, roll - 90);
+      }
+      if (closeAim !== undefined) {
+        const top = closeAim - offset;
+        angles.push(top, top + 180, top + 90, top - 90);
+        if (tangent) angles.push(top + tangent, top - tangent);
+      }
+      if (endAim !== undefined) {
+        const endRoll = endAim - offset;
+        angles.push(endRoll, endRoll + 180);
+      }
+      addBisect(angles, closeAim !== undefined ? closeAim - offset : undefined,
+        endAim !== undefined ? endAim - offset : sagittalAngle !== undefined ? sagittalAngle - offset : undefined);
+      for (const degrees of angles) options.push(transverseGrip(handle, diameter, sign, degrees));
     }
   } else {
     // A half turn exchanges the opposing pinch pads.
-    options.push({ position: handle.position, rotation: Q.multiply(handle.rotation, { x: 1, y: 0, z: 0, w: 0 }) });
+    const half = { x: 1, y: 0, z: 0, w: 0 };
+    options.push({ position: handle.position, rotation: Q.multiply(handle.rotation, half) });
+    if (precisionRound) {
+      const shoulder = owner.bones?.[Index[`${side}UpperArm`]];
+      const world = frames[0]!.place(handle);
+      const aim = shoulder ? Rigid.prepareRelative(world)({
+        position: Rigid.preparePoint(owner.root)(shoulder.worldPosition), rotation: owner.root.rotation,
+      }).position : { x: 0, y: 1, z: 0 };
+      const baseDeg = Math.atan2(aim.z, aim.y) / Q.DEG2RAD;
+      const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+      for (const deg of [baseDeg, baseDeg + 180, baseDeg + 90, baseDeg - 90, 90, -90])
+        options.push({ position: handle.position, rotation: Q.multiply(handle.rotation, roll(deg)) });
+    }
   }
+  const liftSamples = precisionRound && keys.length >= 2 && keys[1]!.time > keys[0]!.time
+    ? [0.25, 0.5, 0.75, 0.9].map((u) => ({
+      place: Rigid.prepareCompose({
+        position: V.prepareLerp(keys[0]!.pose.position, keys[1]!.pose.position)(u),
+        rotation: Q.prepareSlerp(keys[0]!.pose.rotation, keys[1]!.pose.rotation)(u),
+      }),
+      actor: context.base(owner.id, { filmSecond: keys[0]!.time + (keys[1]!.time - keys[0]!.time) * u }),
+    }))
+    : undefined;
+  const shoulderPos = owner.bones?.[Index[`${side}UpperArm`]]?.worldPosition;
+  const elbowPos = owner.bones?.[elbow]?.worldPosition;
+  const elbowStepLimit = shoulderPos && elbowPos ? 0.15 * V.distance(shoulderPos, elbowPos) : Infinity;
+  let fallback: { handle: Frame; poses: IAutoMoviePose[] } | undefined;
   for (const local of options) {
     const poses: IAutoMoviePose[] = [];
-    for (const { place, actor } of frames) {
+    const elbows: Frame["position"][] = [];
+    for (const { place, actor, carrySocket } of frames) {
       const middle = actor?.bones?.[elbow];
       if (!actor?.bones || !middle) return;
-      const wrist = parent(place(local));
+      const wrist = parent(carrySocket ?? place(local));
       const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
         actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
           bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, context.row.action);
       if (!result.success) break;
       poses.push(result.value.pose);
+      const solvedElbow = result.value.bones[elbow]?.worldPosition;
+      if (solvedElbow) elbows.push(Rigid.preparePoint(actor.root)(solvedElbow));
     }
-    if (poses.length && poses.length === frames.length) return { handle: local, poses };
+    if (!poses.length || poses.length !== frames.length) continue;
+    let smooth = true;
+    if (liftSamples && elbows.length >= 2) {
+      let prev = elbows[0]!;
+      for (const sample of liftSamples) {
+        const mActor = sample.actor;
+        const mBones = mActor?.bones;
+        const mMiddle = mBones?.[elbow];
+        if (!mActor || !mBones || !mMiddle) { smooth = false; break; }
+        const mWrist = parent(sample.place(local));
+        const mRes = fit(mActor.root, mActor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          mBones, { point: mWrist.position, rotation: mWrist.rotation, reach: "exact",
+            bend: Rigid.preparePoint(mActor.root)(mMiddle.worldPosition), contact: grip.position },
+          context.row.action);
+        const mElbow = mRes.success && mRes.value.bones[elbow]?.worldPosition
+          ? Rigid.preparePoint(mActor.root)(mRes.value.bones[elbow]!.worldPosition) : undefined;
+        if (!mElbow || V.distance(prev, mElbow) > elbowStepLimit) { smooth = false; break; }
+        prev = mElbow;
+      }
+      if (smooth && V.distance(prev, elbows[1]!) > elbowStepLimit) smooth = false;
+    }
+    if (!fallback) fallback = { handle: local, poses };
+    if (!smooth) continue;
+    if (!extras.length) return { handle: local, poses };
+    let fitsExtra = true;
+    for (const { place, actor } of extras) {
+      const middle = actor!.bones![elbow]!;
+      const wrist = parent(place(local));
+      if (!fit(actor!.root, actor!.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+        actor!.bones!, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
+          bend: Rigid.preparePoint(actor!.root)(middle.worldPosition), contact: grip.position },
+        context.row.action).success) {
+        fitsExtra = false;
+        break;
+      }
+    }
+    if (fitsExtra) return { handle: local, poses };
   }
-  // Keep the authored orientation and its physical diagnostics.
-  return;
+  return fallback;
 }

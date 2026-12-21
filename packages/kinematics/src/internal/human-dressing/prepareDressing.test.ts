@@ -1,7 +1,8 @@
-import { vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanLimbGoal as Goal,
@@ -244,5 +245,29 @@ test("the placement releases the first grip before the next action checks the fr
   assert.equal(dress("a").success, false);
   assert.equal(dress(undefined).success, false);
   assert.equal(dress("missing").success, false);
+});
+
+test("a directional wearable without declared round symmetry is never spun 180 degrees", () => {
+  const directionalProps: IRetainedProps = {
+    ...props,
+    participants: new Map([["hat", {
+      subject: "hat", frame: origin, points: {},
+      affordances: [{ id: "wear", kind: "handle", symmetry: "none", grip: "precision", extent: null,
+        frame: Transform.identity() }],
+    }]]),
+  };
+  const directWear = {
+    type: "custodyPlace" as const,
+    props: {
+      prop: "hat", via: "wear", side: "right" as const, start: "start", time: "seat", holdEnd: "release", end: "end",
+      setback: 0, retreat: 0.5,
+      target: { type: "wear" as const, on: { type: "site" as const, entity: "b", site: "crown" } },
+    },
+  };
+  const placed = prepare([directWear], directionalProps);
+  assert.ok(placed.success);
+  // Without round symmetry, wear orientation stays at exact opposed crown rotation (never spun 180 degrees).
+  const worn = placed.value.custody[1]!;
+  assert.ok(nclose(Math.abs(worn.frame.rotation.z), 1, 1e-12));
 });
 

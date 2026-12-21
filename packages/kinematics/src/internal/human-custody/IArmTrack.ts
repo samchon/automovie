@@ -5,10 +5,14 @@ import type {
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+
 export interface IArmTrack {
   /** The free hand has no prescribed path before it takes a stationary prop. */
   readonly pickup?: { opening: Reader.ISubject; closure: Reader.ISubject; fitted?: IAutoMoviePose };
   readonly carry?: { start: number; end: number; opening: IAutoMoviePose; closure: IAutoMoviePose };
+  readonly freeArm?: IGoalTrack["freeArm"];
+  readonly resolveFollow?: IGoalTrack["resolveFollow"];
   readonly follows?: AutoMovieHumanSide;
   readonly station?: string;
   readonly site?: "palm";

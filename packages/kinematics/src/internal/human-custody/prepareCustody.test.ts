@@ -555,3 +555,45 @@ test("a resting slab keeps the entered heading at the destination socket without
   assert.equal(reads.length, count);
   assert.ok(!deposit({ x: 0, y: 0, z: 0 }, []).success);
 });
+
+test("custodyRegrip twists a held prop cleanly about its axis and refuses unsupported regrip moves", () => {
+  const twist = action("regrip", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "right", move: { type: "twist", axis: "R", angle: 90 },
+    start: "start", end: "end",
+  } }]);
+  const result = prepare([pickup, twist]);
+  assert.ok(result.success);
+  const startHand = hand(result.value, "right", 2);
+  const endHand = hand(result.value, "right", 4, true);
+  // Rotating about R's +X keeps R's world position stationary while turning 90 degrees.
+  assert.ok(vclose(startHand.position, endHand.position, 1e-12));
+  assert.ok(nclose(Q.angle(startHand.rotation, endHand.rotation), Math.PI / 2, 1e-9));
+  // Wrong side, missing axis and non-twist regrip moves are refused.
+  assert.equal(prepare([pickup, action("badSide", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "left", move: { type: "twist", axis: "R", angle: 90 }, start: "start", end: "end",
+  } }])]).success, false);
+  assert.equal(prepare([pickup, action("badAxis", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "right", move: { type: "twist", axis: "absent", angle: 90 }, start: "start", end: "end",
+  } }])]).success, false);
+  assert.equal(prepare([pickup, action("badMove", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "right", move: { type: "shift", site: { type: "site", entity: "box", site: "L" } }, start: "start", end: "end",
+  } }])]).success, false);
+});
+
+test("custodyTransfer admits unheld-to-held-mount scoop transfer once and refuses duplicate transfer", () => {
+  const morsel = { id: "morsel", points: {}, frame: frame(0, 1, 1) };
+  const scoopProps: IRetainedProps = {
+    declarations: [...props.declarations, morsel],
+    sites: new Map<string, ReadonlyMap<string, Frame>>([...props.sites, ["morsel", new Map()]]),
+  };
+  const scoop = action("scoop", 2, 4, [{ type: "custodyTransfer", props: {
+    prop: "morsel", to: { type: "mount", entity: "box", site: "L" }, time: "end",
+  } }]);
+  assert.ok(prepare([pickup, scoop], scoopProps).success);
+  // Duplicate transfer on an already-transferred prop is refused.
+  assert.equal(prepare([pickup, scoop, action("again", 4, 6, [{ type: "custodyTransfer", props: {
+    prop: "morsel", to: { type: "mount", entity: "box", site: "L" }, time: "end",
+  } }])], scoopProps).success, false);
+  // Scoop fails when the receiving prop is not held by the performer.
+  assert.equal(prepare([scoop], scoopProps).success, false);
+});
