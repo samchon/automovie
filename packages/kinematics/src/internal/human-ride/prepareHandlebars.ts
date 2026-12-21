@@ -13,7 +13,7 @@ import type { ICustodyAction } from "../human-custody/ICustodyAction";
 import { saddleSocket } from "./saddleSocket";
 
 /** Intersect both wrist reach spheres with the sagittal shoulder circles.
- * Solve in the stopped carrier once. The shoulder arc reserves equal
+ * Solve in the seat frame at closure. The shoulder arc reserves equal
  * angular room for elbow flexion and additional forward trunk rotation. */
 export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["parts"]) {
   const { row, rigs, props, times } = context;
@@ -23,9 +23,10 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
     (ride.posture !== "seat" && ride.posture !== "astride")) return;
   const id = site.entity;
   const carrier = rigs.get(id);
-  const depth = carrier?.saddleDepths?.get(site.site);
+  const drive = props.drives?.has(id) ? props.drives : undefined;
+  const depth = drive ? undefined : carrier?.saddleDepths?.get(site.site);
   const rig = rigs.get(row.performer);
-  if (!depth || !rig?.human || !rig.resolve || !rig.skeleton) return;
+  if ((!drive && !depth) || !rig?.human || !rig.resolve || !rig.skeleton) return;
   const hands = parts.filter((p) => p.type === "gripOn" && p.props.target.entity === id);
   if (hands.length !== 2) return;
   const left = hands.find((p) => p.type === "gripOn" && p.props.side === "left");
@@ -37,7 +38,8 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
   const instant: Reader.IInstant = { filmSecond: close };
   const owner = context.base(row.performer, instant);
   const bones = owner?.bones;
-  const station = props.carrier?.(id, site.site, instant);
+  const at = (name: string) => drive ? drive.station(id, name)?.(instant)?.root : props.carrier?.(id, name, instant);
+  const station = at(site.site);
   if (!bones || !owner || !station) return;
   const seat = saddleSocket(rig, bones, depth);
   const pivot = bones[Index.spine]?.worldPosition;
@@ -56,9 +58,11 @@ export function prepareHandlebars(context: ICustodyAction, parts: IHumanAction["
     const elbow = bones[Index[side === "left" ? "leftLowerArm" : "rightLowerArm"]]?.worldPosition;
     const hand = bones[Index[side === "left" ? "leftHand" : "rightHand"]]?.worldPosition;
     const grip = rig.sites.get(side === "left" ? "gripLeft" : "gripRight");
-    const bar = target.type === "site" && carrier?.roundHandles?.has(target.site) && props.carrier?.(id, target.site, instant);
+    const bar = target.type === "site" && (drive || carrier?.roundHandles?.has(target.site)) && at(target.site);
     if (!bar || !shoulder || !elbow || !hand || !grip) return;
-    const orientation = Q.multiply(bar.rotation, overhand(side));
+    // A driven station supplies the grip frame itself. A round carrier
+    // handle supplies an axis about which the palm can roll.
+    const orientation = Q.multiply(bar.rotation, drive ? Q.inverse(grip.frame.rotation) : overhand(side));
     const wrist = local(V.subtract(bar.position, Q.rotateVector(orientation, grip.frame.position)));
     const p = V.subtract(shoulder, pivot), t = V.subtract(wrist, pivot);
     const reach = V.distance(shoulder, elbow) + V.distance(elbow, hand);
