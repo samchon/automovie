@@ -8,7 +8,9 @@ export function contactHands(actions: readonly IHumanAction[], id: string): Read
   for (const { row, parts } of actions) {
     if (row.performer !== id) continue;
     for (const part of parts)
-      if ((part.type === "handFasten" && part.props.fastener.type === "zip") ||
+      if (part.type === "pressSites" && part.props.arms === "kept" && part.props.side)
+        sides.add(part.props.side);
+      else if (part.type === "handFasten" ||
           part.type === "handClose" || part.type === "handDriveHeld" || (part.type === "handSequence" &&
           part.props.keys.some((key) => key.digits.some((digit) => digit.type === "contact"))))
         sides.add(part.props.side);

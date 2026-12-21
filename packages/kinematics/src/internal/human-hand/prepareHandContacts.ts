@@ -28,13 +28,14 @@ import { handPrecision } from "./handPrecision";
 import { contactHands } from "./contactHands";
 import { prepareHandKeys } from "./prepareHandKeys";
 import { prepareHeldKeys } from "./prepareHeldKeys";
+import { preparePressKeys } from "./preparePressKeys";
 import { prepareClosure } from "./prepareClosure";
 import { bindPowerDigits } from "../human-power-grip/bindPowerDigits";
 
 export { contactHands } from "./contactHands";
 export { handSites } from "./handSites";
 
-type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "handDriveHeld" | "handClose" }>;
+type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "handDriveHeld" | "handClose" | "pressSites" }>;
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
 
 interface IHandContacts {
@@ -109,9 +110,14 @@ export function prepareHandContacts(
       const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
       for (const source of parts) {
         let part = source;
-        if (source.type === "handFasten" && source.props.fastener.type === "zip") {
-          const { side, start, time, holdEnd, end } = source.props;
-          const [thumb, index] = source.props.fastener.pull;
+        if (source.type === "handFasten") {
+          const { side, start, time, holdEnd, end, fastener } = source.props;
+          const thumb = fastener.type === "zip" ? fastener.pull[0] : fastener.button;
+          const opposite = thumb.entity && context.props.drives?.opposite?.(thumb.entity, thumb.site);
+          const index = fastener.type === "zip" ? fastener.pull[1]
+            : opposite && { type: "offset" as const, of: thumb, transform: opposite };
+          if (!index) return motionFailure("motion.hand", "reference", thumb.site, "a measured opposing surface",
+            "The driven pinch has no opposite contact.", [row.action, "fastener"]);
           // Both targets translate on a common slider. Keep the fitted
           // joint angles until release and recheck both pads on playback.
           part = { type: "handSequence", props: { side, start, back: end, keys: [
@@ -137,8 +143,9 @@ export function prepareHandContacts(
           }
           continue;
         }
-        if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld" && part.type !== "handClose") ||
-            !sides.has(part.props.side)) continue;
+        if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld" && part.type !== "handClose" &&
+            !(part.type === "pressSites" && part.props.arms === "kept")) ||
+            !part.props.side || !sides.has(part.props.side)) continue;
         consumed.add(source);
         const start = times.get(part.type === "handClose"
           ? part.approach?.start ?? part.props.open?.start ?? "start" : part.props.start ?? "start");
@@ -153,6 +160,8 @@ export function prepareHandContacts(
     for (const { start, row, part, times } of pending.sort((a, b) => a.start - b.start)) {
       const { action } = row;
       const { side } = part.props;
+      if (!side) return motionFailure("motion.hand", "reference", action, "a pressing hand",
+        "The digit track has no selected wrist.", [action, "side"]);
       if (part.type === "handSequence") {
         const custody = admitHandCustody(context, row, part.props);
         if (!custody.success) return custody;
@@ -172,7 +181,9 @@ export function prepareHandContacts(
           "The closing hand has no retained phalanges.", [action, side]);
         bindings.set(side, bindPowerDigits(rig.skeleton, geometry.segments, side));
       }
-      const track = part.type === "handClose"
+      const track = part.type === "pressSites"
+        ? preparePressKeys(context, row, part.props, side, times, entry, entered)
+        : part.type === "handClose"
         ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts)
         : part.type === "handDriveHeld"
         ? prepareHeldKeys(context, row, part.props, times, entry, entered)

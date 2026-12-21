@@ -8,6 +8,9 @@ export function handSites(actions: readonly IHumanAction[], id: string): readonl
     if (row.performer !== id) continue;
     if (score) for (const key of score.contacts) sites.add(handSite(key.side, key.digit));
     for (const part of parts) {
+      if (part.type === "pressSites" && part.props.arms === "kept" && part.props.side)
+        for (const key of part.props.contacts)
+          if (key.digit) sites.add(handSite(part.props.side, key.digit));
       if (part.type === "gripDrive")
         sites.add(handSite(part.props.effector.side, part.props.effector.surface));
       if (part.type === "handDriveHeld") {

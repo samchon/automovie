@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { bindZipDrive } from "../human-dressing/bindZipDrive";
+import { bindFastenerDrive } from "../human-dressing/bindFastenerDrive";
 import { bindGripMechanism } from "../human-hand/bindGripMechanism";
 import { bindHeldDrive } from "../human-hand/bindHeldDrive";
 import { bindToolDrive } from "../human-hand/bindToolDrive";
@@ -60,7 +60,7 @@ export function prepareDrives(
       if (part.type !== "drive" && part.type !== "gripDrive" && part.type !== "gripDriveTool" &&
           part.type !== "handDriveHeld" && part.type !== "handFasten") continue;
       const prop = part.type === "handFasten"
-        ? (part.props.fastener.type === "zip" ? part.props.fastener.pull[0].entity : undefined)
+        ? (part.props.fastener.type === "zip" ? part.props.fastener.pull[0].entity : part.props.fastener.button.entity)
         : part.type === "gripDrive"
         ? (part.props.target.type === "site" ? part.props.target.entity : undefined)
         : part.type === "gripDriveTool" ? part.props.target.entity : part.props.prop;
@@ -74,6 +74,7 @@ export function prepareDrives(
   const errors: Finding[] = [];
   const drives: Map<string, IDrivenProp> = new Map();
   const radii: Map<string, Map<string, number>> = new Map();
+  const opposites = new Map<string, Map<string, Frame>>();
   for (const { id, travels } of props.declarations)
     if (travels && Object.keys(travels).length && !inputs.has(id)) inputs.set(id, []);
   for (const [id, operations] of inputs) {
@@ -106,12 +107,17 @@ export function prepareDrives(
         articulation = part.props.articulation;
         input = { row, path, keys: part.props.keys, minimumJerk };
       } else if (part.type === "handFasten") {
-        const bound = bindZipDrive(model.value, row, part.props, path);
+        const bound = bindFastenerDrive(model.value, row, part.props, path);
         if (!bound.success) {
           errors.push(...bound.errors);
           continue;
         }
         ({ articulation, input } = bound.value);
+        if (bound.value.opposite && part.props.fastener.type === "button") {
+          const sites = opposites.get(id) ?? new Map<string, Frame>();
+          sites.set(part.props.fastener.button.site, bound.value.opposite);
+          opposites.set(id, sites);
+        }
       } else if (part.type === "handDriveHeld") {
         const bound = bindHeldDrive(model.value, row, part.props, path);
         if (!bound.success) {
@@ -153,6 +159,7 @@ export function prepareDrives(
   const { start, end } = timing.interval;
   return { success: true, value: {
     crankRadius: (id, site) => radii.get(id)?.get(site),
+    opposite: (id, site) => opposites.get(id)?.get(site),
     has: (id) => drives.has(id),
     rests: (id, site, interval) => interval.start >= start && interval.end <= end &&
       interval.start <= interval.end && !!drives.get(id)?.rests(site, interval),

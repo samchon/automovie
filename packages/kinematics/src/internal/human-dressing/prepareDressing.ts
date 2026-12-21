@@ -31,24 +31,26 @@ function opposed(frame: Frame) {
   return Q.multiply(frame.rotation, { x: 0, y: 0, z: 1, w: 0 });
 }
 
-function selectZipOffset(
+function selectPinchOffset(
   context: IGoalContext,
   row: Reader.IAction,
   part: Extract<IHumanAction.Part, { type: "handFasten" }>,
   drives: NonNullable<IGoalContext["props"]["drives"]>,
 ): Frame | undefined {
   const { fastener, side, time, holdEnd } = part.props;
-  if (fastener.type !== "zip" || !fastener.pull[0].entity) return undefined;
-  const entity = fastener.pull[0].entity;
+  const { entity, site } = fastener.type === "zip" ? fastener.pull[0] : fastener.button;
+  if (!entity) return undefined;
   const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
   const close = times.get(time);
   const open = times.get(holdEnd);
   if (close === undefined || open === undefined) return undefined;
   const rootFrame = context.declarations.get(entity)?.frame;
-  const pull0 = drives.at(entity, fastener.pull[0].site, { filmSecond: close }, rootFrame);
-  const pull1 = drives.at(entity, fastener.pull[1].site, { filmSecond: close }, rootFrame);
-  const pull0Mid = drives.at(entity, fastener.pull[0].site, { filmSecond: (close + open) / 2 }, rootFrame);
-  const pull0End = drives.at(entity, fastener.pull[0].site, { filmSecond: open, side: "left" }, rootFrame);
+  const pull0 = drives.at(entity, site, { filmSecond: close }, rootFrame);
+  const opposite = drives.opposite?.(entity, site);
+  const pull1 = fastener.type === "zip" ? drives.at(entity, fastener.pull[1].site, { filmSecond: close }, rootFrame)
+    : pull0 && opposite && Rigid.prepareCompose(pull0)(opposite);
+  const pull0Mid = drives.at(entity, site, { filmSecond: (close + open) / 2 }, rootFrame);
+  const pull0End = drives.at(entity, site, { filmSecond: open, side: "left" }, rootFrame);
   const rig = context.rigs.get(row.performer);
   const grip = rig?.sites.get(handSite(side, "grip"));
   const actor = context.base(row.performer, { filmSecond: close });
@@ -148,8 +150,9 @@ export function prepareDressing(
     const path = ["performers", row.performer, "actions", row.action, "parts", index, "props"];
     if (part.type === "handFasten") {
       const { fastener, side, start, time, holdEnd, end } = part.props;
-      if (fastener.type === "zip" && !part.props.steady && fastener.pull[0].entity &&
-          context.props.drives?.has(fastener.pull[0].entity)) {
+      const target = fastener.type === "zip" ? fastener.pull[0] : fastener.button;
+      if (!part.props.steady && target.entity && context.props.drives?.has(target.entity) &&
+          (fastener.type === "zip" || context.props.drives.opposite?.(target.entity, target.site))) {
         // The bound slider owns both sites. The arm follows the pull while
         // prepareHandContacts fits the two pads on the displayed wrist.
         // Custody is prepared before the general carrier reader exists.
@@ -161,14 +164,14 @@ export function prepareDressing(
             ? drives.at(id, site, instant)
             : context.props.carrier?.(id, site, instant, actor),
         };
-        const offset = selectZipOffset(context, row, part, drives);
+        const offset = selectPinchOffset(context, row, part, drives);
         const result = prepareReach({ ...context, props }, new Map(), row, {
           side, start, back: end, stages: [{
             type: "goal", start: time, end: holdEnd, touch: true,
             goal: { effector: { type: "hand", side, surface: "grip" },
               align: offset ? "frame" : "contact",
               ...(offset ? { offset } : {}),
-              target: fastener.pull[0], track: "live" },
+              target, track: "live" },
           }],
         });
         if (!result.success) {
@@ -183,10 +186,10 @@ export function prepareDressing(
           const stop = times.get(holdEnd);
           if (arrival !== undefined && stop !== undefined && arrival <= row.interval.end) {
             contacts.push({
-              performer: row.performer, action: row.action, counterpart: fastener.pull[0].entity,
+              performer: row.performer, action: row.action, counterpart: target.entity,
               start: arrival, end: Math.min(stop, row.interval.end),
               part: `${side}Hand`, kind: "grip",
-              support: { kind: "prop", subject: fastener.pull[0].entity, point: fastener.pull[0].site, carries: false },
+              support: { kind: "prop", subject: target.entity, point: target.site, carries: false },
             });
           }
         }

@@ -77,6 +77,30 @@ function prepare(humans: IHumanAction[], base: IGoalContext["base"] = () => acto
   });
 }
 
+test("a fixed wrist presses only reachable stops and assigns each finger once", () => {
+  function chord(travel: number, duplicate = false): IHumanAction {
+    const key = {
+      digit: "thumbPad", target: { type: "world", transform: surface },
+      touch: "start", time: "touch", hold: "release", rest: "lift", travel,
+    } as const;
+    return { row, parts: [{ type: "pressSites", props: {
+      arms: "kept", side: "right", start: "start", contacts: duplicate ? [key, key] : [key],
+    } }] };
+  }
+  const held = chord(0);
+  const result = prepare([held]);
+  assert.ok(result.success && result.value.apply && result.value.consumed.has(held.parts[0]!));
+  for (const filmSecond of [3, 1, 2, 1]) {
+    const shown = result.value.apply({ filmSecond }, actor);
+    assert.ok(shown.success && shown.value.motion?.pose.joints.length === 3);
+  }
+  // The surface normal points down, so positive travel exceeds full extension.
+  const miss = prepare([chord(1)]);
+  assert.ok(!miss.success && miss.errors[0]?.kind === "reach");
+  const conflict = prepare([chord(0, true)]);
+  assert.ok(!conflict.success && conflict.errors[0]?.kind === "duplicate");
+});
+
 test("a held thumb follows its entered pad offset with two site reads for the entire action", () => {
   const action: IHumanAction = { row, parts: [{ type: "handDriveHeld", props: {
     side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },
