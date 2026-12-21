@@ -1,6 +1,6 @@
 # Video prompts
 
-Take action and framing from the staged scene and appearance from adopted references. Describe what the inputs establish and what the model must supply.
+Describe what the inputs establish and what the model must supply.
 
 ## Prompt parts
 

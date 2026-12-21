@@ -2,7 +2,13 @@
 
 ## Shared operations
 
-Declare dimensions, curves, parts, joints and densities through the modeling SDK. Simple arithmetic may express authored relationships, such as half a declared width. The compiler's shared operations own the algorithms, physical calculations, optimization and checks described here and in lofting and rigging. Ask for the missing operation if the SDK cannot express a requirement.
+Declare dimensions, curves, parts, joints and densities through the modeling SDK. Simple arithmetic may express authored relationships, such as half a declared width. The compiler's shared operations own the algorithms, physical calculations, optimization and checks described here and in lofting and rigging. The rest of this page and the lofting and rigging pages state what those operations must deliver and what to verify on their results. If the SDK cannot express a requirement, report the missing operation to the owner of its SDK service.
+
+## Order of work
+
+Build from whole form to local detail, attaching details to the coarser form.
+
+Regenerate dependent outputs when their inputs change. Correct faulty representations at their source.
 
 ## Representation
 
@@ -20,21 +26,9 @@ Craft a form in code when controlled dimensions, functional parts or a designed 
 
 Dimension a car door's opening, hinge and latch in the body frame. Loft the panel to the rim and attach trim in the door frame. Check grip access and panel and trim clearance throughout travel.
 
-Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
-
 Build dimensioned primitives, extrusions and sweeps. For rotational symmetry, revolve a radius profile about its axis. Use rational quadratic arcs for exact conics.
 
-Use an established kernel for Booleans and offsets. Generate faces from the dimensioned formulas. Display the construction alongside the result to trace defects.
-
-## Mass properties
-
-<!-- @reference The parallel-axis theorem. -->
-
-Identify which geometry supplies mass, collision and contact sites. The compiler integrates density over the occupied volume, excluding cavities and counting shared material once. For a thin shell it uses mass per area over its surface.
-
-The mass service divides the first mass moment by positive mass to find the centre and derives inertia there from second mass moments.
-
-For assemblies the service weights placed centres by mass and rotates and shifts inertia tensors to a common frame and origin before adding them.
+Request Booleans and offsets from the operation that uses an established kernel. Its faces come from the dimensioned formulas. Display the construction alongside the result to trace defects.
 
 ## Metaballs
 
@@ -48,9 +42,19 @@ After each edit, request the prepared field through the SDK. Overlapping support
 
 Extract each resolution from the same prepared field. Use a failed mesh only for diagnosis. Report the errors.
 
-For missing gaps or branches, refine spacing within budget. Mark features unresolved when the budget runs out.
+For missing gaps or branches, refine spacing within budget. Mark features undecided when the budget runs out.
 
 Check for missing branches and unintended bridges at each delivery resolution. Compare the mesh with the field at the narrowest gaps. Apply [form inspection](../inspection.md#measures) to the assembled parts.
+
+## Mass properties
+
+<!-- @reference The parallel-axis theorem. -->
+
+Identify which geometry supplies mass, collision and contact sites. The compiler integrates density over the occupied volume, excluding cavities and counting shared material once. For a thin shell it uses mass per area over its surface.
+
+The mass service divides the first mass moment by positive mass to find the centre and derives inertia there from second mass moments.
+
+For assemblies the service weights placed centres by mass and rotates and shifts inertia tensors to a common frame and origin before adding them.
 
 ## Definition and dimensions
 
@@ -69,6 +73,8 @@ Derive positions in local frames from named dimensions and dimensionless ratios.
 Construct and check published measurements at their defined sites. Correct a misdefined input at its source.
 
 Size a feature on a surface in physical units through the surface's metric. A feature sized in chart parameters changes size whenever the surface or its layout changes.
+
+Solve dimensions on the controlled part alone.
 
 ## Resolution
 
@@ -122,7 +128,7 @@ Measure cost at this resolution. Preserve the error budget and functional constr
 
 ## Evaluation
 
-Precompute each section or segment's coefficients and derivatives for constant-time evaluation. Invert parameters by lookup or an analytic step. Solve dimensions on the controlled part alone.
+The shared operation precomputes each section or segment's coefficients and derivatives and inverts parameters by lookup or an analytic step.
 
 ## Tests
 
@@ -140,14 +146,10 @@ A band is the range a seeded form draws one free dimension from. Accept every ba
 
 Test the centre and both ends of each band, varying one dimension at a time. Check admission, positive area, attachment and movement. Verify that each control changes its intended feature.
 
+Compare placement bounds and support surfaces with detail off and on. Even a decorative mesh without mass can extend a desk's bounds. Check that objects still rest on the intended tabletop and that the desk fits its space.
+
 Record with its reason a dimension that moves no rest geometry by design, such as an articulation's limit or a mass property.
 
 ## Stylization
 
 Apply stylization as separate transforms over the generating curves and parts, and record it as a project decision.
-
-## Order of work
-
-Build from whole form to local detail, attaching details to the coarser form. Cover the whole form and finer regions in every correction round.
-
-Regenerate dependent outputs when their inputs change. Correct faulty representations at their source.

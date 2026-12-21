@@ -16,7 +16,7 @@ Choose the questions the stills must answer. Plan one cell per required subject,
 
 Capture the actual consumer at the current revision. Record assets, input, time or pose, resolved camera, light, pass, size, renderer and detail settings, and tie assets, light and detail to the revision.
 
-Use a simplified renderer for pose, contacts, staging and silhouette. Judge materials, lighting, shadows and textures on the delivery renderer.
+Judge pose, contacts, form, staging and silhouette in clay, with material detail off under the scene's lights. Judge materials, lighting, shadows and textures in the beauty pass of the delivery renderer.
 
 A result holds only for the subjects, views, times and states its capture covered.
 
@@ -42,7 +42,9 @@ Frame a close-up from outside the subject. Reuse its resolved camera in later [c
 
 ### Times
 
-Review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
+Diagnose on chronological sheets at 5 frames per second across the scene. Raise the rate to 10 frames per second for closer inspection, and use consecutive native frames around decisive contacts, actions and joins.
+
+For final review, review the exact cut in contiguous windows of up to 10 seconds. Include the first and last frames and decode rendered files.
 
 - Inspect at least 10 distinct frames per second, at most 0.1 seconds apart.
   - A 10-second window needs at least 100 frames.
@@ -50,7 +52,7 @@ Review the exact cut in contiguous windows of up to 10 seconds. Include the firs
   - Include adjacent frames.
 - Match source and delivery times. Record windows and frame indices.
 
-Use focused stills for diagnosis and separate continuous 1× playback for pace.
+Judge pace in continuous 1× playback, separate from the stills.
 
 ## Stills and sheets
 

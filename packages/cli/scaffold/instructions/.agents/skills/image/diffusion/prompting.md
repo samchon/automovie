@@ -8,7 +8,7 @@ Use the [endpoint’s](models.md) syntax for input roles, exclusions and setting
 
 Name the image’s use and subject. Describe framing, overlaps and what should draw the eye first. Specify distinctive materials, palette and light.
 
-Use shot size, angle or focus to describe the view. Enforce required geometry or occlusion through [conditioning](conditioning.md). Set size and aspect in request fields where supported.
+Use shot size, angle or focus to describe the view. Enforce required geometry or occlusion through [render control](conditioning.md). Set size and aspect in request fields where supported.
 
 Describe the visible alternative for an exclusion. Use a negative-prompt field when the endpoint supports it.
 

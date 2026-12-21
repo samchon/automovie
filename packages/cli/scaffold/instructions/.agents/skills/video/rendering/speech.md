@@ -2,7 +2,7 @@
 
 ## Faces and speech
 
-<!-- @reference `IAutoMovieDialogueLipSync` in `@automovie/interface` and `measureDialogueLipSync` in `@automovie/render` define the measured signal and its limits. -->
+<!-- @reference `IAutoMovieDialogueLipSync` in `@automovie/interface` and `AutoMovieRenderAudio.measureDialogueLipSync` in `@automovie/render` define the measured signal and its limits. -->
 
 Use the available face controls and [accepted speech](../../audio/acquisition.md). Record phoneme chunks when available or name the forced alignment used for the take.
 

@@ -1,10 +1,6 @@
 # Archetypes
 
-<!-- @reference AutoMovieArchetypeBox.create and AutoMovieArchetypeHorse.create in @automovie/archetypes. -->
-
 Search the [installed declarations](../development/sdk.md) of `@automovie/archetypes` by family. Match the variant's affordances (named interaction sites) to the reach, support and travel the action in `@automovie/motions` requires.
-
-On `AutoMovieArchetypeBox`, `left` names a wall by default. Choose `sideHandles: true` for a bar grip. A horse carrying a rider and pulling a cart needs `tack: "both"` for the seat and hitch.
 
 ## Configure the subject
 
@@ -12,7 +8,7 @@ On `AutoMovieArchetypeBox`, `left` names a wall by default. Choose `sideHandles:
 
 Fix known dimensions, load and options. Seed only permitted variation. Preserve these choices across shots.
 
-Give the compiler the model declaration, settings and seed. For measurements or repeated edits, request only the required sites and dimensions through the installed readers.
+Give the compiler the declaration built from those settings and the seed. For measurements or repeated edits, request only the required sites and dimensions through the installed readers.
 
 Check success even when a pose comes back. A refused articulation can return the original. Compare reported limits with the subject record before changing inputs.
 

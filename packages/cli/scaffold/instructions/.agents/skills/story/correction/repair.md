@@ -1,4 +1,4 @@
-# Repair
+# Narrative repair
 
 Record the requested change, what to preserve and the smallest useful scope. Identify the active pass and closed layers. Trace dependencies through facts, scenes, assets, performance and edit.
 
@@ -12,7 +12,7 @@ Repair that decision before its dependents. Follow a shared change into every af
 
 ### Cause rounds
 
-Finish the adopted route's required inspection before editing. Group all findings by cause. Repair each cause at its owner. Rewrite passages whose meaning would be lost by cutting.
+Finish the adopted route's required inspection before editing. Repair its findings under the [workflow](../../development/workflow.md#rounds). Rewrite passages whose meaning would be lost by cutting.
 
 Update dependent text, quotations and values together. Before the next round, reread passages and the whole progression for uniformity, fidelity and continuity.
 
@@ -20,7 +20,7 @@ Update dependent text, quotations and values together. Before the next round, re
 
 Return changed or missing causes, choices, outcomes, audience discoveries and fixed requirements to their earliest owner. In an authored screenplay, the writer records scene decisions in action or opening state.
 
-Add new facts to the subject record in the brief or settings. When neither exists, keep the record in `docs/instructions/`.
+Add new facts to the subject record.
 
 For fixed text, record delegated staging limits in instructions. Refer missing or unperformable story decisions to the user.
 

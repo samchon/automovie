@@ -7,6 +7,8 @@ description: Crafts, generates, conditions, rigs and inspects 3D assets.
 
 Read the asset's required appearance and controls. Use the source the user chooses.
 
+The scaffold ships every page here except this portal and `diffusion/SKILL.md` to productions. Edit a shipped page under [scaffold prompting](../scaffold-prompting/SKILL.md).
+
 | Read | For |
 | --- | --- |
 | [Environments](environments.md) | Build furnished rooms, terrain or outdoor sets |

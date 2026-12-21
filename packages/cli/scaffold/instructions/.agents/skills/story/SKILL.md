@@ -11,5 +11,5 @@ description: Researches, plans, writes and repairs a film's narrative.
 | [Planning](planning/SKILL.md) | Set requirements and direction, find gaps and study a practice |
 | [Layers](layers/SKILL.md) | Write settings, brief, treatment, script or screenplay |
 | [Inspection](correction/inspection.md) | Classify long-form drafts and recheck repairs |
-| [Repair](correction/repair.md) | Repair a cause, resolve a missing decision or expand a pilot |
+| [Narrative repair](correction/repair.md) | Repair a cause, resolve a missing decision or expand a pilot |
 | [Document layout](document-layout.md) | Locate manuscripts and reviews or take in supplied work |

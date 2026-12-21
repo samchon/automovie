@@ -51,7 +51,7 @@ The `support` findings refuse nothing, because a piece can be meant to fly. Each
 
 ## Clearance
 
-Each clearance finding names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A bounds overlap alone leaves the contact unresolved. Request the compiler's clearance check over the played travel. A capture alone cannot certify it.
+Each clearance finding names a door, gate or lift leaf and a piece it meets. An `exact` finding gives `blockedAt`, the travel from closed at which they first meet. It is in radians for a swinging leaf and metres for a sliding one. A bounds overlap alone leaves the contact undecided. Request the compiler's clearance check over the played travel. A capture alone cannot certify it.
 
 | Beats play the leaf | Outcome |
 | --- | --- |

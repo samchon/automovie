@@ -31,14 +31,14 @@ Settle [undelegated choices](../planning/requirements.md#asking-the-user), recor
 
 ## One chain
 
-Trace commissioned video from settings or brief through screenplay, entities, needed motion laws, verified capabilities, scene compositions and film. With no narrative pass, use instructions in place of settings or brief.
+Trace commissioned video from settings or brief through screenplay, entities, custom actions, verified capabilities, scene compositions and film. With no narrative pass, use instructions in place of settings or brief.
 
-Cite the preceding decisions each stage realizes.
+Each document cites the preceding decisions it realizes.
 
 ## Separate contexts
 
-Keep author and independent reviewer separate. For each required fresh context, use an authorized session with the author's model. Supply the task and permitted input paths without conversation history or memory. If isolation is unavailable, report the task as unperformed and leave it pending.
+Keep author and independent reviewer separate. For each required fresh context, use an authorized session. Supply the task and permitted input paths without conversation history or memory. Label any self-review. It never satisfies a required independent review. If isolation is unavailable, report the task as unperformed and leave it pending.
 
 ## Completion
 
-The director checks each required unit review and verdict against the revision read. Record the accepted revision and review coverage in `docs/acceptance/<output>.md`. Report open findings and [changes since review](../correction/repair.md#closed-passes).
+The director checks each required unit review and verdict against the revision read. Record the accepted revision and review coverage in the output's acceptance record. Report open findings and [changes since review](../correction/repair.md#closed-passes).

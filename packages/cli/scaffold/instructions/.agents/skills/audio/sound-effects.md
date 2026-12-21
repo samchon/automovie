@@ -1,6 +1,6 @@
 # Sound effects
 
-Build effects for a preview only when requested. For generated films, request effects in the video prompt first. Add separate effects or beds for missing cues or a commissioned soundtrack.
+For generated films, start from [generated sound](generated-sound.md). Add separate effects or beds for missing cues or a commissioned soundtrack.
 
 Match the event, material, action, intensity, distance and space with recorded sound, Foley or generation. Keep close effects separate from ambience and speech.
 

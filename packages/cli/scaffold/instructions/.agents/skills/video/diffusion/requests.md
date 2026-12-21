@@ -16,7 +16,7 @@ Include and record transition handles. Fit [commissioned speech](../../audio/gen
 
 <!-- @reference [LTX IC-LoRA](https://docs.ltx.io/open-source-model/usage-guides/ic-lo-ra/) documents per-region influence. [Luma Ray 3.2](https://docs.agents.lumalabs.ai/api/agents/operations/start-run/) uses different controls for depth and pose. -->
 
-Decide what each input must preserve and what may vary. Stronger control can preserve unwanted details. Inspect the take even at maximum strength. Without a strength setting, vary the supported role or its instruction.
+Decide what each input must preserve and what may vary. Inspect the take even at maximum strength. Without a strength setting, vary the supported role or its instruction.
 
 | The cue requires | Prepare |
 | --- | --- |
@@ -25,7 +25,7 @@ Decide what each input must preserve and what may vary. Stronger control can pre
 | An opening or ending state | A matched frame in the supported role |
 | An exact result on a given frame | A verified take, cut or rendered element |
 
-Start with the simplest hint that shows each cue. Add detail or a supported control where it fails. If the hint works but the take loses the cue, change inputs or endpoint. Use verified finishing for unsupported effects. Keep the cue pending until verified.
+Start with the simplest hint that shows each cue. Where it fails, add detail or a control chosen under [preserve the cue](../../motion/shot.md#preserve-the-cue). If the hint works but the take loses the cue, change inputs or endpoint. Use verified finishing for unsupported effects. Keep the cue pending until verified.
 
 ## Inputs
 
@@ -39,7 +39,7 @@ Prepare [hints](hints.md) in roles the endpoint accepts together.
 
 ### Request render
 
-Render the hint and [control channels](../../motion/shot.md#preserve-the-cue) in the format the receiver accepts. Derive `durationSeconds` from the whole frame count and rate. Match the crop, camera, temporal boundaries and frame anchors across inputs.
+Render the hint and [control channels](../../motion/shot.md#align-the-controls) in the format the receiver accepts. Match the crop, camera, temporal boundaries and frame anchors across inputs.
 
 ## Record
 

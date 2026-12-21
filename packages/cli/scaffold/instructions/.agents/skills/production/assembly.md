@@ -6,8 +6,6 @@ Verify [subject registration](../development/modules.md#shots-and-films) and rep
 
 Build one film per screenplay folder. Compare the assembled scenes with the screenplay in viewing order. Check for omissions, unintended repeats and changes in what the audience knows. Carry the composed cuts, pauses, transitions, titles and [control channels](../motion/shot.md#preserve-the-cue) into assembly. Schedule cuts with [frame evaluation](../motion/playback.md#sample-the-shot).
 
-The render, capture and inspector use the film's `playback` transitions. `crossDissolve` mixes overlapping shots. `fade` dips through black. Both require [`seekShot`](../development/modules.md#shots-and-films).
-
 ## Render
 
 <!-- @reference `AutoMovieRenderVideo.planVideoEncoding`, `AutoMovieRenderProductionAacProfile` and `AutoMovieRenderMp4SrgbColour` in `@automovie/render` define the native profile. -->
@@ -33,7 +31,7 @@ Mark each check `required: true`. A required check that fails, or that the rende
 
 Declare an intentional blackout or still hold in `delivery.allowances` if it triggers a content check. Name the detector and exact interval. Verify those frames in the decoded cut.
 
-After [segment review](../motion/playback.md#watch-the-passage), render the whole hint or direct 3D film with `pnpm run render --subject <name>`. For generated film, assemble finished takes and any [composited elements](../video/diffusion/finishing.md#compositing).
+After [passage review](../motion/playback.md#passage-review), render the whole hint or direct 3D film with `pnpm run render --subject <name>`. For generated film, assemble finished takes and any [composited elements](../video/diffusion/finishing.md#compositing).
 
 To resume a render, pass `--checkpoint-dir` and `--checkpoint-identity`. Hash the manifest of the exact source, dependencies, props, assets and browser installation with SHA-256. Include any speech file or receipt that drives the picture. Keep the manifest with the report. Use a new identity and directory when those inputs change.
 

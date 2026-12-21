@@ -20,10 +20,6 @@ Fit and reflect one half of a symmetric section, with both endpoints constrained
 
 Choose a curve representation that preserves continuity and fullness. Reconcile measured guide intersections from sections, obliques and outlines before interpolation. Distinguish waypoints, control points and evaluated points.
 
-## Closed ends
-
-Close an exposed end with rings from the last section to the pole, matching the wall's slope and curvature. Keep a hidden closure inside the covering surface.
-
 ## Composition before lofting
 
 Compose shared 2D pieces in their declared plane and frame before lofting. Keep the controls, maps and profile correspondence. Preserve components, concavities, holes and topology changes.
@@ -39,6 +35,10 @@ Exclude grazing cast rays from observations. Use an inflection line or a separat
 A one-height relief cannot overhang. For surface steps, inspect relief edges, fades and control spacing. Move concavities the wall can express into inflection lines.
 
 Reliefs, cutters and bands are fitted to the wall beneath them, and a relief's net density depends on that wall. When a correct change moves the wall, refit them on the new wall and measure the density again; never revert the wall to keep them.
+
+## Closed ends
+
+Close an exposed end with rings from the last section to the pole, matching the wall's slope and curvature. Keep a hidden closure inside the covering surface.
 
 ## Connections
 
@@ -62,15 +62,15 @@ Sample edge rolls at intervals of at most one quarter of the roll width across n
 
 ## Fitting and verification
 
-Check the minimum phase derivative numerator over each arc through the loft operation.
-
-Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
-
 Before fitting, construct each value geometry gives in closed form, such as an inflection's tangent from its neighboring anchors.
 
 Fair measured sections at the intended feature scale before fitting conic arcs. Use the remaining arcs to locate outlines and inflection lines. Compare clay renders of the loft and source with matched cameras.
 
-Check every section at stored precision and keep a margin from the operator's admission limits. Bound extrema between fitted stations by checking endpoints, stationary points and breaks or by enclosing the range over each span. Leave inconclusive intervals unverified.
+Fit named coefficients after registration under matched measurement conditions. Preserve independent dimensions. Hold out shapes, sections or views. Check for local regressions.
+
+Check the minimum phase derivative numerator over each arc through the loft operation.
+
+Check every section at stored precision and keep a margin from the operator's admission limits. Bound extrema between fitted stations by checking endpoints, stationary points and breaks or by enclosing the range over each span. Report each interval no bound decides as undecided.
 
 When a fit misses, find what binds it before refitting:
 

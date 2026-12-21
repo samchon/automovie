@@ -5,7 +5,7 @@ description: Generates a mesh with a text- or image-to-3D model.
 
 # Diffusion
 
-Use the model the user chooses, local or hosted. Give it the most specific input available: a shape before an image, and an image before text.
+Use the model the user chooses, local or hosted, with the most specific input below.
 
 | Read | For |
 | --- | --- |

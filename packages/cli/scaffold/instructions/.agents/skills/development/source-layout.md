@@ -14,7 +14,7 @@ Pair each source module by path with the document it realizes.
 | `src/laws/<discipline>/` | Reusable action, model and environment declarations and authored design data |
 | `src/interactions/<discipline>/` | A relation shared by several film scenes |
 | `src/consequences/` | Commissioned effects and sound cues |
-| `src/*.ts` | Page entries, capture subject list and film selector |
+| `src/*.ts` | Page entries and the capture subject list |
 | `src/executable/` | Production entry points such as `check.ts` |
 | `src/integrations/<provider>/` | Code for an adopted provider or local tool |
 | `test/features/<source path>/` | Unit tests of the source at the same path |
@@ -30,7 +30,7 @@ Create folders only for modules the production uses.
 
 A scene realizes its screenplay file, sections and beats.
 
-A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response and grade, its sound list and its loudness record. A film's delivered render implements the [delivery profile](../production/project-context.md#the-delivery-profile), while a channel render follows its receiver's input contract.
+A film owns scene order, transitions, titles and subtitles. A direct 3D film also owns its camera response and grade, its sound list and its loudness record. A film's renders follow the [delivery profile](../production/project-context.md#the-delivery-profile).
 
 Register every film in `src/composition/films/index.ts`. Derive `<film>` from its path under `docs/body/screenplay/` by replacing `/` with `--`, and `<scene>` from its file name without `.md`. Keep the film's media in `media/automovie/<film>/` under [media records](../production/media-records.md).
 
@@ -38,7 +38,7 @@ A catalog case is a function or public method its implementation module exports.
 
 ### Laws, interactions and consequences
 
-Keep a custom action in its scene while only that scene uses it, and a custom model family in its entity while only that entity uses it. Put reusable declarations and custom primitives in `src/laws/<discipline>/`. Leave domain algorithms and physical calculations to the compiler.
+Keep a custom action in its scene while only that scene uses it, and a custom model family in its entity while only that entity uses it. Put reusable declarations and custom primitives in `src/laws/<discipline>/`.
 
 A relation stays in its scene until a second scene, a catalog case included, uses it.
 

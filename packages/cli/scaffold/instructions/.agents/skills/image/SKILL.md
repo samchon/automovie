@@ -11,6 +11,6 @@ Use the motion hint for pose and camera. Use image references for appearance.
 | --- | --- |
 | [Image diffusion](diffusion/SKILL.md) | Generate, edit or finish an image |
 | [Canon references](canon-references.md) | Make a subject's canon references |
-| [Conditioning](diffusion/conditioning.md) | Derive a shot frame, set view or shape guide from a render |
+| [Render control](diffusion/conditioning.md) | Derive a shot frame, set view or shape guide from a render |
 | [Turnaround views](turnaround-views.md) | Make views for image-to-3D or a modeler |
 | [Accepted and derived images](canon-references.md#accepted-and-derived-images) | Preserve, reuse and judge accepted images |

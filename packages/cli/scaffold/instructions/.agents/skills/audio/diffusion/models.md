@@ -2,13 +2,13 @@
 
 Match the endpoint to the required language, performance and inputs, such as exact words, a voice reference, an existing delivery, a picture or a score plan.
 
-Verify the exact release in its documentation. Check code and weight licenses separately under [source choice](../acquisition.md#source-choice).
+Verify the exact release, its maintenance status and its language coverage in its documentation. Check code and weight licenses separately under [source choice](../acquisition.md#source-choice).
 
 ## Speech
 
 ### Voice cloning
 
-[VoxCPM2](https://github.com/OpenBMB/VoxCPM) designs voices from text, clones from reference audio, or continues a reference with its transcript. It supports Korean among 30 languages, with Apache-2.0 code and weights. Earlier VoxCPM releases have different language coverage.
+[VoxCPM2](https://github.com/OpenBMB/VoxCPM) designs voices from text, clones from reference audio, or continues a reference with its transcript. It supports Korean among 30 languages, with Apache-2.0 code and weights.
 
 [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) uses Base for arbitrary reference cloning, VoiceDesign for descriptions and CustomVoice for supplied speakers. Its Apache-2.0 releases cover ten languages including Korean.
 
@@ -16,7 +16,7 @@ Verify the exact release in its documentation. Check code and weight licenses se
 
 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) offers reference synthesis and few-shot voice adaptation, including Korean. Adaptation adds preparation of training recordings. The repository is MIT, so check pretrained components and recordings separately.
 
-[Chatterbox](https://github.com/resemble-ai/chatterbox) provides multilingual reference cloning including Korean, while Turbo and Nano target English with smaller models. Its repository declares the research retired and unmaintained since August 2026 while keeping MIT code. Weigh maintenance before adopting it.
+[Chatterbox](https://github.com/resemble-ai/chatterbox) provides multilingual reference cloning including Korean, while Turbo and Nano target English with smaller models.
 
 [XTTS-v2](https://huggingface.co/coqui/XTTS-v2) clones from one or several references across 17 languages including Korean. Its weights use the Coqui Public Model License, which the maintained [TTS code fork](https://github.com/idiap/coqui-ai-TTS) does not relicense.
 
@@ -30,7 +30,7 @@ Verify the exact release in its documentation. Check code and weight licenses se
 
 Drama 3's license file uses Fish Audio Community terms while model metadata still labels research terms. Inspect the downloaded revision. S2-Pro retains research terms.
 
-[Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b) offers conversational reference cloning and inline performance controls, including Korean. Its custom license has a creator-use grant with attribution conditions, separate from hosted or product use. The older Higgs repository is not its runtime.
+[Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b) offers conversational reference cloning and inline performance controls, including Korean. Its custom license has a creator-use grant with attribution conditions, separate from hosted or product use.
 
 ### Emotion and continuation
 
@@ -48,7 +48,7 @@ Drama 3's license file uses Fish Audio Community terms while model metadata stil
 
 [ElevenLabs](https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices) uses bracket delivery tags for Eleven v3 and v4. Check pronunciation and pause capabilities by version. [Voice design](https://elevenlabs.io/docs/eleven-creative/voices/voice-design) separates voice traits from preview text. [Voice changer](https://elevenlabs.io/docs/overview/capabilities/voice-changer) converts an existing performance.
 
-[Gemini 3.8 TTS](https://aistudio.google.com/docs/speech-generation#migration) uses structured speaker turns and a style field for sustained delivery. Its inline vocal events use angle brackets. Earlier Gemini TTS examples may place delivery inside the prompt.
+[Gemini 3.8 TTS](https://aistudio.google.com/docs/speech-generation#migration) uses structured speaker turns and a style field for sustained delivery. Its inline vocal events use angle brackets.
 
 ## Effects and ambience
 

@@ -20,11 +20,11 @@ Include only facets used by planned scenes and arcs. Leave out `N/A` entries.
 | `cinematography` | Framing, camera movement, medium or rendering style, lighting, lens character and grade |
 | `sound` | Ambience and music palettes. Cast records own voices |
 
-The work's scope record links the adopted representation in `PROJECT.md` and states what it cannot show. Keep dimensions and timing in the study unless they constrain the story or the design.
+Settings link the adopted [representation](../../production/project-context.md#representation) in `PROJECT.md` and state what it cannot show. Keep dimensions and timing in the study unless they constrain the story or the design.
 
 ### Cast facets
 
-- Identity, body facts that determine polygon man parameters and canon references
+- Identity, canon references and the body facts that set the person's body parameters
 - Wardrobe, makeup and wounds by story day, plus carried props
 - Movement style, repertoire and proficiency
 - Habits and tells with each trigger and response
@@ -38,4 +38,4 @@ In `outline/index.md`, list domains as H2s and files as H3s in reading order. An
 
 When later work establishes a state other consumers must preserve, add an anchored fact citing the establishing unit in the same repair. Follow [closed passes](../correction/repair.md#closed-passes).
 
-Before splitting or moving records, map old addresses to their new owners and update links and consumers together under [reorganization](../../production/reorganization.md). Keep address migration separate from content changes. Moved records also follow closed passes.
+Split or move records under [reorganization](../../production/reorganization.md). Keep address migration separate from content changes. Moved records also follow closed passes.

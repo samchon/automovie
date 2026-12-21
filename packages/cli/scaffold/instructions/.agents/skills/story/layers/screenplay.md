@@ -29,4 +29,4 @@ Show movement, circumstances and atmosphere through action and sound. Specify a 
 
 For skilled practice, use the [performance study](../planning/research.md#performance-study) for the cues, pace and reactions the outcome depends on. Cite the observation and put its consequence in the action.
 
-Reread in viewing order. Compare voices, rhythms and recurring forms across the film. Repair gaps before any required independent review.
+Reread in viewing order under [expression](../../review/independent-reading.md#expression), including rhythm. Repair gaps before any required independent review.

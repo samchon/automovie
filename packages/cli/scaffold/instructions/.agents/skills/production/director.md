@@ -6,7 +6,7 @@ Direct the commission within the user's [delegated choices](../story/planning/di
 
 ## Assignments
 
-Confirm [scope and authority](project-context.md#intake). Assign drafts and revisions to the writer. Working alone, perform the assigned roles yourself and label self-review. For [authorized subagents](../multi-agent/SKILL.md), assign those roles within the user's limits.
+Confirm [scope and authority](project-context.md#intake). Assign drafts and revisions to the writer. Working alone, perform the assigned roles yourself. For [authorized subagents](../multi-agent/SKILL.md), assign those roles within the user's limits.
 
 When a route requires a [separate context](../story/workflow/routes.md#separate-contexts), keep that review pending until an independent reviewer can perform it. The director decides acceptance.
 
@@ -36,12 +36,12 @@ Trace a played failure to the first decision or mechanism that needs to change.
 | The beat works with a different view or performance | Film author |
 | A check cannot bind its source or inputs | Check author |
 | Supported use fails or a mechanism is missing | Package owner, for an [action](../motion/custom-actions.md#missing-capability) or a [model](../3d-modeling/custom-models.md#missing-capability) |
-| An instruction sends the author down the wrong path | Instruction owner |
+| An instruction sends the author down the wrong path | Scaffold owner, under [reorganization](reorganization.md) |
 | The export drops or truncates delivery frames | [Assembly](assembly.md#render) |
 
 Send the owner the beat, observed failure and smallest case that reproduces it. If an instruction caused the failure, name the passage the author followed and the decision it led to.
 
-Recheck the witness in the production after the repair. Trace changes to every affected scene and join. Keep dependent work pending and continue independent passages.
+Recheck the witness in the production after the repair. Trace changes to every affected scene and join. Keep dependent work pending.
 
 ## Judgment and revision
 
@@ -49,6 +49,6 @@ Inspect each handoff against the commission and stage requirements. Check the ar
 
 Read supplied and authored screenplays in viewing order. Follow people and props through time and space and judge the intended effect. Test standalone assets in their commissioned use and record your judgment.
 
-Batch findings. Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.
+Give each repair owner the location, observed loss and what to preserve. Inspect the revision and any retake joins. Honor [closed passes](../story/correction/repair.md#closed-passes) and refer changes to [fixed text](../story/workflow/routes.md#fixed-screenplay) or reserved decisions to the user.
 
 For a programmed film, inspect [separate cases](../motion/playback.md#separate-cases) and require [source review](../review/source-review.md#the-actual-consumer). For every film or whole hint, give the independent viewer the complete candidate under [video review](../review/delivery-review.md#video). Inspect the decisive frames and watch that cut yourself. [Record your decision](../review/delivery-review.md#acceptance-record) on that cut. Approve only after independent viewing and verified repairs.

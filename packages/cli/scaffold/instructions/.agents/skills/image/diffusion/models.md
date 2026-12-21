@@ -24,7 +24,7 @@ For new references, check input roles and views. For shot frames, compare struct
 
 ## Structure and identity adapters
 
-[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth. [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) guides appearance or identity. Match each to the base checkpoint. Tune separate scales under [conditioning](conditioning.md#routes) where supported.
+[ControlNet](https://huggingface.co/docs/diffusers/en/using-diffusers/controlnet) guides edges, pose or depth. [IP-Adapter](https://huggingface.co/docs/diffusers/en/using-diffusers/ip_adapter) guides appearance or identity. Match each to the base checkpoint. Tune separate scales under [render control](conditioning.md#routes) where supported.
 
 Check the base, adapters including character LoRAs, face encoder and annotator separately. Verify weight licenses independently of code licenses.
 

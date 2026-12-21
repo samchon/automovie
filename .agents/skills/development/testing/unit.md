@@ -32,7 +32,7 @@ For [static validation](../convention.md#public-sdk), combine independent faults
 
 For each optimization, pair a correctness check with a bound on the work performed. Include a case that must skip the work and a change that must trigger it. A matching result alone can hide needless computation, and a low count can hide a stale result.
 
-Guard fixed preparation and bounded work deterministically. Require zero re-preparation during time sampling across repeated, reversed, shuffled or interleaved reads, require each read to equal a fresh cold read at the same instant and side, and require a changed dependency to expose a stale result. Count preparations, reads or rebuilds through counting getters or typed readers on existing inputs, never through test-only production parameters or wall-clock `ms` assertions.
+Guard fixed preparation and bounded work deterministically. Require zero re-preparation and zero solving during time sampling across forward, reverse, repeated, shuffled or interleaved seeks, require each read to equal a fresh cold read at the same instant and side, and require a changed dependency to expose a stale result. Count preparations, reads or rebuilds through counting getters or typed readers on existing inputs, never through test-only production parameters or wall-clock `ms` assertions.
 
 ## Suites
 

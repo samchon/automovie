@@ -5,10 +5,9 @@ description: Plans commissioned work, checks its outputs and assembles films.
 
 # Production
 
-Start a commission with [intake](project-context.md#intake) and follow the [workflow](workflow.md) for each output.
-
 | Read | To |
 | --- | --- |
+| [Production workflow](workflow.md) | Carry each commissioned output from intake to completion |
 | [Project context](project-context.md) | Record scope, decisions and the delivery profile |
 | [Director](director.md) | Assign work, inspect handoffs and decide acceptance |
 | [Production checks](checks.md) | Register and run required checks |

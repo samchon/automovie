@@ -28,7 +28,7 @@ For generated references, take the domain from the settings or brief record. Whe
 
 ### Acquired media
 
-Keep third-party assets and study footage in the acquired folders above. Research owns other study originals.
+The acquired folders hold third-party assets and study footage. Research owns other study originals.
 
 ### Pipeline files
 
@@ -42,11 +42,9 @@ The pipeline keeps one film's files in these folders of `media/automovie/<film>/
 | `transparent/` | Straight-alpha backgroundless `film.mov` and report |
 | `audios/` | Audio made for the user to hear |
 
-The film's acceptance record holds its current verdict.
-
 ### Render reports
 
-<!-- @reference `renderVideoImplementation` in `@automovie/host` defines publication, blocked candidates and guide passes. -->
+<!-- @reference The `automovie render` command help defines publication, blocked candidates and guide passes. -->
 
 Check `render-report.json` before using an output. A failed or blocked attempt can leave the previous video and guide passes in place. A blocked report names its refused `candidate`, either `film.blocked.mp4` or the transparent layer `film.blocked.mov`. Inspect it before another attempt replaces or removes it. Never deliver it.
 

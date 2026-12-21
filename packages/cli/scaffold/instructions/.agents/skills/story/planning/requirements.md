@@ -1,7 +1,5 @@
 # Creative requirements
 
-Keep creative decisions in instructions and operating scope in `PROJECT.md`.
-
 ## Requirements
 
 Record each requirement adopted from the conversation or the user's materials in `docs/instructions/` before relying on it. Give each topic one H1, and each requirement that can change on its own an anchored H2.
@@ -16,7 +14,7 @@ Cite the relevant instruction sections in settings and treatments, or in the sho
 
 Before assigning the writer, ask about unresolved events, characters, ending, tone, form, runtime, frame and other creative choices. Record the answers. The user may delegate all remaining choices to the director for [direction](direction.md).
 
-Afterward, ask only about new undelegated choices from discovery or conflicts between fixed conditions. Track unanswered questions in `PROJECT.md`.
+Afterward, ask only about new undelegated choices from discovery or conflicts between fixed conditions. Track unanswered questions under [open choices](../../production/project-context.md#authority-and-open-choices).
 
 ## Factual basis
 
@@ -24,4 +22,4 @@ Record a factual basis when presenting real people, events or a source text as t
 
 For a fictional adaptation, record [reinterpretation limits](../document-layout.md#intake-of-existing-work). Identify the events, people and central idea to preserve and what may be cut, merged or refocused.
 
-Check fiction for internal consistency and source any external facts it claims. For computed quantities, keep sources in research and values in the implementation and tests.
+Check fiction for internal consistency and source any external facts it claims. For authored quantities, keep sources in research and values in the source and tests.

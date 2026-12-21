@@ -1,6 +1,6 @@
 # Interpolation tables
 
-Use a precomputed interpolation table only when no other optimization works.
+Build a precomputed table once at its owning stage in the form open-source implementations of the same primitive use. Hold it as a [store](reuse.md#decide) and sample it by index or closed form.
 
 ## Build
 
@@ -18,4 +18,4 @@ State the table's range. Refuse an input outside it or pass it to the source cal
 
 ## Measured values
 
-A table of measured values states its citation, its population or conditions, and its range instead of a source calculation. A table with neither a source calculation nor a citation is hardcoding.
+A table of measured values states, instead of a source calculation, its citation or another basis the project's evidence rules accept, its population or conditions, and its range. A table with neither a source calculation nor such a basis is hardcoding.

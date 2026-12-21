@@ -2,13 +2,15 @@
 
 Define acceptance criteria for the commissioned outputs. For executable checks, create `src/executable/check.ts` with a default export of typed `IAutoMovieProductionCheck` targets from `@automovie/interface`. State each check's expectation, scope and measured result. List required IDs under `required[stage]`.
 
+Import the measuring code statically from the check module and name that module as the check's `source`. The CLI binds the loaded source graph before the callback runs, so it refuses a `source` that the check module did not load. List every file the result depends on in `inputs`, including data outside the loaded graph. A directory input is refused.
+
+Name the participant, effector, prop and interval in the check's `scope`.
+
 ## First witness
 
 Run the first relevant check with `pnpm run check --subject <id> --only <check> --run` as soon as the first staged passage provides its witness.
 
-Import the measuring code statically from the check module and name that module as the check's `source`. The CLI binds the loaded source graph before the callback runs, so it refuses a `source` that the check module did not load. List every file the result depends on in `inputs`, including data outside the loaded graph. A directory input is refused.
-
-Name the participant, effector, prop and interval in the check's `scope`. When the witness is missing, throw an error that names it instead of returning a number. Keep that criterion pending until the witness exists. When several conditions form one criterion, require them on the same effector at the same played occurrence. Locate an interrupted action from what played, not from its planned time. Use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
+When the witness is missing, throw an error that names it instead of returning a number. Keep that criterion pending until the witness exists. When several conditions form one criterion, require them on the same effector at the same played occurrence. Locate an interrupted action from what played, not from its planned time. Use a [bounded capture](../visual-debugging/capture.md#times) for a picture question.
 
 ## Headless camera checks
 
@@ -22,9 +24,9 @@ Give the check an ID such as `camera` and run `pnpm run check --subject <id> --o
 
 ## Acting rhythm checks
 
-<!-- @reference `AutoMovieMotionHumanVerdicts.readActingRhythm` in `@automovie/motions`. -->
+<!-- @reference `IAutoMovieCompilerMotion.humanVerdicts` and `IAutoMovieCompilerFilm.attention` in `@automovie/interface`. -->
 
-Use a `kind: "validate"` check to call `AutoMovieMotionHumanVerdicts.readActingRhythm` on the prepared performance. Supply `holds` for stationary beats the scene calls for and `focus` for the partner or prop and interval each interaction requires. Inspect each warning's performer and film span in a draft preview. Check the intended pace and attention at 1× where playback is available, and keep that review pending otherwise.
+Use a `kind: "validate"` check to request the compiler's `motion.humanVerdicts` on the prepared performance. Request `film.attention` with `holds` for the stationary beats the scene calls for. Inspect each warning's performer and film span in a draft preview. Check the intended pace and attention at 1× where playback is available, and keep that review pending otherwise.
 
 ## Handoff
 

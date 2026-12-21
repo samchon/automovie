@@ -27,7 +27,7 @@ Fit [metaballs](construction.md#metaballs) with `AutoMovieRecoveryObservation.ob
 
 Inspect fit termination and unresolved IDs before saving the artifact as JSON. Replay it with `AutoMovieRecoveryReconstruction.reconstructMetaballs` at the requested spacing in metres. After editing a centre or radius, replay the updated JSON. Report errors on refusal. Inspect each part's extraction diagnostics and name any missing parts in a partial replay.
 
-Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay. Check component topology and uncovered area in both directions. Source samples can reveal a lost branch and replay samples a bridge across a gap. A sampled maximum cannot certify continuous clearance.
+Call `AutoMovieRecoveryReconstruction.compareMetaballs` against the retained source for each replay.
 
 For a separate curve deliverable, pass each regenerated surface through `AutoMovieRecoveryObservation.metaballComponent` to obtain registered millimetre triples, then `prepareInput` and `observeMesh`. Recompute loop correspondence from the new cuts after every edit. Preserve concavity and report missing domains, holes and unresolved splits. Keep the editable field separately from the curve bundle.
 
@@ -41,4 +41,4 @@ Recovered coefficients reproduce one shape. An asset that must vary derives shar
 
 In the viewer, compare the reconstruction and its construction with the fixed source under matching conditions, deriving each mesh's normals from its own geometry.
 
-Trace deviations from preparation through display under [form inspection](../inspection.md) and [correction rounds](../../visual-debugging/correction-rounds.md). Check coverage, defects and diagnostics. Limit claims to observed shapes and views.
+Compare by ID in both directions, checking component topology and uncovered area as well as distance. Source samples reveal a lost branch and replay samples a bridge across a gap. Trace deviations from preparation through display under [form inspection](../inspection.md) and [correction rounds](../../visual-debugging/correction-rounds.md). Check coverage, defects and diagnostics. Limit claims to observed shapes and views.

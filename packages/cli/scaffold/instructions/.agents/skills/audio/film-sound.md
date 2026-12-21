@@ -31,5 +31,3 @@ For a continuous space, carry its ambience across cuts. Keep usable take audio a
 Use the agreed release specification, such as [EBU R 128](https://tech.ebu.ch/publications/r128). Ask the user if it is unsettled. Record the integrated loudness target, tolerance, measurement scope and true-peak limit in the [delivery profile](../production/project-context.md#the-delivery-profile).
 
 Measure loudness and true peak on the decoded mix under [ITU-R BS.1770](https://www.itu.int/rec/R-REC-BS.1770). Gate on dialogue when required. [Listen](listening.md#listening-and-acceptance) for the intelligibility and masking the beat requires.
-
-For a direct 3D film, put the profile targets in the render’s loudness record.

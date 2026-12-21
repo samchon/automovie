@@ -1,6 +1,6 @@
 # Delivery review
 
-Inspect the complete current output against the [commission](../production/project-context.md). Use a [separate context](../story/workflow/routes.md#separate-contexts) for independent review. Label self-review and unavailable checks. Neither satisfies a required independent review.
+Inspect the complete current output against the [commission](../production/project-context.md). Use a [separate context](../story/workflow/routes.md#separate-contexts) for independent review. Label unavailable checks.
 
 ## Output reviews
 
@@ -20,7 +20,7 @@ For a narrative, record in viewing order what the opening promises, what the aud
 
 Review [decoded frames](#decoded-frame-review) separately. Sparse sheets and downsampled video miss changes in cadence and brief freezes. If continuous 1× playback is unavailable, request it from the user or their delegate. Follow [listening](../audio/listening.md#listening-and-acceptance) for sound. Keep the cut pending until both visual reviews, commissioned listening and repairs are complete.
 
-Check the commissioned [hint channels](../motion/shot.md#preserve-the-cue), [direct render](../video/rendering/preview.md#beauty-checks) or generated takes. On routes with narrative passes, check their records after the independent viewing.
+Check the commissioned [control channels](../motion/shot.md#preserve-the-cue), [direct render](../video/rendering/preview.md#beauty-checks) or generated takes. On routes with narrative passes, check their records after the independent viewing.
 
 #### Decoded frame review
 
@@ -28,7 +28,7 @@ Decode the exact candidate under [visual debugging](../visual-debugging/SKILL.md
 
 Record frame indices, times, observations and every defect in each window, including slight unnatural motion or reactions.
 
-### Measurement and comparison
+#### Measurement and comparison
 
 Compare source and delivery across scenes and joins. For an AutoMovie render, use the check command's diagnostics and captures. Label sheets in film time.
 
@@ -40,7 +40,7 @@ Compare each release unit and the assembled running time with the commission. Tr
 
 Verify the assembled file's [delivery profile](../production/project-context.md#the-delivery-profile), including raster, frame count, presentation times and commissioned audio levels. Measure picture on output frames and sound on decoded audio. Compare revisions at [matching times](../visual-debugging/comparison.md). Keep accepted sheets and measurements under [media records](../production/media-records.md#files). Repair regressions or obtain the owner's acceptance.
 
-#### Generated cue verification
+##### Generated cue verification
 
 Trace required cues and state changes from the request and selected take through trim and conform to the decoded cut. Include cues added in finishing. Record their decoded locations or omissions.
 
@@ -50,7 +50,7 @@ Check reveal, continuity and commissioned sound on both sides of affected joins.
 
 Open each commissioned [appearance reference](../image/canon-references.md) from its subject record, compare it with the description and record which views the user accepted.
 
-Test visual assets in the commissioned use, including promised views and controls. Inspect shape, contact, deformation and movement under [form inspection](../3d-modeling/inspection.md) where applicable. For audio, follow [listening](../audio/listening.md).
+Test visual assets in the commissioned use, including promised views and controls. For a 3D asset, inspect shape, contact, deformation and movement under [form inspection](../3d-modeling/inspection.md). For audio, follow [listening](../audio/listening.md).
 
 ## Narrative records
 
@@ -79,7 +79,7 @@ Record what the diagnostic view establishes and what the delivery view shows sep
 
 ### First-candidate record
 
-<!-- @reference `readCandidateCommand` in `@automovie/host` defines the candidate operations and options. -->
+<!-- @reference The `automovie candidate` command help defines the candidate operations and options. -->
 
 When measuring the first candidate, run `pnpm run candidate open --output <name> --commission <kind> --production <mode>` at intake to create `docs/acceptance/<name>.candidate.json`. Use `pnpm run candidate <operation> --output <name>` with the same name for each later operation. Omitting the operation prints usage and fails.
 
@@ -93,7 +93,7 @@ Use `request` for each user request against that candidate, with its review mark
 
 ## Repairs
 
-<!-- @reference `reviewPublishedFile` in `@automovie/host` and the `automovie review` command help. -->
+<!-- @reference The `automovie review` command help. -->
 
 Send the repair owner the exact passage, time or frame, failed criterion and observed loss. For a staged retake, rerun the affected [production checks](../production/checks.md) and inspect the passage and its joins with a [draft preview](../video/rendering/preview.md#preview-the-cut) before rendering the revised cut.
 

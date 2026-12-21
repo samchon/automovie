@@ -14,7 +14,7 @@ Read the required use, retained source and package contracts for import, model, 
 
 Add no joint that nothing drives.
 
-Align added detail to the accepted skeleton's rest pose and joints. Changing the character's proportions requires the user's choice and retargeting.
+Align added detail to the accepted skeleton's rest pose and joints. Change the character's proportions only on the user's choice. Hand the changed bone lengths to the motion owner, which retargets.
 
 ## Characterization
 
@@ -30,7 +30,7 @@ Keep rest construction separate from deformation. Apply each pose to the accepte
 
 <!-- @reference The [glTF skinning tutorial](https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_020_Skins.md) and [specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins) distinguish the scene hierarchy, joint palette, inverse binds and current transforms. -->
 
-Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, finite weights, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
+Bind in rest pose with limbs apart. Map each deforming vertex to the joint palette and bind interpretation in use. Validate influence indices, admitted sums and influence counts, parent relationships and coordinate conversion through the supported APIs.
 
 Keep unknown joints and extra influences. A deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
 
@@ -46,9 +46,7 @@ Reconstruct the weighted point and frame from the posed triangle before applying
 
 ## Weight sources
 
-Bind the reduced mesh in rest pose with limbs apart. Join loose deforming pieces or make them rigid attachments. Use the first applicable weight source below. For crafted forms, evaluate weights on the [generating definition](crafting/construction.md#generating-definition).
-
-Prove one representative export, import and deformation path before rigging more assets the same way.
+Join loose deforming pieces or make them rigid attachments. Use the first applicable weight source below. For crafted forms, evaluate weights on the [generating definition](crafting/construction.md#generating-definition).
 
 ### Rig carried by the source
 
@@ -68,7 +66,7 @@ Compute the weights from the skeleton and the surface when the surface is one cl
 
 Use learned rigging when no existing skeleton fits. Choose a model that supports the required anatomy, such as [UniRig](https://github.com/VAST-AI-Research/UniRig), [Puppeteer](https://github.com/Seed3D/Puppeteer) or [RigAnything](https://arxiv.org/abs/2502.09615). Check licenses for code, weights and data before adopting a model.
 
-When the model predicts joints before binding, correct the joints before adopting the skin. Map the joints and retarget the motion.
+When the model predicts joints before binding, correct the joints before adopting the skin. Hand the joint map to the motion owner under [handoff](#handoff).
 
 ## Deformation proof
 
@@ -106,6 +104,8 @@ Consider a learned deformer only for a commissioned correction the supported rig
 ### What survives export
 
 <!-- @reference reportGltfDisplacement bounds sampled node origins and excludes skin and surface offsets. -->
+
+Prove one representative export, import and deformation path before rigging more assets the same way.
 
 Record which DCC operations produce the required deformation and which channels the exporter, ingest profile and runtime preserve. Check the ingest profile's subset of the interchange format.
 

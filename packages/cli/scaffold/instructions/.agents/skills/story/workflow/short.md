@@ -26,4 +26,4 @@ The same reviewer rereads changed units and affected passages before updating th
 
 ### 5. Acceptance
 
-The director reads the revised screenplay in order and checks repairs in both manuscripts. Record the review coverage and accepted revisions. Later edits follow [closed passes](../correction/repair.md#closed-passes).
+The director reads the revised screenplay in order and checks repairs in both manuscripts. Record [completion](routes.md#completion) for both manuscripts. Later edits follow [closed passes](../correction/repair.md#closed-passes).
