@@ -228,6 +228,32 @@ test("a composed forward offset admits one adjacent float but still refuses a sk
   }
 });
 
+test("a measured crouch drops the hips over planted feet and respects the ankle limit", () => {
+  const measured: IRig = { ...rig, measures: new Map([["stature", 1.6]]) };
+  // A 200 mm drop on two 400 mm links would require acos(0.75)
+  // dorsiflexion, beyond the default 39 degree ankle limit.
+  for (const depth of [0.04, { shares: { stature: 0.025 } }, 0.2, -0.01, 0.9]) {
+    const bound = prepareHumanTracks(actor, measured, [action({ type: "trunkCrouch",
+      props: { ...span, depth, pitch: 6 } })]);
+    if (depth === -0.01 || depth === 0.9) {
+      assert.equal(bound.success, false);
+      continue;
+    }
+    assert.ok(bound.success);
+    for (const t of [1, 2.25, 0.5, 3, 1]) {
+      const posed = bound.value.at(t, true);
+      const point = Rigid.preparePoint(posed.route?.root ?? posed.pose?.frame ?? actor.root);
+      for (const foot of [Index.leftFoot, Index.rightFoot])
+        assert.ok(vclose(point(posed.bones![foot]!.worldPosition), actor.bones![foot]!.worldPosition, 1e-12));
+      if (t === 1) {
+        const hip = point(posed.bones![Index.leftUpperLeg]!.worldPosition);
+        assert.ok(Math.abs(hip.y - (0.9 - (depth === 0.2 ? 0.2 : 0.04))) < 1e-12);
+        assert.ok(depth === 0.2 ? hip.z < 0 : Math.abs(hip.z) < 1e-12);
+      }
+    }
+  }
+});
+
 test("a standing shift and a knee crouch keep both ankles fixed throughout the descent", () => {
   const parts: IHumanAction.Part[] = [
     { type: "trunkLean", props: { ...span, toward: { type: "heading", azimuth: 180 }, angle: 15, shift: 0.08 } },

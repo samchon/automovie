@@ -26,7 +26,7 @@ type Keys = NonNullable<ReturnType<typeof poseKeys>>;
 /** Rotate about the hip line and translate by the change of a planted leg's vertical and forward projections. */
 export function prepareTrunkPivot(
   track: Keys, root: Frame, entered: readonly IAutoMovieJointPose[], rig: IRig,
-  full: number, release: number, pitch: number, shift: number, knee: number, ankle: number,
+  full: number, release: number, pitch: number, shift: number, knee: number, ankle: number, drop: number,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
   const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
@@ -42,10 +42,32 @@ export function prepareTrunkPivot(
   if (!(thigh > 0 && calf > 0 && Math.abs(shift) < height && Number.isFinite(height))) return stance();
   const lean: number = Math.asin(shift / height) / Q.DEG2RAD;
   const sides = ["left", "right"] as const;
-  function fits(bone: Bone, degrees: number): boolean {
+  function flexion(bone: Bone) {
     const item = rig.skeleton?.bones.find((b) => b.bone === bone);
-    const range = (item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : null))?.flexion;
+    return (item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : null))?.flexion;
+  }
+  function fits(bone: Bone, degrees: number): boolean {
+    const range = flexion(bone);
     return !!range && degrees >= range.min && degrees <= range.max;
+  }
+  if (drop > 0) {
+    // Solve the planted two-link triangle. Factoring H² - h² preserves
+    // shallow drops. The vertical solution is the least rearward one
+    // until an ankle reaches its dorsiflexion limit (ICrouch.back).
+    const h = height - drop;
+    const sinHalf = Math.sqrt(drop * (height + h) / (4 * thigh * calf));
+    if (!(h > 0 && sinHalf <= 1))
+      return motionFailure("motion.trunk", "range", drop, "a reachable hip drop",
+        "The legs cannot fold to the requested height.");
+    const angle = 2 * Math.asin(sinHalf);
+    knee = angle / Q.DEG2RAD;
+    ankle = Math.atan2(thigh * Math.sin(angle), calf + thigh * Math.cos(angle)) / Q.DEG2RAD;
+    const limit = Math.min(flexion("leftFoot")?.max ?? NaN, flexion("rightFoot")?.max ?? NaN);
+    if (ankle > limit) {
+      ankle = limit;
+      const projection = h - calf * Math.cos(limit * Q.DEG2RAD);
+      knee = ankle + Math.acos(projection / thigh) / Q.DEG2RAD;
+    }
   }
   // The composed bind translation can round a vertical link one adjacent
   // float to either side of its parent (notably the lateral hip offset).

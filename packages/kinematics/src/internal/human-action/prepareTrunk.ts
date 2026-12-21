@@ -88,7 +88,7 @@ export function prepareTrunk(
       axis === "twist" ? value : prior?.twist ?? 0];
     bones.push(bone);
   }
-  let pitch = 0, shift = 0, knee = 0, ankle = 0;
+  let pitch = 0, shift = 0, knee = 0, ankle = 0, drop = 0;
   if (part.type === "add") {
     // On an independent channel a minimum-jerk blend is a convex
     // combination of the entered and peak poses. Box limits therefore
@@ -182,15 +182,11 @@ export function prepareTrunk(
       share = p.share ?? "rhythm";
     } else {
       const { depth, back, pitch: requested, prepares, legs } = part.props;
-      // A zero drop leaves both knees and ankles at entry, including a
-      // proportional drop whose coefficients are all zero.
-      const upright = depth === 0 || (typeof depth === "object" && !("type" in depth) &&
-        !depth.metres && !depth.factor && !depth.radii && Object.values(depth.shares ?? {}).every((v) => v === 0));
       if (back !== undefined || prepares || legs)
         return fail("service", "The crouch needs a measured depth or a different plant.");
       if (!(requested >= 0)) return fail("range", "Invalid pitch angle.");
-      if (!upright) {
-        if (typeof depth !== "object" || !("type" in depth) || typeof depth.degrees !== "number" || depth.heels === "up")
+      if (typeof depth === "object" && "type" in depth) {
+        if (typeof depth.degrees !== "number" || depth.heels === "up")
           return fail("service", "The crouch needs a measured depth or a different plant.");
         if (!(depth.degrees > 0)) return fail("range", "Invalid knee angle.");
         knee = depth.degrees * peak;
@@ -198,6 +194,21 @@ export function prepareTrunk(
         // follows 2765abcd37 trunk-pose/prepareHumanTrunkPoseKneeAngles.ts.
         ankle = Math.min(28, range("leftFoot", "flexion")?.max ?? NaN,
           range("rightFoot", "flexion")?.max ?? NaN) * peak;
+      } else {
+        let metres = typeof depth === "number" ? depth : depth.metres ?? 0;
+        if (typeof depth === "object") {
+          if (depth.person !== undefined || depth.factor !== undefined || depth.radii !== undefined)
+            return fail("service", "The crouch needs the performer's own measured lengths.");
+          for (const name of Object.keys(depth.shares ?? {}) as (keyof NonNullable<typeof depth.shares>)[]) {
+            const share = depth.shares?.[name];
+            if (!share) continue;
+            const length = rig.measures?.get(name);
+            if (length === undefined) return fail("reference", "A requested crouch measurement is absent.");
+            metres += share * length;
+          }
+        }
+        if (!(metres >= 0 && metres < Infinity)) return fail("range", "Invalid hip drop.");
+        drop = metres * peak;
       }
       angle = requested * peak;
     }
@@ -218,6 +229,6 @@ export function prepareTrunk(
     root, entered, bones, Sampling.prepareMinimumJerk());
   if (!track || [...track.rates.values()].some((rate) => !Number.isFinite(rate)))
     return fail("range", "The joint curve has no representable rate.");
-  if (pitch === 0 && shift === 0 && knee === 0) return { success: true, value: track };
-  return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle);
+  if (pitch === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
+  return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop);
 }
