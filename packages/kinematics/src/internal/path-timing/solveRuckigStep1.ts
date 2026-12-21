@@ -1,12 +1,11 @@
-import type { IGeneralJerkBlock, IGeneralJerkBlockedInterval } from "./IGeneralJerkBlock";
+import { checkRuckigProfile } from "./checkRuckigProfile";
+import { createRuckigProfileDraft } from "./createRuckigProfileDraft";
+import type { IGeneralJerkBlock } from "./IGeneralJerkBlock";
+import type { IGeneralJerkBlockedInterval } from "./IGeneralJerkBlockedInterval";
 import type { IGeneralJerkProfile } from "./IGeneralJerkProfile";
-import {
-  checkProfile,
-  createProfileDraft,
-  type IProfileDraft,
-  snapshotProfile,
-} from "./ruckigProfile";
-import { solveQuarticMonic } from "./ruckigRoots";
+import type { IRuckigProfileDraft } from "./IRuckigProfileDraft";
+import { snapshotRuckigProfile } from "./snapshotRuckigProfile";
+import { solveRuckigQuarticMonic } from "./solveRuckigQuarticMonic";
 
 /**
  * Ruckig third-order Position Step 1 minimum-duration & blocked-interval solver.
@@ -120,10 +119,10 @@ export function solveRuckigStep1(
   const af_p4 = af_af * af_af;
   const jMax_jMax = _jMax * _jMax;
 
-  const draft: IProfileDraft = createProfileDraft(p0, v0, a0, pf, vf, af);
+  const draft: IRuckigProfileDraft = createRuckigProfileDraft(p0, v0, a0, pf, vf, af);
   const valid: IGeneralJerkProfile[] = [];
   const add = (): void => {
-    valid.push(snapshotProfile(draft));
+    valid.push(snapshotRuckigProfile(draft));
   };
 
   function timeAllVel(vMax: number, vMin: number, aMax: number, aMin: number, jMax: number): void {
@@ -146,36 +145,41 @@ export function solveRuckigStep1(
     t[5] = -(af_af / 2 - aMin * aMin - jMax * (vf - vMax)) / (aMin * jMax);
     t[6] = t[4] + af / jMax;
 
-    if (checkProfile(draft, "UDDU", "ACC0_ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) {
+    if (checkRuckigProfile(draft, "UDDU", "ACC0_ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) {
       add();
       return;
     }
 
-    const t_acc0 = Math.sqrt(a0_a0 / (2 * jMax_jMax) + (vMax - v0) / jMax);
-    t[0] = t_acc0 - a0 / jMax;
-    t[1] = 0;
-    t[2] = t_acc0;
-    t[3] =
-      -(
-        3 * af_p4 -
-        8 * aMin * (af_p3 - a0_p3) -
-        24 * aMin * jMax * (a0 * v0 - af * vf) +
-        6 * af_af * (aMin * aMin - 2 * jMax * vf) -
-        12 *
-          jMax *
-          (2 * aMin * jMax * pd +
-            aMin * aMin * (vf + vMax) +
-            jMax * (vMax * vMax - vf_vf) +
-            aMin * t_acc0 * (a0_a0 - 2 * jMax * (v0 + vMax)))
-      ) /
-      (24 * aMin * jMax_jMax * vMax);
+    const radAcc0 = a0_a0 / (2 * jMax_jMax) + (vMax - v0) / jMax;
+    const t_acc0 = radAcc0 >= 0 ? Math.sqrt(radAcc0) : -1;
+    if (radAcc0 >= 0) {
+      t[0] = t_acc0 - a0 / jMax;
+      t[1] = 0;
+      t[2] = t_acc0;
+      t[3] =
+        -(
+          3 * af_p4 -
+          8 * aMin * (af_p3 - a0_p3) -
+          24 * aMin * jMax * (a0 * v0 - af * vf) +
+          6 * af_af * (aMin * aMin - 2 * jMax * vf) -
+          12 *
+            jMax *
+            (2 * aMin * jMax * pd +
+              aMin * aMin * (vf + vMax) +
+              jMax * (vMax * vMax - vf_vf) +
+              aMin * t_acc0 * (a0_a0 - 2 * jMax * (v0 + vMax)))
+        ) /
+        (24 * aMin * jMax_jMax * vMax);
 
-    if (checkProfile(draft, "UDDU", "ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) {
-      add();
-      return;
+      if (checkRuckigProfile(draft, "UDDU", "ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) {
+        add();
+        return;
+      }
     }
 
-    const t_acc1 = Math.sqrt(af_af / (2 * jMax_jMax) + (vMax - vf) / jMax);
+    const radAcc1 = af_af / (2 * jMax_jMax) + (vMax - vf) / jMax;
+    if (radAcc1 < 0) return;
+    const t_acc1 = Math.sqrt(radAcc1);
     t[0] = (-a0 + aMax) / jMax;
     t[1] = (a0_a0 / 2 - aMax * aMax - jMax * (v0 - vMax)) / (aMax * jMax);
     t[2] = aMax / jMax;
@@ -195,11 +199,12 @@ export function solveRuckigStep1(
     t[5] = 0;
     t[6] = t_acc1 + af / jMax;
 
-    if (checkProfile(draft, "UDDU", "ACC0_VEL", jMax, vMax, vMin, aMax, aMin)) {
+    if (checkRuckigProfile(draft, "UDDU", "ACC0_VEL", jMax, vMax, vMin, aMax, aMin)) {
       add();
       return;
     }
 
+    if (radAcc0 < 0) return;
     t[0] = t_acc0 - a0 / jMax;
     t[1] = 0;
     t[2] = t_acc0;
@@ -210,7 +215,7 @@ export function solveRuckigStep1(
       (vf / vMax + 1) * t_acc1 +
       pd / vMax;
 
-    if (checkProfile(draft, "UDDU", "VEL", jMax, vMax, vMin, aMax, aMin)) add();
+    if (checkRuckigProfile(draft, "UDDU", "VEL", jMax, vMax, vMin, aMax, aMin)) add();
   }
 
   function timeAcc0Acc1(
@@ -244,7 +249,7 @@ export function solveRuckigStep1(
         t[4] = -aMin / jMax;
         t[5] = h3 + h1 / aMin;
         t[6] = t[4] + af / jMax;
-        if (checkProfile(draft, "UDDU", "ACC0_ACC1", jMax, vMax, vMin, aMax, aMin, true)) {
+        if (checkRuckigProfile(draft, "UDDU", "ACC0_ACC1", jMax, vMax, vMin, aMax, aMin, true)) {
           add();
           if (returnAfterFound) return;
         }
@@ -258,7 +263,7 @@ export function solveRuckigStep1(
         t[4] = -aMin / jMax;
         t[5] = h3 - h1 / aMin;
         t[6] = t[4] + af / jMax;
-        if (checkProfile(draft, "UDDU", "ACC0_ACC1", jMax, vMax, vMin, aMax, aMin, true)) add();
+        if (checkRuckigProfile(draft, "UDDU", "ACC0_ACC1", jMax, vMax, vMin, aMax, aMin, true)) add();
       }
     }
   }
@@ -318,9 +323,9 @@ export function solveRuckigStep1(
     const pAcc12 = (2 * (a0 - aMin) * h2_acc1) / (jMax_jMax * jMax);
     const pAcc13 = h0_acc1 / (jMax_jMax * jMax_jMax);
 
-    const rootsNone = solveQuarticMonic(pNone0, pNone1, pNone2, pNone3);
-    const rootsAcc0 = solveQuarticMonic(pAcc00, pAcc01, pAcc02, pAcc03);
-    const rootsAcc1 = solveQuarticMonic(pAcc10, pAcc11, pAcc12, pAcc13);
+    const rootsNone = solveRuckigQuarticMonic(pNone0, pNone1, pNone2, pNone3);
+    const rootsAcc0 = solveRuckigQuarticMonic(pAcc00, pAcc01, pAcc02, pAcc03);
+    const rootsAcc1 = solveRuckigQuarticMonic(pAcc10, pAcc11, pAcc12, pAcc13);
     const pt = draft.t;
 
     for (let t of rootsNone) {
@@ -337,8 +342,9 @@ export function solveRuckigStep1(
             3 * jMax_jMax * (-4 * pd + (h1 + 8 * v0) * t)) /
             (12 * jMax_jMax);
         const deriv = h2_none + 2 * v0 - a0_a0 / jMax + h2_h2 / (4 * h1) + (3 * h1) / 4;
-        t -= orig / deriv;
+        if (Math.abs(deriv) > EPSILON) t -= orig / deriv;
       }
+      if (Math.abs(t) <= EPSILON) continue;
       const h0 = h2_none / (2 * jMax * t);
       pt[0] = h0 + t / 2 - a0 / jMax;
       pt[1] = 0;
@@ -347,7 +353,7 @@ export function solveRuckigStep1(
       pt[4] = 0;
       pt[5] = 0;
       pt[6] = -h0 + t / 2 + af / jMax;
-      if (checkProfile(draft, "UDDU", "NONE", jMax, vMax, vMin, aMax, aMin)) {
+      if (checkRuckigProfile(draft, "UDDU", "NONE", jMax, vMax, vMin, aMax, aMin)) {
         add();
         if (returnAfterFound) return;
       }
@@ -359,7 +365,7 @@ export function solveRuckigStep1(
         const h1 = jMax * t;
         const orig = h0_acc0 / (12 * jMax_jMax * t) + t * (h2_acc0 + h1 * (h1 - 2 * aMax));
         const deriv = 2 * (h2_acc0 + h1 * (2 * h1 - 3 * aMax));
-        t -= orig / deriv;
+        if (Math.abs(deriv) > EPSILON) t -= orig / deriv;
       }
       pt[0] = (-a0 + aMax) / jMax;
       pt[1] = h3_acc0 - 2 * t + (jMax / aMax) * t * t;
@@ -368,7 +374,7 @@ export function solveRuckigStep1(
       pt[4] = 0;
       pt[5] = 0;
       pt[6] = (af - aMax) / jMax + t;
-      if (checkProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
+      if (checkRuckigProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
         add();
         if (returnAfterFound) return;
       }
@@ -390,7 +396,7 @@ export function solveRuckigStep1(
                 jMax * (h1 / 2 - aMin) * (h1 * t + 2 * v0))
           ) / jMax;
         let deriv = (aMin - a0 - h1) * (h2_acc1 + h1 * (4 * a0 - aMin + 2 * h1));
-        t -= Math.min(orig / deriv, t);
+        if (Math.abs(deriv) > EPSILON) t -= Math.min(orig / deriv, t);
 
         h1 = jMax * t;
         orig =
@@ -405,7 +411,7 @@ export function solveRuckigStep1(
           ) / jMax;
         if (Math.abs(orig) > 1e-9) {
           deriv = (aMin - a0 - h1) * (h2_acc1 + h1 * (4 * a0 - aMin + 2 * h1));
-          t -= orig / deriv;
+          if (Math.abs(deriv) > EPSILON) t -= orig / deriv;
           h1 = jMax * t;
           orig =
             -(
@@ -419,7 +425,7 @@ export function solveRuckigStep1(
             ) / jMax;
           if (Math.abs(orig) > 1e-9) {
             deriv = (aMin - a0 - h1) * (h2_acc1 + h1 * (4 * a0 - aMin + 2 * h1));
-            t -= orig / deriv;
+            if (Math.abs(deriv) > EPSILON) t -= orig / deriv;
           }
         }
       }
@@ -430,7 +436,7 @@ export function solveRuckigStep1(
       pt[4] = 0;
       pt[5] = h3_acc1 - ((2 * a0 + jMax * t) * t) / aMin;
       pt[6] = (af - aMin) / jMax;
-      if (checkProfile(draft, "UDDU", "ACC1", jMax, vMax, vMin, aMax, aMin, true)) {
+      if (checkRuckigProfile(draft, "UDDU", "ACC1", jMax, vMax, vMin, aMax, aMin, true)) {
         add();
         if (returnAfterFound) return;
       }
@@ -459,21 +465,23 @@ export function solveRuckigStep1(
     t[4] = -aMin / jMax;
     t[5] = -(af_af / 2 - aMin * aMin + jMax * (vMax - vf)) / (aMin * jMax);
     t[6] = t[4] + af / jMax;
-    if (checkProfile(draft, "UDDU", "ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) add();
+    if (checkRuckigProfile(draft, "UDDU", "ACC1_VEL", jMax, vMax, vMin, aMax, aMin)) add();
   }
 
   function timeAcc0TwoStep(vMax: number, vMin: number, aMax: number, aMin: number, jMax: number): void {
     const t = draft.t;
-    t[0] = 0;
-    t[1] = (af_af - a0_a0 + 2 * jMax * (vf - v0)) / (2 * a0 * jMax);
-    t[2] = (a0 - af) / jMax;
-    t[3] = 0;
-    t[4] = 0;
-    t[5] = 0;
-    t[6] = 0;
-    if (checkProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
-      add();
-      return;
+    if (Math.abs(a0) > EPSILON) {
+      t[0] = 0;
+      t[1] = (af_af - a0_a0 + 2 * jMax * (vf - v0)) / (2 * a0 * jMax);
+      t[2] = (a0 - af) / jMax;
+      t[3] = 0;
+      t[4] = 0;
+      t[5] = 0;
+      t[6] = 0;
+      if (checkRuckigProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
+        add();
+        return;
+      }
     }
 
     t[0] = (-a0 + aMax) / jMax;
@@ -483,7 +491,7 @@ export function solveRuckigStep1(
     t[4] = 0;
     t[5] = 0;
     t[6] = 0;
-    if (checkProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
+    if (checkRuckigProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
       add();
       return;
     }
@@ -491,28 +499,27 @@ export function solveRuckigStep1(
     {
       const h0 = 3 * (af_af - a0_a0 + 2 * jMax * (v0 + vf));
       const h2 = a0_p3 + 2 * af_p3 + 6 * jMax_jMax * pd + 6 * (af - a0) * jMax * vf - 3 * a0 * af_af;
-      const h1 =
-        (Math.sqrt(
-          2 *
-            (2 * h2 * h2 +
-              h0 *
-                (a0_p4 -
-                  6 * a0_a0 * (af_af + 2 * jMax * vf) +
-                  8 * a0 * (af_p3 + 3 * jMax_jMax * pd + 3 * af * jMax * vf) -
-                  3 * (af_p4 + 4 * af_af * jMax * vf + 4 * jMax_jMax * (vf_vf - v0_v0)))),
-        ) *
-          Math.abs(jMax)) /
-        jMax;
-      t[0] = (4 * af_p3 + 2 * a0_p3 - 6 * a0 * af_af + 12 * jMax_jMax * pd + 12 * (af - a0) * jMax * vf + h1) / (2 * jMax * h0);
-      t[1] = -h1 / (jMax * h0);
-      t[2] = (-4 * a0_p3 - 2 * af_p3 + 6 * a0_a0 * af + 12 * jMax_jMax * pd - 12 * (af - a0) * jMax * v0 + h1) / (2 * jMax * h0);
-      t[3] = 0;
-      t[4] = 0;
-      t[5] = 0;
-      t[6] = 0;
-      if (checkProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
-        add();
-        return;
+      const rad =
+        2 *
+        (2 * h2 * h2 +
+          h0 *
+            (a0_p4 -
+              6 * a0_a0 * (af_af + 2 * jMax * vf) +
+              8 * a0 * (af_p3 + 3 * jMax_jMax * pd + 3 * af * jMax * vf) -
+              3 * (af_p4 + 4 * af_af * jMax * vf + 4 * jMax_jMax * (vf_vf - v0_v0))));
+      if (rad >= 0 && Math.abs(h0) > EPSILON) {
+        const h1 = (Math.sqrt(rad) * Math.abs(jMax)) / jMax;
+        t[0] = (4 * af_p3 + 2 * a0_p3 - 6 * a0 * af_af + 12 * jMax_jMax * pd + 12 * (af - a0) * jMax * vf + h1) / (2 * jMax * h0);
+        t[1] = -h1 / (jMax * h0);
+        t[2] = (-4 * a0_p3 - 2 * af_p3 + 6 * a0_a0 * af + 12 * jMax_jMax * pd - 12 * (af - a0) * jMax * v0 + h1) / (2 * jMax * h0);
+        t[3] = 0;
+        t[4] = 0;
+        t[5] = 0;
+        t[6] = 0;
+        if (checkRuckigProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) {
+          add();
+          return;
+        }
       }
     }
 
@@ -525,12 +532,14 @@ export function solveRuckigStep1(
       t[4] = 0;
       t[5] = 0;
       t[6] = (af - aMin) / jMax;
-      if (checkProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) add();
+      if (checkRuckigProfile(draft, "UDDU", "ACC0", jMax, vMax, vMin, aMax, aMin)) add();
     }
   }
 
   function timeVelTwoStep(vMax: number, vMin: number, aMax: number, aMin: number, jMax: number): void {
-    const h1 = Math.sqrt(af_af / (2 * jMax_jMax) + (vMax - vf) / jMax);
+    const rad = af_af / (2 * jMax_jMax) + (vMax - vf) / jMax;
+    if (rad < 0) return;
+    const h1 = Math.sqrt(rad);
     const t = draft.t;
 
     t[0] = -a0 / jMax;
@@ -544,7 +553,7 @@ export function solveRuckigStep1(
     t[4] = h1;
     t[5] = 0;
     t[6] = h1 + af / jMax;
-    if (checkProfile(draft, "UDDU", "VEL", jMax, vMax, vMin, aMax, aMin)) {
+    if (checkRuckigProfile(draft, "UDDU", "VEL", jMax, vMax, vMin, aMax, aMin)) {
       add();
       return;
     }
@@ -561,22 +570,25 @@ export function solveRuckigStep1(
     t[4] = h1;
     t[5] = 0;
     t[6] = h1 + af / jMax;
-    if (checkProfile(draft, "UDDU", "VEL", jMax, vMax, vMin, aMax, aMin)) add();
+    if (checkRuckigProfile(draft, "UDDU", "VEL", jMax, vMax, vMin, aMax, aMin)) add();
   }
 
   function timeNoneTwoStep(vMax: number, vMin: number, aMax: number, aMin: number, jMax: number): void {
     const t = draft.t;
-    const h0 = (Math.sqrt((a0_a0 + af_af) / 2 + jMax * (vf - v0)) * Math.abs(jMax)) / jMax;
-    t[0] = (h0 - a0) / jMax;
-    t[1] = 0;
-    t[2] = (h0 - af) / jMax;
-    t[3] = 0;
-    t[4] = 0;
-    t[5] = 0;
-    t[6] = 0;
-    if (checkProfile(draft, "UDDU", "NONE", jMax, vMax, vMin, aMax, aMin)) {
-      add();
-      return;
+    const rad = (a0_a0 + af_af) / 2 + jMax * (vf - v0);
+    if (rad >= 0) {
+      const h0 = (Math.sqrt(rad) * Math.abs(jMax)) / jMax;
+      t[0] = (h0 - a0) / jMax;
+      t[1] = 0;
+      t[2] = (h0 - af) / jMax;
+      t[3] = 0;
+      t[4] = 0;
+      t[5] = 0;
+      t[6] = 0;
+      if (checkRuckigProfile(draft, "UDDU", "NONE", jMax, vMax, vMin, aMax, aMin)) {
+        add();
+        return;
+      }
     }
 
     t[0] = (af - a0) / jMax;
@@ -586,7 +598,7 @@ export function solveRuckigStep1(
     t[4] = 0;
     t[5] = 0;
     t[6] = 0;
-    if (checkProfile(draft, "UDDU", "NONE", jMax, vMax, vMin, aMax, aMin)) add();
+    if (checkRuckigProfile(draft, "UDDU", "NONE", jMax, vMax, vMin, aMax, aMin)) add();
   }
 
   if (Math.abs(vf) < EPSILON && Math.abs(af) < EPSILON) {

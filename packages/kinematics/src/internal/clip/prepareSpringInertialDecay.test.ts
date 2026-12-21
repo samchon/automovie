@@ -4,14 +4,12 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { clampInertialDuration } from "./prepareInertialDecay";
-import {
-  decaySpringDamperExact,
-  evaluateOvershootFreeInertialValue,
-  prepareSpringInertialRotation,
-  prepareSpringInertialTransform,
-  prepareSpringInertialValue,
-} from "./prepareSpringInertialDecay";
+import { clampInertialDuration } from "./clampInertialDuration";
+import { decaySpringDamperExact } from "./decaySpringDamperExact";
+import { evaluateOvershootFreeInertialValue } from "./evaluateOvershootFreeInertialValue";
+import { prepareSpringInertialRotation } from "./prepareSpringInertialRotation";
+import { prepareSpringInertialTransform } from "./prepareSpringInertialTransform";
+import { prepareSpringInertialValue } from "./prepareSpringInertialValue";
 
 describe("stateless closed-form inertialization (CS-16 #14b)", () => {
   test("decaySpringDamperExact matches analytical derivatives, boundary values, and seek invariance", () => {

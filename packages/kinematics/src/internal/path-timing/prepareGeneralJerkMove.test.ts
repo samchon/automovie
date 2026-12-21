@@ -4,13 +4,11 @@ import { describe, test } from "vitest";
 
 import type { IGeneralJerkMove } from "./IGeneralJerkMove";
 import type { IGeneralJerkProfile } from "./IGeneralJerkProfile";
-import {
-  prepareGeneralJerkBlock,
-  prepareGeneralJerkMove,
-  synchronizeGeneralJerkMoves,
-} from "./prepareGeneralJerkMove";
+import { prepareGeneralJerkBlock } from "./prepareGeneralJerkBlock";
+import { prepareGeneralJerkMove } from "./prepareGeneralJerkMove";
 import { prepareJerkMove } from "./prepareJerkMove";
-import { readGeneralJerkMove } from "./ruckigProfile";
+import { readGeneralJerkMove } from "./readGeneralJerkMove";
+import { synchronizeGeneralJerkMoves } from "./synchronizeGeneralJerkMoves";
 
 function verifyProfile(move: IGeneralJerkMove, profile: IGeneralJerkProfile, label: string): void {
   const vMin = move.minVelocity ?? -move.maxVelocity;
