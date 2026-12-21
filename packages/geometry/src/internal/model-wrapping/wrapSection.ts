@@ -46,7 +46,7 @@ export function wrapSection(
     if (v.y > high.y) high = v;
     if (shape.type === "drape" && Math.abs(v.y) <= shape.width / 2) slab.push(v);
   }
-  if (!(low.y < 0 && high.y > 0))
+  if (low.y >= 0 || high.y <= 0)
     throw new RangeError(`Move the wrapping plane through the interior of ${shape.round}`);
 
   // A convex combination of the interior pole and the opposite extreme
@@ -67,7 +67,7 @@ export function wrapSection(
   for (const face of hull.faces) {
     const n: IAutoMovieVector3 = rotateVector(frame.rotation, face.normal);
     const h: number = face.offset + margin - dot(n, offset);
-    if (!(h > 0)) throw new RangeError("The wrapping cut has no resolved interior");
+    if (h <= 0) throw new RangeError("The wrapping cut has no resolved interior");
     dual.push({ x: n.x / h, z: n.z / h, normal: n, height: h });
   }
   // Use dual points only for the order. Intersect the original planes
@@ -79,13 +79,14 @@ export function wrapSection(
     const { normal: a, height: ha } = faces[(i + faces.length - 1) % faces.length]!;
     const { normal: b, height: hb } = faces[i]!;
     const det: number = a.x * b.z - a.z * b.x;
-    if (!(det > 0)) throw new RangeError("The wrapping planes do not close a convex cut");
+    if (det <= 0) throw new RangeError("The wrapping planes do not close a convex cut");
     ring.push({ x: origin.x + (ha * b.z - hb * a.z) / det, y: 0,
       z: origin.z + (hb * a.x - ha * b.x) / det });
     normals.push(normalize({ x: b.x, y: 0, z: b.z }));
   }
   const [x, z, area] = planarCentroid(ring, "x", "z", 0);
-  if (!(area > 0 && area < Infinity)) throw new RangeError("The wrapping section has no usable area");
+  // Planar polygon centroid area sum can overflow binary64 to Infinity.
+  if (area <= 0 || area === Infinity) throw new RangeError("The wrapping section has no usable area");
 
   if (shape.type === "drape" && projected) {
     // Support across the whole pad width also needs the hull edges cut by

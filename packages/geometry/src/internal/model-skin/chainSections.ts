@@ -36,7 +36,7 @@ export function chainSections(
     const { part: body, depth } = before.within;
     const [a, b] = skinBar(part(body));
     const { pointA, distance: gap } = closestPointsBetweenSegments(a, b, first[0], first[0]);
-    if (!(gap > 0 && depth > 0))
+    if (gap <= 0 || depth <= 0)
       throw new RangeError("A buried section needs a positive depth and a joint off the body axis");
     const center = depth >= gap ? pointA : addScaled(first[0], subtract(pointA, first[0]), depth / gap);
     rows.push({ center, ...sections[0]!, influences: [{ part: body, weight: 1 }] });
@@ -48,7 +48,7 @@ export function chainSections(
     const right = i === bars.length - 1 ? after : joints[i];
     const span: number = distance(a, b);
     const spent: number = (left?.reach ?? 0) + (right?.reach ?? 0);
-    if (!(span >= spent)) throw new RangeError(`Skin blend reaches overlap on ${bar.part}`);
+    if (span < spent) throw new RangeError(`Skin blend reaches overlap on ${bar.part}`);
     const direction: IAutoMovieVector3 = normalize(subtract(b, a));
     const rigid: IAutoMovieModelShapeSkin.IInfluence[] = [{ part: bar.part, weight: 1 }];
     if (!left) rows.push({ center: a, ...section, influences: rigid });
@@ -59,8 +59,8 @@ export function chainSections(
 
     function blend(spec: IAutoMovieModelShapeSkin.IBlend, other: string, start: boolean): void {
       const { reach, steps } = spec;
-      if (!(reach > 0 && steps >= 1 && Number.isSafeInteger(steps) &&
-        (rows.length + steps) * chain.sides * 6 <= 0xffffffff))
+      if (reach <= 0 || steps < 1 || !Number.isSafeInteger(steps) ||
+        (rows.length + steps) * chain.sides * 6 > 0xffffffff)
         throw new RangeError(`Invalid reach or subdivision count on ${bar.part}`);
       const joint = jointsAt[start ? i - 1 : i] ?? section;
       // Emit the common joint once, and the rigid ring once if two

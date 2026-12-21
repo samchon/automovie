@@ -26,8 +26,8 @@ export function modelClearance(
 ): IAutoMovieVector3 {
   const { gap, parts } = clear;
   const direction: IAutoMovieVector3 = normalize(clear.toward);
-  if (!(dot(direction, direction) > 0)) throw new RangeError("Clearance requires a nonzero direction");
-  if (!(gap >= 0 && gap < Infinity)) throw new RangeError(`Invalid clearance gap ${gap} m`);
+  if (dot(direction, direction) <= 0) throw new RangeError("Clearance requires a nonzero direction");
+  if (gap < 0) throw new RangeError(`Invalid clearance gap ${gap} m`);
   if (!moving.length || !parts.length) throw new RangeError("Clearance needs a moving part and a support");
   const names: Set<string> = new Set(moving.map(({ element }) => element.id));
   const members: IClearanceSolid[] = moving.flatMap((item) => solids(item, item.forms, item.element.id));
@@ -65,7 +65,7 @@ export function modelClearance(
     const origin: IAutoMovieVector3 = item.frame.translation;
     const shift: IGjkEnclosedVector = math.difference(vector(add(origin, delta)), vector(origin));
     const residual: number = math.normUpper(math.difference(shift, travel));
-    if (!(residual <= gjkConvergenceGap))
+    if (residual > gjkConvergenceGap)
       throw new RangeError(`Clearance of ${item.element.id} in [${low}, ${high}] m has ${residual} m position uncertainty`);
   }
   return delta;

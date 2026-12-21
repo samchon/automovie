@@ -19,7 +19,7 @@ export function strapForms(
   part: (id: string) => IModelPlacement,
   anchor: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): readonly IModelForm[] {
-  if (!(shape.radius > 0 && (shape.gap ?? 0) >= 0))
+  if (shape.radius <= 0 || (shape.gap ?? 0) < 0)
     throw new RangeError("Specify a positive strap radius and a nonnegative gap");
   const cut: IWrapSection = wrapSection(shape, part, anchor);
   const { plane, ring, center, toward } = cut;
@@ -93,7 +93,7 @@ export function strapForms(
     }
     if (low < high && !along) return null;
     if (!shape.loose || !to.exterior) return to.point;
-    if (low > high || !(high > 0))
+    if (low > high || high <= 0)
       throw new RangeError("A free strap needs a last contact on the requested side");
     return addScaled(from.point, subtract(to.point, from.point), high);
   }

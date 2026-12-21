@@ -36,11 +36,11 @@ export function convexClearance(
   let [hit, safe] = range;
   const full: Bound = prefix(hit);
   if (full.lower > gap) return null;
-  if (!(full.upper <= gap)) unresolved(hit, full);
+  if (full.upper > gap) unresolved(hit, full);
   const speed: number = math.normUpperExact(direction.x, direction.y, direction.z);
   while (math.addUpper(safe, -hit) > gjkConvergenceGap / speed) {
     const middle: number = hit / 2 + safe / 2;
-    if (!(hit < middle && middle < safe))
+    if (hit >= middle || middle >= safe)
       throw new RangeError(`Cannot refine ${moving.name} against ${fixed.name} in [${hit}, ${safe}] m`);
     const bound: Bound = prefix(middle);
     if (bound.lower > gap) safe = middle;
@@ -67,7 +67,7 @@ export function convexClearance(
       probe, radius, floor, start, math,
     );
     let bound: Bound = query(seed);
-    if (!(bound.lower > gap || bound.upper <= gap)) bound = query(scale(seed, -1));
+    if (bound.lower <= gap && bound.upper > gap) bound = query(scale(seed, -1));
     if (bound.axis) seed = bound.axis;
     return bound;
   }

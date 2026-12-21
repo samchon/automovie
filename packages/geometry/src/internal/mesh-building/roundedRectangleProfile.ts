@@ -21,7 +21,7 @@ export function roundedRectangleProfile(
   const segments: number = props.segments;
   positive(halfX, "profile half-width");
   positive(halfY, "profile half-height");
-  if (!(radius >= 0 && radius <= Math.min(halfX, halfY)))
+  if (radius < 0 || radius > Math.min(halfX, halfY))
     throw new Error("corner radius must fit both half-spans");
   // Match the construction display grid's 16,384-interval full turn.
   if (!Number.isInteger(segments) || segments < 1 || segments > 4096)
@@ -62,7 +62,7 @@ export function roundedRectangleProfile(
   for (const c of ring) {
     const turn: number =
       (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    if (!(turn > 0))
+    if (turn <= 0)
       throw new Error("rounded profile loses strict convexity at this scale");
     const u: number = Math.round(c.x * AutoMovieGeometryMeshWeldGrid);
     const v: number = Math.round(c.y * AutoMovieGeometryMeshWeldGrid);

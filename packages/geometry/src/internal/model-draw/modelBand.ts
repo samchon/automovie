@@ -11,7 +11,7 @@ export function modelBand(input: IAutoMovieModelBand | IAutoMovieModelFigures): 
     minimum = Math.min(minimum, value);
     maximum = Math.max(maximum, value);
   }
-  if (!(minimum <= maximum) || (input.least !== undefined && input.least > minimum)
+  if (minimum > maximum || (input.least !== undefined && input.least > minimum)
     || (input.most !== undefined && input.most < maximum))
     throw new RangeError(`Missing or inconsistent observations in ${input.source}`);
   return { unit: input.unit, source: input.source, minimum: input.least ?? minimum, maximum: input.most ?? maximum };

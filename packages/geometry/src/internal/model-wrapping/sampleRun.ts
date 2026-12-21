@@ -13,14 +13,15 @@ export function sampleRun(
     cumulative.push(cumulative[i - 1]! + distance(path[i - 1]!, path[i]!));
   const total: number = cumulative[cumulative.length - 1]!;
   const run: number = length ?? total;
-  if (!(run / segments > 0 && run <= total && total < Infinity))
+  // Cumulative polyline path length can overflow binary64 to Infinity.
+  if (run / segments <= 0 || run > total || total === Infinity)
     throw new RangeError("Choose a positive run within one circuit of the cut");
   const points: IAutoMovieVector3[] = [path[0]!];
   let end: number = 1;
   let previous: number = 0;
   for (let i: number = 1; i <= segments; ++i) {
     const at: number = run * (i / segments);
-    if (!(at > previous)) throw new RangeError("The wrapping station distances collapse");
+    if (at <= previous) throw new RangeError("The wrapping station distances collapse");
     while (cumulative[end]! < at) ++end;
     const start: number = cumulative[end - 1]!;
     const p: IAutoMovieVector3 = path[end - 1]!;

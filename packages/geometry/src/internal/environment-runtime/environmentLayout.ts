@@ -126,7 +126,7 @@ export function environmentLayout(
         break;
       }
       case "mass": {
-        if (!(body.height > 0)) throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
+        if (body.height <= 0) throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
         const { scene, shapes } = environmentMass(qualify([id, "facade"]), body);
         built([id, "facade"], frame, scene, shapes, body.finish.material);
         const record = buildingRecord(owner);

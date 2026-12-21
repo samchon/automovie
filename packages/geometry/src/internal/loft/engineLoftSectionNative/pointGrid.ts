@@ -34,9 +34,9 @@ export function pointGrid(
       // The conic ray is a positive rational combination of the endpoints
       // and their box corner. Keep extreme scales on the checked reader.
       const [a, b] = arc.extents;
-      if (!(a >= Number.EPSILON && b >= Number.EPSILON &&
-            a <= 1 / Number.EPSILON && b <= 1 / Number.EPSILON &&
-            arc.shoulder >= Number.EPSILON)) return;
+      if (a < Number.EPSILON || b < Number.EPSILON ||
+            a > 1 / Number.EPSILON || b > 1 / Number.EPSILON ||
+            arc.shoulder < Number.EPSILON) return;
       if (i % 2 === 0) u = Math.max(u, a);
       else v = Math.max(v, a);
     }

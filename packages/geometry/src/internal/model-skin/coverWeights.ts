@@ -39,7 +39,7 @@ export function coverWeights(
     const bc = scale(subtract(points[c]!, points[b]!), unit);
     const face = cross(ab, ac);
     const area: number = length(face);
-    if (!(area > 0)) throw new RangeError("Collapsed cover triangle");
+    if (area <= 0) throw new RangeError("Collapsed cover triangle");
     const normal = normalize(face);
     for (const vertex of [a, b, c]) {
       normals[vertex] = add(normals[vertex]!, normal);
@@ -89,7 +89,7 @@ export function coverWeights(
       column[i] = value > 1e-8 ? Math.min(1, value) : 0;
       total += column[i]!;
     }
-    if (!(total > 0)) throw new RangeError(`Cover vertex ${i} has no positive heat weight`);
+    if (total <= 0) throw new RangeError(`Cover vertex ${i} has no positive heat weight`);
     for (const column of weights) column[i]! /= total;
   }
   return weights;

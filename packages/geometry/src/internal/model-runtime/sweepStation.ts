@@ -9,7 +9,7 @@ export function sweepStation(
   placement: IModelPlacement, { at, angle }: IAutoMovieModelAnchor.IShare,
 ): IAutoMovieTransform {
   const shape = placement.element.shape;
-  if (shape.type !== "sweep" || !(at >= 0 && at <= 1)) throw new RangeError("Invalid sweep station");
+  if (shape.type !== "sweep" || at < 0 || at > 1) throw new RangeError("Invalid sweep station");
   if (!placement.surface) {
     const result = compileSweepResult(shape.sweep);
     if (!result.success) throw new RangeError(result.errors.map((e) => e.reason).join(" / "));

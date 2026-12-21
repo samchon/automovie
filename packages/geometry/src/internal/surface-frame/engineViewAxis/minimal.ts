@@ -219,7 +219,8 @@ export function minimal(
         ]
       : [0, 0, 0];
     const speed: number = AutoMovieGeometrySolidVector.norm(a);
-    if (!(speed > 0) || speed === Infinity) return null;
+    // Spline derivative norm can overflow binary64 on extreme tangent magnitudes.
+    if (speed <= 0 || speed === Infinity) return null;
     const { scale, sub, add, dot, cross } = AutoMovieGeometrySolidVector;
     const t: AutoMovieVector3Tuple = scale(a, 1 / speed);
     const bt: number = dot(b, t);

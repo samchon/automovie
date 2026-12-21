@@ -16,14 +16,14 @@ export function terrainWay(
   type V = IAutoMovieVector3;
   const { id, grade, width } = path;
   const margin = grade.margin ?? (grade.shoulder === undefined ? width / 4 : grade.shoulder / 2);
-  if (points.length < 2 || !(width > 0 && margin >= 0)) throw new RangeError("Invalid path " + id);
+  if (points.length < 2 || width <= 0 || margin < 0) throw new RangeError("Invalid path " + id);
   const half = width / 2 + margin;
   const legs = points.slice(1).map((b, i) => {
     const a = points[i]!;
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const length = Math.hypot(dx, dz);
-    if (!(length > 0)) throw new RangeError("Coincident points on " + id);
+    if (length <= 0) throw new RangeError("Coincident points on " + id);
     return { a, b, length, x: dx / length, z: dz / length, heading: Math.atan2(dx, dz) * 180 / Math.PI };
   });
   const bends = points.map((_, i) => {
@@ -31,7 +31,7 @@ export function terrainWay(
     const b = legs[i];
     if (!a || !b) return { trim: 0, across: (a ?? b)! };
     const d = 1 + a.x * b.x + a.z * b.z;
-    if (!(d > 0)) throw new RangeError("Reversing bend on " + id);
+    if (d <= 0) throw new RangeError("Reversing bend on " + id);
     return { trim: half * Math.abs(a.x * b.z - a.z * b.x) / d,
       across: { x: (a.x + b.x) / d, z: (a.z + b.z) / d } };
   });
@@ -42,8 +42,8 @@ export function terrainWay(
     const end = bends[i + 1]!;
     const span = leg.length - start.trim - end.trim;
     const slope = (leg.b.y - leg.a.y) / span;
-    if (!(span > 0 && Math.abs(slope) <= (path.maximumSlope ?? Infinity) &&
-      Math.abs(slope) < Math.min(grade.cut, grade.fill)))
+    if (span <= 0 || Math.abs(slope) > (path.maximumSlope ?? Infinity) ||
+      Math.abs(slope) >= Math.min(grade.cut, grade.fill))
       throw new RangeError("Invalid remaining length " + span + " or slope " + slope + " on " + id);
     const shift = (p: V, distance: number): V => ({ x: p.x + leg.x * distance, y: p.y, z: p.z + leg.z * distance });
     const a = shift(leg.a, start.trim);

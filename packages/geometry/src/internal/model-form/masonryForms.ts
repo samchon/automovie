@@ -9,10 +9,10 @@ export function masonryForms(shape: IAutoMovieModelShapeMasonry): IModelForm[] {
   const { width, height, depth, block, loose } = shape;
   const rows: number = Math.ceil(height / block.height);
   const columns: number = Math.ceil(width / block.width) + 1;
-  if (!(Math.min(width, height, depth, block.width, block.height) > 0 && rows * columns < 0xffffffff))
+  if (Math.min(width, height, depth, block.width, block.height) <= 0 || rows * columns >= 0xffffffff)
     throw new RangeError("Invalid course or block size");
-  if (!(loose.width > 0 && loose.height > 0 && loose.bottom >= 0 && loose.bottom + loose.height <= height &&
-    Math.abs(loose.x) + loose.width / 2 <= width / 2))
+  if (loose.width <= 0 || loose.height <= 0 || loose.bottom < 0 || loose.bottom + loose.height > height ||
+    Math.abs(loose.x) + loose.width / 2 > width / 2)
     reject("The loose rectangle extends beyond the wall or has no area.");
   const result: IModelForm[] = [];
   let fixed: number = 0;

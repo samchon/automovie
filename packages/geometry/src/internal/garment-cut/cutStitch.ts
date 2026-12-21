@@ -37,7 +37,7 @@ export function cutStitch(
     const right = pairs[i]!;
     const da: number = right.a - left.a;
     const db: number = right.b - left.b;
-    if (!(da > 0 && db > 0)) throw new RangeError(`Notches out of order on ${seam.id}`);
+    if (da <= 0 || db <= 0) throw new RangeError(`Notches out of order on ${seam.id}`);
     const stops: number[] = [0, 1];
     for (const t of a.breaks) if (t > left.a && t < right.a) stops.push((t - left.a) / da);
     for (const t of b.breaks) if (t > left.b && t < right.b) stops.push((t - left.b) / db);

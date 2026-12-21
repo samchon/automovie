@@ -64,7 +64,7 @@ export function loftForms(shape: IAutoMovieModelShapeLoft): IModelForm[] {
       const override: number | undefined = input.at?.find((item) => (item.angle - angle) % 360 === 0)?.radius;
       const x: number = override ?? (typeof radius === "number" ? radius : radius.x);
       const z: number = override ?? (typeof radius === "number" ? radius : radius.z);
-      if (!(x > 0 && z > 0)) throw new RangeError("A regular section requires positive radii");
+      if (x <= 0 || z <= 0) throw new RangeError("A regular section requires positive radii");
       return { x: d.x * x, y: input.y, z: d.y * z };
     });
   }

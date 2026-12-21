@@ -362,7 +362,7 @@ export function prepareKktFactor(
       const value: number =
         at < 0 ? numericEdges[~at]!.value : (numericValues[at] ?? 0);
       authored[i] = value;
-      if (authoredSmall && !(Math.abs(value) <= SAFE_OPERAND_BOUND))
+      if (authoredSmall && Math.abs(value) > SAFE_OPERAND_BOUND)
         authoredSmall = false;
     }
 
@@ -372,7 +372,7 @@ export function prepareKktFactor(
       authored[primalDiagonal[column]!] = value;
       maxPrimalDiagonal = Math.max(maxPrimalDiagonal, Math.abs(value));
     }
-    if (authoredSmall && !(maxPrimalDiagonal <= SAFE_OPERAND_BOUND))
+    if (authoredSmall && maxPrimalDiagonal > SAFE_OPERAND_BOUND)
       authoredSmall = false;
 
     function createNumericFactor(): IKktNumericFactor {

@@ -56,7 +56,7 @@ export function fitImplicitRegion(
           (positions[3 * v + 1]! - segment[1]!) * axis[1]! +
           (positions[3 * v + 2]! - segment[2]!) * axis[2]!) /
         length2;
-      if ((joined[0] && !(along > CULL)) || (joined[1] && !(along < 1 - CULL)))
+      if ((joined[0] && along <= CULL) || (joined[1] && along >= 1 - CULL))
         continue;
     }
     kept.push(v);

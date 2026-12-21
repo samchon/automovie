@@ -45,7 +45,7 @@ export function externalRun(
     // CPP/Tests/TestOffsets.cpp:378-395. Each unit normal projects their
     // sum to 1 + a.b. Use the larger of the two required offsets.
     const divisor: number = 1 + dot(a, b);
-    if (!(divisor > 0)) throw new RangeError("Add strap segments to separate opposing supports");
+    if (divisor <= 0) throw new RangeError("Add strap segments to separate opposing supports");
     points[i] = addScaled(p, add(a, b), shift / divisor);
   }
 }

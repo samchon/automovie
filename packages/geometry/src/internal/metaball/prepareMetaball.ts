@@ -30,9 +30,11 @@ export function prepareMetaball(
       peak += strength;
       const derivative: number = -6 * (strength / radius);
       slope -= derivative;
+      // Accumulated peak density, slope bound, or padded support center can overflow binary64.
       if (
-        !(peak <= Number.MAX_VALUE && slope <= Number.MAX_VALUE) ||
-        !center.every((x: number): boolean => Math.abs(x) + radius <= Number.MAX_VALUE)
+        peak === Infinity ||
+        slope === Infinity ||
+        center.some((x: number): boolean => Math.abs(x) + radius === Infinity)
       )
         throw new RangeError("Metaball support or density is outside the field domain.");
       return {

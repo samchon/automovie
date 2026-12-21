@@ -117,7 +117,7 @@ export function solidMeshConstraintsSplit(
         // The sorted slice already enforces the closed x bounds. Reject
         // disjoint phase images before allocating a lifted point.
         const phase: number = raw + turn * phasePeriod;
-        if (!(phase >= minPhase && phase <= maxPhase)) continue;
+        if (phase < minPhase || phase > maxPhase) continue;
         const lifted: Readonly<AutoMovieVector2Tuple> = [point[0], phase];
         if (orientSolidChart(a, b, lifted) === 0)
           cuts.push({ id, turn, point: lifted });

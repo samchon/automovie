@@ -137,7 +137,7 @@ export function preparePlanarSupportBounds(
     if (maximumCosine >= 1) return [bounds];
     if (maximumCosine < -1) return [];
     const arc: number = Math.max(0, Math.acos(maximumCosine) - angleRoundoff);
-    if (!(arc > 0)) return [bounds];
+    if (arc <= 0) return [bounds];
     const original: number = Math.floor((bounds.minimum - arc) / fullTurn);
     const windows: number = Math.ceil((bounds.maximum - bounds.minimum) / fullTurn) +
       2;

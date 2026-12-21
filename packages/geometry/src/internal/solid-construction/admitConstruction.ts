@@ -435,7 +435,7 @@ export function admitConstruction(
         const bend: number[] | undefined = node.loop.bend;
         if (bend !== undefined && bend.length < 2)
           invalid(
-            `realizeAutoMovieConstruction: ${name}'s loop bend is not at least 2 station offsets`,
+            `realizeAutoMovieConstruction: ${name}'s loop bend is not at least 2 finite station offsets`,
           );
         const crease: readonly number[] | undefined = node.crease;
         if (crease !== undefined) {
@@ -443,7 +443,7 @@ export function admitConstruction(
           // Own crease direction norm can overflow binary64 on huge components.
           if (creaseLength <= 0 || creaseLength === Infinity)
             invalid(
-              `realizeAutoMovieConstruction: ${name}'s crease is not a direction of positive length`,
+              `realizeAutoMovieConstruction: ${name}'s crease is not a finite direction of positive length`,
             );
         }
         if (seen.has(node.band))

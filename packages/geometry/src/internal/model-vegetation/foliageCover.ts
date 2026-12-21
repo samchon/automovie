@@ -42,7 +42,7 @@ export function foliageCover(part: IModelPlacement, index: number, blade: number
     }
   }
   const count = Math.ceil(area * index / blade);
-  if (!(count > 0 && Number.isSafeInteger(count))) throw new RangeError("No measurable bearing area for foliage");
+  if (count <= 0 || !Number.isSafeInteger(count)) throw new RangeError("No measurable bearing area for foliage");
   let cursor: number = 0;
   return { count, at(i, u, v) {
     const address = (i + 0.5) / count * area;

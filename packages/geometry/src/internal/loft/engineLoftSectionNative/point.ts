@@ -71,7 +71,7 @@ export function point(
         const px: number = CHAIN_RAY_HIT.x;
         const py: number = CHAIN_RAY_HIT.y;
         const normSq: number = px * px + py * py;
-        if (!(normSq > 0) && Math.hypot(px, py) <= 0)
+        if (normSq <= 0 && Math.hypot(px, py) <= 0)
           return refuseGeometry(
             "surface",
             "The native primal point has no positive norm.",
@@ -104,7 +104,7 @@ export function point(
         );
       const p: [number, number] = cartesian(ray);
       const normSq: number = p[0] * p[0] + p[1] * p[1];
-      if (!(normSq > 0) && Math.hypot(p[0], p[1]) <= 0)
+      if (normSq <= 0 && Math.hypot(p[0], p[1]) <= 0)
         return refuseGeometry(
           "surface",
           "The native primal point has no positive norm.",

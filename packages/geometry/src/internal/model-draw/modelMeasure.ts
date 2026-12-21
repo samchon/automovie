@@ -19,18 +19,18 @@ export function modelMeasure(
   if (law.type === "incline") {
     const run: IModelMeasure = read(law.run);
     const angle: IModelMeasure = read(law.angle);
-    if (run.unit !== "m" || !(run.value > 0) || angle.unit !== "degrees" || !(Math.abs(angle.value) < 90))
+    if (run.unit !== "m" || run.value <= 0 || angle.unit !== "degrees" || Math.abs(angle.value) >= 90)
       throw new RangeError("Incline requires a positive run and pitch strictly inside a quarter turn");
     return { unit: "m", value: run.value / Math.cos(angle.value * (Math.PI / 180)) };
   }
   if (law.type === "octave") {
     const length: IModelMeasure = read(law.length);
-    if (length.unit !== "m" || !(length.value > 0))
+    if (length.unit !== "m" || length.value <= 0)
       throw new RangeError("An octave requires a positive course length in metres");
     if (!Number.isInteger(law.step) || law.step < 0 || law.step > 0xffff_ffff)
       throw new RangeError("An octave stop requires an unsigned 32-bit step");
     const value: number = length.value * courseShare(law.step, law.step + 1, law);
-    if (law.step > 0 && !(value > 0 && value < length.value))
+    if (law.step > 0 && (value <= 0 || value >= length.value))
       throw new RangeError("The octave stop rounds to a course endpoint");
     return { value, unit: "m" };
   }
@@ -52,7 +52,7 @@ export function modelMeasure(
   const girth: IModelMeasure = read(law.girth);
   const across: IModelMeasure = read(law.across);
   const along: IModelMeasure = read(law.along);
-  if (girth.unit !== "m" || across.unit !== along.unit || !(Math.min(girth.value, across.value, along.value) > 0))
+  if (girth.unit !== "m" || across.unit !== along.unit || Math.min(girth.value, across.value, along.value) <= 0)
     throw new RangeError("An ellipse needs positive girth in metres and commensurate positive weights");
   // One quadrant integrates sqrt(a² cos²(t) + b² sin²(t)) for a >= b.
   // The retained Cephes ellpe takes the parameter m, not the modulus.
@@ -60,6 +60,6 @@ export function modelMeasure(
   const ratio: number = Math.min(across.value, along.value) / a;
   const major: number = girth.value / (4 * secondKind(1 - ratio * ratio));
   const value: number = major * ((law.axis === "across" ? across.value : along.value) / a);
-  if (!(value > 0)) throw new RangeError("Unrepresentable ellipse radius");
+  if (value <= 0) throw new RangeError("Unrepresentable ellipse radius");
   return { value, unit: "m" };
 }

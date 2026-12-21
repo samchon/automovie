@@ -6,7 +6,7 @@ export function modelMaterial(element: IAutoMovieModelElement, materials: IAutoM
   if (element.material !== undefined) return element.material;
   const opacity: number = element.opacity ?? 1;
   const roughness: number = element.roughness ?? 0.8;
-  if (!(opacity >= 0 && opacity <= 1 && roughness >= 0 && roughness <= 1))
+  if (opacity < 0 || opacity > 1 || roughness < 0 || roughness > 1)
     throw new RangeError(`Invalid appearance for ${element.id}`);
   let id: string = element.id;
   while (ids.has(id)) id = "#" + id;

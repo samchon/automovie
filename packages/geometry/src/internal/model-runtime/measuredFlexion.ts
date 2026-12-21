@@ -21,7 +21,7 @@ export function measuredFlexion(
   let max: number;
   if (spec.type === "included") {
     const { flexion, extension, side } = spec;
-    if (!(flexion >= 0 && flexion <= (extension ?? 360) && (extension ?? 360) <= 360))
+    if (flexion < 0 || flexion > (extension ?? 360) || (extension ?? 360) > 360)
       throw new RangeError("Invalid measured included angle");
     min = side === "cranial" ? flexion - 180 - bend : extension === undefined ? -180 : 180 - extension - bend;
     max = side === "caudal" ? 180 - flexion - bend : extension === undefined ? 180 : extension - 180 - bend;

@@ -30,8 +30,8 @@ export function linearForms(
     // MuJoCo 8de9b4e4e3 src/user/user_composite.cc:247-313,318-447.
     const bend: number = shape.bend ?? 0;
     const span: number = Math.sqrt((shape.length - bend) * (shape.length + bend));
-    if (!(span > 0 && (shape.taper ?? 1) > 0 && Number.isSafeInteger(shape.segments)
-      && shape.segments > 0 && shape.segments < 0xffffffff)) throw new RangeError("Invalid bar dimensions");
+    if (span <= 0 || (shape.taper ?? 1) <= 0 || !Number.isSafeInteger(shape.segments)
+      || shape.segments <= 0 || shape.segments >= 0xffffffff) throw new RangeError("Invalid bar dimensions");
     let a: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (let i: number = 1; i <= shape.segments; ++i) {
       const t: number = i / shape.segments;
@@ -49,7 +49,7 @@ export function linearForms(
   if (shape.type === "plate") {
     const x: IAutoMovieVector3 = shape.across ?? across;
     const up: IAutoMovieVector3 = normalize(cross(direction, x));
-    if (!(length(up) > 0)) throw new RangeError("A plate requires independent run and width directions");
+    if (length(up) <= 0) throw new RangeError("A plate requires independent run and width directions");
     const center: IAutoMovieVector3 = scale(add(add(a, b), scale(up, shape.lies === "above" ? shape.thickness : -shape.thickness)), 0.5);
     return [primitiveForm({ type: "box", width: shape.width, height: shape.thickness, depth: height },
       facing(center, up, cross(up, direction)))];
@@ -63,8 +63,8 @@ export function linearForms(
   if (shape.clear || shape.scale) throw new RangeError("A strut chain requires clearance or floor resolution");
   let profile = shape.section ?? shape.radius;
   if (typeof profile === "object" && "density" in profile) {
-    if (profile.mass === undefined || !(profile.mass > 0 && profile.density > 0) ||
-      (profile.minimum !== undefined && !(profile.minimum > 0)) || shape.round || shape.rim || shape.vanish)
+    if (profile.mass === undefined || profile.mass <= 0 || profile.density <= 0 ||
+      (profile.minimum !== undefined && profile.minimum <= 0) || shape.round || shape.rim || shape.vanish)
       throw new RangeError("Weigh a solid flat-ended cylinder before sizing");
     const areaHeight = profile.mass / (Math.PI * profile.density);
     const radius = shape.length ? Math.cbrt(areaHeight / shape.length.radii) : Math.sqrt(areaHeight / height);
@@ -72,14 +72,14 @@ export function linearForms(
   }
   if (profile === undefined || (!!shape.section && shape.radius !== undefined)) throw new RangeError("Choose one strut profile");
   if (shape.length || shape.rim) {
-    if (typeof profile !== "number" || !(height > 0)) throw new RangeError("A rim needs a round straight bar");
+    if (typeof profile !== "number" || height <= 0) throw new RangeError("A rim needs a round straight bar");
     if (shape.length) {
-      if (!(shape.length.radii > 0)) throw new RangeError("A radial length must be positive");
+      if (shape.length.radii <= 0) throw new RangeError("A radial length must be positive");
       b = add(a, scale(direction, profile * shape.length.radii / height));
     }
     if (shape.rim) {
       const offset: number = profile * Math.hypot(direction.x, direction.z) / Math.abs(direction.y);
-      if (!(offset < height)) throw new RangeError("No finite strut rim meets the specified level");
+      if (offset >= height) throw new RangeError("No finite strut rim meets the specified level");
       if (shape.rim === "from") a = add(a, scale(direction, offset / height));
       else b = subtract(b, scale(direction, offset / height));
     }

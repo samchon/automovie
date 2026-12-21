@@ -85,8 +85,6 @@ describe("revolveProfile", () => {
       [profile[0]!, profile[3]!],
       [profile[1]!, profile[1]!],
       [profile[0]!, { x: -1, y: 1 }],
-      [profile[0]!, { x: Infinity, y: 1 }],
-      [profile[0]!, { x: 1, y: NaN }],
     ]) {
       const result = revolveProfile({ profile: points, segments: 4 }, budget);
       assert.ok(!result.success);

@@ -28,7 +28,7 @@ export function environmentPatch(
     if (rotation.y) throw new RangeError("A heightfield must align with the world lattice");
     const h = surface.height;
     if (h.columns < 2 || h.rows < 2 || h.columns * h.rows !== h.samples.length ||
-      !(h.spacingX > 0 && h.spacingZ > 0)) throw new RangeError("Invalid heightfield dimensions");
+      h.spacingX <= 0 || h.spacingZ <= 0) throw new RangeError("Invalid heightfield dimensions");
     rule = { ...h, originX: h.originX + position.x, originZ: h.originZ + position.z,
       samples: h.samples.map((y: number): number => y + position.y) };
   } else {
@@ -37,7 +37,7 @@ export function environmentPatch(
     const dx: number = end.x - anchor.x;
     const dz: number = end.z - anchor.z;
     const span: number = dx * dx + dz * dz;
-    if (surface.rampTo && !(span >= 1e-9)) throw new RangeError("Ramp anchors are too close");
+    if (surface.rampTo && span < 1e-9) throw new RangeError("Ramp anchors are too close");
     const ratio: number = span ? (end.y - anchor.y) / span : 0;
     const sx: number = surface.height?.kind === "plane" ? surface.height.slopeX : surface.height ? 0 : dx * ratio;
     const sz: number = surface.height?.kind === "plane" ? surface.height.slopeZ : surface.height ? 0 : dz * ratio;

@@ -34,7 +34,7 @@ export function expandModel(input: IModelInput, blocked: ReadonlySet<string>): {
       owners.set(name, row);
     }
     if (spec.mass !== undefined) {
-      if (!(spec.mass >= 0)) throw new RangeError("Negative copy mass");
+      if (spec.mass < 0) throw new RangeError("Negative copy mass");
       mass = (mass ?? 0) + spec.mass * course.count;
     }
     rows.push(row);

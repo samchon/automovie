@@ -12,7 +12,7 @@ import { modelSolidCore } from "./modelSolidCore";
 export function floorContact(
   frame: IAutoMovieTransform, forms: readonly IModelForm[], about: IAutoMovieTransform, most: number = 360,
 ): IAutoMovieTransform {
-  if (!(most > 0 && most <= 360)) throw new RangeError("Invalid floor turn");
+  if (most <= 0 || most > 360) throw new RangeError("Invalid floor turn");
   const direction = axis(about, "x");
   let first: number = Infinity;
   let corner: IAutoMovieVector3 | undefined;

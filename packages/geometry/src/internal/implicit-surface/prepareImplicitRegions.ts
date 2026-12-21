@@ -53,7 +53,7 @@ export function prepareImplicitRegions(
   const ITERATIONS: number = 24;
   const CONVERGED: number = 1e-6;
   const { regions, carriers, restBones, pairs, clearance } = input;
-  if (!(clearance >= 0))
+  if (clearance < 0)
     throw new Error("Implicit contact needs a nonnegative clearance.");
   const regionCount: number = regions.length;
   const partners: number[][] = Array.from(
@@ -425,9 +425,9 @@ export function prepareImplicitRegions(
             slopeOf[0]! * slopeOf[0]! +
             slopeOf[1]! * slopeOf[1]! +
             slopeOf[2]! * slopeOf[2]!;
-          if (!(norm20 > 0)) continue;
+          if (norm20 <= 0) continue;
           const norm0: number = Math.sqrt(norm20);
-          if (!(d0 - Math.max(rest, -clearance * norm0) > 0)) continue;
+          if (d0 - Math.max(rest, -clearance * norm0) <= 0) continue;
 
           // For one partner the maximum is its field and "other" still
           // holds its posed gradient. A surface query may use scratch storage.
@@ -465,17 +465,16 @@ export function prepareImplicitRegions(
             let seamBudget: number = Infinity;
             if (geoMap !== null) {
               seamBudget = 0.5 * (geoMap.get(v) ?? Infinity);
-              if (!(seamBudget > 0)) continue;
+              if (seamBudget <= 0) continue;
               const peak: number = r === single
                 ? slopeOf[3]!
                 : fieldAt(r, x0, y0, z0, other);
               seamDistance = r === single
                 ? fieldDistance(peak, fx, fy, fz)
                 : fieldDistance(peak, other[0]!, other[1]!, other[2]!);
-              if (!(seamDistance < clearance)) continue;
+              if (seamDistance >= clearance) continue;
               cached = restCache.get(cacheKey);
-              if (cached !== undefined && !(seamDistance <
-                cached[1]!))
+              if (cached !== undefined && seamDistance >= cached[1]!)
                 continue;
             }
             if (!refitted[r]) {
@@ -490,7 +489,7 @@ export function prepareImplicitRegions(
               positions,
               posedFieldAt,
             );
-            if (!(signed < clearance)) {
+            if (signed >= clearance) {
               if (
                 geoMap === null &&
                 input.indices !== undefined &&
@@ -530,7 +529,7 @@ export function prepareImplicitRegions(
             }
             const signedRest: number = cached[0]!;
             const pbdDepth: number = Math.min(clearance, signedRest) - signed;
-            if (!(pbdDepth > 0)) continue;
+            if (pbdDepth <= 0) continue;
             // Seam-connected regions share joint skinning blends, so a flexed
             // vertex can drift off its rigid carrier field `f_self`; open
             // joint-cut regions (`surface.open`) also need the partner's
@@ -554,7 +553,7 @@ export function prepareImplicitRegions(
                 distance;
               localBudget = Math.min(localBudget, fieldDepth, seamBudget);
             }
-            if (!(localBudget > 0)) continue;
+            if (localBudget <= 0) continue;
             if (
               geoMap === null &&
               input.indices !== undefined &&
@@ -615,12 +614,12 @@ export function prepareImplicitRegions(
                 const db: number = dirMap.get(b) ?? 0;
                 const dc: number = dirMap.get(c) ?? 0;
                 const peak: number = Math.max(da, db, dc);
-                if (!(peak > 0)) continue;
+                if (peak <= 0) continue;
                 for (const w of [a, b, c]) {
                   const ext: number | undefined = rimMap.get(w);
                   if (ext === undefined) continue;
                   const edgeBudget: number = peak - ext;
-                  if (!(edgeBudget > 0)) continue;
+                  if (edgeBudget <= 0) continue;
                   const entry = activeEntries[entryByVert.get(w)!]!;
                   if (!entry.invaders.includes(r)) entry.invaders.push(r);
                   if (rCap < entry.cap) entry.cap = rCap;
@@ -637,7 +636,7 @@ export function prepareImplicitRegions(
         moves.length = 3;
         entryByVert.clear();
         for (const entry of activeEntries) {
-          if (entry.invaders.length === 0 || !(entry.budget > 0)) continue;
+          if (entry.invaders.length === 0 || entry.budget <= 0) continue;
           const v: number = entry.v;
           const rest: number = restExcess[v]!;
           const x0: number = entry.x0;
@@ -665,13 +664,13 @@ export function prepareImplicitRegions(
             const gy: number = initial ? entry.gy : slopeOf[1]!;
             const gz: number = initial ? entry.gz : slopeOf[2]!;
             const norm2: number = gx * gx + gy * gy + gz * gz;
-            if (!(norm2 > 0)) break;
+            if (norm2 <= 0) break;
             // Newton's step on d down to the larger of its rest value and
             // `clearance` short of the crease, bounded by per-step cap and
             // remaining geometric penetration budget.
             const norm: number = Math.sqrt(norm2);
             const target: number = d - Math.max(rest, -clearance * norm);
-            if (!(target > 0)) break;
+            if (target <= 0) break;
             let length: number = target / norm;
             if (length > cap) length = cap;
             if (length > remaining) length = remaining;

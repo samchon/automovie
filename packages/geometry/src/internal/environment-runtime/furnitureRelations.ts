@@ -9,7 +9,7 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
   const relations = new Map<string, IAutoMovieEnvironmentRelation>();
   const walls = new Map<string, string>();
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
-    if (!(body.room[axis] > 0)) fail(["room", axis], "A room needs positive " + axis);
+    if (body.room[axis] <= 0) fail(["room", axis], "A room needs positive " + axis);
   for (const piece of body.pieces ?? []) {
     const { id } = piece;
     if (relations.has(id)) fail(["pieces", id], "Duplicate piece");
@@ -51,9 +51,9 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
     const path = ["rows", row.id];
     if (rows.has(row.id) || relations.has(row.id)) fail(path, "Duplicate row or piece");
     rows.add(row.id);
-    if (!(Number.isSafeInteger(row.count) && row.count > 0 && row.count <= 0xffffffff))
+    if (!Number.isSafeInteger(row.count) || row.count <= 0 || row.count > 0xffffffff)
       fail([...path, "count"], "A row needs a positive whole count");
-    if (!(row.aisle > 0)) fail([...path, "aisle"], "A row needs a positive aisle");
+    if (row.aisle <= 0) fail([...path, "aisle"], "A row needs a positive aisle");
     if (!row.pieces.length || new Set(row.pieces.map((p) => p.id)).size !== row.pieces.length ||
       (row.lead && !row.pieces.some((p) => p.id === row.lead))) fail(path, "Invalid group members");
     for (const piece of row.pieces) {
@@ -70,8 +70,8 @@ export function furnitureRelations(entry: string, body: IAutoMovieEnvironmentFur
       const key = [...path, "clear", c.name];
       if (used.has(c.name)) fail(key, "Duplicate clearance");
       used.add(c.name);
-      if (!(c.depth > 0)) fail([...key, "depth"], "Expected positive clearance");
-      if ((c.width !== undefined && c.minimumWidth !== undefined) || !((c.width ?? c.minimumWidth ?? Infinity) > 0))
+      if (c.depth <= 0) fail([...key, "depth"], "Expected positive clearance");
+      if ((c.width !== undefined && c.minimumWidth !== undefined) || (c.width ?? c.minimumWidth ?? Infinity) <= 0)
         fail([...key, "width"], "Specify one positive width");
     }
   }

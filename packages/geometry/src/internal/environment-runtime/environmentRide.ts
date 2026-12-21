@@ -37,8 +37,8 @@ export function environmentRide(
   const at = (distance: number) => spatialFrame(curve, distance);
   const world = prepareCompose(frame);
   const eps = SURFACE_EDGE_TOLERANCE;
-  if (!(rail.gauge > rail.width && rail.width > 0 && rail.height > 0 && Number.isSafeInteger(rail.segments) &&
-    rail.segments > 0 && rail.segments <= 0xffffffff)) throw new EnvironmentFault([...field, "rail"], "Invalid rail section");
+  if (rail.gauge <= rail.width || rail.width <= 0 || rail.height <= 0 || !Number.isSafeInteger(rail.segments) ||
+    rail.segments <= 0 || rail.segments > 0xffffffff) throw new EnvironmentFault([...field, "rail"], "Invalid rail section");
   if (!body.cars.length) throw new EnvironmentFault([...field, "cars"], "Declare at least one car");
   const stops: IAutoMovieEnvironmentFixture.IStop[] = [];
   const emit: (() => void)[] = [];
@@ -76,7 +76,7 @@ export function environmentRide(
     const held = world(stationFrame);
     const sill = prepareCompose(held)({ position: site.frame.translation, rotation: site.frame.rotation });
     if (Math.abs(held.rotation.x) > eps || Math.abs(held.rotation.z) > eps ||
-      !(width > 0 && thickness > 0 && station.length > 0 && gap >= 0))
+      width <= 0 || thickness <= 0 || station.length <= 0 || gap < 0)
       throw new EnvironmentFault(loc, "Use a level track and positive platform dimensions");
     publish(key, sill);
     const sign = Math.sign(site.frame.translation.x);
@@ -150,7 +150,7 @@ export function environmentRide(
   };
 
   function range(value: number, path: string[]): void {
-    if (!(value >= 0 && value <= length)) throw new EnvironmentFault([...field, ...path], "Outside the track",
+    if (value < 0 || value > length) throw new EnvironmentFault([...field, ...path], "Outside the track",
       { kind: "range", minimum: 0, maximum: length, unit: "m" });
   }
 }

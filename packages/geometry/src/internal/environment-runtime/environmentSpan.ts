@@ -6,7 +6,7 @@ export function environmentSpan(
 ): number {
   const align = spec.align ?? "center";
   const own = spec.own ?? align;
-  if (!(width > 0 && length > 0) || (spec.apart !== undefined && (own === "center" || spec.apart < 0)))
+  if (width <= 0 || length <= 0 || (spec.apart !== undefined && (own === "center" || spec.apart < 0)))
     throw new RangeError("Invalid run alignment or separation");
   const at: number = align === "start" ? 0 : align === "end" ? length : length / 2;
   const sign: number = own === "start" ? 1 : own === "end" ? -1 : 0;

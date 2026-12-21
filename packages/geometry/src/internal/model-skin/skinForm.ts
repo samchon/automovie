@@ -33,7 +33,7 @@ export function skinForm(
       skinCover(target, tube, part);
       continue;
     }
-    if (!(tube.sides >= 4 && tube.sides % 4 === 0))
+    if (tube.sides < 4 || tube.sides % 4 !== 0)
       throw new RangeError("Use a positive multiple of four sides for a skin section");
     let rows: ISkinSection[];
     if (tube.type === "chain") rows = chainSections(tube, part);
@@ -51,7 +51,7 @@ export function skinForm(
   return meshForm({ type: "mesh", mesh }, false);
 
   function reserve(vertices: number, corners: number): void {
-    if (!(weights.length + vertices * 4 <= 0xffffffff && indices.length + corners <= 0xffffffff))
+    if (weights.length + vertices * 4 > 0xffffffff || indices.length + corners > 0xffffffff)
       throw new RangeError("Skin resolution exceeds array capacity");
   }
 
@@ -80,7 +80,7 @@ export function skinForm(
     let total: number = 0;
     for (const [i, influence] of influences.entries()) {
       const weight: number = influence.weight;
-      if (!(weight >= 0 && weight <= 1)) throw new RangeError("Skin weight outside [0,1]");
+      if (weight < 0 || weight > 1) throw new RangeError("Skin weight outside [0,1]");
       const index: number = joint(influence.part);
       const previous: number = slots.indexOf(index);
       if (previous >= 0 && previous < i)

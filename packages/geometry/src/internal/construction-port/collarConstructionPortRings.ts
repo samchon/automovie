@@ -145,7 +145,7 @@ export function collarConstructionPortRings(
     const f: number = V.dot(jet.u, jet.v);
     const g: number = V.dot(jet.v, jet.v);
     const det: number = e * g - f * f;
-    if (square === null || !(det > 0))
+    if (square === null || det <= 0)
       return refuseGeometry(
         "construction",
         `collar column ${k}: the host's tangent plane or the curve's tangent is degenerate`,
@@ -189,12 +189,12 @@ export function collarConstructionPortRings(
               [dv, at.v],
             ]),
           ) / length;
-        if (!(rate > 0)) break;
+        if (rate <= 0) break;
         const change: number = (length - w) / rate;
         t -= change;
         solved = Math.abs(change) <= 1e-9 * w;
       }
-      if (!solved || !(t > 0))
+      if (!solved || t <= 0)
         return refuseGeometry(
           "construction",
           `collar column ${k}: no point on the host stands ${w} mm out square to the curve`,

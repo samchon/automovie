@@ -25,7 +25,7 @@ export function lineTransmission(
     initial: dot(u, base), transverse: dot(v, base), along: dot(u, direction),
     across: dot(v, direction), rise: dot(direction, base),
   };
-  if (!(drive.transverse && r > 0 && travel > 0 && target > 0 && Math.abs(target - span) < radius))
+  if (!drive.transverse || r <= 0 || travel <= 0 || target <= 0 || Math.abs(target - span) >= radius)
     throw new RangeError("A taut line needs a distinct resting branch");
   const rows: IAutoMovieAffordanceCoupling.IPoint[] = [{ leader: 0, follower: 0 }];
   append(0, 0, rest, travel, lineTurn(drive, travel));
@@ -46,7 +46,7 @@ export function lineTransmission(
       return right;
     }
     const mid = lo + (hi - lo) / 2;
-    if (!(mid > lo && mid < hi) || Math.abs(length(right) - target) >= radius)
+    if (mid <= lo || mid >= hi || Math.abs(length(right) - target) >= radius)
       throw new RangeError("Cannot certify the line length to its radius");
     const angle = lineTurn(drive, mid);
     const half = append(lo, a, left, mid, angle);

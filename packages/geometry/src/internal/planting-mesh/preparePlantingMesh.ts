@@ -26,12 +26,12 @@ export function preparePlantingMesh(
   props: IAutoMovieMeshPlanting.IProps,
 ): IAutoMovieResult<IPreparedPlantingMesh, IAutoMovieGeometryError, null> {
   const { plant, detail }: IAutoMovieMeshPlanting.IProps = props;
-  if (!(detail.tolerance > 0))
+  if (detail.tolerance <= 0)
     return refuseGeometry("mesh", "a plant's drawing tolerance must be positive", {
       path: "$input.detail.tolerance",
       value: detail.tolerance,
     });
-  if (detail.ringSpacing !== undefined && !(detail.ringSpacing > 0))
+  if (detail.ringSpacing !== undefined && detail.ringSpacing <= 0)
     return refuseGeometry("mesh", "a plant's ring spacing must be positive", {
       path: "$input.detail.ringSpacing",
       value: detail.ringSpacing,

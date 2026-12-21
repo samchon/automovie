@@ -52,7 +52,7 @@ export function meshForm(
   if (!physical || shape.type !== "mesh")
     return { geometry: { type: "mesh", mesh }, frame, volume: 0, centroid: frame.translation,
       unit: { x: 0, y: 0, z: 0 }, inertiaRotation: frame.rotation };
-  if (!topology.watertight || !(topology.volume > 0))
+  if (!topology.watertight || topology.volume <= 0)
     throw new RangeError("A physical mesh needs a closed outward shell");
   // A closed two-manifold has exactly one incidence of each directed edge.
   const key = createMeshEdgeKey(welded.identities);

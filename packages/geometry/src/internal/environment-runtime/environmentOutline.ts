@@ -13,7 +13,7 @@ export function environmentOutline(
     boundary: outline.vertices.map(world), holes: (outline.holes ?? []).map((ring) => ring.map(world)),
   };
   const { x, z, width, depth } = outline;
-  if (!(width > 0 && depth > 0)) throw new RangeError("A rectangle needs positive spans");
+  if (width <= 0 || depth <= 0) throw new RangeError("A rectangle needs positive spans");
   return { boundary: [{ x, z }, { x: x + width, z }, { x: x + width, z: z + depth }, { x, z: z + depth }].map(world),
     holes: [] };
 }

@@ -17,7 +17,7 @@ export function drapeForms(
   part: (id: string) => IModelPlacement,
   anchor: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): readonly IModelForm[] {
-  if (!(shape.width > 0 && shape.thickness > 0 && shape.length > 0))
+  if (shape.width <= 0 || shape.thickness <= 0 || shape.length <= 0)
     throw new RangeError("Specify positive pad width, thickness and run");
   const cut: IWrapSection = wrapSection(shape, part, anchor);
   const out: IAutoMovieVector3 = cut.direction(shape.out);

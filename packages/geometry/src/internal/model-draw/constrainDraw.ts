@@ -33,7 +33,7 @@ export function constrainDraw(
       minimum = Math.ceil(minimum);
       maximum = Math.floor(maximum);
     }
-    if (!(minimum <= maximum)) throw new RangeError(row.reason);
+    if (minimum > maximum) throw new RangeError(row.reason);
   }
   return [minimum, maximum];
 }

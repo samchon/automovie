@@ -32,7 +32,7 @@ export function modelGap(
     low = Math.min(low, Math.max(0, lower));
     high = Math.min(high, upper);
   }
-  if (!(high >= low && high - low <= gjkConvergenceGap) || (low === 0 && high > 0))
+  if (high < low || high - low > gjkConvergenceGap || (low === 0 && high > 0))
     throw new RangeError("Uncertain posed clearance");
   return low + (high - low) / 2;
 

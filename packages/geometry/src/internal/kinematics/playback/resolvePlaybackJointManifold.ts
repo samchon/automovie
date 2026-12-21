@@ -87,7 +87,7 @@ export function resolvePlaybackJointManifold(
     const cy: number = uz * vx - ux * vz;
     const cz: number = ux * vy - uy * vx;
     const cLen: number = Math.hypot(cx, cy, cz);
-    if (!(cLen > 1e-6)) return null;
+    if (cLen <= 1e-6) return null;
     wx = cx / cLen; wy = cy / cLen; wz = cz / cLen;
   } else if (dof === 1) {
     const u = free[0]!;

@@ -33,7 +33,7 @@ export function growthBranches({ seed, levels, habit, pull }: IAutoMovieModelSha
         const radius = start.radius * (1 - (habit === "leader" ? 1 : limb.taper) * share);
         rows.push({ ...of(translation, rotation), radius });
         if (i === limb.sections) break;
-        if (!(radius > 0)) throw new RangeError("A growing section lost its radius");
+        if (radius <= 0) throw new RangeError("A growing section lost its radius");
         translation = add(translation, scale(rotateVector(rotation, up), start.length / limb.sections));
         const wander = limb.gnarl * Math.max(1, 1 / Math.sqrt(radius));
         const x = (2 * random.float(draw++) - 1) * wander;

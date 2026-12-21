@@ -9,7 +9,7 @@ export function planOverlap(a: readonly IAutoMovieVector3[], b: readonly IAutoMo
     const x: number = q.z - p.z;
     const z: number = p.x - q.x;
     const norm: number = Math.hypot(x, z);
-    if (!(norm > 0)) throw new RangeError("Collapsed plan edge");
+    if (norm <= 0) throw new RangeError("Collapsed plan edge");
     const project = (v: IAutoMovieVector3): number => ((v.x - p.x) * x + (v.z - p.z) * z) / norm;
     const first = a.map(project);
     const second = b.map(project);

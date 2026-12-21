@@ -98,8 +98,7 @@ export function partitionConvexHull(
       clipped.value,
     );
     const report = inspectMeshTopology(mesh);
-    if (!report.watertight || report.degenerate !== 0 || !(report.volume >
-      0)) {
+    if (!report.watertight || report.degenerate !== 0 || report.volume <= 0) {
       errors.push(...refuseGeometry("mesh", "A convex fracture cell did not produce a closed shard.", {
         path: `$input.sites[${site}]`,
         value: sites[site],

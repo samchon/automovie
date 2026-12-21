@@ -24,7 +24,7 @@ export function validateGradedRule(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   function positive(value: number, name: string): void {
-    if (!(value > 0))
+    if (value <= 0)
       collector.push("range", `${path}.${name}`, "must be positive", value);
   }
   positive(rule.extent.width, "extent.width");
@@ -41,7 +41,7 @@ export function validateGradedRule(
         "must be a positive integer",
         octaves,
       );
-    if (!(roughness > 0 && roughness < 1))
+    if (roughness <= 0 || roughness >= 1)
       collector.push(
         "range",
         `${path}.relief.roughness`,
@@ -69,7 +69,7 @@ export function validateGradedRule(
         );
         return null;
       }
-      if (!(bed.margin >= 0) || (bed.margin > 0 && slope > 0)) {
+      if (bed.margin < 0 || (bed.margin > 0 && slope > 0)) {
         collector.push(
           "range",
           `${path}.${at}.margin`,
@@ -78,7 +78,7 @@ export function validateGradedRule(
         );
         return null;
       }
-      if (!(slope < bed.cut && slope < bed.fill)) {
+      if (slope >= bed.cut || slope >= bed.fill) {
         collector.push(
           "range",
           `${path}.${at}.height`,

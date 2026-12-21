@@ -35,7 +35,7 @@ export function rangeConstructionPortBend(
     const x1: number = k + 2 === n ? 1 : -1 + (2 * (k + 1)) / (n - 1);
     const from: number = Math.max(x0, -reach);
     const to: number = Math.min(x1, reach);
-    if (!(from < to)) continue;
+    if (from >= to) continue;
     shares.push(from, to);
     // The span's slope `q(t) = A t^2 + B t + C0`, `t` from 0 at x0 to 1 at x1.
     const s0: number = at(x0)[1];

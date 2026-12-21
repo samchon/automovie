@@ -40,7 +40,7 @@ export function environmentBuilding(
   if (frame.rotation.x || frame.rotation.z) throw new EnvironmentFault(path, "Keep the building upright");
   if (!body.levels.length) throw new EnvironmentFault([...path, "levels"], "A building needs a storey");
   for (const key of ["wallThickness", "slabThickness"] as const)
-    if (!(body[key] > 0)) throw new EnvironmentFault([...path, key], "Expected positive thickness");
+    if (body[key] <= 0) throw new EnvironmentFault([...path, key], "Expected positive thickness");
   const world = prepareCompose(frame);
   const point = preparePoint(frame);
   let top: number = 0;
@@ -48,7 +48,7 @@ export function environmentBuilding(
     const y: number = level.elevation ?? top;
     const field = [...path, "levels", level.id];
     if (index && y < top) throw new EnvironmentFault([...field, "elevation"], "Storeys overlap by " + (top - y) + " m");
-    if (!(level.height > 0)) throw new EnvironmentFault([...field, "height"], "Expected positive storey height");
+    if (level.height <= 0) throw new EnvironmentFault([...field, "height"], "Expected positive storey height");
     if (!level.id ||
       (level.id === "stairs" && body.stairs?.length) || body.levels.slice(0, index).some((l) => l.id === level.id))
       throw new EnvironmentFault(field, "Invalid storey name");
@@ -141,7 +141,7 @@ export function environmentBuilding(
       const left: number = x - width / 2;
       const right: number = x + width / 2;
       const excess: number = Math.max(-left, right - wall.length, -bottom, top - level.height);
-      if (!(excess <= 0 && height > 0)) throw new EnvironmentFault(at, "Opening exceeds wall by " + excess + " m");
+      if (excess > 0 || height <= 0) throw new EnvironmentFault(at, "Opening exceeds wall by " + excess + " m");
       const group = cuts.get(wall)!;
       for (const other of group) {
         const depth = Math.min(right - other.left, other.right - left, top - other.bottom, other.top - bottom);

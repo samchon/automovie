@@ -15,7 +15,7 @@ export function betweenForm(
 ): IModelForm {
   const direction: IAutoMovieVector3 = subtract(b, a);
   const height: number = Math.hypot(direction.x, direction.y, direction.z);
-  if (!(height > 0)) throw new RangeError("A bar needs distinct endpoints");
+  if (height <= 0) throw new RangeError("A bar needs distinct endpoints");
   const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
   // Keep a rim vertex at the crown of a horizontal cylinder. Its faceted
   // collider must carry a contact at the declared radius above the shaft.

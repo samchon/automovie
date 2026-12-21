@@ -41,7 +41,7 @@ export function prepareCloseHelpers(
       const own: number = i < 0 ? 0 : (closed[i]![closure.axis] ?? 0);
       const opposite: number = j < 0 ? 0 : -(closed[j]![closure.axis] ?? 0);
       const excess: number = own + opposite - closure.contact;
-      if (!(excess > 0)) continue;
+      if (excess <= 0) continue;
       const ownShare: number = Math.max(own, 0);
       const oppositeShare: number = Math.max(opposite, 0);
       const closing: number = ownShare + oppositeShare;
