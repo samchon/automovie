@@ -48,6 +48,7 @@ export function placeAction(
   successor?: IPerformanceCall,
   selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
   alignment?: { readonly targets: ReadonlyMap<string, number>; readonly leads: Map<string, number>; readonly bind: boolean },
+  readPredecessor?: () => void,
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -125,6 +126,7 @@ export function placeAction(
   }
   function incomingAerial(): IHumanAction["aerial"] {
     if (action.overlay !== undefined) return undefined;
+    if (!rows.length) readPredecessor?.();
     const last: Reader.IAction | undefined = rows.at(-1);
     const before: IHumanAction | undefined = last ? placed.get(last.occurrence) :
       lastMatching(({ row }) => row.performer === performer && row.overlay === null &&
@@ -132,6 +134,7 @@ export function placeAction(
     return before && before.row.interval.end === cursor ? completedAerial(before) : undefined;
   }
   function travelEntry(): IAutoMovieRigidTransform | undefined {
+    if (!localRoot) readPredecessor?.();
     // The scheduler places each performer's base chain in order. A repeated
     // composition can already have moved the root within this same call.
     const priorRoot: IHumanAction | undefined = localRoot ?? lastMatching((item) =>
@@ -194,7 +197,10 @@ export function placeAction(
             if (found) return found.frame;
             return site === undefined ? call.performerEntry?.(id) : undefined;
           },
-          get previous() { return placed.size ? [...previous, ...placed.values()] : previous; },
+          get previous() {
+            readPredecessor?.();
+            return placed.size ? [...previous, ...placed.values()] : previous;
+          },
         }),
       );
       if (!prepared.success) {

@@ -424,6 +424,32 @@ test("an occurrence draws one repeatable reaction interval for the declared sens
   assert.notEqual(reaction("two", "seen"), seen);
 });
 
+test("diagnosis never substitutes a pose or an entered clock across a missing predecessor", () => {
+  function action(id: string, ordinal: number, reads: "pose" | "clock" | "none"): IPerformanceCall {
+    const source = call("a", {
+      timing: { phases: [{ name: "wait", length: reads === "clock"
+        ? { type: "entered", family: "phrase", event: "accent", otherwise: 1 }
+        : ordinal ? 1 : -1 }] }, groups: { parts: [] },
+    }, ordinal);
+    const command = source.program.commands[0]!;
+    assert.ok(command.type === "compose");
+    return { ...source, ordinal, action: { ...source.action, id }, program: {
+      ...source.program, commands: [{ ...command, law: { ...command.law,
+        base: reads === "pose" ? command.law.base : { type: "stand", props: {} },
+      } }],
+    } };
+  }
+  const calls = [action("bad", 0, "none"), action("entered", 1, "pose"),
+    action("history", 2, "clock"), action("independent", 3, "none")];
+  const report = schedulePerformance(context, clock, ["a"], calls, [], undefined, true);
+  assert.ok(!report.success);
+  assert.deepEqual(report.errors.map((error) => error.firstDroppedAction), [undefined, "bad", "bad"]);
+  assert.deepEqual(report.value.actions.map((row) => row.action), ["independent"]);
+  assert.deepEqual(report.value.humans?.map(({ row }) => row.action), ["independent"]);
+  const strict = schedulePerformance(context, clock, ["a"], calls, []);
+  assert.ok(!strict.success && !strict.value.actions.length);
+});
+
 test("phase selection times only the branch of the entered hand", () => {
   const action = call("a", {
     timing: { phases: [{ name: "hold", length: {

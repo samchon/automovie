@@ -1131,6 +1131,10 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IOutcome {
     readonly performer: string;
     readonly action: string;
+    /** Zero-based index in the authored performer's actions, absent on an already bound reader. */
+    readonly ordinal?: number;
+    /** Admission here concerns the action clock alone. Only a proof warrants infeasibility. */
+    readonly status: "admitted" | "unresolved" | "infeasible" | "blocked";
     /** Native findings preserve the action, occurrence, axis, value and feasible range. */
     readonly findings: readonly IAutoMovieCompilerMotion.IPlacedError[];
     /** A failed row has no played span. Dependent skips identify firstDroppedAction. */
