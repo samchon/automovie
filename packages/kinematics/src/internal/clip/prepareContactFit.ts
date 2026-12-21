@@ -84,12 +84,14 @@ export function prepareContactFit(
     };
   }
   const limb = bind(rig.skeleton);
-  const length = (name: AutoMovieHumanoidBone): number =>
-    AutoMovieGeometryVector3.length(
-      rig.skeleton.bones.find(
-        ({ bone }: IAutoMovieBone): boolean => bone === name,
-      )!.rest.translation,
-    );
+  const upperIndex: number = AutoMovieGeometryBoneIndex[chain.upper];
+  const length = (name: AutoMovieHumanoidBone): number => {
+    const skeletonBones = rig.skeleton.bones;
+    for (let i = 0; i < skeletonBones.length; ++i)
+      if (skeletonBones[i]!.bone === name)
+        return AutoMovieGeometryVector3.length(skeletonBones[i]!.rest.translation);
+    return 0;
+  };
   const upper: number = length(chain.lower);
   const lower: number = length(chain.effector);
   return {
@@ -101,7 +103,7 @@ export function prepareContactFit(
       budget,
     ): "unreachable" | "range" | "solver" => {
       const span: number = AutoMovieGeometryVector3.distance(
-        bones[AutoMovieGeometryBoneIndex[chain.upper]]!.worldPosition,
+        bones[upperIndex]!.worldPosition,
         goal.position,
       );
       if (

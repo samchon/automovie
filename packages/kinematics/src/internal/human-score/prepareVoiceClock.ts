@@ -28,7 +28,13 @@ export function prepareVoiceClock(
   const anchors: Record<string, number> = {};
   const busy = new Map<string, number>();
   const strings = new Map<string, number>();
-  const strums = new Map(props.strums?.map((row) => [row.time, row]));
+  const strums = new Map<number, NonNullable<typeof props.strums>[number]>();
+  if (props.strums) {
+    for (let i = 0; i < props.strums.length; ++i) {
+      const row = props.strums[i]!;
+      strums.set(row.time, row);
+    }
+  }
   if (!instrument.prop || !notes.length || (window === undefined && props.start !== "start") || sides?.length === 0 ||
       (props.strums && (strums.size !== props.strums.length || instrument.type !== "fretted" ||
         instrument.sound !== "strum")))
@@ -64,10 +70,18 @@ export function prepareVoiceClock(
       if (touch < windowStart || touch > down || down > up || up > rest ||
           rest > windowEnd || Math3.overflowsBinary64(rest)) return false;
       const hands: readonly AutoMovieHumanSide[] = side ? [side] : sides ?? ["right", "left"];
-      for (const hand of hands) {
-        const free = (digit: string) => (busy.get(hand + digit) ?? -Infinity) < touch;
-        const digit = note.digit ?? tips.find(free);
-        if (!digit || !free(digit)) continue;
+      for (let h = 0; h < hands.length; ++h) {
+        const hand = hands[h]!;
+        let digit = note.digit;
+        if (digit) {
+          if ((busy.get(hand + digit) ?? -Infinity) >= touch) continue;
+        } else {
+          for (let d = 0; d < tips.length; ++d) {
+            const candidate = tips[d]!;
+            if ((busy.get(hand + candidate) ?? -Infinity) < touch) { digit = candidate; break; }
+          }
+          if (!digit) continue;
+        }
         busy.set(hand + digit, rest);
         contacts.push({ index, side: hand, digit, site, touch, down, lift: up, rest, travel, fret,
           fretSite: fret && instrument.type === "fretted" ? instrument.fretPrefix + fret : undefined,
@@ -95,8 +109,15 @@ export function prepareVoiceClock(
     } else {
       const stop = fretTiming ? origin + fretTiming.stop : onset;
       sound = fretTiming?.sound !== undefined ? origin + fretTiming.sound : onset;
-      const string = instrument.strings.find((item) => (!fretTiming?.site || fretTiming.site === item.site) &&
-        item.pitch <= pitch && pitch <= item.pitch + instrument.frets && (strings.get(item.site) ?? -Infinity) <= stop);
+      let string: (typeof instrument.strings)[number] | undefined;
+      for (let s = 0; s < instrument.strings.length; ++s) {
+        const item = instrument.strings[s]!;
+        if ((!fretTiming?.site || fretTiming.site === item.site) &&
+            item.pitch <= pitch && pitch <= item.pitch + instrument.frets && (strings.get(item.site) ?? -Infinity) <= stop) {
+          string = item;
+          break;
+        }
+      }
       if (!string || stop < windowStart || stop > onset || onset > sound || sound >= lift || lift > windowEnd ||
           side !== (instrument.stop ?? "left")) return fail("No available string matches the requested fret and hand.");
       strings.set(string.site, lift);
