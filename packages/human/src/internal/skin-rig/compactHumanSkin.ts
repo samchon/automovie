@@ -155,14 +155,17 @@ function allUnitNormals(normals: ArrayLike<number>): boolean {
 
 /** Quantize `[0, 1]` colour channels to normalized `U8` in `Float32Array`. */
 function compactColors(colors: ArrayLike<number>): Float32Array {
-  for (let i: number = 0; i < colors.length; ++i) {
+  const len: number = colors.length;
+  const out: Float32Array = new Float32Array(len);
+  for (let i: number = 0; i < len; ++i) {
     const v: number = colors[i]!;
     if (v < 0 || v > 1) return f32(colors);
+    out[i] = Math.round(v * 255) / 255;
   }
-  const out: Float32Array =
-    colors instanceof Float32Array ? colors : new Float32Array(colors.length);
-  for (let i: number = 0; i < colors.length; ++i)
-    out[i] = Math.round(colors[i]! * 255) / 255;
+  if (colors instanceof Float32Array) {
+    colors.set(out);
+    return colors;
+  }
   return out;
 }
 
@@ -228,27 +231,39 @@ function f64(field: number[] | Float64Array): Float64Array {
 
 function u16(field: number[] | Uint16Array): Uint16Array {
   if (field instanceof Uint16Array) return field;
-  const copy: Uint16Array = new Uint16Array(field);
-  for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!)
+  const len: number = field.length;
+  const copy: Uint16Array = new Uint16Array(len);
+  for (let i: number = 0; i < len; ++i) {
+    const v: number = field[i]!;
+    if ((v & 0xffff) !== v)
       throw new Error("Skin bone index exceeds the compact range");
+    copy[i] = v;
+  }
   return copy;
 }
 
 function u32(field: ArrayLike<number>): Uint32Array {
   if (field instanceof Uint32Array) return field;
-  const copy: Uint32Array = new Uint32Array(field);
-  for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!)
+  const len: number = field.length;
+  const copy: Uint32Array = new Uint32Array(len);
+  for (let i: number = 0; i < len; ++i) {
+    const v: number = field[i]!;
+    if ((v >>> 0) !== v)
       throw new Error("Skin vertex index exceeds the compact range");
+    copy[i] = v;
+  }
   return copy;
 }
 
 function i8(field: number[] | Int8Array): Int8Array {
   if (field instanceof Int8Array) return field;
-  const copy: Int8Array = new Int8Array(field);
-  for (let i: number = 0; i < copy.length; ++i)
-    if (copy[i] !== field[i]!)
+  const len: number = field.length;
+  const copy: Int8Array = new Int8Array(len);
+  for (let i: number = 0; i < len; ++i) {
+    const v: number = field[i]!;
+    if (((v << 24) >> 24) !== v)
       throw new Error("Skin contact region exceeds the compact range");
+    copy[i] = v;
+  }
   return copy;
 }

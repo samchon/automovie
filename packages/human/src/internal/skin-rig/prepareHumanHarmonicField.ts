@@ -67,6 +67,14 @@ export function prepareHumanHarmonicField(
   }
   const observe: ReturnType<NonNullable<IHumanHarmonicProfile["onPatch"]>> | undefined =
     profile?.onPatch?.(indices.length / 3);
+  let anyFree: boolean = false;
+  for (let i: number = 0; i < free.length; ++i) {
+    if (free[i] !== 0) {
+      anyFree = true;
+      break;
+    }
+  }
+  if (!anyFree) return null;
   const corner: typeof cotangent = observe === undefined
     ? cotangent
     : (o: number, a: number, b: number): number => {

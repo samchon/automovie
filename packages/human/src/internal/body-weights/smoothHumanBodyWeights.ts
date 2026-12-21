@@ -74,100 +74,178 @@ export function smoothHumanBodyWeights(
   }
   const width: number = input.palette.length;
   const words: number = (width + 31) >>> 5;
-  const values: Float64Array = new Float64Array(members.length * width);
+  // Pre-pack compact neighbour CSR over row indices so the 10 Gauss-Seidel
+  // passes never touch full-mesh `members`/`starts`/`neighbours`/`rowOf`.
+  const nbrStarts: Int32Array = new Int32Array(moving + 1);
+  let totalNbrs: number = 0;
+  for (let i: number = 0; i < moving; ++i) {
+    const v: number = members[i]!;
+    totalNbrs += starts[v + 1]! - starts[v]!;
+    nbrStarts[i + 1] = totalNbrs;
+  }
+  const nbrRows: Int32Array = new Int32Array(totalNbrs);
+  let nbrOut: number = 0;
+  for (let i: number = 0; i < moving; ++i) {
+    const v: number = members[i]!;
+    for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
+      nbrRows[nbrOut++] = rowOf[neighbours[k]!]!;
+  }
+
+  // Record each row's initial nonzero palette slots in a compact bitset
+  // (3 u32 words for 86 joints, ~5 MB total), then propagate masks for STEPS
+  // Gauss-Seidel passes to find the exact active slot support per row before
+  // allocating sparse value storage (~10x smaller than dense members * width).
   const rowMask: Uint32Array = new Uint32Array(members.length * words);
   for (let i: number = 0; i < members.length; ++i) {
     const v: number = members[i]!;
     const from: number = rows.starts[v]!;
-    const base: number = i * width;
     const mBase: number = i * words;
     if (from >= 0) {
       const end: number = from + rows.counts[v]!;
       for (let k: number = from; k < end; ++k) {
+        if (rows.weights[k]! === 0) continue;
         const slot: number = rows.slots[k]!;
-        const w: number = rows.weights[k]!;
-        values[base + slot] = w;
-        if (w !== 0)
-          rowMask[mBase + (slot >>> 5)] =
-            (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
+        rowMask[mBase + (slot >>> 5)] =
+          (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
       }
     } else {
       for (let k: number = 4 * v; k < 4 * v + 4; ++k) {
-        const w: number = input.weights[k]!;
-        if (w === 0) continue;
+        if (input.weights[k]! === 0) continue;
         const slot: number = input.boneIndices[k]!;
-        values[base + slot] = values[base + slot]! + w;
         rowMask[mBase + (slot >>> 5)] =
           (rowMask[mBase + (slot >>> 5)]! | (1 << (slot & 31))) >>> 0;
       }
     }
   }
-
-  // Track each row's exact nonzero palette slots in a compact bitset (3 u32
-  // words for 86 joints) so Gauss-Seidel updates visit only active joints per
-  // neighbourhood while preserving bit-identical float64 addition order.
-  const unionMask: Uint32Array = new Uint32Array(words);
-  const unionSlots: Int32Array = new Int32Array(width);
-  const next: Float64Array = new Float64Array(width);
-  const keep: number = 1 - STRENGTH;
-  for (let step: number = 0; step < STEPS; ++step)
+  for (let step: number = 0; step < STEPS; ++step) {
     for (let i: number = 0; i < moving; ++i) {
-      const v: number = members[i]!;
-      const from: number = starts[v]!;
-      const to: number = starts[v + 1]!;
       const mOwn: number = i * words;
-      for (let w: number = 0; w < words; ++w)
-        unionMask[w] = rowMask[mOwn + w]!;
-      for (let k: number = from; k < to; ++k) {
-        const mOther: number = rowOf[neighbours[k]!]! * words;
-        for (let w: number = 0; w < words; ++w)
-          unionMask[w] = (unionMask[w]! | rowMask[mOther + w]!) >>> 0;
-      }
-      let uCount: number = 0;
-      for (let w: number = 0; w < words; ++w) {
-        let bits: number = unionMask[w]!;
-        rowMask[mOwn + w] = bits;
-        const shift: number = w << 5;
-        while (bits !== 0) {
-          const lsb: number = bits & -bits;
-          unionSlots[uCount++] = shift + (31 - Math.clz32(lsb));
-          bits = (bits ^ lsb) >>> 0;
+      const k0: number = nbrStarts[i]!;
+      const k1: number = nbrStarts[i + 1]!;
+      if (words === 3) {
+        let w0: number = rowMask[mOwn]!;
+        let w1: number = rowMask[mOwn + 1]!;
+        let w2: number = rowMask[mOwn + 2]!;
+        for (let k: number = k0; k < k1; ++k) {
+          const mOther: number = nbrRows[k]! * 3;
+          w0 = (w0 | rowMask[mOther]!) >>> 0;
+          w1 = (w1 | rowMask[mOther + 1]!) >>> 0;
+          w2 = (w2 | rowMask[mOther + 2]!) >>> 0;
+        }
+        rowMask[mOwn] = w0;
+        rowMask[mOwn + 1] = w1;
+        rowMask[mOwn + 2] = w2;
+      } else {
+        for (let k: number = k0; k < k1; ++k) {
+          const mOther: number = nbrRows[k]! * words;
+          for (let w: number = 0; w < words; ++w)
+            rowMask[mOwn + w] =
+              (rowMask[mOwn + w]! | rowMask[mOther + w]!) >>> 0;
         }
       }
-      const own: number = i * width;
-      const scale: number = STRENGTH / (to - from);
-      for (let c: number = 0; c < uCount; ++c)
-        next[c] = keep * values[own + unionSlots[c]!]!;
-      for (let k: number = from; k < to; ++k) {
-        const other: number = rowOf[neighbours[k]!]! * width;
-        for (let c: number = 0; c < uCount; ++c)
-          next[c] = next[c]! + scale * values[other + unionSlots[c]!]!;
-      }
-      for (let c: number = 0; c < uCount; ++c)
-        values[own + unionSlots[c]!] = next[c]!;
     }
+  }
+
+  const rowOff: Int32Array = new Int32Array(members.length + 1);
+  let totalSlots: number = 0;
+  for (let i: number = 0; i < members.length; ++i) {
+    const mBase: number = i * words;
+    for (let w: number = 0; w < words; ++w) {
+      let bits: number = rowMask[mBase + w]!;
+      while (bits !== 0) {
+        bits = (bits & (bits - 1)) >>> 0;
+        ++totalSlots;
+      }
+    }
+    rowOff[i + 1] = totalSlots;
+  }
+  const slotIds: Uint16Array = new Uint16Array(totalSlots);
+  const vals: Float64Array = new Float64Array(totalSlots);
+  const slotPos: Int32Array = new Int32Array(width).fill(-1);
+  let outPos: number = 0;
+  for (let i: number = 0; i < members.length; ++i) {
+    const mBase: number = i * words;
+    const o0: number = outPos;
+    for (let w: number = 0; w < words; ++w) {
+      let bits: number = rowMask[mBase + w]!;
+      const shift: number = w << 5;
+      while (bits !== 0) {
+        const lsb: number = bits & -bits;
+        const slot: number = shift + (31 - Math.clz32(lsb));
+        slotIds[outPos] = slot;
+        slotPos[slot] = outPos;
+        ++outPos;
+        bits = (bits ^ lsb) >>> 0;
+      }
+    }
+    const v: number = members[i]!;
+    const from: number = rows.starts[v]!;
+    if (from >= 0) {
+      const end: number = from + rows.counts[v]!;
+      for (let k: number = from; k < end; ++k) {
+        const w: number = rows.weights[k]!;
+        if (w === 0) continue;
+        vals[slotPos[rows.slots[k]!]!] = w;
+      }
+    } else {
+      for (let k: number = 4 * v; k < 4 * v + 4; ++k) {
+        const w: number = input.weights[k]!;
+        if (w === 0) continue;
+        const pos: number = slotPos[input.boneIndices[k]!]!;
+        vals[pos] = vals[pos]! + w;
+      }
+    }
+    for (let p: number = o0; p < outPos; ++p) slotPos[slotIds[p]!] = -1;
+  }
+
+  // Run STEPS Gauss-Seidel passes over the compact sparse rows using an L1-resident
+  // dense scratch row. Every active slot receives the exact same sequence of
+  // float64 additions (`keep * own + scale * nbr_0 + ...`) as the dense loop.
+  const acc: Float64Array = new Float64Array(width);
+  const keep: number = 1 - STRENGTH;
+  for (let step: number = 0; step < STEPS; ++step) {
+    for (let i: number = 0; i < moving; ++i) {
+      const o0: number = rowOff[i]!;
+      const o1: number = rowOff[i + 1]!;
+      const k0: number = nbrStarts[i]!;
+      const k1: number = nbrStarts[i + 1]!;
+      const scale: number = STRENGTH / (k1 - k0);
+      for (let p: number = o0; p < o1; ++p)
+        acc[slotIds[p]!] = keep * vals[p]!;
+      for (let k: number = k0; k < k1; ++k) {
+        const m: number = nbrRows[k]!;
+        const m0: number = rowOff[m]!;
+        const m1: number = rowOff[m + 1]!;
+        for (let p: number = m0; p < m1; ++p) {
+          const s: number = slotIds[p]!;
+          acc[s] = acc[s]! + scale * vals[p]!;
+        }
+      }
+      for (let p: number = o0; p < o1; ++p) {
+        const s: number = slotIds[p]!;
+        vals[p] = acc[s]!;
+        acc[s] = 0;
+      }
+    }
+  }
 
   const used: Int32Array = new Int32Array(width);
   for (let i: number = 0; i < moving; ++i) {
     let count: number = 0;
     let sum: number = 0;
-    const row: Float64Array = values.subarray(i * width, (i + 1) * width);
-    const mOwn: number = i * words;
-    for (let w: number = 0; w < words; ++w) {
-      let bits: number = rowMask[mOwn + w]!;
-      const shift: number = w << 5;
-      while (bits !== 0) {
-        const lsb: number = bits & -bits;
-        const j: number = shift + (31 - Math.clz32(lsb));
-        bits = (bits ^ lsb) >>> 0;
-        const val: number = row[j]!;
-        if (val > 0) {
-          used[count++] = j;
-          sum += val;
-        }
+    const o0: number = rowOff[i]!;
+    const o1: number = rowOff[i + 1]!;
+    for (let p: number = o0; p < o1; ++p) {
+      const val: number = vals[p]!;
+      if (val > 0) {
+        const j: number = slotIds[p]!;
+        used[count++] = j;
+        acc[j] = val;
+        sum += val;
       }
     }
-    appendHumanBodyWeightDenseRow(rows, members[i]!, used, count, row, sum);
+    appendHumanBodyWeightDenseRow(rows, members[i]!, used, count, acc, sum);
+    for (let c: number = 0; c < count; ++c) acc[used[c]!] = 0;
   }
   if (onSubStage !== undefined)
     onSubStage({

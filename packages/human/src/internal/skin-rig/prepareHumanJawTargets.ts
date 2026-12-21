@@ -387,6 +387,7 @@ export function prepareHumanJawTargets(
   const shift: Float64Array = new Float64Array(3 * vertexCount);
   const carried: Float64Array = new Float64Array(3 * vertexCount);
   const soft: Float64Array = new Float64Array(3 * vertexCount);
+  const movedBuf: Int32Array = new Int32Array(vertexCount);
   const lining: Uint8Array = new Uint8Array(vertexCount);
   for (const v of input.lining) lining[v] = 1;
 
@@ -719,26 +720,47 @@ export function prepareHumanJawTargets(
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
-      point[0] = positions[vOff]!;
-      point[1] = positions[vOff + 1]!;
-      point[2] = positions[vOff + 2]!;
+      const px: number = positions[vOff]!;
+      const py: number = positions[vOff + 1]!;
+      const pz: number = positions[vOff + 2]!;
       const jw: number = jawWeights[v]!;
-      const jSlot: number = jawSlotOf[v]!;
-      placeJaw.atSlot(jSlot, jw).apply(point, mh);
-      if (lining[v] !== 1) {
-        if (placeDonor !== undefined) {
-          placeDonor.atSlot(jSlot, jw).apply(point, hm);
-          soft[vOff] = carried[vOff]! - (hm[0]! - point[0]!);
-          soft[vOff + 1] = carried[vOff + 1]! - (hm[1]! - point[1]!);
-          soft[vOff + 2] = carried[vOff + 2]! - (hm[2]! - point[2]!);
-        } else {
+      if (jw === 0) {
+        mh[0] = px;
+        mh[1] = py;
+        mh[2] = pz;
+        if (lining[v] !== 1) {
           soft[vOff] = carried[vOff]!;
           soft[vOff + 1] = carried[vOff + 1]!;
           soft[vOff + 2] = carried[vOff + 2]!;
+          if (lip !== undefined || (rigid !== undefined && clearance !== undefined)) {
+            point[0] = px;
+            point[1] = py;
+            point[2] = pz;
+            lip?.(v, point, mh, soft);
+            if (rigid && clearance) clearance(v, point, mh, soft, rigid);
+          }
         }
-        lip?.(v, point, mh, soft);
-        // The free lining must inherit any change to its rim's motion.
-        if (rigid && clearance) clearance(v, point, mh, soft, rigid);
+      } else {
+        point[0] = px;
+        point[1] = py;
+        point[2] = pz;
+        const jSlot: number = jawSlotOf[v]!;
+        placeJaw.atSlot(jSlot, jw).apply(point, mh);
+        if (lining[v] !== 1) {
+          if (placeDonor !== undefined) {
+            placeDonor.atSlot(jSlot, jw).apply(point, hm);
+            soft[vOff] = carried[vOff]! - (hm[0]! - px);
+            soft[vOff + 1] = carried[vOff + 1]! - (hm[1]! - py);
+            soft[vOff + 2] = carried[vOff + 2]! - (hm[2]! - pz);
+          } else {
+            soft[vOff] = carried[vOff]!;
+            soft[vOff + 1] = carried[vOff + 1]!;
+            soft[vOff + 2] = carried[vOff + 2]!;
+          }
+          lip?.(v, point, mh, soft);
+          // The free lining must inherit any change to its rim's motion.
+          if (rigid && clearance) clearance(v, point, mh, soft, rigid);
+        }
       }
       carried[vOff] = mh[0]!;
       carried[vOff + 1] = mh[1]!;
@@ -802,42 +824,57 @@ export function prepareHumanJawTargets(
         ? prepareBlend(turn, input.method, boundSlotCount)
         : placeTurn;
     const base: ArrayLike<number> = coupled ? positions : carried;
-    const moved: number[] = [];
+    let movedCount: number = 0;
+    const sameRest: boolean = rest === positions;
+    const keepRimBase: boolean =
+      !sameRest && seal !== undefined && rimSides !== undefined;
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
       const w: number = bound[v]!;
-      const blendTurn: IBlend = turnBound.atSlot(boundSlotOf[v]!, w);
-      if (rest === positions && sameTurnJaw && w === jawWeights[v]) {
-        joint[0] = carried[vOff]!;
-        joint[1] = carried[vOff + 1]!;
-        joint[2] = carried[vOff + 2]!;
+      let jx: number;
+      let jy: number;
+      let jz: number;
+      if (w === 0) {
+        let tx: number = base[vOff]! + soft[vOff]!;
+        const ty: number = base[vOff + 1]! + soft[vOff + 1]!;
+        const tz: number = base[vOff + 2]! + soft[vOff + 2]!;
+        if (!coupled && relief !== undefined) tx = tx + relief(v, tx, ty, tz);
+        jx = tx - rest[vOff]!;
+        jy = ty - rest[vOff + 1]!;
+        jz = tz - rest[vOff + 2]!;
       } else {
-        point[0] = rest[vOff]!;
-        point[1] = rest[vOff + 1]!;
-        point[2] = rest[vOff + 2]!;
-        blendTurn.apply(point, joint);
+        const blendTurn: IBlend = turnBound.atSlot(boundSlotOf[v]!, w);
+        if (sameRest && sameTurnJaw && w === jawWeights[v]) {
+          joint[0] = carried[vOff]!;
+          joint[1] = carried[vOff + 1]!;
+          joint[2] = carried[vOff + 2]!;
+        } else {
+          point[0] = rest[vOff]!;
+          point[1] = rest[vOff + 1]!;
+          point[2] = rest[vOff + 2]!;
+          blendTurn.apply(point, joint);
+        }
+        target[0] = base[vOff]! + soft[vOff]!;
+        target[1] = base[vOff + 1]! + soft[vOff + 1]!;
+        target[2] = base[vOff + 2]! + soft[vOff + 2]!;
+        if (!coupled && relief !== undefined)
+          target[0] = target[0]! + relief(v, target[0]!, target[1]!, target[2]!);
+        target[0] = target[0]! - joint[0]!;
+        target[1] = target[1]! - joint[1]!;
+        target[2] = target[2]! - joint[2]!;
+        blendTurn.solve(target, joint);
+        jx = joint[0]!;
+        jy = joint[1]!;
+        jz = joint[2]!;
       }
-      target[0] = base[vOff]! + soft[vOff]!;
-      target[1] = base[vOff + 1]! + soft[vOff + 1]!;
-      target[2] = base[vOff + 2]! + soft[vOff + 2]!;
-      if (!coupled && relief !== undefined)
-        target[0] = target[0]! + relief(v, target[0]!, target[1]!, target[2]!);
-      target[0] = target[0]! - joint[0]!;
-      target[1] = target[1]! - joint[1]!;
-      target[2] = target[2]! - joint[2]!;
-      blendTurn.solve(target, joint);
-      const magnitude: number = Math.hypot(joint[0]!, joint[1]!, joint[2]!);
-      const keepRim: boolean =
-        rest !== positions &&
-        seal !== undefined &&
-        rimSides !== undefined &&
-        rimSides[v] !== 0;
+      const magnitude: number = Math.hypot(jx, jy, jz);
+      const keepRim: boolean = keepRimBase && rimSides![v] !== 0;
       if (keepRim ? magnitude === 0 : magnitude <= SIGNIFICANT_SHIFT) continue;
-      shift[vOff] = joint[0]!;
-      shift[vOff + 1] = joint[1]!;
-      shift[vOff + 2] = joint[2]!;
-      moved.push(v);
+      shift[vOff] = jx;
+      shift[vOff + 1] = jy;
+      shift[vOff + 2] = jz;
+      movedBuf[movedCount++] = v;
     }
     for (let k: number = 0; k < vertices.length; ++k) {
       const vOff: number = 3 * vertices[k]!;
@@ -854,23 +891,39 @@ export function prepareHumanJawTargets(
       ? 0
       : Math.max(0, Math.min(channel.flexion, Math.max(open.flexion, jaw.flexionLimit))) /
         open.flexion;
-    if (moved.length === 0 && weight === 0) return;
-    moved.sort((a: number, b: number): number => a - b);
+    if (movedCount === 0 && weight === 0) return;
+    const moved: Int32Array = movedBuf.subarray(0, movedCount);
+    if (movedCount > 1) moved.sort();
     // The target's surface is the posed one, and its normals turn back by the
     // skinning's inverse (`prepareHumanSkinTargetShape`).
     if (onSubStage !== undefined) ++shapeCalls;
-    const stored: IHumanJawTargetShape = input.shape(shift, moved, {
+    const stored: IHumanJawTargetShape = input.shape(shift, moved as unknown as readonly number[], {
       at: (v: number, out: number[]): void => {
         const vOff: number = 3 * v;
+        const w: number = bound[v]!;
+        if (w === 0) {
+          out[0] = rest[vOff]! + shift[vOff]!;
+          out[1] = rest[vOff + 1]! + shift[vOff + 1]!;
+          out[2] = rest[vOff + 2]! + shift[vOff + 2]!;
+          return;
+        }
         point[0] = rest[vOff]! + shift[vOff]!;
         point[1] = rest[vOff + 1]! + shift[vOff + 1]!;
         point[2] = rest[vOff + 2]! + shift[vOff + 2]!;
-        turnBound.atSlot(boundSlotOf[v]!, bound[v]!).apply(point, out);
+        turnBound.atSlot(boundSlotOf[v]!, w).apply(point, out);
       },
-      back: (v: number, normal: readonly number[], out: number[]): void =>
-        turnBound.atSlot(boundSlotOf[v]!, bound[v]!).solve(normal, out),
+      back: (v: number, normal: readonly number[], out: number[]): void => {
+        const w: number = bound[v]!;
+        if (w === 0) {
+          out[0] = normal[0]!;
+          out[1] = normal[1]!;
+          out[2] = normal[2]!;
+          return;
+        }
+        turnBound.atSlot(boundSlotOf[v]!, w).solve(normal, out);
+      },
     });
-    for (let k: number = 0; k < moved.length; ++k) {
+    for (let k: number = 0; k < movedCount; ++k) {
       const vOff: number = 3 * moved[k]!;
       shift[vOff] = 0;
       shift[vOff + 1] = 0;

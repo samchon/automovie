@@ -104,6 +104,18 @@ export function bindHumanBodyCorrectives(
   const reached: Uint8Array = new Uint8Array(rows.starts.length - 1);
   for (let k: number = 0; k < output.columns.length; k += 3)
     reached[output.columns[k]! / 3] = 1;
+  const templateIndices = registration.template.indices;
+  const templateTriCount: number = (templateIndices.length / 3) | 0;
+  const triReached: Uint8Array = new Uint8Array(templateTriCount);
+  for (let t: number = 0; t < templateTriCount; ++t) {
+    const o: number = 3 * t;
+    if (
+      reached[templateIndices[o]!] === 1 ||
+      reached[templateIndices[o + 1]!] === 1 ||
+      reached[templateIndices[o + 2]!] === 1
+    )
+      triReached[t] = 1;
+  }
   const nearest: IHumanTongueLiningQuery.INearest = {
     triangle: 0,
     point: new Float64Array(3),
@@ -115,34 +127,44 @@ export function bindHumanBodyCorrectives(
   const shares: number[] = [];
   const spacing2: number = meanSquaredEdge(registration);
   const precomputed = registration.nearest;
+  const preTriangles = precomputed?.triangles;
+  const prePoints = precomputed?.points;
+  const preDistances = precomputed?.distances;
+  const preLen: number = preTriangles?.length ?? 0;
+  const surface = registration.surface;
+  const templatePositions = registration.positions;
   for (let v: number = 0; 3 * v < positions.length; ++v) {
-    const cachedTri: number =
-      precomputed !== undefined && v < precomputed.triangles.length
-        ? precomputed.triangles[v]!
-        : -1;
+    const cachedTri: number = v < preLen ? preTriangles![v]! : -1;
     let distance: number;
     if (cachedTri >= 0) {
-      distance = precomputed!.distances[v]!;
+      if (triReached[cachedTri] === 0) continue;
+      distance = preDistances![v]!;
       nearest.triangle = cachedTri;
       const o: number = 3 * v;
-      nearest.point[0] = precomputed!.points[o]!;
-      nearest.point[1] = precomputed!.points[o + 1]!;
-      nearest.point[2] = precomputed!.points[o + 2]!;
+      nearest.point[0] = prePoints![o]!;
+      nearest.point[1] = prePoints![o + 1]!;
+      nearest.point[2] = prePoints![o + 2]!;
     } else {
-      distance = registration.surface.queryWithin(
-        positions[3 * v]!,
-        positions[3 * v + 1]!,
-        positions[3 * v + 2]!,
+      const o: number = 3 * v;
+      distance = surface.queryWithin(
+        positions[o]!,
+        positions[o + 1]!,
+        positions[o + 2]!,
         Infinity,
         undefined,
         nearest,
       );
+      if (triReached[nearest.triangle] === 0) continue;
     }
-    for (let k: number = 0; k < 3; ++k)
-      corner[k] = registration.template.indices[3 * nearest.triangle + k]!;
-    if (corner.every((c: number): boolean => reached[c] === 0)) continue;
+    const tOff: number = 3 * nearest.triangle;
+    const c0: number = templateIndices[tOff]!;
+    const c1: number = templateIndices[tOff + 1]!;
+    const c2: number = templateIndices[tOff + 2]!;
+    corner[0] = c0;
+    corner[1] = c1;
+    corner[2] = c2;
     shareHumanTemplateTriangle(
-      registration.positions,
+      templatePositions,
       corner,
       nearest.point,
       share,
@@ -153,14 +175,13 @@ export function bindHumanBodyCorrectives(
     );
     if (total === 0) continue;
     moved.push(v);
-    corners.push(...corner);
+    corners.push(c0, c1, c2);
     const second: number = Math.round(total * share[1]!);
     const third: number = Math.min(
       Math.round(total * share[2]!),
       total - second,
     );
-    for (const part of [total - second - third, second, third])
-      shares.push(part / 65_535);
+    shares.push((total - second - third) / 65_535, second / 65_535, third / 65_535);
   }
 
   return {

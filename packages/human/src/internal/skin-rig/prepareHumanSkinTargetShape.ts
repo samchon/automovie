@@ -286,30 +286,6 @@ export function prepareHumanSkinTargetShape(
       state.posedStamps = posedStamps;
     }
 
-    // A corner's posed position is computed once per call.
-    const corner = (v: number, out: number[]): void => {
-      if (pose === undefined) {
-        const o: number = 3 * v;
-        out[0] = meshPositions[o]! + shift[o]!;
-        out[1] = meshPositions[o + 1]! + shift[o + 1]!;
-        out[2] = meshPositions[o + 2]! + shift[o + 2]!;
-        return;
-      }
-      const lv: number = full ? v : localOf![v]!;
-      const lo: number = 3 * lv;
-      if (posedStamps![lv] !== stamp) {
-        posedStamps![lv] = stamp;
-        pose.at(v, out);
-        posed![lo] = out[0]!;
-        posed![lo + 1] = out[1]!;
-        posed![lo + 2] = out[2]!;
-        return;
-      }
-      out[0] = posed![lo]!;
-      out[1] = posed![lo + 1]!;
-      out[2] = posed![lo + 2]!;
-    };
-
     let turnedCount: number = 0;
     for (let i: number = 0; i < moved.length; ++i) {
       const lv: number = full ? moved[i]! : localOf![moved[i]!]!;
@@ -327,50 +303,153 @@ export function prepareHumanSkinTargetShape(
     }
 
     ++stamp;
-    for (let i: number = 0; i < turnedCount; ++i) {
-      const u: number = turnedBuffer[i]!;
-      const lu: number = full ? u : localOf![u]!;
-      const fEnd: number = fanStarts[lu + 1]!;
-      for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
-        const t: number = fans[q]!;
-        if (stamps[t] === stamp) continue;
-        stamps[t] = stamp;
-        const tBase: number = 3 * t;
-        const v0: number = triVerts[tBase]!;
-        const v1: number = triVerts[tBase + 1]!;
-        const v2: number = triVerts[tBase + 2]!;
-        corner(v0, a);
-        corner(v1, b);
-        corner(v2, c);
-        const abx: number = b[0]! - a[0]!;
-        const aby: number = b[1]! - a[1]!;
-        const abz: number = b[2]! - a[2]!;
-        const acx: number = c[0]! - a[0]!;
-        const acy: number = c[1]! - a[1]!;
-        const acz: number = c[2]! - a[2]!;
-        const nx: number = aby * acz - abz * acy;
-        const ny: number = abz * acx - abx * acz;
-        const nz: number = abx * acy - aby * acx;
-        const l0: number = full ? v0 : localOf![v0]!;
-        if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
-          const ao: number = 3 * l0;
-          accumulated[ao] = accumulated[ao]! + nx;
-          accumulated[ao + 1] = accumulated[ao + 1]! + ny;
-          accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+    if (pose === undefined) {
+      for (let i: number = 0; i < turnedCount; ++i) {
+        const u: number = turnedBuffer[i]!;
+        const lu: number = full ? u : localOf![u]!;
+        const fEnd: number = fanStarts[lu + 1]!;
+        for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
+          const t: number = fans[q]!;
+          if (stamps[t] === stamp) continue;
+          stamps[t] = stamp;
+          const tBase: number = 3 * t;
+          const v0: number = triVerts[tBase]!;
+          const v1: number = triVerts[tBase + 1]!;
+          const v2: number = triVerts[tBase + 2]!;
+          const o0: number = 3 * v0;
+          const o1: number = 3 * v1;
+          const o2: number = 3 * v2;
+          const ax: number = meshPositions[o0]! + shift[o0]!;
+          const ay: number = meshPositions[o0 + 1]! + shift[o0 + 1]!;
+          const az: number = meshPositions[o0 + 2]! + shift[o0 + 2]!;
+          const abx: number = meshPositions[o1]! + shift[o1]! - ax;
+          const aby: number = meshPositions[o1 + 1]! + shift[o1 + 1]! - ay;
+          const abz: number = meshPositions[o1 + 2]! + shift[o1 + 2]! - az;
+          const acx: number = meshPositions[o2]! + shift[o2]! - ax;
+          const acy: number = meshPositions[o2 + 1]! + shift[o2 + 1]! - ay;
+          const acz: number = meshPositions[o2 + 2]! + shift[o2 + 2]! - az;
+          const nx: number = aby * acz - abz * acy;
+          const ny: number = abz * acx - abx * acz;
+          const nz: number = abx * acy - aby * acx;
+          const l0: number = full ? v0 : localOf![v0]!;
+          if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
+            const ao: number = 3 * l0;
+            accumulated[ao] = accumulated[ao]! + nx;
+            accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+            accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+          }
+          const l1: number = full ? v1 : localOf![v1]!;
+          if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
+            const ao: number = 3 * l1;
+            accumulated[ao] = accumulated[ao]! + nx;
+            accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+            accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+          }
+          const l2: number = full ? v2 : localOf![v2]!;
+          if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
+            const ao: number = 3 * l2;
+            accumulated[ao] = accumulated[ao]! + nx;
+            accumulated[ao + 1] = accumulated[ao + 1]! + ny;
+            accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+          }
         }
-        const l1: number = full ? v1 : localOf![v1]!;
-        if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
-          const ao: number = 3 * l1;
-          accumulated[ao] = accumulated[ao]! + nx;
-          accumulated[ao + 1] = accumulated[ao + 1]! + ny;
-          accumulated[ao + 2] = accumulated[ao + 2]! + nz;
-        }
-        const l2: number = full ? v2 : localOf![v2]!;
-        if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
-          const ao: number = 3 * l2;
-          accumulated[ao] = accumulated[ao]! + nx;
-          accumulated[ao + 1] = accumulated[ao + 1]! + ny;
-          accumulated[ao + 2] = accumulated[ao + 2]! + nz;
+      }
+    } else {
+      const pBuf: Float64Array = posed!;
+      const pStamps: Int32Array = posedStamps!;
+      for (let i: number = 0; i < turnedCount; ++i) {
+        const u: number = turnedBuffer[i]!;
+        const lu: number = full ? u : localOf![u]!;
+        const fEnd: number = fanStarts[lu + 1]!;
+        for (let q: number = fanStarts[lu]!; q < fEnd; ++q) {
+          const t: number = fans[q]!;
+          if (stamps[t] === stamp) continue;
+          stamps[t] = stamp;
+          const tBase: number = 3 * t;
+          const v0: number = triVerts[tBase]!;
+          const v1: number = triVerts[tBase + 1]!;
+          const v2: number = triVerts[tBase + 2]!;
+          const l0: number = full ? v0 : localOf![v0]!;
+          const l1: number = full ? v1 : localOf![v1]!;
+          const l2: number = full ? v2 : localOf![v2]!;
+          const lo0: number = 3 * l0;
+          let ax: number;
+          let ay: number;
+          let az: number;
+          if (pStamps[l0] !== stamp) {
+            pStamps[l0] = stamp;
+            pose.at(v0, a);
+            ax = a[0]!;
+            ay = a[1]!;
+            az = a[2]!;
+            pBuf[lo0] = ax;
+            pBuf[lo0 + 1] = ay;
+            pBuf[lo0 + 2] = az;
+          } else {
+            ax = pBuf[lo0]!;
+            ay = pBuf[lo0 + 1]!;
+            az = pBuf[lo0 + 2]!;
+          }
+          const lo1: number = 3 * l1;
+          let bx: number;
+          let by: number;
+          let bz: number;
+          if (pStamps[l1] !== stamp) {
+            pStamps[l1] = stamp;
+            pose.at(v1, b);
+            bx = b[0]!;
+            by = b[1]!;
+            bz = b[2]!;
+            pBuf[lo1] = bx;
+            pBuf[lo1 + 1] = by;
+            pBuf[lo1 + 2] = bz;
+          } else {
+            bx = pBuf[lo1]!;
+            by = pBuf[lo1 + 1]!;
+            bz = pBuf[lo1 + 2]!;
+          }
+          const lo2: number = 3 * l2;
+          let cx: number;
+          let cy: number;
+          let cz: number;
+          if (pStamps[l2] !== stamp) {
+            pStamps[l2] = stamp;
+            pose.at(v2, c);
+            cx = c[0]!;
+            cy = c[1]!;
+            cz = c[2]!;
+            pBuf[lo2] = cx;
+            pBuf[lo2 + 1] = cy;
+            pBuf[lo2 + 2] = cz;
+          } else {
+            cx = pBuf[lo2]!;
+            cy = pBuf[lo2 + 1]!;
+            cz = pBuf[lo2 + 2]!;
+          }
+          const abx: number = bx - ax;
+          const aby: number = by - ay;
+          const abz: number = bz - az;
+          const acx: number = cx - ax;
+          const acy: number = cy - ay;
+          const acz: number = cz - az;
+          const nx: number = aby * acz - abz * acy;
+          const ny: number = abz * acx - abx * acz;
+          const nz: number = abx * acy - aby * acx;
+          if (l0 >= 0 && l0 < ring1Count && turned[l0] === 1) {
+            accumulated[lo0] = accumulated[lo0]! + nx;
+            accumulated[lo0 + 1] = accumulated[lo0 + 1]! + ny;
+            accumulated[lo0 + 2] = accumulated[lo0 + 2]! + nz;
+          }
+          if (l1 >= 0 && l1 < ring1Count && turned[l1] === 1) {
+            accumulated[lo1] = accumulated[lo1]! + nx;
+            accumulated[lo1 + 1] = accumulated[lo1 + 1]! + ny;
+            accumulated[lo1 + 2] = accumulated[lo1 + 2]! + nz;
+          }
+          if (l2 >= 0 && l2 < ring1Count && turned[l2] === 1) {
+            accumulated[lo2] = accumulated[lo2]! + nx;
+            accumulated[lo2 + 1] = accumulated[lo2 + 1]! + ny;
+            accumulated[lo2 + 2] = accumulated[lo2 + 2]! + nz;
+          }
         }
       }
     }
