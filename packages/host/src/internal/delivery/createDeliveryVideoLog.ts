@@ -1,3 +1,4 @@
+import { AutoMovieFilmFrameClock } from "@automovie/film";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmFrameClock,
@@ -10,7 +11,6 @@ import type { IDeliveryVideoLog } from "./IDeliveryVideoLog";
 import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
 import { isDeliveryRatio } from "./isDeliveryRatio";
 import { readDeliveryVideoMarkers } from "./readDeliveryVideoMarkers";
-import { sharedFilmFrameClock } from "./sharedFilmFrameClock";
 
 /**
  * Parse native decode records as they arrive. Retain the frame clocks
@@ -147,7 +147,7 @@ export function createDeliveryVideoLog(
       };
 
     const clock: IAutoMovieFilmFrameClock =
-      sharedClock ?? (await sharedFilmFrameClock());
+      sharedClock ?? new AutoMovieFilmFrameClock();
     const rate: IAutoMovieProductionFrameRate | null = clock.rate(expected.frameRate).value;
     const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
     const continuous: boolean =

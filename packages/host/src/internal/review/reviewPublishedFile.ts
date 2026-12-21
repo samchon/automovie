@@ -1,3 +1,4 @@
+import { AutoMovieFilmFrameClock } from "@automovie/film";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieFilmFrameClock,
@@ -13,7 +14,6 @@ import * as path from "node:path";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IAutoMovieHostReviewObservation } from "../../review/IAutoMovieHostReviewObservation";
 import { isDeliveryRatio } from "../delivery/isDeliveryRatio";
-import { sharedFilmFrameClock } from "../delivery/sharedFilmFrameClock";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashFile } from "../file/hashFile";
@@ -362,7 +362,7 @@ async function readClock(
     return null;
   const count: number = delivery.expected.frameCount;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const clock: IAutoMovieFilmFrameClock = await sharedFilmFrameClock();
+  const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
   const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
   const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
   if (
