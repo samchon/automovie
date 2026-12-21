@@ -28,4 +28,10 @@ export interface IPoseCompositionTables {
    * bone.
    */
   offsets: Float64Array;
+
+  /**
+   * Optional per-bone mask of offsets whose rotated components can overflow
+   * binary64, precomputed once when building the tables (null when none).
+   */
+  far?: Uint8Array | null;
 }

@@ -26,4 +26,13 @@ export interface IAutoMovieTwoBoneIK {
    * + lower`, and the angles describe the clamped distance instead.
    */
   clamped: boolean;
+
+  /**
+   * Distance in metres between the requested goal reach and the clamped reach:
+   * `0` inside `[|upper - lower|, upper + lower]`, positive outside so a search
+   * can reject unreachable candidates without recomputing bounds.
+   *
+   * @minimum 0
+   */
+  reachError: number;
 }

@@ -10,8 +10,6 @@ import { createPoseFrames } from "./createPoseFrames";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 
-const FAR_CACHE: WeakMap<Float64Array, Uint8Array | null> = new WeakMap();
-
 /**
  * Compose admitted articulations in one parent-first pass.
  *
@@ -43,7 +41,8 @@ export function prepareComposePoseFrames(
   const rests: Float64Array = tables.rests;
   const offsets: Float64Array = tables.offsets;
   const tableCount: number = tables.count;
-  const far: Uint8Array | null = farTableOf(offsets, tableCount);
+  const far: Uint8Array | null =
+    tables.far !== undefined ? tables.far : farTableOf(offsets, tableCount);
   const rows: Int32Array | undefined =
     indices === undefined ? undefined : Int32Array.from(indices);
   const count: number = rows === undefined ? tableCount : rows.length;
@@ -165,8 +164,6 @@ export function prepareComposePoseFrames(
 }
 
 function farTableOf(offsets: Float64Array, count: number): Uint8Array | null {
-  const cached: Uint8Array | null | undefined = FAR_CACHE.get(offsets);
-  if (cached !== undefined) return cached;
   let far: Uint8Array | null = null;
   for (let index: number = 0; index < count; ++index) {
     const v: number = 3 * index;
@@ -186,6 +183,5 @@ function farTableOf(offsets: Float64Array, count: number): Uint8Array | null {
       far[index] = 1;
     }
   }
-  FAR_CACHE.set(offsets, far);
   return far;
 }

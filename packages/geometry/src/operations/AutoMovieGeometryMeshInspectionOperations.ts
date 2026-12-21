@@ -1,3 +1,6 @@
+import type { IAngleWeightedVertexNormalsInput as internalIAngleWeightedVertexNormalsInput } from "../internal/mesh-normals/IAngleWeightedVertexNormalsInput";
+import type { IAngleWeightedVertexNormalsResult as internalIAngleWeightedVertexNormalsResult } from "../internal/mesh-normals/IAngleWeightedVertexNormalsResult";
+import { computeAngleWeightedVertexNormals as internalComputeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";
 import { prepareSegmentTriangleDistance as internalSegmentTriangleDistance } from "../internal/feature-edges/prepareSegmentTriangleDistance";
 import { countMeshComponents as internalCountMeshComponents } from "../internal/mesh-inspection/countMeshComponents";
 import { featureEdgeDistance as internalFeatureEdgeDistance } from "../internal/feature-edges/featureEdgeDistance";
@@ -13,6 +16,10 @@ import { weldedDegenerateTriangles as internalWeldedDegenerateTriangles } from "
 
 /** Shared mesh inspection operations. */
 export namespace AutoMovieGeometryMeshInspectionOperations {
+  export type IAngleWeightedVertexNormalsInput = internalIAngleWeightedVertexNormalsInput;
+  export type IAngleWeightedVertexNormalsResult = internalIAngleWeightedVertexNormalsResult;
+  /** Compute chord-arcsin angle-weighted unit vertex normals on triangle meshes. */
+  export const computeAngleWeightedVertexNormals = internalComputeAngleWeightedVertexNormals;
   export const prepareSegmentTriangleDistance = internalSegmentTriangleDistance;
   export const inspectMeshTopology = internalInspectMeshTopology;
   export const measureMeshPieces = internalMeasureMeshPieces;

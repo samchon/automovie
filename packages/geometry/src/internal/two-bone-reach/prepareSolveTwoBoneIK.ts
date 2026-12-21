@@ -31,6 +31,6 @@ export function prepareSolveTwoBoneIK(
     const bend: number = acosDeg((u * u + l * l - d * d) / (2 * u * l));
     const lift: number =
       d === 0 ? 0 : acosDeg((u * u + d * d - l * l) / (2 * u * d));
-    return { bend, lift, clamped };
+    return { bend, lift, clamped, reachError: Math.abs(distance - reach) };
   };
 }

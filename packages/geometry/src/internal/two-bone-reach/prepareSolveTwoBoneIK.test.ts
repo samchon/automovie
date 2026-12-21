@@ -50,10 +50,11 @@ describe("prepareSolveTwoBoneIK", () => {
       Math.abs(right.lift - (Math.atan2(4, 3) * 180) / Math.PI) <= 1e-9,
     );
     assert.equal(right.clamped, false);
-    assert.deepEqual(solve(7), { bend: 180, lift: 0, clamped: false });
-    assert.deepEqual(solve(8), { bend: 180, lift: 0, clamped: true });
-    assert.deepEqual(solve(1), { bend: 0, lift: 180, clamped: false });
-    assert.deepEqual(solve(0), { bend: 0, lift: 180, clamped: true });
+    assert.equal(right.reachError, 0);
+    assert.deepEqual(solve(7), { bend: 180, lift: 0, clamped: false, reachError: 0 });
+    assert.deepEqual(solve(8), { bend: 180, lift: 0, clamped: true, reachError: 1 });
+    assert.deepEqual(solve(1), { bend: 0, lift: 180, clamped: false, reachError: 0 });
+    assert.deepEqual(solve(0), { bend: 0, lift: 180, clamped: true, reachError: 1 });
     assert.throws(() => solve(-1), /distance/i);
     assert.throws(
       () => prepareSolveTwoBoneIK(0, 4),

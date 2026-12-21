@@ -16,6 +16,7 @@ export function preparePoseFrameTables(
     rests: new Float64Array(4 * count),
     offsets: new Float64Array(3 * count),
   };
+  let far: Uint8Array | null = null;
   for (let index: number = 0; index < count; ++index) {
     const node: IPoseFrameNode = nodes[index]!;
     built.parents[index] = node.parent;
@@ -27,6 +28,20 @@ export function preparePoseFrameTables(
     built.offsets[3 * index] = node.translation.x;
     built.offsets[3 * index + 1] = node.translation.y;
     built.offsets[3 * index + 2] = node.translation.z;
+    // Detect offsets whose rotated components can overflow binary64 once at table build.
+    if (
+      16 *
+        Math.max(
+          Math.abs(node.translation.x),
+          Math.abs(node.translation.y),
+          Math.abs(node.translation.z),
+        ) ===
+      Infinity
+    ) {
+      if (far === null) far = new Uint8Array(count);
+      far[index] = 1;
+    }
   }
+  built.far = far;
   return built;
 }

@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMatrix4,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryTwoBoneReachOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import {
@@ -101,14 +102,11 @@ export function applyTwoBoneIK(
     );
   axis = normalize(axis);
 
-  const cosRoot: number = clamp(
-    (l1 * l1 + reach * reach - l2 * l2) / (2 * l1 * reach),
-    -1,
-    1,
-  );
-  const bend: IAutoMovieQuaternion = prepareAxisAngle(axis)(
-    (Math.acos(cosRoot) * 180) / Math.PI,
-  );
+  const solved = AutoMovieGeometryTwoBoneReachOperations.prepareSolveTwoBoneIK(
+    l1,
+    l2,
+  )(reach);
+  const bend: IAutoMovieQuaternion = prepareAxisAngle(axis)(solved.lift);
   const newMid: IAutoMovieVector3 = add(
     rootP,
     scale(rotateVector(bend, dir), l1),

@@ -25,8 +25,6 @@ import type { IEditWrite } from "./IEditWrite";
 
 const BONE_INDEX = AutoMovieGeometrySkeletonBonesOperations.BONE_INDEX;
 
-const IDENTITY_CACHE: Map<number, Float64Array> = new Map();
-
 /**
  * Admit the fixed source once and recompose edited subtrees under their fixed
  * parents, as in ozz-animation 744eb9d `LocalToModelJob::Run` (MIT).
@@ -38,7 +36,7 @@ export function preparePoseOverlay(
 ): IAutoMovieSkeletonPoseResolution.IOverlayReader {
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
   const needed: readonly boolean[] | undefined = demand.needed;
-  const baseline: Float64Array = identityBaseline(rig.tables.count).slice();
+  const baseline: Float64Array = createIdentityArticulations(rig.tables.count);
   const rigJoints: readonly IPreparedRigJoint[] = rig.joints;
   const sourceJoints: readonly IAutoMovieJointPose[] = source.joints;
   for (let i: number = 0; i < sourceJoints.length; ++i) {
@@ -235,13 +233,4 @@ export function preparePoseOverlay(
       edits: readonly IAutoMovieJointPose[],
     ): IAutoMovieResolvedBones => resolve(edits, read.map),
   };
-}
-
-function identityBaseline(count: number): Float64Array {
-  let cached: Float64Array | undefined = IDENTITY_CACHE.get(count);
-  if (cached === undefined) {
-    cached = createIdentityArticulations(count);
-    IDENTITY_CACHE.set(count, cached);
-  }
-  return cached;
 }
