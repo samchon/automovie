@@ -262,10 +262,24 @@ export function prepareBracedMeeting(
   const rise: number = Math.sin(Math.min(90, sweep) * Q.DEG2RAD);
   const tableFloor: number = table.frame.position.y - meeting.over.y;
 
-  function evaluateSection(limb: NonNullable<typeof a>, oppose: boolean, share: number) {
-    const rotation = meetingPalm(facing, oppose, limb.hand, limb.rig);
-    const wrist = Rigid.prepareParent(limb.palm.frame)({ position: meeting.over, rotation });
-    const run: number = limb.lower * Math.sqrt(1 - rise * rise);
+  const cosRise: number = Math.sqrt(1 - rise * rise);
+  const wristA = Rigid.prepareParent(a.palm.frame)({
+    position: meeting.over,
+    rotation: meetingPalm(facing, false, a.hand, a.rig),
+  });
+  const wristB = Rigid.prepareParent(b.palm.frame)({
+    position: meeting.over,
+    rotation: meetingPalm(facing, true, b.hand, b.rig),
+  });
+  const runA: number = a.lower * cosRise;
+  const runB: number = b.lower * cosRise;
+
+  function evaluateSection(
+    limb: NonNullable<typeof a>,
+    wrist: typeof wristA,
+    run: number,
+    share: number,
+  ) {
     const posture = limb.lean(share);
     const delta = V.subtract(wrist.position, posture.origin);
     const horizontal: Vector = { ...delta, y: 0 };
@@ -293,8 +307,8 @@ export function prepareBracedMeeting(
   }
 
   function evaluatePair(shareA: number, shareB: number) {
-    const left = evaluateSection(a!, false, shareA);
-    const right = evaluateSection(b!, true, shareB);
+    const left = evaluateSection(a!, wristA, runA, shareA);
+    const right = evaluateSection(b!, wristB, runB, shareB);
     const lowerBound: number = Math.max(left.low, right.low, tableFloor);
     const upperBound: number = Math.min(left.high, right.high);
     const liftGap: number = Math.max(0, lowerBound - upperBound);

@@ -374,18 +374,118 @@ export function preparePartnerGrip(
       const pairCheckAB = armGeoA && bodyGeoB ? preparePairs(armGeoA, bodyGeoB) : undefined;
       const pairCheckBA = armGeoB && bodyGeoA ? preparePairs(armGeoB, bodyGeoA) : undefined;
 
+      interface IClaspActorInstant {
+        readonly actor: Reader.ISubject;
+        readonly basePose: IAutoMoviePose;
+        readonly unmanagedJoints: readonly IAutoMovieJointPose[];
+        readonly prevSpine?: IAutoMovieJointPose;
+        readonly prevChest?: IAutoMovieJointPose;
+        readonly worldCompose: (local: Frame) => Frame;
+      }
+
+      interface IClaspMeetGeometry {
+        readonly basePos: Vector;
+        readonly perpDown: Vector;
+        readonly perpSide: Vector;
+        readonly cap: number;
+        readonly palmNormal: Vector;
+        readonly baseRot: Frame["rotation"];
+      }
+
+      interface IClaspInstantCache {
+        readonly instant: Reader.IInstant;
+        readonly spanU: number;
+        readonly meet?: IClaspMeetGeometry;
+        readonly actorA?: IClaspActorInstant;
+        readonly actorB?: IClaspActorInstant;
+      }
+
+      function buildActorInstant(
+        data: IClaspActorData,
+        instant: Reader.IInstant,
+      ): IClaspActorInstant | undefined {
+        const actor = context.base(data.id, instant);
+        if (!actor?.bones) return undefined;
+        const basePose: IAutoMoviePose = actor.motion?.pose ?? { skeleton: data.skelId, root: null, joints: [] };
+        const prevSpine = basePose.joints.find((b) => b.bone === "spine");
+        const prevChest = basePose.joints.find((b) => b.bone === "chest");
+        const unmanagedJoints = basePose.joints.filter((j) => !data.managed.has(j.bone));
+        return {
+          actor,
+          basePose,
+          unmanagedJoints,
+          prevSpine,
+          prevChest,
+          worldCompose: Rigid.prepareCompose(actor.root),
+        };
+      }
+
+      function buildMeetGeometry(
+        actorA: Reader.ISubject | undefined,
+        actorB: Reader.ISubject | undefined,
+      ): IClaspMeetGeometry | undefined {
+        const uA = actorA?.bones?.[upperIdx], eA = actorA?.bones?.[elbowIdx], wA = actorA?.bones?.[handIdx];
+        const uB = actorB?.bones?.[upperIdx], eB = actorB?.bones?.[elbowIdx], wB = actorB?.bones?.[handIdx];
+        if (!actorA || !actorB || !uA || !eA || !wA || !uB || !eB || !wB) return undefined;
+        const originA = Rigid.preparePoint(actorA.root)(uA.worldPosition);
+        const spanA: number = V.distance(uA.worldPosition, eA.worldPosition) +
+          V.distance(eA.worldPosition, wA.worldPosition) + V.length(firstSite!.frame.position);
+        const originB = Rigid.preparePoint(actorB.root)(uB.worldPosition);
+        const spanB: number = V.distance(uB.worldPosition, eB.worldPosition) +
+          V.distance(eB.worldPosition, wB.worldPosition) + V.length(secondSite!.frame.position);
+        if (spanA <= 0 || spanB <= 0) return undefined;
+        const line = V.subtract(originB, originA);
+        const dist = V.length(line);
+        const total = spanA + spanB;
+        if (dist <= 0 || dist > total || Math3.overflowsBinary64(dist + total)) return undefined;
+        const unit = V.scale(line, 1 / dist);
+        const basePos = V.prepareLerp(originA, originB)(spanA / total);
+        const perp = V.addScaled({ x: 0, y: -1, z: 0 }, unit, unit.y);
+        const perpLen = V.length(perp);
+        if (perpLen <= 0) return undefined;
+        const perpDown = V.scale(perp, 1 / perpLen);
+        const perpSide = V.cross(unit, perpDown);
+        const cap: number = Math.min(spanA, spanB) * Math.sqrt(Math.max(0, 1 - (dist / total) ** 2));
+        const normalAxis = V.cross(up, unit);
+        const palmNormal = side === "right" ? normalAxis : V.scale(normalAxis, -1);
+        const baseRot = Rotation.aimPlane(up, forward, palmNormal, unit, 0);
+        return { basePos, perpDown, perpSide, cap, palmNormal, baseRot };
+      }
+
+      const instantCache = new Map<Reader.IInstant, IClaspInstantCache>();
+      function cachedInstantOf(instant: Reader.IInstant): IClaspInstantCache {
+        let entry = instantCache.get(instant);
+        if (entry) return entry;
+        const actorA = buildActorInstant(dataA!, instant);
+        const actorB = buildActorInstant(dataB!, instant);
+        const spanU = departure > arrival
+          ? rest.share(clamp((instant.filmSecond - arrival) / (departure - arrival), 0, 1))
+          : 0;
+        entry = {
+          instant,
+          spanU,
+          meet: buildMeetGeometry(actorA?.actor, actorB?.actor),
+          actorA,
+          actorB,
+        };
+        instantCache.set(instant, entry);
+        return entry;
+      }
+
+      const selfFrames = new Map<string, Frame>();
+      const pairFramesA = new Map<string, Frame>();
+      const pairFramesB = new Map<string, Frame>();
+
       function applyClaspActor(
         data: IClaspActorData,
-        actor: Reader.ISubject,
+        cached: IClaspActorInstant,
         collarShare: number,
         spineVal: number,
         chestVal: number,
       ): { readonly pose: IAutoMoviePose; readonly bones: Bones } {
-        const base = actor.motion?.pose ?? { skeleton: data.skelId, root: null, joints: [] };
-        const prevSpine = base.joints.find((b) => b.bone === "spine");
-        const prevChest = base.joints.find((b) => b.bone === "chest");
+        const { basePose, unmanagedJoints, prevSpine, prevChest } = cached;
         const nextJoints: IAutoMovieJointPose[] = [
-          ...base.joints.filter((j) => !data.managed.has(j.bone)),
+          ...unmanagedJoints,
           ...(collarShare > 0 ? [{ bone: collar, flexion: data.collarMax * collarShare, abduction: 0, twist: 0 }] : []),
           ...data.thumbJoints,
           ...(spineVal !== 0 || prevSpine ? [{
@@ -401,7 +501,7 @@ export function preparePartnerGrip(
             twist: chestVal,
           }] : []),
         ];
-        const pose: IAutoMoviePose = { ...base, joints: nextJoints };
+        const pose: IAutoMoviePose = { ...basePose, joints: nextJoints };
         return { pose, bones: data.resolve(pose) };
       }
 
@@ -409,7 +509,8 @@ export function preparePartnerGrip(
       // explicit trunk twist share (zero nested inner LM loop).
       function evalClaspActorAt(
         data: IClaspActorData,
-        instant: Reader.IInstant,
+        cached: IClaspInstantCache,
+        actorCache: IClaspActorInstant | undefined,
         dropShare: number,
         sideShare: number,
         palmSpinDeg: number,
@@ -424,54 +525,68 @@ export function preparePartnerGrip(
         readonly violation: number;
         readonly key: ITrunkKey;
         readonly bones?: Bones;
-        readonly root?: Frame;
       } {
-        const actor = context.base(data.id, instant);
-        const targetFrame = meetAtParams(instant, dropShare, sideShare, palmSpinDeg, data.forFirst);
-        if (!actor?.bones || !targetFrame) {
+        const meet = cached.meet;
+        if (!actorCache || !meet) {
           return {
             ok: false, posViol: 1, romViol: 1, selfPen: 0, violation: 1,
-            key: { time: instant.filmSecond, spine: 0, chest: 0 },
+            key: { time: cached.instant.filmSecond, spine: 0, chest: 0 },
           };
         }
-        const base = actor.motion?.pose ?? { skeleton: data.skelId, root: null, joints: [] };
-        const prevSpine = base.joints.find((b) => b.bone === "spine");
-        const prevChest = base.joints.find((b) => b.bone === "chest");
-        const sBase = prevSpine?.twist ?? 0;
-        const cBase = prevChest?.twist ?? 0;
+        const position = V.addScaled(
+          V.addScaled(meet.basePos, meet.perpDown, dropShare * meet.cap),
+          meet.perpSide,
+          sideShare * meet.cap,
+        );
+        const firstRot = palmSpinDeg !== 0
+          ? Q.multiply(Q.prepareAxisAngle(meet.palmNormal)(palmSpinDeg), meet.baseRot)
+          : meet.baseRot;
+        const aligned = data.forFirst ? firstRot : Q.multiply(firstRot, { x: 1, y: 0, z: 0, w: 0 });
+        const toWrist = data.forFirst ? firstWristOf : secondWristOf;
+        const targetFrame = toWrist?.({ position, rotation: Q.multiply(aligned, data.forFirst ? firstTurn : secondTurn) });
+        if (!targetFrame) {
+          return {
+            ok: false, posViol: 1, romViol: 1, selfPen: 0, violation: 1,
+            key: { time: cached.instant.filmSecond, spine: 0, chest: 0 },
+          };
+        }
+        const sBase = actorCache.prevSpine?.twist ?? 0;
+        const cBase = actorCache.prevChest?.twist ?? 0;
         const sTwist = trunkShare >= 0
           ? sBase + (data.spineMax - sBase) * trunkShare
           : sBase + (sBase - data.spineMin) * trunkShare;
         const cTwist = trunkShare >= 0
           ? cBase + (data.chestMax - cBase) * trunkShare
           : cBase + (cBase - data.chestMin) * trunkShare;
-        const posed = applyClaspActor(data, actor, collarShare, sTwist, cTwist);
-        const bend = rotateSwivelPole({ root: actor.root, bones: posed.bones }, side, targetFrame.position, swivelDeg);
+        const posed = applyClaspActor(data, actorCache, collarShare, sTwist, cTwist);
+        const bend = rotateSwivelPole({ root: actorCache.actor.root, bones: posed.bones }, side, targetFrame.position, swivelDeg);
         if (!bend) {
           return {
             ok: false, posViol: 1, romViol: 1, selfPen: 0, violation: 1,
-            key: { time: instant.filmSecond, spine: sTwist, chest: cTwist },
+            key: { time: cached.instant.filmSecond, spine: sTwist, chest: cTwist },
           };
         }
-        const res = data.fit(actor.root, posed.pose, posed.bones, {
+        const res = data.fit(actorCache.actor.root, posed.pose, posed.bones, {
           point: targetFrame.position, rotation: targetFrame.rotation, bend, contact: data.sitePos, reach: "exact",
         }, row.action);
         if (!res.value) {
           return {
             ok: false, posViol: 1, romViol: 1, selfPen: 0, violation: 1,
-            key: { time: instant.filmSecond, spine: sTwist, chest: cTwist },
+            key: { time: cached.instant.filmSecond, spine: sTwist, chest: cTwist },
           };
         }
         const posErr = res.value.observation.positionErrorMetres;
         const romDeg = res.value.observation.limits.reduce((w, l) => Math.max(w, l.excessDegrees), 0);
         let selfPen = 0;
         if (data.selfPairs) {
-          const frames = new Map<string, Frame>();
-          for (const { bone: b, index } of data.slots) {
-            const r = res.value.bones[index];
-            if (r) frames.set(b, Rigid.bone(r));
+          selfFrames.clear();
+          const slots = data.slots;
+          for (let i = 0; i < slots.length; ++i) {
+            const slot = slots[i]!;
+            const r = res.value.bones[slot.index];
+            if (r) selfFrames.set(slot.bone, Rigid.bone(r));
           }
-          selfPen = Math.max(0, (data.selfPairs(frames, frames)?.depth ?? 0) - clearanceLimit);
+          selfPen = Math.max(0, (data.selfPairs(selfFrames, selfFrames)?.depth ?? 0) - clearanceLimit);
         }
         const posViol = Math.max(0, posErr - Film.FILM_REFINEMENT);
         const romViol = Math.max(0, romDeg - Rom.ROM_TOLERANCE) * Q.DEG2RAD * 0.6;
@@ -479,9 +594,8 @@ export function preparePartnerGrip(
         const ok = res.success && posErr <= Film.FILM_REFINEMENT && romDeg <= Rom.ROM_TOLERANCE && selfPen <= 0;
         return {
           ok, posViol, romViol, selfPen, violation: viol,
-          key: { time: instant.filmSecond, spine: sTwist, chest: cTwist },
+          key: { time: cached.instant.filmSecond, spine: sTwist, chest: cTwist },
           bones: res.value.bones,
-          root: actor.root,
         };
       }
 
@@ -521,16 +635,15 @@ export function preparePartnerGrip(
         let worstDetail = "";
 
         for (let idx = 0; idx < nKeys; ++idx) {
-          const instant = instants[idx]!;
-          const spanU = departure > arrival
-            ? rest.share(clamp((instant.filmSecond - arrival) / (departure - arrival), 0, 1))
-            : 0;
+          const cached = cachedInstantOf(instants[idx]!);
+          const instant = cached.instant;
+          const spanU = cached.spanU;
           const dropShare = dropStart + (dropEnd - dropStart) * spanU;
           const sideShare = sideStart + (sideEnd - sideStart) * spanU;
           const shA = trunkStartA + (trunkEndA - trunkStartA) * spanU;
           const shB = trunkStartB + (trunkEndB - trunkStartB) * spanU;
-          const keyA = evalClaspActorAt(dataA!, instant, dropShare, sideShare, palmSpinDeg, collarA, swivelADeg, shA);
-          const keyB = evalClaspActorAt(dataB!, instant, dropShare, sideShare, palmSpinDeg, collarB, swivelBDeg, shB);
+          const keyA = evalClaspActorAt(dataA!, cached, cached.actorA, dropShare, sideShare, palmSpinDeg, collarA, swivelADeg, shA);
+          const keyB = evalClaspActorAt(dataB!, cached, cached.actorB, dropShare, sideShare, palmSpinDeg, collarB, swivelBDeg, shB);
           curveA.push(keyA.key);
           curveB.push(keyB.key);
           inequalities.push(keyA.posViol, keyA.romViol, keyA.selfPen, keyB.posViol, keyB.romViol, keyB.selfPen);
@@ -545,21 +658,25 @@ export function preparePartnerGrip(
             }
           }
           if (pairCheckAB || pairCheckBA) {
-            if (keyA.bones && keyB.bones && keyA.root && keyB.root) {
-              const worldA = Rigid.prepareCompose(keyA.root);
-              const worldB = Rigid.prepareCompose(keyB.root);
-              const fA = new Map<string, Frame>();
-              const fB = new Map<string, Frame>();
-              for (const { bone: b, index } of dataA!.slots) {
-                const r = keyA.bones[index];
-                if (r) fA.set(b, worldA(Rigid.bone(r)));
+            if (keyA.bones && keyB.bones && cached.actorA && cached.actorB) {
+              const worldA = cached.actorA.worldCompose;
+              const worldB = cached.actorB.worldCompose;
+              pairFramesA.clear();
+              pairFramesB.clear();
+              const slotsA = dataA!.slots;
+              for (let i = 0; i < slotsA.length; ++i) {
+                const slot = slotsA[i]!;
+                const r = keyA.bones[slot.index];
+                if (r) pairFramesA.set(slot.bone, worldA(Rigid.bone(r)));
               }
-              for (const { bone: b, index } of dataB!.slots) {
-                const r = keyB.bones[index];
-                if (r) fB.set(b, worldB(Rigid.bone(r)));
+              const slotsB = dataB!.slots;
+              for (let i = 0; i < slotsB.length; ++i) {
+                const slot = slotsB[i]!;
+                const r = keyB.bones[slot.index];
+                if (r) pairFramesB.set(slot.bone, worldB(Rigid.bone(r)));
               }
-              const resAB = pairCheckAB ? pairCheckAB(fA, fB) : null;
-              const resBA = pairCheckBA ? pairCheckBA(fB, fA) : null;
+              const resAB = pairCheckAB ? pairCheckAB(pairFramesA, pairFramesB) : null;
+              const resBA = pairCheckBA ? pairCheckBA(pairFramesB, pairFramesA) : null;
               const depthAB = resAB?.depth ?? 0;
               const depthBA = resBA?.depth ?? 0;
               const depth = Math.max(depthAB, depthBA);

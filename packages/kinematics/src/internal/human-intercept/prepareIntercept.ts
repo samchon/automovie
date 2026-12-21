@@ -243,14 +243,16 @@ export function prepareIntercept(
   const resolve = rig.resolve;
   const selfLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
 
+  const selfFrames = new Map<string, Frame>();
   function selfDepthOf(bones: Bones): number {
     if (!selfPairs) return 0;
-    const frames = new Map<string, Frame>();
-    for (const { bone, index } of slots) {
-      const resolved = bones[index];
-      if (resolved) frames.set(bone, Rigid.bone(resolved));
+    selfFrames.clear();
+    for (let i = 0; i < slots.length; ++i) {
+      const slot = slots[i]!;
+      const resolved = bones[slot.index];
+      if (resolved) selfFrames.set(slot.bone, Rigid.bone(resolved));
     }
-    return selfPairs(frames, frames)?.depth ?? 0;
+    return selfPairs(selfFrames, selfFrames)?.depth ?? 0;
   }
 
   const swivels = new Map<AutoMovieHumanSide, number>();
@@ -355,16 +357,14 @@ export function prepareIntercept(
       };
 
       const fitAllAt = (
-        share: number,
+        braced: { readonly pose: IAutoMoviePose; readonly bones: Bones },
         swivelDegs: readonly number[],
-        time: number,
+        disp: Vector,
       ): { readonly bones: Bones; readonly posErr: number; readonly rom: number; readonly depth: number } | undefined => {
-        const braced = poseWithBrace(share);
         let curPose = braced.pose;
         let curBones = braced.bones;
         let maxPosErr = 0;
         let maxRom = 0;
-        const disp = give(time);
         for (let i = 0; i < registrations.length; ++i) {
           const reg = registrations[i]!;
           const fit = fits.get(reg.side)!;
@@ -403,14 +403,18 @@ export function prepareIntercept(
       // Right-derivative step at caught+ strictly upper-bounds finite-difference
       // capture-point velocities across every audit frame rate (24–240+ Hz).
       const dt = Math.min(brakingDuration / 16, 1e-3);
+      const dispCatch = give(caught);
+      const dispNext = give(caught + dt);
+      const dispEnd = give(caught + brakingDuration);
       const targetMargin = 2 * Film.FILM_REFINEMENT;
       const balanceMarginOf = (
         share: number,
         swivelDegs: readonly number[],
       ): { readonly margin: number; readonly posErr: number; readonly rom: number; readonly depth: number } => {
-        const atCatch = fitAllAt(share, swivelDegs, caught);
-        const atNext = fitAllAt(share, swivelDegs, caught + dt);
-        const atEnd = fitAllAt(share, swivelDegs, caught + brakingDuration);
+        const braced = poseWithBrace(share);
+        const atCatch = fitAllAt(braced, swivelDegs, dispCatch);
+        const atNext = fitAllAt(braced, swivelDegs, dispNext);
+        const atEnd = fitAllAt(braced, swivelDegs, dispEnd);
         if (!atCatch || !atNext || !atEnd) return { margin: -1, posErr: 1, rom: 180, depth: 1 };
         const c0 = comOf(atCatch.bones);
         const c1 = comOf(atNext.bones);
