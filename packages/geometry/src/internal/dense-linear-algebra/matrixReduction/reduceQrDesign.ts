@@ -21,48 +21,56 @@ export function reduceQrDesign(
   right: readonly number[],
   budget: IAutoMovieQrDesignBudget,
 ): IAutoMovieQrDesignReduction {
+  const rowCount: number = rows.length;
   const width: number = rows[0]?.length ?? 0;
-  const retainedEntries: number = width * (width + 1);
-  const work: number = rows.length * width * (width + 1);
+  const stride: number = width + 1;
+  const retainedEntries: number = width * stride;
+  const work: number = rowCount * width * stride;
   if (
     width < 1 ||
-    rows.length < width ||
-    right.length !== rows.length ||
-    rows.length * width > budget.maxEntries ||
+    rowCount < width ||
+    right.length !== rowCount ||
+    rowCount * width > budget.maxEntries ||
     retainedEntries > budget.maxEntries ||
     work > budget.maxWork
   )
     throw new Error("qr-design: rectangular rows and bounded work required");
-  for (const row of rows)
-    if (row.length !== width)
+  for (let at: number = 0; at < rowCount; at++)
+    if (rows[at]!.length !== width)
       throw new Error("qr-design: rectangular rows required");
-  const upper: number[][] = Array.from({ length: width }, (): number[] =>
-    new Array<number>(width + 1).fill(0),
-  );
+
+  const upper: Float64Array = new Float64Array(width * stride);
+  const incoming: Float64Array = new Float64Array(stride);
   let orthogonalResidualNorm: number = 0;
   let transformedCells: number = 0;
-  for (let at: number = 0; at < rows.length; at++) {
-    const incoming: number[] = [...rows[at]!, right[at]!];
+  for (let at: number = 0; at < rowCount; at++) {
+    const srcRow: readonly number[] = rows[at]!;
+    for (let c: number = 0; c < width; c++) incoming[c] = srcRow[c]!;
+    incoming[width] = right[at]!;
     for (let column: number = 0; column < width; column++) {
       const b: number = incoming[column]!;
       if (b === 0) continue;
-      const a: number = upper[column]![column]!;
+      const rowOff: number = column * stride;
+      const a: number = upper[rowOff + column]!;
       const norm: number = Math.hypot(a, b);
       if (norm <= 0 || overflowsBinary64(norm))
         throw new Error("qr-design: unrepresentable orthogonal rotation");
       const cosine: number = a / norm;
       const sine: number = b / norm;
       for (let entry: number = column; entry <= width; entry++) {
-        const first: number = upper[column]![entry]!;
+        const idx: number = rowOff + entry;
+        const first: number = upper[idx]!;
         const second: number = incoming[entry]!;
         const retained: number = cosine * first + sine * second;
         const remaining: number = -sine * first + cosine * second;
         if (
-          overflowsBinary64(retained) ||
-          overflowsBinary64(remaining)
+          retained === Infinity ||
+          retained === -Infinity ||
+          remaining === Infinity ||
+          remaining === -Infinity
         )
           throw new Error("qr-design: unrepresentable transformed cell");
-        upper[column]![entry] = retained;
+        upper[idx] = retained;
         incoming[entry] = remaining;
         transformedCells++;
       }
@@ -75,9 +83,19 @@ export function reduceQrDesign(
     if (overflowsBinary64(orthogonalResidualNorm))
       throw new Error("qr-design: unrepresentable orthogonal residual");
   }
+
+  const outRows: number[][] = new Array<number[]>(width);
+  const outRight: number[] = new Array<number>(width);
+  for (let r: number = 0; r < width; r++) {
+    const rowOff: number = r * stride;
+    const outRow: number[] = new Array<number>(width);
+    for (let c: number = 0; c < width; c++) outRow[c] = upper[rowOff + c]!;
+    outRows[r] = outRow;
+    outRight[r] = upper[rowOff + width]!;
+  }
   return {
-    rows: upper.map((row: number[]): number[] => row.slice(0, width)),
-    right: upper.map((row: number[]): number => row[width]!),
+    rows: outRows,
+    right: outRight,
     orthogonalResidualNorm,
     transformedCells,
   };

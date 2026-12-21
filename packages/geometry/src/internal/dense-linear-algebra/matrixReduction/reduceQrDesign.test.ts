@@ -33,4 +33,38 @@ describe("reduceQrDesign", () => {
     assert.throws(() => reduceQrDesign([[1, 2], [3]], [1, 2], budget));
     assert.throws(() => reduceQrDesign([[1, 2], [3, 4]], [1, 2], { maxEntries: 100, maxWork: 1 }));
   });
+
+  test("reduces a 2000x24 streaming design preserving the normal matrix", () => {
+    const rowCount: number = 2000;
+    const width: number = 24;
+    const rows: number[][] = Array.from({ length: rowCount }, (_: unknown, r: number): number[] =>
+      Array.from({ length: width }, (__: unknown, c: number): number =>
+        Math.sin((r + 1) * 0.09 + (c + 1) * 0.17),
+      ),
+    );
+    const right: number[] = Array.from({ length: rowCount }, (_: unknown, r: number): number =>
+      Math.cos((r + 1) * 0.11),
+    );
+    const found = reduceQrDesign(rows, right, {
+      maxEntries: rowCount * width,
+      maxWork: rowCount * width * (width + 1),
+    });
+    assert.equal(found.rows.length, width);
+    assert.equal(found.right.length, width);
+    assert.ok(found.orthogonalResidualNorm > 0);
+    // Check diagonal entries of R^T R against A^T A.
+    for (let c: number = 0; c < width; ++c) {
+      let ata: number = 0;
+      for (let r: number = 0; r < rowCount; ++r) {
+        const v: number = rows[r]![c]!;
+        ata += v * v;
+      }
+      let rtr: number = 0;
+      for (let r: number = 0; r <= c; ++r) {
+        const v: number = found.rows[r]![c]!;
+        rtr += v * v;
+      }
+      assert.ok(Math.abs(ata - rtr) <= 1e-10 * ata, `col ${c}: ${ata} vs ${rtr}`);
+    }
+  });
 });
