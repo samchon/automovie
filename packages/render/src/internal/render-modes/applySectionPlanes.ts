@@ -53,13 +53,18 @@ export function applySectionPlanes(
   props.root.traverse(
     (object: THREE.Object3D<THREE.Object3DEventMap>): void => {
       if (!isDrawn(object)) return;
-      for (const material of [object.material].flat()) {
-        if ((material.clippingPlanes?.length ?? 0) !== built.length)
-          material.needsUpdate = true;
-        material.clippingPlanes = assigned;
-        material.clipIntersection = false;
+      if (Array.isArray(object.material)) {
+        for (const material of object.material) assign(material);
+      } else {
+        assign(object.material);
       }
     },
   );
+  function assign(material: THREE.Material): void {
+    if ((material.clippingPlanes?.length ?? 0) !== built.length)
+      material.needsUpdate = true;
+    material.clippingPlanes = assigned;
+    material.clipIntersection = false;
+  }
   return built;
 }

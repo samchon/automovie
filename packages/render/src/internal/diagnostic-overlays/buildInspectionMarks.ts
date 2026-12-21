@@ -123,7 +123,11 @@ export function buildInspectionMarks(
         for (const object of [entry.strokes, entry.points])
           if (object !== null) {
             object.geometry.dispose();
-            for (const material of [object.material].flat()) material.dispose();
+            if (Array.isArray(object.material)) {
+              for (const material of object.material) material.dispose();
+            } else {
+              object.material.dispose();
+            }
           }
     },
   };

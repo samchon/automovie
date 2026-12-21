@@ -106,22 +106,27 @@ export function readMaterialTextureSources(
   props.scene.traverse((object: THREE.Object3D): void => {
     if (isRectAreaLight(object)) area = true;
     if (!isDrawn(object)) return;
-    for (const material of [object.material].flat()) {
-      if (isMeshStandardMaterial(material)) pbr = true;
-      observe("subsurface-lut", material.userData.autoMovieSubsurfaceTexture);
-      if (
-        (isMeshStandardMaterial(material) ||
-          isMeshPhongMaterial(material) ||
-          isMeshLambertMaterial(material) ||
-          isMeshToonMaterial(material)) &&
-        material.normalMap === material.userData.autoMovieOverlayFlatNormal
-      )
-        observe(
-          "overlay-flat-normal",
-          material.userData.autoMovieOverlayFlatNormal,
-        );
+    if (Array.isArray(object.material)) {
+      for (const material of object.material) visitMaterial(material);
+    } else {
+      visitMaterial(object.material);
     }
   });
+  function visitMaterial(material: THREE.Material): void {
+    if (isMeshStandardMaterial(material)) pbr = true;
+    observe("subsurface-lut", material.userData.autoMovieSubsurfaceTexture);
+    if (
+      (isMeshStandardMaterial(material) ||
+        isMeshPhongMaterial(material) ||
+        isMeshLambertMaterial(material) ||
+        isMeshToonMaterial(material)) &&
+      material.normalMap === material.userData.autoMovieOverlayFlatNormal
+    )
+      observe(
+        "overlay-flat-normal",
+        material.userData.autoMovieOverlayFlatNormal,
+      );
+  }
   if (area && pbr) {
     const float: boolean = props.renderer.extensions.has(
       "OES_texture_float_linear",

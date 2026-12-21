@@ -60,9 +60,14 @@ export function drawFlowDepth(
   const toneMapping: THREE.ToneMapping = renderer.toneMapping;
   let primary: IPrimaryFailure | undefined;
   try {
-    for (const mesh of unreadable)
-      for (const material of [mesh.material].flat())
-        (material as THREE.ShaderMaterial).uniforms.readable!.value = 0;
+    for (const mesh of unreadable) {
+      if (Array.isArray(mesh.material)) {
+        for (const material of mesh.material)
+          (material as THREE.ShaderMaterial).uniforms.readable!.value = 0;
+      } else {
+        (mesh.material as THREE.ShaderMaterial).uniforms.readable!.value = 0;
+      }
+    }
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.autoClear = true;
     // A pixel nothing covers reads zero reciprocal and counts as readable.

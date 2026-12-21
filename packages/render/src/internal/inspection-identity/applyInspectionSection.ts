@@ -19,13 +19,19 @@ export function applyInspectionSection(
   >();
   props.scene.traverse((object: THREE.Object3D): void => {
     if (!isDrawn(object)) return;
-    for (const one of [object.material].flat())
-      if (!clipping.has(one))
-        clipping.set(one, {
-          planes: one.clippingPlanes,
-          intersection: one.clipIntersection,
-        });
+    if (Array.isArray(object.material)) {
+      for (const one of object.material) record(one);
+    } else {
+      record(object.material);
+    }
   });
+  function record(one: THREE.Material): void {
+    if (!clipping.has(one))
+      clipping.set(one, {
+        planes: one.clippingPlanes,
+        intersection: one.clipIntersection,
+      });
+  }
   applySectionPlanes({
     renderer: props.renderer,
     root: props.scene,
