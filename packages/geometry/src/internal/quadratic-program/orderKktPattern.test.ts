@@ -79,7 +79,59 @@ describe("orderKktPattern", () => {
       seen[id] = 1;
     }
   });
+
+  test("matches explicit minimum-degree tie-breaking on a 2-ring tubular cylinder", () => {
+    const tube: IQuadraticData = twoRingTubes(1, 10, 12);
+    assert.deepEqual(Array.from(orderKktPattern(tube)), naiveMinimumDegree(tube));
+  });
+
+  test("orders 20 disconnected 2-ring tubular cylinders (16000 vertices) deterministically", () => {
+    const tubes: IQuadraticData = twoRingTubes(20, 20, 40);
+    const order: Int32Array = orderKktPattern(tubes);
+    assert.equal(order.length, 16000);
+    const seen: Uint8Array = new Uint8Array(16000);
+    for (let i: number = 0; i < 16000; ++i) {
+      const id: number = order[i]!;
+      assert.ok(id >= 0 && id < 16000 && seen[id] === 0);
+      seen[id] = 1;
+    }
+  });
 });
+
+/** Build `components` disconnected 2-ring periodic tubular cylinders (`rings x around` each). */
+function twoRingTubes(
+  components: number,
+  rings: number,
+  around: number,
+): IQuadraticData {
+  const perComp: number = rings * around;
+  const n: number = components * perComp;
+  const edges: IQuadraticEdge[] = [];
+  for (let comp: number = 0; comp < components; ++comp) {
+    const base: number = comp * perComp;
+    for (let r: number = 0; r < rings; ++r) {
+      for (let c: number = 0; c < around; ++c) {
+        const u: number = base + r * around + c;
+        for (let dr: number = -2; dr <= 2; ++dr) {
+          for (let dc: number = -2; dc <= 2; ++dc) {
+            if (dr === 0 && dc === 0) continue;
+            if (
+              Math.abs(dr) + Math.abs(dc) > 2 &&
+              (Math.abs(dr) > 1 || Math.abs(dc) > 1)
+            )
+              continue;
+            const nr: number = r + dr;
+            if (nr < 0 || nr >= rings) continue;
+            const nc: number = (c + dc + around) % around;
+            const v: number = base + nr * around + nc;
+            if (u < v) edges.push({ row: u, column: v, value: -1 });
+          }
+        }
+      }
+    }
+  }
+  return pattern(n, 0, new Array<number>(n + 1).fill(0), [], edges);
+}
 
 /** Build a `rows x cols` 2-ring (distance <= 2) biharmonic Hessian graph. */
 function twoRingGrid(rows: number, cols: number): IQuadraticData {
