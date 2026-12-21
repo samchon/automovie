@@ -59,9 +59,17 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
       else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
     }
     const content: string = digest([query.name, key.type, input, key.occurrence]);
-    const outermostArchive = !query.opaque
-      && (request.stack.size === 0 || [...request.stack.values()].every((name) => store.queries.get(name)?.opaque));
-    const capture = outermostArchive ? store.capture : undefined;
+    let capture: IStore["capture"];
+    if (store.capture && !query.opaque) {
+      let allOpaque: boolean = true;
+      for (const name of request.stack.values()) {
+        if (!store.queries.get(name)?.opaque) {
+          allOpaque = false;
+          break;
+        }
+      }
+      if (allOpaque) capture = store.capture;
+    }
     const shared = store.memos.has(content);
     // An immutable hit needs a local address only when archiving the request.
     const local = !shared || capture ? digest([request.namespace, content]) : content;

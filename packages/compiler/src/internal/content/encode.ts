@@ -1,6 +1,29 @@
 import type { IEncoding } from "./IEncoding";
 import { compareKeys } from "./compareKeys";
 
+const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+
+function compareStrings(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function typedArrayKind(data: ArrayBuffer | ArrayBufferView): string {
+  if (data instanceof Uint8Array) return "Uint8Array";
+  if (data instanceof Float32Array) return "Float32Array";
+  if (data instanceof Float64Array) return "Float64Array";
+  if (data instanceof Uint32Array) return "Uint32Array";
+  if (data instanceof Int32Array) return "Int32Array";
+  if (data instanceof Uint16Array) return "Uint16Array";
+  if (data instanceof Int16Array) return "Int16Array";
+  if (data instanceof Int8Array) return "Int8Array";
+  if (data instanceof Uint8ClampedArray) return "Uint8ClampedArray";
+  if (data instanceof ArrayBuffer) return "ArrayBuffer";
+  if (data instanceof DataView) return "DataView";
+  if (data instanceof BigInt64Array) return "BigInt64Array";
+  if (data instanceof BigUint64Array) return "BigUint64Array";
+  return Object.prototype.toString.call(data).slice(8, -1);
+}
+
 // LLVM 7d9aa87dfaff llvm/include/llvm/Support/HashBuilder.h:146–201 and
 // llvm/unittests/Support/HashBuilderTest.cpp:216–266. Frame variable-length
 // data before concatenating. This format uses little-endian words throughout.
@@ -10,7 +33,7 @@ export function encode(
   interns?: WeakMap<object, { readonly digest: string; readonly inputDigest?: string; readonly explicit?: true }>,
   explicitOnly?: boolean,
 ): IEncoding {
-  let bytes: Uint8Array = new Uint8Array(128);
+  let bytes: Uint8Array = new Uint8Array(1024);
   let view: DataView = new DataView(bytes.buffer);
   let offset: number = 0;
   let payload: number = 0;
@@ -24,7 +47,9 @@ export function encode(
     const start: number = offset;
     offset += count;
     if (offset > bytes.length) {
-      const next: Uint8Array = new Uint8Array(Math.max(offset, bytes.length * 2));
+      let nextLength: number = bytes.length * 2;
+      while (nextLength < offset) nextLength *= 2;
+      const next: Uint8Array = new Uint8Array(nextLength);
       next.set(bytes);
       bytes = next;
       view = new DataView(bytes.buffer);
@@ -40,36 +65,47 @@ export function encode(
     view.setFloat64(at, count, true);
   }
   function string(text: string): void {
-    length(text.length);
-    let at: number = reserve(text.length * 2);
-    for (let i: number = 0; i < text.length; ++i, at += 2)
-      view.setUint16(at, text.charCodeAt(i), true);
+    const len: number = text.length;
+    length(len);
+    let at: number = reserve(len * 2);
+    for (let i: number = 0; i < len; ++i) {
+      const code: number = text.charCodeAt(i);
+      bytes[at++] = code & 0xff;
+      bytes[at++] = code >>> 8;
+    }
   }
   function binary(data: ArrayBuffer | ArrayBufferView): void {
-    const buffer: ArrayBufferLike = ArrayBuffer.isView(data) ? data.buffer : data;
-    const start: number = ArrayBuffer.isView(data) ? data.byteOffset : 0;
+    let buffer: ArrayBufferLike;
+    let start: number;
+    if (ArrayBuffer.isView(data)) {
+      buffer = data.buffer;
+      start = data.byteOffset;
+    } else {
+      buffer = data;
+      start = 0;
+    }
     const size: number = data.byteLength;
     shared ||= !(buffer instanceof ArrayBuffer);
     owners.set(buffer, buffer.byteLength);
     payload += size;
-    const kind: string = Object.prototype.toString.call(data).slice(8, -1);
+    const kind: string = typedArrayKind(data);
     string(kind);
     const width: number = "BYTES_PER_ELEMENT" in data ? Number(data.BYTES_PER_ELEMENT) : 1;
     length(size / width);
     const at: number = reserve(size);
     const raw: Uint8Array = new Uint8Array(buffer, start, size);
-    if (width === 1 || new Uint8Array(new Uint16Array([1]).buffer)[0] === 1)
+    if (width === 1 || IS_LITTLE_ENDIAN)
       bytes.set(raw, at);
     else for (let i: number = 0; i < size; ++i)
       bytes[at + i] = raw[i - i % width + width - 1 - i % width];
-    if (kind === "Float64Array") {
-      for (let i: number = at; i < at + size; i += 8)
-        if (Number.isNaN(view.getFloat64(i, true)))
-          view.setBigUint64(i, 0x7ff8000000000000n, true);
-    } else if (kind === "Float32Array") {
-      for (let i: number = at; i < at + size; i += 4)
-        if (Number.isNaN(view.getFloat32(i, true)))
-          view.setUint32(i, 0x7fc00000, true);
+    if (data instanceof Float64Array) {
+      for (let i: number = 0; i < data.length; ++i)
+        if (Number.isNaN(data[i]))
+          view.setBigUint64(at + i * 8, 0x7ff8000000000000n, true);
+    } else if (data instanceof Float32Array) {
+      for (let i: number = 0; i < data.length; ++i)
+        if (Number.isNaN(data[i]))
+          view.setUint32(at + i * 4, 0x7fc00000, true);
     } else if (kind === "Float16Array") {
       for (let i: number = at; i < at + size; i += 2)
         if ((view.getUint16(i, true) & 0x7fff) > 0x7c00)
@@ -140,11 +176,24 @@ export function encode(
       if (prototype !== null && prototype !== Object.prototype)
         throw new TypeError("Expected plain compiler data");
       tag(10);
-      const keys: string[] = Object.keys(item).sort(compareKeys);
-      length(keys.length);
-      for (const key of keys) {
+      const keys: string[] = Object.keys(item);
+      const count: number = keys.length;
+      if (count > 1) {
+        let sorted: boolean = true;
+        for (let i: number = 1; i < count; ++i) {
+          if (keys[i - 1]! > keys[i]!) {
+            sorted = false;
+            break;
+          }
+        }
+        if (!sorted) keys.sort(compareStrings);
+      }
+      length(count);
+      const record = item as Record<string, unknown>;
+      for (let i: number = 0; i < count; ++i) {
+        const key: string = keys[i]!;
         string(key);
-        write((item as Record<string, unknown>)[key]);
+        write(record[key]);
       }
     }
     active.delete(item);

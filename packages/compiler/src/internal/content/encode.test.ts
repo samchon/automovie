@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { decode } from "./decode";
 import { digest } from "./digest";
 import { encode } from "./encode";
 
@@ -22,4 +23,26 @@ test("identity observes a view while retention counts the entire owner once", ()
   const data: Uint8Array = new Uint8Array([1, 2, 3, 4, 5]);
   assert.equal(digest(data.subarray(1, 3)), digest(new Uint8Array([2, 3])));
   assert.deepEqual([...encode([data.subarray(1, 3), data.subarray(2)]).owners.values()], [5]);
+});
+
+test("decode preserves lone surrogates, long strings, __proto__ own keys and typed arrays", (): void => {
+  const longText: string = "a\ud800b".repeat(2000);
+  const protoRecord: Record<string, unknown> = Object.defineProperty(
+    { z: 1, a: 2 },
+    "__proto__",
+    { value: "own-value", writable: true, enumerable: true, configurable: true },
+  );
+  const payload = {
+    lone: "\ud800",
+    longText,
+    protoRecord,
+    f32: new Float32Array([1.5, -0, NaN]),
+    f64: new Float64Array([2.5, -0, NaN]),
+  };
+  const decoded = decode(encode(payload).bytes) as typeof payload;
+  assert.equal(decoded.lone, "\ud800");
+  assert.equal(decoded.longText, longText);
+  assert.equal(Object.getPrototypeOf(decoded.protoRecord), Object.prototype);
+  assert.equal(Object.getOwnPropertyDescriptor(decoded.protoRecord, "__proto__")?.value, "own-value");
+  assert.equal(digest(decoded), digest(payload));
 });

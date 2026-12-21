@@ -19,8 +19,14 @@ export function projectPropsInput(
       }
       const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
       if (entity) physical.push(entity);
-      if (part.type === "support" && part.props.contacts?.some((c) => c.effector.type === "held"))
-        hasHeldSupport = true;
+      if (part.type === "support") {
+        for (const c of part.props.contacts ?? []) {
+          if (c.effector.type === "held") {
+            hasHeldSupport = true;
+            physical.push(c.effector.prop);
+          }
+        }
+      }
     }
   }
   return {

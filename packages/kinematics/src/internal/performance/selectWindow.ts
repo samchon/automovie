@@ -62,7 +62,8 @@ export function selectWindow(
   }, interval, (instant) => {
     const result: ReturnType<Reader["read"]> = reader.read(instant);
     if (!result.success || (!ids && !projectBones && !projectShapes && !requestedFrames)) return result;
-    const actors = new Map(result.value.performers.map((row) => [row.id, row]));
+    const actors = new Map<string, Reader.ISubject>();
+    for (const row of result.value.performers) actors.set(row.id, row);
     const missing = ids?.find((id) => !actors.has(id));
     if (missing !== undefined) return motionFailure("motion.window", "reference", missing,
       "an active performer", "The requested performer is absent at this instant.");

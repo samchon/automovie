@@ -422,7 +422,8 @@ export function projectSolvedPerformance(
     }, effectiveInterval, (instant) => {
       const sample = solved.reader.read(instant);
       if (!sample.success) return sample;
-      const byId = new Map(sample.value.performers.map((row) => [row.id, row]));
+      const byId = new Map<string, Reader.ISubject>();
+      for (const row of sample.value.performers) byId.set(row.id, row);
       const actors: Reader.ISubject[] = [];
       const shapes: Shape[] = sample.value.shapes.filter((s) => shapedSet.has(s.entryId));
       const left = instant.side === "left";
