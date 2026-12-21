@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import type {
+  IProfileActionOutcomes,
   IProfileCheck,
   IProfilePlacement,
   IProfilePlacements,
@@ -321,11 +322,39 @@ export function summarizeProfiles(
   }
   const placements: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.placements?.longest !== undefined)
     .sort((a: IProfileRow, b: IProfileRow): number => b.placements!.longest!.elapsedMs - a.placements!.longest!.elapsedMs);
+  const actionTotals: IProfileActionOutcomes = {
+    admitted: 0,
+    unresolved: 0,
+    infeasible: 0,
+    blocked: 0,
+  };
+  let actionObservedCases: number = 0;
+  for (const row of rows) {
+    if (row.actionOutcomes !== undefined) {
+      ++actionObservedCases;
+      actionTotals.admitted += row.actionOutcomes.admitted;
+      actionTotals.unresolved += row.actionOutcomes.unresolved;
+      actionTotals.infeasible += row.actionOutcomes.infeasible;
+      actionTotals.blocked += row.actionOutcomes.blocked;
+    }
+  }
+  const actionUnobservedCases: number = rows.length - actionObservedCases;
+  const actionTotal: number =
+    actionTotals.admitted +
+    actionTotals.unresolved +
+    actionTotals.infeasible +
+    actionTotals.blocked;
+  const actionSummaryLine: string = actionObservedCases === 0
+    ? `Action pass rate: 0/${rows.length} cases observed (${actionUnobservedCases} unobserved; never inferred from scene status).`
+    : `Action pass rate (observed in ${actionObservedCases}/${rows.length} cases; ${actionUnobservedCases} unobserved): ` +
+      `admitted ${actionTotals.admitted}/${actionTotal} (${actionTotal > 0 ? ((actionTotals.admitted / actionTotal) * 100).toFixed(1) + "%" : "n/a"}), ` +
+      `unresolved ${actionTotals.unresolved}, infeasible ${actionTotals.infeasible}, blocked ${actionTotals.blocked}.`;
   const lines: string[] = [
     "## Motion trials and scene takes",
     "",
     `${rows.length}/${total} results. ${measured.size}/${motions.size} motion names have a completed take.`,
     [...counts].map(([status, count]: [string, number]): string => `${status} ${count}`).join(", "),
+    actionSummaryLine,
     `Scenes without takes ${missingScenes}. Motion names without fixtures ${missingMotions}.`,
     `Planned scenes ${planned}. Entity laws without standalone takes ${unstaged}. Other motion fixtures needed ${missingMotions - unstaged}.`,
     "Unfinished takes by last observed stage " + (["preparation", "recording", "assembly"] as const)

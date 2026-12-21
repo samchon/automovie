@@ -398,6 +398,42 @@ test("alignment trials beyond one verification per alignment and repeated reques
   assert.equal(summarizeProfiles([{ ...within, work: [{ ...count, calls: 3 }] }], "local").status, 0);
 });
 
+test("action pass rate aggregates observed cases only and counts unobserved separately", (): void => {
+  const timing = {
+    preparationMs: 1, samplingMs: 1, packingMs: 0, durationSeconds: 1, frames: 25, msPerFrame: 0.04, preparationToFilm: 0.001,
+  };
+  const observedA: IProfileRow = {
+    id: "scene:a:0", motions: ["walk"], index: 0, total: 3, revision: "rev-1",
+    status: "measured", elapsedMs: 2, timing,
+    actionOutcomes: { admitted: 3, unresolved: 0, infeasible: 0, blocked: 0 },
+  };
+  const observedB: IProfileRow = {
+    id: "scene:b:0", motions: ["reach"], index: 1, total: 3, revision: "rev-1",
+    status: "refused", elapsedMs: 2, timing: null, reason: "reach refused",
+    actionOutcomes: { admitted: 1, unresolved: 1, infeasible: 2, blocked: 1 },
+  };
+  const unobserved: IProfileRow = {
+    id: "scene:c:0", motions: ["stand"], index: 2, total: 3, revision: "rev-1",
+    status: "measured", elapsedMs: 2, timing,
+  };
+  const mixed: IProfileSummary = summarizeProfiles([observedA, observedB, unobserved], "rev-1");
+  assert.ok(
+    mixed.lines.includes(
+      "Action pass rate (observed in 2/3 cases; 1 unobserved): admitted 4/8 (50.0%), unresolved 1, infeasible 2, blocked 1.",
+    ),
+    mixed.lines.join("\n"),
+  );
+
+  const noneObserved: IProfileSummary = summarizeProfiles([{ ...unobserved, index: 0, total: 1 }], "rev-1");
+  assert.equal(noneObserved.status, 0);
+  assert.ok(
+    noneObserved.lines.includes(
+      "Action pass rate: 0/1 cases observed (1 unobserved; never inferred from scene status).",
+    ),
+    noneObserved.lines.join("\n"),
+  );
+});
+
 test("empty shards and malformed JSONL lines fail aggregation with actionable diagnostics", (): void => {
   const empty16: IProfileSummary = summarizeProfiles([], "rev-1", {
     files: 16,
