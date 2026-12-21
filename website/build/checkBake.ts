@@ -345,7 +345,7 @@ function checkBakeTrials(jobs: readonly IBakeJob[]): void {
   );
   assert.deepEqual(crabWalk?.composition.performers[0]?.actions, [
     { name: "stand", params: { hold: MotionUsage.OPENING } },
-    { name: "crabWalk", params: { to: { x: 0, y: 0, z: 0.5 } } },
+    { name: "crabWalk", params: { to: { x: 0, y: 0, z: 0.5 }, count: 1, lift: 0.04, lower: 1, cycle: 1.2 } },
   ]);
   const paired: MotionUsage.ITrial | null = MotionUsage.trial(
     "assistedTransferBody",

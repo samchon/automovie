@@ -133,7 +133,7 @@ async function main(): Promise<void> {
     { ...shift, total: 2, index: 1 },
   ]);
   assert.equal(grouped.status, 1, grouped.stderr);
-  assert.ok(grouped.stdout.includes("base base (1)"), grouped.stderr || grouped.stdout);
+  assert.ok(grouped.stdout.includes("base $.performers[].actions[] (1)"), grouped.stderr || grouped.stdout);
   const duplicate: SpawnSyncReturns<string> = report([single, single]);
   assert.equal(duplicate.status, 1, duplicate.stderr);
   assert.match(duplicate.stderr, /Duplicate profile/);
