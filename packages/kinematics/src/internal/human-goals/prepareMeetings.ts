@@ -40,7 +40,9 @@ function tagValue(value: unknown): string {
   if (typeof value === "string") return `s:${tagString(value)}`;
   if (Array.isArray(value)) return `a:${value.length}:[${value.map(tagValue).join(",")}]`;
   const record = value as Record<string, unknown>;
-  const keys = Object.keys(record).filter((k) => record[k] !== undefined).sort();
+  const keys = Object.keys(record)
+    .filter((k) => record[k] !== undefined)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   return `o:${keys.length}:{${keys.map((k) => `${tagString(k)}=${tagValue(record[k])}`).join(",")}}`;
 }
 
