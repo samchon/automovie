@@ -10,13 +10,11 @@ Select the interval in film seconds before mapping to local seconds. Use `[start
 
 ## Agree on a shared clock
 
-Identify each participant's action and role before measuring it. Derive each role's minimum travel time from its own entry and prepared path, including any later departure. Keep a role that is not yet measured distinct from one that needs no time. Intersect the feasible arrival intervals with the authored clock. Check the time left for each role after mapping back to its local phases.
+Identify each participant's action and role before measuring it. Derive each role's minimum travel time from its own entry and prepared path, including any later departure. Keep a role that is not yet measured distinct from one that needs no time. Intersect the feasible arrival intervals with the authored clock. Check the time left for each role after mapping back to its local phases. Preserve upper bounds and gaps in each role's feasible durations. The largest minimum can lie in another role's gap.
 
 Solve departure directly from the known event time and prepared approach when the lead is fixed. For a moving target, restrict the timing equation to the feasible interval. Compute each role's duration bounds before solving the group's clock. Apply that schedule to the timed paths. Never make the bounds depend on the schedule they constrain.
 
-Use a full placement to validate the remaining freedoms against the displayed trajectory. Publish one agreement to all roles. If it fails, report the failure for this request.
-
-Preserve upper bounds and gaps in each role's feasible durations. The largest minimum can lie in another role's gap. Verify the proposed clock in the composed placement. Compare the achieved event time with the request, including when the solver reports success.
+Use a full placement to validate the remaining freedoms against the displayed trajectory. Publish one agreement to all roles. If it fails, refuse it or report it as undecided under [solve and search](../../../../../.agents/skills/optimization/solving.md#accept).
 
 ## Transform rates
 
@@ -32,4 +30,4 @@ A mirrored return reverses the rate. A hold has zero local rate. Keep one-sided 
 
 Start from the displayed state at the cut. Carry position, orientation, rates, active supports and held objects. Match cycles at corresponding support phases.
 
-Redirect from the current velocity. Preserve constraints first, then decay residual offsets with continuous value and velocity. Compare componentwise and fixed-direction decay on a moving cut. Projecting angular velocity onto the offset axis loses transverse motion.
+Redirect from the current velocity. Preserve constraints first, then decay residual offsets with continuous value and velocity. On a moving cut, decay residual offsets componentwise. Projecting angular velocity onto the offset axis loses transverse motion.

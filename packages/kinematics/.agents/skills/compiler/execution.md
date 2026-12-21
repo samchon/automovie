@@ -12,7 +12,7 @@ Count entry state, contacts, cuts, subscribed events and mandatory checks among 
 | Duration bounds and timing relationships | Solve the shared clock and time each path |
 | Timed tracks and a declared simulation interval | Integrate coupled bodies through physics. Publish the resulting exit state for the next occurrence. |
 | Active interval | Select tracks and prepare invariant terms |
-| Sample time | Evaluate requested channels and their dependencies from prepared tracks without a new solve, search or integration |
+| Sample time | Evaluate requested channels and their dependencies from prepared tracks |
 
 ## Order reads and writes
 
@@ -22,6 +22,6 @@ Count entry state, contacts, cuts, subscribed events and mandatory checks among 
 
 ## Preserve outcomes
 
-A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) can skip the material read for a rebound. Scope a refusal under [refusal](../../../../../.agents/skills/project/SKILL.md#refusal). Recheck a shortened prefix against its own supports and clock.
+A [valid miss](../../../../interface/.agents/skills/findings/SKILL.md#verdicts) skips the reads that only a hit needs. Scope a refusal under [refusal](../../../../../.agents/skills/project/SKILL.md#refusal). Recheck a shortened prefix against its own supports and clock.
 
 Keep planned events distinct from performed ones. Dispatch no event when seeking a pose.

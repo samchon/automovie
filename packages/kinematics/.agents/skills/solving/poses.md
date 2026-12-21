@@ -9,7 +9,7 @@ A film fixes its targets, contacts and clocks before playback. Solve each event 
 
 ## Reduce the search
 
-For a two-link reach, call geometry's [chain solver](../../../../geometry/.agents/skills/geometry/chains.md). When the reach spheres intersect in a circle, try the projected pole first. If a limit or obstacle excludes it, restrict the bend to feasible arcs. Handle tangency and coincident centres separately.
+For a two-link reach, call geometry's [chain solver](../../../../geometry/.agents/skills/geometry/chains.md). When the reach spheres intersect in a circle, try the projected pole first. If a limit or obstacle excludes it, restrict the bend to feasible arcs.
 
 ## Solve in the displayed frame
 
@@ -21,20 +21,20 @@ For a rigid grasp, capture the relative transform at contact and carry it until 
 
 Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Apply only declared or sourced correction shares. Give a fixed role zero correction. Check translation and rotation separately. Reject any residual the movable roles cannot absorb within their limits.
 
-For a moving impact surface, request the response from the physics contact service with the surface velocity at the contact point, under [moving surfaces](../../../../physics/.agents/skills/dynamics/contact.md#respond-to-a-moving-surface).
+Request a moving impact surface's response from the physics contact service under [moving surfaces](../../../../physics/.agents/skills/dynamics/contact.md#respond-to-a-moving-surface).
 
 ## Decide feasibility
 
 Derive the leading contact from the posed surfaces. For a flat support, project each candidate along the approach normal. For a curved grip, solve for tangency against the actual hand surface. A bounding sphere can rule out distant collisions but its radius does not locate the contact plane.
 
-A limb's half width locates flat contact. To keep two limbs apart at any twist, space their axes by more than the sum of each limb's farthest reach from its axis.
+To keep two limbs apart at any twist, space their axes by more than the sum of each limb's farthest reach from its axis.
 
 Check the limb passage through a garment against the opening at its current closure state.
 
-A solver can return usable joint angles for an unreachable goal. Measure residual translation and rotation in the contact frame, allowing only the freedoms the grip declares.
+Measure residual translation and rotation in the contact frame, allowing only the freedoms the grip declares.
 
 ## Report a failure
 
-Report the instant, the limiting constraint with its measured value and bound, and the feasible range you can establish.
+Report the failure as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
 
 Measure the refused path on its own. Label a nearer trial as rejected and report it separately.

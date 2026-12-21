@@ -2,7 +2,7 @@
 
 ## Share a value
 
-Use the compiler database for reuse. Record frame ancestry and side when a result reads them. Include the interpolation support keys and coefficients on both sides of a playback window and the ancestors of each requested joint. A changed key outside the window can change a sample inside it.
+Record frame ancestry and side when a result reads them. Include the interpolation support keys and coefficients on both sides of a playback window and the ancestors of each requested joint. A changed key outside the window can change a sample inside it.
 
 Repeated steps can share a root-relative pose at the same local phase if the endpoints and constraints agree. Keep world contacts and events separate.
 

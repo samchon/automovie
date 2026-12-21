@@ -5,7 +5,7 @@ description: Traces motion declarations to the compiler services that execute th
 
 # Motion compiler
 
-Preserve the action across changes of viewpoint and sampling rate. Bind the declared goals to the actual participants and their entry state. Judge the combined movement at the sites where the action takes effect. Follow [compiler ownership](../../../../../.agents/skills/project/SKILL.md#compiler-ownership) for shared calculations.
+Bind the declared goals to the actual participants and their entry state. Keep motion independent of the sampling rate.
 
 | Task | Read |
 | --- | --- |
