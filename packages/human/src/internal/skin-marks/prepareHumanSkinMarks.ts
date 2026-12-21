@@ -349,27 +349,34 @@ export function prepareHumanSkinMarks(
       table(columns, contrasts[f]!, corners),
   );
   // Field of each mark, the fields' marks following one another.
-  const field: Uint8Array = Uint8Array.from(
-    tables.flatMap((entry: IHumanSkinMarkTable, f: number): number[] =>
-      new Array<number>(entry.count).fill(f),
-    ),
-  );
-  const markCount: number = field.length;
+  const markCount: number = tables[0]!.count + tables[1]!.count + tables[2]!.count;
   if (markCount === 0) return emptyMarks(filter, triangleCount, contrasts);
 
-  const centres: Float64Array = Float64Array.from(
-    all.flatMap((columns: IMarkColumns): number[] => columns.centre),
-  );
-  const radii: Float64Array = Float64Array.from(
-    all.flatMap((columns: IMarkColumns): number[] => columns.radius),
-  );
-  const holding: Int32Array = Int32Array.from(
-    all.flatMap((columns: IMarkColumns): number[] => columns.triangle),
-  );
-  // The widest filter bounds every sample's reach.
-  const reach: Float64Array = radii.map(
-    (radius: number): number => (radius + widest) / MM_PER_M,
-  );
+  const field: Uint8Array = new Uint8Array(markCount);
+  const centres: Float64Array = new Float64Array(3 * markCount);
+  const radii: Float64Array = new Float64Array(markCount);
+  const holding: Int32Array = new Int32Array(markCount);
+  const reach: Float64Array = new Float64Array(markCount);
+  const invMmPerM: number = 1 / MM_PER_M;
+  for (let f: number = 0, cursor: number = 0; f < 3; ++f) {
+    const cols: IMarkColumns = all[f]!;
+    const n: number = cols.radius.length;
+    const colCentres: number[] = cols.centre;
+    const colRadii: number[] = cols.radius;
+    const colTriangles: number[] = cols.triangle;
+    for (let i: number = 0; i < n; ++i, ++cursor) {
+      field[cursor] = f;
+      const r: number = colRadii[i]!;
+      radii[cursor] = r;
+      reach[cursor] = (r + widest) * invMmPerM;
+      holding[cursor] = colTriangles[i]!;
+      const dst: number = 3 * cursor;
+      const src: number = 3 * i;
+      centres[dst] = colCentres[src]!;
+      centres[dst + 1] = colCentres[src + 1]!;
+      centres[dst + 2] = colCentres[src + 2]!;
+    }
+  }
   const physical: readonly number[] = AutoMovieGeometryMath.resolveMeshPhysicalVertices({
     positions,
     ...(input.physicalVertices === undefined
@@ -420,9 +427,10 @@ export function prepareHumanSkinMarks(
       const end: number = offsets[triangle + 1]!;
       if (begin < end) {
         const kernel: number = typeof filter === "number" ? filter : filter[triangle]!;
-        const a: number = 3 * corners[3 * triangle]!;
-        const b: number = 3 * corners[3 * triangle + 1]!;
-        const c: number = 3 * corners[3 * triangle + 2]!;
+        const tri: number = 3 * triangle;
+        const a: number = 3 * corners[tri]!;
+        const b: number = 3 * corners[tri + 1]!;
+        const c: number = 3 * corners[tri + 2]!;
         const px: number = w0 * rest[a]! + w1 * rest[b]! + w2 * rest[c]!;
         const py: number =
           w0 * rest[a + 1]! + w1 * rest[b + 1]! + w2 * rest[c + 1]!;
@@ -430,11 +438,12 @@ export function prepareHumanSkinMarks(
           w0 * rest[a + 2]! + w1 * rest[b + 2]! + w2 * rest[c + 2]!;
         for (let e: number = begin; e < end; ++e) {
           const m: number = marks[e]!;
-          const dx: number = px - centres[3 * m]!;
-          const dy: number = py - centres[3 * m + 1]!;
-          const dz: number = pz - centres[3 * m + 2]!;
+          const m3: number = 3 * m;
+          const dx: number = px - centres[m3]!;
+          const dy: number = py - centres[m3 + 1]!;
+          const dz: number = pz - centres[m3 + 2]!;
           const rMm: number = radii[m]!;
-          const limitM: number = (rMm + kernel) / MM_PER_M;
+          const limitM: number = (rMm + kernel) * invMmPerM;
           const d2: number = dx * dx + dy * dy + dz * dz;
           if (d2 >= limitM * limitM) continue;
           const distance: number = Math.sqrt(d2) * MM_PER_M;
@@ -442,7 +451,9 @@ export function prepareHumanSkinMarks(
           out[f] = out[f]! * (1 - contrasts[f]! * coverHumanSkinMark(rMm, kernel, distance));
         }
       }
-      for (let f: number = 0; f < 3; ++f) out[f] = 1 - out[f]!;
+      out[0] = 1 - out[0];
+      out[1] = 1 - out[1];
+      out[2] = 1 - out[2];
     },
     hasMarks(triangle: number): boolean {
       return offsets[triangle]! < offsets[triangle + 1]!;

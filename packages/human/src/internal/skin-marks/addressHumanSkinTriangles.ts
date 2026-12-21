@@ -53,6 +53,7 @@ export function addressHumanSkinTriangles(
   const vertexCount: number = positions.length / 3;
   const hashed: Uint8Array = new Uint8Array(vertexCount);
   const vertexKey: Uint32Array = new Uint32Array(2 * vertexCount);
+  const block: [number, number, number, number] = [0, 0, 0, 0];
 
   function hashVertex(v: number): void {
     if (hashed[v] === 1) return;
@@ -66,26 +67,18 @@ export function addressHumanSkinTriangles(
     // Signed zeros name one coordinate.
     bits.setFloat64(0, station === 0 ? 0 : station, true);
     bits.setFloat64(8, phase === 0 ? 0 : phase, true);
+    block[0] = ownerWords[2 * owner]!;
+    block[1] = ownerWords[2 * owner + 1]!;
+    block[2] = bits.getUint32(0, true);
+    block[3] = bits.getUint32(4, true);
     const first: [number, number, number, number] =
-      AutoMovieGeometryRandom.philox4x32(
-        [
-          ownerWords[2 * owner]!,
-          ownerWords[2 * owner + 1]!,
-          bits.getUint32(0, true),
-          bits.getUint32(4, true),
-        ],
-        ADDRESS_KEY,
-      );
+      AutoMovieGeometryRandom.philox4x32(block, ADDRESS_KEY);
+    block[0] = first[0] ^ bits.getUint32(8, true);
+    block[1] = first[1] ^ bits.getUint32(12, true);
+    block[2] = first[2];
+    block[3] = first[3];
     const second: [number, number, number, number] =
-      AutoMovieGeometryRandom.philox4x32(
-        [
-          first[0] ^ bits.getUint32(8, true),
-          first[1] ^ bits.getUint32(12, true),
-          first[2],
-          first[3],
-        ],
-        ADDRESS_KEY,
-      );
+      AutoMovieGeometryRandom.philox4x32(block, ADDRESS_KEY);
     vertexKey[2 * v] = second[0];
     vertexKey[2 * v + 1] = second[1];
     hashed[v] = 1;
@@ -130,26 +123,18 @@ export function addressHumanSkinTriangles(
     const a: number = corners[base + order[0]]!;
     const b: number = corners[base + order[1]]!;
     const c: number = corners[base + order[2]]!;
+    block[0] = vertexKey[2 * a]!;
+    block[1] = vertexKey[2 * a + 1]!;
+    block[2] = vertexKey[2 * b]!;
+    block[3] = vertexKey[2 * b + 1]!;
     const first: [number, number, number, number] =
-      AutoMovieGeometryRandom.philox4x32(
-        [
-          vertexKey[2 * a]!,
-          vertexKey[2 * a + 1]!,
-          vertexKey[2 * b]!,
-          vertexKey[2 * b + 1]!,
-        ],
-        ADDRESS_KEY,
-      );
+      AutoMovieGeometryRandom.philox4x32(block, ADDRESS_KEY);
+    block[0] = first[0] ^ vertexKey[2 * c]!;
+    block[1] = first[1] ^ vertexKey[2 * c + 1]!;
+    block[2] = first[2];
+    block[3] = first[3];
     const second: [number, number, number, number] =
-      AutoMovieGeometryRandom.philox4x32(
-        [
-          first[0] ^ vertexKey[2 * c]!,
-          first[1] ^ vertexKey[2 * c + 1]!,
-          first[2],
-          first[3],
-        ],
-        ADDRESS_KEY,
-      );
+      AutoMovieGeometryRandom.philox4x32(block, ADDRESS_KEY);
     key[2 * i] = second[0];
     key[2 * i + 1] = second[1];
     slots[3 * i] = order[0];
