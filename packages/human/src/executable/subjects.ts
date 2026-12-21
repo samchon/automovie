@@ -126,7 +126,7 @@ export function subjects(props?: unknown): Readonly<
       create: async () => neutralScene(native("f1-registered").inputs()),
     },
     ...Object.fromEntries(
-      ["body-matrix", "abduction", "hair-matrix", "blink-matrix", "expression-matrix", "mouth-matrix"].map(
+      ["body-matrix", "abduction", "hip-flexion", "hair-matrix", "blink-matrix", "expression-matrix", "mouth-matrix"].map(
         (pose: string): [string, IAutoMovieRenderDrawSubject] => [
           `f1-registered@${pose}`,
           {
