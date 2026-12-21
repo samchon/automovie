@@ -23,6 +23,7 @@ import { prepareLadderClimbClock } from "./prepareLadderClimbClock";
 import { prepareLadderClimbTrack } from "./prepareLadderClimbTrack";
 
 const IDENTITY = Q.identity();
+const approach = { facing: 35, lead: "right", grips: "rungs" } as const;
 const holds = { prefix: "rung", rails: ["leftRail", "rightRail"] } as const;
 const measures: Partial<Record<keyof IAutoMovieBodyMeasure, number>> = {
   stature: 1.75, hipHeight: 0.9, shoulderHeight: 1.4, handBreadth: 0.09, thigh: 0.4, shank: 0.4,
@@ -139,7 +140,7 @@ test("climb uses declared sites and requires measured holds and body dimensions"
   const entry: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY };
   const part = {
     type: "climb" as const,
-    props: { route: { type: "ladder" as const, ladder: "ladder", rungs: 2,
+    props: { route: { type: "ladder" as const, ...approach, lead: "left" as const, ladder: "ladder", rungs: 2,
       holds: { prefix: "bar", rails: ["a", "b"] as const } }, start: "start", end: "end" },
   };
   const stations = ladderStations().map((s) => ({ ...s, site:
@@ -148,6 +149,7 @@ test("climb uses declared sites and requires measured holds and body dimensions"
   const plan = prepareLadderClimbClock(input);
   assert.ok(plan.success, JSON.stringify(plan));
   assert.equal(plan.value.rungSites[0]!.site, "bar1");
+  assert.deepEqual(plan.value.beats.slice(1, 5).map((b) => b.limb), ["leftHand", "leftFoot", "rightHand", "rightFoot"]);
   for (const missing of ["footLength", "heel", "shoulderHeight", "handBreadth"])
     assert.ok(!prepareLadderClimbClock({ ...input, measure: (name) => name === missing ? undefined : measure(name) }).success);
   for (const site of ["a", "b", "bar1", "bar2"])
@@ -160,7 +162,7 @@ test("four-beat rung climb plans ipsilateral beats, preserves >=3 contacts, and 
   const entry: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY };
   const part = {
     type: "climb" as const,
-    props: { route: { type: "ladder" as const, holds, ladder: "ladder", rungs: 3 }, start: "start", end: "end" },
+    props: { route: { type: "ladder" as const, ...approach, holds, ladder: "ladder", rungs: 3 }, start: "start", end: "end" },
   };
   const clock = prepareLadderClimbClock({ part, entry, seconds: 10, stations: ladderStations(), measure });
   assert.ok(clock.success, JSON.stringify(clock));
@@ -194,7 +196,7 @@ test("rails grip on a 180-degree rotated ladder assigns climber-space left/right
   const entry: Frame = { position: { x: 1.5, y: 0, z: 2.25 }, rotation: IDENTITY };
   const part = {
     type: "climb" as const,
-    props: { route: { type: "ladder" as const, holds, ladder: "rails", rungs: 1, grips: "rails" as const }, start: "start", end: "end" },
+    props: { route: { type: "ladder" as const, ...approach, holds, ladder: "rails", rungs: 1, grips: "rails" as const }, start: "start", end: "end" },
   };
   const stations = ladderStations({ id: "rails", x: 1.5, z: 2.6, yaw: 180, rungs: 5 });
   const clock = prepareLadderClimbClock({ part, entry, seconds: 8, stations, measure });
@@ -213,7 +215,7 @@ test("climbLadderAccess ascends onto a fixed landing and ends standing with hand
     type: "climb" as const,
     props: {
       route: {
-        type: "ladder" as const, holds, ladder: "ladder", rungs: 3,
+        type: "ladder" as const, ...approach, holds, ladder: "ladder", rungs: 3,
         landing: { prop: "deck", point: "top" },
       },
       start: "start", end: "end",
@@ -234,7 +236,7 @@ test("invalid ladder geometry, placement, spacing, leaning, and rung counts are 
   const entry: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY };
   const climbPart = (rungs: number, landing?: { prop: string; point: string }) => ({
     type: "climb" as const,
-    props: { route: { type: "ladder" as const, holds, ladder: "ladder", rungs, ...(landing ? { landing } : {}) }, start: "start", end: "end" },
+    props: { route: { type: "ladder" as const, ...approach, holds, ladder: "ladder", rungs, ...(landing ? { landing } : {}) }, start: "start", end: "end" },
   });
   // Non-fixed ladder (missing root station)
   assert.equal(prepareLadderClimbClock({ part: climbPart(3), entry, seconds: 10, stations: ladderStations({ includeRoot: false }), measure }).success, false);

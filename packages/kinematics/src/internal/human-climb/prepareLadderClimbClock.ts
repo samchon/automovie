@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -18,9 +19,6 @@ import type { ILadderClimbClock } from "./ILadderClimbClock";
 // OSHA 1910.23(b)(2) fixed-ladder rung spacing bounds in metres.
 const MIN_SPACING = 0.25;
 const MAX_SPACING = 0.36;
-const SPACING_TOL = 0.005;
-const MAX_LEAN_SLOPE = 0.02;
-const MAX_FACING_DEG = 35;
 
 /**
  * Resolve a fixed ladder's measured affordances and plan the four-beat
@@ -48,7 +46,10 @@ export function prepareLadderClimbClock(input: {
     return fail("timing", "end", seconds, "a positive finite climb duration",
       "The climb window must have positive duration.");
 
-  const { ladder, rungs, grips = "rungs", landing, holds } = part.props.route;
+  const { ladder, rungs, grips, landing, holds, lead, facing } = part.props.route;
+  if (!grips || !lead || facing === undefined || !(facing >= 0 && facing <= 90))
+    return fail("parameter", "route", ladder, "a grip, leading side and facing limit",
+      "Declare the climbing sequence and initial turn range.");
   if (!holds || !holds.prefix || holds.rails[0] === holds.rails[1])
     return fail("reference", "holds", ladder, "a crossbar prefix and two distinct rail sites",
       "The climb needs explicit support references.");
@@ -98,13 +99,13 @@ export function prepareLadderClimbClock(input: {
       "The ladder rung spacing lies outside OSHA 1910.23(b)(2).");
   for (let i = 1; i < rungSites.length; ++i) {
     const dy = rungSites[i]!.position.y - rungSites[i - 1]!.position.y;
-    if (Math.abs(dy - spacing) > SPACING_TOL)
+    if (Math.abs(dy - spacing) > Film.FILM_REFINEMENT)
       return fail("range", "ladder", dy, "uniform rung spacing",
         "The ladder rungs are not uniformly spaced.");
   }
   const totalRise = lastRung.position.y - firstRung.position.y;
   const leanDrift = V.horizontalDistance(firstRung.position, lastRung.position);
-  if (!(totalRise > 0) || leanDrift > MAX_LEAN_SLOPE * totalRise)
+  if (!(totalRise > 0) || leanDrift > Film.FILM_REFINEMENT)
     return fail("service", "ladder", leanDrift, "a vertical fixed ladder",
       "Leaning ladders are refused by the vertical fixed-ladder climb law.");
 
@@ -126,7 +127,7 @@ export function prepareLadderClimbClock(input: {
   const ladderCenter: Vector = { x: firstRung.position.x, y: entry.position.y, z: firstRung.position.z };
   const railDelta = V.subtract(leftRailSite.frame.position, rightRailSite.frame.position);
   const railHoriz = Math.hypot(railDelta.x, railDelta.z);
-  if (!(railHoriz > 1e-6))
+  if (!(railHoriz > 0))
     return fail("reference", "ladder", ladder, "distinct side rails",
       "The ladder side rails coincide horizontally.");
   const railAxis: Vector = { x: railDelta.x / railHoriz, y: 0, z: railDelta.z / railHoriz };
@@ -164,9 +165,9 @@ export function prepareLadderClimbClock(input: {
 
   const entryForward = Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 });
   const facingCos = entryForward.x * climberForward.x + entryForward.z * climberForward.z;
-  if (facingCos < Math.cos(MAX_FACING_DEG * Q.DEG2RAD))
+  if (facingCos < Math.cos(facing * Q.DEG2RAD))
     return fail("reach", "ladder", Math.acos(Math.max(-1, Math.min(1, facingCos))) / Q.DEG2RAD,
-      "facing the ladder within 35 degrees",
+      "facing the ladder within " + facing + " degrees",
       "The climber is not facing the ladder.");
 
   // Assign left/right rails in climber coordinates.
@@ -254,35 +255,27 @@ export function prepareLadderClimbClock(input: {
     return fail("reach", "rungs", rungs, "side rails tall enough for the climb",
       "The ladder side rails end below the requested hand height.");
 
-  // Build four-beat ipsilateral schedule: handsOn, then for each rung:
-  // rightHand -> rightFoot -> leftHand -> leftFoot (Jensen & Holland 2020).
-  type Draft = Omit<ILadderClimbClock.IBeat, "start" | "end"> & { weight: number };
-  const drafts: Draft[] = [{ kind: "handsOn", weight: 1.2 }];
+  // Jensen and Holland (2020), ipsilateral climbing. Each change of
+  // support gets one beat of the declared window, including access.
+  const order = [lead, lead === "right" ? "left" : "right"] as const;
+  type Draft = Omit<ILadderClimbClock.IBeat, "start" | "end">;
+  const drafts: Draft[] = [{ kind: "handsOn" }];
   for (let k = 1; k <= rungs; ++k) {
     const handRung = startHandRung + k;
-    const useRailForHand = grips === "rails" || handRung > rungSites.length;
-    const handY = useRailForHand
-      ? Math.min(highestGrip, startHandHeight + k * spacing)
+    const onRail = grips === "rails" || handRung > rungSites.length;
+    const height = onRail ? Math.min(highestGrip, startHandHeight + k * spacing)
       : rungSites[handRung - 1]!.position.y;
-    drafts.push(
-      { kind: "move", limb: "rightHand", rung: useRailForHand ? undefined : handRung, height: handY, onRail: useRailForHand, weight: 1 },
-      { kind: "move", limb: "rightFoot", rung: k, weight: 1 },
-      { kind: "move", limb: "leftHand", rung: useRailForHand ? undefined : handRung, height: handY, onRail: useRailForHand, weight: 1 },
-      { kind: "move", limb: "leftFoot", rung: k, weight: 1 },
-    );
+    for (const side of order) {
+      drafts.push({ kind: "move", limb: `${side}Hand`, rung: onRail ? undefined : handRung, height, onRail });
+      drafts.push({ kind: "move", limb: `${side}Foot`, rung: k });
+    }
   }
   if (resolvedLanding) {
-    const railGripY = Math.min(highestGrip, resolvedLanding.frame.position.y + hipHeight);
-    drafts.push(
-      { kind: "move", limb: "rightHand", height: railGripY, onRail: true, weight: 0.9 },
-      { kind: "move", limb: "leftHand", height: railGripY, onRail: true, weight: 0.9 },
-      { kind: "move", limb: "rightFoot", onLanding: true, weight: 1.2 },
-      { kind: "move", limb: "leftFoot", onLanding: true, weight: 1.2 },
-      { kind: "handsFree", weight: 1.0 },
-    );
+    const height = Math.min(highestGrip, resolvedLanding.frame.position.y + hipHeight);
+    for (const side of order) drafts.push({ kind: "move", limb: `${side}Hand`, height, onRail: true });
+    for (const side of order) drafts.push({ kind: "move", limb: `${side}Foot`, onLanding: true });
+    drafts.push({ kind: "handsFree" });
   }
-
-  const totalWeight = drafts.reduce((sum, d) => sum + d.weight, 0);
   const beats: ILadderClimbClock.IBeat[] = [];
   const anchors: Record<string, number> = {};
   const events: { name: string; filmSecond: number }[] = [];
@@ -290,12 +283,10 @@ export function prepareLadderClimbClock(input: {
     rightHand: 0, rightFoot: 0, leftHand: 0, leftFoot: 0,
   };
   let moveIndex = 0;
-  let elapsedWeight = 0;
   let prevTime = 0;
   for (let i = 0; i < drafts.length; ++i) {
     const d = drafts[i]!;
-    elapsedWeight += d.weight;
-    const endTime = i + 1 === drafts.length ? seconds : seconds * (elapsedWeight / totalWeight);
+    const endTime = i + 1 === drafts.length ? seconds : seconds * ((i + 1) / drafts.length);
     if (!(endTime > prevTime))
       return fail("timing", "end", seconds, "distinct climb beat boundaries",
         "The climb window cannot resolve the individual limb beats.");
@@ -353,7 +344,7 @@ export function prepareLadderClimbClock(input: {
       grips,
       rungs,
       rungRadius,
-      standoff, footBreadth, handBreadth,
+      standoff, footBreadth, handBreadth, forefoot: footLength - heel,
       clearWidth,
       spacing,
       ladderCenter,

@@ -1073,6 +1073,9 @@ export namespace AutoMovieMotionHumanBase {
     return { type: "climb", props: { ...props, route: {
       ...route,
       holds: route.holds ?? { prefix: "rung", rails: ["leftRail", "rightRail"] },
+      lead: route.lead ?? "right",
+      facing: route.facing ?? 35,
+      grips: route.grips ?? "rungs",
     } } };
   }
 

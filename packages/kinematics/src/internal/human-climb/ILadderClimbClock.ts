@@ -13,6 +13,7 @@ export interface ILadderClimbClock {
   readonly rungRadius: number;
   readonly standoff: number;
   readonly footBreadth: number;
+  readonly forefoot: number;
   readonly handBreadth: number;
   readonly clearWidth: number;
   readonly spacing: number;

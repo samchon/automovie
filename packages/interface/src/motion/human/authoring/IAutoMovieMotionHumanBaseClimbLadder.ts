@@ -11,6 +11,17 @@ export interface IAutoMovieMotionHumanBaseClimbLadder {
   /** Select the model's numbered crossbars and side supports. Defaults to the standard ladder sites. */
   holds?: IAutoMovieMotionHumanBaseClimbLadder.IHolds;
 
+  /** First hand and foot of the ipsilateral cycle. */
+  lead?: "left" | "right";
+
+  /**
+   * Largest initial turn toward the ladder in degrees.
+   *
+   * @minimum 0
+   * @maximum 90
+   */
+  facing?: number;
+
   /**
    * Rungs climbed, a whole number other than 0; negative climbs down.
    *
