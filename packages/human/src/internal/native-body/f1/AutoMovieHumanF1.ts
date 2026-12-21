@@ -55,6 +55,7 @@ import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
 import { buildHumanF1HandEdits } from "./buildHumanF1HandEdits";
+import { rebaseHumanSketchCalipers } from "../native-scaling/rebaseHumanSketchCalipers";
 import { buildHumanF1ToeEdits } from "./buildHumanF1ToeEdits";
 import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
 import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
@@ -314,21 +315,20 @@ export namespace AutoMovieHumanF1 {
       // outlines as the placed family. Never mutate the borrowed bank.
       bank = prepareBank(placeHumanAssembly(neutral));
     }
-    if (fields.handSketches !== undefined) {
-      // A changed outline also changes the bank's reference caliper.
-      // Carry only intentional axis overrides onto the new reference.
-      const extremities = { ...fields.extremities };
-      for (const key of ["hand", "finger"] as const) {
-        const before = prepared.fields.extremities[key];
-        const after = bank.fields.extremities[key];
-        const input = fields.extremities[key];
-        extremities[key] = {
-          depth: input.depth === before.depth ? after.depth : input.depth,
-          breadth: input.breadth === before.breadth ? after.breadth : input.breadth,
-        };
-      }
-      fields = { ...fields, extremities };
-    }
+    const before = prepared.fields;
+    const after = bank.fields;
+    if (fields.legSketches !== undefined)
+      fields = { ...fields, leg: rebaseHumanSketchCalipers(
+        fields.leg, before.leg, after.leg, ["knee", "calf", "ankle"],
+      ) };
+    const keys: (keyof typeof fields.extremities)[] = [];
+    if (fields.handSketches !== undefined) keys.push("hand", "finger");
+    if (fields.legSketches !== undefined) keys.push("foot");
+    if (fields.toeSketches !== undefined) keys.push("toe");
+    if (keys.length)
+      fields = { ...fields, extremities: rebaseHumanSketchCalipers(
+        fields.extremities, before.extremities, after.extremities, keys,
+      ) };
     return bank.apply(fields, placeHumanAssembly(neutral, undefined, bind.chain, bind.local));
   }
 
