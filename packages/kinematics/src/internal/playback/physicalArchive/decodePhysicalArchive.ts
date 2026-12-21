@@ -64,8 +64,9 @@ export function decodePhysicalArchive(
   for (let i = 0; i < count; i++) {
     const body = name();
     const bone = name();
+    if (!body || !bone) return refuse("metadata", "Missing or duplicate segment.");
     const key = `${body.length}:${body}:${bone}`;
-    if (!body || !bone || keys.has(key)) return refuse("metadata", "Missing or duplicate segment.");
+    if (keys.has(key)) return refuse("metadata", "Missing or duplicate segment.");
     keys.add(key);
     const flag = bytes[offset++];
     if (flag !== 0 && flag !== 1) return refuse("format", "Invalid run encoding.");
