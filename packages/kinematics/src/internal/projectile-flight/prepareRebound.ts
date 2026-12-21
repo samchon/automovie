@@ -31,11 +31,16 @@ export function prepareRebound(
   const { aim } = props;
   const caught = aim.type === "rebound" && row.instants.find((item) => item.name === aim.time)?.filmSecond;
   const grip = reader.custody.find((item) => item.prop === prop && item.interval.start === caught);
-  const side = grip?.bone === "rightHand" ? "right" : grip?.bone === "leftHand" ? "left" : undefined;
-  if (!side || !caught || !grip || grip.moving || !sphere || body?.restitution === undefined ||
-      body.drag || aim.type !== "rebound" || aim.surface)
-    return motionFailure("motion.flight", "service", prop, "a timed spherical return over level ground",
-      "The rebound needs a stationary socket, a collision radius and normal restitution.");
+  const side = grip?.site === "gripRight" ? "right" : grip?.site === "gripLeft" ? "left" : undefined;
+  if (!side || !caught || !grip || grip.moving)
+    return motionFailure("motion.flight", "reference", prop, "a stationary hand registration at the return",
+      "The returning grip must have a resolved side, frame and time.");
+  if (!sphere || body?.restitution === undefined)
+    return motionFailure("motion.flight", "reference", prop, "a spherical body with normal restitution",
+      !sphere ? "The rebound has no measured collision sphere." : "The body has no normal restitution.");
+  if (body.drag || aim.type !== "rebound" || aim.surface)
+    return motionFailure("motion.flight", "service", prop, "a drag-free return over the supporting floor",
+      "This surface or drag law requires a different inverse flight.");
   const target = reader.prop(prop, { filmSecond: caught, side: "right" });
   if (!target.success) return motionFailure("motion.flight", "reference", prop,
     "a measured right limit of the returning grip", target.errors[0]!.reason);

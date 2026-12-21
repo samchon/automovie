@@ -88,7 +88,7 @@ export function installModel(
     name: "model.supplied", keying: "content",
     execute: (context, { input }) => modelAttempt("model.supplied", (issues) => {
       if (input.asset) admitModelAsset(input.scene, issues);
-      return suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value));
+      return suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value), !input.asset);
     }),
   });
   const assembly = registry.register<IModelInput, IModelRecord, Finding, "content">({
