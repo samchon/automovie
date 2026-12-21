@@ -29,6 +29,13 @@ export function refineSubdivisionLevel(
   const parameterCorners: number[] = new Array<number>(cornerCount * 4);
   const parameterU: number[] = new Array<number>(cornerCount * 4);
   const parameterV: number[] = new Array<number>(cornerCount * 4);
+  const srcFaces: number[] = level.parameterFaces;
+  const srcCorners: number[] = level.parameterCorners;
+  const srcU: number[] = level.parameterU;
+  const srcV: number[] = level.parameterV;
+  const faceVertices: number[] = topology.faceVertices;
+  const cornerEdges: number[] = topology.cornerEdges;
+  const faceBase: number = vertexCount + edgeCount;
   childOffsets[0] = 0;
   for (let f: number = 0; f < faceOffsets.length - 1; ++f) {
     const start: number = faceOffsets[f]!;
@@ -36,61 +43,73 @@ export function refineSubdivisionLevel(
     const split: boolean = level.cage && size !== 4;
     let centreU: number = 0;
     let centreV: number = 0;
-    if (!split)
+    if (!split) {
       for (let c: number = start; c < start + size; ++c) {
-        centreU += level.parameterU[c]! / size;
-        centreV += level.parameterV[c]! / size;
+        centreU += srcU[c]! / size;
+        centreV += srcV[c]! / size;
       }
+    }
+    const faceVertex: number = faceBase + f;
     for (let k: number = 0; k < size; ++k) {
       const c: number = start + k;
-      const after: number = start + ((k + 1) % size);
-      const before: number = start + ((k + size - 1) % size);
-      childOffsets[c + 1] = (c + 1) * 4;
-      childVertices[c * 4] = topology.faceVertices[c]!;
-      childVertices[c * 4 + 1] = vertexCount + topology.cornerEdges[c]!;
-      childVertices[c * 4 + 2] = vertexCount + edgeCount + f;
-      childVertices[c * 4 + 3] = vertexCount + topology.cornerEdges[before]!;
-      const us: number[] = split
-        ? [0, 1, 1, 0]
-        : [
-            level.parameterU[c]!,
-            (level.parameterU[c]! + level.parameterU[after]!) / 2,
-            centreU,
-            (level.parameterU[c]! + level.parameterU[before]!) / 2,
-          ];
-      const vs: number[] = split
-        ? [0, 0, 1, 1]
-        : [
-            level.parameterV[c]!,
-            (level.parameterV[c]! + level.parameterV[after]!) / 2,
-            centreV,
-            (level.parameterV[c]! + level.parameterV[before]!) / 2,
-          ];
-      for (let j: number = 0; j < 4; ++j) {
-        parameterFaces[c * 4 + j] = level.parameterFaces[c]!;
-        parameterCorners[c * 4 + j] = split ? k : level.parameterCorners[c]!;
-        parameterU[c * 4 + j] = us[j]!;
-        parameterV[c * 4 + j] = vs[j]!;
+      const after: number = k + 1 < size ? c + 1 : start;
+      const before: number = k > 0 ? c - 1 : start + size - 1;
+      const base: number = c * 4;
+      childOffsets[c + 1] = base + 4;
+      childVertices[base] = faceVertices[c]!;
+      childVertices[base + 1] = vertexCount + cornerEdges[c]!;
+      childVertices[base + 2] = faceVertex;
+      childVertices[base + 3] = vertexCount + cornerEdges[before]!;
+      const pFace: number = srcFaces[c]!;
+      const pCorner: number = split ? k : srcCorners[c]!;
+      parameterFaces[base] = pFace;
+      parameterFaces[base + 1] = pFace;
+      parameterFaces[base + 2] = pFace;
+      parameterFaces[base + 3] = pFace;
+      parameterCorners[base] = pCorner;
+      parameterCorners[base + 1] = pCorner;
+      parameterCorners[base + 2] = pCorner;
+      parameterCorners[base + 3] = pCorner;
+      if (split) {
+        parameterU[base] = 0;
+        parameterU[base + 1] = 1;
+        parameterU[base + 2] = 1;
+        parameterU[base + 3] = 0;
+        parameterV[base] = 0;
+        parameterV[base + 1] = 0;
+        parameterV[base + 2] = 1;
+        parameterV[base + 3] = 1;
+      } else {
+        const u0: number = srcU[c]!;
+        const v0: number = srcV[c]!;
+        parameterU[base] = u0;
+        parameterU[base + 1] = (u0 + srcU[after]!) / 2;
+        parameterU[base + 2] = centreU;
+        parameterU[base + 3] = (u0 + srcU[before]!) / 2;
+        parameterV[base] = v0;
+        parameterV[base + 1] = (v0 + srcV[after]!) / 2;
+        parameterV[base + 2] = centreV;
+        parameterV[base + 3] = (v0 + srcV[before]!) / 2;
       }
     }
   }
 
-  const inherited: number[] = topology.edgeSharpness.map(
-    (sharpness, edge): number =>
+  const inherited: Float64Array = new Float64Array(edgeCount);
+  for (let edge: number = 0; edge < edgeCount; ++edge)
+    inherited[edge] =
       topology.edgeCorners[2 * edge + 1] === -1
         ? 10
-        : decaySubdivisionSharpness(sharpness),
-  );
+        : decaySubdivisionSharpness(topology.edgeSharpness[edge]!);
   const child: IAutoMovieSubdivisionTopology = buildSubdivisionTopology(
-    vertexCount + edgeCount + faceOffsets.length - 1,
+    faceBase + faceOffsets.length - 1,
     childOffsets,
     childVertices,
     (a: number, b: number): number => {
-      const corner: number = Math.min(a, b);
-      const middle: number = Math.max(a, b);
+      const corner: number = a < b ? a : b;
+      const middle: number = a < b ? b : a;
       return corner < vertexCount &&
         middle >= vertexCount &&
-        middle < vertexCount + edgeCount
+        middle < faceBase
         ? inherited[middle - vertexCount]!
         : 0;
     },
