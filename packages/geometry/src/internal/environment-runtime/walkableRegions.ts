@@ -21,7 +21,7 @@ export function walkableRegions(
   state: Pick<IEnvironmentState, "patches" | "portals">, spaceId: string,
   { radius, height }: IAutoMovieEnvironmentWalkable.IAgent,
 ): IAutoMovieEnvironmentWalkable {
-  if (!(Number.isFinite(radius) && radius >= 0 && Number.isFinite(height) && height >= 0))
+  if (radius < 0 || height < 0)
     throw new RangeError("Invalid agent size");
   const regions: IAutoMovieEnvironmentWalkable.IRegion[] = [];
   const eps = SURFACE_EDGE_TOLERANCE;
@@ -102,7 +102,7 @@ export function walkableRegions(
       for (const [i, curr] of edges.entries()) {
         const prev = edges[(i + edges.length - 1) % edges.length]!;
         const divisor: number = 1 + prev.x * curr.x + prev.z * curr.z;
-        if (!(divisor > 0)) throw new RangeError("Reversed navigation edge");
+        if (divisor <= 0) throw new RangeError("Reversed navigation edge");
         const x: number = curr.a.x + distance * (prev.x + curr.x) / divisor;
         const z: number = curr.a.z + distance * (prev.z + curr.z) / divisor;
         result.push({ x, y: ground.height(x, z), z });

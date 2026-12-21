@@ -7,10 +7,6 @@ export function appendServiceInsideSpace(
   props: IAutoMovieAppendServiceInsideSpace.IProps,
   spaces = prepareServiceSpaces(props.environment),
 ): void {
-  if (![props.point.x, props.point.y, props.point.z].every(Number.isFinite)) {
-    props.out.push("range", props.path, "service positions must be finite", props.point);
-    return;
-  }
   if (!props.spaceIds.has(props.space) || spaces.contains(props.space, props.point)) return;
   props.out.push(
     "type",

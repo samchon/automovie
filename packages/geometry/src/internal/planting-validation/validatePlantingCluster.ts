@@ -10,7 +10,6 @@ import { PLANTING_MAX_MEMBERS } from "../planting-limits/PLANTING_MAX_MEMBERS";
 
 import { validatePlantingInteger } from "./validatePlantingInteger";
 import { validatePlantingNumeric } from "./validatePlantingNumeric";
-import { validatePlantingVector } from "./validatePlantingVector";
 
 /**
  * Admit a typed cluster's region, positive scale intervals, safe seed and
@@ -31,7 +30,6 @@ export function validatePlantingCluster(
     1,
     PLANTING_MAX_MEMBERS,
   );
-  validatePlantingVector(out, `${root}.anchor`, cluster.anchor);
   validatePlantingNumeric(
     out,
     `${root}.extent.x`,

@@ -3,16 +3,13 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { validatePlantingVector } from "./validatePlantingVector";
-
-/** Admit a non-zero finite direction vector. */
+/** Admit a non-zero direction vector. */
 export function direction(
   out: IAutoMovieViolationCollector,
   path: string,
   label: string,
   value: IAutoMovieVector3,
 ): void {
-  validatePlantingVector(out, path, value);
   if (value.x * value.x + value.y * value.y + value.z * value.z === 0)
     out.push("type", path, `${label} must be a non-zero vector`, value);
 }

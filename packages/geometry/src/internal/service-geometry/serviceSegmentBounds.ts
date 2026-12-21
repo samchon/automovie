@@ -41,8 +41,9 @@ export function serviceSegmentBounds(
       min[axis] = Math.min(min[axis], point[axis]);
       max[axis] = Math.max(max[axis], point[axis]);
     }
-  if (!(segment.radius > 0) || ![min.x, min.y, min.z, max.x, max.y, max.z].every(
-    (value) => Number.isFinite(Math.abs(value) + segment.radius),
+  // Padding extreme route bounds by segment.radius can overflow to Infinity.
+  if (segment.radius <= 0 || [min.x, min.y, min.z, max.x, max.y, max.z].some(
+    (value) => Math.abs(value) + segment.radius === Infinity,
   )) return {
     success: false, value: null, errors: [{
       domain: "constraint", kind: "range", severity: "error", path: "$service.segment.route",

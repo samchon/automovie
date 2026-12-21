@@ -49,10 +49,10 @@ export function terrainPlantings(
     if (!id.trim() || seen.has(id) || ["ground", "regions", "water", "paths"].includes(id.split("/")[0]!))
       throw new EnvironmentFault(path, "Duplicate, blank or reserved planting name");
     seen.add(id);
-    if (count !== undefined && !(Number.isSafeInteger(count) && count > 0 && count <= 0xffffffff))
+    if (count !== undefined && (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff))
       throw new EnvironmentFault([...path, "count"], "A count must be a positive whole number");
-    if (!(variation >= 0 && variation <= 1) || lean && !(lean.most >= 0 && lean.most < 90 &&
-      (lean.spread ?? 0) >= 0 && (lean.spread ?? 0) <= 180)) throw new EnvironmentFault(path, "Invalid variation or lean");
+    if (variation < 0 || variation > 1 || (lean && (lean.most < 0 || lean.most >= 90 ||
+      (lean.spread ?? 0) < 0 || (lean.spread ?? 0) > 180))) throw new EnvironmentFault(path, "Invalid variation or lean");
     const random = createRandom(deriveSeed(seed!, "plantings", id));
     const choices = random.stream("species");
     const widths = random.stream("width");
@@ -70,8 +70,8 @@ export function terrainPlantings(
       const trunk = environmentDimension(publication, s.trunk);
       const stature = s.stature === undefined ? undefined : environmentDimension(publication, s.stature);
       const { weight = 1, scale = 1 } = s;
-      if (!s.id || ids.has(s.id) || !(weight > 0 && scale > 0 && trunk >= 0) ||
-        (stature !== undefined && !(stature > 0)) || s.tints && (!s.tints.length || s.tints.some((v) => !/^#[0-9a-f]{6}$/i.test(v))))
+      if (!s.id || ids.has(s.id) || weight <= 0 || scale <= 0 || trunk < 0 ||
+        (stature !== undefined && stature <= 0) || s.tints && (!s.tints.length || s.tints.some((v) => !/^#[0-9a-f]{6}$/i.test(v))))
         throw new EnvironmentFault(key, "Invalid species identity, weight, tint or dimensions");
       ids.add(s.id);
       const width = bounds(s.width, s.trunks, trunk);
@@ -84,12 +84,13 @@ export function terrainPlantings(
         measure?: number): IAutoMovieEnvironmentSpecies.IRange {
         if (absolute && (relative || !measure)) throw new EnvironmentFault(key, "A metre range requires its own positive measure");
         const limits = absolute ?? relative ?? { least: 1, most: 1 };
-        if (!(limits.least > 0 && limits.most >= limits.least)) throw new EnvironmentFault(key, "Invalid size range");
+        if (limits.least <= 0 || limits.most < limits.least) throw new EnvironmentFault(key, "Invalid size range");
         const stretch = (v: number): number => scale * (absolute ? 1 + variation * (v / measure! - 1) : v);
         return { least: stretch(limits.least), most: stretch(limits.most) };
       }
     });
-    if (!(total > 0 && Number.isFinite(total))) throw new EnvironmentFault(path, "Select weighted species");
+    // Sum of species weights can overflow to Infinity.
+    if (total <= 0 || total === Infinity) throw new EnvironmentFault(path, "Select weighted species");
     const transforms: IAutoMovieCompilerEnvironment.IInstance[] = [];
     plantingPoints(row.area, row.spacing ?? widest, random, (point, i) => {
       const ticket = choices.float(i) * total;

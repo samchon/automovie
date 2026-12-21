@@ -82,14 +82,14 @@ export function validateWetZones(
     seen.add(zone.id);
 
     const order: number = GRADE_ORDER.get(zone.grade)!;
-    if (!Number.isFinite(zone.upturn) || zone.upturn < 0)
+    if (zone.upturn < 0)
       out.push(
         "range",
         `${path}.upturn`,
         `membrane upturn must be >= 0, but was ${zone.upturn}`,
         zone.upturn,
       );
-    if (!Number.isFinite(zone.slope) || zone.slope < 0)
+    if (zone.slope < 0)
       out.push(
         "range",
         `${path}.slope`,

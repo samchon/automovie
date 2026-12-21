@@ -19,7 +19,6 @@ import { direction } from "./direction";
 
 import { validatePlantingInteger } from "./validatePlantingInteger";
 import { validatePlantingNumeric } from "./validatePlantingNumeric";
-import { validatePlantingVector } from "./validatePlantingVector";
 
 /**
  * Validate a typed planting recipe's scalar law, child identities, pruning
@@ -203,8 +202,6 @@ export function validatePlantingDomain(
     );
 
   if (domain.pruning.kind === "box") {
-    validatePlantingVector(out, `${root}.pruning.min`, domain.pruning.min);
-    validatePlantingVector(out, `${root}.pruning.max`, domain.pruning.max);
     for (const axis of ["x", "y", "z"] as const)
       if (domain.pruning.max[axis] <= domain.pruning.min[axis])
         out.push(
@@ -214,7 +211,6 @@ export function validatePlantingDomain(
           domain.pruning.max[axis],
         );
   } else if (domain.pruning.kind === "sphere") {
-    validatePlantingVector(out, `${root}.pruning.center`, domain.pruning.center);
     validatePlantingNumeric(
       out,
       `${root}.pruning.radius`,

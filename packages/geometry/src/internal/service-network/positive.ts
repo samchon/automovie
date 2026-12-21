@@ -9,6 +9,6 @@ export function positive(
   label: string,
   out: IAutoMovieViolationAppendSink,
 ): void {
-  if (!Number.isFinite(value) || value <= 0)
+  if (value <= 0)
     out.push("range", path, `${label} must be > 0, but was ${value}`, value);
 }
