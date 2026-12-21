@@ -79,7 +79,7 @@ export namespace checkPickupTakes {
     assert.ok(
       result.success,
       result.success ? undefined : result.errors.map((e) =>
-        `${e.location?.subject ?? ""}@${e.location?.filmTime ?? ""} [${"segments" in e ? e.segments.join(".") : e.path}=${e.value ?? ""}]: ${e.reason}`).join("\n"),
+        `${e.location?.subject ?? ""}@${e.location?.filmTime ?? ""} [${e.path}=${e.value ?? ""}]: ${e.reason}`).join("\n"),
     );
     assert.ok(result.value.performance, `${id}:${index} has performers`);
     return { ...result.value, performance: result.value.performance };
