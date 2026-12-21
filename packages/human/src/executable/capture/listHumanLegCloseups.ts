@@ -34,5 +34,18 @@ export function listHumanLegCloseups(): IHumanCaptureBodyFrame[] {
       if (region.name.endsWith("foot")) return view.name === "above" || view.name === "below";
       return view.name === (region.name.endsWith("knee") ? `back-${side}` : "back");
     })
-    .sort((a, b) => a.entryIndex - b.entryIndex);
+    .sort((a, b) => a.entryIndex - b.entryIndex)
+    .map((frame): IHumanCaptureBodyFrame => {
+      // A vertical camera looks through the torso and shin before it
+      // reaches the toe webs. Look down the instep from in front instead.
+      if (frame.view.name !== "above") return frame;
+      return {
+        ...frame,
+        view: {
+          name: "above-front",
+          direction: [0, Math.SQRT1_2, Math.SQRT1_2],
+          up: [0, Math.SQRT1_2, -Math.SQRT1_2],
+        },
+      };
+    });
 }
