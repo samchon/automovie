@@ -23,25 +23,29 @@ export function fitSingle(
   // Gaffer 1ed7cca1bb0f src/GafferScene/FramingConstraint.cpp:265–332,503–562.
   // The authored edges define two planes. Translate each to its limiting
   // joint, then intersect them without changing the lens or clip distances.
-  const offsets: number[] = [];
-  const depths: number[] = [];
+  const count: number = points.length;
+  const offsets: Float64Array = new Float64Array(count);
+  const depths: Float64Array = new Float64Array(count);
   let left: number = 0;
   let right: number = 0;
   let high: number = 0;
   let low: number = 0;
-  for (const [i, site] of points.entries()) {
+  for (let i: number = 0; i < count; ++i) {
+    const site: IAutoMovieVector3 = points[i]!;
     const local: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(inverse,
       AutoMovieGeometryVector3.subtract(site, base));
     const z: number = sameDepth(site, base) ? 0 : local.z;
     const offset: number = local.x + centre * z;
     // Own-arithmetic overflow check on oblique ray projection.
     if (Math.abs(offset) === Infinity) return null;
-    offsets.push(offset);
-    depths.push(z);
+    offsets[i] = offset;
+    depths[i] = z;
     if (offset < offsets[left]! || (offset === offsets[left] && z > depths[left]!)) left = i;
     if (offset > offsets[right]! || (offset === offsets[right] && z > depths[right]!)) right = i;
-    low = Math.min(low, local.y + lower * z);
-    high = Math.max(high, local.y + upper * z);
+    const lowCandidate: number = local.y + lower * z;
+    const highCandidate: number = local.y + upper * z;
+    if (lowCandidate < low) low = lowCandidate;
+    if (highCandidate > high) high = highCandidate;
   }
   const depth: number = (high - low) / (upper - lower);
   // Gaffer python/GafferSceneTest/FramingConstraintTest.py:250–352.
@@ -52,8 +56,8 @@ export function fitSingle(
   const half: number = offsets[right]! / 2 - offsets[left]! / 2;
   const support: number = depth - depths[left]!;
   if (support < p.near || support > p.far) return null;
-  for (const [i, z] of depths.entries()) {
-    const distance: number = depth - z;
+  for (let i: number = 0; i < count; ++i) {
+    const distance: number = depth - depths[i]!;
     if (distance < p.near || distance > p.far) return null;
     if (distance < support && AutoMovieGeometryBinary64Operations.binary64SumProductsSign([
       [Math.abs(offsets[i]! - mid), support], [-half, distance],
