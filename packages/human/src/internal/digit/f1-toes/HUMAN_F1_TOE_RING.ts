@@ -5,7 +5,9 @@ import { humanF1JointsRingtoe2 } from "../../kinematics/f1-joints/humanF1JointsR
 import { humanF1JointsRingtoeEnd } from "../../kinematics/f1-joints/humanF1JointsRingtoeEnd";
 import { buildHumanToeSketches } from "../../limbs/distal-wall/buildHumanToeSketches";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { HUMAN_F1_TOE_SKETCHES } from "./HUMAN_F1_TOE_SKETCHES";
 
+const sketch = HUMAN_F1_TOE_SKETCHES["toe.ring"]!;
 const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
   centres: [humanF1JointsRingtoe1, humanF1JointsRingtoe2, humanF1JointsRingtoeEnd],
   halves: [5],
@@ -31,15 +33,5 @@ export const HUMAN_F1_TOE_RING: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.ring",
   ...path,
   up: humanF1PlacementDirection("toe.ring.up"),
-  // The distal contacts estimate pad fullness while preserving the first
-  // section at the web. The plantar contacts retain the support profile.
-  // Signed distances from the toe hinge and transverse contacts in mm.
-  ...buildHumanToeSketches(path, [
-    [2.03, [4.27, 2.86], [-1.59, 6.78], [-11.08, -0.44], [-5.21, -5.9],
-      [0.5001, 0.4999, 0.5003, 0.5004, 0.5019, 0.4997, 0.4984, 0.5001], [0.5003, 0.5003, 0.497, 0.4943]],
-    [9.53, [4.3, 1.96], [-1.51, 7.43], [-10.42, 0.46], [-4.41, -5.64],
-      [0.499, 0.5, 0.4989, 0.4998, 0.4997, 0.5, 0.5005, 0.4993], [0.495, 0.495, 0.4969, 0.4939]],
-    [17.03, [3.77, 1.17], [-3.8, 7.47], [-7.72, 0.4], [-3.6, -4.43],
-      [0.4978, 0.5011, 0.5006, 0.5002, 0.5003, 0.4997, 0.5, 0.4981], [0.4914, 0.4994, 0.4998, 0.4945]],
-  ], 20.16),
+  ...buildHumanToeSketches(path, sketch.rows, sketch.poleOffsetMm),
 };

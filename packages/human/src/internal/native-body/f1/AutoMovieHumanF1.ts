@@ -54,6 +54,7 @@ import { editHumanTrunkSketches } from "../trunk-sketch/editHumanTrunkSketches";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
+import { buildHumanF1ToeEdits } from "./buildHumanF1ToeEdits";
 import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
 import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
 import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
@@ -304,6 +305,8 @@ export namespace AutoMovieHumanF1 {
       const leg = { ...BODY.leg, ...buildHumanLegSketches(rows, BODY.leg) };
       neutral = { ...neutral, body: { ...neutral.body, leg } };
     }
+    if (fields.toeSketches !== undefined)
+      neutral = { ...neutral, digits: buildHumanF1ToeEdits(neutral.digits, fields.toeSketches) };
     if (neutral !== NEUTRAL) {
       // The port calibrations and the source readers must see the same
       // outlines as the placed family. Never mutate the borrowed bank.

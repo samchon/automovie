@@ -1,16 +1,9 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 import { prepareHumanJointStations } from "../../kinematics/path-runs/prepareHumanJointStations";
+import type { HumanToeSketch } from "./HumanToeSketch";
 import type { IHumanDistalSection } from "./IHumanDistalSection";
 import { buildHumanDigitWall } from "./buildHumanDigitWall";
-
-type Point = readonly [u: number, v: number];
-type Four = readonly [number, number, number, number];
-type Sketch = readonly [
-  distanceMm: number,
-  dorsal: Point, positive: Point, plantar: Point, negative: Point,
-  ...arcs: [shoulders: Four] | [shoulders: readonly [...Four, ...Four], medians: Four],
-];
 
 /**
  * The toe hinge carries both the sections and the pole. Signed contacts
@@ -19,7 +12,7 @@ type Sketch = readonly [
  */
 export function buildHumanToeSketches(
   path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves">,
-  rows: readonly Sketch[],
+  rows: readonly HumanToeSketch[],
   poleOffsetMm: number,
 ): ReturnType<typeof buildHumanDigitWall> {
   if (path.centres.length !== 3)
@@ -27,9 +20,9 @@ export function buildHumanToeSketches(
   const station = prepareHumanJointStations(path, { hinge: 1 });
   // Work in the fitted tape's hundredths of a millimetre. Half-division
   // centres then recover the signed contacts exactly after conversion.
-  const point = ([u, v]: Point): Point => [Math.round(100 * u), Math.round(100 * v)];
+  const point = ([u, v]: HumanToeSketch[1]): HumanToeSketch[1] => [Math.round(100 * u), Math.round(100 * v)];
   return buildHumanDigitWall(
-    rows.map((row: Sketch): IHumanDistalSection => {
+    rows.map((row: HumanToeSketch): IHumanDistalSection => {
       const [offset, dorsal, plus, plantar, minus, shoulders, medians] = row;
       const front = point(dorsal);
       const positive = point(plus);

@@ -5,7 +5,9 @@ import { humanF1JointsLittletoe2 } from "../../kinematics/f1-joints/humanF1Joint
 import { humanF1JointsLittletoeEnd } from "../../kinematics/f1-joints/humanF1JointsLittletoeEnd";
 import { buildHumanToeSketches } from "../../limbs/distal-wall/buildHumanToeSketches";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { HUMAN_F1_TOE_SKETCHES } from "./HUMAN_F1_TOE_SKETCHES";
 
+const sketch = HUMAN_F1_TOE_SKETCHES["toe.little"]!;
 const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
   centres: [humanF1JointsLittletoe1, humanF1JointsLittletoe2, humanF1JointsLittletoeEnd],
   halves: [5],
@@ -31,13 +33,5 @@ export const HUMAN_F1_TOE_LITTLE: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.little",
   ...path,
   up: humanF1PlacementDirection("toe.little.up"),
-  // Signed distances from the toe hinge and transverse contacts in mm.
-  ...buildHumanToeSketches(path, [
-    [4.82, [4.88, 0.23], [-3.05, 4.87], [-9.6, -0.4], [-2.92, -7.18],
-      [0.5, 0.5, 0.5, 0.5, 0.5, 0.4999, 0.4998, 0.4998], [0.4994, 0.4996, 0.4993, 0.4983]],
-    [9.82, [3.82, -0.22], [-4.23, 4.93], [-8.74, 0.08], [-3.45, -6.2],
-      [0.4999, 0.5, 0.5, 0.5, 0.5, 0.4999, 0.5002, 0.5002], [0.4993, 0.4996, 0.4993, 0.4988]],
-    [14.82, [1.78, -0.45], [-3.57, 4.2], [-6.72, 0.53], [-3.47, -4.67],
-      [0.4995, 0.5, 0.5, 0.5, 0.5, 0.4999, 0.5002, 0.4998], [0.499, 0.4998, 0.4996, 0.4974]],
-  ], 18.45),
+  ...buildHumanToeSketches(path, sketch.rows, sketch.poleOffsetMm),
 };

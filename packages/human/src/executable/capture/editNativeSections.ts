@@ -4,8 +4,11 @@ import { HUMAN_F1_ARM_SKETCHES } from "../../internal/arm/f1-arm/HUMAN_F1_ARM_SK
 import type { HumanArmSketch } from "../../internal/arm/f1-arm/HumanArmSketch";
 import { editHumanArmSketches } from "../../internal/arm/f1-arm/editHumanArmSketches";
 import { editHumanJointSketches } from "../../internal/conic/measured-section/editHumanJointSketches";
+import { HUMAN_F1_TOE_SKETCHES } from "../../internal/digit/f1-toes/HUMAN_F1_TOE_SKETCHES";
 import { HUMAN_F1_LEG_SKETCHES } from "../../internal/leg/f1-leg/HUMAN_F1_LEG_SKETCHES";
 import type { HumanLegSketch } from "../../internal/leg/f1-leg/HumanLegSketch";
+import type { HumanToeSketch } from "../../internal/limbs/distal-wall/HumanToeSketch";
+import { editHumanToeSketches } from "../../internal/limbs/distal-wall/editHumanToeSketches";
 import { humanArmSections } from "../../internal/native-body/native-scaling/humanArmSections";
 import { humanHeadSections } from "../../internal/native-body/native-scaling/humanHeadSections";
 import { humanLegSections } from "../../internal/native-body/native-scaling/humanLegSections";
@@ -17,6 +20,7 @@ type Fields = Pick<IAutoMovieHumanNativeFields, "wall" | "roots" | "arm" | "leg"
 
 type Edits = Pick<IAutoMovieHumanNativeFields, "head" | "armSections" | "legSections"> & {
   trunkSections?: readonly HumanTrunkSketch[];
+  toeSketches?: Readonly<Record<string, readonly HumanToeSketch[]>>;
   legSketches?: readonly HumanLegSketch[];
   armSketches?: readonly HumanArmSketch[];
 };
@@ -40,6 +44,19 @@ export function editNativeSections<T extends Partial<Fields>>(
       const original = HUMAN_F1_TRUNK_SKETCHES;
       result.trunkSections = editHumanTrunkSketches(original, stations)
         .filter((row, i) => row !== original[i]);
+      continue;
+    }
+    if (group === "toeSketches") {
+      if (!reference.leg) throw new Error("Unavailable toe sketches.");
+      const edits: Record<string, HumanToeSketch[]> = {};
+      for (const [name, values] of entries(stations, group)) {
+        if (!Object.hasOwn(HUMAN_F1_TOE_SKETCHES, name))
+          throw new Error("Unknown toe sketch " + name);
+        const original = HUMAN_F1_TOE_SKETCHES[name]!.rows;
+        edits[name] = editHumanToeSketches(original, values)
+          .filter((row, i) => row !== original[i]);
+      }
+      result.toeSketches = edits;
       continue;
     }
     if (group === "legSketches") {
