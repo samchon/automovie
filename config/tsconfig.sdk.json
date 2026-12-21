@@ -3,7 +3,7 @@
     "noEmit": true,
     "noResolve": true,
     "noLib": true,
-    "types": [],
+    "types": ["*"],
     "jsx": "react-jsx",
     "module": "commonjs"
   },

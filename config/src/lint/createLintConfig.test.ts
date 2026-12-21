@@ -45,6 +45,16 @@ test("import restrictions distinguish private paths from public or similarly nam
     assert.ok(!restricted(specifier), specifier);
 });
 
+test("deterministicPow restricts **= as an AssignmentExpression", (): void => {
+  const rules: NonNullable<ReturnType<typeof createLintConfig>["rules"]> =
+    createLintConfig({ deterministicPow: true }).rules!;
+  const setting: unknown = rules["no-restricted-syntax"];
+  const [, ...entries] = setting as [string, ...{ selector: string; message: string }[]];
+  const selectors: string[] = entries.map((entry) => entry.selector);
+  assert.ok(selectors.includes('AssignmentExpression[operator="**="]'));
+  assert.ok(!selectors.includes('BinaryExpression[operator="**="]'));
+});
+
 interface IImportRestrictions {
   patterns: IImportPattern[];
 }

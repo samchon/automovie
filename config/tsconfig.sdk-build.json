@@ -1,4 +1,9 @@
 {
   "extends": "./tsconfig.sdk.json",
+  "compilerOptions": {
+    "paths": {
+      "@automovie/*": ["../packages/*/lib/index.d.ts"]
+    }
+  },
   "include": ["../packages/*/lib/**/*.d.ts", "../packages/*/lib/**/*.d.mts", "../packages/*/lib/**/*.d.cts"]
 }
