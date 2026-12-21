@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRomTolerance as tolerance,
@@ -35,6 +36,17 @@ export function prepareHumanAudit(
   displayed?: Parameters<typeof prepareContinuity>[3],
 ) {
   const rig = rigsOf(reader)?.get(id);
+  // Independently summed events can be adjacent doubles. At this one
+  // clock tick a single rounding of a body-sized FK coordinate can look
+  // like metres per second. Keep both samples and every resolved jump.
+  const resolution = Number.EPSILON * (rig?.stature ?? 0);
+  function rounded(a: Vector, b: Vector, start: number, end: number): boolean {
+    return end - start <= Number.EPSILON * end && Math3.adjacentFloat64(start, true) === end &&
+      V.horizontalDistance(a, b) <= resolution;
+  }
+  function groundSpeed(a: Vector, b: Vector, start: number, end: number): number {
+    return rounded(a, b, start, end) ? 0 : V.horizontalDistance(a, b) / (end - start);
+  }
   const profile = rig?.geometry ?? rig?.segments ?? rig?.profile;
   const path = full ? prepareContinuity(reader, id, true, displayed) : undefined;
   const self = full && profile ? preparePairs(profile, null) : undefined;
@@ -56,6 +68,8 @@ export function prepareHumanAudit(
   const airborne = rig?.airborne ?? [];
   let priorTime: number | undefined;
   let previous: Vector | null = null;
+  let secant: Vector | undefined;
+  let baseline = 0;
   let previousMass: Vector | null = null;
   let previousSole: ReturnType<typeof humanSignature>["sockets"] | undefined;
   let floor: { contact: Reader.IContact; local: ReturnType<typeof Rigid.prepareLocalPoint> } | undefined;
@@ -142,7 +156,7 @@ export function prepareHumanAudit(
         const last = lastPlant.get(c);
         if (last && last.time === priorTime && last.anchor === support.anchor && time > last.time)
           record("loose", time, c.part,
-            V.horizontalDistance(last.local, support.local) / (time - last.time), PLANT_SPEED);
+            groundSpeed(last.local, support.local, last.time, time), PLANT_SPEED);
         lastPlant.set(c, { anchor: support.anchor, local: support.local, time });
       }
     }
@@ -164,7 +178,7 @@ export function prepareHumanAudit(
         for (let i = 0; i < a.length; ++i) {
           const x = lastFloor.local(a[i]!), y = incoming.local(b[i]!);
           if (x.y <= BEARING && y.y <= BEARING)
-            record("skate", time, part, V.horizontalDistance(x, y) / (time - priorTime), PLANT_SPEED);
+            record("skate", time, part, groundSpeed(x, y, priorTime, time), PLANT_SPEED);
         }
       }
     }
@@ -178,6 +192,7 @@ export function prepareHumanAudit(
     const adjacent = covered && previous && priorTime !== undefined && time > priorTime &&
       priorFeet.length === feet.length && feet.every((foot, i) => foot === priorFeet[i]) &&
       !airborne.some((span) => span.start < time && span.end > priorTime!);
+    if (!adjacent) secant = undefined;
     if (firstCenter && !adjacent) {
       unresolved("balance", priorTime!, "No neighbouring observation on the same bearing feet.");
       firstCenter = null;
@@ -186,7 +201,14 @@ export function prepareHumanAudit(
       unresolved("balance", time, "The mass profile or a bearing patch is missing.");
     else if (adjacent && previous && center && priorTime !== undefined) {
       // Pinocchio b4a22836 unittest/com.cpp:239-252. Sampled secants only.
-      const velocity = V.scale(V.subtract(center, previous), 1 / (time - priorTime));
+      // Keep the preceding origin for two observations separated only
+      // by rounding. Never extend that baseline across a contact change.
+      if (!rounded(previous, center, priorTime, time)) {
+        secant = previous;
+        baseline = priorTime;
+      }
+      const velocity = secant ? V.scale(V.subtract(center, secant), 1 / (time - baseline))
+        : { x: 0, y: 0, z: 0 };
       if (firstCenter) capture(priorTime, firstCenter, velocity, previousSupports);
       capture(time, center, velocity, supports);
       firstCenter = null;

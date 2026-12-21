@@ -220,6 +220,34 @@ test("a planted foot sliding on the ground breaches its action even if the mass 
   assert.ok(!result.value.errors?.some((e) => e.axis === "loose" || e.axis === "speed"));
 });
 
+test("an adjacent event preserves real slip without amplifying a rounded foot position", () => {
+  const next = 0.5 + Number.EPSILON / 2;
+  const instant = { name: "beat", filmSecond: next };
+  for (const distance of [Number.EPSILON, 1e-6]) {
+    const reader = take((t) => ({ ...person(), frames: [joint("hips", 0, 1),
+      joint("leftFoot", t === next ? -1 + distance : -1), joint("rightFoot", 1)] }),
+      feet, [{ ...action, instants: [instant] }]);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success);
+    const loose = result.value.findings.find((f) => f.check === "loose");
+    assert.equal(!!loose, distance > Number.EPSILON);
+    if (loose) assert.equal(loose.time, next);
+  }
+});
+
+test("a rounded mass observation at an adjacent event uses the same support secant", () => {
+  const next = 0.5 + Number.EPSILON / 2;
+  for (const distance of [Number.EPSILON, 1e-6]) {
+    const reader = take((t) => person(0.95 + (t === next ? distance : 0)), feet,
+      [{ ...action, instants: [{ name: "beat", filmSecond: next }] }]);
+    const result = audit(reader).humanVerdicts(reader, rate);
+    assert.ok(result.success);
+    const balance = result.value.findings.find((f) => f.check === "balance");
+    assert.equal(!!balance, distance > Number.EPSILON, JSON.stringify(balance));
+    if (balance) assert.equal(balance.time, next);
+  }
+});
+
 test("only an unplanted sole sliding inside the bearing band skates", () => {
   for (const y of [0.005, 0.02]) {
     const reader = take((t) => {
