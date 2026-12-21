@@ -145,7 +145,7 @@ export function createExportAdmission(
       }
       outcomes.sort(compareExportOutcomes);
       if (measured) {
-        const checked = catalog.compiler().film.admitDelivery!({
+        const checked = catalog.compiler().film.admitDelivery({
           request: report.request,
           capture: report.capture,
           resources: report.resources,

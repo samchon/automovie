@@ -25,7 +25,7 @@ export function admitExport(
 ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
   const request: IAutoMovieExportRequest = structuredClone(props.request);
   let compiler: AutoMovieCompiler | undefined = new AutoMovieCompiler();
-  const precheck = compiler.film.admitDelivery!({
+  const precheck = compiler.film.admitDelivery({
     request,
     capture: null,
     resources: [],
@@ -61,7 +61,7 @@ export function admitExport(
   let transferred: boolean = false;
   try {
     const { revision, basis, metersPerUnit, captureBytes } = generation;
-    const header = compiler.film.admitDelivery!({
+    const header = compiler.film.admitDelivery({
       request,
       capture: { revision, basis, metersPerUnit, captureBytes, production: null },
       resources: [],
@@ -87,7 +87,7 @@ export function admitExport(
       resources =
         inspectExportSubjects(request, generation, outcomes, errors, catalog);
       outcomes.sort(compareExportOutcomes);
-      const admitted = compiler.film.admitDelivery!({
+      const admitted = compiler.film.admitDelivery({
         request,
         capture: { revision, basis, metersPerUnit, captureBytes, production: clock },
         resources,

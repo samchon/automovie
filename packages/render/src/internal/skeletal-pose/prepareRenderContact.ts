@@ -2,8 +2,7 @@ import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
-import { prepareRenderRig } from "./prepareRenderRig";
-import { readRenderRig } from "./readRenderRig";
+import { statelessModel } from "../compiler-services/statelessModel";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperPose,
@@ -50,10 +49,6 @@ export function prepareRenderContact(
   skeleton: IAutoMovieSkeleton,
   geometries: readonly THREE.BufferGeometry[],
 ): IPreparedRenderContact {
-  const rest: readonly IAutoMovieResolvedBone[] =
-    readRenderRig(prepareRenderRig({ skeleton }), {
-      pose: { skeleton: skeleton.id, root: null, joints: [] },
-    }).bones;
   const buffers: IPreparedMeshBuffers | undefined =
     readPreparedMeshBuffers(source);
   const sourcePositions: Float32Array | readonly number[] =
@@ -116,6 +111,11 @@ export function prepareRenderContact(
             ? {}
             : { physicalVertices: source.physicalVertices }),
         } as unknown as IAutoMovieMesh);
+  const rest: readonly IAutoMovieResolvedBone[] =
+    statelessModel().prepareSkinContact({
+      mesh: contactSource,
+      skeleton,
+    }).restBones;
 
   // Validate structural contact/strain contracts eagerly so invalid meshes fail
   // at prepare time, while deferring heavy HRBF grid sampling (`prepareRegionIndex`)
@@ -581,9 +581,10 @@ export function prepareRenderContact(
         const start: number = onContact === undefined ? 0 : performance.now();
 
         if (dirtyRest) {
-          currentRest = readRenderRig(prepareRenderRig({ skeleton: currentSkeleton }), {
-            pose: { skeleton: currentSkeleton.id, root: null, joints: [] },
-          }).bones;
+          currentRest = statelessModel().prepareSkinContact({
+            mesh: contactSource,
+            skeleton: currentSkeleton,
+          }).restBones;
           dirtyRest = false;
         }
 
