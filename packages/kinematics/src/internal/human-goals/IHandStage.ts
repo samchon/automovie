@@ -17,6 +17,8 @@ export interface IHandStage {
   readonly passage?: { edge: IAutoMovieRigidTransform; above: IAutoMovieRigidTransform };
   /** Wrist-relative working frame for a rigid stroke. */
   readonly material?: IAutoMovieRigidTransform;
+  /** Decisive stage instants (knots, beat crests, stroke extrema) for swivel & span certification. */
+  readonly decisive?: readonly number[];
   readonly independent?: (instant: Reader.IInstant) => ReturnType<IHandStage["wrist"]>;
   wrist(
     instant: Reader.IInstant,

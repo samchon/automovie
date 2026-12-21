@@ -66,8 +66,8 @@ export function prepareWearTransfer(
   const end = part.type === "custodyPlace" ? times.get(part.props.end) :
     part.props.back === undefined ? release : times.get(part.props.back);
   if (start === undefined || close === undefined || time === undefined || release === undefined || end === undefined ||
-      !(row.interval.start <= start && start <= close && close < time && time <= release &&
-        release <= end && end <= row.interval.end && end <= terminal) ||
+      row.interval.start > start || start > close || close >= time || time > release ||
+      release > end || end > row.interval.end || end > terminal ||
       (part.type === "gripOn" && (close === start || (part.props.back !== undefined && end === release))))
     return motionFailure("motion.dressing", "timing", prop, "ordered reach, grip, seating, release and return",
       "The dressing clock is incomplete, reversed or outside the action.");

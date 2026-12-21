@@ -21,6 +21,7 @@ import { initialCustody } from "../performance/initialCustody";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
+import { dressingSites } from "./dressingSites";
 import { prepareDressing } from "./prepareDressing";
 import { wearSeatTurns } from "./wearSeatTurns";
 
@@ -353,5 +354,39 @@ test("a directional wearable without declared round symmetry is never spun 180 d
   // Without round symmetry, wear orientation stays at exact opposed crown rotation (never spun 180 degrees).
   const worn = placed.value.custody[1]!;
   assert.ok(nclose(Math.abs(worn.frame.rotation.z), 1, 1e-12));
+});
+
+test("dressingSites requests wearer crown/nape and dresser grip sites for reachOverHead", () => {
+  const helmet = dressingSites([{
+    row: { ...row, performer: "a" },
+    parts: [{
+      type: "reachOverHead",
+      props: { prop: "helmet", wear: "wear", partner: "b", times: { lifted: "seat", placed: "release", release: "end" } },
+    }],
+  }], "b");
+  assert.ok(helmet.sites.has("crown"));
+  assert.ok(!helmet.sites.has("nape"));
+
+  const dresser = dressingSites([{
+    row: { ...row, performer: "a" },
+    parts: [{
+      type: "reachOverHead",
+      props: { prop: "helmet", wear: "wear", partner: "b", times: { lifted: "seat", placed: "release", release: "end" } },
+    }],
+  }], "a");
+  assert.ok(dresser.sites.has("gripLeft"));
+  assert.ok(dresser.sites.has("gripRight"));
+
+  const neckLoop = dressingSites([{
+    row: { ...row, performer: "a" },
+    parts: [{
+      type: "reachOverHead",
+      props: { type: "neckLoop", prop: "medal", partner: "a", times: { lifted: "seat", placed: "release", release: "end" } },
+    }],
+  }], "a");
+  assert.ok(neckLoop.sites.has("crown"));
+  assert.ok(neckLoop.sites.has("nape"));
+  assert.ok(neckLoop.sites.has("gripLeft"));
+  assert.ok(neckLoop.sites.has("gripRight"));
 });
 

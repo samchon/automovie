@@ -102,7 +102,7 @@ export function prepareCollarReach(
 
   const chain = new Set<string>([collar, `${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
   const held = solved.value.keyPoses[0]!.pose.joints.filter((item) => chain.has(item.bone));
-  const handIndex = Index[`${side}Hand`];
+  const lowerIndex = Index[`${side}LowerArm`];
   return { success: true, value: {
     ...track, bearing: true,
     freeArm: { arrival, release, collar: true, base: (time) => context.base(performer, time) },
@@ -111,9 +111,8 @@ export function prepareCollarReach(
       const base = owner.motion?.pose ?? basePose;
       const placed = { ...base, joints: [...base.joints.filter((item) => !chain.has(item.bone)), ...held] };
       const resolvedBones = resolve(placed);
-      const handBone = resolvedBones[handIndex];
-      const wristPos = handBone ? Rigid.preparePoint(owner.root)(handBone.worldPosition) : goal.point;
-      const bend = solved.value.poleAt({ root: owner.root, bones: resolvedBones }, wristPos) ?? goal.bend;
+      const elbowBone = resolvedBones[lowerIndex];
+      const bend = elbowBone ? Rigid.preparePoint(owner.root)(elbowBone.worldPosition) : goal.bend;
       return { success: true, value: { ...goal, bend, fitted: { pose: placed, bones: resolvedBones } } };
     },
   } };

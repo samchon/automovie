@@ -41,7 +41,7 @@ export function prepareClothExchange(
   const clothSubject = request.subject ?? textile.model.id;
   const propSubject = prop.subject ?? prop.model.id;
 
-  if (!(end > 0)) {
+  if (end <= 0) {
     return motionFailure(
       "motion.clothExchange",
       "timing",

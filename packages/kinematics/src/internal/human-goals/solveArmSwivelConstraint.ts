@@ -270,7 +270,7 @@ export function solveArmSwivelConstraint(
             const excess = range === null
               ? Math.abs(actual)
               : Math.max(actual - range.max, range.min - actual);
-            romSignedAxes.push((excess - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever);
+            romSignedAxes.push(excess * Q.DEG2RAD * lever);
           }
         }
         let frames: Map<string, Frame> | undefined;
@@ -488,11 +488,15 @@ export function solveArmSwivelConstraint(
   function runLmFrom(startSwivel: number, startExtra: readonly number[]): IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | null {
     const start = hasFreeSwivel ? [startSwivel, ...startExtra] : [...startExtra];
     let fatal: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding> | null = null;
+    let lastAllAdmitted = false;
     const result = descend({
       start,
-      maxIterations: 24,
+      maxIterations: 32,
       secondaryAfterPrimary: true,
-      relativeStepSize: 1e-3,
+      relativeStepSize: 1e-5,
+      stopAtTolerance: true,
+      skipFinalJacobian: true,
+      admitted: () => lastAllAdmitted,
       tolerance: () => Film.FILM_REFINEMENT,
       read(at) {
         const phi = hasFreeSwivel ? at[0]! : 0;
@@ -500,8 +504,10 @@ export function solveArmSwivelConstraint(
         const evaluated = evaluateAll(phi, ext);
         if ("success" in evaluated) {
           fatal = evaluated;
+          lastAllAdmitted = false;
           return { primary: [lever], secondary: [], inequalities: [] };
         }
+        lastAllAdmitted = evaluated.allAdmitted;
         const primary: number[] = [];
         const inequalities: number[] = [];
         for (let k = 0; k < evaluated.keys.length; ++k) {

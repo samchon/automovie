@@ -90,8 +90,8 @@ export function prepareOverHead(
   const end = row.interval.end;
   if (
     lifted === undefined || placed === undefined || release === undefined ||
-    !(row.interval.start <= start && start < lifted && lifted < placed &&
-      placed <= release && release <= end && end <= terminal)
+    row.interval.start > start || start >= lifted || lifted >= placed ||
+    placed > release || release > end || end > terminal
   ) {
     return motionFailure("motion.dressing", "timing", prop,
       "strictly ordered start, lifted, placed and release instants",

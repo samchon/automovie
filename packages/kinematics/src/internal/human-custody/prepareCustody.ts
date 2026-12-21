@@ -728,8 +728,42 @@ export function prepareCustody(
                 if (t !== undefined && actor) {
                   const resolved = context.resolve(part.props.target.on, origin, prop, actor, t);
                   if (resolved.success) {
+                    const landing = resolved.value;
                     const viaSite = part.props.via ? props.sites.get(prop)?.get(part.props.via) : undefined;
-                    out.push({ time: t, pose: viaSite ? Rigid.prepareParent(viaSite)(resolved.value) : resolved.value });
+                    const placeAt = (frame: Frame): Frame => viaSite ? Rigid.prepareParent(viaSite)(frame) : frame;
+                    const slab = part.props.freedom && part.props.freedom !== "preferred" &&
+                      part.props.freedom.type === "slab" ? part.props.freedom : undefined;
+                    if (slab && (!slab.of || slab.of.type === "world")) {
+                      const rawAxis = Q.rotateVector(
+                        slab.of?.type === "world" ? slab.of.transform.rotation : landing.rotation,
+                        slab.normal,
+                      );
+                      const axisLen = V.length(rawAxis);
+                      // Detect overflow in vector length arithmetic.
+                      if (axisLen > 0 && axisLen !== Infinity) {
+                        const axis = V.scale(rawAxis, 1 / axisLen);
+                        const turnAxis = Q.prepareAxisAngle(axis);
+                        const from = slab.turn?.from ?? -180;
+                        const to = slab.turn?.to ?? 180;
+                        const bias = slab.bias ?? Math.min(to, Math.max(from, 0));
+                        out.push({
+                          time: t,
+                          pose: placeAt(landing),
+                          spin: {
+                            stage: part.props,
+                            from,
+                            to,
+                            bias,
+                            poses: (deg: number) => [placeAt({
+                              position: landing.position,
+                              rotation: Q.multiply(turnAxis(deg), landing.rotation),
+                            })],
+                          },
+                        });
+                        return out;
+                      }
+                    }
+                    out.push({ time: t, pose: placeAt(landing) });
                   }
                 }
               }

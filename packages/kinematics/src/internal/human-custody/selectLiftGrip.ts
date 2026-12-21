@@ -14,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { limbFitViolation } from "../human-goals/limbFitViolation";
+import { solveContactSpin } from "../human-goals/solveContactSpin";
 import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
@@ -262,7 +264,8 @@ export function selectLiftGrip(
     }
     if (!extras.length) return { status: "admitted", handle: local, poses };
     let fitsExtra = true;
-    for (const [extraIdx, { time, place, actor, carrySocket }] of extras.entries()) {
+    let stage0Spins: Map<object, number> | undefined;
+    for (const [extraIdx, { time, place, actor, carrySocket, spin, opening }] of extras.entries()) {
       const middle = actor?.bones?.[elbow];
       if (!actor?.bones || !middle)
         return {
@@ -270,10 +273,57 @@ export function selectLiftGrip(
           target: owner.id,
           reason: `The performer lacks posed arm bones at subsequent target ${extraIdx} (${time.toFixed(3)} s).`,
         };
+      const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+      const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
+      if (spin) {
+        const bones = actor.bones;
+        const chosen = solveContactSpin(spin.from, spin.to, spin.bias, (angle) => {
+          let worst = 0;
+          for (const frame of spin.poses(angle)) {
+            const wrist = parent(Rigid.prepareCompose(frame)(local));
+            worst = Math.max(worst, limbFitViolation(fit(actor.root, basePose, bones, {
+              point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+            }, context.row.action)));
+          }
+          return worst;
+        });
+        if (chosen === undefined) {
+          fitsExtra = false;
+          break;
+        }
+        if (spin.stage) {
+          stage0Spins ??= new Map();
+          stage0Spins.set(spin.stage, chosen);
+        }
+        continue;
+      }
+      if (opening) {
+        const bones = actor.bones;
+        const midDeg = (opening.minDeg + opening.maxDeg) / 2;
+        const chosen = solveContactSpin(opening.minDeg, opening.maxDeg, midDeg, (deg) => {
+          let worst = 0;
+          for (const frame of opening.posesAt(deg)) {
+            const wrist = parent(Rigid.prepareCompose(frame)(local));
+            worst = Math.max(worst, limbFitViolation(fit(actor.root, basePose, bones, {
+              point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+            }, context.row.action)));
+          }
+          return worst;
+        });
+        if (chosen === undefined) {
+          fitsExtra = false;
+          break;
+        }
+        if (opening.stage) {
+          stage0Spins ??= new Map();
+          stage0Spins.set(opening.stage, chosen);
+        }
+        continue;
+      }
       const wrist = parent(carrySocket ?? place(local));
-      const extraRes = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+      const extraRes = fit(actor.root, basePose,
         actor.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
-          bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position },
+          bend, contact: grip.position },
         context.row.action);
       if (!extraRes.success) {
         recordMiss(frames.length + extraIdx, time, extraRes);
@@ -281,7 +331,12 @@ export function selectLiftGrip(
         break;
       }
     }
-    if (fitsExtra) return { status: "admitted", handle: local, poses };
+    if (fitsExtra) return {
+      status: "admitted",
+      handle: local,
+      poses,
+      ...(stage0Spins ? { solvedSpins: stage0Spins } : {}),
+    };
   }
   // Stage 1: Coupled G1 projected LM over declared attachment manifold,
   // bounded downstream spins/openings, and per-key elbow swivels.

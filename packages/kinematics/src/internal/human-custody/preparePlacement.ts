@@ -127,18 +127,25 @@ export function preparePlacement(
   if (via !== undefined && !site) return motionFailure("motion.custody", "reference", via,
     "a measured placement site", "The held prop has no such socket.");
   if (slab) {
-    // Project the entered site rotation onto the allowed spins. Keeping the
-    // site's position fixed also preserves an off-centre contact after yaw.
+    // Project the entered site rotation onto the allowed spins, or apply the
+    // coupled slab yaw solved during grasp preparation when present. Keeping
+    // the site's position fixed preserves an off-centre contact after yaw.
     const axis = Q.rotateVector(slab.of?.type === "world" ? slab.of.transform.rotation : landing.rotation, slab.normal);
     const length = V.length(axis);
     // Detect overflow in vector length arithmetic.
-    if (length > 0 && length < Infinity) {
+    if (length > 0 && length !== Infinity) {
       // Valid nonzero slab normal.
     } else return motionFailure("motion.custody", "parameter", prop, "a nonzero finite slab normal",
       "The resting face has no rotation axis.");
-    const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
-    const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
-    if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
+    const coupledYaw = context.solvedSpins?.get(request);
+    if (coupledYaw !== undefined) {
+      const turnAxis = Q.prepareAxisAngle(V.scale(axis, 1 / length));
+      landing = { ...landing, rotation: Q.multiply(turnAxis(coupledYaw), landing.rotation) };
+    } else {
+      const entered = site ? Q.multiply(entry.rotation, site.rotation) : entry.rotation;
+      const spin = Geometry.prepareSwingTwistComponent(axis)(Q.multiply(entered, Q.inverse(landing.rotation)));
+      if (spin) landing = { ...landing, rotation: Q.multiply(spin, landing.rotation) };
+    }
   }
   const pose: Frame = site ? Rigid.prepareParent(site)(landing) : landing;
   const direction = Q.rotateVector(landing.rotation, request.approach ?? { x: 0, y: -1, z: 0 });

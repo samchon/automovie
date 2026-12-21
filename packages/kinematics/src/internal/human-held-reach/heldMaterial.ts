@@ -60,7 +60,8 @@ export function heldMaterial(
   const wrist: Frame = Rigid.prepareCompose(grip.frame)(hold.frame);
   const material: Frame = local.value ? Rigid.prepareCompose(wrist)(local.value) : wrist;
   const { x, y, z } = material.position;
-  if (!(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) < Infinity))
+  // Detect overflow in composed transform arithmetic.
+  if (Math.abs(x) === Infinity || Math.abs(y) === Infinity || Math.abs(z) === Infinity)
     return motionFailure("motion.reach", "range", prop, "a representable wrist offset",
       "The composed material point exceeds the coordinate range.", path);
   return { success: true, value: material };

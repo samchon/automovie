@@ -456,12 +456,11 @@ export function prepareReach(
   // (ozz-animation@744eb9d ik_two_bone_job.cc:231-279 + projected LM).
   let swivelDegrees = 0;
   if (!elbow && rig?.skeleton && rig.resolve) {
-    const geometry = rig.geometry ?? rig.segments ?? rig.profile;
-    const actor = geometry ? context.base(performer, { filmSecond: ready }) : undefined;
+    const actor = context.base(performer, { filmSecond: ready });
     const stage0 = prepared[0]!;
     const wristRes = actor?.bones ? (stage0.independent ? stage0.independent({ filmSecond: ready })
       : stage0.wrist({ filmSecond: ready }, actor)) : undefined;
-    if (geometry && actor?.bones && wristRes?.success) {
+    if (actor?.bones && wristRes?.success) {
       const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
       const prePose = clearedThumb && thumbBones
         ? { ...basePose, joints: [...basePose.joints.filter((j) => !thumbBones.has(j.bone)), ...clearedThumb] }
@@ -513,13 +512,24 @@ export function prepareReach(
         return { success: true, value: null };
       };
       for (const stage of prepared) {
-        const startRes = addStageKey(stage, { filmSecond: stage.start });
-        if (!startRes.success) return startRes;
-        if (stage.end > stage.start && !stage.fixed) {
-          const midRes = addStageKey(stage, { filmSecond: (stage.start + stage.end) / 2 });
-          if (!midRes.success) return midRes;
-          const endRes = addStageKey(stage, { filmSecond: stage.end, side: "left" });
-          if (!endRes.success) return endRes;
+        if (stage.decisive?.length) {
+          const seen = new Set<number>();
+          for (const t of stage.decisive) {
+            if (seen.has(t)) continue;
+            seen.add(t);
+            const sideOpt = t === stage.end && stage.end > stage.start ? "left" as const : undefined;
+            const res = addStageKey(stage, sideOpt ? { filmSecond: t, side: sideOpt } : { filmSecond: t });
+            if (!res.success) return res;
+          }
+        } else {
+          const startRes = addStageKey(stage, { filmSecond: stage.start });
+          if (!startRes.success) return startRes;
+          if (stage.end > stage.start && !stage.fixed) {
+            const midRes = addStageKey(stage, { filmSecond: (stage.start + stage.end) / 2 });
+            if (!midRes.success) return midRes;
+            const endRes = addStageKey(stage, { filmSecond: stage.end, side: "left" });
+            if (!endRes.success) return endRes;
+          }
         }
       }
       if (repeat?.stroke.type === "meeting") {

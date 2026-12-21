@@ -292,7 +292,7 @@ export function solveCoupledGrip(props: ICoupledGripProps): ICoupledGripResult {
             const excess = range === null
               ? Math.abs(actual)
               : Math.max(actual - range.max, range.min - actual);
-            inequalities.push((excess - Rom.ROM_TOLERANCE) * Q.DEG2RAD * lever);
+            inequalities.push(excess * Q.DEG2RAD * lever);
           }
         }
         if (selfPairs) {

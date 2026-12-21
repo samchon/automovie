@@ -67,7 +67,7 @@ export function prepareTraceStage(
     const normal = Q.rotateVector(face.rotation, { x: 0, y: 1, z: 0 });
     const offset = V.subtract(fixed.position, face.position);
     const axis = twist ? normal : V.cross(offset, normal);
-    if (!(V.length(axis) > 0)) return unsupported();
+    if (V.length(axis) <= 0) return unsupported();
     const turn = Q.prepareAxisAngle(V.normalize(axis));
     const { share } = Sampling.prepareMinimumJerk();
     const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
@@ -79,7 +79,8 @@ export function prepareTraceStage(
         rotation: Q.multiply(rotation, fixed.rotation),
       } };
     };
-    return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at } };
+    const decisive = [start, start + (end - start) / (2 * count), end];
+    return { success: true, value: { ...bound.value, fixed: undefined, decisive, wrist: at, independent: at } };
   }
   if (trace.type === "between" && stage.type === "stroke") {
     const { from, to } = trace;
@@ -102,8 +103,9 @@ export function prepareTraceStage(
       // Both endpoints follow the same sampled body. Never freeze the
       // shoulder at entry or replay intervening cycles on a seek.
       const { share } = Sampling.prepareMinimumJerk();
+      const decisive = [start, start + (end - start) / (2 * count), end];
       return { success: true, value: {
-        ...a.value, fixed: undefined, independent: undefined,
+        ...a.value, fixed: undefined, independent: undefined, decisive,
         wrist(instant, actor) {
           const t = instant.filmSecond;
           const phase = t <= start || t >= end ? 0 : (((t - start) / (end - start)) * count) % 1;
@@ -125,7 +127,8 @@ export function prepareTraceStage(
       const phase = t <= start || t >= end ? 0 : (((t - start) / (end - start)) * count) % 1;
       return { success: true, value: path(2 * Math.min(phase, 1 - phase)) };
     };
-    return { success: true, value: { ...a.value, fixed: undefined, wrist: at, independent: at } };
+    const decisive = [start, start + (end - start) / (2 * count), end];
+    return { success: true, value: { ...a.value, fixed: undefined, decisive, wrist: at, independent: at } };
   }
   if (trace.type === "trace" && trace.path.type === "rebound" && stage.type === "trace" && trace.effector) {
     const { frame, effector, path } = trace;
@@ -194,7 +197,14 @@ export function prepareTraceStage(
         rotation: origin.rotation,
       } };
     };
-    return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at } };
+    const decisive: number[] = [];
+    for (let k = 0; k < knots.length; ++k) {
+      decisive.push(knots[k]!);
+      if (k > 0 && rise > 0 && k + 1 < knots.length) {
+        decisive.push((knots[k]! + knots[k + 1]!) / 2);
+      }
+    }
+    return { success: true, value: { ...bound.value, fixed: undefined, decisive, wrist: at, independent: at } };
   }
   if (trace.type !== "trace" || trace.path.type !== "circle" || !trace.effector) return unsupported();
   const { frame, effector, path } = trace;
@@ -301,5 +311,7 @@ export function prepareTraceStage(
     edge: { position: edge, rotation: wrist.rotation },
     above: { position: V.add(edge, clearance.rise), rotation: wrist.rotation },
   } : undefined;
-  return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at, passage } };
+  const period = (end - start) / cycles;
+  const decisive = [start, start + period * 0.25, start + period * 0.5, start + period * 0.75, end];
+  return { success: true, value: { ...bound.value, fixed: undefined, decisive, wrist: at, independent: at, passage } };
 }
