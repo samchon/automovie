@@ -60,6 +60,36 @@ test("one hand supplies distinct local palm, back and grip frames without drives
   assert.ok(!materialSiteMesh(materialSiteInput("palmRight", [...observations, observations[0]!])).success);
 });
 
+test("a supporting palm clears the fixed thumb root on either side", () => {
+  for (const side of ["left", "right"] as const) {
+    const sign = side === "left" ? 1 : -1;
+    const rows = hand().map((item): Observation => ({
+      ...item, joint: item.joint.replace("right", side) as Observation["joint"],
+      center: { ...item.center, z: sign * Math.abs(item.center.z) },
+    }));
+    const site = side === "left" ? "palmBearingLeft" : "palmBearingRight";
+    assert.ok(!materialSiteMesh(materialSiteInput(site, rows)).success);
+    rows.push({
+      ...rows[0]!, joint: `${side}ThumbMetacarpal`, radius: 10,
+      center: { x: 130, y: 1188, z: sign * 620 },
+    });
+    const mesh = materialSiteMesh(materialSiteInput(site, rows));
+    assert.ok(mesh.success && "mesh" in mesh.value && mesh.value.thumb);
+    const palm = humanMaterialSite(site, mesh);
+    assert.ok(palm.success);
+    const { point, normal, forward } = palm.value;
+    const { origin, thumb, mesh: { positions } } = mesh.value;
+    const contact = V.add(origin, point);
+    assert.ok(Math.abs(V.dot(V.subtract(thumb.centre, contact), normal) + thumb.radius) < 1e-12);
+    assert.ok(normal.y < 0 && forward.x * sign > 0);
+    assert.ok(Math.abs(V.dot(forward, normal)) < 1e-12);
+    for (let i = 0; i < positions.length; i += 3) {
+      const p = { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
+      assert.ok(V.dot(V.subtract(p, contact), normal) <= 1e-12);
+    }
+  }
+});
+
 test("the fist advances from the middle knuckle by its measured radius", (): void => {
   const rows = hand();
   for (const radius of [9, 11]) {

@@ -498,7 +498,7 @@ export function installHumanModel(
                   !thighSite(demand.site) && demand.site !== "abdomen" && demand.site !== "lowerBack" &&
                   demand.site !== "nape" && demand.site !== "throat" && demand.site !== "back" &&
                   demand.site !== "liver" && demand.site !== "spleen" && demand.site !== "groin" &&
-                  !/^(kidney|ribs|neck|knee|shin|calf|upperArm|elbow|forearm|wrist|instep|footTop|heel|ball|toe|sole|palm|grip|fist|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
+                  !/^(kidney|ribs|neck|knee|shin|calf|upperArm|elbow|forearm|wrist|instep|footTop|heel|ball|toe|sole|palm|palmBearing|grip|fist|handBack|(thumb|index|middle|ring|little)(Pad|Tip))(Right|Left)$/.test(demand.site))
                 return unavailable("humanoidSite", "an oriented head, trunk, seat, thigh, knee, forearm, foot, hand or digit surface");
               const member = find(context, source);
               if (!member) return unavailable("humanoidSite", "a registered Human");

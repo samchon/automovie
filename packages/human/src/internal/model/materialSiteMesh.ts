@@ -28,6 +28,7 @@ interface ISurface {
   toward: Point;
   centre?: Point;
   knuckleRadius?: number;
+  thumb?: { centre: Point; radius: number };
   height?: { floor: number; crown: number };
   shoulders?: { leftUpperArm: Point; rightUpperArm: Point };
   mesh: ReturnType<typeof humanPolygonMesh>;
@@ -37,6 +38,7 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
   const { bone, names, observations } = input;
   try {
     const bones: Bone[] = [];
+    let thumb: ISurface["thumb"];
     let floor: number = Infinity;
     let crown: number | undefined;
     // Place each observation once. Preserve diagnostic order even if the
@@ -69,6 +71,11 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       }
       if (!(item.radius && item.radius > 0 && Number.isFinite(item.radius)))
         throw new Error(`Missing positive T radius on ${name}.`);
+      if (bone.endsWith("Hand") && name.endsWith("ThumbMetacarpal")) {
+        const [z, y, x] = convert(item.center);
+        thumb = { centre: { x, y, z }, radius: item.radius / unit };
+        continue;
+      }
       if (name.endsWith("Hand") && !(item.wristRadius && item.wristRadius > 0 && Number.isFinite(item.wristRadius)))
         throw new Error(`Missing positive T wrist radius on ${name}.`);
       const tip = name.endsWith("Distal") || (bone === "head" && (name === "head" || name === "jaw"));
@@ -113,6 +120,7 @@ export function materialSiteMesh(input: ReturnType<typeof materialSiteInput>): R
       ? bones.find((row: Bone): boolean => row.bone.endsWith("MiddleProximal"))!
       : bones[1]!).position);
     const surface: ISurface = { bone, origin, toward, mesh: humanPolygonMesh(selected) };
+    if (thumb) surface.thumb = thumb;
     if (bone.endsWith("Hand"))
       surface.knuckleRadius = bones.find((row) => row.bone.endsWith("MiddleProximal"))!.radius;
     if (crown !== undefined) {

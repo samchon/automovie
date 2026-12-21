@@ -16,6 +16,7 @@ import type {
 import { regionSurfaceRay } from "../humanoid-surfaces/regionSurfaceRay";
 import { materialSiteFailure } from "./materialSiteFailure";
 import type { materialSiteMesh } from "./materialSiteMesh";
+import { palmSupport } from "./palmSupport";
 
 type Site = IAutoMovieCompilerModel.IHumanoidSite["site"];
 type Point = IAutoMovieVector3;
@@ -81,12 +82,12 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       return { point: V.addScaled(start, direction, hit.distance), triangle: hit.triangle };
     }
     const region = regions[site];
-    if (region || site === "palmLeft" || site === "palmRight") {
+    if (region || site.startsWith("palm")) {
       let start: Point;
       let direction: Point;
       let reference: Point = axis;
       if (!mesh.indices) throw new Error("Missing indexed material surface.");
-      if (site === "palmLeft" || site === "palmRight") {
+      if (!region) {
         start = V.prepareLerp(origin, toward)(0.5);
         direction = down;
       } else {
@@ -134,6 +135,14 @@ export function humanMaterialSite(site: Site, surface: ReturnType<typeof materia
       const a = vertex(0);
       const normal = unit(V.cross(V.subtract(vertex(1), a), V.subtract(vertex(2), a)));
       if (!(V.dot(normal, ray.direction) > 0)) throw new Error(`No outward exit for ${site}.`);
+      const thumb = surface.value.thumb;
+      if (thumb && V.dot(V.subtract(thumb.centre, hit.point), normal) + thumb.radius > 0) {
+        const bearing = palmSupport(mesh.positions, indices, thumb, axis, start, normal);
+        return { success: true, value: {
+          bone, point: V.subtract(bearing.point, origin), normal: bearing.normal,
+          forward: tangent(reference, bearing.normal),
+        } };
+      }
       return { success: true, value: {
         bone, point: V.subtract(hit.point, origin), normal, forward: tangent(reference, normal),
       } };

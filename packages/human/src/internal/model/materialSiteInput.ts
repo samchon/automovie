@@ -41,5 +41,5 @@ export function materialSiteInput(site: Site, observations: readonly Observation
   if (digit) return select((side + digit[0]!.toUpperCase() + digit.slice(1) + "Distal") as AutoMovieHumanoidBone);
   return select(`${side}Hand`, ...["Index", "Middle", "Ring", "Little"].map(
     (finger: string): string => side + finger + "Proximal",
-  ));
+  ), ...(site.startsWith("palmBearing") ? [side + "ThumbMetacarpal"] : []));
 }

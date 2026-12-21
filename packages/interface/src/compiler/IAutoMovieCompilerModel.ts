@@ -133,8 +133,16 @@ export declare namespace IAutoMovieCompilerModel {
 
   /** Select one material frame from the measured side of the body. */
   export interface IHumanoidSite {
-    /** Shared names select the oriented socket. Refuse missing measurements. */
-    readonly site: AutoMovieHumanoidSocket | AutoMovieHumanoidRegion;
+    /**
+     * Select a measured socket or region. Refuse missing measurements.
+     * A palm bearing places a flat support through the mid-hand while
+     * clearing the fixed thumb root. Moving digits still require a pose.
+     */
+    readonly site:
+      | AutoMovieHumanoidSocket
+      | AutoMovieHumanoidRegion
+      | "palmBearingLeft"
+      | "palmBearingRight";
   }
 
   /** Pose the measured modules on the canonical rig. */
