@@ -35,6 +35,7 @@ import { preparePerformanceReader } from "./preparePerformanceReader";
 import { prepareRootTracks } from "./prepareRootTracks";
 import { publishShape } from "./publishShape";
 import { readPhysicalShape } from "./readPhysicalShape";
+import { shapeId } from "./shapeId";
 import { retainedMotion } from "./retainedMotion";
 import { type IRig, projectPolygon, rigSite } from "./retainedRigs";
 import { selectWindow } from "./selectWindow";
@@ -240,7 +241,7 @@ export function projectSolvedPerformance(
             for (const shape of segment.shapes) {
               const { id: key, transform, material, ...geom } = shape;
               shapes.push({
-                id: JSON.stringify([id, segment.bone, key]), entryId: id, partId: segment.bone,
+                id: shapeId(id, segment.bone, key), entryId: id, partId: segment.bone,
                 bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(frame),
                 frame: Rigid.prepareCompose(frame)(transform), anchored: false, geometry: geom, material: null,
               });
@@ -255,7 +256,7 @@ export function projectSolvedPerformance(
             for (const shape of list) {
               const { id: key, transform, material, ...geom } = shape;
               shapes.push({
-                id: JSON.stringify([id, partId, key]), entryId: id, partId,
+                id: shapeId(id, partId, key), entryId: id, partId,
                 bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(subject.root),
                 frame: toWorld(transform), anchored: false, geometry: geom,
                 material: typeof model !== "string" && "model" in model ? model.model.surfaces[partId] ?? model.model.material : null,
@@ -400,6 +401,22 @@ export function projectSolvedPerformance(
     || hasDemandFrames || (solved.pendingCount > 0 && !recording)
     || (domainActors.size > 0 && !recording);
 
+  const poseAddedSolids = (
+    rig: IRig | undefined,
+    actor: Reader.ISubject,
+    actorBones: Reader.ISubject["bones"],
+    addedSolids: NonNullable<ReturnType<typeof extraSolids.get>>,
+  ): Shape[] => {
+    const world = Rigid.prepareCompose(actor.root);
+    const posedShapes: Shape[] = [];
+    for (const { shape, frame, bounds, carrier } of addedSolids) {
+      const anchor = carrier && rig && actorBones && rigSite(rig, actorBones, carrier);
+      const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
+      posedShapes.push(publishShape({ ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds }));
+    }
+    return posedShapes;
+  };
+
   let projected: Reader;
   if (!needCustomProjection) {
     const restricted = selectWindow(
@@ -435,13 +452,8 @@ export function projectSolvedPerformance(
         const actorBones = actor.bones ?? staticBones.get(id) ?? null;
         const world = Rigid.prepareCompose(actor.root);
         const addedSolids = extraSolids.get(id);
-        if (addedSolids && shapedSet.has(id)) {
-          for (const { shape, frame, bounds, carrier } of addedSolids) {
-            const anchor = carrier && rig && actorBones && rigSite(rig, actorBones, carrier);
-            const posed = world(anchor ? Rigid.prepareCompose(anchor)(frame) : frame);
-            shapes.push(publishShape({ ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds }));
-          }
-        }
+        if (addedSolids && shapedSet.has(id))
+          shapes.push(...poseAddedSolids(rig, actor, actorBones, addedSolids));
         const plan = planById.get(id);
         let entity: (typeof solved.plans)[number]["movements"][number] | undefined;
         if (plan?.movements.length) {
@@ -497,12 +509,27 @@ export function projectSolvedPerformance(
       if (extraShapesById.size > 0) {
         const mergedPlans = solved.plans.map((plan) => {
           const added = extraShapesById.get(plan.id);
-          if (!added || plan.animated) return plan;
-          const entry = solved.subjects.get(plan.id)!;
-          return prepareRootTracks(
-            entry.subject, added, timing.tracks, timing.interval, plan.movements,
-            rigs.get(plan.id), undefined, undefined,
-          );
+          if (!added) return plan;
+          if (!plan.animated) {
+            const entry = solved.subjects.get(plan.id)!;
+            return prepareRootTracks(
+              entry.subject, added, timing.tracks, timing.interval, plan.movements,
+              rigs.get(plan.id), undefined, undefined,
+            );
+          }
+          const addedSolids = extraSolids.get(plan.id);
+          const rig = rigs.get(plan.id);
+          if (!addedSolids) return plan;
+          return {
+            ...plan,
+            sample(...args: Parameters<typeof plan.sample>): ReturnType<typeof plan.sample> {
+              const res = plan.sample(...args);
+              if (res.errors?.length || res.shapes.length) return res;
+              const actor = res.subject;
+              const actorBones = actor.bones ?? staticBones.get(plan.id) ?? null;
+              return { ...res, shapes: poseAddedSolids(rig, actor, actorBones, addedSolids) };
+            },
+          };
         });
         Object.defineProperty(projected, retainedMotion, {
           value: new MotionEnvelope(mergedPlans, snapshot.selection, projected),

@@ -133,7 +133,7 @@ export namespace bindPerformance {
   const used: Set<string> = new Set();
   for (const row of snapshot.performers) {
     if (row.source.type === "placement") {
-      const identity: string = JSON.stringify([row.source.path, row.source.iterations]);
+      const identity: string = `${row.source.path.length}:${row.source.path.map((s) => `${s.length}:${s}`).join("")}|${row.source.iterations.join(",")}`;
       if (used.has(identity)) return motionFailure("motion.entry", "duplicate", row.id,
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
@@ -181,7 +181,7 @@ export namespace bindPerformance {
   const humans = pinchesByKey?.size && precomputed
     ? timing.humans?.map((action) => {
       const expanded = action.parts.flatMap((part, partIndex) =>
-        pinchesByKey.get(precomputed.digest([action.row.performer, action.row.occurrence, partIndex])) ?? [part]);
+        pinchesByKey.get(precomputed.digest([action.row.performer, action.row.action, action.row.occurrence, partIndex])) ?? [part]);
       return expanded.length !== action.parts.length || expanded.some((p, i) => p !== action.parts[i])
         ? { ...action, parts: expanded } : action;
     })
@@ -303,15 +303,15 @@ export namespace bindPerformance {
   const occurrenceByKey = precomputed ? new Map<string, Reader.IAction["occurrence"]>() : undefined;
   if (precomputed && humans?.length) {
     for (const action of humans) {
-      const occKey = precomputed.digest([action.row.performer, action.row.occurrence]);
+      const occKey = precomputed.digest([action.row.performer, action.row.action, action.row.occurrence]);
       rowByOccurrenceKey!.set(occKey, action.row);
       for (const [partIndex, part] of action.parts.entries())
-        partByKey!.set(precomputed.digest([action.row.performer, action.row.occurrence, partIndex]), part);
+        partByKey!.set(precomputed.digest([action.row.performer, action.row.action, action.row.occurrence, partIndex]), part);
     }
   }
   if (precomputed) {
     for (const row of timing.actions)
-      occurrenceByKey!.set(precomputed.digest([row.performer, row.occurrence]), row.occurrence);
+      occurrenceByKey!.set(precomputed.digest([row.performer, row.action, row.occurrence]), row.occurrence);
   }
   for (const i of order) {
     const row = performers[i]!;

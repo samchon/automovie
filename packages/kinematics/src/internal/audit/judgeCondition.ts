@@ -99,12 +99,14 @@ export function judgeCondition(
     "an interval with provable extrema", "The retained poses do not certify the condition between samples.");
   const hull = Geometry.prepareConvexHull2D();
   const seconds = from;
-  const worst: Map<string, Verdict.IBreach> = new Map();
+  const worst = new Map<string, Map<string | undefined, Verdict.IBreach>>();
   function breach(subject: string, measured: number, required: number, other?: string): void {
-    const key = JSON.stringify([subject, other]);
-    const prior = worst.get(key);
-    if (!prior || Math.abs(prior.measured - required) < Math.abs(measured - required))
-      worst.set(key, { subject, other, seconds, measured, required, from, to });
+    let byOther = worst.get(subject);
+    const prior = byOther?.get(other);
+    if (!prior || Math.abs(prior.measured - required) < Math.abs(measured - required)) {
+      if (!byOther) worst.set(subject, byOther = new Map());
+      byOther.set(other, { subject, other, seconds, measured, required, from, to });
+    }
   }
   if (condition.type === "standing" || condition.type === "at-stop") {
     const id: string = condition.subject;
@@ -180,7 +182,7 @@ export function judgeCondition(
       if (measured < required) breach(a.subject, measured, required, b.subject);
     }
   }
-  if (worst.size) breaches.push(...worst.values());
+  if (worst.size) for (const byOther of worst.values()) breaches.push(...byOther.values());
   else holds.push({ from, to });
   return { success: true, value: { holds, breaches } };
 }

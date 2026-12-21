@@ -15,6 +15,7 @@ import { prepareComposition } from "./prepareComposition";
 import { registerPhaseClock } from "./registerPhaseClock";
 import { schedulePerformance } from "./schedulePerformance";
 import { standingExit } from "./standingExit";
+import { stationaryTake } from "./stationaryTake";
 import type { IHumanAction } from "../human-action/IHumanAction";
 
 const clock = registerPhaseClock({ register: (definition) => definition.execute });
@@ -802,4 +803,70 @@ test("missing phase length refuses cleanly without throwing during scheduling", 
   }, 0);
   const result = schedulePerformance(context, clock, ["a"], [missing], []);
   assert.equal(result.success, false);
+});
+
+test("stationaryTake admits an aimed reach after multi-performer plain stands", () => {
+  const standAction = (performer: string): IHumanAction => ({
+    row: {
+      performer, action: "wait", program: "stand", role: null, overlay: null, entry: 0,
+      interval: { start: 0, end: 0.3 }, entryBase: "standing", exitBase: "standing",
+      defaults: [], variations: [], requested: undefined,
+      decisive: null, instants: [], events: [],
+      occurrence: { root: "p", path: [performer, "wait"], iterations: [] },
+    },
+    parts: [
+      { type: "entered", props: {} },
+      { type: "stand", props: {} },
+    ],
+  });
+  const baseSelection = {
+    performer: "a", action: "pickUp", start: 0.3,
+    occurrence: { root: "p", path: ["a", "pickUp"], iterations: [] },
+    performers: [{ id: "a" }, { id: "b" }],
+    props: [],
+    previous: [standAction("a"), standAction("b")],
+    draw: () => ({ success: true as const, value: false }),
+    hands: () => ({ left: new Set<string>(), right: new Set<string>(), bearing: new Set<"left" | "right">() }),
+    against: () => [],
+  };
+  assert.equal(stationaryTake(baseSelection), "stand");
+  assert.equal(stationaryTake({
+    ...baseSelection,
+    previous: [
+      standAction("a"),
+      { ...standAction("b"), parts: [{ type: "entered", props: {} }, { type: "stand", props: { sway: 0.05 } }] },
+    ],
+  }), undefined);
+});
+
+test("toward side selection resolves a partner performer human site at entry", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const partnerOrigin = { position: { x: 0, y: 0, z: 0.52 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const partnerRig = prepareBarRig({
+    actor: "a",
+    skeleton: { id: "a", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "palmRight", bone: "hips", frame: { position: { x: -0.3, y: 1.4, z: 0.2 }, rotation: origin.rotation } }],
+  });
+  const partnerBones = partnerRig.resolve!({ skeleton: "a", root: null, joints: [] });
+  const base = call("b", {
+    timing: { phases: [{ name: "react", length: 0.3, fixed: true }] },
+    groups: {
+      parts: [{
+        type: "sided",
+        by: { type: "toward", target: { type: "site", entity: "a", site: "palmRight" }, other: true },
+        left: { type: "stand", props: {} },
+        right: { type: "stand", props: {} },
+      }],
+    },
+  }, 0);
+  const react: IPerformanceCall = {
+    ...base,
+    index: 1,
+    entry: () => origin,
+    performerEntry: (id) => (id === "a" ? partnerOrigin : origin),
+    performerBar: (id) => (id === "a" ? { rig: partnerRig, joints: [], bones: partnerBones } : undefined),
+  };
+  const result = schedulePerformance(context, clock, ["a", "b"], [react], []);
+  assert.ok(result.success, JSON.stringify(result));
+  assert.equal(result.value.actions.length, 1);
 });

@@ -164,8 +164,8 @@ export function prepareComposition(
     const sense = length.sense ?? "seen";
     if (actor?.seed === undefined || length.discipline || length.skill) return;
     const seed = Random.deriveSeed(String(actor.seed), input.performer, selection!.action, occurrence.root,
-      ...occurrence.path, JSON.stringify(occurrence.iterations), "latency", sense,
-      JSON.stringify(length.stimulus ?? null), String(length.repeat ?? 0));
+      ...occurrence.path, `[${occurrence.iterations.join(",")}]`, "latency", sense,
+      length.stimulus === undefined ? "null" : `s:${length.stimulus}`, String(length.repeat ?? 0));
     choices.set(length, responseDelay("reaction", seed, actor.profile?.attributes?.morale, 0, sense));
   }, entered(length) {
     if (!selection) return undefined;

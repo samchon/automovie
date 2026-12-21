@@ -11,7 +11,6 @@ import {
 import { AutoMovieHumanModel, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidSocket,
   IAutoMovieBodyMeasure,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel as Model,
@@ -33,6 +32,8 @@ import type {
 } from "@automovie/interface";
 
 import { mountSites } from "../human-mount/mountSites";
+import { humanSite } from "./humanSite";
+import { shapeId } from "./shapeId";
 import { rideSites } from "../human-ride/rideSites";
 import { dressingSites } from "../human-dressing/dressingSites";
 import { handSites } from "../human-hand/handSites";
@@ -52,19 +53,6 @@ import { standingArms } from "../human-action/standingArms";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { type IRig, rigSite } from "./retainedRigs";
-
-const sockets: ReadonlySet<string> = new Set([
-  "gripLeft", "gripRight", "fistLeft", "fistRight", "palmLeft", "palmRight",
-  "soleLeft", "soleRight", "heelLeft", "heelRight", "toeLeft", "toeRight",
-  "ballLeft", "ballRight", "instepLeft", "instepRight", "seat", "back",
-] satisfies AutoMovieHumanoidSocket[]);
-
-const terminal = /^(?:thumb|index|middle|ring|little)(?:Tip|Pad)(?:Left|Right)$/;
-
-function humanSite(name: string): name is Model.IHumanoidSite["site"] {
-  return terminal.test(name) || name === "palmBearingLeft" || name === "palmBearingRight" ||
-    name === "thighInnerLeft" || name === "thighInnerRight" || sockets.has(name) || Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, name);
-}
 
 /** Bind only demanded projections. Every retained frame and solid is already in world metres. */
 export function prepareSubject(
@@ -471,7 +459,7 @@ export function prepareSubject(
       const frame = Rigid.prepareCompose(root)(local);
       for (const shape of segment.shapes) {
         const { id: key, transform, material, ...geometry } = shape;
-        shapes.push({ id: JSON.stringify([id, segment.bone, key]), entryId: id, partId: segment.bone,
+        shapes.push({ id: shapeId(id, segment.bone, key), entryId: id, partId: segment.bone,
           bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(frame),
           frame: Rigid.prepareCompose(frame)(transform), anchored: false, geometry, material: null });
       }
@@ -485,7 +473,7 @@ export function prepareSubject(
       for (const shape of solids) {
         const { id: key, transform, material, ...geometry } = shape;
         shapes.push({
-          id: JSON.stringify([id, partId, key]), entryId: id, partId,
+          id: shapeId(id, partId, key), entryId: id, partId,
           bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(root),
           frame: toWorld(transform), anchored: false, geometry,
           material: "model" in model ? model.model.surfaces[partId] ?? model.model.material : null,

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryJointRomOperations as Rom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -33,6 +36,7 @@ import type { IPlacedTrack } from "./IPlacedTrack";
 import { actionRootExit } from "./actionRootExit";
 import { prepareComposition } from "./prepareComposition";
 import type { registerPhaseClock } from "./registerPhaseClock";
+import { rigSite } from "./retainedRigs";
 
 export function placeAction(
   context: Context,
@@ -195,7 +199,18 @@ export function placeAction(
             const found = call.facts?.stations.find((item) => item.id === id && item.site === site)
               ?? call.facts?.targets?.find((item) => item.id === id && item.site === site);
             if (found) return found.frame;
-            return site === undefined ? call.performerEntry?.(id) : undefined;
+            const root = id === performer ? travelEntry() : (() => {
+              selection.beforeHands?.(id, cursor);
+              const priorRoot = lastMatching((item) => item.row.performer === id &&
+                item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item));
+              return priorRoot ? actionRootExit(priorRoot, call, errors) : call.performerEntry?.(id);
+            })();
+            if (site === undefined) return root;
+            const bar = id === performer ? call.bar?.() : call.performerBar?.(id);
+            if (!bar?.rig.resolve || !bar.rig.skeleton || !root) return undefined;
+            const bones = bar.bones ?? bar.rig.resolve({ skeleton: bar.rig.skeleton.id, root: null, joints: [...bar.joints] });
+            const local = rigSite(bar.rig, bones, site);
+            return local ? Rigid.prepareCompose(root)(local) : undefined;
           },
           get previous() {
             readPredecessor?.();

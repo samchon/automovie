@@ -39,13 +39,19 @@ export function entityVerdicts(
   if (times.size < 3) return missing("Downward acceleration requires three positions.");
   const path = prepareContinuity(reader, subject, false);
   const anchors = new Map<Entity.IStance, Vector>();
-  const worst = new Map<string, Human.IFinding>();
+  const worst = new Map<string, Map<string, Human.IFinding>>();
   let valid = true;
   function record(check: string, where: string, time: number, value: number, limit: number): void {
-    const key = JSON.stringify([check, where]);
-    if (!Number.isFinite(value)) valid = false;
-    else if (value > limit && value > (worst.get(key)?.value ?? 0))
-      worst.set(key, { check, subject, where, time, value, limit, act: "", instance: 0 });
+    if (!Number.isFinite(value)) {
+      valid = false;
+      return;
+    }
+    let byWhere = worst.get(check);
+    const prior = byWhere?.get(where);
+    if (value > limit && value > (prior?.value ?? 0)) {
+      if (!byWhere) worst.set(check, byWhere = new Map());
+      byWhere.set(where, { check, subject, where, time, value, limit, act: "", instance: 0 });
+    }
   }
   let previous: { time: number; y: number } | undefined;
   let incoming: { duration: number; speed: number } | undefined;
@@ -87,6 +93,7 @@ export function entityVerdicts(
   }
   if (!valid) return missing("An entity measurement is unrepresentable.");
   for (const row of path.findings.values()) record(row.check, row.where, row.time, row.value, row.limit);
-  const findings = [...worst.values()].sort((a, b) => a.time - b.time || a.check.localeCompare(b.check));
+  const findings = [...worst.values()].flatMap((byWhere) => [...byWhere.values()])
+    .sort((a, b) => a.time - b.time || a.check.localeCompare(b.check));
   return { success: true, value: { clean: !findings.length, findings } };
 }

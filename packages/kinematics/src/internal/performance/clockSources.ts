@@ -1,4 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanInput,
@@ -18,6 +17,7 @@ import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { visitPhaseSizes } from "./visitPhaseSizes";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
+import { humanSite } from "./humanSite";
 import { preparePerformanceClock } from "./preparePerformanceClock";
 
 /** Select the model products that determine durations before placing any action. */
@@ -80,6 +80,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       const site: string | undefined = target.type === "site" ? target.site : undefined;
       select(target.entity, site);
       if (initialFrame) project({ entity: target.entity, site });
+      if (site !== undefined && humanSite(site))
+        needSocket(target.entity, site);
     }
   }
   function dimensionsOf(actor: string) {
@@ -175,7 +177,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
           select(target.subject, target.point);
           project({ entity: target.subject, site: target.point });
         } else if (target.kind === "person") {
-          if (Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, target.region))
+          if (humanSite(target.region))
             needSocket(target.subject, target.region);
           else if (!names.has(target.subject)) names.set(target.subject, new Set());
         }

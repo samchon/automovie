@@ -15,6 +15,7 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import { prepareRootTracks } from "../performance/prepareRootTracks";
 import { retainedMotion } from "../performance/retainedMotion";
 import type { IRig } from "../performance/retainedRigs";
+import { shapeId } from "../performance/shapeId";
 import { prepareKeepClear } from "./prepareKeepClear";
 
 type Passage = Extract<IHumanAction.Part, { type: "keepClear" }>["props"];
@@ -44,7 +45,7 @@ function subject(id: string, root: Frame): Reader.ISubject {
 
 function cell(id: string, part: string, at: Frame): Shape {
   const { x, y } = at.position;
-  return { id: JSON.stringify([id, part, "cell"]), entryId: id, partId: part, frame: at, material: null,
+  return { id: shapeId(id, part, "cell"), entryId: id, partId: part, frame: at, material: null,
     geometry: { kind: "sphere", radius }, anchored: false, bounds: {
       min: { x: x - radius, y: y - radius, z: -radius }, max: { x: x + radius, y: y + radius, z: radius },
     } };
