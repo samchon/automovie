@@ -93,13 +93,11 @@ export function refineRecoveryFeasibleState<State>(
     const metadataWork: number = 4 * model.physicalRows.length;
     const metadata: ReturnType<typeof charge> = charge(metadataWork);
     if (metadata?.success === false) return metadata;
+    let physicalEntries: number = 0;
+    for (let at: number = 0; at < model.physicalRows.length; at++)
+      physicalEntries += model.physicalRows[at]!.indices.length;
     const physicalWork: number =
-      16 *
-        model.physicalRows.reduce(
-          (sum: number, row: IAutoMovieSimplexAtom): number =>
-            sum + row.indices.length,
-          0,
-        ) +
+      16 * physicalEntries +
       8 * model.width +
       16 * model.physicalRows.length +
       32;
@@ -168,14 +166,16 @@ export function refineRecoveryFeasibleState<State>(
           Math.abs(multiplier * row.offset),
         );
     }
-    stationarity =
-      complementarity === null
-        ? null
-        : gradient.reduce(
-            (maximum: number, value: number): number =>
-              Math.max(maximum, Math.abs(value)),
-            0,
-          );
+    if (complementarity === null) {
+      stationarity = null;
+    } else {
+      let maxGrad: number = 0;
+      for (let axis: number = 0; axis < model.width; axis++) {
+        const a: number = Math.abs(gradient[axis]!);
+        if (a > maxGrad) maxGrad = a;
+      }
+      stationarity = maxGrad;
+    }
     stationarityScale = gradientScale;
     normalKktQualified =
       stationarity !== null &&
@@ -199,22 +199,24 @@ export function refineRecoveryFeasibleState<State>(
     const step: number[] = model.fromMetric(direction.step);
     if (step.length !== model.width)
       throw new Error("camera-feasible: physical direction required");
-    const slopes: number[] = model.physicalRows.map(
-      (row: IAutoMovieSimplexAtom): number =>
-        row.indices.reduce(
-          (sum: number, axis: number, entry: number): number =>
-            sum + row.values[entry]! * step[axis]!,
-          0,
-        ),
-    );
+    const rowCount: number = model.physicalRows.length;
+    const slopes: number[] = new Array<number>(rowCount);
+    let stalledActive: boolean = false;
+    for (let at: number = 0; at < rowCount; at++) {
+      const row: IAutoMovieSimplexAtom = model.physicalRows[at]!;
+      let sum: number = 0;
+      const idx = row.indices;
+      const vals = row.values;
+      for (let entry: number = 0; entry < idx.length; entry++)
+        sum += vals[entry]! * step[idx[entry]!]!;
+      slopes[at] = sum;
+      if (row.offset === 0 && sum >= 0) stalledActive = true;
+    }
     if (
       direction.gamma >= 0 ||
       direction.objective >= 0 ||
       slopes[0]! >= 0 ||
-      model.physicalRows.some(
-        (row: IAutoMovieSimplexAtom, at: number): boolean =>
-          row.offset === 0 && slopes[at]! >= 0,
-      )
+      stalledActive
     ) {
       termination = "abnormal-or-stalled";
       break;
