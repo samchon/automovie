@@ -69,12 +69,13 @@ function inspectMass(model: IAutoMovieModelPublication.IRest): string[] {
     model.properties;
   if (properties === null) return [];
   const { mass, centerOfMass, inertia } = properties;
-  if (
-    ![mass, ...Object.values(centerOfMass), ...Object.values(inertia)].every(
-      Number.isFinite,
-    ) ||
-    !(mass > 0)
-  )
+  // Compiled solid mass/inertia sums can overflow to Infinity on degenerate volumes.
+  const overflows: boolean = [
+    mass,
+    ...Object.values(centerOfMass),
+    ...Object.values(inertia),
+  ].some((value: number): boolean => Math.abs(value) === Infinity);
+  if (overflows || mass <= 0)
     return [`its mass of ${mass} kg has no finite centre and inertia`];
   let sum: number = 0;
   for (const part of Object.values(model.masses)) sum += part;

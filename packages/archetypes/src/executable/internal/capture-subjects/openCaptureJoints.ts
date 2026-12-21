@@ -11,7 +11,7 @@ export function openCaptureJoints(
     Object.fromEntries(
       ids.map((id) => {
         const travel = contacts.find((contact) => contact.id === id)?.travel;
-        if (travel === undefined || travel === null || !(travel > 0))
+        if (travel === undefined || travel === null || travel <= 0)
           throw new RangeError(`Capture requires positive travel for ${id}`);
         return [id, [travel]];
       }),

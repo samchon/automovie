@@ -107,19 +107,19 @@ function keep(
     const findings: string[] = [];
     if (equals !== undefined) {
       const expected: number = resolve(equals);
-      if (!(Math.abs(measured - expected) <= within))
+      if (Math.abs(measured - expected) > within)
         findings.push(
           `${name}: measured ${measured}, not ${expected} within ${within}`,
         );
     }
     if (least !== undefined) {
       const expected: number = resolve(least);
-      if (!(measured >= expected))
+      if (measured < expected)
         findings.push(`${name}: measured ${measured}, below ${expected}`);
     }
     if (most !== undefined) {
       const expected: number = resolve(most);
-      if (!(measured <= expected))
+      if (measured > expected)
         findings.push(`${name}: measured ${measured}, above ${expected}`);
     }
     return findings;

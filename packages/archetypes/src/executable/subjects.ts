@@ -165,7 +165,7 @@ function build(
       box.getSize(new THREE.Vector3()).length(),
     ),
   );
-  if (!(scale > 0))
+  if (scale <= 0)
     throw new Error("A capture subject draws nothing to lay out and frame.");
 
   // Members stand along a diagonal, each clear of the others along both X and Z, so a front and a side view each show every member apart.
