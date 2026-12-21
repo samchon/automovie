@@ -16,17 +16,25 @@ export function audioStarts(
   return { success: true, value: cues.map((cue: IAutoMovieCompilerFilm.ICue, index: number):
     IAutoMovieResult<IAutoMovieCompilerFilm.IStart | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null> => {
     const source: IAutoMovieCompilerFilm.IAsset | null | undefined = decoded.get(cue.asset);
-    if (!source || source.digest !== cue.digest || !(source.duration > 0 && Number.isFinite(source.duration)))
+    if (!source || source.digest !== cue.digest || source.duration <= 0)
       return { success: false, value: null, errors: [{
         ...filmFinding("film.audio", "audio", ["cues", index, "asset"], cue.asset,
           "One decoded asset with matching digest", "Missing, ambiguous or changed audio.", "Decode the referenced revision."),
         location: { subject: cue.id, ...(cue.clock === "film" ? { filmTime: cue.start } : {}) },
       }] };
     const playbackRate: number = cue.rate * clock.rate;
-    if (!(cue.clock === clock.clock && cue.offset >= 0 && cue.offset <= source.duration &&
-      Number.isFinite(cue.start) && (cue.duration === null || (cue.duration >= 0 && Number.isFinite(cue.duration))) &&
-      playbackRate > 0 && Number.isFinite(playbackRate) && cue.gain >= 0 && Number.isFinite(cue.gain) &&
-      cue.pan >= -1 && cue.pan <= 1))
+    // Detect overflow of the cue-by-transport playback rate product.
+    if (
+      cue.clock !== clock.clock ||
+      cue.offset < 0 ||
+      cue.offset > source.duration ||
+      (cue.duration !== null && cue.duration < 0) ||
+      playbackRate <= 0 ||
+      playbackRate === Infinity ||
+      cue.gain < 0 ||
+      cue.pan < -1 ||
+      cue.pan > 1
+    )
       return refuse("film.audio", "audio", ["cues", index], cue.id, "A playable cue on this transport",
         "The cue has invalid timing or mix parameters.", "Check clock, offset, duration, gain, pan and rate.");
     const at: number = Math.max(clock.second, cue.start);
@@ -35,7 +43,8 @@ export function audioStarts(
     const duration: number = Math.min(source.duration - offset, (end - at) * cue.rate);
     if (!clock.playing || duration <= 0) return { success: true, value: null };
     const delay: number = (at - clock.second) / clock.rate;
-    if (!Number.isFinite(delay))
+    // Detect overflow of the wall-clock delay division.
+    if (Math.abs(delay) === Infinity)
       return refuse("film.audio", "audio", ["cues", index], cue.id, "Finite wall delay",
         "The cue cannot be scheduled at this rate.", "Use a shorter transport interval.");
     const { id, asset, digest, gain, pan } = cue;

@@ -88,9 +88,8 @@ export interface IAutoMovieProceduralSurface {
   axis?: IAutoMovieVector3;
 
   /**
-   * Present only on the material of one occurrence of a surface pattern laid by
-   * `AutoMovieCoreSurfaceMaterial.generateAutoMovieSurfacePattern`: how that
-   * piece cuts the sheet. Absent, the surface samples object space.
+   * Present only on the material of one occurrence of a laid surface pattern:
+   * how that piece cuts the sheet. Absent, the surface samples object space.
    */
   piece?: IAutoMovieProceduralSurface.IPiece;
 }
@@ -139,8 +138,8 @@ export namespace IAutoMovieProceduralSurface {
     tile: IPieceTile;
 
     /**
-     * The transform `patternTextureTransforms` returned for this
-     * occurrence, filled in exactly as an image binding's `transform` is.
+     * The UV transform for this occurrence, filled in exactly as an image
+     * binding's `transform` is.
      */
     transform: IAutoMoviePatternTextureTransform;
   }

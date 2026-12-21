@@ -24,7 +24,7 @@ export function inspectSample(
   if (!result.success) return sample;
   const view: IAutoMovieFilmView = result.value;
   const { shot } = reader.binding;
-  if (check.check === "exposure") return { ...sample, result: "passed" };
+  if (check.check === "exposure") return sample;
   const region: typeof shot.subjects[number] | undefined = shot.subjects.find((item): boolean => item.id === check.target);
   const points: IAutoMovieVector3[] | null = check.check === "clearance" ? [view.camera.position] :
     region ? regionPoints(reader.inputs, view.performance, region.id) : null;
