@@ -121,7 +121,7 @@ const KITCHEN_AND_YARD: IScene = scene(
           offset: STIR_OFFSET,
           manner: { pace: 0.4 },
         }),
-        act("look", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
+        act("overShoulderGlance", { target: { type: "site", entity: "lev", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
         act("gesture", galleryGestureStroke({ kind: "nod" })),
         act("useTool", {
           tool: "stir",
@@ -136,7 +136,7 @@ const KITCHEN_AND_YARD: IScene = scene(
           offset: STIR_OFFSET,
           manner: { pace: 0.4 },
         }),
-        act("look", { target: { type: "site", entity: "mak", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
+        act("overShoulderGlance", { target: { type: "site", entity: "mak", site: "face" }, rise: 0.3, hold: 0.5, fall: 0.3 }),
         act("useTool", {
           tool: "stir",
           prop: "spoon",
