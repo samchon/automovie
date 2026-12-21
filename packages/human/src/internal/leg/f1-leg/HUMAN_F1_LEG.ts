@@ -32,7 +32,7 @@ const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
  *
  * Source: the f1 reference body cut by this path's own planes over stations 104 to 975 mm, 436 sections 2 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
- * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
+ * all sections). Before the plantar adjustment, regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.15 mm from it on average and at most 6.04 mm. 861 independent numbers.
  */
 export const HUMAN_F1_LEG: IAutoMovieHumanConicLoft.IFamily = {
@@ -115,13 +115,15 @@ export const HUMAN_F1_LEG: IAutoMovieHumanConicLoft.IFamily = {
       [0.3445, 0.5692, 0.3256], [0.3338, 0.2091, 0.5556], [0.5285, 0.6103, 0.6125], [0.339, 0.5058, 0.1369]],
     ["ball", -52.21, [17.59, 8.98], [-10.69, 34.56], [-49.08, -23.05], [-32.9, -41.21],
       [0.3378, 0.5729, 0.4454], [0.3229, 0.0719, 0.5744], [0.6015, 0.7266, 0.6658], [0.2402, 0.5591, 0.1387]],
-    ["ball", -36.71, [17.24, 11.37], [-8.8, 35.24], [-43.74, -28.5], [-31.73, -44.46],
+    // Lift the plantar guide toward the web while keeping the dorsal
+    // contacts fixed. Move each side contact by half the plantar lift.
+    ["ball", -36.71, [17.24, 11.37], [-8.575, 35.24], [-43.29, -28.5], [-31.505, -44.46],
       [0.3435, 0.5173, 0.5356], [0.3175, 0.074, 0.6357], [0.578, 0.85, 0.5695], [0.2305, 0.5443, 0.4195]],
-    ["ball", -16.21, [17.44, 18.3], [-9.48, 37.11], [-37.34, -38.09], [-27.58, -47.81],
+    ["ball", -16.21, [17.44, 18.3], [-9.105, 37.11], [-36.59, -38.09], [-27.205, -47.81],
       [0.4249, 0.433, 0.6823], [0.2648, 0.1204, 0.5899], [0.5228, 0.5205, 0.5132], [0.2206, 0.5182, 0.7042]],
-    ["ball", -4.21, [18.85, 19.57], [-3.96, 38.46], [-32.77, -39.03], [-19.19, -47.49],
+    ["ball", -4.21, [18.85, 19.57], [-3.16, 38.46], [-31.17, -39.03], [-18.39, -47.49],
       [0.4344, 0.5002, 0.4087], [0.2718, 0.0679, 0.6958], [0.577, 0.4651, 0.85], [0.1312, 0.3256, 0.6275]],
-    ["ball", 10.79, [16.4, 24.43], [-3.52, 37.69], [-26.51, -30.92], [-14.81, -46.58],
+    ["ball", 10.79, [16.4, 24.43], [-2.27, 37.69], [-24.01, -30.92], [-13.56, -46.58],
       [0.4247, 0.3481, 0.85], [0.1822, 0.0687, 0.5116], [0.6485, 0.7146, 0.5473], [0.1113, 0.7253, 0.3792]],
   ], path, { hip: 0, knee: 1, ankle: 2, ball: 3 }),
 
@@ -129,7 +131,7 @@ export const HUMAN_F1_LEG: IAutoMovieHumanConicLoft.IFamily = {
   // the back runs on level to the toes' knuckles and the sole rises to the webs.
   tips: [
     null,
-    { from: 962, tip: 994, covered: true, rings: 40, centre: [7.5, 0] },
+    { from: 968, tip: 994, covered: true, rings: 40, centre: [7.5, 0] },
   ],
 
   // Reliefs: heights in mm of a uniform cubic B-spline net over a window of the wall's chart, moved along `axis`; they carry the skin that lies inside the tape wall.

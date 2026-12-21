@@ -24,7 +24,7 @@ const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
  *
  * Source: the f1 reference body cut by this path's own planes over stations 23 to 38 mm, 16 sections 1 mm apart, every
  * second one withheld from the fit. Fitted offline by `test/src/reference-conics/FamilyConicBody.ts` (joint least squares over
- * all sections). Regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
+ * all sections). Before lifting the terminal pad, regenerated through the engine's view loft from these numbers alone, the reference skin's cut vertices lie
  * 0.2 mm from it on average and at most 1.02 mm. 63 independent numbers.
  */
 export const HUMAN_F1_TOE_RING: IAutoMovieHumanConicLoft.IFamily = {
@@ -37,7 +37,7 @@ export const HUMAN_F1_TOE_RING: IAutoMovieHumanConicLoft.IFamily = {
       [0.5001, 0.4999, 0.5003, 0.5004, 0.5019, 0.4997, 0.4984, 0.5001], [0.5003, 0.5003, 0.497, 0.4943]],
     [9.53, [2.9, 1.96], [-2.21, 7.28], [-10.42, 0.46], [-5.11, -5.49],
       [0.499, 0.5, 0.4989, 0.4998, 0.4997, 0.5, 0.5005, 0.4993], [0.495, 0.495, 0.4969, 0.4939]],
-    [17.03, [1.12, 1.17], [-5.55, 7.07], [-8.57, 0.4], [-5.35, -4.03],
+    [17.03, [1.97, 1.17], [-4.7, 7.07], [-7.72, 0.4], [-4.5, -4.03],
       [0.4978, 0.5011, 0.5006, 0.5002, 0.5003, 0.4997, 0.5, 0.4981], [0.4914, 0.4994, 0.4998, 0.4945]],
   ], 20.16),
 };
