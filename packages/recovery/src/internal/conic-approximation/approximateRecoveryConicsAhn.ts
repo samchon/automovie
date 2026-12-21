@@ -136,8 +136,8 @@ export function approximateRecoveryConicsAhn(
       1,
       "left",
     );
-    const firstNorm: number = Math.hypot(...first);
-    const lastNorm: number = Math.hypot(...last);
+    const firstNorm: number = Math.hypot(first[0], first[1]);
+    const lastNorm: number = Math.hypot(last[0], last[1]);
     if (firstNorm === 0 || lastNorm === 0) return undefined;
     let curvatureSign: number = 0;
     for (let i: number = 0; i <= 32; ++i) {
@@ -163,10 +163,10 @@ export function approximateRecoveryConicsAhn(
         const allowance: number = endpoint
           ? 128 *
             Number.EPSILON *
-            Math.hypot(...d1) *
-            (Math.hypot(...d2) +
+            Math.hypot(d1[0], d1[1]) *
+            (Math.hypot(d2[0], d2[1]) +
               Math.max(Math.abs(t), curve.domain.end - curve.domain.start) *
-                Math.hypot(...jerk!))
+                Math.hypot(jerk![0], jerk![1]))
           : 64 *
             Number.EPSILON *
             (Math.abs(d1[0] * d2[1]) + Math.abs(d1[1] * d2[0]));
@@ -181,7 +181,7 @@ export function approximateRecoveryConicsAhn(
     const p2: Readonly<AutoMovieVector2Tuple> = points[32]!;
     const chord: Readonly<AutoMovieVector2Tuple> = minus(p2, p0);
     const chordSquared: number = chord[0] * chord[0] + chord[1] * chord[1];
-    const length: number = Math.hypot(...chord);
+    const length: number = Math.hypot(chord[0], chord[1]);
     if (length === 0) return undefined;
     const determinant: number = crossRecoveryConicDirections(first, last);
     const relativeRoundoff: number = 64 * Number.EPSILON;
@@ -281,7 +281,7 @@ export function approximateRecoveryConicsAhn(
       p0[1] + startScale * first[1],
     ];
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
-    if (p1.some((value: number): boolean => Math.abs(value) === Infinity))
+    if (Math.abs(p1[0]) === Infinity || Math.abs(p1[1]) === Infinity)
       return straight();
     const side: Readonly<AutoMovieVector2Tuple> = minus(p1, p0);
     const area: number = crossRecoveryConicDirections(side, chord);
@@ -318,38 +318,41 @@ export function approximateRecoveryConicsAhn(
      * Signed distance along a fixed apex ray is monotone in positive weight.
      */
     function residual(sample: Radial, weight: number): number {
-      const middle: number = 2 * weight * sample.u * (1 - sample.u);
-      const denominator: number = (1 - sample.u) ** 2 + middle + sample.u ** 2;
+      const u: number = sample.u;
+      const om: number = 1 - u;
+      const middle: number = 2 * weight * u * om;
+      const denominator: number = om * om + middle + u * u;
       return (middle / denominator - sample.apex) * sample.scale;
     }
-    const fitting: Radial[] = samples.filter(
-      (_sample: Radial, i: number): boolean => i % 2 === 1,
-    );
-    let low: number = Math.min(
-      ...fitting.map((sample: Radial): number => Math.log(sample.idealWeight)),
-    );
-    let high: number = Math.max(
-      ...fitting.map((sample: Radial): number => Math.log(sample.idealWeight)),
-    );
+    const fitting: Radial[] = [];
+    let low: number = Infinity;
+    let high: number = -Infinity;
+    for (let i: number = 1; i < samples.length; i += 2) {
+      const sample: Radial = samples[i]!;
+      fitting.push(sample);
+      const lw: number = Math.log(sample.idealWeight);
+      if (lw < low) low = lw;
+      if (lw > high) high = lw;
+    }
     for (let iteration: number = 0; iteration < 48 && low < high; ++iteration) {
       const middle: number = (low + high) / 2;
       const weight: number = Math.exp(middle);
       let minimum: number = 0;
       let maximum: number = 0;
-      for (const sample of fitting) {
-        const error: number = residual(sample, weight);
-        minimum = Math.min(minimum, error);
-        maximum = Math.max(maximum, error);
+      for (let i: number = 0; i < fitting.length; ++i) {
+        const error: number = residual(fitting[i]!, weight);
+        if (error < minimum) minimum = error;
+        if (error > maximum) maximum = error;
       }
       if (minimum + maximum > 0) high = middle;
       else low = middle;
     }
     const weight: number = Math.exp((low + high) / 2);
-    const maximum: number = samples.reduce(
-      (error: number, sample: Radial): number =>
-        Math.max(error, Math.abs(residual(sample, weight))),
-      0,
-    );
+    let maximum: number = 0;
+    for (let i: number = 0; i < samples.length; ++i) {
+      const err: number = Math.abs(residual(samples[i]!, weight));
+      if (err > maximum) maximum = err;
+    }
     if (weight <= 0) return straight();
     return {
       domain: [interval.a, interval.b],
