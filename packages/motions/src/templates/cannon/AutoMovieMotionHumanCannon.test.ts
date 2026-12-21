@@ -220,8 +220,9 @@ function cartridgeProp(id: string, holder: string, frame: IAutoMovieRigidTransfo
   });
 }
 
-/** A held priming wire with ring grip and working face. */
+/** A held priming wire with ring grip and downward working face. */
 function wireProp(holder: string, frame: IAutoMovieRigidTransform): Prop {
+  const down = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
   const model = movementModel(movementRig.entity("wire-model", [
     movementRig.bone("stem", null, ZERO, { type: "fixed" }),
   ], {
@@ -245,7 +246,7 @@ function wireProp(holder: string, frame: IAutoMovieRigidTransform): Prop {
           kind: "surface",
           direction: "along",
           extent: null,
-          frame: { translation: { x: 0, y: 0.25, z: 0 }, rotation: IDENTITY, scale: ONE },
+          frame: { translation: { x: 0, y: -0.25, z: 0 }, rotation: down, scale: ONE },
         },
       },
     ],
@@ -327,12 +328,18 @@ function runSolo(
   return result.value;
 }
 
+/** Bore-crew station beside the muzzle stroke so the right shoulder spans both mouth and bottom of bore. */
+const BORE_STATION: IAutoMovieRigidTransform = {
+  position: { x: 0.26, y: 0, z: 1.2 },
+  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-90),
+};
+
 /** Five crew stations around the field gun. */
 const STATIONS: Readonly<Record<Cannon.CrewRole, IAutoMovieRigidTransform>> = {
-  n1: facing(GUN_SITES.muzzle, 0.3, 0.3),
+  n1: BORE_STATION,
   n2: facing(GUN_SITES.muzzle, -0.5, 0.35),
   n3: facing(GUN_SITES.vent, 0.35, -0.3),
-  gunner: facing(GUN_SITES.handspike, 0, -0.45),
+  gunner: { position: { x: 0.19, y: 0, z: -1.55 }, rotation: IDENTITY },
   n4: facing(GUN_SITES.lanyard, 0, -0.45),
 };
 
@@ -380,7 +387,7 @@ function crewParams(chains: Cannon.IDrillChains): Cannon.ICrew {
 describe("AutoMovieMotionHumanCannon", () => {
   for (const kind of ["sponge", "ram"] as const) {
     test(`cannon-${kind}`, () => {
-      const stand = facing(GUN_SITES.muzzle, 0.28, 0.28);
+      const stand = BORE_STATION;
       const reader = runSolo(
         `cannon-${kind}`,
         Cannon[kind]({ gun: "gun", rammer: "rammer", hand: "right", ...BORE_TIMING }),
@@ -398,7 +405,7 @@ describe("AutoMovieMotionHumanCannon", () => {
           contact.start <= strokeStart! && contact.end >= relax!,
         ),
       );
-      const tip = propSite(reader, "rammer", kind, strokeStart!);
+      const tip = propSite(reader, "rammer", kind === "sponge" ? "sponge" : "rammer", strokeStart!);
       const mouth = propSite(reader, "gun", "muzzle", strokeStart!);
       assert.ok(AutoMovieGeometryVector3.distance(tip, mouth) <= SITE_TOL);
     });
