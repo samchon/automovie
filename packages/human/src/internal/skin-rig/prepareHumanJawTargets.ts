@@ -121,6 +121,22 @@ export function prepareHumanJawTargets(
   interface IBlendTable {
     atWeight: (weight: number) => IBlend;
     atSlot: (slot: number, weight: number) => IBlend;
+    applySlot: (
+      slot: number,
+      weight: number,
+      px: number,
+      py: number,
+      pz: number,
+      out: number[],
+    ) => void;
+    solveSlot: (
+      slot: number,
+      weight: number,
+      vx: number,
+      vy: number,
+      vz: number,
+      out: number[],
+    ) => void;
   }
 
   const IDENTITY_BLEND: IBlend = {
@@ -332,7 +348,155 @@ export function prepareHumanJawTargets(
       }
       return atWeight(weight);
     }
-    return { atWeight, atSlot };
+    const isLinear: boolean = method !== "dual-quaternion";
+    const linFwd: Float64Array | null = isLinear
+      ? new Float64Array(slotCount * 12)
+      : null;
+    const linInv: Float64Array | null = isLinear
+      ? new Float64Array(slotCount * 9)
+      : null;
+    const linState: Uint8Array | null = isLinear
+      ? new Uint8Array(slotCount)
+      : null;
+    let linR0: number = 0;
+    let linR1: number = 0;
+    let linR2: number = 0;
+    let linR3: number = 0;
+    let linR4: number = 0;
+    let linR5: number = 0;
+    let linR6: number = 0;
+    let linR7: number = 0;
+    let linR8: number = 0;
+    if (isLinear) {
+      linR0 = 1 - 2 * (qy * qy + qz * qz);
+      linR1 = 2 * (qx * qy - qz * qw);
+      linR2 = 2 * (qx * qz + qy * qw);
+      linR3 = 2 * (qx * qy + qz * qw);
+      linR4 = 1 - 2 * (qx * qx + qz * qz);
+      linR5 = 2 * (qy * qz - qx * qw);
+      linR6 = 2 * (qx * qz - qy * qw);
+      linR7 = 2 * (qy * qz + qx * qw);
+      linR8 = 1 - 2 * (qx * qx + qy * qy);
+    }
+    function ensureLinFwd(slot: number, w: number): number {
+      const fOff: number = slot * 12;
+      if (linState![slot] === 0) {
+        const oneMinusW: number = 1 - w;
+        linFwd![fOff] = w * linR0 + oneMinusW;
+        linFwd![fOff + 1] = w * linR1;
+        linFwd![fOff + 2] = w * linR2;
+        linFwd![fOff + 3] = w * linR3;
+        linFwd![fOff + 4] = w * linR4 + oneMinusW;
+        linFwd![fOff + 5] = w * linR5;
+        linFwd![fOff + 6] = w * linR6;
+        linFwd![fOff + 7] = w * linR7;
+        linFwd![fOff + 8] = w * linR8 + oneMinusW;
+        linFwd![fOff + 9] = w * tx;
+        linFwd![fOff + 10] = w * ty;
+        linFwd![fOff + 11] = w * tz;
+        linState![slot] = 1;
+      }
+      return fOff;
+    }
+    function ensureLinInv(slot: number, w: number): number {
+      const iOff: number = slot * 9;
+      if (linState![slot]! < 2) {
+        const fOff: number = ensureLinFwd(slot, w);
+        const m0: number = linFwd![fOff]!;
+        const m1: number = linFwd![fOff + 1]!;
+        const m2: number = linFwd![fOff + 2]!;
+        const m3: number = linFwd![fOff + 3]!;
+        const m4: number = linFwd![fOff + 4]!;
+        const m5: number = linFwd![fOff + 5]!;
+        const m6: number = linFwd![fOff + 6]!;
+        const m7: number = linFwd![fOff + 7]!;
+        const m8: number = linFwd![fOff + 8]!;
+        const a0: number = m4 * m8 - m5 * m7;
+        const a1: number = m2 * m7 - m1 * m8;
+        const a2: number = m1 * m5 - m2 * m4;
+        const a3: number = m5 * m6 - m3 * m8;
+        const a4: number = m0 * m8 - m2 * m6;
+        const a5: number = m2 * m3 - m0 * m5;
+        const a6: number = m3 * m7 - m4 * m6;
+        const a7: number = m1 * m6 - m0 * m7;
+        const a8: number = m0 * m4 - m1 * m3;
+        const det: number = m0 * a0 + m1 * a3 + m2 * a6;
+        linInv![iOff] = a0 / det;
+        linInv![iOff + 1] = a1 / det;
+        linInv![iOff + 2] = a2 / det;
+        linInv![iOff + 3] = a3 / det;
+        linInv![iOff + 4] = a4 / det;
+        linInv![iOff + 5] = a5 / det;
+        linInv![iOff + 6] = a6 / det;
+        linInv![iOff + 7] = a7 / det;
+        linInv![iOff + 8] = a8 / det;
+        linState![slot] = 2;
+      }
+      return iOff;
+    }
+    const scratchPt: number[] = [0, 0, 0];
+    function applySlot(
+      slot: number,
+      weight: number,
+      px: number,
+      py: number,
+      pz: number,
+      out: number[],
+    ): void {
+      if (isLinear && slot < slotCount) {
+        const fOff: number = ensureLinFwd(slot, weight);
+        out[0] =
+          linFwd![fOff]! * px +
+          linFwd![fOff + 1]! * py +
+          linFwd![fOff + 2]! * pz +
+          linFwd![fOff + 9]!;
+        out[1] =
+          linFwd![fOff + 3]! * px +
+          linFwd![fOff + 4]! * py +
+          linFwd![fOff + 5]! * pz +
+          linFwd![fOff + 10]!;
+        out[2] =
+          linFwd![fOff + 6]! * px +
+          linFwd![fOff + 7]! * py +
+          linFwd![fOff + 8]! * pz +
+          linFwd![fOff + 11]!;
+        return;
+      }
+      scratchPt[0] = px;
+      scratchPt[1] = py;
+      scratchPt[2] = pz;
+      atSlot(slot, weight).apply(scratchPt, out);
+    }
+    function solveSlot(
+      slot: number,
+      weight: number,
+      vx: number,
+      vy: number,
+      vz: number,
+      out: number[],
+    ): void {
+      if (isLinear && slot < slotCount) {
+        const iOff: number = ensureLinInv(slot, weight);
+        out[0] =
+          linInv![iOff]! * vx +
+          linInv![iOff + 1]! * vy +
+          linInv![iOff + 2]! * vz;
+        out[1] =
+          linInv![iOff + 3]! * vx +
+          linInv![iOff + 4]! * vy +
+          linInv![iOff + 5]! * vz;
+        out[2] =
+          linInv![iOff + 6]! * vx +
+          linInv![iOff + 7]! * vy +
+          linInv![iOff + 8]! * vz;
+        return;
+      }
+      scratchPt[0] = vx;
+      scratchPt[1] = vy;
+      scratchPt[2] = vz;
+      atSlot(slot, weight).solve(scratchPt, out);
+    }
+    return { atWeight, atSlot, applySlot, solveSlot };
   }
 
   /** Turn a vector by a unit quaternion `[x, y, z, w]` into `out` without allocating. */
@@ -431,7 +595,6 @@ export function prepareHumanJawTargets(
   let compression: ReturnType<typeof prepareHumanLipCompression> | undefined;
   let clearance: ReturnType<typeof prepareHumanMandibularClearance> | undefined;
   const point: number[] = [0, 0, 0];
-  const target: number[] = [0, 0, 0];
   const joint: number[] = [0, 0, 0];
   const mh: number[] = [0, 0, 0];
   const hm: number[] = [0, 0, 0];
@@ -741,14 +904,11 @@ export function prepareHumanJawTargets(
           }
         }
       } else {
-        point[0] = px;
-        point[1] = py;
-        point[2] = pz;
         const jSlot: number = jawSlotOf[v]!;
-        placeJaw.atSlot(jSlot, jw).apply(point, mh);
+        placeJaw.applySlot(jSlot, jw, px, py, pz, mh);
         if (lining[v] !== 1) {
           if (placeDonor !== undefined) {
-            placeDonor.atSlot(jSlot, jw).apply(point, hm);
+            placeDonor.applySlot(jSlot, jw, px, py, pz, hm);
             soft[vOff] = carried[vOff]! - (hm[0]! - px);
             soft[vOff + 1] = carried[vOff + 1]! - (hm[1]! - py);
             soft[vOff + 2] = carried[vOff + 2]! - (hm[2]! - pz);
@@ -757,9 +917,14 @@ export function prepareHumanJawTargets(
             soft[vOff + 1] = carried[vOff + 1]!;
             soft[vOff + 2] = carried[vOff + 2]!;
           }
-          lip?.(v, point, mh, soft);
-          // The free lining must inherit any change to its rim's motion.
-          if (rigid && clearance) clearance(v, point, mh, soft, rigid);
+          if (lip !== undefined || (rigid !== undefined && clearance !== undefined)) {
+            point[0] = px;
+            point[1] = py;
+            point[2] = pz;
+            lip?.(v, point, mh, soft);
+            // The free lining must inherit any change to its rim's motion.
+            if (rigid && clearance) clearance(v, point, mh, soft, rigid);
+          }
         }
       }
       carried[vOff] = mh[0]!;
@@ -844,30 +1009,38 @@ export function prepareHumanJawTargets(
         jy = ty - rest[vOff + 1]!;
         jz = tz - rest[vOff + 2]!;
       } else {
-        const blendTurn: IBlend = turnBound.atSlot(boundSlotOf[v]!, w);
+        const bSlot: number = boundSlotOf[v]!;
         if (sameRest && sameTurnJaw && w === jawWeights[v]) {
           joint[0] = carried[vOff]!;
           joint[1] = carried[vOff + 1]!;
           joint[2] = carried[vOff + 2]!;
         } else {
-          point[0] = rest[vOff]!;
-          point[1] = rest[vOff + 1]!;
-          point[2] = rest[vOff + 2]!;
-          blendTurn.apply(point, joint);
+          turnBound.applySlot(
+            bSlot,
+            w,
+            rest[vOff]!,
+            rest[vOff + 1]!,
+            rest[vOff + 2]!,
+            joint,
+          );
         }
-        target[0] = base[vOff]! + soft[vOff]!;
-        target[1] = base[vOff + 1]! + soft[vOff + 1]!;
-        target[2] = base[vOff + 2]! + soft[vOff + 2]!;
-        if (!coupled && relief !== undefined)
-          target[0] = target[0]! + relief(v, target[0]!, target[1]!, target[2]!);
-        target[0] = target[0]! - joint[0]!;
-        target[1] = target[1]! - joint[1]!;
-        target[2] = target[2]! - joint[2]!;
-        blendTurn.solve(target, joint);
+        let tx: number = base[vOff]! + soft[vOff]!;
+        const ty: number = base[vOff + 1]! + soft[vOff + 1]!;
+        const tz: number = base[vOff + 2]! + soft[vOff + 2]!;
+        if (!coupled && relief !== undefined) tx = tx + relief(v, tx, ty, tz);
+        turnBound.solveSlot(
+          bSlot,
+          w,
+          tx - joint[0]!,
+          ty - joint[1]!,
+          tz - joint[2]!,
+          joint,
+        );
         jx = joint[0]!;
         jy = joint[1]!;
         jz = joint[2]!;
       }
+      if (jx === 0 && jy === 0 && jz === 0) continue;
       const magnitude: number = Math.hypot(jx, jy, jz);
       const keepRim: boolean = keepRimBase && rimSides![v] !== 0;
       if (keepRim ? magnitude === 0 : magnitude <= SIGNIFICANT_SHIFT) continue;
@@ -901,16 +1074,16 @@ export function prepareHumanJawTargets(
       at: (v: number, out: number[]): void => {
         const vOff: number = 3 * v;
         const w: number = bound[v]!;
+        const rx: number = rest[vOff]! + shift[vOff]!;
+        const ry: number = rest[vOff + 1]! + shift[vOff + 1]!;
+        const rz: number = rest[vOff + 2]! + shift[vOff + 2]!;
         if (w === 0) {
-          out[0] = rest[vOff]! + shift[vOff]!;
-          out[1] = rest[vOff + 1]! + shift[vOff + 1]!;
-          out[2] = rest[vOff + 2]! + shift[vOff + 2]!;
+          out[0] = rx;
+          out[1] = ry;
+          out[2] = rz;
           return;
         }
-        point[0] = rest[vOff]! + shift[vOff]!;
-        point[1] = rest[vOff + 1]! + shift[vOff + 1]!;
-        point[2] = rest[vOff + 2]! + shift[vOff + 2]!;
-        turnBound.atSlot(boundSlotOf[v]!, w).apply(point, out);
+        turnBound.applySlot(boundSlotOf[v]!, w, rx, ry, rz, out);
       },
       back: (v: number, normal: readonly number[], out: number[]): void => {
         const w: number = bound[v]!;
@@ -920,7 +1093,14 @@ export function prepareHumanJawTargets(
           out[2] = normal[2]!;
           return;
         }
-        turnBound.atSlot(boundSlotOf[v]!, w).solve(normal, out);
+        turnBound.solveSlot(
+          boundSlotOf[v]!,
+          w,
+          normal[0]!,
+          normal[1]!,
+          normal[2]!,
+          out,
+        );
       },
     });
     for (let k: number = 0; k < movedCount; ++k) {

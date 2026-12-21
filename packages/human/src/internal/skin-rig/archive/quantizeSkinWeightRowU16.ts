@@ -18,12 +18,23 @@ export function quantizeSkinWeightRowU16(
   used: Uint8Array = new Uint8Array(stride),
 ): void {
   let rowSum: number = 0;
+  let positiveCount: number = 0;
+  let singleSlot: number = -1;
   for (let k: number = 0; k < stride; ++k) {
     const value: number = source[offset + k]!;
-    if (value > 0) rowSum += value;
+    if (value > 0) {
+      rowSum += value;
+      ++positiveCount;
+      singleSlot = k;
+    }
   }
   if (rowSum <= 0) {
     for (let k: number = 0; k < stride; ++k) target[offset + k] = 0;
+    return;
+  }
+  if (positiveCount === 1) {
+    for (let k: number = 0; k < stride; ++k)
+      target[offset + k] = k === singleSlot ? 1 : 0;
     return;
   }
   const scale: number = 65535 / rowSum;
