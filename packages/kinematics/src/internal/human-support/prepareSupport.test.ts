@@ -727,3 +727,44 @@ test("a static two-foot squat whose rigid pitch puts CoM behind the heels engage
     assert.ok(Math.abs(world(soleSite.position).y) <= 1e-3);
   }
 });
+
+test("a wide two-foot stance lowers the pelvis onto the reach-sphere intersection instead of stretching legs", () => {
+  const body = rig();
+  const wideLeft = { ...root, position: { x: 0.35, y: 0, z: 0.35 } };
+  const part: Part = {
+    type: "support",
+    props: {
+      balance: "free",
+      contacts: [
+        { effector: { type: "foot", side: "right" } },
+        { effector: { type: "foot", side: "left" }, end: "load", lift: 0.08 },
+        { effector: { type: "foot", side: "left" }, start: "push", end: "recover", target: { type: "world", transform: wideLeft }, lift: 0.08 },
+        { effector: { type: "foot", side: "left" }, start: "end", target: { type: "site", site: "soleLeft" }, lift: 0.08 },
+      ],
+      keys: [
+        { time: "push", posture: "entered", stop: true },
+        { time: "recover", posture: "entered", stop: true },
+        { time: "end", posture: "entered", stop: true },
+      ],
+    },
+  };
+  const prepared = prepareSupport(action(part), part, body, root, [], []);
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const atPush = prepared.value.at(3.25, false);
+  assert.ok(atPush.root.position.y < 0, "pelvis must lower for a wide stance");
+  const maxReach = 0.375 + 0.5;
+  const leftHip = Rigid.preparePoint(atPush.root)({ x: 0.125, y: 1, z: 0 });
+  const rightHip = Rigid.preparePoint(atPush.root)({ x: -0.125, y: 1, z: 0 });
+  const leftDist = Math.hypot(
+    leftHip.x - atPush.limbs.leftLeg!.point.x,
+    leftHip.y - atPush.limbs.leftLeg!.point.y,
+    leftHip.z - atPush.limbs.leftLeg!.point.z,
+  );
+  const rightDist = Math.hypot(
+    rightHip.x - atPush.limbs.rightLeg!.point.x,
+    rightHip.y - atPush.limbs.rightLeg!.point.y,
+    rightHip.z - atPush.limbs.rightLeg!.point.z,
+  );
+  assert.ok(leftDist <= maxReach + 1e-9, `leftDist=${leftDist} > ${maxReach}`);
+  assert.ok(rightDist <= maxReach + 1e-9, `rightDist=${rightDist} > ${maxReach}`);
+});

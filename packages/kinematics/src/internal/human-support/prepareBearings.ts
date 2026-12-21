@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -226,7 +227,93 @@ export function prepareBearings(
     const lift = source?.posture.root.y ?? 0;
     if (lift && (pin || active.size !== 2 || [...active].some((b) => !b.part.endsWith("Foot"))))
       return fail("keys", "A lifted posture requires two measured foot supports.", name);
-    const delta = lift ? { ...zero, y: lift } : pin ?? (count ? V.scale(sum, 1 / count) : zero);
+    let delta = lift ? { ...zero, y: lift } : pin ?? (count ? V.scale(sum, 1 / count) : zero);
+    // Ozz 744eb9d9 samples/foot_ik/sample_foot_ik.cc:257-286: intersect every
+    // active leg's reach sphere with the vertical line through the preferred
+    // root translation so wide stances lower the pelvis to a reachable height
+    // while leaving already-reachable poses bit-identical.
+    if (!lift && !pin) {
+      interface ILegReach {
+        readonly ankleGoal: Vector;
+        readonly hipBase: Vector;
+        readonly maxReach: number;
+      }
+      const legReaches: ILegReach[] = [];
+      for (const item of active) {
+        if ((item.limb !== "leftLeg" && item.limb !== "rightLeg") || !item.frame) continue;
+        const side = item.limb === "leftLeg" ? "left" : "right";
+        const footBone = `${side}Foot` as const;
+        const upper = bones[Index[`${side}UpperLeg` as const]];
+        const lower = bones[Index[`${side}LowerLeg` as const]];
+        const foot = bones[Index[footBone]];
+        const socket = supportSocket(rig, bones, footBone, item.site);
+        if (!upper || !lower || !foot || !socket) continue;
+        const goalRot = Q.multiply(item.frame.rotation, { x: 0, y: 0, z: 1, w: 0 });
+        const ankleGoal = Rigid.prepareParent(socket)({
+          position: item.frame.position,
+          rotation: goalRot,
+        }).position;
+        const maxReach =
+          V.distance(upper.worldPosition, lower.worldPosition) +
+          V.distance(lower.worldPosition, foot.worldPosition);
+        legReaches.push({ ankleGoal, hipBase: position(upper.worldPosition), maxReach });
+      }
+      if (legReaches.length > 0) {
+        // Only engage reach-sphere projection when at least one planted leg
+        // actually exceeds its two-bone reach at the preferred root translation.
+        const stretched = legReaches.some((leg) => {
+          const rx = leg.hipBase.x + delta.x - leg.ankleGoal.x;
+          const ry = leg.hipBase.y + delta.y - leg.ankleGoal.y;
+          const rz = leg.hipBase.z + delta.z - leg.ankleGoal.z;
+          return Math.hypot(rx, ry, rz) > leg.maxReach;
+        });
+        if (stretched) {
+          let dx = delta.x;
+          let dy = delta.y;
+          let dz = delta.z;
+          // Stay 1e-6 of leg span inside the straight-leg singularity when
+          // projecting a stretched stance so two-bone IK always has a
+          // nondegenerate bend plane while unstretched poses stay untouched.
+          const margin = 1 - 1e-6;
+          // Project (dx, dz) onto the intersection of horizontal reach disks
+          // only when the mean horizontal placement exceeds a leg's reach.
+          for (let iter = 0; iter < 4; ++iter) {
+            let moved = false;
+            for (const leg of legReaches) {
+              const rx = leg.hipBase.x + dx - leg.ankleGoal.x;
+              const rz = leg.hipBase.z + dz - leg.ankleGoal.z;
+              const horiz = Math.hypot(rx, rz);
+              const rEff = leg.maxReach * margin;
+              if (horiz > rEff && horiz > 0) {
+                const scale = rEff / horiz;
+                dx = leg.ankleGoal.x - leg.hipBase.x + rx * scale;
+                dz = leg.ankleGoal.z - leg.hipBase.z + rz * scale;
+                moved = true;
+              }
+            }
+            if (!moved) break;
+          }
+          let maxDeltaY = Infinity;
+          for (const leg of legReaches) {
+            const rx = leg.hipBase.x + dx - leg.ankleGoal.x;
+            const rz = leg.hipBase.z + dz - leg.ankleGoal.z;
+            const horiz = Math.hypot(rx, rz);
+            const rEff = leg.maxReach * margin;
+            if (horiz <= rEff) {
+              const verticalSpan = Math.sqrt(
+                Math.max(0, (rEff - horiz) * (rEff + horiz)),
+              );
+              const upperY = leg.ankleGoal.y - leg.hipBase.y + verticalSpan;
+              if (upperY < maxDeltaY) maxDeltaY = upperY;
+            }
+          }
+          if (dy > maxDeltaY) dy = maxDeltaY;
+          if (dx !== delta.x || dy !== delta.y || dz !== delta.z) {
+            delta = { x: dx, y: dy, z: dz };
+          }
+        }
+      }
+    }
     const frame = { rotation: placed.rotation, position: V.add(origin, delta) };
     for (const item of active) {
       const limb = item.limb;
@@ -303,6 +390,35 @@ export function prepareBearings(
         for (const socket of [heel, ball, toe]) {
           const point = world(socket.position);
           if (Math.abs(point.y - plane) <= FOOT_BEARING) targets.push({ ...point, y: plane });
+        }
+        // Include measured lateral sole contact vertices on the bearing plane,
+        // matching prepareStanceFit's sole support patch.
+        const soleSocket = rig.sites.get(foot.site);
+        const solePlaced = soleSocket ? rigSite(rig, bones, foot.site) : undefined;
+        const footShapes = soleSocket
+          ? (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find(
+              (s) => s.bone === soleSocket.bone,
+            )?.shapes
+          : undefined;
+        if (soleSocket && solePlaced && footShapes?.length) {
+          const localSole = Rigid.prepareLocalPoint(soleSocket.frame);
+          const soleWorld = Rigid.prepareCompose(frame)(solePlaced);
+          for (const shape of footShapes) {
+            const core = Geometry.modelSolidCore(shape);
+            for (const p of core.points) {
+              const localPt = localSole(p);
+              if (Math.abs(localPt.y + core.radius) <= Film.FILM_REFINEMENT) {
+                const offset = Q.rotateVector(soleWorld.rotation, { x: localPt.x, y: 0, z: localPt.z });
+                if (Math.abs(offset.y) <= Film.FILM_REFINEMENT) {
+                  targets.push({
+                    x: soleWorld.position.x + offset.x,
+                    y: plane,
+                    z: soleWorld.position.z + offset.z,
+                  });
+                }
+              }
+            }
+          }
         }
       }
       const evaluation = balance?.evaluate(frame, bones, targets, Film.FILM_REFINEMENT);
