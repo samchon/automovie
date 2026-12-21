@@ -1,5 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
+import { AutoMovieGeometryKinematicsOperations as K, AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMoviePerformanceReader as Reader,
@@ -17,12 +18,27 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import { prepareCustody } from "./prepareCustody";
+import { transverseGrip } from "./transverseGrip";
 
 function frame(x: number, y: number, z: number): Frame {
   return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }
 
 const origin: Frame = frame(0, 0, 0);
+
+test("a transverse power grip stays tangent to the cylinder for either direction of its axis", () => {
+  const handle = { position: { x: -0.15, y: 0.106, z: 0.31 },
+    rotation: Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90) };
+  const radius = 0.0325;
+  for (const sign of [1, -1]) for (const angle of [0, 145, -90]) {
+    const grip = Rigid.prepareRelative(handle)(transverseGrip(handle, 2 * radius, sign, angle));
+    const normal = Q.rotateVector(grip.rotation, { x: 0, y: 1, z: 0 });
+    const shaft = Q.rotateVector(grip.rotation, { x: 0, y: 0, z: 1 });
+    // Two unit quaternion products and a cancellation of the common origin.
+    assert.ok(vclose(shaft, { x: sign, y: 0, z: 0 }, 16 * Number.EPSILON));
+    assert.ok(vclose(grip.position, V.scale(normal, -radius), 16 * Number.EPSILON));
+  }
+});
 const rigs: Rigs = new Map([["a", {
   parents: new Map(), sites: new Map([
     ["gripLeft", { bone: "leftHand" as const, frame: origin }],

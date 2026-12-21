@@ -16,12 +16,13 @@ import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { IRig } from "../performance/retainedRigs";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
+import { transverseGrip } from "./transverseGrip";
 
 /** Choose one attachment that fits every authored key of the lift. */
 export function selectLiftGrip(
   context: ICustodyAction, rig: IRig, side: AutoMovieHumanSide,
   owner: Reader.ISubject, grip: Frame, handle: Frame, keys: readonly IFrameKey[],
-  ball: boolean,
+  ball: boolean, diameter?: number,
 ): { handle: Frame; poses: IAutoMoviePose[] } | undefined {
   if (!rig.skeleton || !rig.human) return;
   const fit = prepareLimbFit(rig, `${side}Arm`);
@@ -55,6 +56,23 @@ export function selectLiftGrip(
       const turn = Q.prepareAxisAngle(axis);
       for (const angle of [0, 90, -90, 180])
         options.push({ position: handle.position, rotation: Q.multiply(local, Q.multiply(turn(angle), aligned)) });
+    }
+  } else if (diameter !== undefined) {
+    // Rotate the measured wrist offset into the performer's sagittal
+    // plane about the handle. Both palms and both shaft directions are
+    // tested against the same attachment throughout the lift.
+    const world = frames[0]!.place(handle);
+    const direction = Q.rotateVector(Q.multiply(Q.inverse(world.rotation), owner.root.rotation), { x: 0, y: 0, z: 1 });
+    const local = Rigid.prepareRelative(handle);
+    for (const sign of [1, -1]) {
+      const point = parent(local(transverseGrip(handle, diameter, sign, 0))).position;
+      const roll = (Math.atan2(direction.z, direction.y) - Math.atan2(point.z, point.y)) / Q.DEG2RAD;
+      // The two tangents from the wrist to the shaft cross-section
+      // bound the additional approach directions afforded by its radius.
+      const radius = Math.hypot(point.y, point.z);
+      const tangent = radius > diameter / 2 ? Math.asin(diameter / (2 * radius)) / Q.DEG2RAD : 0;
+      for (const degrees of tangent ? [roll, roll + tangent, roll - tangent, roll + 180] : [roll, roll + 180])
+        options.push(transverseGrip(handle, diameter, sign, degrees));
     }
   } else {
     // A half turn exchanges the opposing pinch pads.

@@ -18,6 +18,7 @@ import type {
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite, type IRig } from "../performance/retainedRigs";
+import { transverseWrap } from "./transverseWrap";
 
 /** Choose one rigid attachment admissible both at closure and in use. */
 export function prepareUseHandle(
@@ -78,10 +79,7 @@ export function prepareUseHandle(
   // across the hand (grip Z). For a round shaft presented in line with
   // the forearm, also try a lengthwise hold (grip X). Both oppose the
   // surface normal and keep the grip on the measured cylinder.
-  const transverse = [
-    { x: Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 },
-    { x: -Math.SQRT1_2, y: 0, z: Math.SQRT1_2, w: 0 },
-  ];
+  const transverse = [transverseWrap(1), transverseWrap(-1)];
   const wraps = symmetry === "round" && use.line === "forearm"
     ? [{ x: 1, y: 0, z: 0, w: 0 }, { x: 0, y: 0, z: 1, w: 0 }, ...transverse]
     : transverse;

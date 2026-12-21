@@ -110,7 +110,9 @@ export function prepareGrasp(
   const radius = sphere?.radius ?? (solid?.kind === "sphere" ? solid.radius : undefined);
   const ball = free && site?.kind === "handle" && site.symmetry === "round" && radius !== undefined &&
     radius > 0 && site.aperture === 2 * radius && centre !== undefined && V.equals(centre, raw.position);
-  const prepared = precision || ball ? prepareHeldStages(context, owner, prop, entry, time, stages) : undefined;
+  const diameter = free && !ball && site?.kind === "handle" && site.symmetry === "round" &&
+    site.grip === "power" && site.length && site.aperture && site.aperture > 0 ? site.aperture : undefined;
+  const prepared = precision || ball || diameter ? prepareHeldStages(context, owner, prop, entry, time, stages) : undefined;
   if (prepared && !prepared.success) return prepared;
   if (request.use) {
     const use = prepareUseHandle(rig, owner, side, action, entry, raw, grip.frame,
@@ -119,14 +121,14 @@ export function prepareGrasp(
     handle = use.value.handle;
     fitted = use.value.pose;
   } else if (prepared) {
-    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball);
+    const choice = selectLiftGrip(context, rig, side, owner, grip.frame, raw, prepared.value, !!ball, diameter);
     if (choice) {
       handle = choice.handle;
       fitted = choice.poses[0];
       // After the vertical lift a free transfer to the carrying posture
       // follows the arm. Preserve the two exact, rigid attachment endpoints.
       const last = stages?.at(-1);
-      if (ball && last?.type === "goal" && last.goal.target.type === "proportional" &&
+      if ((ball || diameter) && last?.type === "goal" && last.goal.target.type === "proportional" &&
           choice.poses.length === prepared.value.length && choice.poses.length >= 3)
         carry = { start: prepared.value.at(-2)!.time, end: prepared.value.at(-1)!.time,
           opening: choice.poses.at(-2)!, closure: choice.poses.at(-1)! };
