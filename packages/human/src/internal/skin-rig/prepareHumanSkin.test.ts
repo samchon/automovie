@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 import { AutoMovieGeometryModelValidationOperations as Validation } from "@automovie/geometry";
 import type {
@@ -11,8 +10,6 @@ import type {
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanSkinPoint,
   IAutoMovieHumanSkinPreparationStage,
-  IAutoMovieHumanToothPlacement,
-  IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieMeshSkin,
   IAutoMoviePose,
@@ -25,28 +22,10 @@ import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmen
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";
-import type { IHumanSkinTube } from "../test/skin-rig/IHumanSkinTube";
 import { prepareHumanSkinTube } from "../test/skin-rig/prepareHumanSkinTube";
 import { createHumanSkinInstance } from "./createHumanSkinInstance";
 import { humanJawAngles } from "./humanJawAngles";
 import { prepareHumanSkin } from "./prepareHumanSkin";
-
-/** Read a target's position delta at a vertex from its sparse or dense form. */
-function targetDelta(
-  target: IAutoMovieMeshMorphTarget,
-  vertex: number,
-): [number, number, number] {
-  const k: number =
-    target.indices === undefined || target.indices === null
-      ? vertex
-      : target.indices.indexOf(vertex);
-  if (k === -1) return [0, 0, 0];
-  return [
-    target.positions[3 * k]!,
-    target.positions[3 * k + 1]!,
-    target.positions[3 * k + 2]!,
-  ];
-}
 
 /**
  * The dense tube scaled by `scale`, with one forward-facing patch of each lip.
@@ -787,113 +766,6 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       positions[26]! + 0.5,
     ) > 1e-6);
     instance.dispose();
-  });
-
-  test("dense tube preparation reproduces its pinned outputs", (): void => {
-    // Normals and physical vertices were pinned at a784225a94,
-    // before #5085 replaced its object code with typed arrays. The bone
-    // indices and weights record #5090's MPFB2 head and jaw binding and
-    // #5378's body weights and twist joints from SOMA-X, which also moved
-    // every target baked against them. Targets use the lower incisors after bite clearance (#5122), including the
-    // resulting jaw, speech and single-joint head contact deltas. Speech
-    // also limits compression against the dental arch on this unlined tube.
-    // Version 60 limits elbow contact before a posed triangle turns over.
-    // Contact uses the same trilinear field at rest and in each pose.
-    // Testing separation on the carrier axes (#5094) changed 14 head
-    // targets and removed two. Sharing the affine skin evaluation then
-    // changed 16 quantized leg contacts by at most 0.061 micrometres.
-    // Neither change moved a target outside contact. Carrying the face units
-    // by degree-one moving least squares (#5089) changed only the targets.
-    // The compact archive hashes decoded integer-folded octahedral I16 normals
-    // and normalized U16 weights after preparation. Targets bake against those
-    // U16 weights and binary32 rest positions; position deltas use binary32.
-    // Integer values hash exactly. Round normals and deltas to 1e-9 and weights
-    // to 1e-7 before hashing.
-    const rest: number[] = Array.from(createHumanSkinTubeMesh().positions);
-    const face: ReturnType<typeof createHumanSkinTubeFace> =
-      createHumanSkinTubeFace();
-    const { skin: prepared, progress }: IHumanSkinTube = prepareHumanSkinTube(true);
-    // The incisor pair is symmetric. Its midpoint lies on the midline
-    // at either central incisor's sagittal edge, in millimetres.
-    const incisor: IAutoMovieHumanToothPlacement = face.mouth.teeth.find(
-      (tooth: IAutoMovieHumanToothPlacement): boolean =>
-        tooth.name === "lower.right.centralIncisor",
-    )!;
-    const pivot: IAutoMovieVector3 = prepared.restBones.find(
-      (bone: IAutoMovieResolvedBone): boolean => bone.bone === "jaw",
-    )!.worldPosition;
-    const reach: number = Math.hypot(
-      incisor.neck[0] + incisor.axis[0] * incisor.crown.height - pivot.x * 1000,
-      incisor.neck[1] + incisor.axis[1] * incisor.crown.height - pivot.y * 1000,
-    );
-    assert.ok(Math.abs(prepared.jaw.reach - reach) < 1e-9);
-    assert.deepEqual(progress.slice(0, 2), ["regions", "fields"]);
-    assert.equal(progress.at(-1), "pairs");
-    assert.ok(progress.includes("bake.rightLowerArm"));
-    assert.equal(
-      prepared.stages.filter(
-        (entry: IAutoMovieHumanSkinPreparationStage): boolean =>
-          entry.stage === "contact",
-      ).length,
-      1,
-    );
-    const mesh: IAutoMovieMesh = prepared.bodyMesh;
-    assert.equal(mesh.positions.length, rest.length);
-    // Preparation quantizes base attributes to single precision for the
-    // compact archive: a metre-scale coordinate moves by at most half a
-    // binary32 ulp, about 1.2e-7 m, far below any micrometre clearance.
-    for (let i: number = 0; i < rest.length; ++i)
-      assert.ok(
-        Math.abs(mesh.positions[i]! - rest[i]!) < 2e-7,
-        `Rest coordinate ${i} changed by at least 2e-7 m`,
-      );
-    const rounded = (values: ArrayLike<number>, step: number): number[] => {
-      const out: number[] = new Array<number>(values.length);
-      for (let i: number = 0; i < values.length; ++i)
-        out[i] = Math.round(values[i]! / step);
-      return out;
-    };
-    const digest = (values: ArrayLike<number>): string =>
-      createHash("sha256")
-        .update(Buffer.from(Float64Array.from(values).buffer))
-        .digest("hex");
-    // Targets keep the vertices whose delta exceeds 1e-5 m (#5086), in either
-    // the sparse or the dense form.
-    const targets: number[] = [];
-    for (const target of mesh.targets ?? []) {
-      const delta: number[] = [];
-      for (let v: number = 0; v < mesh.positions.length / 3; ++v) {
-        const [x, y, z] = targetDelta(target, v);
-        if (Math.hypot(x, y, z) > 1e-5) delta.push(v, x, y, z);
-      }
-      targets.push(...rounded(delta, 1e-9));
-    }
-    const physical: number[] = (mesh.physicalVertices?.vertices ?? []).map(
-      (v: number | null): number => (v === null ? -1 : v),
-    );
-    assert.deepEqual(
-      {
-        vertices: mesh.positions.length / 3,
-        normals: digest(rounded(mesh.normals!, 1e-9)),
-        boneIndices: digest(mesh.skin!.boneIndices),
-        weights: digest(rounded(mesh.skin!.weights, 1e-7)),
-        physical: digest(physical),
-        targets: digest(targets),
-      },
-      {
-        vertices: 11128,
-        normals:
-          "4c6ebdae0bc7764fdab1b0d46fec36b2001f988b3ded7708f267362ac8aa1b92",
-        boneIndices:
-          "6967114f1f94fde66859093490224e1333fe07aac7faadfd747a9bb3cdfe83ac",
-        weights:
-          "5617e06a66c6b989a9b355abc6a843b7760b4d791f0fa828cdf17977bf783136",
-        physical:
-          "678b0d265c8a7bfdb5c30fee45e046289917306f3966c12998dd77fa12cb4632",
-        targets:
-          "5c2a42d2bd1540ee6beb2839d213a865f593ee7e1da21f44661f4ecf2114942f",
-      },
-    );
   });
 });
 

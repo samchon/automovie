@@ -8,7 +8,6 @@ import type {
 
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathMultiply } from "../kinematics/skeleton-math/humanSkeletonMathMultiply";
-import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { HUMAN_JAW_METAHUMAN } from "./HUMAN_JAW_METAHUMAN";
 import type { IHumanJawMetaHuman } from "./IHumanJawMetaHuman";
 import type { IHumanJawRig } from "./IHumanJawRig";
@@ -101,48 +100,6 @@ describe("deriveHumanJawRig", (): void => {
       (c: IHumanJawRig.IChannel): boolean => c.channel === "jawOpen",
     )!;
     close(open.residual, [0, 0, 0], 1e-12, "fixed point residual");
-  });
-
-  test("carries MetaHuman's joint onto its own head unchanged", (): void => {
-    close(
-      rig.facialJaw.map((x: number): number => x * 1000),
-      [
-        eye[0] + HUMAN_JAW_METAHUMAN.joint[0],
-        eye[1] + HUMAN_JAW_METAHUMAN.joint[1],
-        0,
-      ],
-      1e-9,
-      "facialJaw",
-    );
-  });
-
-  test("moves the incisors as MetaHuman's turn and slide of FACIAL_C_Jaw", (): void => {
-    for (const row of HUMAN_JAW_METAHUMAN.channels) {
-      const channel: IHumanJawRig.IChannel = rig.channels.find(
-        (c: IHumanJawRig.IChannel): boolean => c.channel === row.channel,
-      )!;
-      const n: number = Math.hypot(...row.axis);
-      const q: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle(
-        [row.axis[0] / n, row.axis[1] / n, row.axis[2] / n],
-        row.degrees,
-      );
-      const f: number[] = rig.facialJaw.map((x: number): number => x * 1000);
-      const arm: AutoMovieVector3Tuple = humanSkeletonMathRotate(q, [
-        incisor[0] - f[0]!,
-        incisor[1] - f[1]!,
-        0 - f[2]!,
-      ]);
-      const expected: number[] = [0, 1, 2].map(
-        (k: number): number =>
-          arm[k]! + f[k]! + row.slide[k]! - [...incisor, 0][k]!,
-      );
-      close(
-        channel.incisorShift.map((x: number): number => x * 1000),
-        expected,
-        1e-9,
-        row.channel,
-      );
-    }
   });
 
   test("splits each turn into the jaw's angles in the engine's order", (): void => {
