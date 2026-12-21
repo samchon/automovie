@@ -38,7 +38,7 @@ const SCREEN = { type: "site", entity: "phone", site: "screen" } as const satisf
 /** A short two-note pattern on the stock guitar's third and second strings. */
 const GUITAR: IAutoMovieMotionHumanPlay & { duration: number } = {
   instrument: {
-    type: "fretted", prop: "guitar", frets: 20, stop: "left", sound: "strum",
+    type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 20, stop: "left", sound: "strum",
     strings: [64, 59, 55, 50, 45, 40].map((pitch, index) => ({ site: `string${index + 1}`, pitch })),
   },
   support: { type: "lap", side: "left", site: "lap" },
@@ -78,7 +78,7 @@ export const SCENE_FINGERS: IScene = scene(
     person("pia", "f2", -1, 0, 0, [
       act("everydaySit", { seat: seat("piano-seat"), descent: 0.55, forward: 0.35, settle: 0.4, hold: 0.5 }),
       act("play", {
-        instrument: { type: "keys", prop: "piano", zero: 20, travel: PIANO.dimensions.dip! },
+        instrument: { type: "keys", prefix: "key", prop: "piano", zero: 20, travel: PIANO.dimensions.dip! },
         sides: ["right"],
         duration: 1.7,
         notes: [

@@ -120,9 +120,24 @@ describe("prepareTypingClock", () => {
 });
 
 describe("prepareVoiceClock", () => {
+  test("a chord can reuse an assigned digit on the other available hand", () => {
+    const voice = prepareVoiceClock({
+      instrument: { type: "strings", prop: "harp", prefix: "wire" },
+      notes: [
+        { pitch: 70, time: 0, duration: 0.4, digit: "indexTip" },
+        { pitch: 72, time: 0, duration: 0.4, digit: "indexTip" },
+      ],
+      sides: ["right", "left"],
+      start: "start",
+      time: "start",
+    });
+    assert.ok(voice.success);
+    assert.deepEqual(voice.value.contacts.map(({ side, site }) => [side, site]),
+      [["right", "wire70"], ["left", "wire72"]]);
+  });
   test("offsets notes by the resolved time instant and respects return end", () => {
     const voice = prepareVoiceClock({
-      instrument: { type: "keys", prop: "piano", zero: 20, travel: 0.01 },
+      instrument: { type: "keys", prefix: "key", prop: "piano", zero: 20, travel: 0.01 },
       notes: [
         { pitch: 60, time: 0, duration: 0.4 },
         { pitch: 64, time: 0.5, duration: 0.4 },
@@ -143,7 +158,7 @@ describe("prepareVoiceClock", () => {
     assert.ok(voice.value.seconds < 2.4);
 
     const tooLate = prepareVoiceClock({
-      instrument: { type: "keys", prop: "piano", zero: 20, travel: 0.01 },
+      instrument: { type: "keys", prefix: "key", prop: "piano", zero: 20, travel: 0.01 },
       notes: [{ pitch: 60, time: 0, duration: 1.8 }],
       sides: ["right"],
       start: "start",
@@ -156,7 +171,7 @@ describe("prepareVoiceClock", () => {
   test("assigns fretted stops and strum crossings within the strum window", () => {
     const guitar = prepareVoiceClock({
       instrument: {
-        type: "fretted", prop: "guitar", frets: 20, stop: "left", sound: "strum",
+        type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 20, stop: "left", sound: "strum",
         strings: [{ site: "string3", pitch: 55 }, { site: "string2", pitch: 59 }],
       },
       strums: [{ time: 0.8, start: 0.7, end: 1.05 }],
@@ -186,7 +201,7 @@ describe("prepareScore", () => {
   test("emits non-bearing hand contacts with measured digit region and follows a moving carrier", () => {
     const { rig, actor } = makeArmRig();
     const score = prepareVoiceClock({
-      instrument: { type: "keys", prop: "piano", zero: 20, travel: 0.01 },
+      instrument: { type: "keys", prefix: "key", prop: "piano", zero: 20, travel: 0.01 },
       notes: [{ pitch: 60, time: 0.3, duration: 0.25, side: "right", digit: "indexTip" }],
       sides: ["right"],
       start: "start",

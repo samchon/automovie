@@ -21,6 +21,7 @@ export namespace IScoreClock {
     readonly digit: IAutoMovieMotionHumanHand.DigitSurface;
     readonly site: string;
     readonly fret?: number;
+    readonly fretSite?: string;
     readonly travel: number;
     readonly touch: number;
     readonly down: number;

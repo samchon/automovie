@@ -50,25 +50,31 @@ export function prepareVoiceClock(
         (keyTiming && instrument.type !== "keys") || (fretTiming && instrument.type !== "fretted"))
       return fail("The pitch, timing or instrument assignment is invalid.");
     previous = time;
-    const side: AutoMovieHumanSide = note.side ?? (instrument.type === "fretted" ? instrument.stop ?? "left" :
-      sides?.length === 1 ? sides[0]! : pitch < 60 ? "left" : "right");
-    if (sides && !sides.includes(side)) return fail("The selected hand cannot play this passage.");
+    const side: AutoMovieHumanSide | undefined = note.side ??
+      (instrument.type === "fretted" ? instrument.stop ?? "left" : undefined);
+    if (side && sides && !sides.includes(side)) return fail("The selected hand cannot play this passage.");
     let sound = onset;
     function append(site: string, touch: number, down: number, up: number, rest: number,
       travel: number, fret?: number): boolean {
-      const free = (digit: string) => (busy.get(side + digit) ?? -Infinity) < touch;
-      const digit = note.digit ?? tips.find(free);
-      if (!digit || !free(digit) || !(touch >= windowStart && touch <= down && down <= up && up <= rest &&
+      if (!(touch >= windowStart && touch <= down && down <= up && up <= rest &&
           rest <= windowEnd && Number.isFinite(rest))) return false;
-      busy.set(side + digit, rest);
-      contacts.push({ index, side, digit, site, touch, down, lift: up, rest, travel, fret,
-        drive: instrument.type === "keys" });
-      seconds = Math.max(seconds, rest);
-      return true;
+      const hands: readonly AutoMovieHumanSide[] = side ? [side] : sides ?? ["right", "left"];
+      for (const hand of hands) {
+        const free = (digit: string) => (busy.get(hand + digit) ?? -Infinity) < touch;
+        const digit = note.digit ?? tips.find(free);
+        if (!digit || !free(digit)) continue;
+        busy.set(hand + digit, rest);
+        contacts.push({ index, side: hand, digit, site, touch, down, lift: up, rest, travel, fret,
+          fretSite: fret && instrument.type === "fretted" ? instrument.fretPrefix + fret : undefined,
+          drive: instrument.type === "keys" });
+        seconds = Math.max(seconds, rest);
+        return true;
+      }
+      return false;
     }
     if (instrument.type === "keys") {
       const key = pitch - (instrument.zero ?? 0);
-      const site = "key" + key;
+      const site = instrument.prefix + key;
       const dip = instrument.travel;
       const touch = keyTiming ? origin + keyTiming.attack : onset - dip * secondsPerMetre;
       const rest = keyTiming ? origin + keyTiming.released : lift + dip * secondsPerMetre;
@@ -80,7 +86,7 @@ export function prepareVoiceClock(
       anchors["lift" + (index + 1)] = lift;
       anchors["rest" + (index + 1)] = rest;
     } else if (instrument.type === "strings") {
-      if (!append("string" + pitch, onset, onset, lift, lift, 0)) return fail("No finger can sound this string.");
+      if (!append(instrument.prefix + pitch, onset, onset, lift, lift, 0)) return fail("No finger can sound this string.");
     } else {
       const stop = fretTiming ? origin + fretTiming.stop : onset;
       sound = fretTiming?.sound !== undefined ? origin + fretTiming.sound : onset;

@@ -170,13 +170,13 @@ test("typing keeps a one-based pause and the score leaves valid string choices t
   const notes = [{ pitch: 52, time: 0.4, duration: 0.2 }];
   const strings = [{ site: "A", pitch: 45 }, { site: "D", pitch: 50 }];
   const score = AutoMovieMotionHumanHand.voice({
-    instrument: { type: "fretted", prop: "guitar", frets: 12, sound: "pluck", strings },
+    instrument: { type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 12, sound: "pluck", strings },
     start: "start", time: "ready", notes,
   });
   assert.deepEqual(score, {
     type: "voice",
     props: {
-      instrument: { type: "fretted", prop: "guitar", frets: 12, sound: "pluck", strings },
+      instrument: { type: "fretted", fretPrefix: "fret", prop: "guitar", frets: 12, sound: "pluck", strings },
       start: "start", time: "ready", notes,
     },
   });

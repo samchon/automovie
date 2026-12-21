@@ -23,6 +23,9 @@ export interface IAutoMovieMotionHumanHandVoiceFretted {
    */
   frets: number;
 
+  /** Site prefix followed by the fret's positive semitone number. */
+  fretPrefix: string;
+
   /** The hand that stops the strings; `left` when absent. */
   stop?: AutoMovieHumanSide;
 

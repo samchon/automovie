@@ -3,7 +3,10 @@ export interface IAutoMovieMotionHumanHandVoiceKeys {
   /** The variant's tag. */
   type: "keys";
 
-  /** The instrument's subject; each key is the site `key<MIDI number>`. */
+  /** Site prefix followed by the key number relative to `zero`. */
+  prefix: string;
+
+  /** The instrument's subject. */
   prop: string;
 
   /**

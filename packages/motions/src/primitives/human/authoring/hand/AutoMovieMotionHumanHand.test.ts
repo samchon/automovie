@@ -314,7 +314,7 @@ describe("AutoMovieMotionHumanHand", () => {
             { name: "back", length: 0.6, event: true },
           ],
           declare: () => [AutoMovieMotionHumanHand.voice({
-            instrument: { type: "keys", prop: "piano", zero: PIANO_ZERO, travel },
+            instrument: { type: "keys", prefix: "key", prop: "piano", zero: PIANO_ZERO, travel },
             notes: [60, 64, 67].map((pitch, i) => ({ pitch, time: 0.5 * i, duration: 0.4 })),
             sides: ["right"],
             start: "start",

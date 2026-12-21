@@ -1,10 +1,12 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTransform as Transform,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -19,6 +21,7 @@ import type {
 
 import { preparePairs } from "../audit/preparePairs";
 import { prepareArmPath } from "../human-action/prepareArmPath";
+import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { prepareDigitSolver } from "../human-digit/prepareDigitSolver";
 import { digitChains } from "../human-hand/digitChains";
@@ -37,10 +40,8 @@ interface IKey {
 }
 
 const yaw = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-const pitch = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-const CLEAR_LIMIT = 0.005;
-const STRUM_HOVER = 0.015;
+// Reserve half the permitted skin compression for each of two moving arms.
+const CLEAR_LIMIT = Tolerance.FILM_SELF / 2;
 
 /** Build a surface-aligned basis with +Y along `up` and +Z projected along `heading`. */
 function surfaceBasis(up: Point, heading: Point, fallback: Rotation): Rotation {
@@ -125,15 +126,15 @@ export function prepareScore(
           for (const t of [key.strum.start, key.strum.end]) {
             times.add(t);
             const list = hoverTimes.get(t) ?? [];
-            list.push({ contact: key, offset: STRUM_HOVER });
+            // The lifted point must clear both contact uncertainty and skin compression.
+            list.push({ contact: key, offset: Tolerance.FILM_SITE + Tolerance.FILM_SELF });
             hoverTimes.set(t, list);
           }
         }
       }
     }
     const sortedTimes = [...times].filter((t) => start + t <= trackEnd + 1e-12).sort((a, b) => a - b);
-    const cache = new Map<string, { pose: IAutoMoviePose; choice: readonly [number, number, number, number] }>();
-    let lastChoice: readonly [number, number, number, number] | undefined;
+    let lastChoice: Rotation | undefined;
     const keys: { time: number; pose: IAutoMoviePose; root: Frame }[] = [];
     for (const time of sortedTimes) {
       const filmSecond = start + time;
@@ -159,8 +160,8 @@ export function prepareScore(
         if (!frame.success) return frame;
         const up = Q.rotateVector(frame.value.rotation, { x: 0, y: 1, z: 0 });
         let point = frame.value.position;
-        if (key.fret) {
-          const fret = goalFrame(context, { type: "site", entity: prop, site: "fret" + key.fret }, instant, actor);
+        if (key.fretSite) {
+          const fret = goalFrame(context, { type: "site", entity: prop, site: key.fretSite }, instant, actor);
           if (!fret.success) return fret;
           const axis = Q.rotateVector(frame.value.rotation, { x: 1, y: 0, z: 0 });
           const normal = Q.rotateVector(fret.value.rotation, { x: 0, y: 0, z: 1 });
@@ -191,21 +192,8 @@ export function prepareScore(
       }
       if (!group.length) continue;
       const first = group[0]!;
-      const id = JSON.stringify([actor.root, group.map(({ contact, point }) => [contact.digit, point]), lastChoice]);
-      const cached = cache.get(id);
-      let solution = cached?.pose;
-      if (solution && side === "right" && solvedLeft && compare) {
-        const merged: IAutoMoviePose = {
-          ...actorPose,
-          joints: [
-            ...actorPose.joints.filter((j) => !armBones.has(j.bone)),
-            ...solution.joints.filter((j) => armBones.has(j.bone)),
-          ],
-        };
-        if (measureSelfDepth(compare, resolve(merged)) > CLEAR_LIMIT) solution = undefined;
-      }
-      if (solution && cached) lastChoice = cached.choice;
-      if (!solution) {
+      let solution: IAutoMoviePose | undefined;
+      {
         const tip = rigSite(rig, actorBones, handSite(side, first.contact.digit))!;
         const offset = relative(tip).position;
         const solvers: { solve: NonNullable<ReturnType<typeof prepareDigitSolver>["value"]>; point: Point }[] = [];
@@ -216,20 +204,20 @@ export function prepareScore(
         }
         const heading0 = Q.rotateVector(actor.root.rotation, { x: 0, y: 0, z: 1 });
         const basis = surfaceBasis(first.up, heading0, actor.root.rotation);
+        const world = Rigid.preparePoint(actor.root);
+        const proximal = world(shoulder.worldPosition);
+        const entered = world(elbow.worldPosition);
+        const outward = Q.rotateVector(actor.root.rotation, { x: sign, y: 0, z: 0 });
         const poles = [
-          Rigid.preparePoint(actor.root)(V.add(shoulder.worldPosition, { x: sign * 0.35, y: -0.55, z: 0.05 })),
-          Rigid.preparePoint(actor.root)(V.add(shoulder.worldPosition, { x: sign * 0.55, y: -0.4, z: 0.12 })),
-          Rigid.preparePoint(actor.root)(elbow.worldPosition),
-          Rigid.preparePoint(actor.root)(V.add(shoulder.worldPosition, { x: 0, y: -1, z: 0 })),
+          enteredLimbPole({ root: actor.root, bones: actorBones }, limb) ?? entered,
+          entered,
+          V.addScaled(proximal, V.subtract(outward, first.up), V.distance(proximal, entered)),
         ];
         let bestPose: IAutoMoviePose | undefined;
         let bestDepth = Infinity;
         let bestDigitBones: AutoMovieHumanoidBone[] = [];
-        let bestChoice: readonly [number, number, number, number] = [0, 0, 0, 0];
-        const tryPose = (poleIndex: number, heading: number, tilt: number, turn: number): boolean => {
-          const bend = poles[poleIndex]!;
-          const rotation = Q.multiply(basis, Q.multiply(Q.multiply(yaw(heading - sign * 90),
-            pitch(-tilt * sign)), roll(turn * sign)));
+        let bestChoice: Rotation | undefined;
+        const tryPose = (bend: Point, rotation: Rotation): boolean => {
           const target = V.subtract(first.point, Q.rotateVector(rotation, offset));
           const result = fit(actor.root, actorPose, actorBones, { point: target, rotation, bend, reach: "exact",
             limits: [{ contact: offset, bound: 0.001 }] }, action);
@@ -253,36 +241,32 @@ export function prepareScore(
             bestDepth = depth;
             bestPose = pose;
             bestDigitBones = usedDigits;
-            bestChoice = [poleIndex, heading, tilt, turn];
+            bestChoice = rotation;
           }
           return depth <= CLEAR_LIMIT;
         };
-        let done = lastChoice ? tryPose(lastChoice[0], lastChoice[1], lastChoice[2], lastChoice[3]) : false;
-        if (!done) {
-          const poleOrder = lastChoice
-            ? [lastChoice[0], ...[0, 1, 2, 3].filter((p) => p !== lastChoice![0])]
-            : [0, 1, 2, 3];
-          const near = (values: readonly number[], target?: number) =>
-            target === undefined ? values : [...values].sort((a, b) => Math.abs(a - target) - Math.abs(b - target));
-          const headings = near([0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90], lastChoice?.[1]);
-          const tilts = near([0, 15, -15, 30, -30, 45, -45], lastChoice?.[2]);
-          const turns = near([0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180], lastChoice?.[3]);
-          poses: for (const turn of turns)
-            for (const poleIndex of poleOrder)
-              for (const heading of headings)
-                for (const tilt of tilts)
-                  if (tryPose(poleIndex, heading, tilt, turn)) {
-                    done = true;
-                    break poses;
-                  }
+        // The rest fingers run along lateral X. Align them with the surface
+        // tangent, the shoulder ray or the entered forearm, in that order.
+        const along = yaw(-sign * 90);
+        const orientations: Rotation[] = lastChoice ? [lastChoice] : [];
+        orientations.push(Q.multiply(basis, along));
+        for (const point of [proximal, entered]) {
+          const direction = V.subtract(first.point, point);
+          orientations.push(Q.multiply(surfaceBasis(first.up, direction, basis), along));
+          if (V.length(V.cross(first.up, direction)) > 0) {
+            const normal = V.cross(direction, V.cross(first.up, direction));
+            orientations.push(Q.multiply(surfaceBasis(V.normalize(normal), direction, basis), along));
+          }
         }
+        orientations.push(Q.multiply(actor.root.rotation, wrist.worldRotation));
+        poses: for (const rotation of orientations)
+          for (const bend of poles) if (tryPose(bend, rotation)) break poses;
         if (!bestPose || bestDepth > CLEAR_LIMIT)
           return motionFailure("motion.hand", "reach", first.contact.site, "reachable played material points",
             "The player cannot place the indicated fingers on the score.", [action, side, first.contact.index]);
         for (const bone of bestDigitBones) digits.add(bone);
         solution = bestPose;
         lastChoice = bestChoice;
-        cache.set(id, { pose: solution, choice: bestChoice });
       }
       keys.push({ time: filmSecond, pose: solution, root: actor.root });
     }
@@ -296,7 +280,7 @@ export function prepareScore(
     ): ReturnType<typeof prepareArmPath>[] {
       const direct = prepareArmPath(side, rig!.resolve!, from, to, a, b, undefined, false, false, false, digits);
       if (!compare) return [direct];
-      const fracs = [0.15, 0.3, 0.5, 0.7, 0.85] as const;
+      const fracs = [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9] as const;
       const peersAt = (segStart: number, segEnd: number) => fracs.map((frac) => {
         const t = segStart + (segEnd - segStart) * frac;
         const base = context.base(performer, { filmSecond: t })?.motion?.pose ?? opening;
@@ -311,7 +295,8 @@ export function prepareScore(
         return worst;
       };
       let bestLimit = Infinity;
-      if (probe(direct, peersAt(from, to)) <= CLEAR_LIMIT) return [direct];
+      const directDepth = probe(direct, peersAt(from, to));
+      if (directDepth <= CLEAR_LIMIT) return [direct];
       // Swing the arm clear of the torso and seated legs at the midpoint
       // without reversing the wrist.
       const mid = (from + to) / 2;
@@ -326,38 +311,43 @@ export function prepareScore(
       const lower = baseMid.joints.find((j) => j.bone === lowerBone) ?? { bone: lowerBone, flexion: 0, abduction: 0, twist: 0 };
       const restJoints = baseMid.joints.filter((j) => j.bone !== upperBone && j.bone !== lowerBone);
       let bestPair: { s1: ReturnType<typeof prepareArmPath>; s2: ReturnType<typeof prepareArmPath>; lifted: IAutoMoviePose } | undefined;
-      let bestWorst = Infinity;
-      const twistBase = upper.twist ?? 0;
-      const twists = [...new Set([twistBase, 0, -35, 35])];
-      search: for (const abd of [25, 45, 70, 95])
-        for (const flexDelta of [0, -25, 25])
-          for (const elbowDelta of [0, 30, -30, 60])
-            for (const twist of twists) {
-              const lifted: IAutoMoviePose = {
-                ...baseMid,
-                joints: [
-                  ...restJoints,
-                  {
-                    ...upper,
-                    abduction: Math.min(110, Math.max(abd, (upper.abduction ?? 0) + abd)),
-                    flexion: Math.max(-25, Math.min(130, (upper.flexion ?? 0) + flexDelta)),
-                    twist,
-                  },
-                  { ...lower, flexion: Math.max(0, Math.min(135, (lower.flexion ?? 0) + elbowDelta)) },
-                ],
-              };
-              const midDepth = measureSelfDepth(compare, rig!.resolve!(lifted));
-              if (midDepth >= bestWorst) continue;
-              const s1 = prepareArmPath(side, rig!.resolve!, from, mid, a, lifted, undefined, false, false, false, digits);
-              const s2 = prepareArmPath(side, rig!.resolve!, mid, to, lifted, b, undefined, false, false, false, digits);
-              bestLimit = bestWorst;
-              const worst = Math.max(midDepth, probe(s1, s1Samples), probe(s2, s2Samples));
-              if (worst < bestWorst) {
-                bestWorst = worst;
-                bestPair = { s1, s2, lifted };
-              }
-              if (worst <= CLEAR_LIMIT) break search;
-            }
+      let bestWorst = directDepth;
+      const upperLimits = rig!.skeleton!.bones.find((item) => item.bone === upperBone)?.constraint ?? Rom[upperBone];
+      const lowerLimits = rig!.skeleton!.bones.find((item) => item.bone === lowerBone)?.constraint ?? Rom[lowerBone];
+      // Try the entered pose first, then bisect the remaining travel to
+      // either anatomical stop. Never invent angles for a locked axis.
+      function choices(value: number, bounds?: { min: number; max: number } | null): number[] {
+        if (!bounds) return [value];
+        return [...new Set([value, (value + bounds.max) / 2, (value + bounds.min) / 2, bounds.max, bounds.min])];
+      }
+      // Carry each improvement into the next joint instead of enumerating
+      // the Cartesian product of all joint angles.
+      let angles = { abduction: upper.abduction ?? 0, flexion: upper.flexion ?? 0,
+        elbow: lower.flexion ?? 0, twist: upper.twist ?? 0 };
+      const limits = { abduction: upperLimits?.abduction, flexion: upperLimits?.flexion,
+        elbow: lowerLimits?.flexion, twist: upperLimits?.twist };
+      search: for (const axis of ["abduction", "flexion", "elbow", "twist"] as const) {
+        for (const value of choices(angles[axis], limits[axis])) {
+          const candidate = { ...angles, [axis]: value };
+          const { abduction, flexion, twist, elbow } = candidate;
+          const lifted: IAutoMoviePose = {
+            ...baseMid,
+            joints: [...restJoints, { ...upper, abduction, flexion, twist }, { ...lower, flexion: elbow }],
+          };
+          const midDepth = measureSelfDepth(compare, rig!.resolve!(lifted));
+          if (midDepth >= bestWorst) continue;
+          const s1 = prepareArmPath(side, rig!.resolve!, from, mid, a, lifted, undefined, false, false, false, digits);
+          const s2 = prepareArmPath(side, rig!.resolve!, mid, to, lifted, b, undefined, false, false, false, digits);
+          bestLimit = bestWorst;
+          const worst = Math.max(midDepth, probe(s1, s1Samples), probe(s2, s2Samples));
+          if (worst < bestWorst) {
+            bestWorst = worst;
+            bestPair = { s1, s2, lifted };
+            angles = candidate;
+          }
+          if (worst <= CLEAR_LIMIT) break search;
+        }
+      }
       if (!bestPair) return [direct];
       if (bestWorst <= CLEAR_LIMIT || depth >= 1) return [bestPair.s1, bestPair.s2];
       bestLimit = Infinity;
