@@ -5,6 +5,25 @@ import type { IHumanLidPoint } from "./IHumanLidPoint";
 import { deriveHumanLidMargins } from "./deriveHumanLidMargins";
 import { prepareHumanLidShelf } from "./prepareHumanLidShelf";
 
+test("a separate shelf carries the paired edge clearance to its stationary skin support", () => {
+  const points = new Map<number, IHumanLidPoint>();
+  for (const i of [0, 1, 2]) {
+    points.set(i, {
+      rest: [(12 + i) / 1000, 0, 0],
+      gap: i / 1000,
+      latitude: 0, elevation: 0, spread: 0, turn: 0, roll: 0,
+      lift: i === 0 ? 0.0004 : 0,
+    });
+  }
+  prepareHumanLidShelf(
+    points, new Map([[0, [1]]]), [0, 0, 0, 1, 0, 0, 2, 0, 0],
+    new Map([[0, 0.5]]), 0.5, new Set([2]),
+  );
+  // The middle sample receives half the 0.4 mm change at the contact.
+  assert.ok(Math.abs(points.get(1)!.lift - 0.0002) < 1e-12);
+  assert.ok(Math.abs(points.get(2)!.lift) < 1e-12);
+});
+
 test("a continuous lid returns expression control to the skin at the outer rim", () => {
   const { influence } = deriveHumanLidMargins({
     owners: ["eye.left", "head.mass"],
