@@ -14,6 +14,15 @@ export function selectHumanSide(
   state: IHumanSelection,
   path: readonly string[],
 ): IAutoMovieResult<Side, Registry.IRelative<string>, null> {
+  if (rule.type === "stance") {
+    const lead: Side | undefined = state.stance?.(state.performer);
+    if (lead === undefined) {
+      if (rule.otherwise) return selectHumanSide(rule.otherwise, state, [...path, "otherwise"]);
+      return motionFailure("motion.selection", "side", rule.foot, "a staggered stance or an explicit fallback side rule",
+        "Both feet are level along the heading.", path);
+    }
+    return { success: true, value: rule.foot === "rear" ? (lead === "left" ? "right" : "left") : lead };
+  }
   if (rule.type !== "dominant" && rule.type !== "holder")
     return motionFailure("motion.selection", "service", rule.type, "a resolved entry side",
       "This side needs additional placement or pose evidence.", path);

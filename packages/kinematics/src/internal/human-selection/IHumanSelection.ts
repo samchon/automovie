@@ -1,8 +1,10 @@
 import type {
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionPerformance as Performance,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -20,6 +22,8 @@ export interface IHumanSelection {
   readonly draw: ReturnType<typeof prepareHumanDraw>;
   beforeHands?(performer: string, start: number): void;
   hands(performer: string): IEnteredHands;
+  stance?(performer: string): AutoMovieHumanSide | undefined;
+  spawn?(performer: string): IAutoMovieRigidTransform | undefined;
   against(key: Performance.IActionKey): readonly IHumanAction[];
   siteBone?(performer: string, site: string): AutoMovieHumanoidBone | undefined;
 }
