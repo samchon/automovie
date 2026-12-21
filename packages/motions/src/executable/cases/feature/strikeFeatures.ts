@@ -616,13 +616,13 @@ function stays(
   );
 }
 
-/** Both soles move `length` metres across the floor over the film. */
-function moves(length: number): IMotionFeaturePromise[] {
+/** Measure each sole from the entered stance, excluding any preceding guard setup. */
+function moves(length: number, from: IMotionFeatureCase.Instant = { type: "film", bound: "start" }): IMotionFeaturePromise[] {
   return (["soleLeft", "soleRight"] as const).map(
     (socket): IMotionFeaturePromise => ({
       type: "travel",
       point: { type: "socket", subject: "a", socket },
-      from: { type: "film", bound: "start" },
+      from,
       to: { type: "film", bound: "end" },
       measure: "floor",
       minimum: length - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
@@ -644,7 +644,10 @@ function stepping(name: string, steps: number, opening: Guard | undefined, input
         ...Strike.step(input),
       });
     },
-    promises: moves(STEP * steps),
+    promises: [
+      ...stays(own("guard", "set"), own("step", input.timing.phases[0]!.name)),
+      ...moves(STEP * steps, own("guard", "set")),
+    ],
   };
 }
 
@@ -684,6 +687,7 @@ function soleForward(site: "soleLeft" | "soleRight", distance: number): IAutoMov
     of: { type: "root" },
     axes: "of",
     x: { from: { type: "site", site } },
+    y: { from: { type: "site", site } },
     z: { from: { type: "site", site }, metres: distance },
   };
 }
@@ -897,7 +901,7 @@ function guardSteps(steps: 1 | 2): Strike.IStep {
         lift: 0.04,
         steps: [
           { side: "left", point: "sole", leave: "leadLift", time: "leadSet", target: soleForward("soleLeft", STEP) },
-          { side: "right", point: "sole", leave: "rearLift", time: "set", target: soleForward("soleRight", STEP) },
+          { side: "right", point: "sole", forefoot: true, leave: "rearLift", time: "set", target: soleForward("soleRight", STEP) },
         ],
       },
       gloves: GLOVE_TARGETS,
@@ -921,9 +925,9 @@ function guardSteps(steps: 1 | 2): Strike.IStep {
       lift: 0.04,
       steps: [
         { side: "left", point: "sole", leave: "lead1Lift", time: "lead1Set", target: soleForward("soleLeft", STEP) },
-        { side: "right", point: "sole", leave: "rear1Lift", time: "rear1Set", target: soleForward("soleRight", STEP) },
+        { side: "right", point: "sole", forefoot: true, leave: "rear1Lift", time: "rear1Set", target: soleForward("soleRight", STEP) },
         { side: "left", point: "sole", leave: "lead2Lift", time: "lead2Set", target: soleForward("soleLeft", STEP * 2) },
-        { side: "right", point: "sole", leave: "rear2Lift", time: "set", target: soleForward("soleRight", STEP * 2) },
+        { side: "right", point: "sole", forefoot: true, leave: "rear2Lift", time: "set", target: soleForward("soleRight", STEP * 2) },
       ],
     },
     gloves: GLOVE_TARGETS,
