@@ -79,6 +79,9 @@ export namespace IAutoMovieMotionHumanLook {
     /** What is looked at: the target's origin. */
     target: IAutoMovieMotionFrameTarget;
 
+    /** Publish this event when the opening saccade reaches its target. */
+    arrival?: string;
+
     /**
      * How far to either side of the heading the target may stand as the window opens,
      * degrees. A target beyond it is refused as unseen. Any bearing when absent.
