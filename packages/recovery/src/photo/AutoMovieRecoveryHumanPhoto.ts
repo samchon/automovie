@@ -237,11 +237,13 @@ export namespace AutoMovieRecoveryHumanPhoto {
     return measureRecoveryHumanPhoto(input);
   }
 
-  /** A neutral head supplies dimensions a photo cannot determine. */
+  /** A neutral head and optional distal baseline supply dimensions a photo cannot determine. */
   export interface IBaseline {
     head: IAutoMovieHumanHeadIdentity;
     /** Optional author choice of the body survey group. */
     sex?: AutoMovieHumanSex;
+    /** Optional distal hand and foot dimensions that front/side body photos do not determine. */
+    extremities?: IAutoMovieHumanParameters["extremities"];
   }
 
   /** Only confirmed appearance settings enter the author record. */

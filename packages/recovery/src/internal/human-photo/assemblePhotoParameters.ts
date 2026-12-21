@@ -11,6 +11,9 @@ export function assemblePhotoParameters(
   return {
     body: { anatomy },
     head: structuredClone(baseline.head),
+    ...(baseline.extremities === undefined
+      ? {}
+      : { extremities: structuredClone(baseline.extremities) }),
     ...(appearance === undefined ? {} : { appearance: structuredClone(appearance) }),
   };
 }
