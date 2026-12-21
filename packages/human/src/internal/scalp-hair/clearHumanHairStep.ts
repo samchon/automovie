@@ -1,4 +1,3 @@
-import { AutoMovieGeometrySolidVector as Vector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
@@ -41,9 +40,21 @@ export function clearHumanHairStep(
   least: number = gap,
   incoming?: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
-  const start: AutoMovieVector3Tuple = Vector.sub(from, cranium.centre);
-  const distance: number = Vector.norm(start);
-  const up: AutoMovieVector3Tuple | null = Vector.unit(start);
+  const cx: number = cranium.centre[0];
+  const cy: number = cranium.centre[1];
+  const cz: number = cranium.centre[2];
+  const fx: number = from[0];
+  const fy: number = from[1];
+  const fz: number = from[2];
+  const sx: number = fx - cx;
+  const sy: number = fy - cy;
+  const sz: number = fz - cz;
+  const distance: number = Math.hypot(sx, sy, sz);
+  const hasUp: boolean = distance > 0;
+  const upX: number = hasUp ? sx / distance : 0;
+  const upY: number = hasUp ? sy / distance : 0;
+  const upZ: number = hasUp ? sz / distance : 0;
+  const foldLimit: number = length * HUMAN_HAIR_FOLD;
   let end: AutoMovieVector3Tuple = to;
   let shell: number = 0;
   // Distance the end stands at by construction, which rounding can miss.
@@ -51,68 +62,105 @@ export function clearHumanHairStep(
   for (let pass: number = 0; pass < PASSES; ++pass) {
     const exit: AutoMovieVector3Tuple | null = cranium.obstruct(from, end);
     if (exit !== null) {
-      const out: AutoMovieVector3Tuple | null = Vector.unit(
-        Vector.sub(exit, cranium.centre),
-      );
-      const along: AutoMovieVector3Tuple | null = out === null
-        ? null
-        : Vector.unit(
-            Vector.sub(
-              Vector.combine([
-                [1, exit],
-                [gap, out],
-              ]),
-              from,
-            ),
-          );
-      if (along === null) return end;
-      end = Vector.combine([[1, from], [length, along]]);
+      const ex: number = exit[0] - cx;
+      const ey: number = exit[1] - cy;
+      const ez: number = exit[2] - cz;
+      const eLen: number = Math.hypot(ex, ey, ez);
+      if (eLen === 0) return end;
+      const ax: number = exit[0] + (gap / eLen) * ex - fx;
+      const ay: number = exit[1] + (gap / eLen) * ey - fy;
+      const az: number = exit[2] + (gap / eLen) * ez - fz;
+      const aLen: number = Math.hypot(ax, ay, az);
+      if (aLen === 0) return end;
+      const scale: number = length / aLen;
+      end = [fx + scale * ax, fy + scale * ay, fz + scale * az];
       reached = 0;
       continue;
     }
-    const ray: AutoMovieVector3Tuple = Vector.sub(end, cranium.centre);
-    const outward: AutoMovieVector3Tuple | null = Vector.unit(ray);
-    const skin: number | null = outward === null
-      ? null
-      : cranium.radius(outward);
+    const rx: number = end[0] - cx;
+    const ry: number = end[1] - cy;
+    const rz: number = end[2] - cz;
+    const rLen: number = Math.hypot(rx, ry, rz);
+    const skin: number | null = rLen > 0
+      ? cranium.radius([rx / rLen, ry / rLen, rz / rLen])
+      : null;
     if (
-      up === null ||
+      !hasUp ||
       skin === null ||
-      Math.max(Vector.norm(ray), reached) >= skin + (end === to ? least : gap)
+      Math.max(rLen, reached) >= skin + (end === to ? least : gap)
     ) {
-      if (incoming === undefined ||
-          Vector.dot(incoming, Vector.sub(end, from)) > length * HUMAN_HAIR_FOLD) return end;
+      if (
+        incoming === undefined ||
+        incoming[0] * (end[0] - fx) +
+          incoming[1] * (end[1] - fy) +
+          incoming[2] * (end[2] - fz) >
+          foldLimit
+      )
+        return end;
       break;
     }
     shell = Math.max(shell, skin + gap);
     const rise: number = (shell * shell -
       distance * distance -
       length * length) /
-      (2 *
-      distance *
-      length);
+      (2 * distance * length);
     if (rise >= 1) {
-      end = Vector.combine([[1, from], [length, up]]);
+      end = [fx + length * upX, fy + length * upY, fz + length * upZ];
       break;
     }
-    const step: AutoMovieVector3Tuple = Vector.sub(end, from);
-    const aside: AutoMovieVector3Tuple | null =
-      Vector.unit(Vector.combine([[1, step], [-Vector.dot(step, up), up]])) ??
+    const dx: number = end[0] - fx;
+    const dy: number = end[1] - fy;
+    const dz: number = end[2] - fz;
+    const dotUp: number = dx * upX + dy * upY + dz * upZ;
+    let asideX: number = dx - dotUp * upX;
+    let asideY: number = dy - dotUp * upY;
+    let asideZ: number = dz - dotUp * upZ;
+    let asideLen: number = Math.hypot(asideX, asideY, asideZ);
+    if (asideLen === 0) {
       // A step straight in has no plane of its own.
-      Vector.unit(Vector.cross(up, Math.abs(up[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
-    if (aside === null) throw new Error("Cannot construct a hair step tangent");
-    end = Vector.combine([
-      [1, from], [length * rise, up], [length * Math.sqrt(Math.max(0, 1 - rise * rise)), aside],
-    ]);
+      if (Math.abs(upX) > 0.85) {
+        asideX = upY;
+        asideY = -upX;
+        asideZ = 0;
+      } else {
+        asideX = 0;
+        asideY = upZ;
+        asideZ = -upY;
+      }
+      asideLen = Math.hypot(asideX, asideY, asideZ);
+      if (asideLen === 0) throw new Error("Cannot construct a hair step tangent");
+    }
+    const alongLen: number = length * rise;
+    const lateralLen: number = (length * Math.sqrt(Math.max(0, 1 - rise * rise))) / asideLen;
+    end = [
+      fx + alongLen * upX + lateralLen * asideX,
+      fy + alongLen * upY + lateralLen * asideY,
+      fz + alongLen * upZ + lateralLen * asideZ,
+    ];
     reached = shell;
   }
   // A radial push at the ear can run into the underside of the helix again.
   // Check the final chord too, including a step too short to reach its gap.
-  if (up === null) return end;
+  if (!hasUp) return end;
   const open: boolean = cranium.obstruct(from, end) === null;
-  if (open && (incoming === undefined ||
-      Vector.dot(incoming, Vector.sub(end, from)) > length * HUMAN_HAIR_FOLD)) return end;
-  return detour(cranium, from, Vector.sub(to, from), up, length, gap, incoming);
+  if (
+    open &&
+    (incoming === undefined ||
+      incoming[0] * (end[0] - fx) +
+        incoming[1] * (end[1] - fy) +
+        incoming[2] * (end[2] - fz) >
+        foldLimit)
+  )
+    return end;
+  return detour(
+    cranium,
+    from,
+    [to[0] - fx, to[1] - fy, to[2] - fz],
+    [upX, upY, upZ],
+    length,
+    gap,
+    incoming,
+  );
 }
 
 /** Find a clear step under an overhang that a radial push cannot clear. */
@@ -125,12 +173,41 @@ function detour(
   gap: number,
   incoming?: AutoMovieVector3Tuple,
 ): AutoMovieVector3Tuple {
+  const cx: number = cranium.centre[0];
+  const cy: number = cranium.centre[1];
+  const cz: number = cranium.centre[2];
+  const fx: number = from[0];
+  const fy: number = from[1];
+  const fz: number = from[2];
   const axis: AutoMovieVector3Tuple = incoming ?? up;
-  const side: AutoMovieVector3Tuple | null =
-    Vector.unit(Vector.cross(axis, incoming === undefined ? aim : up)) ??
-    Vector.unit(Vector.cross(axis, Math.abs(axis[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
-  if (side === null) throw new Error("Cannot construct a hair step tangent");
-  const forward: AutoMovieVector3Tuple = Vector.cross(side, axis);
+  const ax: number = axis[0];
+  const ay: number = axis[1];
+  const az: number = axis[2];
+  const ref: AutoMovieVector3Tuple = incoming === undefined ? aim : up;
+  let sideX: number = ay * ref[2] - az * ref[1];
+  let sideY: number = az * ref[0] - ax * ref[2];
+  let sideZ: number = ax * ref[1] - ay * ref[0];
+  let sideLen: number = Math.hypot(sideX, sideY, sideZ);
+  if (sideLen === 0) {
+    if (Math.abs(ax) > 0.85) {
+      sideX = ay;
+      sideY = -ax;
+      sideZ = 0;
+    } else {
+      sideX = 0;
+      sideY = az;
+      sideZ = -ay;
+    }
+    sideLen = Math.hypot(sideX, sideY, sideZ);
+    if (sideLen === 0) throw new Error("Cannot construct a hair step tangent");
+  }
+  sideX /= sideLen;
+  sideY /= sideLen;
+  sideZ /= sideLen;
+  const fwdX: number = sideY * az - sideZ * ay;
+  const fwdY: number = sideZ * ax - sideX * az;
+  const fwdZ: number = sideX * ay - sideY * ax;
+  const foldLimit: number = HUMAN_HAIR_FOLD * length;
 
   // Test the faces, edges and corners of a cube in the step's frame. Keep
   // the smallest turn reaching the gap, or the greatest attainable clearance
@@ -140,27 +217,47 @@ function detour(
   let best: AutoMovieVector3Tuple | null = null;
   let space: number = 0;
   let alignment: number = -Infinity;
-  for (const y of incoming === undefined ? [1, 0, -1] : [1, 0])
-    for (const x of [1, 0, -1])
-      for (const z of [0, 1, -1]) {
+  const yStart: number = incoming === undefined ? -1 : 0;
+  for (let y: number = 1; y >= yStart; --y)
+    for (let x: number = 1; x >= -1; --x)
+      for (let zi: number = 0; zi < 3; ++zi) {
+        const z: number = zi === 0 ? 0 : zi === 1 ? 1 : -1;
         if (x === 0 && y === 0 && z === 0) continue;
         const advance: number = incoming !== undefined && y === 0
-          ? Math.hypot(x, z) * Math.tan(Math.PI / 8)
+          ? Math.hypot(x, z) * TAN_PI_8
           : y;
-        const along: AutoMovieVector3Tuple | null = Vector.unit(
-          Vector.combine([[x, forward], [advance, axis], [z, side]]),
-        );
-        if (along === null) continue;
-        const score: number = Vector.dot(along, aim);
+        const dx: number = x * fwdX + advance * ax + z * sideX;
+        const dy: number = x * fwdY + advance * ay + z * sideY;
+        const dz: number = x * fwdZ + advance * az + z * sideZ;
+        const dLen: number = Math.hypot(dx, dy, dz);
+        if (dLen === 0) continue;
+        const alongX: number = dx / dLen;
+        const alongY: number = dy / dLen;
+        const alongZ: number = dz / dLen;
+        const score: number = alongX * aim[0] + alongY * aim[1] + alongZ * aim[2];
         if (space === gap && score <= alignment) continue;
-        const candidate: AutoMovieVector3Tuple = Vector.combine([[1, from], [length, along]]);
-        if (incoming !== undefined &&
-            Vector.dot(incoming, Vector.sub(candidate, from)) <= HUMAN_HAIR_FOLD * length) continue;
+        const candX: number = fx + length * alongX;
+        const candY: number = fy + length * alongY;
+        const candZ: number = fz + length * alongZ;
+        if (
+          incoming !== undefined &&
+          incoming[0] * (candX - fx) +
+            incoming[1] * (candY - fy) +
+            incoming[2] * (candZ - fz) <=
+            foldLimit
+        )
+          continue;
+        const candidate: AutoMovieVector3Tuple = [candX, candY, candZ];
         if (cranium.obstruct(from, candidate) !== null) continue;
-        const ray: AutoMovieVector3Tuple = Vector.sub(candidate, cranium.centre);
-        const direction: AutoMovieVector3Tuple | null = Vector.unit(ray);
-        if (direction === null) continue;
-        const available: number = Math.min(gap, Vector.norm(ray) - (cranium.radius(direction) ?? 0));
+        const rx: number = candX - cx;
+        const ry: number = candY - cy;
+        const rz: number = candZ - cz;
+        const rLen: number = Math.hypot(rx, ry, rz);
+        if (rLen === 0) continue;
+        const available: number = Math.min(
+          gap,
+          rLen - (cranium.radius([rx / rLen, ry / rLen, rz / rLen]) ?? 0),
+        );
         if (available < space || (available === space && score <= alignment)) continue;
         best = candidate;
         space = available;
@@ -176,3 +273,5 @@ function detour(
 
 /** Passes of clearing one step, the fairing passes of the ported source. */
 const PASSES: number = 4;
+
+const TAN_PI_8: number = Math.tan(Math.PI / 8);
