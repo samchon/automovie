@@ -152,7 +152,7 @@ export function prepareGrasp(
       precision && site?.symmetry === "round", extraFrames);
     if (!choice && rig.human && rig.skeleton && rig.resolve)
       return motionFailure("motion.custody", "reach", target.site, "a rigid grip throughout the lift and carry",
-        "The arm cannot retain any admitted attachment through the requested poses.", ["target", "site"]);
+        `The arm cannot retain one attachment through ${prepared.value.length} lift keys and ${extraFrames?.length ?? 0} subsequent targets.`, ["target", "site"]);
     if (choice) {
       handle = choice.handle;
       fitted = choice.poses[0];
@@ -338,7 +338,7 @@ export function prepareGrasp(
     const distance = V.distance(Rigid.preparePoint(root)(shoulder.worldPosition), targetFrame.position);
     if (distance > reach) return motionFailure("motion.custody", "reach", distance,
       "an oar handle within " + reach + " m of the shoulder",
-      "The handle lies outside the seated arm's reach at the catch.", ["target", "site"]);
+      `The handle is ${distance} m from the shoulder at the catch using the ${seated ? "projected" : "unadjusted"} seat.`, ["target", "site"]);
     seated = { ...posed, root };
   }
   const approach = prepareApproach(context, side, start, time, targetFrame,

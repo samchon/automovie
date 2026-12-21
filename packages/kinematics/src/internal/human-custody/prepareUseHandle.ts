@@ -182,6 +182,7 @@ export function prepareUseHandle(
     }
     rotations.splice(0, rotations.length, ...angles);
   }
+  let presentations = 0, closures = 0, carries = 0;
   for (const angle of rotations) {
     const spin = roll(angle);
     const position = Q.rotateVector(spin, { x: 0, y: diameter / 2, z: 0 });
@@ -239,6 +240,7 @@ export function prepareUseHandle(
         }
       }
       if (!reachesUse) continue;
+      ++presentations;
       // At full extension the entered elbow may lie on the goal ray.
       // In that case retain the bend plane of the presentation.
       const ray = V.subtract(wrist.position, shoulderWorld);
@@ -246,6 +248,7 @@ export function prepareUseHandle(
       const closure = fit(root, pose, bones, { point: wrist.position, rotation: wrist.rotation, bend: closurePole,
         reach: "exact", contact: grip.position }, action);
       if (!closure.success) continue;
+      ++closures;
       const poses: IAutoMoviePose[] = [closure.value.pose];
       let valid = true;
       for (const stage of stageFrames?.slice(1) ?? []) {
@@ -260,6 +263,7 @@ export function prepareUseHandle(
         poses.push(result.value.pose);
       }
       if (!valid) continue;
+      ++carries;
       for (const { place: extraPlace, actor, carrySocket } of extras) {
         const middle = actor?.bones?.[elbowIndex];
         if (!actor?.bones || !middle) { valid = false; break; }
@@ -275,5 +279,5 @@ export function prepareUseHandle(
     }
   }
   return motionFailure("motion.custody", "reach", use.tip, "one grasp reaching both closure and presentation",
-    "The measured arm cannot use this tool from the available grips.", ["use"]);
+    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets).`, ["use"]);
 }
