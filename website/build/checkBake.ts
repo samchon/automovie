@@ -312,9 +312,10 @@ function checkBakeCheckKeys(jobs: readonly IBakeJob[]): void {
     bakeCache.take("sources", composition, SCENE_FPS * 2),
     "a take produced at another frame rate cannot supply a verdict",
   );
+  const { seed, ...rest } = composition;
   assert.equal(
-    bakeCache.take("sources", { ...composition, seed: composition.seed }, SCENE_FPS),
-    bakeCache.take("sources", { seed: composition.seed, ...composition }, SCENE_FPS),
+    bakeCache.take("sources", { ...rest, seed }, SCENE_FPS),
+    bakeCache.take("sources", { seed, ...rest }, SCENE_FPS),
     "canonical take keys are independent of object property insertion order",
   );
   const take: checkSceneTakes.ITakeJob = checkSceneTakes.list([

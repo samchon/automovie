@@ -8,7 +8,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieBodyMeasure,
   IAutoMovieDeclaration,
-  IAutoMovieModelDeclaration,
   IAutoMovieMotionPerformance,
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalShape,
@@ -270,16 +269,6 @@ export function rod(
   ], [shaft(-tail, length, radius)], {
     held: { subject: "a", side, site: "grip" },
   });
-}
-
-/** Read a compiled model declaration's physical shapes through the compiler. */
-export function modelSolids(declaration: IAutoMovieModelDeclaration): IAutoMoviePhysicalShape[] {
-  const compiler = createProfileCompiler();
-  try {
-    return Object.values(admitted(compiler.model.product(declaration, { type: "solids" }))).flat();
-  } finally {
-    compiler.close();
-  }
 }
 
 /** Read one named body measure for a playground body through the compiler. */

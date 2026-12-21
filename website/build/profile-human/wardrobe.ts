@@ -3,17 +3,13 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryTransform,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
+import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionPerformance,
-  IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,7 +18,6 @@ import { admitted, origin, profileEntityLocation } from "../profile-entities/pla
 import {
   held,
   inHand,
-  modelSolids,
   pose,
   rigProp,
   site,
@@ -73,102 +68,24 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
   }
 }
 
-/** A stage helmet with 15% horizontal cavity clearance and angled side handles. */
-function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
+/** Stock cycling helmet staged at the performer's crown-front entry frame. */
+function stockHelmet(): IAutoMovieMotionPerformance.IProp {
   const crown = crownFrame("m1", 0, 0);
-  const shell = ArchetypeRegistry.build("createCyclingHelmet", {
-    width: 0.22, depth: 0.28, height: 0.14, mass: 0.26, thickness: 0.02, holdShare: 0.6,
-  });
   const entry = AutoMovieGeometryRigidTransform.prepareCompose(crown)({
     position: { x: 0, y: -0.005, z: 0.19 },
     rotation: origin.rotation,
   });
-  const wear = shell.affordance("wear");
-  const sites: IAutoMovieAffordance[] = [{
-    ...wear,
-    frame: AutoMovieGeometryTransform.facing(wear.frame.translation, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }),
-  }];
-  function widen(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return { x: 1.15 * point.x, y: point.y, z: 1.15 * point.z };
-  }
-  const shapes: IAutoMoviePhysicalShape[] = modelSolids(shell.declaration).map((shape) =>
-    shape.kind === "hull"
-      ? {
-          ...shape,
-          transform: { ...shape.transform, position: widen(shape.transform.position) },
-          points: shape.points.map(widen),
-        }
-      : shape,
-  );
-  for (const [id, sign] of [["brace", 1], ["hold", -1]] as const) {
-    const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.09, z: 0.03 };
-    const frame = AutoMovieGeometryTransform.facing(position, { x: sign, y: 0.25, z: 0 }, { x: 0, y: -0.35, z: -1 });
-    const axis = AutoMovieGeometryTransform.axis(frame, "x");
-    const radius = 0.013;
-    const halfLength = 0.055;
-    sites.push({
-      id, kind: "handle", frame, extent: null, grip: "power", symmetry: "round",
-      aperture: 2 * radius, length: 2 * halfLength,
-    });
-    shapes.push({
-      id: `${id}-bar`, material: "plastic", kind: "capsule", radius, halfLength,
-      transform: { position, rotation: AutoMovieGeometryMath.rotationBetween({ x: 0, y: 1, z: 0 }, axis) },
-    });
-    const end = AutoMovieGeometryVector3.addScaled(position, axis, halfLength);
-    const inner = sign * 0.08;
-    shapes.push({
-      id: `${id}-mount`, material: "plastic", kind: "box",
-      transform: { position: { ...end, x: (inner + end.x) / 2 }, rotation: origin.rotation },
-      halfExtents: { x: Math.abs(end.x - inner) / 2, y: 0.009, z: 0.009 },
-    });
-  }
-  return rigProp("helmet", entry, sites, shapes, {
-    points: Object.fromEntries(sites.map((item) => [
-      item.id, { point: item.frame.translation, normal: AutoMovieGeometryTransform.axis(item.frame, "y") },
-    ])),
+  return stock("helmet", "createCyclingHelmet", entry, {
+    width: 0.22, depth: 0.28, height: 0.14, mass: 0.26, thickness: 0.02, holdShare: 0.6,
   });
 }
 
-/** A stage neck loop with angled grips clearing the recipient's head. */
-function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
+/** Stock ribbon necklace staged at the recipient's crown-front entry frame. */
+function stockNeckLoop(): IAutoMovieMotionPerformance.IProp {
   const crown = crownFrame("f1", 0.44, 0);
-  const ribbon = ArchetypeRegistry.build("createNecklace", {
+  return stock("loop", "createNecklace", pose(0, crown.position.y - 0.06, 0.24), {
     kind: "ribbon", length: 0.9, breadth: 0.22,
   });
-  const shapes: IAutoMoviePhysicalShape[] = modelSolids(ribbon.declaration);
-  const affordances: IAutoMovieAffordance[] = ribbon.affordances.filter(({ kind }) => kind !== "handle");
-  const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = Object.fromEntries(
-    affordances.map((item) => [
-      item.id, { point: item.frame.translation, normal: AutoMovieGeometryTransform.axis(item.frame, "y") },
-    ]),
-  );
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const pitch = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30);
-  const yaw = AutoMovieGeometryQuaternion.prepareAxisAngle(up);
-  for (const [id, sign] of [["holdLeft", 1], ["holdRight", -1]] as const) {
-    const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.11, z: 0.03 };
-    const turn = AutoMovieGeometryQuaternion.multiply(yaw(sign * 25), pitch);
-    const frame = AutoMovieGeometryTransform.facing(
-      position,
-      AutoMovieGeometryQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
-      AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
-    );
-    const radius = 0.013;
-    const halfLength = 0.055;
-    affordances.push({
-      id, kind: "handle", frame, extent: null, grip: "power", symmetry: "round",
-      aperture: 2 * radius, length: 2 * halfLength,
-    });
-    shapes.push({
-      id: `${id}-bar`, kind: "capsule", material: "plastic", radius, halfLength,
-      transform: {
-        position,
-        rotation: AutoMovieGeometryMath.rotationBetween(up, AutoMovieGeometryTransform.axis(frame, "x")),
-      },
-    });
-    points[id] = { point: position, normal: AutoMovieGeometryTransform.axis(frame, "y") };
-  }
-  return rigProp("loop", pose(0, crown.position.y - 0.06, 0.24), affordances, shapes, { points });
 }
 
 /** A fixed two-slider demonstration rig. Both pad pairs travel with their own body. */
@@ -237,7 +154,7 @@ export function wardrobe(cases: HumanCases): void {
       width: 0.14, thickness: 0.004, mass: 0.025,
     })]);
   stage(cases, act("dressHelmet", { prop: "helmet", lift: 1, lower: 1, seat: 0.25, recover: 0.75 }),
-    () => [stagedHelmet()], [
+    () => [stockHelmet()], [
       act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0, reach: 0.45 }),
       act("pickUp", { prop: "helmet", handle: "brace", hand: "left", lift: 0, reach: 0.45 }),
     ]);
@@ -315,7 +232,7 @@ export function wardrobe(cases: HumanCases): void {
   }), () => [held("ribbon", "right", [site("wear", "socket")])], [], recipient(0.5));
   stage(cases, act("placeOverHead", {
     prop: "loop", partner: "b", lift: 1, lower: 1, seat: 0.25, recover: 0.5,
-  }), () => [stagedNeckLoop()], [
+  }), () => [stockNeckLoop()], [
     act("pickUp", { prop: "loop", handle: "holdRight", hand: "right", lift: 0, reach: 0.45 }),
     act("pickUp", { prop: "loop", handle: "holdLeft", hand: "left", lift: 0, reach: 0.45 }),
   ], [{ ...person("b", "f1", 0, 0.44, 0, [act("stand", { hold: 6 })]), y: -0.1 }]);

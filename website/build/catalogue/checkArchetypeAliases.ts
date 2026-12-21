@@ -164,7 +164,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     yaw: 0,
     trajectory: { legs: [{ kind: "straight", length: 1 }], cruise: 1 },
   };
-  const seat: SceneArchetype.Model = SceneArchetype.model(bench, compiler);
+  const seat: SceneArchetype.Model = SceneArchetype.model(bench, undefined, compiler);
   const trajectory = playgroundVehicleTrajectory(bench, seat);
   assert.equal(trajectory.success, false);
   if (trajectory.success) throw new Error("A stationary bench accepted a vehicle trajectory");
@@ -466,7 +466,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     compiler,
   );
   assert.deepEqual(
-    modelSnapshot(SceneArchetype.model(savedCar.objects![0]!, compiler)),
+    modelSnapshot(SceneArchetype.model(savedCar.objects![0]!, undefined, compiler)),
     stockSedan,
   );
   const savedCarCode: string = formatSceneChain(
@@ -563,7 +563,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     AutoMovieArchetypeBicycle.create({ location: CHECK_LOCATION, id: "bicycle", ...bicycleParams }, 3),
     compiler,
   );
-  assert.deepEqual(modelSnapshot(SceneArchetype.model(savedVehicles.objects![0]!, compiler)), bicycle);
+  assert.deepEqual(modelSnapshot(SceneArchetype.model(savedVehicles.objects![0]!, undefined, compiler)), bicycle);
   const motorcycle = compileDeclaration(
     AutoMovieArchetypeMotorcycle.create(
       { location: CHECK_LOCATION, id: "motorcycle", kind: "motorcycle", ...motorcycleParams },
@@ -572,7 +572,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     compiler,
   );
   assert.deepEqual(
-    modelSnapshot(SceneArchetype.model(savedVehicles.objects![1]!, compiler)),
+    modelSnapshot(SceneArchetype.model(savedVehicles.objects![1]!, undefined, compiler)),
     motorcycle,
   );
   for (const [index, declaration] of [
@@ -581,7 +581,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     [4, AutoMovieArchetypeKayak.create({ location: CHECK_LOCATION, id: "kayak" }, 7)],
   ] as const) {
     assert.deepEqual(
-      modelSnapshot(SceneArchetype.model(savedVehicles.objects![index]!, compiler)),
+      modelSnapshot(SceneArchetype.model(savedVehicles.objects![index]!, undefined, compiler)),
       compileDeclaration(declaration, compiler),
     );
   }
@@ -657,7 +657,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     [3, AutoMovieArchetypeTablet.create({ location: CHECK_LOCATION, id: "tablet" }, 14)],
   ] as const) {
     assert.deepEqual(
-      modelSnapshot(SceneArchetype.model(savedDevices.objects![index]!, compiler)),
+      modelSnapshot(SceneArchetype.model(savedDevices.objects![index]!, undefined, compiler)),
       compileDeclaration(declaration, compiler),
     );
   }
@@ -975,13 +975,13 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     yaw: 0,
   };
   assert.deepEqual(
-    modelSnapshot(SceneArchetype.model(paper, compiler)),
+    modelSnapshot(SceneArchetype.model(paper, undefined, compiler)),
     modelSnapshot(
       SceneArchetype.model({
         ...paper,
         producer: "createStationery",
         kind: "map",
-      }, compiler),
+      }, undefined, compiler),
     ),
   );
   const mapScene: IPlaygroundComposition = {
@@ -1227,7 +1227,7 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   assert.deepEqual(placed[1]!.frame.position, { x: -1, y: 1, z: 1 });
   assert(Math.abs(placed[1]!.frame.rotation.y - 1) <= 1e-9);
   assert(Math.abs(placed[1]!.frame.rotation.w) <= 1e-9);
-  const phone = SceneArchetype.model(savedObjects[2]!, compiler);
+  const phone = SceneArchetype.model(savedObjects[2]!, undefined, compiler);
   assert.equal(phone.archetype, "phone");
   assert.equal(phone.declaration.type, "model");
   assert.equal(phone.dimensions.width, 0.071);
@@ -1242,10 +1242,12 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
     assert.deepEqual(newProp.points[contact], oldProp.points[contact]);
     const savedModel: SceneArchetype.Model = SceneArchetype.model(
       savedObjects[index]!,
+      undefined,
       compiler,
     );
     const namedModel: SceneArchetype.Model = SceneArchetype.model(
       namedObjects[index]!,
+      undefined,
       compiler,
     );
     if (namedObjects[index]!.producer === "createLaptop")
@@ -1398,7 +1400,7 @@ function checkFormattedArchetypes(
       `${object.producer} must emit a model declaration`,
     );
     const actual = compileDeclaration(raw as IAutoMovieModelDeclaration, compiler);
-    const restored: SceneArchetype.Model = SceneArchetype.model(object, compiler);
+    const restored: SceneArchetype.Model = SceneArchetype.model(object, undefined, compiler);
     assert.equal(actual.archetype, restored.archetype);
     assert.equal(actual.id, restored.id);
     assert.deepEqual(actual.provenance.models, restored.provenance.models);
