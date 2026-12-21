@@ -194,7 +194,8 @@ function readPlacements({
   const translated: THREE.Vector3 = new THREE.Vector3();
   const turned: THREE.Quaternion = new THREE.Quaternion();
   const scaled: THREE.Vector3 = new THREE.Vector3();
-  for (const [at, { translation, rotation, scale }] of placements.entries())
+  for (let at: number = 0; at < placements.length; ++at) {
+    const { translation, rotation, scale } = placements[at]!;
     matrix
       .compose(
         translated.set(translation.x, translation.y, translation.z),
@@ -202,6 +203,7 @@ function readPlacements({
         scaled.set(scale.x, scale.y, scale.z),
       )
       .toArray(values, 16 * at);
+  }
   return new THREE.InstancedBufferAttribute(values, 16);
 }
 
@@ -224,7 +226,8 @@ function measureReach(
   const member: THREE.Box3 = new THREE.Box3();
   const matrix: THREE.Matrix4 = new THREE.Matrix4();
   let scale: number = 0;
-  for (const [at, placement] of placements.entries()) {
+  for (let at: number = 0; at < placements.length; ++at) {
+    const placement = placements[at]!;
     matrix.fromArray(matrices.array, 16 * at);
     whole.union(member.copy(plant).applyMatrix4(matrix));
     scale = Math.max(scale, placement.scale.x, placement.scale.y, placement.scale.z);

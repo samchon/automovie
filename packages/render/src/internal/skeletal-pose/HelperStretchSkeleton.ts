@@ -62,8 +62,8 @@ export class HelperStretchSkeleton extends THREE.Skeleton {
    * scale about its new rest origin.
    */
   public refreshBinds(): void {
-    for (const [j, inverse] of this.boneInverses.entries())
-      this.binds[j]!.copy(inverse).invert();
+    for (let j: number = 0; j < this.boneInverses.length; ++j)
+      this.binds[j]!.copy(this.boneInverses[j]!).invert();
   }
 
   /**

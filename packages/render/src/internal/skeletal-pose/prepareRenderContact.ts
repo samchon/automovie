@@ -73,19 +73,16 @@ export function prepareRenderContact(
       (target: IAutoMovieMeshMorphTarget): boolean => target.normals !== null,
     )
       ? source.targets.map(
-          (target: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget =>
-            target.normals === null
-              ? target
-              : {
-                  ...target,
-                  normals: Float32Array.from(
-                    target.normals,
-                    (value: number): number =>
-                      THREE.DataUtils.fromHalfFloat(
-                        THREE.DataUtils.toHalfFloat(value),
-                      ),
-                  ),
-                },
+          (target: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget => {
+            if (target.normals === null) return target;
+            const srcNormals: ArrayLike<number> = target.normals;
+            const quantized: Float32Array = new Float32Array(srcNormals.length);
+            for (let i: number = 0; i < srcNormals.length; ++i)
+              quantized[i] = THREE.DataUtils.fromHalfFloat(
+                THREE.DataUtils.toHalfFloat(srcNormals[i]!),
+              );
+            return { ...target, normals: quantized };
+          },
         )
       : source.targets;
 
