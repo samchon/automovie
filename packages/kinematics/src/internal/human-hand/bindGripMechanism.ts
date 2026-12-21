@@ -52,15 +52,13 @@ export function bindGripMechanism(
     if (mechanism.hinge)
       return motionFailure("motion.drive", "service", site.id, "a swing about the native axis",
         "This swing needs an independent hinge axis.", [...path, "mechanism"]);
-    const joint = model.joints.find((item) => item.id === site.rides);
-    if ((site.kind !== "handle" && site.kind !== "bar") || (joint?.kind !== "hinge" && joint?.kind !== "crank") ||
-        joint.axes.length !== 1 || joint.axes[0]!.unit !== "deg")
+    const arm = hingeArm(model.joints, site);
+    if ((site.kind !== "handle" && site.kind !== "bar") || !arm)
       return motionFailure("motion.drive", "affordance", site.id, "a grip carried by a hinge or crank",
         "The operating site does not ride a single angular hinge or crank axis.", [...path, "target", "site"]);
-    articulation = joint.id;
+    articulation = arm.articulation;
     if (mechanism.load || mechanism.toward === "normal") {
-      const arm = hingeArm(model.joints, site);
-      if (!arm || !(arm.radius > 0) || (mechanism.toward === "normal" && !arm.pull))
+      if (!(arm.radius > 0) || (mechanism.toward === "normal" && !arm.pull))
         return motionFailure("motion.drive", "affordance", site.id, "an offset handle with a defined swing",
           "The hinge cannot drive this handle in the requested direction.", [...path, "mechanism"]);
       const minimum = swingSeconds(mechanism, arm.radius);

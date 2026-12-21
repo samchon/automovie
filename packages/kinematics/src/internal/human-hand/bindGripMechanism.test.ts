@@ -163,3 +163,15 @@ test("a loaded hinge must break free and accelerate within the tangential force 
   assert.ok(!drive(2, "turned").success);
   assert.ok(!drive(4, "turned").success);
 });
+
+test("a handle riding a spindle swings about the enclosing hinge with the full lever arm", () => {
+  const spindle: Model.IJoint = { ...hinge, kind: "knob", id: "spindle", parent: hinge.id,
+    rest: Transform.of({ x: 1, y: 0, z: 0 }, frame.rotation) };
+  const result = bindGripMechanism({
+    joints: [hinge, spindle], affordances: book.affordances.map((site) => ({
+      ...site, rides: spindle.id, frame: spindle.rest,
+    })),
+  }, row, { ...swing, mechanism: { ...swing.mechanism, load: { inertia: 1, frictionTorque: 2, maxForce: 8 } } }, []);
+  assert.ok(result.success);
+  assert.equal(result.value.articulation, hinge.id);
+});
