@@ -77,7 +77,9 @@ export function encodeHumanParameterRig(
         return;
       case "object":
         break;
-      default:
+      case "bigint":
+      case "function":
+      case "symbol":
         throw new TypeError(
           "Parameter rig storage accepts only plain serializable values.",
         );
@@ -90,7 +92,9 @@ export function encodeHumanParameterRig(
         else writeU8(0);
       return;
     }
-    const keys: string[] = Object.keys(item).sort();
+    const keys: string[] = Object.keys(item).sort(
+      (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0),
+    );
     writeU8(10);
     writeU32(keys.length);
     const record: Record<string, unknown> = item as Record<string, unknown>;
