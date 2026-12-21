@@ -77,22 +77,22 @@ const BUTTON: IStaged = {
 
 const KNOB: IStaged = {
   kind: "knob",
-  at: { kind: "point", at: { x: -0.2, y: 0.95, z: 0.5 }, frame: "world" },
+  at: { kind: "point", at: { x: -0.2, y: 1.05, z: 0.35 }, frame: "world" },
   turn: 90,
 };
 
 const DRAWER: IStaged = {
   kind: "slider",
-  at: { kind: "point", at: { x: -0.15, y: 0.85, z: 0.5 }, frame: "world" },
+  at: { kind: "point", at: { x: -0.2, y: 1, z: 0.32 }, frame: "world" },
   travel: 0.25,
 };
 
 const DOOR: IStaged = {
   kind: "hinge",
-  at: { kind: "point", at: { x: -0.2, y: 1, z: 0.7 }, frame: "world" },
+  at: { kind: "point", at: { x: -0.25, y: 1.15, z: 0.5 }, frame: "world" },
   hinge: {
     kind: "point",
-    at: { x: 0.55, y: 1, z: 0.7 },
+    at: { x: 0.5, y: 1.15, z: 0.5 },
     frame: "world",
   },
   swing: 35,
@@ -113,7 +113,7 @@ const DEFAULT_BUTTON: AutoMovieMotionHumanAffordance.IDrive = {
 const DEFAULT_KNOB: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
   grip: true,
-  target: { type: "world", transform: { position: { x: -0.2, y: 0.95, z: 0.5 }, rotation: IDENTITY } },
+  target: { type: "world", transform: { position: { x: -0.2, y: 1.05, z: 0.35 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "grip" },
   mechanism: { type: "turn", angle: 90 },
   reach: 0.35,
@@ -125,7 +125,7 @@ const DEFAULT_KNOB: AutoMovieMotionHumanAffordance.IDrive = {
 const DEFAULT_DRAWER: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
   grip: true,
-  target: { type: "world", transform: { position: { x: -0.15, y: 0.85, z: 0.5 }, rotation: IDENTITY } },
+  target: { type: "world", transform: { position: { x: -0.2, y: 1, z: 0.32 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "grip" },
   mechanism: { type: "slide", travel: 0.25 },
   reach: 0.35,
@@ -137,7 +137,7 @@ const DEFAULT_DRAWER: AutoMovieMotionHumanAffordance.IDrive = {
 const DEFAULT_DOOR: AutoMovieMotionHumanAffordance.IDrive = {
   type: "drive",
   grip: true,
-  target: { type: "world", transform: { position: { x: -0.2, y: 1, z: 0.7 }, rotation: IDENTITY } },
+  target: { type: "world", transform: { position: { x: -0.25, y: 1.15, z: 0.5 }, rotation: IDENTITY } },
   effector: { type: "hand", side: "right", surface: "grip" },
   mechanism: { type: "swing", angle: 35 },
   reach: 0.4,
