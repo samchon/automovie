@@ -159,7 +159,7 @@ export function bindKinematicReader(
         const { id, bones, root } = subject;
         const rig = rigs.get(id);
         return { ...subject, polygon: !full && rig && bones ? projectPolygon(rig, root, bones) : null,
-          frames: full || !pending.size ? subject.frames : subject.frames.filter((frame) =>
+          frames: full || recording || !pending.size ? subject.frames : subject.frames.filter((frame) =>
             (frame.type === "joint" && keypoints.has(id)) || requested.has(JSON.stringify([id, frame.type, frame.path]))),
           bones: full || recording || domainActors.has(id) || keypoints.has(id) ? bones : null };
       }

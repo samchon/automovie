@@ -36,7 +36,8 @@ export function attachmentAtEntry(
     if (row.overlay !== null || row.interval.end > selection.start) return;
     // Reuse the same additive channel curve as playback. A driven hand
     // needs its own fitted exit and cannot use an unmodified opening grip.
-    if (parts.some((part) => part.type !== "entered" && part.type !== "custodyCarry" && part.type !== "add")) return;
+    if (parts.some((part) => part.type !== "entered" && part.type !== "enteredStanding" &&
+        part.type !== "standingEntry" && part.type !== "custodyCarry" && part.type !== "add")) return;
     const add = parts.find((part) => part.type === "add");
     if (!add) continue;
     const times = new Map(row.instants.map((item) => [item.name, item.filmSecond]));

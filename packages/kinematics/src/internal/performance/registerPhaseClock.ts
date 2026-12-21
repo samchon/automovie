@@ -24,6 +24,11 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       return source && input.defender ? readDefence(request, input.defender, source) : null;
     },
     quantity: (length) => {
+      if (length.type === "default") {
+        // Johansson & Westling (1984), Exp Brain Res 56:550: precision grip load phase (0.15 s).
+        if (length.key === "grip.load" && length.load === undefined) return 0.15;
+        return null;
+      }
       if (length.type !== "range") return null;
       const proficiency = input.proficiency ?? input.defender?.proficiency;
       if (!proficiency) return null;
@@ -34,7 +39,7 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       const value = (range.novice + (range.elite - range.novice) * s) * share;
       return value >= 0 && Number.isFinite(value) ? value : null;
     },
-    beats: (entity, event) => events?.get(JSON.stringify([entity, event]))?.rows
+    beats: (entity, event) => events?.get(`${entity}\0${event}`)?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>

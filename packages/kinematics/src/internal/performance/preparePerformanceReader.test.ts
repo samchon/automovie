@@ -157,7 +157,7 @@ test("projected reader resolves demand-added aim sites and inherits carrier prop
     layers: [], coverage: null,
   };
   const batonCustody: Reader["custody"] = [{
-    prop: "baton", carrier: "a", site: "gripRight", moving: false,
+    prop: "baton", carrier: "a", bone: "rightHand", site: "gripRight", moving: false,
     interval: { start: 0, end: 2 },
     frame: { position: { x: 0, y: 0, z: 0.1 }, rotation },
   }];
@@ -194,7 +194,7 @@ test("projected reader resolves demand-added aim sites and inherits carrier prop
   const aimed = projected.aim("a", { kind: "self", region: "sternum" }, instant);
   assert.ok(aimed.success);
   assert.deepEqual(aimed.value.point, { x: 0, y: 1.35, z: 0.12 });
-  assert.equal(projected.aim("a", { kind: "self", region: "missing" }, instant).success, false);
+  assert.equal(projected.aim("a", { kind: "self", region: "crown" }, instant).success, false);
 
   const sample = projected.read(instant);
   assert.ok(sample.success);

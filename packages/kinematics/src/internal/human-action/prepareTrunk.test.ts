@@ -540,3 +540,44 @@ test("joint addition reports typed infeasible termination and witness on locked 
   const left = atPeak.motion?.pose.joints.find((j) => j.bone === "leftShoulder");
   assert.ok(left && nclose(left.flexion ?? 0, 12, 1e-12) && nclose(left.abduction ?? 0, 6, 1e-12) && nclose(left.twist ?? 0, 0, 1e-12));
 });
+
+test("constant-hold joint addition certifies swing-twist joints via joint ROM scan", () => {
+  const armSkeleton: IAutoMovieSkeleton = {
+    ...skeleton,
+    bones: [
+      ...skeleton.bones,
+      bone("leftShoulder", "chest", 0.15, 0.08),
+      bone("leftUpperArm", "leftShoulder", 0, 0.12),
+    ],
+  };
+  const fk = K.prepareResolvePose(armSkeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const armRig: IRig = {
+    ...rig,
+    skeleton: armSkeleton,
+    resolve: (pose) => K.indexResolvedBones(fk(pose)),
+    parents: new Map(armSkeleton.bones.map(({ bone, parent }) => [bone, parent])),
+  };
+  const armActor = {
+    ...actor,
+    bones: armRig.resolve!({ skeleton: armSkeleton.id, root: null, joints: [] }),
+  };
+
+  const hold = { start: "start", end: "end", rise: 0, fall: 0 };
+  const admitted = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...hold, angles: { leftUpperArm: [0, 10, 0] } },
+  })]);
+  assert.ok(admitted.success, admitted.success ? undefined : JSON.stringify(admitted.errors));
+  const atMid = admitted.value.at(1.5, false);
+  const upperArm = atMid.motion?.pose.joints.find((j) => j.bone === "leftUpperArm");
+  assert.ok(upperArm && nclose(upperArm.abduction ?? 0, 100, 1e-12));
+
+  const excessive = prepareHumanTracks(armActor, armRig, [action({
+    type: "add",
+    props: { ...hold, angles: { leftUpperArm: [0, 0, 160] } },
+  })]);
+  assert.equal(excessive.success, false);
+  assert.equal(excessive.errors[0]!.kind, "range");
+  assert.equal(excessive.errors[0]!.termination, "infeasible");
+  assert.equal(excessive.errors[0]!.witness?.task, "leftUpperArm.twist");
+});

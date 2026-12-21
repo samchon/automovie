@@ -325,7 +325,7 @@ export function installPerformance(
         for (const action of slice.value.actions) {
           for (const [partIndex, part] of action.parts.entries()) {
             const expanded = drive.value.pinches.get(part);
-            if (expanded) pinchesByKey.set(context.digest([action.row.occurrence, partIndex]), expanded);
+            if (expanded) pinchesByKey.set(context.digest([action.row.performer, action.row.occurrence, partIndex]), expanded);
           }
         }
       }
@@ -542,7 +542,7 @@ export function installPerformance(
       const ownHumans = pinchesByKey.size
         ? slice.value.relevantHumans.map((action) => {
           const expanded = action.parts.flatMap((part, partIndex) =>
-            pinchesByKey.get(context.digest([action.row.occurrence, partIndex])) ?? [part]);
+            pinchesByKey.get(context.digest([action.row.performer, action.row.occurrence, partIndex])) ?? [part]);
           return expanded.length !== action.parts.length || expanded.some((p, i) => p !== action.parts[i])
             ? { ...action, parts: expanded } : action;
         })
@@ -554,7 +554,7 @@ export function installPerformance(
         if (instant.filmSecond > row.interval.end) return;
         const { performer, action: anchor, occurrence } = row;
         localPeaks.push({
-          occurrenceKey: context.digest(occurrence),
+          occurrenceKey: context.digest([performer, occurrence]),
           event: { ...instant, performer, anchor, occurrence },
         });
       }
@@ -568,13 +568,13 @@ export function installPerformance(
         for (const action of ownHumans) {
           for (const [partIndex, part] of action.parts.entries()) {
             if (localPending.has(part))
-              pendingKeys.push(context.digest([action.row.occurrence, partIndex]));
+              pendingKeys.push(context.digest([action.row.performer, action.row.occurrence, partIndex]));
           }
         }
       }
       const bearingCourseEntries = localBearingCourses?.size
         ? [...localBearingCourses.entries()].map(([actionRow, course]) =>
-          [context.digest(actionRow.occurrence), course] as const)
+          [context.digest([actionRow.performer, actionRow.occurrence]), course] as const)
         : undefined;
 
       return {
@@ -738,8 +738,11 @@ export function installPerformance(
           bindPerformance(scope, empty.value, demand, recording, replay, notes), scope);
         return bound.success ? bound : reportPerformanceFailure(scope, selection, bound);
       }
-      const solved = scope.run({ selection }, (context) =>
-        performanceSolve(context, { type: "content", input: selection }));
+      const solved = scope.run({ selection }, (context) => {
+        const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
+        if (!snap.success) return snap;
+        return performanceSolve(context, { type: "content", input: selection });
+      });
       // Relative schedule findings acquire their public location only after the query.
       if (!solved.success) return { ...solved, errors: locateScheduleErrors(solved.errors) };
       if (!solved.value.success) return reportPerformanceFailure(scope, selection, solved.value);

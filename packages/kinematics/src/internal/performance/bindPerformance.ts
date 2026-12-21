@@ -181,7 +181,7 @@ export namespace bindPerformance {
   const humans = pinchesByKey?.size && precomputed
     ? timing.humans?.map((action) => {
       const expanded = action.parts.flatMap((part, partIndex) =>
-        pinchesByKey.get(precomputed.digest([action.row.occurrence, partIndex])) ?? [part]);
+        pinchesByKey.get(precomputed.digest([action.row.performer, action.row.occurrence, partIndex])) ?? [part]);
       return expanded.length !== action.parts.length || expanded.some((p, i) => p !== action.parts[i])
         ? { ...action, parts: expanded } : action;
     })
@@ -303,15 +303,15 @@ export namespace bindPerformance {
   const occurrenceByKey = precomputed ? new Map<string, Reader.IAction["occurrence"]>() : undefined;
   if (precomputed && humans?.length) {
     for (const action of humans) {
-      const occKey = precomputed.digest(action.row.occurrence);
+      const occKey = precomputed.digest([action.row.performer, action.row.occurrence]);
       rowByOccurrenceKey!.set(occKey, action.row);
       for (const [partIndex, part] of action.parts.entries())
-        partByKey!.set(precomputed.digest([action.row.occurrence, partIndex]), part);
+        partByKey!.set(precomputed.digest([action.row.performer, action.row.occurrence, partIndex]), part);
     }
   }
   if (precomputed) {
     for (const row of timing.actions)
-      occurrenceByKey!.set(precomputed.digest(row.occurrence), row.occurrence);
+      occurrenceByKey!.set(precomputed.digest([row.performer, row.occurrence]), row.occurrence);
   }
   for (const i of order) {
     const row = performers[i]!;

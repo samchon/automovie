@@ -91,3 +91,23 @@ test("a separate session replays JSON recordings from cold and restored archives
     }
   }
 });
+
+test("replaying an immediate inline-source recording preserves declaration provenance", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const source = performance();
+    const recorded = compiler.motion.record(
+      source,
+      [{ numerator: 4, denominator: 1 }],
+      { keypoints: ["box"] },
+    );
+    if (!recorded.success) assert.fail(JSON.stringify(recorded.errors));
+    const replay = compiler.motion.replay(recorded.value, recorded.value.decoded[0]!);
+    if (!replay.success) assert.fail(JSON.stringify(replay.errors));
+    const sample = replay.value.read({ filmSecond: 0.5 });
+    assert.ok(sample.success);
+    assert.equal(sample.value.performers[0]!.root.position.x, 1);
+  } finally {
+    compiler.close();
+  }
+});

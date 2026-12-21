@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -97,12 +98,17 @@ export function prepareTrunk(
     // On an independent channel a minimum-jerk blend is a convex
     // combination of the entered and peak poses. Box limits therefore
     // need only two checks, regardless of the number of displayed frames.
+    // A constant hold (full === a && release === b) visits only `to`, so
+    // coupled swing-twist or flexion-dependent limits are certified exactly.
+    const constantHold = full === a && release === b;
     for (const bone of rig.parents.keys()) {
       const delta = part.props.angles[bone];
       if (!delta) continue;
       const item = rig.skeleton?.bones.find((row) => row.bone === bone);
-      const limits = item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
-      if (!item || limits?.swingTwist || limits?.twistFlexed)
+      if (!item) return fail("reference", "The added joint is missing from the rig.");
+      const limits = item.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
+      const coupled = !!(limits?.swingTwist || limits?.twistFlexed);
+      if (coupled && !constantHold)
         return fail("service", "A coupled addition needs a constrained path.");
       const from: [number, number, number] = [0, 0, 0];
       const to: [number, number, number] = [0, 0, 0];
@@ -113,8 +119,8 @@ export function prepareTrunk(
           return fail("service", "A joint addition needs resolved clinical angles.");
         const origin = initial?.[axis] ?? AutoMovieHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
         const target = origin + peak * amount;
-        const bound = limits?.[axis];
-        if (limits) {
+        if (limits && !coupled) {
+          const bound = limits[axis];
           const minVal = Math.min(origin, target);
           const maxVal = Math.max(origin, target);
           const within = bound
@@ -147,6 +153,32 @@ export function prepareTrunk(
         }
         from[i] = origin;
         to[i] = target;
+      }
+      if (limits && coupled) {
+        const scan = Rom.prepareScanJointRom(bone, limits);
+        let worst: { axis: string; actual: number; excess: number } | undefined;
+        scan({ bone, flexion: to[0], abduction: to[1], twist: to[2] }, (axis, actual, excess) => {
+          if (excess > Rom.ROM_TOLERANCE && (!worst || excess > worst.excess))
+            worst = { axis, actual, excess };
+        });
+        if (worst) {
+          return motionFailure(
+            "motion.trunk", "range", worst.actual,
+            "a timed spinal movement within the bound joint ranges",
+            "The joint addition exceeds its clinical range.",
+            [bone, worst.axis],
+            {
+              termination: "infeasible",
+              witness: {
+                task: `${bone}.${worst.axis}`,
+                measured: worst.actual,
+                unit: "deg",
+                signedSlack: -worst.excess,
+                romExcessDegrees: worst.excess,
+              },
+            },
+          );
+        }
       }
       baseline[bone] = from;
       angles[bone] = to;

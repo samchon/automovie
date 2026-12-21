@@ -81,7 +81,7 @@ function prepareExchange(input: IExchange): IAutoMoviePerformanceReader {
   const giver = passage === "withdraw" ? lead : lead.play({
     id: "set-down", location,
     ...AutoMovieMotionHumanHandling.putDown({
-      type: "world", prop: propId, hand: "left", to: counterMark, releaseSeconds: 0.2,
+      type: "world", prop: propId, hand: "left", to: counterMark, releaseSeconds: 0.2, setback: 0.05, retreat: 0.05,
     }),
   });
   let receiver: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(receiverId);
