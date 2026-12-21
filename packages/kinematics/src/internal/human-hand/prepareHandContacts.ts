@@ -103,7 +103,10 @@ export function prepareHandContacts(
     if (!rig?.resolve || !rig.skeleton)
       return motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
         "The finger sequence cannot read its entered hand.", [performer]);
-    const pending: { start: number; row: Reader.IAction; part: Part; times: Map<string, number> }[] = [];
+    const pending: {
+      start: number; row: Reader.IAction; part: Part; times: Map<string, number>;
+      pinch?: { length: number; width: number };
+    }[] = [];
     const poses: { start: number; end: number; bone: Bone }[] = [];
     for (const { row, parts } of actions) {
       if (row.performer !== performer) continue;
@@ -151,13 +154,19 @@ export function prepareHandContacts(
           ? part.approach?.start ?? part.props.open?.start ?? "start" : part.props.start ?? "start");
         if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
           "The finger sequence has no departure instant.", [row.action, "start"]);
-        if (start < row.interval.end) pending.push({ start, row, part, times });
+        if (start < row.interval.end) {
+          const drive = part.type === "handDriveHeld" ? part.props : undefined;
+          const site = drive && context.props.participants?.get(drive.prop)?.affordances?.find((item) => item.id === drive.by.site);
+          const pinch = site?.kind === "handle" && site.grip === "precision" && site.length && site.aperture
+            ? { length: site.length, width: site.aperture } : undefined;
+          pending.push({ start: pinch ? times.get("start") ?? start : start, row, part, times, pinch });
+        }
       }
     }
     const list: ISequence[] = [];
     const bindings = new Map<Part["props"]["side"], ReturnType<typeof bindPowerDigits>>();
     const previous = new Map<Bone, ISequence>();
-    for (const { start, row, part, times } of pending.sort((a, b) => a.start - b.start)) {
+    for (const { start, row, part, times, pinch } of pending.sort((a, b) => a.start - b.start)) {
       const { action } = row;
       const { side } = part.props;
       if (!side) return motionFailure("motion.hand", "reference", action, "a pressing hand",
@@ -186,7 +195,7 @@ export function prepareHandContacts(
         : part.type === "handClose"
         ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts)
         : part.type === "handDriveHeld"
-        ? prepareHeldKeys(context, row, part.props, times, entry, entered)
+        ? prepareHeldKeys(context, row, part.props, times, entry, entered, pinch)
         : prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
         const key = keys[index]!;
         const time = times.get(key.time);
