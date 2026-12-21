@@ -9,6 +9,7 @@ import { capHumanCage } from "./capHumanCage";
 import { humanCageInterval } from "./humanCageInterval";
 import { humanCageStations } from "./humanCageStations";
 import { humanCageSurface } from "./humanCageSurface";
+import { humanCageTapeSupport } from "./humanCageTapeSupport";
 import { loftHumanCage } from "./loftHumanCage";
 import { loftHumanCageDigits } from "./loftHumanCageDigits";
 
@@ -31,14 +32,27 @@ export function loftHumanCageLimb(
       measures.calfCircumference, measures.ankleCircumference];
   // #5387 fixes sixteen phases. A quarter turn supplies the four
   // longitudinal intervals between consecutive measured rings.
-  const stations: number[] = humanCageStations(sites.map(source.site), 16 / 4);
+  const levels = sites.map(source.site);
+  const stations: number[] = humanCageStations(levels, 16 / 4);
   const rings: number[][] = loftHumanCage(cage, stations, 16, source.at);
   for (const [i, site] of sites.entries()) {
     const key: string = `${name}.${site}`;
     cage.loops.set(key, rings[i * (16 / 4)]!);
-    if (targets[i] !== undefined) cage.tapes.set(key, {
-      target: targets[i]!, frame: source.part.axis.at(source.site(site)),
-      controls: rings[i * (16 / 4)]!, horizontal: false,
+    if (targets[i] === undefined) continue;
+    const frame = source.part.axis.at(levels[i]!);
+    if (!arm && i === 0) {
+      // The two thigh sections already meet under the saddle. Expanding
+      // about the femur pushes each inner wall through the opposite leg.
+      // Scale in the same plane about its medial support instead.
+      const sign = Math.sign(frame.origin[2]);
+      const medial = rings[0]!.reduce((a, b) =>
+        sign * cage.vertices[a]!.point[2] < sign * cage.vertices[b]!.point[2] ? a : b);
+      cage.tapes.set(key, {
+        target: targets[i]!, frame: { ...frame, origin: cage.vertices[medial]!.point },
+        horizontal: false, ...humanCageTapeSupport(rings, stations, levels, levels[i]!),
+      });
+    } else cage.tapes.set(key, {
+      target: targets[i]!, frame, horizontal: false, controls: rings[i * (16 / 4)]!,
     });
   }
   if (trunk) {

@@ -10,6 +10,7 @@ export function bridgeHumanCage(
   from: number[],
   to: number[],
   aligned: boolean = false,
+  spans?: IHumanCage["spans"],
 ): void {
   const end: number[] = aligned ? to : alignHumanCageRim(cage, from, to);
   if (from.length === end.length) {
@@ -34,8 +35,20 @@ export function bridgeHumanCage(
         return loop[Math.round(s * loop.length) % loop.length]!;
       }
       const key: number = s === 1 ? 0 : s;
-      if (!row.has(key))
-        row.set(key, cage.vertices.push(blendHumanCageVertex(read(from, key), read(end, key), t)) - 1);
+      if (!row.has(key)) {
+        const id = cage.vertices.push(blendHumanCageVertex(read(from, key), read(end, key), t)) - 1;
+        row.set(key, id);
+        if (spans) {
+          const weights: [number, number][] = [];
+          for (const [loop, share] of [[from, 1 - t], [end, t]] as const) {
+            const x = key * loop.length;
+            const i = Math.floor(x);
+            const f = x - i;
+            weights.push([loop[i]!, share * (1 - f)], [loop[(i + 1) % loop.length]!, share * f]);
+          }
+          spans.set(id, weights);
+        }
+      }
       return row.get(key)!;
     }));
 }
