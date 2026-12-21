@@ -1175,7 +1175,8 @@ export namespace AutoMovieMotionHumanSport {
       facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
     } : { type: "place", name: "floor" };
     const cover: IAutoMovieMotionFrameTarget = catcher
-      ? { type: "place", name: "hang", side: throwing }
+      ? { type: "place", name: "restSite", site: throwing === "left" ? "gripLeft" : "gripRight",
+        carrier: `${throwing}Shoulder` }
       : {
           type: "proportional", of: { type: "site", site: side === "left" ? "palmLeft" : "palmRight" },
           axes: "world", y: { metres: props.diameter },

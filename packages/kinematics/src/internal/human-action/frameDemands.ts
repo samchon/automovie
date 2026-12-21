@@ -28,11 +28,10 @@ export function frameDemands(
       else props?.add(value.props.on);
     }
     if ("type" in value && value.type === "place" && "name" in value &&
-        (value.name === "aboveKnee" || value.name === "behindHead" ||
-         value.name === "clasp" || value.name === "chinOnFists" || value.name === "hang")) {
+        (value.name === "segmentSkin" || value.name === "palmSection" || value.name === "stack")) {
       const dimensions = measures.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
-      dimensions.add("hand");
-      if (value.name !== "aboveKnee") dimensions.add("handBreadth");
+      if (value.name !== "stack") dimensions.add("hand");
+      if (value.name !== "segmentSkin") dimensions.add("handBreadth");
       measures.set(actor, dimensions);
     }
     if (round && "type" in value && value.type === "centre" && "entity" in value && typeof value.entity === "string")

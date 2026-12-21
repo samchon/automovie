@@ -10,18 +10,28 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
   let skin: boolean = false;
   function visit(target: Target, owner: string): void {
     if (owner === id && target.type === "place" &&
-        (target.name === "aboveKnee" || target.name === "behindHead" ||
-         target.name === "clasp" || target.name === "chinOnFists" || target.name === "hang"))
+        (target.name === "segmentSkin" || target.name === "palmSection" ||
+         (target.name === "stack" && target.thicknesses !== 0)))
       skin = true;
     if (target.type === "between") {
       visit(target.a, owner);
       visit(target.b, owner);
-    } else if (target.type === "place" && owner === id && target.side) {
-      if (target.name === "shoulder") links.add(target.side + "UpperArm").add("chest");
-      else if (target.name === "hang" && target.limb !== "leg")
-        sites.add(target.side === "left" ? "gripLeft" : "gripRight");
-      else if (target.name === "clasp") sites.add("sternum");
-      else if (target.name === "chinOnFists") sites.add("chin");
+    } else if (target.type === "place" && owner === id) {
+      if (target.name === "shoulder" && target.side) links.add(target.side + "UpperArm").add("chest");
+      else if (target.name === "restSite") {
+        sites.add(target.site);
+        links.add(target.carrier);
+      } else if (target.name === "palmSection") {
+        links.add(target.bone);
+      } else if (target.name === "segmentSkin") {
+        links.add(target.bone).add(target.child);
+      } else if (target.name === "stack") {
+        sites.add(target.site);
+        links.add(target.side + "UpperArm").add("chest");
+        if (target.level !== undefined)
+          links.add("hips").add("leftUpperArm").add("rightUpperArm").add(target.side + "LowerArm").add(target.side + "Hand");
+        if (target.thicknesses !== 0) sites.add(target.side === "left" ? "palmLeft" : "palmRight");
+      }
     } else if (target.type === "aimed") {
       visit(target.at, owner);
       visit(target.toward, owner);
@@ -49,6 +59,11 @@ export function goalFrames(actions: readonly IHumanAction[], id: string) {
       visit(target.from, owner);
       visit(target.to, owner);
     } else if (target.type === "meeting") {
+      if ("elbows" in target.meeting) {
+        const { surface, elbows } = target.meeting;
+        for (const pad of [surface, elbows.first, elbows.second])
+          if (pad.prop === id) sites.add(pad.point);
+      }
       if ("at" in target.meeting && target.meeting.at && target.meeting.roles[0])
         visit(target.meeting.at, target.meeting.roles[0].subject);
     } else if (target.type === "surfacePatch") {

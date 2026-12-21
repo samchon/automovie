@@ -24,7 +24,7 @@ import { selectAxisWrist } from "../human-held-reach/selectAxisWrist";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import { goalFrame } from "./goalFrame";
-import { behindHead } from "./behindHead";
+import { palmSection } from "./palmSection";
 import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
@@ -159,23 +159,24 @@ export function prepareHandStage(
     return parent(oriented);
   }
   let source: Target = target;
-  if (target.type === "place" && target.name === "behindHead") {
+  if (target.type === "place" && target.name === "palmSection") {
     const rig = context.rigs.get(performer);
-    const local = rig && target.side === side && effector.type === "hand" &&
-      (effector.surface ?? "palm") === "palm" && behindHead(rig, side, material);
-    if (!local) return motionFailure("motion.reach", "reference", side, "a flat palm on a measured head",
-      "No rear contact reaches the midline on this head.", [action, stage.start]);
+    const bone = target.bone;
+    const local = rig && (!target.entity || target.entity === performer) && target.side === side && effector.type === "hand" &&
+      (effector.surface ?? "palm") === "palm" && palmSection(rig, target, material);
+    if (!local) return motionFailure("motion.reach", "reference", side, "a flat palm on a measured hull",
+      "No palm contact reaches the midline on this section.", [action, stage.start]);
     const relative: Frame = wrist(local);
     function posed(owner: Reader.ISubject): ReturnType<IHandStage["wrist"]> {
-      const head = owner.bones?.[Index.head];
-      if (!head) return motionFailure("motion.reach", "reference", performer, "a posed head",
-        "The head frame is unavailable.", [action, stage.start]);
+      const carrier = owner.bones?.[Index[bone]];
+      if (!carrier) return motionFailure("motion.reach", "reference", performer, "a posed segment",
+        "The segment frame is unavailable.", [action, stage.start]);
       return { success: true, value: Rigid.prepareCompose(owner.root)(
-        Rigid.prepareCompose(Rigid.bone(head))(relative)) };
+        Rigid.prepareCompose(Rigid.bone(carrier))(relative)) };
     }
     const frozen = track === "frozen" ? context.base(performer, { filmSecond: start }) : undefined;
     if (track === "frozen" && !frozen) return motionFailure("motion.reach", "reference", performer,
-      "an opening head frame", "The frozen goal has no opening pose.", [action, stage.start]);
+      "an opening segment frame", "The frozen goal has no opening pose.", [action, stage.start]);
     const fixed = frozen && posed(frozen);
     if (fixed && !fixed.success) return fixed;
     return { success: true, value: {

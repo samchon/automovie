@@ -380,7 +380,8 @@ export namespace AutoMovieMotionHumanBase {
       for (const side of props.knees === "one" ? [trail] : [lead, trail])
         selfContacts.push({
           effector: { type: "hand", side },
-          on: { type: "place", name: "aboveKnee", side },
+          on: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
+            inset: 0.5, outward: { x: 0, y: 0, z: 1 } },
           start: times.settled,
           end: props.heldUntil,
         });

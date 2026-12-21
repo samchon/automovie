@@ -317,11 +317,11 @@ export function prepareReach(
           support: { kind: "prop", subject: target.entity, point: target.site, carries: false },
         });
     }
-    if (stage.type === "goal" && stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "behindHead" &&
+    if (stage.type === "goal" && stage.touch && stage.goal.target.type === "place" && stage.goal.target.name === "palmSection" &&
         arrival <= end) contacts.push({
       performer, action, counterpart: null, start: arrival, end: Math.min(stop, end),
       part: `${side}Hand`, kind: "bear", load: 0, region: side === "left" ? "palmLeft" : "palmRight",
-      support: { kind: "person", subject: performer, type: "region", region: "headBack" },
+      support: { kind: "person", subject: performer, type: "region", region: stage.goal.target.region },
     });
     if (arrival > departure && (departure < end || (i === 0 && start === end))) {
       let from: Frame | undefined = previous;

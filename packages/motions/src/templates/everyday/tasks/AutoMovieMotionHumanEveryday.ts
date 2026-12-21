@@ -385,7 +385,8 @@ export namespace AutoMovieMotionHumanEveryday {
         type: "bearingBear",
         props: {
           effector: { type: "hand", side, surface: "palm" },
-          target: { type: "place", name: "aboveKnee", side }, start: "lowest", end: "ascend",
+          target: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
+            inset: 0.5, outward: { x: 0, y: 0, z: 1 } }, start: "lowest", end: "ascend",
         },
       });
     return action("crouch", { phases: [

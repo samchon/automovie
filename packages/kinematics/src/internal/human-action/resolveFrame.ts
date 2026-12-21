@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -17,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { segmentSocket } from "../human-goals/segmentSocket";
 import type { IRetainedProps } from "../performance/retainedProps";
 import { type Rigs, rigSite } from "../performance/retainedRigs";
 
@@ -111,7 +113,29 @@ export function resolveFrame(
       } };
     }
     case "place": {
-      if (!target.side || (target.entity && target.entity !== actor.id)) break;
+      if (target.entity && target.entity !== actor.id) break;
+      const rig = rigs?.get(actor.id);
+      if (target.name === "restSite") {
+        const carrier = actor.bones?.[Index[target.carrier]];
+        if (!rig?.resolve || !rig.skeleton || !carrier) break;
+        const rest = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+        const parent = rest[Index[target.carrier]];
+        const site = rigSite(rig, rest, target.site);
+        if (!parent || !site) return motionFailure("motion.frame", "reference", target.site,
+          "a neutral site and carrier", "The requested rest frame is unavailable.");
+        const relative = Rigid.prepareRelative(Rigid.bone(parent))(site);
+        return { success: true, value: Rigid.prepareCompose(actor.root)(
+          Rigid.prepareCompose(Rigid.bone(carrier))(relative)) };
+      }
+      if (target.name === "segmentSkin") {
+        const carrier = actor.bones?.[Index[target.bone]];
+        if (!carrier || !rig) break;
+        const socket = segmentSocket(rig, target, actor.id);
+        if (!socket.success) return socket;
+        return { success: true, value: Rigid.prepareCompose(actor.root)(
+          Rigid.prepareCompose(Rigid.bone(carrier))(socket.value.frame)) };
+      }
+      if (!target.side) break;
       const side = target.side;
       if (target.name === "shoulder") {
         const position = joint(actor, `${side}UpperArm`);
@@ -120,109 +144,78 @@ export function resolveFrame(
           "the shoulder and chest", "The trunk-relative shoulder has no displayed frame.");
         return { success: true, value: { position, rotation: Q.multiply(actor.root.rotation, chest.worldRotation) } };
       }
-      if (target.name === "hang" && target.limb !== "leg") {
-        const rig = rigs?.get(actor.id);
-        const gripName = side === "left" ? "gripLeft" : "gripRight";
-        const shoulderBone = actor.bones?.[Index[`${side}Shoulder`]] ?? actor.bones?.[Index.chest];
-        if (!rig?.resolve || !rig.skeleton || !shoulderBone) break;
-        const restBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
-        const restParent = restBones[Index[`${side}Shoulder`]] ?? restBones[Index.chest];
-        const restGrip = rigSite(rig, restBones, gripName);
-        if (!restParent || !restGrip) return motionFailure("motion.frame", "reference", gripName,
-          "a measured hanging grip socket", "The hanging arm place has no retained grip site.");
-        const rel = Rigid.prepareRelative(Rigid.bone(restParent))(restGrip);
-        return { success: true, value: Rigid.prepareCompose(actor.root)(
-          Rigid.prepareCompose(Rigid.bone(shoulderBone))(rel)) };
-      }
-      if (target.name === "clasp") {
-        const rig = rigs?.get(actor.id);
+      if (target.name === "stack") {
         const chest = actor.bones?.[Index.chest];
-        const hips = actor.bones?.[Index.hips];
-        const sternum = locate(actor.id, "sternum");
-        const handBreadth = rig?.measures?.get("handBreadth");
-        if (!chest || !hips || !sternum.success || !handBreadth) return motionFailure("motion.frame", "reference",
-          actor.id, "measured chest, sternum, hips and hand breadth", "The front clasp place has no measured trunk frame.");
-        const world = Rigid.preparePoint(actor.root);
-        const trunkRot = Q.multiply(actor.root.rotation, chest.worldRotation);
-        const trunkUp = Q.rotateVector(trunkRot, up);
-        const trunkFwd = Q.rotateVector(trunkRot, forward);
-        const hipsPos = world(hips.worldPosition);
-        const delta = V.subtract(sternum.value.position, hipsPos);
-        const drop = 0.5 * V.dot(delta, trunkUp);
-        // Forearms level ahead of upper arms hanging at the sides meet at the
-        // midline by Pythagoras: z = sqrt(forearm^2 - (shoulderWidth / 2)^2).
-        const lSh = joint(actor, "leftUpperArm"), rSh = joint(actor, "rightUpperArm");
-        const lEl = joint(actor, "leftLowerArm"), lHa = joint(actor, "leftHand");
-        const halfWidth = lSh && rSh ? 0.5 * V.distance(lSh, rSh) : 0;
-        const forearm = lEl && lHa ? V.distance(lEl, lHa) : 0;
-        const levelReach = forearm > halfWidth ? Math.sqrt(forearm * forearm - halfWidth * halfWidth) : 0;
-        const shoulderMid = lSh && rSh ? V.prepareLerp(lSh, rSh)(0.5) : sternum.value.position;
-        const sternFwd = V.dot(V.subtract(sternum.value.position, shoulderMid), trunkFwd);
-        const ahead = Math.max(sternFwd + handBreadth, levelReach);
-        const baseMid = V.addScaled(sternum.value.position, trunkUp, -drop);
-        const center = V.addScaled(baseMid, trunkFwd, ahead - sternFwd);
-        // Measure hand depth directly from the retained hand collider on this side.
-        const handBone: Bone = `${side}Hand`;
-        const palmName = side === "left" ? "palmLeft" : "palmRight";
-        const handSeg = (rig?.geometry ?? rig?.segments ?? rig?.profile)?.segments.find((s) => s.bone === handBone);
-        const palm = rig?.sites.get(palmName);
-        let lo = Infinity, hi = -Infinity;
-        if (handSeg && palm) {
-          const toPalm = Rigid.prepareRelative(palm.frame);
-          for (const shape of handSeg.shapes) {
-            if (shape.kind === "hull") {
-              const map = Rigid.preparePoint(shape.transform);
-              for (const pt of shape.points) {
-                const y = toPalm({ position: map(pt), rotation: Q.identity() }).position.y;
-                if (y < lo) lo = y;
-                if (y > hi) hi = y;
-              }
-            } else if (shape.kind === "capsule") {
-              const map = Rigid.preparePoint(shape.transform);
-              const a = toPalm({ position: map({ x: 0, y: -shape.halfLength, z: 0 }), rotation: Q.identity() }).position.y;
-              const b = toPalm({ position: map({ x: 0, y: shape.halfLength, z: 0 }), rotation: Q.identity() }).position.y;
-              lo = Math.min(lo, a - shape.radius, b - shape.radius);
-              hi = Math.max(hi, a + shape.radius, b + shape.radius);
-            }
-          }
+        const anchor = locate(actor.id, target.site);
+        if (!anchor.success) return anchor;
+        const breadth = rig?.measures?.get("handBreadth");
+        const shoulder = joint(actor, `${side}UpperArm`);
+        if (!chest || !breadth || !shoulder) return motionFailure("motion.frame", "reference", actor.id,
+          "a measured shoulder, chest and hand", "The hand layer has no measured body frame.");
+        const rotation = Q.multiply(actor.root.rotation, chest.worldRotation);
+        const axis = Q.rotateVector(rotation, up);
+        const front = Q.rotateVector(rotation, forward);
+        let center = anchor.value.position;
+        if (target.level !== undefined) {
+          if (!(target.level >= 0 && target.level <= 1)) return motionFailure("motion.frame", "range",
+            target.level, "a fraction in [0, 1]", "The height lies outside the anchor-to-pelvis interval.");
+          const hips = joint(actor, "hips");
+          const other = joint(actor, side === "left" ? "rightUpperArm" : "leftUpperArm");
+          const elbow = joint(actor, `${side}LowerArm`);
+          const hand = joint(actor, `${side}Hand`);
+          if (!hips || !other || !elbow || !hand) break;
+          // A horizontal forearm must cover half the shoulder span to reach the midline.
+          const halfWidth = V.distance(shoulder, other) / 2;
+          const forearm = V.distance(elbow, hand);
+          const reach = Math.sqrt(Math.max(0, forearm * forearm - halfWidth * halfWidth));
+          const middle = V.prepareLerp(shoulder, other)(0.5);
+          const ahead = V.dot(V.subtract(center, middle), front);
+          const drop = target.level * V.dot(V.subtract(center, hips), axis);
+          center = V.addScaled(V.addScaled(center, axis, -drop), front, Math.max(breadth, reach - ahead));
         }
-        const handThick = hi - lo;
-        if (!(handThick > 0 && Number.isFinite(handThick))) return motionFailure("motion.frame", "reference",
-          actor.id, "measured hand geometry", "The front clasp place needs retained hand collider thickness.");
-        const isRight = side === "right";
-        const normal = isRight ? trunkUp : V.scale(trunkUp, -1);
-        const position = V.addScaled(center, trunkUp, (isRight ? 0.5 : -0.5) * handThick);
-        // Align the fingers along the natural medial approach from this side's shoulder.
-        const shoulder = joint(actor, `${side}UpperArm`);
-        const approach = shoulder ? V.subtract(position, shoulder) : trunkFwd;
-        const proj = V.subtract(approach, V.scale(normal, V.dot(approach, normal)));
-        const fwd = V.length(proj) > 1e-6 ? V.normalize(proj) : trunkFwd;
-        return { success: true, value: { position, rotation: Rotation.aimPlane(up, forward, normal, fwd, 0) } };
-      }
-      if (target.name === "chinOnFists") {
-        const rig = rigs?.get(actor.id);
-        const chest = actor.bones?.[Index.chest];
-        const chin = locate(actor.id, "chin");
-        const handBreadth = rig?.measures?.get("handBreadth");
-        if (!chest || !chin.success || !handBreadth) return motionFailure("motion.frame", "reference",
-          actor.id, "measured chin, chest and hand breadth", "The chin-on-fists place has no measured head frame.");
-        const trunkRot = Q.multiply(actor.root.rotation, chest.worldRotation);
-        const trunkUp = Q.rotateVector(trunkRot, up);
-        const trunkFwd = Q.rotateVector(trunkRot, forward);
-        // Both fists support from underneath: -trunkUp opposes the top of each fist.
-        const normal = V.scale(trunkUp, -1);
-        const position = side === "right" ? chin.value.position : V.addScaled(chin.value.position, trunkUp, -handBreadth);
-        // Align the fist tangent with the forearm rising from this side's shoulder.
-        const shoulder = joint(actor, `${side}UpperArm`);
-        const approach = shoulder ? V.subtract(position, shoulder) : trunkFwd;
-        const proj = V.subtract(approach, V.scale(normal, V.dot(approach, normal)));
-        const fwd = V.length(proj) > 1e-6 ? V.normalize(proj) : trunkFwd;
-        return { success: true, value: { position, rotation: Rotation.aimPlane(up, forward, normal, fwd, 0) } };
+        let displacement = target.breadths * breadth;
+        if (target.thicknesses !== 0) {
+          const palm = rig?.sites.get(side === "left" ? "palmLeft" : "palmRight");
+          const segment = (rig?.geometry ?? rig?.segments ?? rig?.profile)?.segments.find((s) => s.bone === palm?.bone);
+          if (!palm || !segment) break;
+          const normal = Q.rotateVector(palm.frame.rotation, up);
+          const origin = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+          let low = Infinity, high = -Infinity;
+          for (const shape of segment.shapes) {
+            const span = Physics.preparePhysicalShapeSpan(shape)(origin, normal);
+            low = Math.min(low, span[0]);
+            high = Math.max(high, span[1]);
+          }
+          if (!(high > low)) break;
+          displacement += target.thicknesses * (high - low);
+        }
+        if (!Number.isFinite(displacement)) return motionFailure("motion.frame", "range", displacement,
+          "a finite hand displacement", "The layer offset is not representable.");
+        const normal = target.facing === "up" ? axis : V.scale(axis, -1);
+        const position = V.addScaled(center, axis, displacement);
+        const approach = V.subtract(position, shoulder);
+        const tangent = V.addScaled(approach, normal, -V.dot(approach, normal));
+        const direction = V.length(tangent) > 0 ? V.normalize(tangent) : front;
+        return { success: true, value: { position, rotation: Rotation.aimPlane(up, forward, normal, direction, 0) } };
       }
       break;
     }
+    case "kept": {
+      const of = resolveFrame(actor, target.of, locate, rigs, props, against);
+      if (!of.success) return of;
+      const from = resolveFrame(actor, target.from, locate, rigs, props, against);
+      if (!from.success) return from;
+      const to = resolveFrame(actor, target.to, locate, rigs, props, against);
+      if (!to.success) return to;
+      if (target.axes === "world") {
+        return { success: true, value: {
+          position: V.add(to.value.position, V.subtract(of.value.position, from.value.position)),
+          rotation: { ...of.value.rotation },
+        } };
+      }
+      return { success: true, value: Rigid.prepareCompose(to.value)(Rigid.prepareRelative(from.value)(of.value)) };
+    }
     case "held":
-    case "kept":
     case "meeting":
     case "mirror":
     case "ring":

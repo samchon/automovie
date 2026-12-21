@@ -27,16 +27,18 @@ export namespace AutoMovieMotionHumanRest {
       case "side":
         return {
           effector: { type: "hand", side, surface: "grip" },
-          target: { type: "place", name: "hang", side }, align: "frame",
+          target: { type: "place", name: "restSite", site: left ? "gripLeft" : "gripRight",
+            carrier: `${side}Shoulder` }, align: "frame",
         };
       case "pocket":
         return palm({ type: "site", site: left ? "pocketFrontLeft" : "pocketFrontRight" });
       case "hip":
         return palm({ type: "site", site: left ? "hipLeft" : "hipRight" });
       case "behindHead":
-        return palm({ type: "place", name: "behindHead", side });
+        return palm({ type: "place", name: "palmSection", side, bone: "head", region: "headBack", lateral: 0.5, face: "back" });
       case "claspedFront":
-        return palm({ type: "place", name: "clasp", side });
+        return palm({ type: "place", name: "stack", side, site: "sternum", level: 0.5,
+          facing: left ? "down" : "up", breadths: 0, thicknesses: left ? -0.5 : 0.5 });
       case "claspedBehind":
         return {
           effector: { type: "hand", side, surface: "handBack" },
@@ -49,7 +51,8 @@ export namespace AutoMovieMotionHumanRest {
       case "chinRest":
         return {
           effector: { type: "hand", side, surface: "fist" },
-          target: paired ? { type: "place", name: "chinOnFists", side } : { type: "site", site: "chin" },
+          target: paired ? { type: "place", name: "stack", side, site: "chin", facing: "down",
+            breadths: left ? -1 : 0, thicknesses: 0 } : { type: "site", site: "chin" },
           align: "contact",
         };
     }

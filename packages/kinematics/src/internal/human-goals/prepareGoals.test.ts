@@ -19,6 +19,7 @@ import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
 import { goalLinks } from "./goalLinks";
 import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
+import { segmentSocket } from "./segmentSocket";
 
 const zero = { x: 0, y: 0, z: 0 };
 const rotation = { ...zero, w: 1 };
@@ -278,7 +279,8 @@ test("a point reach binds the posed distal contact once in wrist coordinates", (
 test("a bearing palm follows the posed thigh skin half a hand above the knee", () => {
   const hold = action("a", { type: "bearingBear", props: {
     effector: right, start: "meet", end: "release",
-    target: { type: "place", name: "aboveKnee", side: "right" },
+    target: { type: "place", name: "segmentSkin", bone: "rightUpperLeg", child: "rightLowerLeg",
+      inset: 0.5, outward: { x: 0, y: 0, z: 1 } },
   } });
   const rest = { translation: zero, rotation, scale: { x: 1, y: 1, z: 1 } };
   const rig: IRig = {
@@ -293,6 +295,13 @@ test("a bearing palm follows the posed thigh skin half a hand above the knee", (
       transform: { position: { ...zero, y: -0.3 }, rotation },
     }] }] },
   };
+  const station = { type: "place", name: "segmentSkin", bone: "rightUpperLeg", child: "rightLowerLeg",
+    inset: 0.5, outward: { ...zero, x: -2 } } as const;
+  const lateral = segmentSocket(rig, station, "hold");
+  assert.ok(lateral.success && vclose(lateral.value.frame.position, { ...zero, x: -0.08, y: -0.3 }, precision));
+  assert.ok(!segmentSocket(rig, { ...station, outward: zero }, "hold").success);
+  assert.ok(!segmentSocket(rig, { ...station, inset: 3 }, "hold").success);
+  assert.ok(!segmentSocket(rig, { ...station, child: "leftLowerLeg" }, "hold").success);
   const owner = actor("a");
   const bones = [...owner.bones!];
   bones[Index.rightUpperLeg] = { bone: "rightUpperLeg", worldPosition: normal,

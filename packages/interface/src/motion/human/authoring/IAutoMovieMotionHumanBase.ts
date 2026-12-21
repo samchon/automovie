@@ -1660,7 +1660,7 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * Which bone carries the target and where it lies in that bone's frame, or
-     * a frame on this body, such as the place `aboveKnee`.
+     * a frame on this body, such as a `segmentSkin` station.
      */
     on:
       | IAutoMovieMotionFrameTarget
