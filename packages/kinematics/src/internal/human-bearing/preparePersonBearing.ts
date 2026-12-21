@@ -85,7 +85,7 @@ export function preparePersonBearing(
     }
     const bearer = participant(peer), borne = participant(item);
     if (!bearer || !borne) return fail("reference", "Missing independent articulated entry poses.");
-    const fit = bearingPose(bearer, borne, key, start, end, prepared);
+    const fit = bearingPose(bearer, borne, key, start, end, prepared, from, to);
     if (!fit.success) return fit;
     for (const role of ["bearer", "borne"] as const) {
       const { rig, source } = role === "bearer" ? bearer : borne;
@@ -107,6 +107,15 @@ export function preparePersonBearing(
       const pivot = pelvis.position;
       const origin = Rigid.preparePoint(source.root)(pivot);
       const delta = V.subtract(Rigid.preparePoint(held.root)(pivot), origin);
+      // Arc the borne pelvis slightly outward and upward during lift and setDown
+      // (zero value and zero slope at s=0 and s=1) so the lifted body clears the
+      // bearer's torso and arms instead of interpolating straight through them.
+      const away = role === "borne" ? (() => {
+        const sep = V.subtract(borne.source.root.position, bearer.source.root.position);
+        const horiz = Math.hypot(sep.x, sep.z);
+        return horiz > 1e-6 ? { x: (sep.x / horiz) * 0.25, y: 0.16, z: (sep.z / horiz) * 0.25 }
+          : { x: 0, y: 0.16, z: 0 };
+      })() : undefined;
       const angle = Q.prepareSlerp(source.root.rotation, held.root.rotation);
       const rotation = Q.multiply(held.root.rotation, Q.inverse(source.root.rotation));
       const length = Math.hypot(rotation.x, rotation.y, rotation.z);
@@ -123,6 +132,8 @@ export function preparePersonBearing(
         const duration = time < start ? start - from : end - to;
         const u = (time - (time < start ? from : to)) / duration;
         const s = rest.share(u), rate = rest.rate(u) / duration;
+        const bump = away ? 16 * s * s * (1 - s) * (1 - s) : 0;
+        const bumpRate = away ? 32 * s * (1 - s) * (1 - 2 * s) * rate : 0;
         const joints = new Map(entry);
         for (const curve of curves) {
           const joint = curve(s);
@@ -131,9 +142,11 @@ export function preparePersonBearing(
         const pose = { ...held.pose, joints: [...joints.values()] };
         const q = angle(s);
         const arm = Q.rotateVector(q, pivot);
-        const root = { rotation: q, position: V.subtract(V.addScaled(origin, delta, s), arm) };
+        const center = away ? V.addScaled(V.addScaled(origin, delta, s), away, bump) : V.addScaled(origin, delta, s);
+        const root = { rotation: q, position: V.subtract(center, arm) };
         const angularVelocity = V.scale(spin, rate);
-        const velocity = V.subtract(V.scale(delta, rate), V.cross(angularVelocity, arm));
+        const linear = away ? V.addScaled(V.scale(delta, rate), away, bumpRate) : V.scale(delta, rate);
+        const velocity = V.subtract(linear, V.cross(angularVelocity, arm));
         return { success: true, value: { ...actor, root, velocity, angularVelocity, bones: rig.resolve!(pose),
           motion: { pose, expression: actor.motion?.expression ?? null } } };
       });

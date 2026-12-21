@@ -107,6 +107,35 @@ test("waiting kneeling preserves ground knee and foot bearings through the end o
   assert.ok(contacts.every((c) => c.end === 0.5));
 });
 
+test("a carried performer skips free-foot floor skate while borne by a partner", () => {
+  const carry: Reader.IAction = { ...action, performer: "b", action: "carry", exitBase: "standing" };
+  const partnerContacts: Reader.IContact[] = [
+    ...feet,
+    { performer: "b", action: "carry", start: 0, end: 1, part: "chest", region: "abdomen",
+      kind: "bear", counterpart: "a", support: { kind: "person", subject: "a", type: "region", region: "sternum" } },
+  ];
+  const partnerReader = preparePerformanceReader({
+    actions: [action, carry], events: [], cues: [], contacts: partnerContacts,
+    simulations: [], interactions: [], custody: [],
+  }, interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond,
+    performers: [
+      { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", -1), joint("rightFoot", 1),
+        { type: "site", performer: "a", path: ["sternum"], world: T.of({ x: 0, y: 1.2, z: 0.2 }, Q.identity()) }] },
+      { ...person(), id: "b", frames: [joint("hips", 0, 1.3 + 0.1 * filmSecond),
+        joint("leftFoot", -0.2, 0.4 + 0.1 * filmSecond), joint("rightFoot", 0.2, 0.4 + 0.1 * filmSecond),
+        { type: "site", performer: "b", path: ["abdomen"], world: T.of({ x: 0, y: 1.2, z: 0.2 }, Q.identity()) }] },
+    ],
+    shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
+  } }), undefined, undefined, undefined, new Map([
+    ["a", { human: true, hipHeight: 1, stature: 2, parents: new Map(), sites: new Map(), profile }],
+    ["b", { human: true, hipHeight: 1, stature: 2, parents: new Map(), sites: new Map(), profile }],
+  ]));
+  const result = audit(partnerReader).humanVerdicts(partnerReader, rate);
+  assert.ok(result.success);
+  assert.ok(!(result.value.errors ?? []).some((e) => e.path === "b" && e.axis === "skate"));
+});
+
 const displayedYaw = Q.prepareAxisAngle({ ...origin, y: 1 });
 const displayedSkeleton: IAutoMovieSkeleton = { id: "test", bones: [
   { bone: "hips", parent: null, rest: T.identity(), constraint: null },

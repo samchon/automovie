@@ -740,3 +740,79 @@ test("retain the contacted partner site and check the hand that must hold the to
     keys: [{ time: "meet", digits: [{ type: "pose", digit: "thumb", flexion: [0, 0, 0] }] }] } }));
   assert.equal(missing.success, false);
 });
+
+test("mutual palm gripOn meets at one moving clasp point with opposed palm normals", () => {
+  const skeleton = {
+    id: "clasp",
+    bones: [
+      { bone: "chest" as const, parent: null, rest: Transform.identity(), constraint: null },
+      { bone: "rightShoulder" as const, parent: "chest" as const, rest: Transform.identity(),
+        constraint: { flexion: { min: -10, max: 20 }, abduction: null, twist: null } },
+      { bone: "rightUpperArm" as const, parent: "rightShoulder" as const,
+        rest: Transform.of({ x: -0.2, y: 1.4, z: 0 }, rotation), constraint: null },
+      { bone: "rightLowerArm" as const, parent: "rightUpperArm" as const,
+        rest: Transform.of({ x: -0.2, y: 1.1, z: 0 }, rotation), constraint: null },
+      { bone: "rightHand" as const, parent: "rightLowerArm" as const,
+        rest: Transform.of({ x: -0.2, y: 0.85, z: 0 }, rotation), constraint: null },
+      { bone: "rightThumbMetacarpal" as const, parent: "rightHand" as const,
+        rest: Transform.of({ x: -0.02, y: 0.04, z: 0 }, rotation),
+        constraint: { flexion: { min: -25, max: 35 }, abduction: null, twist: null } },
+    ],
+  };
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (const item of skeleton.bones)
+    bones[Index[item.bone]] = { bone: item.bone, worldPosition: item.rest.translation,
+      localRotation: rotation, worldRotation: rotation };
+  const claspRig: IRig = {
+    human: true,
+    skeleton,
+    parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent] as const)),
+    sites: new Map([["palmRight", { bone: "rightHand", frame: { position: palm, rotation } }]]),
+    resolve: () => bones,
+  };
+  const claspRigs: Rigs = new Map([["a", claspRig], ["b", claspRig]]);
+  function subject(id: string, y: number, z: number): Reader.ISubject {
+    return { ...actor(id, { position: { x: 0, y, z }, rotation }), bones };
+  }
+  function grip(performer: string, partner: string): IHumanAction {
+    return action(performer, { type: "gripOn", props: {
+      side: "right", start: "start", time: "meet", release: "next", back: "end",
+      target: { type: "site", entity: partner, site: "palmRight" },
+    } });
+  }
+  const base = (id: string, instant: Reader.IInstant) =>
+    id === "a" ? subject(id, 0, 0) : subject(id, 0.2 * instant.filmSecond - 0.6, 0.7);
+  const result = prepareGoals(snapshot(grip("a", "b"), grip("b", "a")), props, claspRigs,
+    [subject("a", 0, 0), subject("b", -0.6, 0.7)], base);
+  assert.ok(result.success);
+  assert.equal(result.value.arms.length, 2);
+  assert.equal(result.value.contacts?.length, 2);
+  const [armA, armB] = result.value.arms;
+  for (const t of [3, 1, 2, 1.5, 2]) {
+    const a = read(armA!, t, base("a", { filmSecond: t }));
+    const b = read(armB!, t, base("b", { filmSecond: t }));
+    const palmA = {
+      position: {
+        x: a.point.x + Q.rotateVector(a.rotation!, palm).x,
+        y: a.point.y + Q.rotateVector(a.rotation!, palm).y,
+        z: a.point.z + Q.rotateVector(a.rotation!, palm).z,
+      },
+      normal: Q.rotateVector(a.rotation!, normal),
+    };
+    const palmB = {
+      position: {
+        x: b.point.x + Q.rotateVector(b.rotation!, palm).x,
+        y: b.point.y + Q.rotateVector(b.rotation!, palm).y,
+        z: b.point.z + Q.rotateVector(b.rotation!, palm).z,
+      },
+      normal: Q.rotateVector(b.rotation!, normal),
+    };
+    assert.ok(vclose(palmA.position, palmB.position, 1e-12));
+    assert.ok(vclose(palmA.normal, { x: -palmB.normal.x, y: -palmB.normal.y, z: -palmB.normal.z }, 1e-12));
+  }
+  const far = prepareGoals(snapshot(grip("a", "b"), grip("b", "a")), props, claspRigs,
+    [subject("a", 0, 0), subject("b", 0, 3)],
+    (id) => subject(id, 0, id === "a" ? 0 : 3));
+  assert.ok(far.success);
+  assert.equal(far.value.arms[0]!.at({ filmSecond: 1.5 }, subject("a", 0, 0)).success, false);
+});

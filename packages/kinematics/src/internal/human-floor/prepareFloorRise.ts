@@ -76,20 +76,83 @@ export function prepareFloorRise(
     if (!sole) return fail("Missing standing sole.");
     feet.set(side, world(sole.position));
   }
-  const track = prepareStanceTrack({
-    ...input, rig: { ...rig, sites }, bones, root: standing, entry: [],
-    row: { ...row, interval: { start, end: input.end } },
-  }, { ...props, keys: keys.slice(1), stances: stances.map((stance) => ({
+  const boundStances = stances.map((stance) => ({
     ...stance, contacts: stance.contacts.map((contact) => {
       const { effector } = contact;
       if (contact.target || effector.type !== "foot" || (effector.point && effector.point !== "sole")) return contact;
       return { ...contact, target: { kind: "point" as const, frame: "world" as const,
         at: feet.get(effector.side)!, normal: up } };
     }),
-  })) }, [], true);
-  if (!track.success) return track;
+  }));
+  type Effector = NonNullable<Support<string>["props"]["stances"]>[number]["contacts"][number]["effector"];
+  const bodyKey = (effector: Effector): string =>
+    effector.type === "foot" ? `${effector.side}Foot`
+      : effector.type === "hand" ? `${effector.side}Hand`
+      : effector.type === "knee" ? `${effector.side}LowerLeg`
+      : effector.type;
+  const siteKey = (effector: Effector): string =>
+    `${bodyKey(effector)}:${"point" in effector ? effector.point ?? "sole"
+      : "surface" in effector ? effector.surface ?? "palm" : ""}`;
+  function compatible(a: typeof boundStances[number], b: typeof boundStances[number]): boolean {
+    const byPart = new Map(a.contacts.map((c) => [bodyKey(c.effector), siteKey(c.effector)]));
+    let shared = false;
+    for (const c of b.contacts) {
+      const prior = byPart.get(bodyKey(c.effector));
+      if (prior === undefined) continue;
+      if (prior !== siteKey(c.effector)) return false;
+      shared = true;
+    }
+    return shared;
+  }
+  const stageKeys = keys.slice(1);
+  const runs: { from: number; to: number }[] = [];
+  for (let i = 0; i < boundStances.length; ) {
+    let j = i;
+    while (j + 1 < boundStances.length && compatible(boundStances[j]!, boundStances[j + 1]!)) ++j;
+    runs.push({ from: i, to: j });
+    i = j + 1;
+  }
+  const segments: { start: number; end: number; track: ISupportTrack }[] = [];
+  for (const { from, to } of runs) {
+    const segStart = times.get(boundStances[from]!.time);
+    const segEnd = times.get(boundStances[to]!.time);
+    if (segStart === undefined || segEnd === undefined || segStart > segEnd)
+      return fail("Stance instants must strictly increase.");
+    const segKeys = stageKeys.filter((k) => {
+      const t = times.get(k.time);
+      return t !== undefined && t >= segStart && t <= segEnd;
+    });
+    const seg = prepareStanceTrack({
+      ...input, rig: { ...rig, sites }, bones, root: standing, entry: [], end: segEnd,
+      row: { ...row, interval: { start: segStart, end: segEnd } },
+    }, { ...props, keys: segKeys, stances: boundStances.slice(from, to + 1) }, [], true);
+    if (!seg.success) return seg;
+    segments.push({ start: segStart, end: segEnd, track: seg.value });
+  }
+  const firstSegment = segments[0]!;
   const rise = prepareFloorTransfer(row.interval.start, start, { root, joints, velocity: null,
-    angularVelocity: { x: 0, y: 0, z: 0 }, limbs: {} }, track.value.at(start, false), hips.position);
-  return { success: true, value: { ...track.value,
-    at: (second, left) => second < start ? rise(second) : track.value.at(second, left) } };
+    angularVelocity: { x: 0, y: 0, z: 0 }, limbs: {} }, firstSegment.track.at(start, false), hips.position);
+  const bridges = segments.slice(0, -1).map((prev, i) => {
+    const next = segments[i + 1]!;
+    return prepareFloorTransfer(prev.end, next.start, prev.track.at(prev.end, true),
+      next.track.at(next.start, false), hips.position);
+  });
+  const transfer = input.entry.map((contact) => ({
+    ...contact, action: row.action, start: row.interval.start, end: start,
+  }));
+  const contacts = [...transfer, ...segments.flatMap((s) => s.track.contacts)];
+  const footfalls = segments.flatMap((s) => s.track.footfalls);
+  const knots = [...new Set([row.interval.start, ...segments.flatMap((s) => s.track.knots)])].sort((a, b) => a - b);
+  return { success: true, value: {
+    contacts, footfalls, knots,
+    at(second, left) {
+      if (second < start) return rise(second);
+      for (let i = 0; i < segments.length; ++i) {
+        const seg = segments[i]!;
+        if (second < seg.start) return bridges[i - 1]!(second);
+        if (second <= seg.end || i + 1 === segments.length) return seg.track.at(second, left);
+      }
+      return firstSegment.track.at(second, left);
+    },
+  } };
 }

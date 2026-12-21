@@ -31,8 +31,15 @@ interface IBody {
 }
 
 const up = { x: 0, y: 1, z: 0 };
+const pitchAxis = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+const rollAxis = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+const yawAxis = Q.prepareAxisAngle(up);
 const tolerance = Film.FILM_REFINEMENT;
 const lever = tolerance / (2 * Math.sin(Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD / 2));
+
+function clampTilt(value: number, limit: number): number {
+  return Math.max(-limit, Math.min(limit, value));
+}
 
 /** Preserve both feet, the authored leg pose and the exact torso anchor throughout correction. */
 export function alignBearing(
@@ -40,8 +47,8 @@ export function alignBearing(
 ): IAutoMovieResult<{ bearer: IBody; borne: IBody }, IAutoMovieCompilerFinding, null> {
   const fail = (error: string | number, why: string) => motionFailure("motion.bearPerson", "contact", error,
     "opposing material contacts without body overlap", why);
-  const first = bearer.rig.segments ?? bearer.rig.profile;
-  const second = borne.rig.segments ?? borne.rig.profile;
+  const first = bearer.rig.geometry ?? bearer.rig.segments ?? bearer.rig.profile;
+  const second = borne.rig.geometry ?? borne.rig.segments ?? borne.rig.profile;
   if (!first || !second) return { success: true, value: { bearer, borne } };
   const clear = prepareBearingClearance(first, second)();
   const pins: { owner: number; palm: string; region: string }[] = [];
@@ -67,11 +74,17 @@ export function alignBearing(
   }
   const models = [model(bearer, 0), model(borne, 1)];
   const split = models[0]!.middle.length - 2;
-  const initial = models.flatMap((m) => m.angles(0, 0, {}, false).slice(2));
+  const tilt = split + models[1]!.middle.length - 2;
+  const initial = [...models.flatMap((m) => m.angles(0, 0, {}, false).slice(2)), 0, 0, 0];
   function values(x: readonly number[], index: number) {
-    return [0, 0, ...x.slice(index ? split : 0, index ? x.length : split)];
+    return [0, 0, ...x.slice(index ? split : 0, index ? tilt : split)];
   }
-  const project = (x: readonly number[]) => models.flatMap((m, i) => m.project(values(x, i)).slice(2));
+  const project = (x: readonly number[]) => [
+    ...models.flatMap((m, i) => m.project(values(x, i)).slice(2)),
+    clampTilt(x[tilt]!, 45),
+    clampTilt(x[tilt + 1]!, 45),
+    clampTilt(x[tilt + 2]!, 90),
+  ];
   function evaluate(x: readonly number[]) {
     const pair = [bearer, borne].map((body, i) => {
       const m = models[i]!;
@@ -79,9 +92,11 @@ export function alignBearing(
       return { ...body, bones: m.resolve(joints), joints };
     });
     const a = pair[0]!, b = pair[1]!;
+    const settle = Q.multiply(yawAxis(x[tilt + 2]!), Q.multiply(pitchAxis(x[tilt]!), rollAxis(x[tilt + 1]!)));
+    const rotation = Q.multiply(settle, b.root.rotation);
     const anchor = Rigid.preparePoint(a.root)(rigSite(a.rig, a.bones, key.on!)!.position);
     const offset = rigSite(b.rig, b.bones, key.rests!)!.position;
-    b.root = { rotation: b.root.rotation, position: V.subtract(anchor, Q.rotateVector(b.root.rotation, offset)) };
+    b.root = { rotation, position: V.subtract(anchor, Q.rotateVector(rotation, offset)) };
     const primary: number[] = [];
     for (const pin of pins) {
       const owner = pair[pin.owner]!, other = pair[1 - pin.owner]!;
@@ -92,7 +107,8 @@ export function alignBearing(
       primary.push(delta.x, delta.y, delta.z, angle.x, angle.y, angle.z);
     }
     for (const residual of clear.active) primary.push(residual(pair));
-    return { pair, primary, secondary: [] };
+    const secondary = x.map((value, i) => (value - initial[i]!) * Q.DEG2RAD * lever);
+    return { pair, primary, secondary };
   }
   const descend = K.prepareDescendDigitTasks(initial.length, project, Rom.ROM_TOLERANCE);
   let x = initial;
@@ -110,7 +126,7 @@ export function alignBearing(
       return { success: true, value: { bearer: pair[0]!, borne: pair[1]! } };
     }
     if (!x.length) return fail(collision.depth, "The measured bodies cannot clear one another.");
-    x = descend({ start: x, read: evaluate, stopAtTolerance: true, tolerance: () => tolerance / 2,
-      maxIterations: 50, skipFinalJacobian: true }).values;
+    x = descend({ start: x, read: evaluate, secondaryAfterPrimary: true, stopAtTolerance: true,
+      tolerance: () => tolerance / 2, maxIterations: 50, skipFinalJacobian: true }).values;
   }
 }

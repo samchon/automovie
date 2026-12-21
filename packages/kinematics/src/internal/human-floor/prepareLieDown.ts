@@ -159,7 +159,8 @@ export function prepareLieDown(
   if (supine) {
     for (const side of sides) contacts.push({ ...base, part: `${side}Foot`, kind: "pivot",
       start: knots[0]!, end: Math.min(first, interval.end) });
-    if (first <= interval.end) contacts.push({ ...base, part: "seat", kind: "seat", start: first, end: first,
+    if (first <= interval.end) contacts.push({ ...base, part: "seat", kind: "seat",
+      start: first, end: Math.min(last, interval.end),
       material: { bone: "hips", point: Rigid.preparePoint(placement)({
         ...V.add(Q.rotateVector(pitch(-tilt), seat), seated), y: 0 }),
         normal: { x: 0, y: 1, z: 0 }, clearance: -gap } });

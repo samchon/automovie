@@ -113,8 +113,18 @@ export function prepareSupport(
   const input: ISupportInput = {
     ...(crossing && { crossing }),
     row, root, bones, joints, times, end, rig,
-    entry: contacts.filter((c) => c.performer === id && c.start < interval.start &&
-      c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike"),
+    entry: (() => {
+      const active = contacts.filter((c) => c.performer === id && c.start < interval.start &&
+        c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike");
+      if (active.length) return active;
+      let latest = -Infinity;
+      for (const c of contacts) if (c.performer === id && c.end <= interval.start &&
+          c.kind !== "grip" && c.kind !== "strike" && c.end > latest) latest = c.end;
+      return latest > -Infinity
+        ? contacts.filter((c) => c.performer === id && c.end === latest &&
+            c.kind !== "grip" && c.kind !== "strike")
+        : [];
+    })(),
     station(target) {
       let frame: Frame;
       let support: Reader.IContact["support"] | undefined;

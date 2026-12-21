@@ -68,6 +68,8 @@ test("one shared bearing pins opposing regions for arbitrary seeks and restores 
   assert.deepEqual(apply({ filmSecond: 3 }, f.actor("b")).value.root, f.actor("b").root);
   assert.equal(f.reads(), 2);
   assert.equal(f.contacts.length, 1);
+  assert.equal(f.contacts[0]?.start, 0);
+  assert.equal(f.contacts[0]?.end, 3);
   assert.deepEqual(f.contacts[0]?.support, { kind: "person", type: "region", region: "sternum", subject: "a" });
 });
 

@@ -133,10 +133,12 @@ export function prepareHumanAudit(
     for (const c of bearing) {
       const support = readSupport(reader, sample, signature, c);
       if (support?.patch.length) supports.push(support);
-      if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot")) {
+      if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
         const placed = { contact: c, local: Rigid.prepareLocalPoint(support.frame) };
         if (c === lastFloor?.contact) incoming = placed;
-        if (!floor || c.end > floor.contact.end) floor = placed;
+        const isFoot = c.part === "leftFoot" || c.part === "rightFoot";
+        const floorIsFoot = floor && (floor.contact.part === "leftFoot" || floor.contact.part === "rightFoot");
+        if (!floor || (isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end)) floor = placed;
       }
       if (!full || solved || (c.kind !== "plant" && c.kind !== "pivot")) continue;
       if (!support?.local) {
@@ -161,10 +163,11 @@ export function prepareHumanAudit(
       }
     }
     if (full && !solved && previousJoints && priorTime !== undefined && time > priorTime) {
+      const carried = bearing.some((c) => c.kind === "bear" && c.support.kind === "person");
       for (const side of ["Left", "Right"] as const) {
         const part = side === "Left" ? "leftFoot" : "rightFoot";
         const now = signature.point(part), was = previousJoints.get(part)?.position;
-        if (!now || !was || feet.some((c) => c.part === part && c.start < time) ||
+        if (!now || !was || carried || feet.some((c) => c.part === part && c.start < time) ||
             airborne.some((span) => span.start < time && span.end > priorTime!)) continue;
         if (!incoming || !lastFloor || !previousSole) {
           if (!V.equals(now, was)) unresolved("skate", time, "Missing continuous support frame for the free foot.");
