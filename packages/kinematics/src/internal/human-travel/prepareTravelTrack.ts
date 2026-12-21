@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryKeyframeSearch as Search,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -100,6 +101,7 @@ function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<t
     footfalls.push({ side, time, point: { x: point.x + offset.x, y: point.y, z: point.z + offset.z },
       velocity: { x: 0, y: 0, z: 0 } });
   }
+  const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   // Cheetah-Software c71c5a13, common/src/Controllers/FootSwingTrajectory.cpp:17-36,
   // common/include/Math/Interpolation.h:25-49 and common/test/test_footswing.cpp:8-69.
   // One cubic along the route and two vertical cubics meet at the authored apex.
@@ -166,8 +168,10 @@ function bind(clock: ITravelClock, bones: IAutoMovieResolvedBones): ReturnType<t
       const ankle: Vector = V.add(swing ? moving : stance, leg.ankle);
       if (swing) ankle.y += lift;
       const planted: boolean = !swing || !flying;
+      const toe: number = planted ? 0 : leg.pitch((clock.together?.z ?? 1) * relative, leg.vertical - drop - lift);
       return {
-        point: ankle, bend: V.add(root, leg.pole), rotation: { ...entry.rotation },
+        point: ankle, bend: V.add(root, leg.pole),
+        rotation: toe ? Q.multiply(entry.rotation, pitch(toe)) : { ...entry.rotation },
         reach: "exact", planted,
         // The contact directly below the ankle shares the footfall's
         // horizontal coordinates in this upright, level stance.

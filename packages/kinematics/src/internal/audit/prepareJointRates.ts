@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { prepareContinuity } from "./prepareContinuity";
@@ -8,6 +8,9 @@ import type { prepareContinuity } from "./prepareContinuity";
 // on the longer chord's axis, with apparent spikes refined at 24 Hz.
 const SPEED = 30;
 const REVERSAL = 0.05;
+// Independently summed coincident knots can differ by one float64 ULP; at
+// straight-leg knee extension acos(1 - eps) shifts joint positions by O(sqrt(eps)).
+const ADJACENT_ROUNDOFF = 1e-6;
 
 export function prepareJointRates(
   sample: ReturnType<typeof prepareContinuity>["sample"],
@@ -26,12 +29,14 @@ export function prepareJointRates(
     const travel = from && to && V.subtract(to.position, from.position);
     if (!travel) unresolved("speed", middle, "Joint speed needs both hip observations.");
     let refined: Map<number, ReturnType<typeof sample>> | undefined;
+    const adjacent = end - middle <= Number.EPSILON * end && Math3.adjacentFloat64(middle, true) === end;
     for (const [name, frame] of current) {
       const prior = before.get(name);
       if (!prior) continue;
       const move = V.subtract(frame.position, prior.position);
-      if (travel && !V.equals(move, travel))
-        record("speed", middle, name, V.distance(move, travel) / (end - middle), SPEED);
+      const delta = travel ? V.distance(move, travel) : 0;
+      if (travel && !V.equals(move, travel) && !(adjacent && delta <= ADJACENT_ROUNDOFF))
+        record("speed", middle, name, delta / (end - middle), SPEED);
       const last = moves.get(name);
       moves.set(name, move);
       if (!last || !older) continue;

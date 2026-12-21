@@ -2,6 +2,7 @@ import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryHumanoidJointAxes,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryTransform as Transform,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -329,4 +330,72 @@ test("missing legs, excessive lift and a step beyond the legs' reach refuse befo
   assert.ok(!prepareTravelTrack(plan(0.6, steps), { ...walker, resolve: () => [] }).success);
   assert.ok(!prepareTravelTrack(plan(0.6, { ...steps, lift: 1 }), walker).success);
   assert.ok(!prepareTravelTrack(plan(2, { ...steps, length: 2 }), walker).success);
+});
+
+test("a long-stride swing pitches the unloaded foot to keep dorsiflexion within the unloaded limit", () => {
+  const clock: ITravelClock = plan(1.1, { ...steps, length: 0.55, lift: 0.08 });
+  const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(clock, rig(() => {}));
+  assert.ok(result.success);
+  let pitched: boolean = false;
+  for (const { side, leave, time } of clock.footfalls) {
+    const key = side === "left" ? "leftLeg" : "rightLeg";
+    assert.deepEqual(result.value.at(leave).limbs[key]!.rotation, entry.rotation);
+    assert.deepEqual(result.value.at(time).limbs[key]!.rotation, entry.rotation);
+    for (let i: number = 1; i < 64; ++i) {
+      const pose: ITravelPose = result.value.at(leave + (time - leave) * i / 64);
+      const goal: IAutoMovieHumanLimbGoal = pose.limbs[key]!;
+      assert.equal(goal.planted, false);
+      const forward = Q.rotateVector(goal.rotation!, { x: 0, y: 0, z: 1 });
+      const toeDown = Math.asin(Math.max(-1, Math.min(1, -forward.y))) / Q.DEG2RAD;
+      if (toeDown > 0) pitched = true;
+      const dx = pose.root.position.z - goal.point.z;
+      const dy = pose.root.position.y + 0.9 - goal.point.y;
+      const r = Math.hypot(dx, dy);
+      const shank = side === "left" ? 0.4 : 0.42;
+      const shin = (Math.atan2(dx, dy) + Math.acos(Math.min(1, (r * r + shank * shank - 0.16) / (2 * r * shank)))) / Q.DEG2RAD;
+      assert.ok(shin - toeDown <= 20 + 1e-5, `unloaded dorsiflexion ${shin - toeDown} deg exceeds 20 deg`);
+    }
+  }
+  assert.ok(pitched, "expected long stride swing to pitch the unloaded foot");
+});
+
+test("turning in place pitches a lifted swing foot so unloaded dorsiflexion stays within 20 degrees", () => {
+  const clock: ITravelClock = {
+    entry,
+    exit: { position: entry.position, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45) },
+    seconds: 1, period: 0.5, advance: 0, lift: 0.06, turn: 45,
+    footfalls: [
+      { side: "left", point: entry.position, leave: 0.05, time: 0.45 },
+      { side: "right", point: entry.position, leave: 0.55, time: 0.95 },
+    ],
+  };
+  const result: ReturnType<typeof prepareTravelTrack> = prepareTravelTrack(clock, rig(() => {}));
+  assert.ok(result.success);
+  let pitched = false;
+  for (const { side, leave, time } of clock.footfalls) {
+    const key = side === "left" ? "leftLeg" : "rightLeg";
+    const startGoal: IAutoMovieHumanLimbGoal = result.value.at(leave).limbs[key]!;
+    const endGoal: IAutoMovieHumanLimbGoal = result.value.at(time).limbs[key]!;
+    assert.equal(startGoal.planted, true);
+    assert.equal(endGoal.planted, true);
+    for (let i = 1; i < 64; ++i) {
+      const pose: ITravelPose = result.value.at(leave + (time - leave) * i / 64);
+      const goal: IAutoMovieHumanLimbGoal = pose.limbs[key]!;
+      assert.equal(goal.planted, false);
+      const forward = Q.rotateVector(goal.rotation!, { x: 0, y: 0, z: 1 });
+      const toeDown = Math.asin(Math.max(-1, Math.min(1, -forward.y))) / Q.DEG2RAD;
+      if (toeDown > 0) pitched = true;
+      const hip = { x: pose.root.position.x, y: pose.root.position.y + 0.9, z: pose.root.position.z };
+      const local = Q.rotateVector(Q.inverse(Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        Math.atan2(forward.x, forward.z) / Q.DEG2RAD)), {
+        x: goal.point.x - hip.x, y: goal.point.y - hip.y, z: goal.point.z - hip.z,
+      });
+      const r = Math.hypot(local.x, local.z, -local.y);
+      const shank = side === "left" ? 0.4 : 0.42;
+      const shin = (Math.acos(Math.min(1, (r * r + shank * shank - 0.16) / (2 * r * shank))) -
+        Math.atan2(local.z, -local.y)) / Q.DEG2RAD;
+      assert.ok(shin - toeDown <= 20 + 1e-5, `turn unloaded dorsiflexion ${shin - toeDown} deg exceeds 20 deg`);
+    }
+  }
+  assert.ok(pitched, "expected turning lift to pitch the unloaded foot");
 });

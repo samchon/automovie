@@ -94,6 +94,19 @@ test("waiting seated preserves the seat and both feet only through the next base
   assert.ok(contacts.every((c) => c.end === 0.5));
 });
 
+test("waiting kneeling preserves ground knee and foot bearings through the end of the film", () => {
+  const kneeling: Reader.IAction = { ...action, exitBase: "kneeling", interval: { start: 0, end: 0.5 } };
+  const contacts: Reader.IContact[] = [
+    ...feet.map((c) => ({ ...c, end: 0.5 })),
+    { performer: "a", action: "stand", start: 0.25, end: 0.5, part: "leftLowerLeg", region: "kneeLeft",
+      kind: "bear", counterpart: null, support: { kind: "ground", height: 0 } },
+  ];
+  const read = planBearings(take(() => person(), contacts, [kneeling]), [0, 0.5, 0.75, 1]).tracks.get("a")!;
+  assert.deepEqual(read(0.75), contacts);
+  assert.deepEqual(read(1), contacts);
+  assert.ok(contacts.every((c) => c.end === 0.5));
+});
+
 const displayedYaw = Q.prepareAxisAngle({ ...origin, y: 1 });
 const displayedSkeleton: IAutoMovieSkeleton = { id: "test", bones: [
   { bone: "hips", parent: null, rest: T.identity(), constraint: null },

@@ -53,10 +53,10 @@ export function prepareTravelLeg(
     vertical, fore, minimum: Math.abs(thigh - shank),
     dropLimit: Math.max(0, vertical - shallowest), slopeLimit: furthest / shallowest, depth,
     pitch(offset, height) {
-      // Law of cosines at the ankle in the knee's bend plane. A flat
-      // swing foot need only point down by the excess over dorsiflexion.
+      // Law of cosines at the ankle in the knee's bend plane. Include lateral
+      // hip-ankle offset in the 3D span so a straight leg never reports phantom bend.
       const ahead = fore + offset;
-      const span = Math.hypot(ahead, height);
+      const span = Math.hypot(lateral, ahead, height);
       const cosine = (span * span + difference) / (2 * span * shank);
       const shin = Math.acos(Math.max(-1, Math.min(1, cosine))) - Math.atan2(ahead, height);
       return Math.max(0, shin / Q.DEG2RAD - Rom.ANKLE_DORSIFLEXION.unloaded);
