@@ -943,11 +943,15 @@ export function preparePartnerGrip(
     const hasTrunk = !!(rig.parents.has("spine") && spineTwist && chestTwist);
 
     const spinTurnOf = spinAxis ? Q.prepareAxisAngle(spinAxis) : undefined;
-    const wristFromSite = (siteFrame: Frame, spinDeg: number): Frame => {
+    const maxNormalClearance = Film.FILM_SITE - Film.FILM_REFINEMENT;
+    const wristFromSite = (siteFrame: Frame, spinDeg: number, normalOffset: number = 0): Frame => {
       const turned = spinTurnOf
         ? Q.multiply(CONTACT_ROTATION, spinTurnOf(-spinDeg))
         : CONTACT_ROTATION;
-      return wristOf({ position: siteFrame.position, rotation: Q.multiply(siteFrame.rotation, turned) });
+      const position = normalOffset !== 0
+        ? V.addScaled(siteFrame.position, Q.rotateVector(siteFrame.rotation, up), normalOffset)
+        : siteFrame.position;
+      return wristOf({ position, rotation: Q.multiply(siteFrame.rotation, turned) });
     };
 
     const managedBones = new Set<Bone>([
@@ -1008,8 +1012,8 @@ export function preparePartnerGrip(
         ? [{ filmSecond: departure + (withdrawSplit - departure) * 0.5 }, { filmSecond: withdrawSplit }]
         : []),
     ];
-    function targetWristAt(siteFrame: Frame, filmSecond: number, spinDeg: number): Frame {
-      const contactWrist = wristFromSite(siteFrame, spinDeg);
+    function targetWristAt(siteFrame: Frame, filmSecond: number, spinDeg: number, normalOffset: number = 0): Frame {
+      const contactWrist = wristFromSite(siteFrame, spinDeg, normalOffset);
       if (filmSecond >= arrival && filmSecond <= departure) return contactWrist;
       const outward = Q.rotateVector(siteFrame.rotation, up);
       const fraction = filmSecond < arrival
@@ -1034,7 +1038,15 @@ export function preparePartnerGrip(
         keys.push({
           instant,
           owner,
-          wrist: (extra) => ({ success: true, value: targetWristAt(targetFrame, t, spinAxis ? extra[0]! : 0) }),
+          wrist: (extra) => ({
+            success: true,
+            value: targetWristAt(
+              targetFrame,
+              t,
+              spinIdx >= 0 ? extra[spinIdx]! : 0,
+              normalIdx >= 0 ? extra[normalIdx]! : 0,
+            ),
+          }),
           ...(t >= arrival && t <= departure ? { contact: site!.frame.position } : {}),
           counterpart: counterpartAt(context, partner!, instant),
         });
@@ -1047,6 +1059,8 @@ export function preparePartnerGrip(
     const extraMaxs: number[] = [];
     const spinIdx = spinAxis ? extraSeed.length : -1;
     if (spinAxis) { extraSeed.push(spinBias); extraMins.push(spinFrom); extraMaxs.push(spinTo); }
+    const normalIdx = extraSeed.length;
+    extraSeed.push(0); extraMins.push(0); extraMaxs.push(maxNormalClearance);
     const cFlexIdx = hasCollar ? extraSeed.length : -1;
     if (hasCollar) { extraSeed.push(0); extraMins.push(collarFlexRange!.min); extraMaxs.push(collarFlexRange!.max); }
     const cAbdIdx = hasCollar ? extraSeed.length : -1;
@@ -1120,7 +1134,12 @@ export function preparePartnerGrip(
           );
           const g = goalFrame(context, targetSite, instant, owner);
           if (!g.success) return g;
-          const w = targetWristAt(g.value, instant.filmSecond, spinIdx >= 0 ? snapshot.extra[spinIdx]! : 0);
+          const w = targetWristAt(
+            g.value,
+            instant.filmSecond,
+            spinIdx >= 0 ? snapshot.extra[spinIdx]! : 0,
+            snapshot.extra[normalIdx] ?? 0,
+          );
           const pole = rotateSwivelPole({ root: owner.root, bones: applied.bones }, side, w.position, snapshot.swivelDegrees);
           return pole ? { success: true, value: pole } : motionFailure("motion.grip", "reference", side,
             "a measurable elbow pole", "The grip lacks a posed elbow for interval verification.");
@@ -1149,6 +1168,7 @@ export function preparePartnerGrip(
 
     const finalSwivel = best.swivelDegrees;
     const finalSpin = spinIdx >= 0 ? best.extra[spinIdx]! : 0;
+    const finalNormalOffset = best.extra[normalIdx] ?? 0;
     const finalCollarFlex = cFlexIdx >= 0 ? best.extra[cFlexIdx]! : 0;
     const finalCollarAbd = cAbdIdx >= 0 ? best.extra[cAbdIdx]! : 0;
     const finalTrunk = trunkIdx >= 0 ? best.extra[trunkIdx]! : 0;
@@ -1176,7 +1196,7 @@ export function preparePartnerGrip(
           if (t < begin || t > end) return { success: true, value: null };
           const siteRes = goalFrame(context, targetSite, instant, owner);
           if (!siteRes.success) return siteRes;
-          const pose = targetWristAt(siteRes.value, t, finalSpin);
+          const pose = targetWristAt(siteRes.value, t, finalSpin, finalNormalOffset);
           const touch = t >= arrival && t <= departure;
           const weight = t < arrival
             ? rest.share(clamp((t - begin) / (arrival - begin), 0, 1))
