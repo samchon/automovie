@@ -20,7 +20,7 @@ import type {
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGuard } from "@automovie/motions";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanGuard } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
@@ -326,7 +326,7 @@ function handBlow(options: {
     kind === "leadHook" || kind === "rearHook"
       ? { type: "forearmLevel" }
       : kind === "uppercut"
-        ? { type: "preset", preset: "tucked" }
+        ? AutoMovieMotionHumanBend.arm("left", "hips", 0, 0)
         : { type: "strain" };
   const through =
     kind === "leadHook"

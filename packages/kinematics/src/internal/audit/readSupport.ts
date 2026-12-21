@@ -54,7 +54,8 @@ export function readSupport(
   let patch = material?.patch?.length ? material.patch.map(world) :
     material ? [world(material.point)] : support.kind === "ground" && support.point ? [world(support.point)] :
     point ? [point] : [];
-  if (!material && !(support.kind === "ground" && support.point) && contact.kind === "plant" &&
+  if (!material && !(support.kind === "ground" && support.point) &&
+      (contact.kind === "plant" || contact.kind === "pivot") &&
       (part === "leftFoot" || part === "rightFoot") && !frame.rotation.x && !frame.rotation.z) {
     const sole = signature.sockets(side);
     const bearing = sole?.filter((p) => Math.abs(p.y - frame.position.y) <= FOOT_BEARING);

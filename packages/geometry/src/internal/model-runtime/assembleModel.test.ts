@@ -492,6 +492,22 @@ test("running gear and dry friction are resolved independently of unavailable pa
   assert.ok(pair && typeof pair === "object" && "static" in pair && pair.static === 0.5);
 });
 
+test("a rig-only fixed link publishes its contact body in the same frame as its solids", () => {
+  const physical = { mass: 1, restitution: 0.6, centerOfMass: { x: 1, y: 0, z: 0 } };
+  const scene = { ...compile(panel).scene, body: null, parts: [], affordances: [], entity: {
+    id: "ball", profile: null, sites: [], slots: [], effectors: [],
+    rig: { id: "ball", bones: [{ bone: "ball", parent: null, joint: { type: "fixed" as const },
+      rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
+    bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
+  } };
+  const digest = (input: unknown) => createHash("sha256").update(serialize(input)).digest("hex");
+  const value = suppliedModel(scene, undefined, digest, true);
+  assert.deepEqual(modelProduct(value, { type: "body" }), { ...physical, centerOfMass: { x: -1, y: 2, z: 0 } });
+  assert.equal(value.model.restitution, 0.6);
+  assert.equal(physical.centerOfMass.x, 1);
+  assert.equal(modelProduct(suppliedModel(scene, undefined, digest), { type: "body" }), null);
+});
+
 test("a child-first entity applies a world root separately and keeps model part order", (): void => {
   const { scene } = compile(panel);
   const value = suppliedModel({

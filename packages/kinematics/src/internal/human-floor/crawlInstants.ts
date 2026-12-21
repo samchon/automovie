@@ -1,8 +1,9 @@
 import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { crawlGait } from "./crawlGait";
 
-/** The first diagonal pair leaves at the entry into each cycle. */
+/** The first limb pair leaves at the entry into each cycle. */
 export function crawlInstants(
   props: Extract<IHumanAction.Part, { type: "crawl" }>["props"],
   instants: readonly Reader.IAnchor[],
@@ -12,10 +13,9 @@ export function crawlInstants(
   if (start === undefined || end === undefined || !Number.isSafeInteger(props.count) || props.count < 1 ||
       !(end > start)) return;
   const period = (end - start) / props.count;
-  const knees = props.chest !== "up" && (props.kind ?? "knees") === "knees";
-  const paired = props.chest !== "up" && props.kind === "inchworm";
+  const { knees, paired } = crawlGait(props);
   const rear = knees ? "Knee" : "Foot";
-  const groups = paired ? [["leftHand", "rightHand"], ["leftFoot", "rightFoot"]]
+  const groups = paired ? [["leftHand", "rightHand"], ["left" + rear, "right" + rear]]
     : [["leftHand", "right" + rear], ["rightHand", "left" + rear]];
   const marks: Reader.IAnchor[] = [];
   for (let i = 0; i < props.count; ++i) {

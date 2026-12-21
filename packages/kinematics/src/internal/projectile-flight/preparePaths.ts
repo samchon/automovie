@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
@@ -13,6 +14,7 @@ import type { IPreparedFlights } from "./IPreparedFlights";
 import type { ITrajectory } from "./ITrajectory";
 import { retainedPropsOf } from "../performance/retainedProps";
 import { flightBody } from "./flightBody";
+import { prepareRebound } from "./prepareRebound";
 import { prepareLaunch } from "./prepareLaunch";
 import { prepareTrajectory } from "./prepareTrajectory";
 import { preparedFloor } from "./preparedFloor";
@@ -57,11 +59,16 @@ export function preparePaths(
         "The inverse launch law assumes constant acceleration.", [...occurrence.path, "aim"]).errors);
       continue;
     }
-    const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(release, reader, releases, body.value.sphere);
+    const returned = release.props.aim.type === "rebound" ? prepareRebound(release, reader, body.value) : undefined;
+    if (returned && !returned.success) return returned;
+    const landing = returned?.value;
+    const launch: ReturnType<typeof prepareLaunch> = prepareLaunch(landing ? { ...release, props: { ...release.props,
+      aim: { type: "velocity", velocity: landing.velocity } } } : release, reader, releases, body.value.sphere);
     if (!launch.success) {
       errors.push(...launch.errors);
       continue;
     }
+    if (landing) launch.value.rebound = landing.rebound;
     const index: typeof timing.calls[number] | undefined = timing.calls.find((call) => timing.performers[call.index] === performer && call.action === action);
     const event: Reader.IInteraction = {
       id: JSON.stringify(["release", performer, prop, time]), kind: "release", source: "scriptedCue",
@@ -75,7 +82,7 @@ export function preparePaths(
       receipts.set(event.id, { launch: launch.value, end: time });
       continue;
     }
-    let caught: number | undefined;
+    let caught: number | undefined = landing?.caught;
     for (const { intercept } of timing.humans ?? []) {
       if (!intercept) continue;
       const { against, prop: object } = intercept.part.props;
@@ -116,6 +123,11 @@ export function preparePaths(
       errors.push(...trajectory.errors);
       continue;
     }
+    if (landing && (trajectory.value.interactions.length !== 2 ||
+        !(V.distance(trajectory.value.read({ filmSecond: landing.caught, side: "left" }).position,
+          landing.position) <= Film.FILM_SITE)))
+      return motionFailure("motion.flight", "reach", prop, "one bounce returning to the registered grip",
+        "The integrated flight does not meet its returning hand.");
     paths.push({ prop, time, caught, trajectory: trajectory.value });
     const flight = structuredClone(launch.value);
     launches.push({ performer, action, launch: flight });

@@ -103,14 +103,20 @@ test("two carriers keep their individual grips on a single shared load", () => {
     travelSeconds: 1.2,
     settleSeconds: 0.3,
   };
-  function prepare(p: Tasks.ICarryWorkLoad, rearRoute?: Tasks.ICarryWorkLoad["route"]) {
+  function prepare(
+    p: Tasks.ICarryWorkLoad,
+    rearRoute?: NonNullable<Tasks.ICarryWorkLoad["route"]>,
+  ) {
     const rear = { position: { x: separation, y: 0, z: 0 }, rotation: IDENTITY };
+    const rearPlay: Tasks.ICarryWorkLoad = rearRoute === undefined
+      ? p
+      : { ...p, travelSeconds: undefined, route: rearRoute };
     return motionSession().motion.prepare({
       type: "performance", location, id: "carry",
       props: [{ id: "plank", location, frame: departure, subject: model.declaration, points: {} }],
       performers: [
         humanPerformer(location, "front", [Tasks.carryWorkLoad(p)]),
-        humanPerformer(location, "rear", [Tasks.carryWorkLoad({ ...p, ...(rearRoute ? { route: rearRoute } : {}) })], rear),
+        humanPerformer(location, "rear", [Tasks.carryWorkLoad(rearPlay)], rear),
       ],
     });
   }
@@ -134,22 +140,24 @@ test("two carriers keep their individual grips on a single shared load", () => {
     if (!pose.success) assert.fail(JSON.stringify(pose.errors));
     assert.ok(vclose(pose.value.position, filmSecond === 0 ? departure.position : params.arrival.position));
   }
+  const { travelSeconds: _, ...baseCarry } = params;
   const walking = prepare({
-    ...params, arrival: { ...departure, position: { ...departure.position, z: 0.58 } },
+    ...baseCarry, arrival: { ...departure, position: { ...departure.position, z: 0.58 } },
     route: {
       target: { type: "world", transform: { position: { x: 0, y: 0, z: 0.22 }, rotation: IDENTITY } },
       steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
     },
-    travelSeconds: 2.5,
   }, {
     target: { type: "world", transform: { position: { x: separation, y: 0, z: 0.22 }, rotation: IDENTITY } },
     steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 },
   });
   if (!walking.success) assert.fail(JSON.stringify(walking.errors));
   const front = walking.value.actions.find((item) => item.performer === "front")!;
-  cue(front, "carried", 2.5);
+  const carriedEvent = front.events.find(({ name }) => name === "carried");
+  assert.ok(carriedEvent && carriedEvent.filmSecond > 0);
+  const carried = carriedEvent.filmSecond;
   assert.ok(front.events.some(({ name, filmSecond }) =>
-    name === "lastFootfall" && filmSecond > 0 && filmSecond <= 2.5));
+    name === "lastFootfall" && filmSecond > 0 && filmSecond <= carried + 1e-9));
   const missing = prepare({ ...params, holders: [params.holders[0]!, { ...params.holders[1]!, site: "missing" }] });
   assert.equal(missing.success, false);
   assert.ok(missing.errors.some((error) => error.kind === "affordance" && error.path.includes("holders[1].site")));

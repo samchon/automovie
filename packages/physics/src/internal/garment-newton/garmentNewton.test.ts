@@ -271,11 +271,38 @@ describe("garmentNewton", () => {
       },
     };
     assert.ok(contacts.advance(1) < 1);
-    assert.ok(projectGarmentSeams(contacts, [[0, 1], [2, 1]], target));
+    assert.ok(projectGarmentSeams(contacts, [[0, 1], [2, 1]], target, 1));
     assert.equal(traversals, 1);
     assert.equal(contacts.advance(1), 1);
     assert.deepEqual(target.slice(0, 3), target.slice(3, 6));
     assert.deepEqual(target.slice(0, 3), target.slice(6, 9));
+  });
+
+  it("retains clearance on the first side when projecting a seam around an acute corner", () => {
+    // Normals (1, 0) and (-3/5, 4/5) both point out from the origin.
+    // Projecting onto the second plane alone loses the first clearance.
+    const positions = Float64Array.of(
+      0.0024, 0, 0, -0.00144, 0.00192, 0,
+      0, 0, 0, -1, -1, 0, 0, -1, 0,
+    );
+    const target = Float64Array.of(0.00048, 0.00096, 0, 0.00048, 0.00096, 0);
+    const steps = new Float64Array(positions.length);
+    const pairs = [0, 1].map((i) => ({
+      edges: false, vertices: [i, 2, 3, 4] as const, type: 0, offset: 0.002, parallel: 0,
+    }));
+    const contacts: IGarmentContacts = {
+      positions, steps, collect: () => pairs,
+      advance: (limit) => {
+        for (let i = 0; i < target.length; ++i) steps[i] = target[i]! - positions[i]!;
+        return Math.min(...pairs.map(({ vertices, offset }) =>
+          advanceGarmentPair(false, vertices, positions, steps, offset, limit)));
+      },
+    };
+    assert.equal(projectGarmentSeams(contacts, [[0, 1]], target.slice(), 1), false);
+    assert.ok(projectGarmentSeams(contacts, [[0, 1]], target, 4));
+    assert.deepEqual(target.slice(0, 3), target.slice(3));
+    assert.ok(target[0]! > 0.002 && -0.6 * target[0]! + 0.8 * target[1]! > 0.002);
+    assert.equal(contacts.advance(1), 1);
   });
 
   it("joins stitched corners exactly, and reports a seam that a wall keeps open", () => {

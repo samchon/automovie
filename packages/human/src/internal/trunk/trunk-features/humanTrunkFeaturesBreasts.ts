@@ -24,9 +24,10 @@ export function humanTrunkFeaturesBreasts(
   col: IAutoMovieHumanTrunkColumn.IColumn,
   sites: IAutoMovieHumanTrunkFeatures.ISites,
   onSeat?: (z: number) => void,
+  wall?: readonly number[],
 ): IAutoMovieLoftRelief[] {
   const s: IAutoMovieHumanTrunkSection = col.at(sites.bust);
-  const controls: number[] = humanTrunkRingControls(s);
+  const controls: readonly number[] = wall ?? humanTrunkRingControls(s);
 
   const dome: IAutoMovieHumanTrunkFeature = humanTrunkFeaturesBreastDome(
     col,

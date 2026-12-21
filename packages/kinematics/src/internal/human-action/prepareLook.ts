@@ -22,11 +22,12 @@ import type {
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import type { prepareGazeDwell } from "./prepareGazeDwell";
 import type { poseKeys } from "./poseKeys";
 import { resolveFrame } from "./resolveFrame";
 
 type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
-type Result = IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null>;
+type Result = IAutoMovieResult<Keys & { fixation?: readonly [number, number] }, IAutoMovieCompilerFinding, null>;
 type Axis = "flexion" | "abduction" | "twist";
 
 /**
@@ -42,9 +43,12 @@ export function prepareLook(
   entered: readonly Joint[], rig: IRig, tracks: readonly { keys: Keys; stop: number }[],
   station?: (id: string, site?: string) => Frame | undefined,
   observe?: (id: string, site: string) => ((second: number, left: boolean) => Frame) | undefined,
+  publish?: (name: string, second: number) => void,
+  dwell?: prepareGazeDwell.IOverlay,
 ): Result {
   const { rise, fall, peak = 1 } = part.props;
-  const start = times.get(part.props.start) ?? NaN, end = times.get(part.props.end) ?? NaN;
+  let start = times.get(part.props.start) ?? NaN;
+  const end = times.get(part.props.end) ?? NaN;
   const span = end - start;
   const fail = (kind: string, reason: string): Result => motionFailure("motion.look", kind, part.type,
     "a measured gaze chain and an ordered influence window", reason);
@@ -66,8 +70,13 @@ export function prepareLook(
     return range ? Math.min(range.max, Math.max(range.min, value)) : 0;
   }
   const initial = new Map(entered.map((joint) => [joint.bone, joint]));
-  const previous = tracks.filter(({ keys, stop }) => keys.start < end && stop >= start);
+  const quietStart = part.type === "lookAt" && part.props.quiet ? times.get("start") : undefined;
+  const previous = tracks.filter(({ keys, stop }) => keys.start < end && stop >= (quietStart ?? start));
   function beneath(t: number, left: boolean) {
+    if (dwell?.beneath) {
+      const base = dwell.beneath(t, left);
+      return { placed: base.root, joints: new Map(base.joints.map((joint) => [joint.bone, joint])) };
+    }
     let placed = root;
     const joints = new Map(initial);
     for (const { keys, stop } of previous) {
@@ -80,18 +89,24 @@ export function prepareLook(
   }
   const knots = new Set([start, end]);
   const { share } = Sampling.prepareMinimumJerk();
+  let fixation: readonly [number, number] | undefined;
   function envelope(own: number, lag: number, eyes: boolean) {
-    const from = Math.min(end, start + lag);
-    const a = eyes ? Math.min(up ?? own, own) : up ?? own;
+    const until = dwell?.spanEnd ?? end;
+    const from = Math.min(until, (dwell?.spanStart ?? start) + lag);
+    const a = eyes ? Math.min(up ?? own, own) : up === undefined ? own : Math.max(0, up - lag);
     const b = eyes ? Math.min(down ?? own, own) : down ?? own;
-    const scale = a + b > end - from ? (end - from) / (a + b) : 1;
-    const full = from + scale * a, leave = end - scale * b;
-    knots.add(from).add(full).add(leave);
-    return (t: number): number => t < from || from === end ? 0 :
+    const scale = a + b > until - from ? (until - from) / (a + b) : 1;
+    const full = from + scale * a, leave = until - scale * b;
+    if (eyes && part.type === "lookAt" && part.props.arrival && !part.props.quiet)
+      publish?.(part.props.arrival, full);
+    if (eyes && dwell) fixation = [Math.max(full, start), Math.min(leave, end)];
+    for (const time of [from, full, leave]) if (time >= start && time <= end) knots.add(time);
+    return (t: number): number => t < from || from === until ? 0 :
       maximum * (t < full ? share((t - from) / (full - from)) :
-        t > leave ? share((end - t) / (end - leave)) : 1);
+        t > leave ? share((until - t) / (until - leave)) : 1);
   }
   const finish = (read: Keys["read"]): Result => ({ success: true, value: {
+    ...(fixation ? { fixation } : {}),
     start, end, times: [...knots].sort((a, b) => a - b), relative: true, neutral: true,
     speed: 0, spin: 0, rates: new Map(), directTurn: () => false, read,
   } });
@@ -117,8 +132,12 @@ export function prepareLook(
     });
   }
   const { target, recruit = "auto", cue, field, delay, quiet, hanging } = part.props;
-  if (quiet || (delay !== undefined && delay !== 0))
-    return fail("service", "A quiet or delayed look requires the performer's anticipation clock.");
+  if (delay !== undefined && !(typeof delay === "number" && Number.isFinite(delay) && delay >= 0))
+    return fail("service", "A delayed look requires a measured reaction interval.");
+  const arrival = quiet && part.props.arrival ? times.get(part.props.arrival) : undefined;
+  if (quiet && (arrival === undefined || quietStart === undefined))
+    return fail("timing", "The quiet-eye anticipation interval is missing.");
+  const openingTime = arrival ?? start;
   if (!limits.has("hips") || !limits.has("leftEye") || !limits.has("rightEye"))
     return fail("reference", "Gaze requires the pelvis and both eyes.");
   const chain = new Set<Bone>();
@@ -132,13 +151,16 @@ export function prepareLook(
     return K.indexResolvedBones(resolve({ skeleton: skeleton!.id, root: null,
       joints: [...joints.values()].filter((joint) => chain.has(joint.bone)) }));
   }
-  const opening = beneath(start, false);
+  const opening = beneath(openingTime, false);
   const bones = pose(opening.joints);
-  const partner = target.type === "site" && !target.along && target.entity && target.entity !== performer
+  const partner = target.type === "site" && !target.along && target.entity && (dwell || target.entity !== performer)
     ? observe?.(target.entity, target.site) : undefined;
-  const live = part.props.track === "frozen" ? undefined : partner;
+  const live = part.props.track === "frozen" || !partner ? undefined :
+    (second: number, left: boolean) => partner(Math.max(0, second - (delay ?? 0)), left);
+  const final = target.type === "site" && target.entity
+    ? dwell?.finalObserve?.(target.entity, target.site) : undefined;
   const frame = resolveFrame({ id: performer, root: opening.placed, bones, frames: [] }, target, (id, site) => {
-    const value = partner ? partner(start, false) : station?.(id, site);
+    const value = live ? live(openingTime, false) : partner ? partner(openingTime, false) : station?.(id, site);
     return value ? { success: true, value } : motionFailure("motion.look", "service", site ?? id,
       "a bound target frame", "Gaze cannot locate the requested carrier.");
   }, new Map([[performer, rig]]));
@@ -151,10 +173,15 @@ export function prepareLook(
   if (!(distance > 0 && Number.isFinite(distance))) return fail("range", "Missing gaze direction.");
   const pitchOf = (v: Vector): number => Math.atan2(-v.y, Math.hypot(v.x, v.z)) / Q.DEG2RAD;
   const yaw = V.heading(delta), pitch = pitchOf(delta);
-  if (field !== undefined && !(field > 0 && field <= 180 && Math.abs(yaw) <= field))
-    return fail("range", "The opening bearing is outside the gaze field.");
+  if (field !== undefined && !(field > 0 && field <= 180))
+    return motionFailure("motion.look", "range", field, "a field in (0, 180] degrees",
+      "The gaze field is invalid.", ["props", "field"]);
+  if (field !== undefined && Math.abs(yaw) > field)
+    return motionFailure("motion.look", "range", yaw, "a target inside the opening gaze field",
+      "The opening bearing is outside the gaze field.", ["props", "target"]);
   // 2765abcd37 HUMAN_GAZE_EYES, HUMAN_GAZE_HEAD and HUMAN_GAZE_TRUNK.
-  const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - 15);
+  const eyeExcursion = 15;
+  const beyond = (angle: number): number => Math.sign(angle) * Math.max(0, Math.abs(angle) - eyeExcursion);
   function split(yaw: number, pitch: number) {
     const headYaw = Math.min(60, Math.max(-60, beyond(yaw)));
     const headPitch = Math.min(40, Math.max(-30, beyond(pitch)));
@@ -169,7 +196,21 @@ export function prepareLook(
   // Bahill et al. 1975, Zangemeister and Stark 1982. Turn durations and
   // cue lead retain master HUMAN_GAZE_TIMING and prepareHumanGazeShift.
   const lag = cue ? 0.0325 : 0;
-  const saccade = envelope(0.021 + 0.0022 * Math.min(30, Math.hypot(yaw, pitch)), 0, true);
+  const saccadeTime = (degrees: number): number => 0.021 + 0.0022 * Math.min(30, degrees);
+  const duration = saccadeTime(Math.hypot(yaw, pitch));
+  if (quiet && arrival !== undefined && quietStart !== undefined) {
+    start = arrival - Math.min(up ?? duration, duration);
+    const decisive = times.get(quiet.decisive);
+    if (start < quietStart || decisive === undefined || end - Math.min(down ?? duration, duration) < decisive)
+      return fail("timing", "The eye movement and fixation must fit inside the act.");
+    knots.add(start).add(arrival);
+  }
+  // A conversational aside keeps the pursued head pose. Only the eyes
+  // leave the target, within the same eye-only range as an ordinary look.
+  const aside = dwell?.aside;
+  const excursion = aside ? Math.min(span / 2, saccadeTime(eyeExcursion)) : 0;
+  if (aside) knots.add(start + excursion).add(end - excursion);
+  const saccade = envelope(duration, 0, true);
   const head = envelope(0.15 + 0.004 * Math.hypot(headYaw, headPitch), lag, false);
   const trunk = envelope(0.15 + 0.004 * Math.abs(turn), lag, false);
   return finish((t, left) => {
@@ -180,7 +221,7 @@ export function prepareLook(
     const moving = live && t !== start && (weight || head(t) || trunk(t)) ? live(t, left) : undefined;
     const goal = Rigid.prepareLocalPoint(placed)(moving?.position ?? point);
     let aim = initialAim;
-    if (moving && recruit !== "eyes") {
+    if ((moving || dwell?.beneath) && recruit !== "eyes") {
       const base = pose(joints);
       const origin = V.scale(V.add(base[Index.leftEye]!.worldPosition, base[Index.rightEye]!.worldPosition), 0.5);
       const ray = Q.rotateVector(Q.inverse(base[Index.hips]!.worldRotation), V.subtract(goal, origin));
@@ -222,10 +263,18 @@ export function prepareLook(
     }
     const aimed = pose(joints);
     const inverse = Q.inverse(aimed[Index.head]!.worldRotation);
+    const eyePoint = final ? Rigid.prepareLocalPoint(placed)(final(t, left).position) : goal;
+    const offset = aside && excursion > 0
+      ? eyeExcursion * share(Math.min(1, Math.max(0, Math.min(t - start, end - t) / excursion))) : 0;
+    const side = aside === "left" ? offset : aside === "right" ? -offset :
+      aside === "diagonalLeft" ? offset * Math.SQRT1_2 : aside === "diagonalRight" ? -offset * Math.SQRT1_2 : 0;
+    const drop = aside === "up" ? -offset : aside === "down" ? offset :
+      aside === "diagonalLeft" || aside === "diagonalRight" ? offset * Math.SQRT1_2 : 0;
     for (const eye of ["leftEye", "rightEye"] as const) {
-      const ray = Q.rotateVector(inverse, V.subtract(goal, aimed[Index[eye]]!.worldPosition));
+      const ray = Q.rotateVector(inverse, V.subtract(eyePoint, aimed[Index[eye]]!.worldPosition));
       const seen = V.heading(ray);
-      write(eye, pitchOf(ray), Math.abs(seen) > 90 && seen * yaw < 0 ? seen - 360 * Math.sign(seen) : seen, weight);
+      const turn = Math.abs(seen) > 90 && seen * yaw < 0 ? seen - 360 * Math.sign(seen) : seen;
+      write(eye, pitchOf(ray) + drop, turn + side, weight);
     }
     return { frame: null, joints: output.map((bone) => {
       const joint = joints.get(bone)!;

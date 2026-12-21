@@ -1,5 +1,5 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -135,7 +135,9 @@ export function prepareImportedMotion(
         (
           left: { depth: number; bone: IAutoMovieBone },
           right: { depth: number; bone: IAutoMovieBone },
-        ): number => left.depth - right.depth,
+        ): number =>
+          left.depth - right.depth ||
+          AutoMovieGeometryText.compareCodeUnits(left.bone.bone, right.bone.bone),
       )
       .map(
         ({ bone }: { depth: number; bone: IAutoMovieBone }): IAutoMovieBone =>

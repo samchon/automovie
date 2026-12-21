@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanCalibrationBone,
@@ -90,6 +91,25 @@ test("one closed cage retains its anatomical paths and ordered lip and lid bound
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   const { mesh, loops, options } = result.value;
   assert.ok(loops);
+  // Include the mixed-owner bridge triangles at both thumb openings.
+  const arms: number[] = [];
+  const owners = new Set(["arm.left", "arm.right", "thumb.left", "thumb.right"]);
+  const charts = new Set<number>();
+  for (const name of owners) {
+    const chart = mesh.owners.indexOf(name);
+    assert.ok(chart >= 0, name);
+    charts.add(chart);
+  }
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const a = mesh.indices[i]!, b = mesh.indices[i + 1]!, c = mesh.indices[i + 2]!;
+    if (charts.has(mesh.coordinates[3 * a]!) && charts.has(mesh.coordinates[3 * b]!)
+      && charts.has(mesh.coordinates[3 * c]!)) arms.push(a, b, c);
+  }
+  assert.ok(arms.length > 0);
+  const crossing = AutoMovieGeometryMeshCrossingQuery.prepareSelf({
+    positions: Array.from(mesh.positions), indices: arms, normals: null, uvs: null, skin: null,
+  });
+  assert.deepEqual(crossing(mesh.positions).crossings, []);
   const count: number = mesh.positions.length / 3;
   const directed: Set<number> = new Set();
   for (let i = 0; i < mesh.indices.length; i += 3)

@@ -142,6 +142,90 @@ test("header verification preserves the retained parent but direct fetch recompu
   assert.throws(() => backdate(4, 3, 0, 1), /Backdate/);
 });
 
+test("direct fetch of an evicted child header backdates equal output without invalidating its parent", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 8192 });
+  const calls: string[] = [];
+  const child: ReturnType<typeof query<Uint8Array>> = query(db, "large", (ctx, id) => {
+    calls.push("child");
+    const data: Uint8Array = new Uint8Array(65536);
+    data[0] = ctx.member("program", id)?.field("name")?.value?.length ?? 0;
+    return data.subarray(0, 1);
+  });
+  const parent: ReturnType<typeof query<number>> = query(db, "first", (ctx, id) => {
+    calls.push("parent");
+    return child(ctx, id)[0]!;
+  });
+  try {
+    assert.ok(db.submit("", [program("x", "abc")]).success);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    assert.deepEqual(calls.splice(0), ["parent", "child"]);
+
+    // An unrelated edit advances the revision while child's value is evicted.
+    assert.ok(db.submit("", { add: [program("unrelated")] }).success);
+    assert.equal(read(db, (ctx) => child(ctx, "x"))[0], 3);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    assert.deepEqual(calls.splice(0), ["child"]);
+
+    // Changing the input to an equal-output value still backdates through the evicted header.
+    assert.ok(db.submit("", { update: [program("x", "def")] }).success);
+    assert.equal(read(db, (ctx) => child(ctx, "x"))[0], 3);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    assert.deepEqual(calls.splice(0), ["child"]);
+
+    // Changing the output invalidates and recomputes the parent.
+    assert.ok(db.submit("", { update: [program("x", "abcd")] }).success);
+    assert.equal(read(db, (ctx) => child(ctx, "x"))[0], 4);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 4);
+    assert.deepEqual(calls.splice(0), ["child", "parent", "child"]);
+  } finally {
+    db.close();
+  }
+});
+
+test("LRU eviction of a fitting child header still backdates equal output on direct fetch", (): void => {
+  const db: IDatabase = createDatabase({ capacity: 28000 });
+  const calls: string[] = [];
+  const child: ReturnType<typeof query<Uint8Array>> = query(db, "medium", (ctx, id) => {
+    calls.push("child");
+    const data: Uint8Array = new Uint8Array(12000);
+    data[0] = ctx.member("program", id)?.field("name")?.value?.length ?? 0;
+    return data;
+  });
+  const parent: ReturnType<typeof query<number>> = query(db, "first", (ctx, id) => {
+    calls.push("parent");
+    return child(ctx, id)[0]!;
+  });
+  const filler: ReturnType<typeof query<Uint8Array>> = query(db, "filler", (_ctx, id) => {
+    const data: Uint8Array = new Uint8Array(12000);
+    data[0] = id.charCodeAt(0);
+    return data;
+  });
+  try {
+    assert.ok(db.submit("", [program("x", "abc")]).success);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    // Two filler entries exceed capacity and evict child (count 1) while parent (count 3) stays hottest.
+    read(db, (ctx) => filler(ctx, "a"));
+    read(db, (ctx) => filler(ctx, "a"));
+    read(db, (ctx) => filler(ctx, "b"));
+    read(db, (ctx) => filler(ctx, "b"));
+    calls.length = 0;
+
+    assert.ok(db.submit("", { update: [program("x", "def")] }).success);
+    assert.equal(read(db, (ctx) => child(ctx, "x"))[0], 3);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 3);
+    assert.deepEqual(calls.splice(0), ["child"]);
+
+    assert.ok(db.submit("", { update: [program("x", "abcd")] }).success);
+    assert.equal(read(db, (ctx) => child(ctx, "x"))[0], 4);
+    assert.equal(read(db, (ctx) => parent(ctx, "x")), 4);
+    assert.deepEqual(calls.splice(0), ["child", "parent"]);
+  } finally {
+    db.close();
+  }
+});
+
 test("zero capacity shares work within each request and releases after every exit", (): void => {
   const db: IDatabase = createDatabase({ capacity: 0 });
   let count: number = 0;

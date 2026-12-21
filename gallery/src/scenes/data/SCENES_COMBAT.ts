@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -239,7 +240,7 @@ function punchParams(
     technique === "hook"
       ? { type: "forearmLevel" }
       : technique === "uppercut"
-        ? { type: "preset", preset: "tucked" }
+        ? AutoMovieMotionHumanBend.arm(hand === "lead" ? "left" : "right", "hips", 0, 0)
         : { type: "strain" };
   const through =
     technique === "hook"
@@ -579,7 +580,7 @@ function defendParams(
 }
 
 const SPARRING: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "sparring",
   performers: [
     {
@@ -760,7 +761,7 @@ const TAI_CHI_TARGET: IAutoMovieMotionFrameTarget = {
 };
 
 const DOJO: SceneBuild.Composition = {
-  version: 1,
+  version: 3,
   seed: "dojo",
   performers: [
     {

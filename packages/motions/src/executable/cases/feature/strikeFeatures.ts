@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/lo
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanStrike as Strike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanReaction as Reaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -107,7 +108,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
               outcome: { type: "land" },
             }),
           }),
-          AutoMovieMotionHumanChain.subject("b"),
+          receive("punch"),
         ];
       },
       promises: [
@@ -201,7 +202,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     }),
     row({
       name: "backfist", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.backfist({ ...(stage.backfist ?? DEFAULT_LEAD_STRAIGHT), ...aim }),
+      play: (aim) => Strike.backfist({ ...(stage.backfist ?? DEFAULT_BACKFIST), ...aim }),
       region: "chin", distance: PUNCH, surface: skin("handBackLeft"),
     }),
     row({
@@ -211,7 +212,7 @@ export function strikeFeatures(stage: IStrikeStage = {}): readonly IMotionFeatur
     }),
     row({
       name: "palmHeel", opening: stage.opening, lead: "left",
-      play: (aim) => Strike.palmHeel({ ...(stage.palmHeel ?? DEFAULT_REAR_STRAIGHT), ...aim }),
+      play: (aim) => Strike.palmHeel({ ...(stage.palmHeel ?? DEFAULT_PALM), ...aim }),
       region: "chin", distance: PUNCH, surface: socket("palmRight"), elbow: ["rightLowerArm", 5, 25],
     }),
     // An elbow lands its point with the arm folded past 120 degrees.
@@ -523,7 +524,7 @@ function row(props: {
           location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 504, column: 11 },
           ...props.play({ target, lead, outcome: { type: "land" } }),
         }),
-        AutoMovieMotionHumanChain.subject("b"),
+        receive(props.name),
       ];
     },
     promises: [
@@ -576,6 +577,20 @@ function row(props: {
           ]),
     ],
   };
+}
+
+/** The partner remains on the independent target mark until the instant of impact. */
+function receive(action: string): AutoMovieMotionHumanChainCore {
+  return AutoMovieMotionHumanChain.subject("b").play({
+    id: "receive",
+    location: { file: "packages/motions/src/executable/cases/feature/strikeFeatures.ts", line: 585, column: 5 },
+    ...Reaction.leanBack({
+      lean: 7, shift: 0, rise: 0.12, hold: 0.08, recover: 0.12,
+      recoil: { speed: 720, feet: { lift: 0.025, steps: [
+        { side: "right", point: "sole", leave: "start", time: "end", target: soleForward("soleRight", -0.15) },
+      ] } },
+    }),
+  }).sync({ type: "instant", performer: "a", anchor: action, calls: [], iterations: [], name: "impact" });
 }
 
 /** Foot and glove targets express the guard on the partner's line. */
@@ -702,11 +717,11 @@ const STANCE_TARGETS: AutoMovieMotionHumanGuard.ITake<string>["targets"] = {
 const GLOVE_TARGETS: AutoMovieMotionHumanGuard.IHold<string>["targets"] = {
   left: {
     lead: { fist: rootMark(0.14, 1.42, 0.32) },
-    rear: { fist: rootMark(-0.14, 1.42, 0.22) },
+    rear: { fist: rootMark(-0.14, 1.46, 0.22) },
   },
   right: {
     lead: { fist: rootMark(-0.14, 1.42, 0.32) },
-    rear: { fist: rootMark(0.14, 1.42, 0.22) },
+    rear: { fist: rootMark(0.14, 1.46, 0.22) },
   },
 };
 
@@ -731,32 +746,51 @@ function standingSupport(side: AutoMovieHumanSide): readonly IAutoMovieMotionHum
 
 /** Synthetic authored hand-blow defaults shared by straight and arcing punches. */
 function handBlow(
+  side: AutoMovieHumanSide,
+  stride: number,
   windup: IAutoMovieMotionFrameTarget,
   pole: IAutoMovieMotionFrameTarget,
-  through: { x: number; y: number; z: number } = { x: 0, y: -1, z: 0 },
+  flexion = 0,
+  twist = -75,
 ): StageBlow<Strike.IHandBlow> {
   return {
     gloves: GLOVE_TARGETS,
     bend: { type: "pole", target: pole },
     speed: 6,
-    through,
+    through: { x: 0, y: -1, z: 0 },
+    brace: { flexion, twist },
     windup: { target: windup },
     preparation: 0.15,
     delivery: 0.25,
+    transfer: 0.025,
     followSeconds: 0.08,
     recovery: 0.25,
     follow: 0.04,
-    body: AutoMovieMotionHumanBase.entered(),
+    // Move in during the chamber and delivery. A folded hook needs the
+    // longer step, a straight only a short advance. The partner and
+    // the independently marked contact stay at their original stations.
+    body: AutoMovieMotionHumanBase.footwork({
+      start: "start", end: "end", lift: 0.04,
+      steps: [
+        { side: "left", point: "sole", leave: "start", time: "chamber", target: soleForward("soleLeft", stride) },
+        { side: "right", point: "sole", leave: "rearLift", time: "impact", forefoot: true,
+          target: soleForward("soleRight", stride) },
+      ],
+    }),
+    layers: [{ type: "trunkTurn", props: {
+      start: "start", end: "end", rise: { start: "start", end: "impact" }, fall: { start: "through", end: "end" },
+      by: { type: "yaw", from: "hips", degrees: side === "left" ? -35 : 35 }, righting: true,
+    } }],
   };
 }
 
 const DEFAULT_LEAD_STRAIGHT: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(0.16, 1.42, 0.26),
+  "left", 0.13, rootMark(0.16, 1.42, 0.38),
   rootMark(0.24, 1.28, 0.2),
 );
 
 const DEFAULT_REAR_STRAIGHT: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(-0.16, 1.42, 0.18),
+  "right", 0.13, rootMark(-0.16, 1.42, 0.38),
   rootMark(-0.24, 1.28, 0.15),
 );
 
@@ -765,28 +799,42 @@ const DEFAULT_STRAIGHT: NonNullable<IStrikeStage["straight"]> = {
   hand: "lead",
 };
 
+const DEFAULT_BACKFIST = handBlow("left", 0.2, rootMark(0.16, 1.42, 0.38), rootMark(0.24, 1.28, 0.2), 40);
+const PALM_BLOW = handBlow("right", 0.19, rootMark(-0.16, 1.42, 0.38), rootMark(-0.24, 1.28, 0.15), -70, 75);
+const DEFAULT_PALM: StageBlow<Strike.IHandBlow> = {
+  ...PALM_BLOW,
+  layers: [...(PALM_BLOW.layers ?? []), { type: "handSequence", props: {
+    side: "right", start: "start", back: "end",
+    keys: [
+      { time: "chamber", stop: true, digits: (["thumb", "index", "middle", "ring", "little"] as const)
+        .map((digit) => ({ type: "pose", digit, flexion: [0, 0, 0] })) },
+      { time: "through", stop: true, digits: [] },
+    ],
+  } }],
+};
+
 const DEFAULT_LEAD_HOOK: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(0.32, 1.42, 0.22),
+  "left", 0.27, rootMark(0.32, 1.42, 0.38),
   rootMark(0.42, 1.42, 0.35),
 );
 
 const DEFAULT_REAR_HOOK: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(-0.32, 1.42, 0.16),
+  "right", 0.27, rootMark(-0.32, 1.42, 0.38),
   rootMark(-0.42, 1.42, 0.3),
 );
 
 const DEFAULT_LEAD_UPPERCUT: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(0.18, 1.12, 0.26),
+  "left", 0.27, rootMark(0.18, 1.12, 0.48),
   rootMark(0.22, 1.02, 0.22),
 );
 
 const DEFAULT_REAR_UPPERCUT: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(-0.18, 1.12, 0.18),
+  "right", 0.27, rootMark(-0.18, 1.08, 0.5),
   rootMark(-0.22, 1.02, 0.16),
 );
 
 const DEFAULT_HAMMERFIST: StageBlow<Strike.IHandBlow> = handBlow(
-  rootMark(-0.18, 1.68, 0.24),
+  "right", 0.13, rootMark(-0.18, 1.68, 0.38),
   rootMark(-0.32, 1.38, 0.22),
 );
 

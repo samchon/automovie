@@ -10,6 +10,10 @@ import type { IAutoMovieMotionFrameTargetMeeting } from "./IAutoMovieMotionFrame
 import type { IAutoMovieMotionFrameTargetMirror } from "./IAutoMovieMotionFrameTargetMirror";
 import type { IAutoMovieMotionFrameTargetOffset } from "./IAutoMovieMotionFrameTargetOffset";
 import type { IAutoMovieMotionFrameTargetPlace } from "./IAutoMovieMotionFrameTargetPlace";
+import type { IAutoMovieMotionFrameTargetRestSite } from "./IAutoMovieMotionFrameTargetRestSite";
+import type { IAutoMovieMotionFrameTargetPalmSection } from "./IAutoMovieMotionFrameTargetPalmSection";
+import type { IAutoMovieMotionFrameTargetSegmentSkin } from "./IAutoMovieMotionFrameTargetSegmentSkin";
+import type { IAutoMovieMotionFrameTargetStack } from "./IAutoMovieMotionFrameTargetStack";
 import type { IAutoMovieMotionFrameTargetProportional } from "./IAutoMovieMotionFrameTargetProportional";
 import type { IAutoMovieMotionFrameTargetRing } from "./IAutoMovieMotionFrameTargetRing";
 import type { IAutoMovieMotionFrameTargetRoot } from "./IAutoMovieMotionFrameTargetRoot";
@@ -63,6 +67,10 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetAimed
   | IAutoMovieMotionFrameTargetExtended
   | IAutoMovieMotionFrameTargetPlace
+  | IAutoMovieMotionFrameTargetRestSite
+  | IAutoMovieMotionFrameTargetPalmSection
+  | IAutoMovieMotionFrameTargetSegmentSkin
+  | IAutoMovieMotionFrameTargetStack
   | IAutoMovieMotionFrameTargetRing
   | IAutoMovieMotionFrameTargetSurface
   | IAutoMovieMotionFrameTargetHeld

@@ -18,7 +18,13 @@ export interface IPerformanceCall {
     joints: readonly IAutoMovieJointPose[];
     readonly bones?: IAutoMovieResolvedBones;
   } | undefined;
+  readonly performerBar?: (performer: string) => {
+    rig: IRig;
+    joints: readonly IAutoMovieJointPose[];
+    readonly bones?: IAutoMovieResolvedBones;
+  } | undefined;
   readonly entry?: () => IAutoMovieRigidTransform | undefined;
+  readonly performerEntry?: (performer: string) => IAutoMovieRigidTransform | undefined;
   readonly performer: string;
   readonly index: number;
   readonly ordinal: number;

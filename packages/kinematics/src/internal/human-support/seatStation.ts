@@ -21,14 +21,28 @@ export function seatStation(
   bones: IAutoMovieResolvedBones,
   station?: (id: string, site?: string) => Frame | undefined,
   retained?: IRetainedProps,
+  entry?: number,
 ): ReturnType<ISupportInput["station"]> {
   const { carrier, point, at, yaw } = seat;
-  const choices = carrier === undefined ? undefined : retained?.participants?.get(carrier)?.affordances
-    ?.filter((item) => item.kind === "seat" && (point === undefined || item.id === point));
+  const affordances = carrier === undefined ? undefined :
+    retained?.actorAffordances?.get(carrier) ?? retained?.participants?.get(carrier)?.affordances;
+  const choices = affordances?.filter((item) => item.kind === "seat" && (point === undefined || item.id === point));
   if (choices && choices.length !== 1) return undefined;
   const selected = choices?.[0];
   const name = selected?.id ?? point;
-  const surface = carrier !== undefined && name !== undefined ? station?.(carrier, name) : undefined;
+  let surface = carrier !== undefined && name !== undefined ? station?.(carrier, name) : undefined;
+  if (!surface && carrier !== undefined && name !== undefined && retained && !retained.drives?.has(carrier)) {
+    const prop = retained.declarations.find((item) => item.id === carrier);
+    const local = prop && !prop.held && !prop.worn && !prop.mounted && !prop.mate &&
+      !prop.tracks?.length && !prop.soft && !prop.softSpan
+      ? retained.sites.get(carrier)?.get(name) : undefined;
+    if (prop && local) surface = Rigid.prepareCompose(prop.frame)(local);
+  }
+  const live = !surface && carrier !== undefined && name !== undefined && retained?.carrier && entry !== undefined
+    ? (second: number, left: boolean) => retained.carrier!(carrier, name, {
+      filmSecond: second, side: left ? "left" : "right",
+    }) : undefined;
+  if (live) surface = live(entry!, false);
   if (carrier !== undefined ? !surface : point !== undefined) return undefined;
   const position = at ?? surface?.position;
   const rotation = yaw === undefined ? surface?.rotation : Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
@@ -44,6 +58,14 @@ export function seatStation(
   if (!(setback > 0 && Number.isFinite(setback))) return undefined;
   const frame = { rotation, position: Rigid.preparePoint({ rotation, position })({ x: 0, y: 0, z: -setback }) };
   if (!Number.isFinite(V.length(frame.position))) return undefined;
-  return { frame, support: carrier === undefined ? { kind: "ground", frame } :
+  // Carry the material point in the seat frame across the transition to
+  // live motion. Pinocchio b4a22836a550 frames.hxx:29-34 and unittest/frames.cpp:79-88.
+  const bone = rig.sites.get("seat")?.bone;
+  const material = surface && bone ? { bone, point: Rigid.prepareLocalPoint(surface)(frame.position),
+    normal: { x: 0, y: 1, z: 0 }, clearance: 0 } : undefined;
+  const offset = live && surface && Rigid.prepareRelative(surface)(frame);
+  const carried = live && offset ? (second: number, left: boolean) =>
+    Rigid.prepareCompose(live(second, left)!)(offset) : undefined;
+  return { frame, seat: selected, material, carried, support: carrier === undefined ? { kind: "ground", frame } :
     { kind: "prop", subject: carrier, point: name } };
 }

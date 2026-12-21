@@ -1,16 +1,21 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import { AutoMovieHumanDefaultHumanoidRom as Rom, AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -85,25 +90,44 @@ export function preparePersonBearing(
     }
     const bearer = participant(peer), borne = participant(item);
     if (!bearer || !borne) return fail("reference", "Missing independent articulated entry poses.");
-    const fit = bearingPose(bearer, borne, key, start, end, prepared);
+    const fit = bearingPose(bearer, borne, key, start, end, prepared, from, to);
     if (!fit.success) return fit;
-    for (const role of ["bearer", "borne"] as const) {
-      const { rig, source } = role === "bearer" ? bearer : borne;
-      const held = fit.value[role];
+    const bearerActor = bearer, borneActor = borne, fitted = fit.value;
+    const sep = V.subtract(borneActor.source.root.position, bearerActor.source.root.position);
+    const horiz = Math.hypot(sep.x, sep.z);
+    const sepUnit = horiz > 1e-6 ? { x: sep.x / horiz, y: 0, z: sep.z / horiz } : { x: 0, y: 0, z: 0 };
+    const armBone = (bone: Bone): boolean =>
+      bone === "leftUpperArm" || bone === "rightUpperArm" ||
+      bone === "leftLowerArm" || bone === "rightLowerArm" ||
+      bone === "leftHand" || bone === "rightHand";
+    function prepareRole(role: "bearer" | "borne") {
+      const { rig, source } = role === "bearer" ? bearerActor : borneActor;
+      const held = fitted[role];
       const initial = source.motion?.pose;
       const entry = new Map(initial?.joints.map((joint) => [joint.bone, joint]));
       const curves = held.pose.joints.filter((joint) => joint !== entry.get(joint.bone)).map((joint) => {
         const a = entry.get(joint.bone);
-        function axis(key: "flexion" | "abduction" | "twist") {
-          const x = a?.[key] ?? AutoMovieHumanoidRestFrame[joint.bone]?.[key]?.neutral ?? 0;
-          const y = joint[key];
-          return (s: number) => y === null ? null : x + s * (y - x);
+        function axis(channel: "flexion" | "abduction" | "twist") {
+          const x = a?.[channel] ?? AutoMovieHumanoidRestFrame[joint.bone]?.[channel]?.neutral ?? 0;
+          const y = joint[channel];
+          return (t: number) => y === null ? null : x + t * (y - x);
         }
         const flexion = axis("flexion"), abduction = axis("abduction"), twist = axis("twist");
-        return (s: number) => ({ bone: joint.bone, flexion: flexion(s), abduction: abduction(s), twist: twist(s) });
+        return { bone: joint.bone, isArm: armBone(joint.bone),
+          read: (t: number) => ({ bone: joint.bone, flexion: flexion(t), abduction: abduction(t), twist: twist(t) }) };
       });
+      const upperArms = (["leftUpperArm", "rightUpperArm"] as const)
+        .filter((bone) => rig.parents.has(bone))
+        .map((bone) => {
+          const item = rig.skeleton?.bones.find((b) => b.bone === bone);
+          const max = (item?.constraint ?? Rom[bone])?.abduction?.max ?? 0;
+          const shoulder = source.bones?.[Index[bone]];
+          const elbow = source.bones?.[Index[bone === "leftUpperArm" ? "leftLowerArm" : "rightLowerArm"]];
+          const span = shoulder && elbow ? V.distance(shoulder.worldPosition, elbow.worldPosition) : 0;
+          return { bone, max, span };
+        });
       const pelvis = rigSite(rig, source.bones!, "hips");
-      if (!pelvis) return fail("reference", "Missing measured pelvis.");
+      if (!pelvis) return undefined;
       const pivot = pelvis.position;
       const origin = Rigid.preparePoint(source.root)(pivot);
       const delta = V.subtract(Rigid.preparePoint(held.root)(pivot), origin);
@@ -111,31 +135,180 @@ export function preparePersonBearing(
       const rotation = Q.multiply(held.root.rotation, Q.inverse(source.root.rotation));
       const length = Math.hypot(rotation.x, rotation.y, rotation.z);
       const spin = V.scale(rotation, length ? (rotation.w < 0 ? -2 : 2) * Math.atan2(length, Math.abs(rotation.w)) / length : 0);
-      const prior = result.get(source.id);
-      result.set(source.id, (instant, actor) => {
+      return { role, rig, source, held, entry, curves, upperArms, pivot, origin, delta, angle, spin };
+    }
+    const bearerData = prepareRole("bearer"), borneData = prepareRole("borne");
+    if (!bearerData || !borneData) return fail("reference", "Missing measured pelvis.");
+    interface IArc {
+      readonly outward: number;
+      readonly upward: number;
+      readonly armAbduct: number;
+      readonly bearerArmAbduct: number;
+      readonly bearerArmPower: number;
+      readonly phased: boolean;
+    }
+    function sampleRole(data: NonNullable<ReturnType<typeof prepareRole>>, s: number, rate: number, arc: IArc) {
+      const isBorne = data.role === "borne";
+      const bump = Math.sin(Math.PI * s);
+      const bumpRate = isBorne ? Math.PI * Math.cos(Math.PI * s) * rate : 0;
+      let bearerArmS = s;
+      for (let p = 1; p < arc.bearerArmPower; ++p) bearerArmS *= s;
+      const sArm = arc.phased ? (isBorne ? s * s : bearerArmS) : s;
+      const sHoriz = isBorne && arc.phased ? s * s : s;
+      const sHorizRate = isBorne && arc.phased ? 2 * s * rate : rate;
+      const sVert = isBorne && arc.phased ? Math.sin(0.5 * Math.PI * s) : s;
+      const sVertRate = isBorne && arc.phased ? 0.5 * Math.PI * Math.cos(0.5 * Math.PI * s) * rate : rate;
+      const joints = new Map(data.entry);
+      for (const curve of data.curves) {
+        const joint = curve.read(curve.isArm ? sArm : s);
+        joints.set(joint.bone, joint);
+      }
+      const addAbd = isBorne ? arc.armAbduct : arc.bearerArmAbduct;
+      if (addAbd > 0 && bump > 0) {
+        for (const { bone, max } of data.upperArms) {
+          const cur = joints.get(bone);
+          const baseAbd = cur?.abduction ?? AutoMovieHumanoidRestFrame[bone]?.abduction?.neutral ?? 0;
+          joints.set(bone, {
+            bone,
+            flexion: cur?.flexion ?? AutoMovieHumanoidRestFrame[bone]?.flexion?.neutral ?? 0,
+            abduction: Math.min(max, baseAbd + addAbd * bump),
+            twist: cur?.twist ?? AutoMovieHumanoidRestFrame[bone]?.twist?.neutral ?? 0,
+          });
+        }
+      }
+      const pose = { ...data.held.pose, joints: [...joints.values()] };
+      const q = data.angle(s);
+      const arm = Q.rotateVector(q, data.pivot);
+      const center = isBorne
+        ? {
+          x: data.origin.x + data.delta.x * sHoriz + sepUnit.x * arc.outward * bump,
+          y: data.origin.y + data.delta.y * sVert + arc.upward * bump,
+          z: data.origin.z + data.delta.z * sHoriz + sepUnit.z * arc.outward * bump,
+        }
+        : V.addScaled(data.origin, data.delta, s);
+      const root = { rotation: q, position: V.subtract(center, arm) };
+      const angularVelocity = V.scale(data.spin, rate);
+      const linear = isBorne
+        ? {
+          x: data.delta.x * sHorizRate + sepUnit.x * arc.outward * bumpRate,
+          y: data.delta.y * sVertRate + arc.upward * bumpRate,
+          z: data.delta.z * sHorizRate + sepUnit.z * arc.outward * bumpRate,
+        }
+        : V.scale(data.delta, rate);
+      const velocity = V.subtract(linear, V.cross(angularVelocity, arm));
+      return { root, velocity, angularVelocity, pose, bones: data.rig.resolve!(pose) };
+    }
+    const bearerGeo = bearer.rig.geometry ?? bearer.rig.segments ?? bearer.rig.profile;
+    const borneGeo = borne.rig.geometry ?? borne.rig.segments ?? borne.rig.profile;
+    let chosen: IArc = { outward: 0, upward: 0, armAbduct: 0, bearerArmAbduct: 0, bearerArmPower: 1, phased: false };
+    if (bearerGeo && borneGeo) {
+      const pairCheck = preparePairs(bearerGeo, borneGeo);
+      const selfCheck = preparePairs(borneGeo, null);
+      const bearerSelfCheck = preparePairs(bearerGeo, null);
+      const aSlots = bearerGeo.segments.filter((seg) => seg.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
+      const bSlots = borneGeo.segments.filter((seg) => seg.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
+      const aFrames = new Map<string, Frame>();
+      const bFrames = new Map<string, Frame>();
+      const limit = Film.FILM_SELF - Film.FILM_REFINEMENT;
+      function excursion(data: NonNullable<ReturnType<typeof prepareRole>>, distance: number): number {
+        // A shoulder rotation sweeps an elbow chord of 2 L sin(theta / 2).
+        return data.upperArms.reduce((angle, { max, span }) => span > 0
+          ? Math.max(angle, Math.min(max, 2 * Math.asin(Math.min(1, distance / (2 * span))) / Q.DEG2RAD))
+          : angle, 0);
+      }
+      const steps = 32;
+      function evaluateArc(arc: IArc) {
+        let worst = 0, worstS = 0.5, worstBearer = "", worstBorne = "";
+        for (let k = 1; k < steps; ++k) {
+          const s = k / steps;
+          const aSample = sampleRole(bearerData!, s, 0, arc);
+          const bSample = sampleRole(borneData!, s, 0, arc);
+          const placeA = Rigid.prepareCompose(aSample.root);
+          const placeB = Rigid.prepareCompose(bSample.root);
+          for (const { bone, index } of aSlots) {
+            const j = aSample.bones[index];
+            if (j) aFrames.set(bone, placeA(Rigid.bone(j)));
+          }
+          for (const { bone, index } of bSlots) {
+            const j = bSample.bones[index];
+            if (j) bFrames.set(bone, placeB(Rigid.bone(j)));
+          }
+          const cross = pairCheck(aFrames, bFrames);
+          const self = selfCheck(bFrames, bFrames);
+          const bearerSelf = bearerSelfCheck(aFrames, aFrames);
+          if (!cross || !self || !bearerSelf) return { depth: Infinity, s, bearerBone: "", borneBone: "" };
+          if (cross.depth > worst) {
+            const [aBone = "", bBone = ""] = cross.where.split("/");
+            worst = cross.depth;
+            worstS = s;
+            worstBearer = aBone;
+            worstBorne = bBone;
+          }
+          if (self.depth > worst) {
+            worst = self.depth;
+            worstS = s;
+            worstBearer = "";
+            worstBorne = self.where;
+          }
+          if (bearerSelf.depth > worst) {
+            worst = bearerSelf.depth;
+            worstS = s;
+            worstBearer = bearerSelf.where;
+            worstBorne = "";
+          }
+        }
+        return { depth: worst, s: worstS, bearerBone: worstBearer, borneBone: worstBorne };
+      }
+      // Measure actual solid penetration directly; only introduce phased
+      // clearance proportional to measured excess depth if needed.
+      let best = evaluateArc(chosen);
+      if (best.depth > limit) {
+        function consider(candidate: IArc): void {
+          const probe = evaluateArc(candidate);
+          if (probe.depth >= best.depth) return;
+          best = probe;
+          chosen = candidate;
+        }
+        consider({ ...chosen, phased: true, bearerArmPower: 2 });
+        // Test each independent freedom against both bodies. A change
+        // that clears one pair can introduce a deeper collision elsewhere.
+        while (best.depth > limit && Number.isFinite(best.depth)) {
+          const prior = chosen;
+          const depth = best.depth;
+          const distance = (depth - limit + Film.FILM_REFINEMENT) / Math.sin(Math.PI * best.s);
+          const lift = prior.upward + distance;
+          const out = prior.outward + distance;
+          const spread = prior.armAbduct + excursion(borneData, distance);
+          const open = prior.bearerArmAbduct + excursion(bearerData, distance);
+          consider({ ...prior, upward: lift });
+          if (best.depth > limit && horiz > 0) consider({ ...prior, outward: out });
+          if (best.depth > limit && spread > prior.armAbduct) consider({ ...prior, armAbduct: spread });
+          if (best.depth > limit && open > prior.bearerArmAbduct) consider({ ...prior, bearerArmAbduct: open });
+          if (best.depth > limit)
+            consider({ ...prior, upward: lift, outward: out, armAbduct: spread, bearerArmAbduct: open });
+          if (depth - best.depth < Film.FILM_REFINEMENT) break;
+        }
+        if (best.depth > limit) return fail("clearance",
+          `The transfer still overlaps by ${best.depth} m at progress ${best.s} (${best.bearerBone}/${best.borneBone}).`);
+      }
+    }
+    for (const data of [bearerData, borneData]) {
+      const prior = result.get(data.source.id);
+      result.set(data.source.id, (instant, actor) => {
         const time = instant.filmSecond;
         const left = instant.side === "left";
         if (time < from || time > to || (time === from && left) || (time === to && !left))
           return prior ? prior(instant, actor) : { success: true, value: actor };
         if (time >= start && time <= end)
-          return { success: true, value: { ...actor, root: held.root, bones: held.bones, motion: {
-            pose: held.pose, expression: actor.motion?.expression ?? null } } };
+          return { success: true, value: { ...actor, root: data.held.root, bones: data.held.bones, motion: {
+            pose: data.held.pose, expression: actor.motion?.expression ?? null } } };
         const duration = time < start ? start - from : end - to;
         const u = (time - (time < start ? from : to)) / duration;
         const s = rest.share(u), rate = rest.rate(u) / duration;
-        const joints = new Map(entry);
-        for (const curve of curves) {
-          const joint = curve(s);
-          joints.set(joint.bone, joint);
-        }
-        const pose = { ...held.pose, joints: [...joints.values()] };
-        const q = angle(s);
-        const arm = Q.rotateVector(q, pivot);
-        const root = { rotation: q, position: V.subtract(V.addScaled(origin, delta, s), arm) };
-        const angularVelocity = V.scale(spin, rate);
-        const velocity = V.subtract(V.scale(delta, rate), V.cross(angularVelocity, arm));
-        return { success: true, value: { ...actor, root, velocity, angularVelocity, bones: rig.resolve!(pose),
-          motion: { pose, expression: actor.motion?.expression ?? null } } };
+        const sampled = sampleRole(data, s, rate, chosen);
+        return { success: true, value: { ...actor, root: sampled.root, velocity: sampled.velocity,
+          angularVelocity: sampled.angularVelocity, bones: sampled.bones,
+          motion: { pose: sampled.pose, expression: actor.motion?.expression ?? null } } };
       });
     }
     paired.add(part).add(peer.part);

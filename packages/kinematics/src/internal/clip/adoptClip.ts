@@ -5,6 +5,7 @@ import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRomTolerance,
+  AutoMovieGeometryText,
   AutoMovieGeometryTransform,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -80,7 +81,9 @@ export function adoptClip(
     }
   }
   const readers: IAdoptedJoint[] = [];
-  for (const [node, source] of nodes) {
+  for (const [node, source] of [...nodes].sort(([, left], [, right]) =>
+    AutoMovieGeometryText.compareCodeUnits(left.bone, right.bone),
+  )) {
     const track: IAutoMovieTrack | undefined = channels.get(node);
     if (!track) return invalid("A mapped node has no rotation.", node);
     const { bone, constraint } = source;

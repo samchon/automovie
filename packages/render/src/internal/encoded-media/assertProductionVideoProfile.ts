@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieAssertProductionVideoProfileProps,
   IAutoMovieFilmFrameClock,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieProductionVideoProbe,
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
+
+import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * Refuse every presentation, timing or color fact of a probed H.264-in-MP4
@@ -27,12 +28,7 @@ import type {
 export function assertProductionVideoProfile(
   props: IAutoMovieAssertProductionVideoProfileProps,
 ): void {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    inspect(props, compiler.film.clock);
-  } finally {
-    compiler.close();
-  }
+  inspect(props, statelessFilm().clock);
 }
 
 function inspect(

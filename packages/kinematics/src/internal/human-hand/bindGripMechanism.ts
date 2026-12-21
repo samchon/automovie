@@ -9,6 +9,9 @@ import type { IDriveInput } from "../human-drive/IDriveInput";
 import type { IDriveModel } from "../human-drive/IDriveModel";
 import { motionFailure } from "../motion/motionFailure";
 
+import { hingeArm } from "./hingeArm";
+import { swingSeconds } from "./swingSeconds";
+
 interface IMechanism {
   readonly crankRadius?: number;
   readonly articulation: string;
@@ -46,16 +49,24 @@ export function bindGripMechanism(
   let articulation: string = site.id;
   let travel: IDriveInput["keys"][number]["travel"];
   if (mechanism.type === "swing") {
-    if (mechanism.hinge || mechanism.load || mechanism.toward === "normal")
-      return motionFailure("motion.drive", "service", site.id, "an unloaded swing about the native axis",
-        "This swing needs an independent axis, force or pull-direction solve.", [...path, "mechanism"]);
-    const joint = model.joints.find((item) => item.id === site.rides);
-    if ((site.kind !== "handle" && site.kind !== "bar") || (joint?.kind !== "hinge" && joint?.kind !== "crank") ||
-        joint.axes.length !== 1 || joint.axes[0]!.unit !== "deg")
+    if (mechanism.hinge)
+      return motionFailure("motion.drive", "service", site.id, "a swing about the native axis",
+        "This swing needs an independent hinge axis.", [...path, "mechanism"]);
+    const arm = hingeArm(model.joints, site);
+    if ((site.kind !== "handle" && site.kind !== "bar") || !arm)
       return motionFailure("motion.drive", "affordance", site.id, "a grip carried by a hinge or crank",
         "The operating site does not ride a single angular hinge or crank axis.", [...path, "target", "site"]);
-    articulation = joint.id;
-    travel = mechanism.angle;
+    articulation = arm.articulation;
+    if (mechanism.load || mechanism.toward === "normal") {
+      if (!(arm.radius > 0) || (mechanism.toward === "normal" && !arm.pull))
+        return motionFailure("motion.drive", "affordance", site.id, "an offset handle with a defined swing",
+          "The hinge cannot drive this handle in the requested direction.", [...path, "mechanism"]);
+      const minimum = swingSeconds(mechanism, arm.radius);
+      if (!Number.isFinite(minimum) || to - from + Number.EPSILON * Math.max(1, to, from) < minimum)
+        return motionFailure("motion.drive", "range", to - from, "enough time and torque for the loaded swing",
+          "The stroke exceeds the applied force budget.", [...path, "mechanism", "load"]);
+      travel = mechanism.angle * (mechanism.toward === "normal" ? arm.pull : 1);
+    } else travel = mechanism.angle;
   } else if (mechanism.type === "press" && (site.kind === "button" || site.kind === "pedal")) {
     const distance = mechanism.travel ?? site.travel;
     if (distance === undefined || !(distance > 0 && Number.isFinite(distance)))

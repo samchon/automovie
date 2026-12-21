@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
@@ -18,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import type { IRig } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import { poseKeys } from "./poseKeys";
 import { prepareTrunkPivot } from "./prepareTrunkPivot";
@@ -84,9 +86,10 @@ export function prepareTrunk(
   }
   function set(bone: Bone, axis: "twist" | "flexion", value: number): void {
     const prior = entry.get(bone);
-    angles[bone] = [axis === "flexion" ? value : prior?.flexion ?? 0, prior?.abduction ?? 0,
-      axis === "twist" ? value : prior?.twist ?? 0];
-    bones.push(bone);
+    const current = angles[bone];
+    angles[bone] = [axis === "flexion" ? value : current?.[0] ?? prior?.flexion ?? 0, prior?.abduction ?? 0,
+      axis === "twist" ? value : current?.[2] ?? prior?.twist ?? 0];
+    if (!current) bones.push(bone);
   }
   let pitch = 0, shift = 0, knee = 0, ankle = 0, drop = 0;
   if (part.type === "add") {
@@ -172,24 +175,151 @@ export function prepareTrunk(
       if (p.recoil !== undefined && !(p.recoil > 0 && Number.isFinite(p.recoil) && p.share === "hips" &&
           typeof p.angle === "number" && peak > 0 && full > a && p.toward?.type === "heading"))
         return fail("range", "A recoil needs a positive speed, a hip angle and time to brake.");
-      if (p.toward?.type !== "heading" || (p.toward.azimuth !== 0 && Math.abs(p.toward.azimuth) !== 180) ||
-          p.within?.length || p.prepares || p.share === "ankles" ||
-          (p.angle !== undefined && typeof p.angle !== "number") ||
-          (p.shift !== undefined && typeof p.shift !== "number"))
-        return fail("service", "The lean needs an additional goal, direction or lead solve.");
-      if (!(p.angle === undefined ? p.shift !== undefined : p.angle > 0))
-        return fail("parameter", "Supply a positive lean angle or a weight shift.");
-      const sign: number = p.toward.azimuth === 0 ? 1 : -1;
-      angle = sign * (p.angle ?? 0) * peak;
-      shift = sign * (p.shift ?? 0) * peak;
-      share = p.share ?? "rhythm";
+      if (p.within?.length) {
+        if (p.within.length !== 1 || p.recoil !== undefined || p.prepares || p.share === "ankles" ||
+            p.toward !== undefined || p.angle !== undefined || p.shift !== undefined ||
+            !rig.skeleton || !rig.resolve)
+          return fail("service", "The lean needs an additional goal, direction or lead solve.");
+        const goal = p.within[0]!;
+        const eff = goal.effector;
+        const siteName = eff.type === "chest" ? "sternum"
+          : eff.type === "back" ? "back"
+          : eff.type === "head" ? eff.point ?? "head"
+          : undefined;
+        const fallbackBone = eff.type === "chest" || eff.type === "back" ? "chest"
+          : eff.type === "head" ? "head" : undefined;
+        if (!siteName || !fallbackBone)
+          return fail("service", "The lean needs an additional goal, direction or lead solve.");
+        function stationaryWithin(target: Target): boolean {
+          if (target.type === "aimed") return stationaryWithin(target.at) && stationaryWithin(target.toward) && stationaryWithin(target.roll);
+          if (target.type === "offset") return stationaryWithin(target.of);
+          if (target.type === "proportional") return stationaryWithin(target.of) && (!target.toward || stationaryWithin(target.toward));
+          return target.type === "world";
+        }
+        if (!stationaryWithin(goal.target))
+          return fail("service", "A moving target needs a live carrier.");
+        const posed = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+        const effRest = rigSite(rig, posed, siteName) ?? rigSite(rig, posed, fallbackBone);
+        const lHip = posed[Index.leftUpperLeg]?.worldPosition;
+        const rHip = posed[Index.rightUpperLeg]?.worldPosition;
+        if (!effRest || !lHip || !rHip)
+          return fail("reference", "A trunk goal requires a measured pelvis and target surface.");
+        const target = resolveFrame({ id: rig.skeleton.id, root, bones: posed, frames: [] }, goal.target,
+          (id) => motionFailure("motion.trunk", "reference", id, "a fixed target", "Missing target frame."));
+        if (!target.success) return target;
+        const targetLocal = Rigid.prepareRelative(root)(target.value).position;
+        if (Math.abs(targetLocal.x - effRest.position.x) > Film.FILM_SITE)
+          return fail("range", "The target lies outside the sagittal lean plane.");
+        const pivot = V.scale(V.add(lHip, rHip), 0.5);
+        share = p.share ?? "rhythm";
+        const hipMin = Math.max(
+          range("leftUpperLeg", "flexion")?.min ?? NaN,
+          range("rightUpperLeg", "flexion")?.min ?? NaN,
+        );
+        const hipMax = Math.min(
+          range("leftUpperLeg", "flexion")?.max ?? NaN,
+          range("rightUpperLeg", "flexion")?.max ?? NaN,
+        );
+        const spineRange = range("spine", "flexion");
+        const chestRange = range("chest", "flexion");
+        const spineEntry = entry.get("spine")?.flexion ?? 0;
+        const chestEntry = entry.get("chest")?.flexion ?? 0;
+        const turnX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+        function evaluateLean(candAngle: number) {
+          const candPitch = share === "spine" ? 0 : share === "rhythm" && candAngle > 0 ? 0.64 * candAngle : candAngle;
+          const trunkJoints = [...entered];
+          if (candAngle !== candPitch) {
+            if (!spineRange || !chestRange) return undefined;
+            const delta = candAngle - candPitch;
+            const total = spineEntry + chestEntry + delta;
+            if (!(total >= spineRange.min + chestRange.min && total <= spineRange.max + chestRange.max)) return undefined;
+            const first = Math.max(spineRange.min, total - chestRange.max,
+              Math.min(spineRange.max, total - chestRange.min, spineEntry + (28 / 36) * delta));
+            const second = total - first;
+            const map = new Map(trunkJoints.map((j) => [j.bone, j]));
+            for (const [bName, val] of [["spine", first], ["chest", second]] as const) {
+              const prev = map.get(bName);
+              map.set(bName, { bone: bName, flexion: val, abduction: prev?.abduction ?? 0, twist: prev?.twist ?? 0 });
+            }
+            trunkJoints.splice(0, trunkJoints.length, ...map.values());
+          }
+          const resolved = rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: trunkJoints });
+          const effSite = rigSite(rig, resolved, siteName!) ?? rigSite(rig, resolved, fallbackBone!);
+          if (!effSite) return undefined;
+          const effPos = V.add(pivot, Q.rotateVector(turnX(candPitch), V.subtract(effSite.position, pivot)));
+          return {
+            angle: candAngle,
+            drop: effPos.y - targetLocal.y,
+            shift: targetLocal.z - effPos.z,
+          };
+        }
+        const minSpine = spineRange && chestRange ? spineRange.min + chestRange.min - spineEntry - chestEntry : 0;
+        const maxSpine = spineRange && chestRange ? spineRange.max + chestRange.max - spineEntry - chestEntry : 0;
+        const loAng = share === "spine" ? minSpine : hipMin;
+        const hiAng = share === "spine" ? maxSpine : share === "rhythm" ? Math.min(hipMax / 0.64, maxSpine / 0.36) : hipMax;
+        if (!(Number.isFinite(loAng + hiAng) && loAng < hiAng))
+          return fail("reference", "A target lean requires measured joint travel.");
+        // Limit the circular chord's sagitta to the site tolerance before
+        // refining each zero of the remaining sagittal displacement.
+        const radius = V.distance(effRest.position, pivot);
+        const arc = 2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)) / Q.DEG2RAD;
+        const steps = Math.ceil((hiAng - loAng) / arc);
+        let chosen: { angle: number; drop: number; shift: number } | undefined;
+        let nearest: typeof chosen | undefined;
+        // Prefer the least lean that places the effector directly above/at
+        // targetLocal.z with zero horizontal shift and non-negative hip drop.
+        let prev = evaluateLean(loAng);
+        for (let step = 0; step <= steps; ++step) {
+          const deg = loAng + (hiAng - loAng) * (step / steps);
+          const cur = evaluateLean(deg);
+          if (cur && cur.drop >= -Film.FILM_REFINEMENT &&
+              (!nearest || Math.abs(cur.shift) < Math.abs(nearest.shift) ||
+                (Math.abs(cur.shift) === Math.abs(nearest.shift) && Math.abs(cur.angle) < Math.abs(nearest.angle))))
+            nearest = { ...cur, drop: Math.max(0, cur.drop) };
+          if (prev && cur && prev.shift * cur.shift <= 0) {
+            let aLo = prev.angle;
+            let aHi = deg;
+            let sLo = prev.shift;
+            while (aHi - aLo > Film.FILM_REFINEMENT_ANGLE) {
+              const mid = (aLo + aHi) / 2;
+              const m = evaluateLean(mid);
+              if (!m) break;
+              if (sLo * m.shift <= 0) aHi = mid;
+              else { aLo = mid; sLo = m.shift; }
+            }
+            const rootCand = evaluateLean((aLo + aHi) / 2);
+            if (rootCand && rootCand.drop >= -Film.FILM_REFINEMENT &&
+                (!chosen || Math.abs(rootCand.angle) < Math.abs(chosen.angle))) {
+              chosen = { ...rootCand, drop: Math.max(0, rootCand.drop), shift: 0 };
+            }
+          }
+          prev = cur;
+        }
+        chosen ??= nearest;
+        if (!chosen) return fail("range", "No lean within joint range reaches the target.");
+        angle = chosen.angle * peak;
+        shift = chosen.shift * peak;
+        drop = chosen.drop * peak;
+      } else {
+        if (p.toward?.type !== "heading" || (p.toward.azimuth !== 0 && Math.abs(p.toward.azimuth) !== 180) ||
+            p.prepares || p.share === "ankles" ||
+            (p.angle !== undefined && typeof p.angle !== "number") ||
+            (p.shift !== undefined && typeof p.shift !== "number"))
+          return fail("service", "The lean needs an additional goal, direction or lead solve.");
+        if (!(p.angle === undefined ? p.shift !== undefined : p.angle > 0))
+          return fail("parameter", "Supply a positive lean angle or a weight shift.");
+        const sign: number = p.toward.azimuth === 0 ? 1 : -1;
+        angle = sign * (p.angle ?? 0) * peak;
+        shift = sign * (p.shift ?? 0) * peak;
+        share = p.share ?? "rhythm";
+      }
     } else {
       const { depth, back, pitch: requested, prepares, legs } = part.props;
       if (back !== undefined || prepares || legs)
         return fail("service", "The crouch needs a measured depth or a different plant.");
       if (!(requested >= 0)) return fail("range", "Invalid pitch angle.");
       if (typeof depth === "object" && "type" in depth) {
-        if (typeof depth.degrees !== "number" || depth.heels === "up")
+        if (typeof depth.degrees !== "number")
           return fail("service", "The crouch needs a measured depth or a different plant.");
         if (!(depth.degrees > 0)) return fail("range", "Invalid knee angle.");
         knee = depth.degrees * peak;
@@ -220,6 +350,9 @@ export function prepareTrunk(
     pitch = share === "spine" ? 0 : share === "rhythm" && angle > 0 ? 0.64 * angle : angle;
     if (angle !== pitch && !split("flexion", angle - pitch, 28 / 36))
       return fail("range", "The spine cannot supply the requested inclination.");
+    if (part.type === "trunkLean" && "twistDeg" in part.props && typeof part.props.twistDeg === "number" &&
+        !split("twist", part.props.twistDeg * peak, 0.4))
+      return fail("range", "The spine cannot supply the requested axial rotation.");
   }
   const instants = Array.from(new Set([a, full, release, b]), (filmSecond) => ({ filmSecond, name: String(filmSecond) }));
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = instants.map(({ filmSecond, name }) => ({
@@ -234,5 +367,8 @@ export function prepareTrunk(
     return fail("range", "The joint curve has no representable rate.");
   if (pitch === 0 && shift === 0 && knee === 0 && drop === 0) return { success: true, value: track };
   return prepareTrunkPivot(track, root, entered, rig, full, release, pitch, shift, knee, ankle, drop,
-    part.type === "trunkLean" ? part.props.recoil : undefined);
+    part.type === "trunkLean" ? part.props.recoil : undefined,
+    part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
+      "type" in part.props.depth && part.props.depth.heels === "up",
+    "bendDeg" in part.props && typeof part.props.bendDeg === "number" ? part.props.bendDeg : 0);
 }

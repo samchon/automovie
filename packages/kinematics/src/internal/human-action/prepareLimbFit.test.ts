@@ -518,3 +518,86 @@ test("the 0.4 second standing prefix keeps touchdown instants on the native step
   assert.ok(free.success);
   assert.deepEqual(free.value, { slip: null, grounded: null });
 });
+
+test("coaxial forearm twist transfer tolerates machine roundoff on the hand bone offset", () => {
+  const base = rig();
+  const skeleton: IAutoMovieSkeleton = {
+    id: base.skeleton!.id,
+    bones: base.skeleton!.bones.map((bone) => bone.bone === "rightHand"
+      ? { ...bone, rest: { ...bone.rest, translation: { x: -0.225, y: 0, z: -4.163336342344337e-17 } } }
+      : bone),
+  };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const body: IRig = {
+    ...base, human: true, skeleton,
+    resolve: (pose) => K.indexResolvedBones(resolve(pose)),
+  };
+  const solve = prepareLimbFit(body, "rightArm")!;
+  const bones = body.resolve!(rest);
+  const hand = bones[Index.rightHand]!;
+  const bend = Rigid.preparePoint(frame)(bones[Index.rightLowerArm]! .worldPosition);
+  const point = Rigid.preparePoint(frame)(hand.worldPosition);
+  // 25 degrees of forearm pronation around the coaxial X twist axis must transfer to rightLowerArm.twist.
+  const twist = { x: Math.sin(12.5 * Math.PI / 180), y: 0, z: 0, w: Math.cos(12.5 * Math.PI / 180) };
+  const target = {
+    point: { x: point.x + 0.15, y: point.y, z: point.z + 0.25 },
+    bend: { x: bend.x, y: bend.y, z: bend.z - 0.2 },
+    rotation: twist,
+    reach: "exact" as const,
+  };
+  const fitted = solve(frame, rest, bones, target, "chestPass");
+  const wristJoint = fitted.value!.pose.joints.find((j) => j.bone === "rightHand");
+  const elbowJoint = fitted.value!.pose.joints.find((j) => j.bone === "rightLowerArm");
+  assert.equal(wristJoint?.twist ?? 0, 0);
+  assert.ok(Math.abs(elbowJoint?.twist ?? 0) > 10, `expected forearm to absorb twist, got ${elbowJoint?.twist}`);
+  assert.ok(fitted.success || !fitted.errors.some((e) => e.segments.includes("twist")), fitted.success ? undefined : JSON.stringify(fitted.errors));
+});
+
+test("a completed walk bakes its standing leg exit so a subsequent leg goal has no base conflict", () => {
+  const body = { ...rig(), human: true };
+  const subject: Reader.ISubject = {
+    id: "a", root: frame, motion: null, placement: null, bones: body.resolve!(rest), frames: [], clinical: null,
+    polygon: null, velocity: null, angularVelocity: null, limbs: [], travel: [], layers: [], coverage: null,
+    surfaces: [], bindings: [],
+  };
+  const part: Extract<IHumanAction.Part, { type: "travel" }> = {
+    type: "travel", props: { start: "start", end: "end", arrivalFacing: "path",
+      target: { type: "world", transform: { ...frame, position: { ...frame.position, z: 0.6 } } },
+      steps: { lead: "left", length: 0.3, period: 0.5, swing: 0.8, lift: 0.04 } },
+  };
+  const planned = prepareTravelClock({ entry: frame, part });
+  assert.ok(planned.success);
+  const walkRow: Reader.IAction = {
+    action: "walk", performer: "a", program: "route", occurrence: { root: "walk", path: [], iterations: [] },
+    role: null, overlay: null, entry: 0, interval: { start: 0, end: 1.5 },
+    entryBase: "standing", exitBase: "standing", defaults: [], variations: [], requested: undefined,
+    instants: [{ name: "start", filmSecond: 0 }, { name: "end", filmSecond: 1.5 }], events: [], decisive: null,
+  };
+  const kickRow: Reader.IAction = {
+    ...walkRow, action: "kick", program: "kickBall", occurrence: { root: "kick", path: [], iterations: [] },
+    entry: 1.5, interval: { start: 1.5, end: 2.5 },
+    instants: [{ name: "start", filmSecond: 1.5 }, { name: "end", filmSecond: 2.5 }],
+  };
+  const tracks = prepareHumanTracks(subject, body, [
+    { row: walkRow, parts: [part], travel: planned.value },
+    { row: kickRow, parts: [{ type: "enteredStanding", props: {} }] },
+  ]);
+  assert.ok(tracks.success);
+  const after = tracks.value.at(1.8, false);
+  assert.deepEqual(after.errors, []);
+  assert.equal(after.limbs.length, 0);
+  const baseAtKick: Reader.ISubject = { ...subject, root: after.route!.root, bones: after.bones, motion: after.motion, limbs: after.limbs };
+  const goalTrack: IGoalTrack = {
+    performer: "a", action: "kick", limb: "leftLeg", start: 1.5, end: 2.5,
+    at(_instant, owner) {
+      const ankle = Rigid.preparePoint(owner.root)(owner.bones![Index.leftFoot]!.worldPosition);
+      const knee = Rigid.preparePoint(owner.root)(owner.bones![Index.leftLowerLeg]!.worldPosition);
+      return { success: true, value: { point: { ...ankle, y: ankle.y + 0.1, z: ankle.z + 0.1 },
+        bend: { ...knee, z: knee.z + 0.3 }, reach: "exact" } };
+    },
+  };
+  const fits = prepareGoalFits([goalTrack], new Map([["a", body]]), 2.5);
+  assert.ok(fits.success);
+  const applied = fits.value.get("a")!({ filmSecond: 1.8 }, baseAtKick);
+  assert.ok(applied.success, applied.success ? undefined : JSON.stringify(applied.errors));
+});

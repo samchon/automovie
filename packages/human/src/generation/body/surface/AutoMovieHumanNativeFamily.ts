@@ -32,6 +32,8 @@ export namespace AutoMovieHumanNativeFamily {
      * carries its station 2-jet and is applied to the source function, a(s)·f(s); a plain function scales the family's knot controls only.
      */
     scale: (station: number) => AutoMovieVector2Tuple;
+    /** Digit stations in mm and directional ratios to retain after the web is fitted. */
+    digitSections?: readonly (readonly [number, AutoMovieVector2Tuple])[];
     /**
      * The line the scale holds still, in each section's chart: every coordinate becomes c(s) + a(s)·(f(s) - c(s)). Absent, the scale
      * acts about the path point. The consumer chooses the line; it needs a jet-carrying scale and stands on the path at a closing

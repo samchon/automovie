@@ -45,8 +45,8 @@ test("the generated composition admits each fitted piece independently", (): voi
     mutuals: [],
     objects: [
       SceneBuild.fitted("cuirass", "cuirass", "ser"),
-      SceneBuild.fitted("helmet", "closedHelmet", "ser"),
-      SceneBuild.fitted("other-helmet", "closedHelmet", "missing"),
+      SceneBuild.fitted("helmet", "closedHelmet", "ser", undefined, { thickness: 0.002, pad: 0.015 }),
+      SceneBuild.fitted("other-helmet", "closedHelmet", "missing", undefined, { thickness: 0.002, pad: 0.015 }),
     ],
   };
   const code: string = formatSceneChain(composition, {

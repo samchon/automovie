@@ -45,6 +45,7 @@ export function createScrewdriverArchetype(
         id: "face",
         kind: "surface",
         direction: "along",
+        symmetry: "round",
         at: { part: "shank", align: { y: "max" } },
       },
     ],

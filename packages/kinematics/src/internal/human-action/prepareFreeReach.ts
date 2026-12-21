@@ -1,5 +1,15 @@
-import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareArmPath } from "./prepareArmPath";
@@ -17,7 +27,11 @@ export function prepareFreeReach(
   if (!freeArm || !rig.human || !skeleton || !resolve || (limb !== "leftArm" && limb !== "rightArm")) return;
   const { arrival, release, base, clasp } = freeArm;
   const skeletonId = skeleton.id;
-  function boundary(instant: Reader.IInstant, source = track) {
+  const geometry = clasp && (rig.geometry ?? rig.segments ?? rig.profile);
+  const self = geometry ? preparePairs(geometry, null) : undefined;
+  const slots = geometry ? geometry.segments.filter((item) => item.shapes.length)
+    .map(({ bone }) => ({ bone, index: Index[bone as AutoMovieHumanoidBone] })) : [];
+  function boundary(instant: Reader.IInstant, source = track, check = false) {
     const actor = (source.freeArm?.base ?? base)(instant);
     if (!actor?.bones) return;
     const target = source.at(instant, actor);
@@ -25,24 +39,55 @@ export function prepareFreeReach(
     const pose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
     const solved = target.value.fitted;
     const result = fit(actor.root, solved?.pose ?? pose, solved?.bones ?? actor.bones, target.value, action);
-    return result.success ? result.value.pose : undefined;
+    if (!result.success) return;
+    if (check && self) {
+      const frames = new Map<string, Frame>();
+      for (const { bone, index } of slots) {
+        const item = result.value.bones[index];
+        if (item) frames.set(bone, Rigid.bone(item));
+      }
+      const depth: number = self(frames, frames)?.depth ?? 0;
+      if (!(depth <= Film.FILM_SELF - Film.FILM_REFINEMENT)) return;
+    }
+    return result.value.pose;
   }
   const entry = base({ filmSecond: start });
   const exit = release === end ? entry : base({ filmSecond: end, side: "left" });
   if (!entry || !exit) return;
-  // A clasp has a spatial approach on each side of the shared pump.
-  // Only the outer half of either trip needs the joint-space bridge
-  // away from a straight elbow. Keep the fingers on their wrist paths
-  // near contact, where interpolating angles can cross the other hand.
-  const meet = clasp ? start + (arrival - start) / 2 : arrival;
-  const leave = clasp ? release + (end - release) / 2 : release;
-  if (!(meet > start) || (clasp && !(leave < end))) return;
-  const first = boundary({ filmSecond: meet });
-  if (!first) return;
+  // A grazing spatial handoff can still sweep the elbow through the torso
+  // on its way there. If the peak-speed pose is blocked, connect the free
+  // clinical span directly to the prescribed contact boundary.
   const side = limb === "leftArm" ? "left" : "right";
+  function transition(rest: number, contact: number) {
+    const seek = (filmSecond: number): Reader.IInstant => rest > contact
+      ? { filmSecond, side: "left" } : { filmSecond };
+    const time = rest + (contact - rest) / 2;
+    const pose = boundary(seek(time), track, true);
+    if (pose) return { time, pose };
+    const joined = boundary(seek(contact));
+    if (joined) return { time: contact, pose: joined };
+  }
+  let meet = arrival;
+  let leave = release;
+  let first: ReturnType<typeof boundary>;
+  let lastPose: ReturnType<typeof boundary>;
+  if (clasp) {
+    const approach = transition(start, arrival);
+    if (!approach || !(approach.time > start)) return;
+    const withdrawal = transition(end, release);
+    if (!withdrawal || !(withdrawal.time < end)) return;
+    meet = approach.time;
+    first = approach.pose;
+    leave = withdrawal.time;
+    lastPose = withdrawal.pose;
+  } else {
+    if (!(meet > start)) return;
+    first = boundary({ filmSecond: meet });
+    if (!first) return;
+  }
   const unwind = track.held !== undefined;
   const held = guard && boundary({ filmSecond: start, side: "left" }, guard);
-  const enter = prepareArmPath(side, resolve, start, meet, held ?? entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb);
+  const enter = prepareArmPath(side, resolve, start, meet, held ?? entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb, freeArm.digits);
   const spans = [enter];
   const stages = freeArm.stages ?? [{ start: meet, end: leave }];
   let pose = first;
@@ -50,11 +95,12 @@ export function prepareFreeReach(
     const next = stages[index + 1];
     const until = next?.start ?? end;
     if (stage.end === until) continue;
-    const last = stage.start === stage.end ? pose : boundary({ filmSecond: stage.end, side: "left" });
+    const last = stage.start === stage.end ? pose : (stage.end === leave ? lastPose : undefined)
+      ?? boundary({ filmSecond: stage.end, side: "left" });
     const to = next ? boundary({ filmSecond: until }) : held ?? exit.motion?.pose;
     // Preserve the requested path and its diagnostic for any inadmissible key.
     if (!last || (next && !to)) return;
-    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind, freeArm.collar, freeArm.thumb));
+    spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind, freeArm.collar, freeArm.thumb, freeArm.digits));
     if (to) pose = to;
   }
   const read = (time: number) => spans.find((span) =>

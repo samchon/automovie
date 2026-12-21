@@ -217,6 +217,19 @@ test("a cut on the stairs reads the planted side and the arrival restores both f
     "a", end);
   assert.deepEqual([...cut(2.75)!.keys()], ["leftFoot"]);
   assert.deepEqual([...cut(4)!.keys()], ["leftFoot", "rightFoot"]);
+  const travel = {
+    entry: origin, exit: { ...origin, position: { x: 0, y: 0, z: 0.6 } },
+    seconds: 1.5, period: 0.5, lift: 0.04, advance: 0.3,
+    footfalls: [
+      { side: "left" as const, leave: 0.1, time: 0.5, point: { x: 0, y: 0, z: 0.3 } },
+      { side: "right" as const, leave: 0.6, time: 1, point: { x: 0, y: 0, z: 0.6 } },
+      { side: "left" as const, leave: 1.1, time: 1.5, point: { x: 0, y: 0, z: 0.6 } },
+    ],
+  };
+  const walked = (end: number) => stanceEntry([{ ...move, travel, row: { ...move.row, interval: { start: 2, end } } }],
+    "a", end);
+  assert.deepEqual([...walked(3.25)!.keys()], ["rightFoot"]);
+  assert.deepEqual([...walked(3.5)!.keys()], ["leftFoot", "rightFoot"]);
 });
 
 test("a stance preserves sourced clearances and refuses conflicts at their second declaration", () => {

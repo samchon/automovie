@@ -70,7 +70,7 @@ describe("PlaygroundObjects", (): void => {
       SceneBuild.person("ada", "f1", 0, 2, 180, []),
     ];
     const objects: IPlaygroundComposition.IObject[] = [
-      SceneBuild.fitted("ser-helmet", "closedHelmet", "ser"),
+      SceneBuild.fitted("ser-helmet", "closedHelmet", "ser", undefined, { thickness: 0.002, pad: 0.015 }),
       SceneBuild.fitted("ser-cuirass", "cuirass", "ser"),
       SceneBuild.fitted("ada-cuirass", "cuirass", "ada"),
     ];
@@ -157,6 +157,8 @@ describe("PlaygroundObjects", (): void => {
       "ser-helmet",
       "closedHelmet",
       "ser",
+      undefined,
+      { thickness: 0.002, pad: 0.015 },
     );
     const compiler = new AutoMovieCompiler();
     const [larger, smaller] = (() => {
@@ -189,7 +191,7 @@ describe("PlaygroundObjects", (): void => {
       "ser",
     );
     const composition: IPlaygroundComposition = {
-      version: 2,
+      version: 3,
       seed: "armour-admission",
       performers: [
         SceneBuild.person("ser", "m1", 0, 0, 0, [SceneBuild.act("stand", { hold: 0.5 })]),
@@ -222,7 +224,10 @@ describe("PlaygroundObjects", (): void => {
     assert.equal(unknown.refusal.value, "retiredCuirass");
     assert.ok(unknown.refusal.alternatives.includes("cuirass"));
 
-    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser");
+    const helmet = SceneBuild.fitted("helmet", "closedHelmet", "ser", undefined, {
+      thickness: 0.002,
+      pad: 0.015,
+    });
     const partial = PlaygroundObjects.props(
       [{ ...cuirass, kind: "retiredCuirass" }, helmet],
       composition.performers,
@@ -260,14 +265,13 @@ describe("PlaygroundObjects", (): void => {
   });
 
   test("generated vehicle keys stop at the first unplaced joint cue", (): void => {
-    const { object } = SceneBuild;
     const code: string = formatSceneChain({
       version: 3,
       seed: "source-joint-clock",
       performers: [],
       mutuals: [],
       objects: [{
-        ...object("car", "createCar", "sedan", 0, 0),
+        ...SceneBuild.car("car", "sedan", 0, 0),
         trajectory: { cruise: 1, legs: [{ kind: "straight", length: 4 }] },
         joints: { driverDoor: [
           { seconds: 0, value: 0 },

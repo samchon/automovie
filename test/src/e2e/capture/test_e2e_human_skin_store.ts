@@ -1,4 +1,4 @@
-import { AutoMovieHostInspect } from "@automovie/host";
+import { AutoMovieHostInspect, AutoMovieHostPage } from "@automovie/host";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -26,15 +26,8 @@ export async function test_e2e_human_skin_store(): Promise<void> {
   const load: NodeJS.Require = createRequire(path.join(root, "package.json"));
   const vite: { createServer(config: object): Promise<unknown> } = load("vite");
   const key: string = randomBytes(32).toString("hex");
-  const file: string = path.join(
-    root,
-    "node_modules",
-    ".cache",
-    "automovie",
-    "human-skin",
-    "v1",
-    key,
-  );
+  const locate = await AutoMovieHostPage.skinArchiveLocator(root);
+  const file: string = locate("v1", key);
   const page: AutoMovieHostInspect.IServedPage =
     await AutoMovieHostInspect.servePage({
       root,
@@ -210,16 +203,8 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     // independent preparations of one input are bit-identical.
     const hostRoot: string = path.join(repositoryRoot(), "packages", "host");
     const childVersions: readonly string[] = ["v999999998", "v999999999"];
-    const childStore = (version: string): string =>
-      path.join(
-        hostRoot,
-        "node_modules",
-        ".cache",
-        "automovie",
-        "human-skin",
-        version,
-        identity.slice(7),
-      );
+    const locateChild = await AutoMovieHostPage.skinArchiveLocator(hostRoot);
+    const childStore = (version: string): string => locateChild(version, identity.slice(7));
     const childPage: AutoMovieHostInspect.IServedPage =
       await AutoMovieHostInspect.servePage({
         root: hostRoot,
@@ -387,17 +372,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
             new URL(request.url()).pathname,
           );
         if (match === null) return;
-        storedFiles.add(
-          path.join(
-            root,
-            "node_modules",
-            ".cache",
-            "automovie",
-            "human-skin",
-            match[1]!,
-            match[2]!,
-          ),
-        );
+        storedFiles.add(locate(match[1]!, match[2]!));
         if (request.method() === "PUT")
           uploads.push(request.postDataBuffer()?.byteLength ?? 0);
       });

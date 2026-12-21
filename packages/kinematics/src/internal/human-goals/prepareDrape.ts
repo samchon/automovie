@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes as Axes,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsJointRotation as Joint,
@@ -10,20 +11,23 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range, AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
 import type {
+  AutoMovieHumanoidBone as Bone,
   AutoMovieHumanSide,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
+import { preparePairs } from "../audit/preparePairs";
 import type { IRig } from "../performance/retainedRigs";
 
 const up = { x: 0, y: 1, z: 0 };
 const front = { x: 0, y: 0, z: 1 };
 
-/** Bind a forearm material point to the partner's shoulder. */
+/** Bind a forearm material point to a partner's declared bearing site. */
 export function prepareDrape(
   rig: IRig, side: AutoMovieHumanSide, actor: Reader.ISubject, target: Frame,
+  partner?: { readonly rig: IRig; readonly actor: Reader.ISubject },
 ) {
   const collar = `${side}Shoulder` as const;
   const upper = `${side}UpperArm` as const;
@@ -120,16 +124,59 @@ export function prepareDrape(
       position, rotation: Q.multiply(lowerRotation, wrist!.frame.rotation),
     } };
   }
-  // Rank discrete postures only at setup. Keep the same collar and roll
-  // over the walk so that a small change in stature cannot flip branches.
+  // Rank discrete postures only at setup, preferring solid clearance against
+  // the partner's measured torso/shoulder before maximizing normal alignment.
+  // Keep the same collar and roll over the walk so small stature changes cannot flip branches.
+  const leadGeo = rig.geometry ?? rig.segments ?? rig.profile;
+  const partnerGeo = partner?.rig.geometry ?? partner?.rig.segments ?? partner?.rig.profile;
+  const clearanceOf = (() => {
+    if (!leadGeo || !partnerGeo || !partner?.actor.bones || !rig.resolve || !rig.skeleton || !actor.bones)
+      return undefined;
+    const pairCheck = preparePairs(leadGeo, partnerGeo);
+    const selfCheck = preparePairs(leadGeo, null);
+    const partnerFrames = new Map<string, Frame>();
+    const placePartner = Rigid.prepareCompose(partner.actor.root);
+    for (const seg of partnerGeo.segments) {
+      if (!seg.shapes.length) continue;
+      const b = partner.actor.bones[Index[seg.bone as Bone]];
+      if (b) partnerFrames.set(seg.bone, placePartner(Rigid.bone(b)));
+    }
+    const leadSlots = leadGeo.segments.filter((s) => s.shapes.length)
+      .map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
+    const leadArmSlots = leadSlots.filter(({ bone }) => bone.startsWith(side));
+    const leadFrames = new Map<string, Frame>();
+    const placeLead = Rigid.prepareCompose(actor.root);
+    for (const { bone, index } of leadSlots) {
+      const b = actor.bones[index];
+      if (b) leadFrames.set(bone, placeLead(Rigid.bone(b)));
+    }
+    const basePose = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+    const baseOther = basePose.joints.filter(({ bone }) => bone !== collar && bone !== upper && bone !== lower);
+    const resolve = rig.resolve;
+    return (armJoints: readonly IAutoMovieJointPose[]) => {
+      const bones = resolve({ ...basePose, joints: [...baseOther, ...armJoints] });
+      for (const { bone, index } of leadArmSlots) {
+        const b = bones[index];
+        if (b) leadFrames.set(bone, placeLead(Rigid.bone(b)));
+      }
+      return Math.max(pairCheck(leadFrames, partnerFrames)?.depth ?? 0, selfCheck(leadFrames, leadFrames)?.depth ?? 0);
+    };
+  })();
+  const limit = Film.FILM_SELF - Film.FILM_REFINEMENT;
   const bends = [b.twist.min, b.twist.min / 2, 0, b.twist.max / 2, b.twist.max].map(elbowPlane);
-  let chosen: { base: ReturnType<typeof support>; bend: ReturnType<typeof elbowPlane>; score: number } | undefined;
+  let chosen: { base: ReturnType<typeof support>; bend: ReturnType<typeof elbowPlane>; depth: number; score: number } | undefined;
   for (const f of [0, c.flexion.min, c.flexion.max / 2, c.flexion.max])
     for (const h of [0, c.abduction.min / 2, c.abduction.max / 2, c.abduction.min, c.abduction.max]) {
       const base = support(f, h);
       for (const bend of bends) {
         const result = solve(base, bend, local);
-        if (result && (!chosen || result.score > chosen.score)) chosen = { base, bend, score: result.score };
+        if (!result) continue;
+        const depth = clearanceOf ? clearanceOf(result.joints) : 0;
+        const better = !chosen
+          || (depth <= limit && chosen.depth > limit)
+          || (depth <= limit && chosen.depth <= limit && result.score > chosen.score)
+          || (depth > limit && chosen.depth > limit && (depth < chosen.depth - 1e-6 || (Math.abs(depth - chosen.depth) <= 1e-6 && result.score > chosen.score)));
+        if (better) chosen = { base, bend, depth, score: result.score };
       }
     }
   if (!chosen) return;

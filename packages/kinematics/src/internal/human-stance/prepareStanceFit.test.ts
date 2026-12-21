@@ -20,6 +20,8 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import type { ISupportInput } from "../human-support/ISupportInput";
+import { lyingPatch } from "../human-support/lyingPatch";
+import { supportWindows } from "../human-support/supportWindows";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceTask } from "./IStanceTask";
 import { prepareCrossingClearance } from "./prepareCrossingClearance";
@@ -73,6 +75,78 @@ function hinge(observe: () => void) {
   const folded = model.angles(0, 0, { rightLowerLeg: [90, 0, 0] }, false);
   return { input, root, rig, model, fit, knee, seated, bearing, folded };
 }
+
+test("the lying footprint excludes elevated points and a moving leg's descendants", () => {
+  const { input, root } = hinge(() => assert.fail("the entered bones are already resolved"));
+  const sphere = (x: number, y: number, z: number): IAutoMoviePhysicalShape => ({
+    kind: "sphere", material: "test", id: String(x), radius: 0.125, transform: { ...root, position: { x, y, z } },
+  });
+  const rig: IRig = { ...input.rig, geometry: { joints: [], segments: [
+    { bone: "hips", shapes: [sphere(-1, 0.125, 0), sphere(1, 0.125, 0), sphere(0, 0.125, 1), sphere(2, 1, 0)] },
+    { bone: "rightLowerLeg", get shapes(): never { return assert.fail("moving surface read"); } },
+  ] } };
+  const patch = lyingPatch({ ...input, rig }, new Set(["rightUpperLeg"]), 0);
+  assert.equal(patch?.patch?.length, 3);
+  assert.equal(patch?.clearance, 0);
+  assert.equal(lyingPatch({ ...input, rig }, new Set(["hips"]), 0), undefined);
+});
+
+test("a seat schedules only its declared linked stations and rejects missing targets", () => {
+  const { input, rig, root } = hinge(() => assert.fail("window validation does not solve bones"));
+  const sites = new Map(rig.sites);
+  sites.set("ballRight", { bone: "rightFoot", frame: root });
+  const windows = (present: boolean) => supportWindows({ ...input, rig: { ...rig, sites },
+    times: new Map([["load", 0.5]]), station(target) {
+      if (!("type" in target)) return undefined;
+      if (target.type === "seat") return { frame: root, support: { kind: "prop", subject: "body", point: "seat" },
+        seat: { kind: "seat", id: "seat", extent: null, frame: Transform.identity(), footrests: { right: "rest" } } };
+      if (target.type === "site" && target.site === "rest" && present)
+        return { frame: root, support: { kind: "prop", subject: "body", point: target.site } };
+      return undefined;
+    } }, { contacts: [{ effector: { type: "pelvis" }, target: {
+      type: "seat", seat: { carrier: "body", point: "seat" }, contacts: [
+        { type: "footrest", side: "right", start: "load" },
+        { type: "handhold", side: "left", start: "load" },
+      ],
+    } }] }, true);
+  const placed = windows(true);
+  assert.ok(placed.success);
+  assert.deepEqual(placed.value.bearings.map((b) => [b.site, b.start]), [["seat", 0], ["ballRight", 0.5]]);
+  assert.equal(windows(false).success, false);
+});
+
+test("a heel and ball can share an instant but cannot overlap during a pivot", () => {
+  const { input, rig, root } = hinge(() => assert.fail("window validation does not solve bones"));
+  const sites = new Map(rig.sites);
+  for (const name of ["heelRight", "ballRight"]) sites.set(name, { bone: "rightFoot", frame: root });
+  const windows = (start: number) => supportWindows({ ...input, rig: { ...rig, sites },
+    times: new Map([["release", 0.5], ["land", start]]) }, { contacts: [
+      { effector: { type: "foot", side: "right", point: "heel" }, kind: "pivot", end: "release" },
+      { effector: { type: "foot", side: "right", point: "ball" }, kind: "pivot", start: "land" },
+    ] }, true);
+  const joined = windows(0.5);
+  assert.ok(joined.success);
+  assert.deepEqual(joined.value.bearings.map((b) => b.site), ["heelRight", "ballRight"]);
+  assert.equal(windows(0.25).success, false);
+  assert.equal(windows(0.75).success, false);
+});
+
+test("an included angle uses the mean landmark and cannot move a pinned entry", () => {
+  const { fit, seated, folded } = hinge(() => assert.fail("a fixed entry must use the supplied bones"));
+  const points = [
+    [{ bone: "hips", point: { x: 1, y: 1, z: 0 } }, { bone: "hips", point: { x: 1, y: -1, z: 0 } }],
+    [{ bone: "hips" }],
+    [{ bone: "hips", point: { x: 0, y: 1, z: 0 } }],
+  ] as const;
+  const exact = (value: number) => fit([seated], 0, folded, folded, true, false, undefined, false,
+    [{ points, degrees: { type: "exact", value } }]);
+  assert.equal(exact(90).accepted, true);
+  assert.equal(exact(45).accepted, false);
+  assert.equal(fit([seated], 0, folded, folded, true, false, undefined, false,
+    [{ points, degrees: { type: "range", minimum: 80, maximum: 90 } }]).accepted, true);
+  assert.equal(fit([seated], 0, folded, folded, true, false, undefined, false,
+    [{ points: [points[0], points[1], points[0]], degrees: { type: "exact", value: 90 } }]).accepted, false);
+});
 
 test("the inclined shin escapes across a turned rim even when its axis extents still overlap", () => {
   const { root } = hinge(() => {});
@@ -331,4 +405,56 @@ test("a repeated floor knee binds the measured shank once and retains its suppor
     assert.ok(nclose(lowest(world(rigSite(body, bones, "rightLowerLeg")!)), 0, Film.FILM_REFINEMENT));
     assert.ok(nclose(world(rigSite(body, bones, "kneeRight")!).position.y, 0.0625, Film.FILM_REFINEMENT));
   }
+});
+
+test("a relative thigh brace on two knees does not pull the mass centre onto the rear toes", () => {
+  const { input, root, rig } = hinge(() => {});
+  const down = { x: 0, y: 0, z: 1, w: 0 };
+  const skeleton: IAutoMovieSkeleton = { id: "both-knees", bones: [
+    { bone: "hips", parent: null, constraint: null, rest: Transform.identity() },
+    { bone: "leftFoot", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "rightFoot", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "leftLowerLeg", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "rightLowerLeg", parent: "hips", constraint: null, rest: Transform.identity() },
+    { bone: "rightHand", parent: "hips", constraint: {
+      flexion: { min: -45, max: 45 }, abduction: null, twist: null,
+    }, rest: { ...Transform.identity(), translation: { x: -0.125, y: 0.25, z: 0 } } },
+  ] };
+  const resolve = K.prepareResolvePose(skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+  const sites = new Map([
+    ["toeLeft", { bone: "leftFoot" as const, frame: { position: { x: 0.125, y: 0, z: -0.5 }, rotation: down } }],
+    ["toeRight", { bone: "rightFoot" as const, frame: { position: { x: -0.125, y: 0, z: -0.5 }, rotation: down } }],
+    ["kneeLeft", { bone: "leftLowerLeg" as const, frame: { position: { x: 0.125, y: 0, z: 0 }, rotation: down } }],
+    ["kneeRight", { bone: "rightLowerLeg" as const, frame: { position: { x: -0.125, y: 0, z: 0 }, rotation: down } }],
+    ["palmRight", { bone: "rightHand" as const, frame: { position: { x: 0, y: 0, z: 0.125 }, rotation: Q.identity() } }],
+  ]);
+  const body: IRig = {
+    ...rig, skeleton, sites,
+    parents: new Map(skeleton.bones.map((item) => [item.bone, item.parent])),
+    segments: { id: "load", mass: 1, centerOfMass: { x: 0, y: 0.5, z: -0.1 }, provenance: "Two-knee balance",
+      segments: [{ bone: "hips", mass: 1, neutral: root, centerOfMass: { x: 0, y: 0.5, z: -0.1 },
+        shapes: [], inertia: { x: 1, y: 1, z: 1 }, inertiaRotation: root.rotation }], joints: [] },
+    resolve: (pose) => K.indexResolvedBones(resolve(pose)),
+  };
+  const bones = body.resolve!({ skeleton: skeleton.id, root: null, joints: [] });
+  const model = prepareStanceJoints({ rig: body, joints: [] }, new Set(["rightHand"]));
+  const fit = prepareStanceFit({ ...input, rig: body, bones }, model, 0);
+  const tasks: IStanceTask[] = [
+    { bearing: { part: "leftFoot", site: "toeLeft", start: 0, end: 1 },
+      target: { position: { x: 0.125, y: 0, z: -0.5 }, rotation: Q.identity() } },
+    { bearing: { part: "rightFoot", site: "toeRight", start: 0, end: 1 },
+      target: { position: { x: -0.125, y: 0, z: -0.5 }, rotation: Q.identity() } },
+    { bearing: { part: "leftLowerLeg", site: "kneeLeft", start: 0, end: 1 },
+      target: { position: { x: 0.125, y: 0, z: 0 }, rotation: Q.identity() } },
+    { bearing: { part: "rightLowerLeg", site: "kneeRight", start: 0, end: 1 },
+      target: { position: { x: -0.125, y: 0, z: 0 }, rotation: Q.identity() } },
+    { bearing: { part: "rightHand", site: "palmRight", start: 0, end: 1 },
+      relative: { bone: "hips", frame: { position: { x: -0.125, y: 0.25, z: 0.125 }, rotation: down } },
+      tangent: "relative" },
+  ];
+  const preferred = model.angles(0, 0, { rightHand: [15, 0, 0] }, false);
+  const solved = fit(tasks, 0, preferred, preferred, false, true);
+  assert.ok(solved.accepted, `expected accepted fit, got miss=${solved.miss} outside=${solved.outside} at ${solved.where}`);
+  assert.equal(solved.outside, 0);
+  assert.ok(vclose(solved.root.position, root.position, Film.FILM_REFINEMENT));
 });

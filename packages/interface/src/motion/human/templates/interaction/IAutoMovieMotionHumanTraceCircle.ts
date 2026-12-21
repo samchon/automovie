@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionFrameTargetProportional } from "../../../frame/IAutoMovieMotionFrameTargetProportional";
+import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanPhasesDefault } from "../../timing/IAutoMovieMotionHumanPhasesDefault";
 import type { IAutoMovieMotionHumanTrace } from "./IAutoMovieMotionHumanTrace";
 
@@ -28,4 +29,12 @@ export interface IAutoMovieMotionHumanTraceCircle {
    * @multipleOf 1
    */
   turns?: number | IAutoMovieMotionHumanPhasesDefault;
+  /**
+   * Optional vessel opening site above the circle's plane (such as a pot's
+   * `rim`), distinct from `radius`: a held tool's shaft must enter through and
+   * clear this opening over the swept circle. The compiler reads the opening's
+   * measured aperture and normal together with the held shaft, derives a
+   * rim-clearing attitude, and refuses insufficient geometry or clearance.
+   */
+  opening?: IAutoMovieMotionFrameTargetSite;
 }

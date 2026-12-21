@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionPerformance as Performance, IAutoMoviePreparationHost } from "@automovie/interface";
+import type { IAutoMovieCompilerMotion, IAutoMovieMotionPerformance as Performance, IAutoMoviePreparationHost } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -70,6 +70,57 @@ test("keep reached parameter evidence and independent diagnostics after a droppe
   }
 });
 
+test("diagnose preserves authored clocks and traces blocked joins to the original refusal", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const join = (id: string, action: string): Performance.IAction => ({
+      ...rest(id, 1), at: { type: "join", after: [{ performer: "actor", action }] },
+    });
+    const invalid = scene(rest("opening", 1), rest("bad", 3), join("needs-bad", "bad"),
+      join("transitive", "needs-bad"), { ...rest("absolute", 1), at: 7 },
+      { ...rest("needs-transitive", 1), overlay: "transitive" },
+      join("missing", "absent"), rest("another-bad", -1), rest("final", 1));
+    const report = compiler.motion.diagnose(invalid);
+    if (!report.success) assert.fail(JSON.stringify(report.errors));
+    assert.deepEqual(report.value.map((row) => [row.ordinal, row.status]), [
+      [0, "admitted"], [1, "infeasible"], [2, "blocked"], [3, "blocked"], [4, "admitted"],
+      [5, "blocked"], [6, "unresolved"], [7, "infeasible"], [8, "admitted"],
+    ]);
+    for (const ordinal of [2, 3, 5]) {
+      const row: IAutoMovieCompilerMotion.IOutcome["outcome"] = report.value[ordinal]!.outcome;
+      assert.ok(!row.success && row.value === null);
+      assert.equal(row.errors[0]!.firstDroppedAction, "bad");
+      assert.deepEqual(row.errors[0]!.segments.slice(0, 4), ["performers", 0, "actions", ordinal]);
+    }
+    assert.equal(report.value[4]!.outcome.value?.entry, 7);
+    assert.equal(report.value[8]!.outcome.value?.entry, 8);
+    assert.equal(report.value[7]!.findings[0]!.instance, 8);
+    assert.ok(!compiler.motion.prepare(invalid).success);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a forward join cannot turn its own implicit back edge into a fresh diagnostic clock", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const invalid = scene({
+      ...rest("loop", 1), at: { type: "join", after: [{ performer: "actor", action: "back" }] },
+    }, rest("back", 1), { ...rest("outside", 1), at: 4 });
+    const report = compiler.motion.diagnose(invalid);
+    if (!report.success) assert.fail(JSON.stringify(report.errors));
+    assert.deepEqual(report.value.map((row) => row.status), ["unresolved", "blocked", "admitted"]);
+    const cycle = report.value[0]!.outcome;
+    assert.ok(!cycle.success && cycle.errors.length === 1 && cycle.errors[0]!.kind === "cycle");
+    const back = report.value[1]!.outcome;
+    assert.ok(!back.success && back.errors[0]!.firstDroppedAction === "loop");
+    assert.equal(report.value[2]!.outcome.value?.entry, 4);
+    assert.ok(!compiler.motion.prepare(invalid).success);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("report duplicate action anchors alongside structural errors and reject negative sway", () => {
   const compiler = new AutoMovieCompiler();
   try {
@@ -81,6 +132,15 @@ test("report duplicate action anchors alongside structural errors and reject neg
     const invalid = compiler.motion.prepare(scene(rest("first", 1, -0.1)));
     assert.ok(!invalid.success && invalid.errors.some((e) =>
       e.kind === "parameter" && "axis" in e && e.axis === "sway" && e.value === -0.1));
+    const quiet = compiler.motion.prepare(scene(rest("quiet", 1, 0.03)));
+    assert.ok(quiet.success && !quiet.warnings?.length,
+      JSON.stringify(quiet.success ? quiet.warnings : quiet.errors));
+    const wide = compiler.motion.prepare(scene(rest("wide", 1, 0.4)));
+    assert.ok(wide.success, wide.success ? undefined : JSON.stringify(wide.errors));
+    const warning = wide.warnings?.[0];
+    assert.ok(warning && warning.domain === "motion" && warning.severity === "warning" &&
+      warning.axis === "sway" && warning.value === 0.4 && warning.location?.subject === "actor" &&
+      warning.location.point !== undefined);
   } finally {
     compiler.close();
   }

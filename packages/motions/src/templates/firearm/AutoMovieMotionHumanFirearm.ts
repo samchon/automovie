@@ -115,7 +115,7 @@ export namespace AutoMovieMotionHumanFirearm {
               type: "goal", start: "surrendered", end: "end", touch: true,
               goal: {
                 effector: { type: "hand", side },
-                target: { type: "place", name: "behindHead", side }, align: "contact",
+                target: { type: "place", name: "palmSection", side, bone: "head", region: "headBack", lateral: 0.5, face: "back" }, align: "contact",
               },
             }],
           })) },

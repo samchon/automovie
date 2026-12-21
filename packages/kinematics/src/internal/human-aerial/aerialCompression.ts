@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionHumanPartFlightTakeoff } from "@automovie/interface";
+
 import { poseCurve } from "../human-action/poseCurve";
 
 import type { aerialFoot } from "./aerialFoot";
@@ -17,26 +19,28 @@ export function aerialCompression(
   angle?: number,
   low?: number,
   extensionOnly = false,
-  bilateral = false,
+  stroke?: IAutoMovieMotionHumanPartFlightTakeoff["props"]["stroke"],
   forward = 0,
+  vertical = false,
 ) {
   const span: number = end - start;
-  const limit: number = angle ?? (pushing ? 70 : 130);
+  if (stroke && (angle !== undefined || !(stroke.preferred >= 0 && stroke.preferred <= stroke.maximum))) return null;
+  const limit: number = angle ?? stroke?.maximum ?? 130;
   if (!(limit >= 0 && limit <= 130 && span > 0 && span <= Number.MAX_VALUE && speed >= 0)) return null;
   const natural: number = speed * span * (4 / 27);
   const fraction: number = low === undefined ? 2 / 3 : (low - start) / span;
   const share: number = pushing && !extensionOnly ? (running ? fraction : fraction ** 2) : 0;
-  const cap: number = Math.min(...feet.map((foot) => foot.compression(limit, share)));
-  let depth: number = pushing ? cap : Math.min(cap, natural);
-  // An unspecified bilateral push may go deeper than 70 degrees, but
-  // never beyond the available knee stroke or an explicitly chosen depth.
-  if (pushing && bilateral && angle === undefined && natural > cap)
-    depth = Math.min(natural, ...feet.map((foot) => foot.compression(130, share)));
+  const capacity = (degrees: number) => Math.min(...feet.map((foot) => foot.compression(degrees, share)));
+  const preferred = stroke ? capacity(stroke.preferred) : 0;
+  // The required stroke may exceed the preferred crouch. A fixed push
+  // reaches its prescribed angle, while a landing only uses what it needs.
+  let depth = pushing && angle !== undefined ? capacity(angle)
+    : stroke && natural <= preferred ? preferred : Math.min(natural, capacity(limit));
   // The middle derivative control has sign 3 depth / duration - speed.
   // If the cap binds on arrival shorten braking before rising to rest.
   let brake: number = speed > 0 ? Math.min(span / 3, 2 * depth / speed) : span / 3;
   let back = 0;
-  if (!pushing || extensionOnly) for (const foot of feet) {
+  if (!pushing || extensionOnly || vertical) for (const foot of feet) {
     const lowPoint = foot.lowPoint(depth, pushing ? angle : undefined);
     if (!lowPoint) continue;
     back = Math.max(back, lowPoint.back);
@@ -47,7 +51,11 @@ export function aerialCompression(
     if (!pushing && rate > 0)
       brake = Math.min(brake, 3 * (lowPoint.depth * lowPoint.slope - lowPoint.back) / rate);
   }
-  const lowest: number = pushing ? low ?? start + span * fraction : start + brake;
+  // A vertical launch has no horizontal drive interval to preserve. If
+  // the stroke binds, reverse the constant-deceleration landing law
+  // (distance = mean speed * time). Never move an authored low point.
+  const lowest: number = pushing ? low ?? (vertical && speed * span / 3 > 3 * depth
+    ? end - 2 * depth / speed : start + span * fraction) : start + brake;
   if (!(depth >= 0 && start < lowest && lowest < end &&
       (pushing ? end - lowest : lowest - start) * speed <= 3 * depth)) return null;
   const curve = poseCurve([

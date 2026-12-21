@@ -116,6 +116,67 @@ test("holds the last encoded frame and captures one exact state for a one-frame 
   assert.deepEqual(captured.value.segment.probes, [{ second: 23 / 24, channels: [target.path] }]);
 });
 
+test("derives exact shot-local spans via the frame clock and refuses invalid opening ownership", (): void => {
+  const clock: AutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
+  for (const rate of [
+    { numerator: 24000, denominator: 1001 },
+    { numerator: 30000, denominator: 1001 },
+  ] as const) {
+    const opening: number = clock.seconds(1, rate).value!;
+    const generation = (
+      segments: IAutoMovieExportSource.ISegment[],
+    ): IAutoMovieExportSource.IGeneration => ({
+      basis: "right-handed-y-up", metersPerUnit: 1, revision: "v", captureBytes: 0,
+      scenes: [], models: [], resources: [], outcomes: [], clips: [], release(): void {},
+      production: { id: "film", frames: 12, frameRate: rate, segments },
+    });
+    const probe = (
+      start: number,
+      end: number,
+      segments: IAutoMovieExportSource.ISegment[],
+    ): IDeliverySpan[] | null =>
+      deliverySpans({
+        ...options, type: "production", production: "film", revision: "v",
+        evaluation: { type: "range", start, end },
+      }, generation(segments), clock);
+    const trimmed: IDeliverySpan[] | null = probe(3, 5, [{
+      start: 3, end: 5, scene: "stage",
+      binding: {
+        shot: "s", camera: null, origin: 1, outputStartSeconds: opening,
+        aspectRatio: 1, clip: null, topology: "constant",
+      },
+    }]);
+    assert.ok(trimmed && trimmed.length === 1);
+    assert.equal(trimmed[0]!.localStart, clock.seconds(3, rate, 1, opening).value);
+    assert.equal(trimmed[0]!.localEnd, clock.seconds(4, rate, 1, opening).value);
+    // Reject invalid opening ownership (both untrimmed and trimmed) and misaligned follow-up cuts.
+    for (const bad of [
+      { start: 0, end: 2, origin: 0, outputStartSeconds: Number.EPSILON },
+      { start: 1, end: 3, origin: 1, outputStartSeconds: 0 },
+      { start: 3, end: 5, origin: 1, outputStartSeconds: 0 },
+      { start: 3, end: 5, origin: 1, outputStartSeconds: clock.seconds(2, rate).value! },
+    ]) {
+      assert.equal(probe(bad.start, bad.end, [{
+        start: bad.start, end: bad.end, scene: "stage",
+        binding: {
+          shot: "s", camera: null, origin: bad.origin, outputStartSeconds: bad.outputStartSeconds,
+          aspectRatio: 1, clip: null, topology: "constant",
+        },
+      }]), null);
+    }
+    assert.equal(probe(0, 4, [
+      {
+        start: 0, end: 2, scene: "stage",
+        binding: { shot: "a", camera: null, origin: 0, aspectRatio: 1, clip: null, topology: "constant" },
+      },
+      {
+        start: 2, end: 4, scene: "stage",
+        binding: { shot: "b", camera: null, origin: 1, aspectRatio: 1, clip: null, topology: "constant" },
+      },
+    ]), null);
+  }
+});
+
 test("rejects zero rotations, ambiguous arcs and a nonpositive cubic control", (): void => {
   const rotation: IAutoMovieFilmDeliveryPlan.IBinding = { ...binding, property: "rotation",
     path: ["move", "model", "rig", "rotation"] };

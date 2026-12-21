@@ -1,7 +1,8 @@
-import { vclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanLimbGoal as Goal,
@@ -21,6 +22,7 @@ import { preparePerformanceReader } from "../performance/preparePerformanceReade
 import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
 import { prepareDressing } from "./prepareDressing";
+import { wearSeatTurns } from "./wearSeatTurns";
 
 function frame(x: number, y: number, z: number): Frame {
   return { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -106,6 +108,19 @@ function read(track: IGoalTrack, filmSecond: number): Goal {
   assert.ok(result.success && result.value);
   return result.value;
 }
+
+test("a round seat turns toward the shoulder in the opposed surface frame", () => {
+  const seat = { position: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 1, w: 0 } };
+  const grip = { x: 1, y: 0, z: 0 };
+  const shoulder = { x: 1, y: 1, z: 4 };
+  const round = wearSeatTurns(seat, grip, shoulder, true);
+  const half = wearSeatTurns(seat, grip, shoulder, false);
+  assert.ok(vclose(Rigid.preparePoint(round[0]!)(grip), { x: 1, y: 2, z: 4 }));
+  assert.equal(half.length, 1);
+  assert.ok(vclose(Rigid.preparePoint(half[0]!)(grip), { x: 2, y: 2, z: 3 }));
+  for (const pose of round)
+    assert.ok(vclose(Rigid.preparePoint(pose)({ x: 0, y: 1, z: 0 }), { x: 1, y: 1, z: 3 }));
+});
 
 test("the wearer moves under the placing hand until release and then carries the socket independently", () => {
   const result = prepare([place]);
@@ -244,5 +259,29 @@ test("the placement releases the first grip before the next action checks the fr
   assert.equal(dress("a").success, false);
   assert.equal(dress(undefined).success, false);
   assert.equal(dress("missing").success, false);
+});
+
+test("a directional wearable without declared round symmetry is never spun 180 degrees", () => {
+  const directionalProps: IRetainedProps = {
+    ...props,
+    participants: new Map([["hat", {
+      subject: "hat", frame: origin, points: {},
+      affordances: [{ id: "wear", kind: "handle", symmetry: "none", grip: "precision", extent: null,
+        frame: Transform.identity() }],
+    }]]),
+  };
+  const directWear = {
+    type: "custodyPlace" as const,
+    props: {
+      prop: "hat", via: "wear", side: "right" as const, start: "start", time: "seat", holdEnd: "release", end: "end",
+      setback: 0, retreat: 0.5,
+      target: { type: "wear" as const, on: { type: "site" as const, entity: "b", site: "crown" } },
+    },
+  };
+  const placed = prepare([directWear], directionalProps);
+  assert.ok(placed.success);
+  // Without round symmetry, wear orientation stays at exact opposed crown rotation (never spun 180 degrees).
+  const worn = placed.value.custody[1]!;
+  assert.ok(nclose(Math.abs(worn.frame.rotation.z), 1, 1e-12));
 });
 

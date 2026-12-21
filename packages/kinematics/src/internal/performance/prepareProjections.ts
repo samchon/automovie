@@ -62,16 +62,15 @@ export function prepareProjections(
       ? source : undefined;
   }
   const declarations = new Map(props.map((prop) => [prop.id, prop]));
-  // A stationary articulation has no actor dependency. Keep every carrier,
-  // handoff and flight on the full material path.
+  // A stationary prop (rigid or driven) has no actor dependency. Keep every
+  // carrier, handoff and flight on the full material path.
   const stationary = new Set<string>();
-  if (prepared?.drives) {
-    for (const item of props) {
-      if (!item.held && !item.mate && !item.mounted && !item.worn && !item.tracks?.length &&
-          !prepared.releases?.has(item.id) && prepared.drives.has(item.id)) stationary.add(item.id);
-    }
-    for (const row of data.custody) stationary.delete(row.prop);
+  for (const item of props) {
+    if ((item.fixed || prepared?.drives?.has(item.id)) &&
+        !item.held && !item.mate && !item.mounted && !item.worn && !item.tracks?.length &&
+        !prepared?.releases?.has(item.id)) stationary.add(item.id);
   }
+  for (const row of data.custody) stationary.delete(row.prop);
   function frameOf(sample: Reader.ISample, instant: Reader.IInstant, id: string, seen = new Set<string>()): Frame | null {
     if (seen.has(id)) return null;
     seen.add(id);
@@ -143,9 +142,18 @@ export function prepareProjections(
     const original = previous(instant);
     if (original) return original.prop(id, instant, name);
     if (stationary.has(id)) {
-      const root = prepared?.placed?.(id, instant) ?? declarations.get(id)!.frame;
-      const frame = prepared!.drives!.at(id, name, instant, root);
-      if (frame) return { success: true, value: frame };
+      const limit = instant.side === undefined && terminal !== undefined && instant.filmSecond === terminal
+        ? { filmSecond: terminal, side: "left" as const } : instant;
+      const root = prepared?.placed?.(id, limit) ?? declarations.get(id)!.frame;
+      if (prepared?.drives?.has(id)) {
+        const frame = prepared.drives.at(id, name, instant, root);
+        if (frame) return { success: true, value: frame };
+      } else if (name === undefined) {
+        return { success: true, value: structuredClone(root) };
+      } else {
+        const local = prepared?.sites.get(id)?.get(name);
+        if (local) return { success: true, value: Rigid.prepareCompose(root)(local) };
+      }
       return name === undefined ? refuse(id, "prop", "placement", id)
         : refuse(id, "prop", "site", name, [...(prepared?.sites.get(id)?.keys() ?? [])]);
     }

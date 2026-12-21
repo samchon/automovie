@@ -1,8 +1,8 @@
-import {
-  AutoMovieArchetypeArticulation,
-  AutoMovieArchetypeMarks,
-} from "@automovie/archetypes";
 import { ArchetypeRegistry } from "@automovie/gallery";
+import {
+  AutoMovieGeometryAffordanceArticulation,
+  AutoMovieGeometryAffordanceMarks,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledModel,
   IAutoMovieError,
@@ -143,7 +143,7 @@ export namespace GalleryArchetype {
               kind: affordance.kind,
               color: color(affordance.kind),
               travel:
-                AutoMovieArchetypeArticulation.kinds().includes(affordance.kind) &&
+                AutoMovieGeometryAffordanceArticulation.kinds().includes(affordance.kind) &&
                 affordance.follows === undefined &&
                 range !== null &&
                 range[1] > range[0]
@@ -176,9 +176,9 @@ export namespace GalleryArchetype {
 
     // The package keeps its palette to itself, so the colour is read from
     // the mark it makes for a contact of that kind.
-    const mark: IAutoMovieMark | undefined = AutoMovieArchetypeMarks.of(
-      "probe",
-      [
+    const mark: IAutoMovieMark | undefined = AutoMovieGeometryAffordanceMarks.of({
+      path: "probe",
+      affordances: [
         {
           id: "probe",
           kind: kind as never,
@@ -190,7 +190,7 @@ export namespace GalleryArchetype {
           extent: null,
         },
       ],
-    )[0];
+    })[0];
     const hex: string = `#${(mark?.color ?? 0x808080).toString(16).padStart(6, "0")}`;
     COLORS.set(kind, hex);
     return hex;

@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTargetAimed, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -46,10 +47,11 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
 function wheeler(subject: string, x: number): IPlaygroundComposition.IObject {
   const shoulder: number = AutoMovieArchetypeHorse.BODY.lengths.trunk * POLE.y / 2;
   return {
-    ...object(subject, "createHorse", undefined, x, CHARIOT.z + POLE.z - shoulder, 0, 0, {
+    ...SceneBuild.horse(subject, x, CHARIOT.z + POLE.z - shoulder, 0, {
       tack: "harness",
       withersHeight: POLE.y,
     }),
+    gait: GALLERY_GAITS.equine,
     trajectory: RUN,
   };
 }

@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportRequest,
@@ -10,18 +9,14 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { captureExportProduction } from "./captureExportProduction";
 
 /** Verify each span independently so summing seconds cannot shift an integer cut. */
 export function prepareExportProduction<State>(
   props: AutoMovieRenderExport.IProduction<State>,
 ): IAutoMovieResult<IAutoMovieExportSource, IAutoMovieExportError, null> {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    return prepare(props, compiler.film.clock);
-  } finally {
-    compiler.close();
-  }
+  return prepare(props, statelessFilm().clock);
 }
 
 function prepare<State>(

@@ -8,15 +8,21 @@ import type {
 } from "@automovie/interface";
 
 import type { IClockFacts } from "../performance/IClockFacts";
+import type { IScoreClock } from "../human-score/IScoreClock";
 import type { IForceClock } from "../human-force/IForceClock";
 import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
+import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 import type { ITumbleClock } from "../human-tumble/ITumbleClock";
 
 export interface IHumanAction {
+  readonly family?: IAutoMovieMotionHumanPrepared["family"];
+  /** Acting side selected for each declared inter-event interval. */
+  readonly eventSides?: readonly { event: string; limb: "hand" | "foot"; side: "left" | "right" }[];
+  readonly score?: IScoreClock;
   readonly force?: IForceClock;
   readonly intercept?: Omit<IInterceptBinding, "terminal"> & {
     /** A solved approach depends on a prefix. A pinned one verifies the named flight at binding. */
@@ -26,6 +32,7 @@ export interface IHumanAction {
   readonly standingEntry?: IAutoMovieRigidTransform;
   readonly cues?: IAutoMovieMotionHumanPrepared["cues"];
   readonly climb?: IClimbClock;
+  readonly ladder?: ILadderClimbClock;
   readonly step?: IStepClock;
   readonly aerial?: IAerialClock;
   readonly travel?: ITravelClock;

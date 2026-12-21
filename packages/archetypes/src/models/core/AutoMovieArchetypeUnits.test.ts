@@ -5,6 +5,7 @@ import { afterAll, test } from "vitest";
 import { CAR_INPUTS } from "../../executable/cases/internal/CAR_INPUTS";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeCar } from "../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeBow } from "../weapons/AutoMovieArchetypeBow";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 
 const compiler = new AutoMovieCompiler();
@@ -41,4 +42,42 @@ test("the mounted tyre spans the rim and both metric sidewalls", () => {
     assert.ok(Math.abs(min) <= 1e-9);
     assert.ok(Math.abs(max - min - diameter) <= 1e-9);
   }
+});
+
+test("converts catalogue pound-force bow draw weights to exact SI newtons", () => {
+  const expectedLbf: number = 0.45359237 * 9.80665;
+  assert.ok(Math.abs(AutoMovieArchetypeUnits.POUND_FORCE - expectedLbf) <= 1e-12);
+
+  const longbow = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeBow.create(
+        {
+          location: { file: "src/models/core/AutoMovieArchetypeUnits.test.ts", line: 49, column: 7 },
+          kind: "longbow",
+          model: "s1",
+          nockHeight: 0.012,
+        },
+        1,
+      ),
+    ),
+  );
+  assert.ok(Math.abs(longbow.model.dimensions.draw! - 108 * expectedLbf) <= 1e-9);
+
+  const horseBow = requireArchetypeFixture(
+    compiler.model.compile(
+      AutoMovieArchetypeBow.create(
+        {
+          location: { file: "src/models/core/AutoMovieArchetypeUnits.test.ts", line: 63, column: 7 },
+          kind: "horseBow",
+          model: "warrior",
+          weight: "lb30",
+          depth: 0.028,
+          nockHeight: 0.012,
+          riserLength: 0.3,
+        },
+        1,
+      ),
+    ),
+  );
+  assert.ok(Math.abs(horseBow.model.dimensions.draw! - 30 * expectedLbf) <= 1e-9);
 });

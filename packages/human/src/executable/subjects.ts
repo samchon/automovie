@@ -43,7 +43,7 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * the authored sections before conversion to view lofts. `f1@loft-grid`
  * draws every sampled ring and longitudinal rail. `f1@report`
  * presents body poses, hand details and facial expressions.
- * `f1@underwear` draws a fitted sports set on a matte mannequin in
+ * `f1@underwear` and `f1-registered@underwear` draw a fitted sports set in
  * neutral, seated and sprint poses. Use the beauty pass for garment colour.
  * Each posed subject binds
  * its skin once. `f1@pose-matrix` and `f1@pose-closeups` use the driven
@@ -68,11 +68,14 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * `f1@hair-matrix` compares scalp coverage, tints and brows on the same head.
  *
  * With explicit human parameters, `human@registered` draws the neutral
- * construction. `human@registered-inputs` also reads its actual section
+ * construction. `human@registered-cage` draws its subdivision surface
+ * with the same bind. `human@registered-inputs` also reads its actual section
  * records and bind paths for the curve/section and bind marks.
  *
  * `f-average` and `m-average` are generated from parameters alone and draw
- * their delivered skin in `dressed`, `hair-matrix` and `lash-matrix`.
+ * their delivered skin in `dressed`, `hair-matrix`, `lash-matrix` and
+ * `blink-matrix`. The latter shares the reference's five face views at
+ * each quarter of bilateral closure, starting at neutral.
  * `lash-matrix` measures each drawn lash on the posed lids through blinking,
  * gaze and a turned head. Their `hand-sources` views draw both arms and
  * each digit before joining, with the original sections under `curve/section`.
@@ -99,6 +102,9 @@ export function subjects(props?: unknown): Readonly<
       "human@registered": {
         create: async () => neutralScene(registeredCaptureFigure(admission.value, false)),
       },
+      "human@registered-cage": {
+        create: async () => neutralScene(registeredCaptureFigure(admission.value, false, "cage")),
+      },
       "human@registered-inputs": {
         create: async () => neutralScene(registeredCaptureFigure(admission.value, true)),
       },
@@ -119,13 +125,27 @@ export function subjects(props?: unknown): Readonly<
     "f1-registered@inputs": {
       create: async () => neutralScene(native("f1-registered").inputs()),
     },
-    "f1-registered@body-matrix": {
-      create: async () => {
-        const person = "f1-registered";
-        const { prepared } = bindRegisteredHumanSkin(native(person).construct(), person);
-        return buildPreparedPoseMatrix(person, "body-matrix", prepared, () => {});
-      },
-    },
+    ...Object.fromEntries(
+      [
+        "body-matrix", "abduction", "arm-closeups", "leg-closeups", "hip-flexion", "underwear",
+        "hair-matrix", "blink-matrix", "expression-matrix", "mouth-matrix",
+      ].map(
+        (pose: string): [string, IAutoMovieRenderDrawSubject] => [
+          `f1-registered@${pose}`,
+          {
+            create: async (): Promise<IAutoMovieRenderDrawScene> => {
+              const person: string = "f1-registered";
+              const construction = native(person).construct();
+              const { prepared }: ReturnType<typeof bindRegisteredHumanSkin> =
+                bindRegisteredHumanSkin(construction, person);
+              return buildPreparedPoseMatrix(person, pose, prepared, () => {}, {
+                bitragionMm: construction.frames.get("head")!.origin,
+              });
+            },
+          },
+        ],
+      ),
+    ),
     ...Object.fromEntries(
       AutoMovieHumanCaptureSubjects.list().map(
         (name: string): [string, IAutoMovieRenderDrawSubject] => [
@@ -157,7 +177,7 @@ function commission(
   parameters: Readonly<IAutoMovieHumanParameters>,
 ): Record<string, IAutoMovieRenderDrawSubject> {
   return Object.fromEntries(
-    (["dressed", "hair-matrix", "lash-matrix"] as const).map(
+    (["dressed", "hair-matrix", "lash-matrix", "blink-matrix"] as const).map(
       (pose): [string, IAutoMovieRenderDrawSubject] => [
         `${person}@${pose}`,
         createHumanCommissionedSubject(person, pose, parameters),
@@ -229,7 +249,7 @@ async function buildPoseMatrix(
         }
       : undefined,
   );
-  return buildPreparedPoseMatrix(person, pose, prepared, phase, source);
+  return buildPreparedPoseMatrix(person, pose, prepared, phase, { source });
 }
 
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {

@@ -1,6 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelDeclaration, IAutoMovieTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
@@ -241,4 +243,33 @@ test("publishes a generated articulated scene in a stable frame", () => {
   const frame = model.model.affordances.find(({ id }) => id === "pull")!.frame;
   const site = requireArchetypeFixture(reader.read({ type: "site", id: "pull", state: {}, placement: identity }));
   assert.deepEqual(site.frame.translation, frame.translation);
+});
+
+test("ships declarations depending only on @automovie/interface in runtime source", () => {
+  const root: string = path.resolve(__dirname, "../../..");
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(root, "package.json"), "utf8"),
+  ) as { dependencies?: Record<string, string> };
+  assert.deepEqual(Object.keys(manifest.dependencies ?? {}), ["@automovie/interface"]);
+
+  const violations: string[] = [];
+  function walk(dir: string): void {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full: string = path.join(dir, entry.name);
+      const rel: string = path.relative(path.join(root, "src"), full).replaceAll("\\", "/");
+      if (entry.isDirectory()) {
+        if (rel === "executable" || rel === "internal/test") continue;
+        walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts")) continue;
+      const content: string = fs.readFileSync(full, "utf8");
+      const matches = content.matchAll(/from\s+["'](@automovie\/[^"']+)["']/gu);
+      for (const match of matches)
+        if (match[1] !== "@automovie/interface")
+          violations.push(`${rel}: ${match[1]}`);
+    }
+  }
+  walk(path.join(root, "src"));
+  assert.deepEqual(violations, []);
 });

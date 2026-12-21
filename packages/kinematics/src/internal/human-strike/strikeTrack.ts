@@ -7,6 +7,7 @@ import {
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
+import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
@@ -26,12 +27,15 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IStrikeMaterial } from "./IStrikeMaterial";
 import type { IStrikePlan } from "./IStrikePlan";
 import type { IStrikeTrack } from "./IStrikeTrack";
+import { prepareBracedHand } from "./prepareBracedHand";
+import type { prepareOfferBlocks } from "./prepareOfferBlocks";
 
 export function strikeTrack(
   context: IGoalContext,
   row: Reader.IAction,
   plan: IStrikePlan,
   material: IStrikeMaterial,
+  block?: prepareOfferBlocks.IStrikeBlock,
 ): IAutoMovieResult<IStrikeTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action } = row;
   const { limb, side, goal, start, delivery, contact, turn, end, back, direction, speed, follow, swing } = plan;
@@ -40,10 +44,13 @@ export function strikeTrack(
   const arm: boolean = limb.endsWith("Arm");
   const bone: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
   const lower: AutoMovieHumanoidBone = arm ? `${side}LowerArm` : `${side}LowerLeg`;
-  function joint(instant: Reader.IInstant): Frame | undefined {
-    const actor = context.base(performer, instant);
-    const tip = actor?.bones?.[Index[bone]];
-    return actor && tip && Rigid.prepareCompose(actor.root)(Rigid.bone(tip));
+  const baseBone: AutoMovieHumanoidBone = arm ? `${side}UpperArm` : `${side}UpperLeg`;
+  function joint(instant: Reader.IInstant): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> | undefined {
+    const sampled = goal.effector.type === "held" && context.traceEntry
+      ? context.traceEntry(performer, instant) : context.base(performer, instant);
+    if (sampled && "success" in sampled) return sampled;
+    const tip = sampled?.bones?.[Index[bone]];
+    return sampled && tip ? { success: true, value: Rigid.prepareCompose(sampled.root)(Rigid.bone(tip)) } : undefined;
   }
   function locate(target: Target, instant: Reader.IInstant, base?: Reader.ISubject): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (target.type === "world") return { success: true, value: target.transform };
@@ -51,7 +58,9 @@ export function strikeTrack(
     return owner ? goalFrame(context, target, instant, owner) : motionFailure("motion.strike", "reference",
       performer, "the placed base at the strike instant", "No target frame can be resolved.", path);
   }
-  const entry = joint({ filmSecond: start });
+  const entryRes = joint({ filmSecond: start, ...(goal.effector.type === "held" ? { side: start > 0 ? "left" : "right" } : {}) });
+  if (entryRes && !entryRes.success) return entryRes;
+  const entry = entryRes?.value;
   if (!entry) return motionFailure("motion.strike", "reference", bone, "the entered end joint",
     "The delivery has no starting pose.", path);
   const entered: Frame = Rigid.prepareCompose(entry)(frame);
@@ -68,26 +77,42 @@ export function strikeTrack(
   const turnLocal: Quaternion = alignment === "edge" ? Rotation.aimPlane(forward, up, forward, direction, 0)
     : alignment === "shaft" ? Rotation.shortestArcBetween(forward, direction)
     : alignment === "contact" ? { x: 0, y: 0, z: 1, w: 0 } : Q.identity();
-  function landing(target: Frame): Frame {
-    const placed: Frame = goal.offset ? Rigid.prepareCompose(target)(goal.offset) : target;
-    const pose: Frame = { position: placed.position, rotation: Q.multiply(placed.rotation, turnLocal) };
-    return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
-  }
   const impact = { filmSecond: contact, side: "left" } as const;
   const actor = plan.feint === undefined && contact <= end && goal.effector.type !== "held"
     ? context.base(performer, impact) : undefined;
-  const target = plan.launch ? locate(goal.target, { filmSecond: start }) : locate(goal.target, impact, actor);
+  function landing(target: Frame): Frame {
+    const placed: Frame = goal.offset ? Rigid.prepareCompose(target)(goal.offset) : target;
+    const position: Vector = plan.clearance === undefined ? placed.position
+      : V.addScaled(placed.position, Q.rotateVector(placed.rotation, up), plan.clearance);
+    // The target frame already carries its tangent. Oppose the normal
+    // without replacing that tangent with a body heading.
+    const pose: Frame = { position, rotation: Q.multiply(placed.rotation, turnLocal) };
+    return axis ? Rigid.prepareCompose(axis(pose))(frame) : pose;
+  }
+  const target = block ? { success: true as const, value: block.frame }
+    : plan.launch ? locate(goal.target, { filmSecond: start }) : locate(goal.target, impact, actor);
   if (!target.success) return target;
   const hit: Frame = landing(target.value);
   // A two-link chain cannot span more than the sum of its measured links,
   // even with a completely free wrist or ankle. Test the material point
   // before playback, retaining the same 1 mm endpoint bound as prepareLimbFit.
-  const baseBone: AutoMovieHumanoidBone = arm ? `${side}UpperArm` : `${side}UpperLeg`;
   const upper = actor?.bones?.[Index[baseBone]]?.worldPosition;
   const middle = actor?.bones?.[Index[lower]]?.worldPosition;
   const tip = actor?.bones?.[Index[bone]]?.worldPosition;
   if (actor && upper && middle && tip) {
-    const reach = V.distance(upper, middle) + V.distance(middle, tip) + V.length(frame.position);
+    let protraction = 0;
+    if (arm && plan.brace !== undefined) {
+      const collarBone: AutoMovieHumanoidBone = `${side}Shoulder`;
+      const collarPos = actor.bones?.[Index[collarBone]]?.worldPosition;
+      const rig = context.rigs.get(performer);
+      const collarConstraint = rig?.skeleton?.bones.find((item) => item.bone === collarBone)?.constraint ?? Range[collarBone];
+      const maxFlex = collarConstraint?.flexion?.max ?? 0;
+      if (collarPos && maxFlex > 0) {
+        const collarLen = V.distance(collarPos, upper);
+        protraction = 2 * collarLen * Math.sin(0.5 * maxFlex * Q.DEG2RAD);
+      }
+    }
+    const reach = V.distance(upper, middle) + V.distance(middle, tip) + V.length(frame.position) + protraction;
     const distance = V.distance(Rigid.preparePoint(actor.root)(upper), hit.position);
     if (distance > reach + 0.001)
       return motionFailure("motion.strike", "reach", distance, `a landing within ${reach} metres of the joint`,
@@ -116,18 +141,25 @@ export function strikeTrack(
     // backwards from impact about shaft x drive to recover the windup.
     const rotation: Quaternion = arc && swing
       ? Q.multiply(arc(-swing), hit.rotation)
-      : plan.windup?.rotation ? Q.multiply(plan.windup.rotation, frame.rotation) : hit.rotation;
+      : plan.windup?.rotation ? Q.multiply(plan.windup.rotation, frame.rotation)
+      : !arm ? entered.rotation : hit.rotation;
     chamber = { position: place ? place.value.position : entered.position, rotation };
     if (delivery === start && (V.distance(entered.position, chamber.position) !== 0 ||
         Q.angle(entered.rotation, chamber.rotation) !== 0))
       return motionFailure("motion.strike", "timing", action, "time to enter the windup",
         "The entered pose differs from the requested windup.", path);
   }
-  const approach = delivery > start ? prepareRigidPath([
-    { time: start, pose: entered }, { time: delivery, pose: chamber },
-  ]) : null;
   const duration: number = contact - delivery;
   const travel: number = turn - contact;
+  // A short chamber can also reverse a cubic on the incoming side.
+  // u=t/(t+k*(1-t)) has derivative k at contact. Limit the normalized
+  // end tangent to twice the chord and restore world speed via this map.
+  const span = V.distance(chamber.position, hit.position);
+  const along = V.dot(V.subtract(hit.position, chamber.position), drive);
+  const forwardSpan = along > 0 ? Math.min(span, along) : span;
+  const gain = forwardSpan <= 0 ? 1
+    : plan.braking === "rational" ? Math.max(1, speed * duration / span / 2)
+    : speed * duration > 2 * forwardSpan ? speed * duration / forwardSpan * 2 : 1;
   // Drake a09e1934 common/trajectories/piecewise_polynomial.cc:942-977,
   // test/piecewise_polynomial_generation_test.cc:469-497. Match the two
   // material velocities in metres per second, before inverting the grip.
@@ -135,7 +167,7 @@ export function strikeTrack(
   // has Bernstein controls speed, 3 * follow / travel - speed, 0.
   const run = speed * travel;
   const ratio = travel > 0 && plan.braking === "rational" ? run / follow / 2 : undefined;
-  if (!(speed * duration < Infinity && run < Infinity &&
+  if (!(speed * duration < Infinity && gain < Infinity && run < Infinity &&
       (ratio === undefined ? run <= 3 * follow : ratio > 0 && ratio < Infinity)))
     return motionFailure("motion.strike", "timing", action, "a representable, forward follow-through",
       "The requested speed and turn time would overshoot the stated travel.", path);
@@ -143,36 +175,73 @@ export function strikeTrack(
   // u = r*t/(1-t+r*t) maps [0,1] onto itself with positive derivative
   // r/(1-t+r*t)^2. Thus ds/dsecond starts at 2*follow*r/travel and
   // ends at zero, even when a cubic would reverse before the turn.
-  const onward = ratio !== undefined ? (t: number): number => {
-    const scaled = ratio * t;
-    const u = scaled / (1 - t + scaled);
-    return follow * (u * (2 - u));
-  } : travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
+  // A defensive block arrests the blow at contact instead of passing through the guard.
+  const effectiveFollow = block ? 0 : follow;
+  const onward = block ? undefined
+    : ratio !== undefined ? (t: number): number => {
+        const scaled = ratio * t;
+        const u = scaled / (1 - t + scaled);
+        return follow * (u * (2 - u));
+      }
+    : travel > 0 ? Math3.prepareCubicHermiteValue(0, speed, follow, 0, travel) : undefined;
   // three.js 7817146 src/math/Quaternion.js:709-760 and test/unit/src/math/Quaternion.tests.js:97-158.
   const position = V.prepareLerp(chamber.position, hit.position);
   const attitude = arc && swing
     ? (share: number): Quaternion => Q.multiply(arc((share - 1) * swing), hit.rotation)
     : Q.prepareSlerp(chamber.rotation, hit.rotation);
   const finish: Frame = plan.feint === undefined
-    ? { position: V.addScaled(hit.position, drive, follow), rotation: hit.rotation }
+    ? { position: V.addScaled(hit.position, drive, effectiveFollow), rotation: hit.rotation }
     : { position: position(plan.feint), rotation: attitude(plan.feint) };
+  const brace = plan.brace === undefined ? undefined : prepareBracedHand(
+    context.rigs.get(performer), side, plan.brace, frame.position, actor, hit.position, finish.position);
+  if (plan.brace !== undefined && (!brace || delivery <= start))
+    return motionFailure("motion.strike", "range", action, "a measured arm and admitted wrist and forearm angles",
+      "The hand cannot brace for this chamber.", [...path, "brace"]);
+  const bracedPose = (instantSecond: number, targetPos: Vector, share: number): Frame | undefined => {
+    if (!brace) return undefined;
+    const sampleOwner = context.base(performer, { filmSecond: instantSecond, side: "left" });
+    const sampleMiddle = sampleOwner?.bones?.[Index[lower]];
+    if (!sampleOwner || !sampleMiddle) return undefined;
+    const samplePole = plan.pole && goalFrame(context, plan.pole, { filmSecond: instantSecond, side: "left" }, sampleOwner);
+    const sampleBend = samplePole && samplePole.success
+      ? samplePole.value.position
+      : Rigid.preparePoint(sampleOwner.root)(sampleMiddle.worldPosition);
+    const solved = brace(sampleOwner, targetPos, sampleBend, share);
+    return solved?.rotation
+      ? Rigid.prepareCompose({ position: solved.point, rotation: solved.rotation })(frame)
+      : undefined;
+  };
+  const approachTarget: Frame = bracedPose(delivery, chamber.position, 0) ?? chamber;
+  const approach = delivery > start ? prepareRigidPath([
+    { time: start, pose: entered }, { time: delivery, pose: approachTarget },
+  ]) : null;
+  const windup = plan.windup?.target;
+  const carrier = brace && windup?.type === "offset" && windup.of.type === "root" && !windup.of.entity
+    ? context.base(performer, { filmSecond: delivery })?.root.position : undefined;
   if (![entered, chamber, hit, finish].every((pose: Frame) =>
     [...Object.values(pose.position), ...Object.values(pose.rotation)].every(Number.isFinite)) ||
       !Object.values(velocity).every(Number.isFinite))
     return motionFailure("motion.strike", "range", action, "representable strike frames and speed",
       "The stroke exceeds the available coordinate range.", path);
+  const holdUntil: number = block ? Math.min(end, Math.max(turn, block.release)) : turn;
   let recovery: ((second: number) => Frame) | null = null;
-  if (back !== undefined && turn < end) {
-    const rest = joint({ filmSecond: back, side: "left" });
+  if (back !== undefined && holdUntil < end) {
+    const restRes = joint({ filmSecond: back, side: "left" });
+    if (restRes && !restRes.success) return restRes;
+    const rest = restRes?.value;
     if (!rest) return motionFailure("motion.strike", "reference", bone, "the base at recovery",
       "The terminal joint has no return pose.", path);
-    recovery = prepareRigidPath([{ time: turn, pose: finish },
+    const recoveryStart: Frame = bracedPose(holdUntil, finish.position, 1) ?? finish;
+    recovery = prepareRigidPath([{ time: holdUntil, pose: recoveryStart },
       { time: back, pose: Rigid.prepareCompose(rest)(frame) }]);
   }
   return { success: true, value: {
     point: { bone, side, effector: goal.effector, frame, axis: alignment === "shaft" ? "z" : "y", velocity },
     track: {
       performer, action, limb, start, end,
+      bearing: !!brace,
+      freeArm: brace ? { guard: true, collar: true, arrival: delivery, release: holdUntil,
+        base: (instant) => context.base(performer, instant) } : undefined,
       held: goal.effector.type === "held" ? goal.effector.prop : undefined,
       at(instant, owner) {
         const t: number = instant.filmSecond;
@@ -182,37 +251,66 @@ export function strikeTrack(
           "The strike has no bend plane.", path);
         const pole = plan.pole && goalFrame(context, plan.pole, instant, owner);
         if (pole && !pole.success) return pole;
-        const bend: Vector = pole ? pole.value.position : Rigid.preparePoint(owner.root)(middle.worldPosition);
+        // ozz-animation 744eb9d src/animation/runtime/ik_two_bone_job.cc:231-279
+        // and test/animation/runtime/ik_two_bone_job_tests.cc:264-338.
+        // Preserve the entered bend plane unless the author supplies a pole.
+        const bend = pole ? pole.value.position : Rigid.preparePoint(owner.root)(middle.worldPosition);
         let pose: Frame;
+        let advance = 0;
+        let poleWeight = 0;
         if (approach && t < delivery) pose = approach(t);
         else if (t < contact) {
           const moving = live && goalFrame(context, goal.target, instant, owner);
           if (moving && !moving.success) return moving;
           const mark: Frame = moving ? landing(moving.value) : hit;
-          const [h00, , h01, h11] = Interpolation.cubicHermiteBasis((t - delivery) / duration, 0);
+          const fraction = (t - delivery) / duration;
+          const u = fraction / (fraction + gain * (1 - fraction));
+          const [h00, , h01, h11] = Interpolation.cubicHermiteBasis(u, 0);
+          poleWeight = h01;
           const share: number = h01 * (plan.feint ?? 1);
           // Release the live displacement with the Hermite start weight.
           // Its value and derivative vanish at impact, so the carrier's
           // speed cannot add to the requested world contact velocity.
-          const point: Vector = moving
+          let point: Vector = moving
             ? V.addScaled(position(share), V.subtract(mark.position, hit.position), share * h00)
             : position(share);
+          if (carrier) point = V.addScaled(point, V.subtract(owner.root.position, carrier), h00);
           pose = {
-            position: plan.feint === undefined ? V.addScaled(point, velocity, duration * h11) : point,
+            position: plan.feint === undefined ? V.addScaled(point, velocity, duration / gain * h11) : point,
             rotation: moving && inverseHit
               ? Q.multiply(Q.prepareSlerp(Q.identity(), Q.multiply(mark.rotation, inverseHit))(share * h00), attitude(share))
               : attitude(share),
           };
-        } else if (onward && t < turn) pose = { position: V.addScaled(hit.position, drive,
-          onward((t - contact) / travel)), rotation: hit.rotation };
-        else pose = recovery ? recovery(t) : finish;
+        } else if (onward && t < turn) {
+          const metres = onward((t - contact) / travel);
+          advance = metres / follow;
+          poleWeight = 1;
+          pose = { position: V.addScaled(hit.position, drive, metres), rotation: hit.rotation };
+        } else if (t < holdUntil) {
+          advance = 1;
+          poleWeight = 1;
+          pose = finish;
+        } else {
+          advance = 1;
+          const w = back !== undefined && back > holdUntil
+            ? Math.min(1, Math.max(0, (back - t) / (back - holdUntil))) : 1;
+          poleWeight = w * w * (3 - 2 * w);
+          pose = recovery ? recovery(t) : finish;
+        }
+        if (brace && delivery <= t && t <= holdUntil) {
+          const goal = brace(owner, pose.position, bend, advance, poleWeight);
+          return goal ? { success: true, value: { ...goal, ...(t === contact ? { contact: frame.position, touch: true } : {}) } }
+            : motionFailure("motion.strike", "reach", action, "a nonsingular elbow and wrist",
+              "The striking hand lacks a measurable bend plane.", path);
+        }
         const tip: Frame = parent(pose);
         if (![...Object.values(tip.position), ...Object.values(tip.rotation)].every(Number.isFinite))
           return motionFailure("motion.strike", "range", action, "a representable end-joint frame",
             "The strike exceeds the available coordinate range.", path);
         return { success: true, value: {
           point: tip.position, rotation: tip.rotation, bend, reach: "exact",
-          ...(t === contact && plan.feint === undefined ? { contact: frame.position, touch: true } : {}),
+          ...(t === contact && plan.feint === undefined && plan.clearance === undefined
+            ? { contact: frame.position, touch: true } : {}),
         } };
       },
     },

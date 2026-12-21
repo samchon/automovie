@@ -12,8 +12,10 @@ import type {
 
 import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
+import { humanNativeCalipersRead } from "../../calibration/native-calipers/humanNativeCalipersRead";
 import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
 import { humanResultReason } from "../../result/humanResultReason";
+import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import { humanNativeScaleProfileOf } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import { canShareHumanConicLoftResolver } from "../conic-loft/canShareHumanConicLoftResolver";
 import { humanConicLoftMirror } from "../conic-loft/humanConicLoftMirror";
@@ -226,9 +228,30 @@ export function humanNativeFamilyCreate(
               centred ? spec.centre : undefined,
             );
         }
-        return humanConicLoftPart(
+        const registered = humanConicLoftPart(
           { ...family, native: undefined, reliefs: undefined, turn: undefined },
           rows!,
+        );
+        if (!spec.digitSections) return registered;
+        // Registering the web changes the conic fit, including between
+        // unchanged knots. Restore only the two measured diameters. Keep
+        // every fitted knot fixed, including the parent's landing points.
+        const sites: [number, AutoMovieVector2Tuple][] = family.knots.map(
+          (s) => [s, [1, 1]],
+        );
+        for (const [s, ratio] of spec.digitSections) {
+          const rest = humanNativeCalipersRead(original, s);
+          const actual = humanNativeCalipersRead(registered, s);
+          const depth = rest.depth * ratio[0] / actual.depth;
+          const breadth = rest.breadth * ratio[1] / actual.breadth;
+          if (family.knots.includes(s)) {
+            if (Math.abs(depth - 1) > 1e-12 || Math.abs(breadth - 1) > 1e-12)
+              throw new Error("Digit caliper conflicts with its root landing at " + s);
+          } else sites.push([s, [depth, breadth]]);
+        }
+        return humanNativeSourceLawCreate(
+          registered, spec.axis,
+          humanNativeScaleProfileCreate(sites.sort(([a], [b]) => a - b)), [],
         );
       }
       const source: IAutoMovieViewPart = resolveSource();

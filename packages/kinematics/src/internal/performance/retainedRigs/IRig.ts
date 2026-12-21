@@ -16,6 +16,7 @@ import type { IStepClock } from "../../human-step-over/IStepClock";
 import type { IBodyGeometry } from "../IBodyGeometry";
 
 export interface IRig {
+  readonly affordances?: IAutoMovieModelProducts["affordances"];
   readonly saddleDepths?: ReadonlyMap<string, number>;
   readonly roundHandles?: ReadonlySet<string>;
   readonly attributes?: IAutoMovieMotionHumanPerformer["attributes"];

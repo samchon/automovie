@@ -110,3 +110,21 @@ test("a long terminal descent takes distance divided by speed even beyond the ex
   assert.ok(nclose(plan.value.seconds, 1000 / speed, tolerance));
   assert.ok(nclose(plan.value.velocity.y, -speed, tolerance));
 });
+
+test("body-landing glide refuses missing or non-positive friction", () => {
+  for (const friction of [0, -0.4, Number.NaN]) {
+    const refused = prepareAerialClock({
+      entry,
+      parts: [
+        { type: "flight", props: {
+          start: "flight", end: "touchdown", launch: { x: 0, y: 1.5, z: 2 },
+          landing: "body", turns: { axis: "sagittal", somersaults: 0.25 },
+        } },
+        { type: "glide", props: {
+          on: { type: "body", part: "rightSide", start: "touchdown", end: "end", friction },
+        } },
+      ],
+    });
+    assert.ok(!refused.success);
+  }
+});

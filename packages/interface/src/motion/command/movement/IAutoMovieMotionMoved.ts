@@ -3,6 +3,7 @@ import type { IAutoMovieFluidSpraySample } from "../../../fluid/IAutoMovieFluidS
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMesh } from "../../../model/IAutoMovieMesh";
+import type { IAutoMovieModelPart } from "../../../model/IAutoMovieModelPart";
 import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";
 import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionHumanSheath } from "../../human/templates/interaction/IAutoMovieMotionHumanSheath";
@@ -14,6 +15,12 @@ export interface IAutoMovieMotionMoved {
    * first. Empty for a movement of a surface alone.
    */
   readonly bodies: readonly IAutoMovieMotionMoved.IBody[];
+
+  /** The last fractured body and its pieces, when this movement breaks one. */
+  readonly fracture?: {
+    /** Prepare the piece meshes with the given material id, or null for the default. */
+    layout(material: string | null): IAutoMovieMotionMoved.IFractureLayout;
+  };
 
   /** The displaced ground or water. Absent when the movement moves none. */
   readonly surface?: IAutoMovieMotionMoved.ISurface;
@@ -48,6 +55,26 @@ export interface IAutoMovieMotionMoved {
 
 /** Readers of {@link IAutoMovieMotionMoved}. */
 export namespace IAutoMovieMotionMoved {
+  /** A snapshot of the broken model in its impact frame. Treat shared parts as immutable. */
+  export interface IFractureLayout {
+    /** Film second at which the source body splits. */
+    readonly impact: number;
+    /** Untransformed piece meshes in fracture site order. */
+    readonly parts: readonly IAutoMovieModelPart[];
+    /** Film second of each stop in parts order, or null without a stop in the take. */
+    readonly rests: readonly (number | null)[];
+    /**
+     * Read a finite film second, holding endpoint poses outside the movement.
+     * Before impact the whole body moves. After impact only local parts move.
+     * The intact and fully settled intervals each share one parts array.
+     * Throws RangeError for a nonfinite second.
+     */
+    at(filmSecond: number): {
+      readonly root: IAutoMovieRigidTransform;
+      readonly parts: readonly IAutoMovieModelPart[];
+    };
+  }
+
   /** A cord's appearance and centreline on the film clock. */
   export interface ILine {
     /** Scene subject of the cord. */

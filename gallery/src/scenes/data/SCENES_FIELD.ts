@@ -1,4 +1,5 @@
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -90,7 +91,7 @@ function throwInArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -145,7 +146,7 @@ function setShotArm(
   const stroke = placed([0, 0.85, 0.42], [0, 1, 0.4]);
   return {
     side,
-    elbow: { type: "preset", preset: "forward" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -287,13 +288,21 @@ const NOD_TARGET: IAutoMovieVector3 = {
 
 /** The 6 m/s nod-on and its height at the authored chest mark. */
 const NOD_SPEED: number = 6;
-const NOD_FLIGHT: number = Math.hypot(
-  NOD_TARGET.x - THROW_AT.x,
-  NOD_TARGET.z - THROW_AT.z,
-) / NOD_SPEED;
-const NOD_LIFT: number =
-  (NOD_TARGET.y - THROW_AT.y +
-    AutoMovieGeometryGravity.STANDARD * NOD_FLIGHT ** 2 / 2) / NOD_FLIGHT;
+const NOD = (() => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const result = compiler.motion.ballistic({
+      from: THROW_AT,
+      to: NOD_TARGET,
+      speed: NOD_SPEED,
+      constraint: "horizontal",
+    });
+    if (!result.success) throw new Error(result.errors.map((error) => error.reason).join("\n"));
+    return result.value;
+  } finally {
+    compiler.close();
+  }
+})();
 
 /**
  * One side shuffle's foot timing: each foot takes the motion defaults'
@@ -405,7 +414,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             impact: 0.4,
             recovery: 0.5,
             speed: NOD_SPEED,
-            lift: NOD_LIFT,
+            lift: NOD.velocity.y,
           },
           {
             anchor: "fs-header",
@@ -432,7 +441,7 @@ export const SCENES_FIELD: readonly IScene[] = [
               of: "fs-header",
               event: "stroke",
               align: "trap",
-              offset: NOD_FLIGHT,
+              offset: NOD.time,
             },
           },
         ),

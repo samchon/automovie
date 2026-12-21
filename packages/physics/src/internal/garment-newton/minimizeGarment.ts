@@ -142,7 +142,7 @@ export function minimizeGarment(props: {
     const target: Float64Array = props.close!(x);
     for (let i: number = 0; i < size; ++i) contacts.steps[i] = target[i]! - x[i]!;
     if (contacts.advance(1) < 1) {
-      if (!approach?.stalled() || !projectGarmentSeams(contacts, stitches, target)) return false;
+      if (!approach?.stalled() || !projectGarmentSeams(contacts, stitches, target, steps)) return false;
       for (let i: number = 0; i < size; ++i) contacts.steps[i] = target[i]! - x[i]!;
       if (contacts.advance(1) < 1) return false;
     }

@@ -1,13 +1,19 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
+
+type Measure = IAutoMovieModelDeclaration.IBind<
+  number,
+  AutoMovieArchetypeStageWeaponProp.Dimension
+>;
 
 /**
  * A ball on a thin connector that swings up to half a turn about the shaft's
  * top. The hinge's axis points out of the silhouette along `+Z`.
  */
-export function declareStageLinkedHead(
-  height: number,
-  shaft: number,
-): IStageWeaponHead {
+export function declareStageLinkedHead(shaft: Measure): IStageWeaponHead {
+  const height = { dimension: "height" } as const;
   const pivot = { part: "shaft", align: { y: "max" } } as const;
   return {
     shaft: 0.5,
@@ -17,7 +23,7 @@ export function declareStageLinkedHead(
         color: "#bca6df",
         shape: {
           type: "strut",
-          radius: 0.32 * shaft,
+          radius: { operator: "*", left: 0.32, right: shaft },
           from: pivot,
           to: { part: "ornament" },
         },
@@ -25,7 +31,7 @@ export function declareStageLinkedHead(
       {
         id: "ornament",
         color: "#968ccc",
-        shape: { type: "sphere", radius: 0.11 * height },
+        shape: { type: "sphere", radius: { operator: "*", left: 0.11, right: height } },
       },
     ],
     connections: [

@@ -73,13 +73,18 @@ test("invalid trees and active requests refuse before any passive simulation", (
   assert.ok(!motor.success && motor.errors[0]!.kind === "target" && motor.value === null);
 });
 
-test("an angular motor respects each direction's impulse cap and preserves net spin momentum", () => {
+test.each([
+  { strength: 1, override: undefined },
+  { strength: 0.5, override: undefined },
+  { strength: 1, override: 0.25 },
+])("an angular motor respects each direction's impulse cap and preserves net spin momentum at $strength with override $override", ({ strength, override }) => {
   for (const sign of [-1, 1]) {
     const profile = chain();
     profile.joints[0]!.axes = [{ axis: "x", minimum: -1, maximum: 1, channel: "turn",
       stiffness: 1000, damping: 1, maximumTorque: 0.03, reverseTorque: 0.01 }];
     const body = F.body("chain", profile, 1 / 120);
-    body.targets[1]!.strength = 1;
+    body.targets[1]!.strength = strength;
+    if (override !== undefined) body.targets[1]!.jointStrength = { middle: override };
     body.targets[1]!.segments.tip!.rotation = { x: sign * Math.sin(0.25), y: 0, z: 0, w: Math.cos(0.25) };
     const input = F.input([body], 1 / 120);
     input.substeps = 1;
@@ -87,7 +92,8 @@ test("an angular motor respects each direction's impulse cap and preserves net s
     assert.ok(result.success);
     const { root, tip } = result.value.frames[1]!.bodies.chain!;
     const momentum = tip!.angularVelocity.x * profile.segments[1]!.inertia.x;
-    assert.ok(Math.abs(momentum - (sign > 0 ? 0.03 : -0.01) / 120) < 1e-12);
+    const expected = (sign > 0 ? 0.03 : -0.01) * (override ?? strength) / 120;
+    assert.ok(Math.abs(momentum - expected) < 1e-12, `expected ${expected}, observed ${momentum}`);
     assert.ok(Math.abs(root!.angularVelocity.x + tip!.angularVelocity.x) < 1e-12);
     assert.deepEqual(result.value.tracking[0]!.saturated, ["x"]);
   }
@@ -121,9 +127,77 @@ test("only a positive impulse on the selected shape withdraws the bounded root d
   const miss = simulateRigidScene(input);
   assert.ok(miss.success);
   assert.deepEqual(miss.value.steps[2]!.released, []);
-  assert.ok(Math.abs(miss.value.frames[2]!.bodies.foot!.root!.velocity.x - 0.2) < 1e-12);
+  // Step 1's floor push lifts the root in +Y; at step 2 the isotropic 3D root
+  // drive caps ||impulse|| = maximumRootForce * dt = 0.1 along the predicted 3D error.
+  const f1 = miss.value.frames[1]!.bodies.foot!.root!;
+  const f2 = miss.value.frames[2]!.bodies.foot!.root!;
+  const ex = 1 - (f1.position.x + f1.velocity.x / 120);
+  const ey = 1 - (f1.position.y + f1.velocity.y / 120);
+  const ez = -(f1.position.z + f1.velocity.z / 120);
+  const norm = Math.hypot(ex, ey, ez);
+  assert.ok(ey < 0, "step 1 floor impulse lifts the root above target.y");
+  const expectedDx = 0.1 * (ex / norm);
+  const expectedDy = 0.1 * (ey / norm);
+  assert.ok(Math.abs(f2.velocity.x - (f1.velocity.x + expectedDx)) < 1e-12);
+  assert.ok(Math.abs(f2.velocity.y - (f1.velocity.y + expectedDy + miss.value.contacts[1]!.impulse!)) < 1e-12);
+  assert.ok(Math.abs(Math.hypot(f2.velocity.x - f1.velocity.x, f2.velocity.y - f1.velocity.y - miss.value.contacts[1]!.impulse!, f2.velocity.z - f1.velocity.z) - 0.1) < 1e-12);
   body.releaseOnContact.shapes = ["unknown"];
   assert.equal(simulateRigidScene(input).success, false);
+});
+
+test("scales the isotropic 3D root drive cap by target strength and post-contact softening", () => {
+  for (const strength of [1, 0.5]) {
+    const body = F.body("cube", cube(), 1 / 120);
+    body.complianceDuration = 0;
+    body.maximumRootForce = 12;
+    body.rootStiffness = 1000;
+    body.targets[1]!.strength = strength;
+    body.targets[1]!.segments.root!.position.x = 1;
+    body.targets[1]!.segments.root!.position.y = 2;
+    const input = F.input([body], 1 / 120);
+    input.substeps = 1;
+    const result = simulateRigidScene(input);
+    assert.ok(result.success);
+    const v = result.value.frames[1]!.bodies.cube!.root!.velocity;
+    const cap = strength * 12 / 120;
+    assert.ok(Math.abs(Math.hypot(v.x, v.y, v.z) - cap) < 1e-12);
+    assert.ok(Math.abs(v.x - cap / Math.SQRT2) < 1e-12);
+    assert.ok(Math.abs(v.y - cap / Math.SQRT2) < 1e-12);
+  }
+  // Post-contact softening caps a saturated root drive at complianceStrength * maximumRootForce,
+  // and recovers cleanly when complianceStrength = 0 expires mid-step across substeps.
+  for (const [complianceStrength, expectedSoftSubstep] of [[0.3, 0.3 * 12 / 240], [0, 0]] as const) {
+    const body = F.body("pad", cube(), 2 / 120);
+    // Contact on step 1 substep 0 (end = 1/240) lifts the box clear of the floor
+    // and softens through time < 3/240 (step 1 substep 1 and step 2 substep 0),
+    // expiring mid-step at step 2 substep 1 (time = 3/240).
+    body.complianceDuration = 2 / 240;
+    body.complianceStrength = complianceStrength;
+    body.maximumRootForce = 12;
+    body.rootStiffness = 1000;
+    for (const target of body.targets.slice(1)) {
+      target.strength = 1;
+      target.segments.root!.position.x = 1;
+    }
+    const input = F.input([body], 2 / 120);
+    input.substeps = 2;
+    input.floor = 0.5005;
+    // Small upward impulse lets substep 0 register a positive floor contact impulse
+    // and lift clear of the floor before substep 1 without refreshing softening.
+    input.impulses.push({
+      body: "pad", bone: "root", step: 1,
+      point: { x: 0, y: 1, z: 0 }, impulse: { x: 0, y: 0.05, z: 0 },
+    });
+    const result = simulateRigidScene(input);
+    assert.ok(result.success);
+    assert.equal(result.value.contacts.length, 4, "only step 1 substep 0 contacts the floor");
+    const f1 = result.value.frames[1]!.bodies.pad!.root!;
+    const f2 = result.value.frames[2]!.bodies.pad!.root!;
+    // Step 1: full substep 0 (0.05) + softened substep 1.
+    assert.ok(Math.abs(f1.velocity.x - (12 / 240 + expectedSoftSubstep)) < 1e-4, `strength=${complianceStrength} f1.vx=${f1.velocity.x}`);
+    // Step 2: softened substep 0 + recovered full substep 1 (0.05) after mid-step expiry.
+    assert.ok(Math.abs(f2.velocity.x - f1.velocity.x - (expectedSoftSubstep + 12 / 240)) < 1e-4, `strength=${complianceStrength} dv2=${f2.velocity.x - f1.velocity.x}`);
+  }
 });
 
 test("a simulation-only pad transmits floor load to its segment without adding another mass", () => {

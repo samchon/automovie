@@ -14,7 +14,8 @@ import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptio
 import { prepareInspectionRayTraversal } from "../collision-inspection/prepareInspectionRayTraversal";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
-import { frameInspectionRay } from "../diagnostic-overlays/frameInspectionRay";
+import type { IPreparedFrameInspectionRay } from "../diagnostic-overlays/IPreparedFrameInspectionRay";
+import { prepareFrameInspectionRay } from "../diagnostic-overlays/prepareFrameInspectionRay";
 import type { ICameraRaySurface } from "./ICameraRaySurface";
 import type { INearSurfaceTally } from "./INearSurfaceTally";
 import { NEAR_SURFACE_GRID } from "./NEAR_SURFACE_GRID";
@@ -75,6 +76,24 @@ export function measureInspectionNearSurface(
       held.add(object);
     });
 
+  const totalRays: number = NEAR_SURFACE_GRID * NEAR_SURFACE_GRID;
+  if (
+    snapshot.value.surfaces.length === 0 ||
+    snapshot.value.surfaces.every((surface: IInspectionSurface): boolean =>
+      held.has(surface.object),
+    )
+  )
+    return {
+      success: true,
+      value: {
+        rays: totalRays,
+        fraction: 0,
+        triangles: snapshot.value.triangles,
+        skipped: snapshot.value.skipped,
+        nodes: [],
+      },
+    };
+
   const surfaces: ICameraRaySurface[] = snapshot.value.surfaces.map(
     (surface: IInspectionSurface, ordinal: number): ICameraRaySurface => ({
       ...surface,
@@ -85,6 +104,7 @@ export function measureInspectionNearSurface(
   const traverse: IInspectionRayTraversal<ICameraRaySurface> = prepareInspectionRayTraversal(
     surfaces,
   );
+  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(camera);
   const step: THREE.Vector3 = new THREE.Vector3();
   const nodes: Map<string, INearSurfaceTally> = new Map<
     string,
@@ -93,13 +113,13 @@ export function measureInspectionNearSurface(
   const at: THREE.Vector3 = new THREE.Vector3();
   let near: number = 0;
   let rays: number = 0;
-  for (let row: number = 0; row < NEAR_SURFACE_GRID; ++row)
+  for (let row: number = 0; row < NEAR_SURFACE_GRID; ++row) {
+    const ndcY: number = 1 - ((row + 0.5) / NEAR_SURFACE_GRID) * 2;
     for (let column: number = 0; column < NEAR_SURFACE_GRID; ++column) {
       ++rays;
-      const ray: IInspectionFrameRay | null = frameInspectionRay(
-        camera,
+      const ray: IInspectionFrameRay | null = frameRay.scratch(
         ((column + 0.5) / NEAR_SURFACE_GRID) * 2 - 1,
-        1 - ((row + 0.5) / NEAR_SURFACE_GRID) * 2,
+        ndcY,
       );
       if (ray === null || ray.along <= 0) continue;
       // Travel at which the ray reaches the distance, clipped to the far plane.
@@ -126,8 +146,8 @@ export function measureInspectionNearSurface(
       if (winning < 0) continue;
       const owner: ICameraRaySurface = surfaces[winning]!;
       if (held.has(owner.object)) continue;
-      at.set(...ray.origin).addScaledVector(
-        step.set(...ray.direction),
+      at.set(ray.origin[0], ray.origin[1], ray.origin[2]).addScaledVector(
+        step.set(ray.direction[0], ray.direction[1], ray.direction[2]),
         nearest,
       );
       const depth: number = ray.depth(at);
@@ -149,6 +169,7 @@ export function measureInspectionNearSurface(
         }
       }
     }
+  }
   return {
     success: true,
     value: {

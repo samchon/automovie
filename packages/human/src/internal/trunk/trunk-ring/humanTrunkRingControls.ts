@@ -11,6 +11,7 @@ import { HUMAN_TRUNK_GUIDES_ORDER } from "../trunk-guides/HUMAN_TRUNK_GUIDES_ORD
 import { HUMAN_TRUNK_GUIDES_SECTORS } from "../trunk-guides/HUMAN_TRUNK_GUIDES_SECTORS";
 import { humanTrunkGuidesJet } from "../trunk-guides/humanTrunkGuidesJet";
 import { humanTrunkGuidesSector } from "../trunk-guides/humanTrunkGuidesSector";
+import { HUMAN_TRUNK_RING_WEIGHTS } from "./HUMAN_TRUNK_RING_WEIGHTS";
 import { humanTrunkRingSpeeds } from "./humanTrunkRingSpeeds";
 
 /**
@@ -55,7 +56,7 @@ export function humanTrunkRingControls(
         return humanTrunkGuidesSector(sector, section, [
           v[j]!,
           v[j + 1]!,
-        ]);
+        ], HUMAN_TRUNK_RING_WEIGHTS[j]);
       },
     );
 

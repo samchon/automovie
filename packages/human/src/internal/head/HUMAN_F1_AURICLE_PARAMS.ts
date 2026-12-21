@@ -2,6 +2,8 @@ import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1Pl
 import { humanF1PlacementPoints } from "../native-body/f1-placement/humanF1PlacementPoints";
 import { HUMAN_F1_EAR_PORT } from "../native-body/f1/HUMAN_F1_EAR_PORT";
 import type { IHumanAuricleParams } from "./auricle/IHumanAuricleParams";
+import { buildHumanLobuleProfile } from "./auricle/buildHumanLobuleProfile";
+import { buildHumanHeadRings } from "./head-section/buildHumanHeadRings";
 
 /**
  * Pure specimen parameter preset for the f1 auricle (`+Z` side; mirrored for `-Z`).
@@ -30,33 +32,21 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
   name: "auricle",
   centres: humanF1PlacementPoints("auricle"),
   up: humanF1PlacementDirection("auricle.up"),
-  knots: [0, 1, 2, 3.2, 4.4, 5.6, 6.8, 8, 9.2, 10.4, 11, 11.6, 11.98],
-  values: [
-    // front (+u) extreme: u
-    [23.472, 21.922, 20.408, 18.897, 17.469, 15.115, 11.208, 11.797, 6.422, 2.297, 1.117, 0.42, 0.06],
-    // front (+u) extreme: v
-    [0.584, -1.159, -1.246, 0.033, 2.644, 4.405, 18.041, 18.041, 18.041, 0, 0, 0, 0],
-    // side (+v) extreme: u
-    [9.858, 13.624, 14.504, 14.845, 13.118, 13.044, 11.973, 11.973, 11.973, 0, 0, 0, 0],
-    // side (+v) extreme: v
-    [31.475, 28.877, 28.099, 28.065, 29.941, 28.736, 19.281, 14.84, 8.343, 2.297, 1.117, 0.42, 0.06],
-    // back (-u) extreme: u
-    [-10.736, -9.123, -7.815, -10.952, -18.099, -18.615, -12.344, -8.25, -6.535, -2.297, -1.117, -0.42, -0.06],
-    // back (-u) extreme: v
-    [-2.456, -2.283, -3.526, -3.387, -14.577, -15.21, -11.877, 0.471, 0.624, 0, 0, 0, 0],
-    // side (-v) extreme: u
-    [5.856, 6.57, 7.212, 4.029, -2.266, -4.367, 2.258, 0.9, -0.601, 0, 0, 0, 0],
-    // side (-v) extreme: v
-    [-29.215, -25.89, -24.005, -25.677, -30.097, -29.785, -23.675, -12.41, -8.611, -2.297, -1.117, -0.42, -0.06],
-    // shoulder rho of the arc after anchor 0
-    [0.409, 0.405, 0.407, 0.414, 0.424, 0.427, 0.42, 0.42, 0.42, 0.414, 0.414, 0.414, 0.414],
-    // shoulder rho of the arc after anchor 1
-    [0.383, 0.361, 0.339, 0.373, 0.418, 0.448, 0.416, 0.412, 0.431, 0.414, 0.414, 0.414, 0.414],
-    // shoulder rho of the arc after anchor 2
-    [0.404, 0.404, 0.391, 0.409, 0.413, 0.416, 0.413, 0.406, 0.42, 0.414, 0.414, 0.414, 0.414],
-    // shoulder rho of the arc after anchor 3
-    [0.4, 0.401, 0.397, 0.389, 0.382, 0.376, 0.414, 0.364, 0.403, 0.414, 0.414, 0.414, 0.414],
-  ],
+  ...buildHumanHeadRings([
+    [0, [23.472, 0.584, 0.409], [9.858, 31.475, 0.383], [-10.736, -2.456, 0.404], [5.856, -29.215, 0.4]],
+    [1, [21.922, -1.159, 0.405], [13.624, 28.877, 0.361], [-9.123, -2.283, 0.404], [6.57, -25.89, 0.401]],
+    [2, [20.408, -1.246, 0.407], [14.504, 28.099, 0.339], [-7.815, -3.526, 0.391], [7.212, -24.005, 0.397]],
+    [3.2, [18.897, 0.033, 0.414], [14.845, 28.065, 0.373], [-10.952, -3.387, 0.409], [4.029, -25.677, 0.389]],
+    [4.4, [17.469, 2.644, 0.424], [13.118, 29.941, 0.418], [-18.099, -14.577, 0.413], [-2.266, -30.097, 0.382]],
+    [5.6, [15.115, 4.405, 0.427], [13.044, 28.736, 0.448], [-18.615, -15.21, 0.416], [-4.367, -29.785, 0.376]],
+    [6.8, [11.208, 18.041, 0.42], [11.973, 19.281, 0.416], [-12.344, -11.877, 0.413], [2.258, -23.675, 0.414]],
+    [8, [11.797, 18.041, 0.42], [11.973, 14.84, 0.412], [-8.25, 0.471, 0.406], [0.9, -12.41, 0.364]],
+    [9.2, [6.422, 18.041, 0.42], [11.973, 8.343, 0.431], [-6.535, 0.624, 0.42], [-0.601, -8.611, 0.403]],
+    [10.4, [2.297, 0, 0.414], [0, 2.297, 0.414], [-2.297, 0, 0.414], [0, -2.297, 0.414]],
+    [11, [1.117, 0, 0.414], [0, 1.117, 0.414], [-1.117, 0, 0.414], [0, -1.117, 0.414]],
+    [11.6, [0.42, 0, 0.414], [0, 0.42, 0.414], [-0.42, 0, 0.414], [0, -0.42, 0.414]],
+    [11.98, [0.06, 0, 0.414], [0, 0.06, 0.414], [-0.06, 0, 0.414], [0, -0.06, 0.414]],
+  ]),
   pitch: 0.5,
   turn: 0.1,
   radiusRelief: {
@@ -376,7 +366,9 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
       0, 0, 0, 0,
     ],
   },
-  heightRelief: {
+  // ESTIMATE. The lobule rolls around station 5.21 mm and phase 1.105 rad
+  // on this lattice. Spread its crowded anterior rings over the free lobe.
+  heightRelief: buildHumanLobuleProfile({
     name: "auricle.height",
     stations: { start: -3, end: 12 },
     phases: { start: 0, end: 2 * Math.PI },
@@ -774,7 +766,7 @@ export const HUMAN_F1_AURICLE_PARAMS: IHumanAuricleParams = {
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
       0, 0, 0, 0, 0, 0, 0, 0,
     ],
-  },
+  }, [30, 20], [11, 6], 1.25),
   poleAxis: humanF1PlacementDirection("auricle.pole.axis"),
   conchaFloor: {
     poleStationMm: 11.65,

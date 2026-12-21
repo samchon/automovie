@@ -151,13 +151,13 @@ function object(id: "cup" | "phone" | "bag"): Prop {
 
 // Drinking transport and dwell from Alt Murphy et al. (2006), Table 2.
 // https://doi.org/10.1186/1743-0003-3-18
-for (const [prop, contact, region, arrival, hold, transport] of [
-  ["cup", "drink", "mouth", "atMouth", 1.71, { approach: 1.15, recover: 1.77 }],
-  ["phone", "phone", "earRight", "atEar", 3, visit],
+for (const [prop, site, contact, region, arrival, hold, transport] of [
+  ["cup", "lip", "drink", "mouth", "atMouth", 1.71, { approach: 1.15, recover: 1.77 }],
+  ["phone", "screen", "phone", "earRight", "atEar", 3, visit],
 ] as const) {
   test(`${prop} stays in the same grip and its mime preserves the contact clock`, () => {
     const input = { ...transport, hand: "right", region, contact, arrival, hold, strokeSeconds: 0 } as const;
-    const play = Face.handToFace({ ...input, prop });
+    const play = Face.handToFace({ ...input, prop, site });
     const reader = success(prepare(play, [object(prop)]));
     const window = clock(reader, play, arrival, hold);
     const end = reader.actions[0]!.interval.end;
@@ -193,7 +193,7 @@ test("an occupied hand, a wrong grip and negative intervals refuse independently
   assert.ok(busy.errors.some((error) => error.kind === "conflict" && error.value === "right" &&
     error.segments.slice(-3).join(".") === "require.free.0"));
   const wrong = prepare(Face.handToFace({
-    ...visit, contact: "phone", hand: "left", prop: "phone", region: "earLeft", arrival: "atEar", hold: 3, strokeSeconds: 0,
+    ...visit, contact: "phone", hand: "left", prop: "phone", site: "screen", region: "earLeft", arrival: "atEar", hold: 3, strokeSeconds: 0,
   }), [object("phone")]);
   assert.equal(wrong.success, false);
   assert.ok(wrong.errors.some((error) => error.kind === "participant" && error.value === "phone" &&
@@ -201,7 +201,7 @@ test("an occupied hand, a wrong grip and negative intervals refuse independently
   for (const [field, index] of [["hold", 2], ["strokeSeconds", 1]] as const) {
     const negative = prepare(Face.handToFace({ ...wipe, [field]: -0.01 }));
     assert.equal(negative.success, false);
-    assert.ok(negative.errors.some((error) => error.kind === "timing" && error.producer === "motion.phase" &&
+    assert.ok(negative.errors.some((error) => error.kind === "parameter" && error.domain === "compiler" && error.producer === "motion.phase" &&
       error.segments.slice(-3).join(".") === `phases.${index}.length`));
   }
   const play = Face.handToFace(wipe);

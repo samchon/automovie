@@ -23,7 +23,7 @@ export function planBearings(reader: Reader, grid: number[]) {
     list.push(row);
     bases.set(row.performer, list);
   }
-  const rests = new Map<string, Map<number, { until: number; seated: boolean }>>();
+  const rests = new Map<string, Map<number, { until: number; base: Reader.IAction["exitBase"] }>>();
   const prefixes = new Map<string, number>();
   for (const [id, list] of bases) {
     list.sort((a, b) => a.interval.start - b.interval.start);
@@ -31,10 +31,11 @@ export function planBearings(reader: Reader, grid: number[]) {
     if (first.entryBase === "standing" && first.interval.start > start) prefixes.set(id, first.interval.start);
     for (const [i, row] of list.entries()) {
       const until = list[i + 1]?.interval.start ?? end;
-      const seated = row.exitBase === "seated";
-      if ((!seated && row.exitBase !== "standing") || row.interval.end >= until) continue;
-      const idle = rests.get(id) ?? new Map<number, { until: number; seated: boolean }>();
-      idle.set(row.interval.end, { until, seated });
+      const base = row.exitBase;
+      if ((base !== "standing" && base !== "seated" && base !== "kneeling" && base !== "lying") ||
+          row.interval.end >= until) continue;
+      const idle = rests.get(id) ?? new Map<number, { until: number; base: Reader.IAction["exitBase"] }>();
+      idle.set(row.interval.end, { until, base });
       rests.set(id, idle);
     }
   }
@@ -44,8 +45,10 @@ export function planBearings(reader: Reader, grid: number[]) {
       (c.part === "leftFoot" || c.part === "rightFoot");
     const from = ground && prefixes.get(c.performer) === c.start ? start : c.start;
     const rest = rests.get(c.performer)?.get(c.end);
-    const seat = rest?.seated && c.kind === "seat" && c.part === "seat" && c.support.kind !== "person";
-    const to = rest && (ground || seat) ? rest.until : c.end;
+    const seat = rest?.base === "seated" && c.kind === "seat" && c.part === "seat" && c.support.kind !== "person";
+    const floor = (rest?.base === "kneeling" || rest?.base === "lying") &&
+      c.support.kind === "ground" && c.kind !== "grip" && c.kind !== "strike";
+    const to = rest && (ground || seat || floor) ? rest.until : c.end;
     if (from > end || to < start) continue;
     if (c.kind === "grip" && c.support.kind !== "ground" &&
         (c.support.kind !== "prop" || c.support.followDisplayedHand || c.support.materialParticle !== undefined)) continue;

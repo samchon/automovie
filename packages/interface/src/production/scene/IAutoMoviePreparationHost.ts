@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerMotion } from "../../compiler/IAutoMovieCompilerMotion";
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 
 /** Optional progress port installed by a preparation host for its own realm. */
@@ -9,6 +10,9 @@ export interface IAutoMoviePreparationHost {
     act: string,
   ): () => void;
 
+  /** Completed clock diagnoses, including repeated rows for one authored action. */
+  __automovieMotionDiagnosis?(id: string, rows: readonly IAutoMovieCompilerMotion.IOutcome[]): void;
+
   /** Report preparation events synchronously without changing the playback. */
   __automovieMotionProgress?: (event: IAutoMoviePreparationHost.IEvent) => void;
 }
@@ -16,7 +20,8 @@ export interface IAutoMoviePreparationHost {
 /** Progress messages shared by the Node and browser preparation hosts. */
 export namespace IAutoMoviePreparationHost {
   /** Work outside an ordinary placement, including nested partner requests. */
-  export type Phase = "state" | "proximity" | "alignment" | "alignmentTrial" | "settlement" | "replanning";
+  export type Phase = "state" | "proximity" | "alignment" | "alignmentTrial" | "settlement" | "replanning"
+    | "subjectBinding" | "humanTracks" | "catchBinding" | "performanceBinding";
 
   /** A preparation stage, a timed placement or the performance's findings. */
   export type IEvent = IAction | IStage | IFindings;

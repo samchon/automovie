@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler"
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieHumanConstructionInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
+import type { IAutoMovieMotionGazeAlternation } from "./command/IAutoMovieMotionGazeAlternation";
 import type { IAutoMovieMotionActionCue } from "./IAutoMovieMotionActionCue";
 import type { IAutoMovieMotionActionJoin } from "./IAutoMovieMotionActionJoin";
 import type { IAutoMovieMotionActionShare } from "./IAutoMovieMotionActionShare";
@@ -48,6 +49,13 @@ export interface IAutoMovieMotionPerformance extends IAutoMovieCompilerNode {
   readonly performers: readonly IAutoMovieMotionPerformance.IPerformer[];
   /** Synchronized material contacts between declared performers on the film clock. */
   readonly groupContacts?: readonly IAutoMovieMotionHumanPerformance.IGroupContacts[];
+  /**
+   * Seeded alternations on the film clock, independent of action boundaries.
+   * Omit or pass an empty list to leave gaze to the performer's actions.
+   * Gaps leave those actions in control. Refuse overlapping gaze drivers on
+   * the same performer and spans outside the performance.
+   */
+  readonly gazes?: readonly IAutoMovieMotionGazeAlternation[];
   /** Named film-clock tracks independent of any action or edit. */
   readonly cues?: Readonly<Record<string, readonly IAutoMovieScheduleCue[] | IAutoMovieMotionHumanCueTrack>>;
   /**

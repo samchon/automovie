@@ -113,15 +113,44 @@ export namespace AutoMovieMotionHumanGrappling {
   export function hairPull(props: IGrab & {
     pull: IAutoMovieMotionHumanReach.IStage<string>;
   }): Play {
-    return grip("hairPull", props, [props.pull]);
+    return contactSequence("hairPull", {
+      phases: [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "ready", length: props.hold, fixed: true },
+        { name: "relax", length: props.withdraw, fixed: true },
+      ],
+      names: { relax: "strokeEnd" },
+    }, [{
+      type: "reachArm", props: {
+        side: props.side, back: "end",
+        stages: [
+          {
+            type: "goal", touch: true, start: "ready",
+            goal: {
+              effector: { type: "hand", side: props.side, surface: "indexTip" },
+              target: props.target,
+            },
+          },
+          props.pull,
+        ],
+      },
+    }], "ready");
   }
 
   function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): Play {
-    return contactPlay(name, props, [{
+    return contactSequence(name, {
+      phases: [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "ready", length: props.hold, fixed: true },
+        { name: "relax", length: props.withdraw, fixed: true },
+      ],
+      names: { relax: "strokeEnd" },
+    }, [{
       type: "gripOn", props: {
         side: props.side, target: props.target, start: "start", time: "ready",
+        freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
         release: "relax", back: "end", stages,
       },
-    }], "ready", "relax");
+    }], "ready");
   }
 }

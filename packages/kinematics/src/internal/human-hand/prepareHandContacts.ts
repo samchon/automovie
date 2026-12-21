@@ -28,13 +28,14 @@ import { handPrecision } from "./handPrecision";
 import { contactHands } from "./contactHands";
 import { prepareHandKeys } from "./prepareHandKeys";
 import { prepareHeldKeys } from "./prepareHeldKeys";
+import { preparePressKeys } from "./preparePressKeys";
 import { prepareClosure } from "./prepareClosure";
 import { bindPowerDigits } from "../human-power-grip/bindPowerDigits";
 
 export { contactHands } from "./contactHands";
 export { handSites } from "./handSites";
 
-type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "handDriveHeld" | "handClose" }>;
+type Part = Extract<IHumanAction.Part, { type: "handShape" | "handSequence" | "handDriveHeld" | "handClose" | "pressSites" }>;
 type Fit = NonNullable<ReturnType<typeof prepareDigitContact>["value"]>;
 
 interface IHandContacts {
@@ -102,12 +103,34 @@ export function prepareHandContacts(
     if (!rig?.resolve || !rig.skeleton)
       return motionFailure("motion.hand", "reference", performer, "a posed hand skeleton",
         "The finger sequence cannot read its entered hand.", [performer]);
-    const pending: { start: number; row: Reader.IAction; part: Part; times: Map<string, number> }[] = [];
+    const pending: {
+      start: number; row: Reader.IAction; part: Part; times: Map<string, number>;
+      pinch?: { length: number; width: number };
+    }[] = [];
     const poses: { start: number; end: number; bone: Bone }[] = [];
     for (const { row, parts } of actions) {
       if (row.performer !== performer) continue;
       const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
-      for (const part of parts) {
+      for (const source of parts) {
+        let part = source;
+        if (source.type === "handFasten") {
+          const { side, start, time, holdEnd, end, fastener } = source.props;
+          const thumb = fastener.type === "zip" ? fastener.pull[0] : fastener.button;
+          const opposite = thumb.entity && context.props.drives?.opposite?.(thumb.entity, thumb.site);
+          const index = fastener.type === "zip" ? fastener.pull[1]
+            : opposite && { type: "offset" as const, of: thumb, transform: opposite };
+          if (!index) return motionFailure("motion.hand", "reference", thumb.site, "a measured opposing surface",
+            "The driven pinch has no opposite contact.", [row.action, "fastener"]);
+          // Both targets translate on a common slider. Keep the fitted
+          // joint angles until release and recheck both pads on playback.
+          part = { type: "handSequence", props: { side, start, back: end, keys: [
+            { time, digits: [
+              { type: "contact", digit: "thumbPad", target: thumb },
+              { type: "contact", digit: "indexPad", target: index },
+            ] },
+            { time: holdEnd, digits: [] },
+          ] } };
+        }
         if (part.type === "poseKeys") {
           // A later body pose may take over individual phalanges. These
           // curves already belong to the base, so only retain their bounds.
@@ -123,27 +146,37 @@ export function prepareHandContacts(
           }
           continue;
         }
-        if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld" && part.type !== "handClose") ||
-            !sides.has(part.props.side)) continue;
-        consumed.add(part);
+        if ((part.type !== "handShape" && part.type !== "handSequence" && part.type !== "handDriveHeld" && part.type !== "handClose" &&
+            !(part.type === "pressSites" && part.props.arms === "kept")) ||
+            !part.props.side || !sides.has(part.props.side)) continue;
+        consumed.add(source);
         const start = times.get(part.type === "handClose"
           ? part.approach?.start ?? part.props.open?.start ?? "start" : part.props.start ?? "start");
         if (start === undefined) return motionFailure("motion.hand", "timing", row.action, "a sequence start",
           "The finger sequence has no departure instant.", [row.action, "start"]);
-        if (start < row.interval.end) pending.push({ start, row, part, times });
+        if (start < row.interval.end) {
+          const drive = part.type === "handDriveHeld" ? part.props : undefined;
+          const site = drive && context.props.participants?.get(drive.prop)?.affordances?.find((item) => item.id === drive.by.site);
+          const pinch = site?.kind === "handle" && site.grip === "precision" && site.length && site.aperture
+            ? { length: site.length, width: site.aperture } : undefined;
+          pending.push({ start: pinch ? times.get("start") ?? start : start, row, part, times, pinch });
+        }
       }
     }
     const list: ISequence[] = [];
     const bindings = new Map<Part["props"]["side"], ReturnType<typeof bindPowerDigits>>();
     const previous = new Map<Bone, ISequence>();
-    for (const { start, row, part, times } of pending.sort((a, b) => a.start - b.start)) {
+    for (const { start, row, part, times, pinch } of pending.sort((a, b) => a.start - b.start)) {
       const { action } = row;
       const { side } = part.props;
+      if (!side) return motionFailure("motion.hand", "reference", action, "a pressing hand",
+        "The digit track has no selected wrist.", [action, "side"]);
       if (part.type === "handSequence") {
         const custody = admitHandCustody(context, row, part.props);
         if (!custody.success) return custody;
       }
-      const entry = context.base(performer, { filmSecond: start });
+      const entry = (context.traceEntry ?? context.base)(performer, { filmSecond: start });
+      if (entry && "success" in entry) return entry;
       if (!entry) return motionFailure("motion.hand", "reference", performer, "an entered hand",
         "The finger sequence cannot read the wrist.", [action, side]);
       const entered = overlay(list, entry.motion?.pose.joints ?? [], start, false);
@@ -158,10 +191,12 @@ export function prepareHandContacts(
           "The closing hand has no retained phalanges.", [action, side]);
         bindings.set(side, bindPowerDigits(rig.skeleton, geometry.segments, side));
       }
-      const track = part.type === "handClose"
+      const track = part.type === "pressSites"
+        ? preparePressKeys(context, row, part.props, side, times, entry, entered)
+        : part.type === "handClose"
         ? prepareClosure(context, row, part, times, start, entered, bindings.get(side)!, contacts)
         : part.type === "handDriveHeld"
-        ? prepareHeldKeys(context, row, part.props, times, entry, entered)
+        ? prepareHeldKeys(context, row, part.props, times, entry, entered, pinch)
         : prepareHandKeys(row, part, entry.root, entered, rig.parents.keys(), (contact, index) => {
         const key = keys[index]!;
         const time = times.get(key.time);
@@ -206,15 +241,16 @@ export function prepareHandContacts(
       });
       if (!track.success) return track;
       const stop = Math.min(row.interval.end, track.value.end);
-      const sequence: ISequence = { start, stop, keys: track.value, windows,
+      const begin = part.type === "pressSites" ? track.value.start : start;
+      const sequence: ISequence = { start: begin, stop, keys: track.value, windows,
         exit: track.value.read(stop, true).joints, until: new Map() };
       for (const bone of track.value.rates.keys()) {
         const prior = previous.get(bone);
-        if ((prior && start < prior.stop) ||
-            poses.some((pose) => pose.bone === bone && pose.start < stop && start < pose.end))
+        if ((prior && begin < prior.stop) ||
+            poses.some((pose) => pose.bone === bone && pose.start < stop && begin < pose.end))
           return motionFailure("motion.hand", "conflict", bone, "one writer per digit",
             "Two tracks control the same finger segment.", [action, side]);
-        if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? start, start));
+        if (prior) prior.until.set(bone, Math.min(prior.until.get(bone) ?? begin, begin));
         for (const pose of poses) if (pose.bone === bone && pose.start >= stop)
           sequence.until.set(bone, Math.min(sequence.until.get(bone) ?? pose.start, pose.start));
         previous.set(bone, sequence);

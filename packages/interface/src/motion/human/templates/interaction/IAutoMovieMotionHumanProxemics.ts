@@ -20,13 +20,7 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
  *   keep for 60 % of a fight (Maloney, Renshaw and Farrow 2021, Int J Perf Anal
  *   Sport 21:993), the kicking sport measured; a kickboxing or karate bout
  *   takes it, where `faceToFace` lies inside a punch's reach;
- * - `social` 1.6 m, the middle of the social close phase, impersonal business;
- * - `handing`: the gap at which both people's hands meet midway between their
- *   chests with the elbows flexed 35 degrees, the middle of the 20 to 50
- *   degrees the campaign assumes for a comfortable handover (provisional:
- *   Kopnarski et al. 2023 report where a handover happens, not at what
- *   distance), at the handover height midway between the two waists and chests
- *   (provisional).
+ * - `social` 1.6 m, the middle of the social close phase, impersonal business.
  *
  * A gap is horizontal, measured from the front of the performer's chest (the
  * sternum region) to the target point: another person's sternum, a prop's point
@@ -51,12 +45,7 @@ export namespace IAutoMovieMotionHumanProxemics {
      */
     | "fighting"
     /** 1.6 m: impersonal business, a follower's distance. */
-    | "social"
-    /**
-     * The gap where both people's hands meet midway with the elbows bent 35
-     * degrees; it follows the arm length.
-     */
-    | "handing";
+    | "social";
 
   /**
    * Where to stop: the floor point for the feet's midpoint so the front of the

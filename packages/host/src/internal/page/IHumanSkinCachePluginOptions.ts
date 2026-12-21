@@ -4,6 +4,9 @@ import type { IHumanSkinPrepareRunner } from "./IHumanSkinPrepareRunner";
 
 /** How a human skin cache plugin deviates from its production defaults. */
 export interface IHumanSkinCachePluginOptions {
+  /** Read the resolved SDK fingerprint for this capture. */
+  sdkIdentity?: () => Promise<string>;
+
   /**
    * The capture host's in-memory archives, retained for the server's
    * lifetime. With none, every GET streams from disk.

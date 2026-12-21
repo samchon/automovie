@@ -54,14 +54,18 @@ export function prepareStepClock({
   const far: number = centre.position.z + (centre.position.z - near);
   const height: number = centre.position.y;
   const site: number = Tolerance.FILM_SITE;
+  // Compare the represented turn with pi. The scalar component of an
+  // axis-angle half turn is cos(pi / 2), which need not round to zero.
+  const facing: number = Q.angle(centre.rotation, Q.identity());
   if (entry.rotation.x || entry.rotation.z || centre.rotation.x || centre.rotation.z ||
-      Q.angle(centre.rotation, { x: 0, y: 1, z: 0, w: 0 }) !== 0 ||
+      facing !== Math.PI ||
       !(Math.abs(front.position.x) <= site && Math.abs(centre.position.x) <= site &&
         Math.abs(front.position.y - height) <= site && near > 0 && far > near &&
         far <= Number.MAX_VALUE && height > 0))
     errors.push(motionFinding(owner, "parameter", ["props", "obstacle"], obstacle,
       "a level top with a centred near edge facing the performer",
-      "The fixed obstacle does not define a straight crossing.", "Align its ledge across the path."));
+      `The ledge spans ${near} to ${far} m at height ${height} m with a facing error of ` +
+        `${Math.PI - facing} radians.`, "Align its ledge across the path."));
   if (errors.length) return { success: false, value: null, errors };
 
   // jrl-walkgen ec75f4e83862 StepOverPlanner.cpp:352-397,427-451,

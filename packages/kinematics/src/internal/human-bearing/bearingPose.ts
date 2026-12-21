@@ -44,6 +44,8 @@ export function bearingPose(
   start: number,
   end: number,
   contacts: Reader.IContact[],
+  from: number = start,
+  to: number = end,
 ): IAutoMovieResult<{ bearer: IHeld; borne: IHeld }, IAutoMovieCompilerFinding, null> {
   const fail = (reason: string) => motionFailure("motion.bearPerson", "contact", borne.source.id,
     "measured opposing surfaces and reachable holds", reason);
@@ -69,19 +71,21 @@ export function bearingPose(
   const socket = rigSite(borne.rig, skeleton, rests);
   if (!anchor || !socket) return fail("The resting region or its receiving surface is missing.");
   const base = bearer.source.root;
-  const turn = Q.prepareAxisAngle(up)(key.turn);
   const tip = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(key.pitch);
-  const rotation = Q.multiply(base.rotation, Q.multiply(turn, tip));
   const center = Rigid.preparePoint(base)(anchor.position);
-  const root = { rotation, position: V.subtract(center, Q.rotateVector(rotation, socket.position)) };
   const firstBody = { ...bearer, pose: first, root: base, bones: bearer.source.bones };
-  const secondBody = { ...borne, pose, root, bones: skeleton };
-  contacts.push({ performer: borne.source.id, action: borne.row.action, start, end, kind: "bear",
-    region: rests, part: "chest", counterpart: bearer.source.id,
-    support: { kind: "person", subject: bearer.source.id, type: "region", region: on } });
-  function hold(
+  interface IArmChoice {
+    readonly pose: IAutoMoviePose;
+    readonly bones: IAutoMovieResolvedBones;
+  }
+  interface IHoldSpec {
+    readonly owner: 0 | 1;
+    readonly side: "left" | "right";
+    readonly region: AutoMovieHumanoidRegion;
+  }
+  function candidates(
     owner: typeof firstBody, other: typeof firstBody, side: "left" | "right", region: AutoMovieHumanoidRegion,
-  ) {
+  ): IAutoMovieResult<IArmChoice[], IAutoMovieCompilerFinding, null> {
     const palm = side === "left" ? "palmLeft" : "palmRight";
     const station = rigSite(other.rig, other.bones, region);
     const hand = owner.rig.sites.get(palm);
@@ -93,47 +97,133 @@ export function bearingPose(
     const target = Rigid.prepareCompose(other.root)(station);
     const normal = Q.rotateVector(target.rotation, up);
     const world = Rigid.preparePoint(owner.root);
-    const reach = V.subtract(target.position, world(shoulder.worldPosition));
+    const joint = world(shoulder.worldPosition);
+    const reach = V.subtract(target.position, joint);
     const fingers = V.subtract(reach, V.scale(normal, V.dot(normal, reach)));
     const direction = V.length(fingers) ? fingers : Q.rotateVector(target.rotation, forward);
     const aligned = Rotation.aimPlane(up, forward, V.scale(normal, -1), direction, 0);
     const wrist = Rigid.prepareParent(hand.frame);
-    const turn = Q.prepareAxisAngle(normal);
-    let failure;
+    const spinTurn = Q.prepareAxisAngle(normal);
+    const resting = world(elbow.worldPosition);
+    const upperSpan = V.distance(shoulder.worldPosition, elbow.worldPosition);
+    const forwardWorld = Q.rotateVector(owner.root.rotation, forward);
+    const bends = [
+      resting,
+      V.add(V.addScaled(joint, up, -upperSpan), V.scale(forwardWorld, upperSpan)),
+    ];
+    const choices: IArmChoice[] = [];
+    let failure: IAutoMovieResult<never, IAutoMovieCompilerFinding, null> | undefined;
     // The station fixes the palm normal. Try the proximal projection
-    // first, followed by its perpendiculars and reversed tangent.
+    // first, followed by its perpendiculars and reversed tangent, with a
+    // downward-forward elbow hint if the resting bend collides.
     for (const spin of [0, 90, -90, 180]) {
-      const goal = wrist({ position: target.position, rotation: Q.multiply(turn(spin), aligned) });
-      const fitted = fit(owner.root, owner.pose, owner.bones, {
-        point: goal.position, rotation: goal.rotation, bend: world(elbow.worldPosition),
-        contact: hand.frame.position, reach: "exact",
-      }, owner.row.action);
-      if (!fitted.success) {
-        failure ??= fitted;
-        continue;
+      const goal = wrist({ position: target.position, rotation: Q.multiply(spinTurn(spin), aligned) });
+      for (const bend of bends) {
+        const fitted = fit(owner.root, owner.pose, owner.bones, {
+          point: goal.position, rotation: goal.rotation, bend,
+          contact: hand.frame.position, reach: "exact",
+        }, owner.row.action);
+        if (!fitted.success) {
+          failure ??= { success: false, value: null, errors: fitted.errors };
+          continue;
+        }
+        choices.push({ pose: fitted.value.pose, bones: fitted.value.bones });
+        break;
       }
-      owner.pose = fitted.value.pose;
-      owner.bones = fitted.value.bones;
-      contacts.push({ performer: owner.source.id, action: owner.row.action, start, end,
-        part: `${side}Hand`, region: palm, kind: "grip", counterpart: other.source.id,
-        support: { kind: "person", subject: other.source.id, type: "region", region } });
-      return undefined;
     }
-    return failure && { ...failure, value: null };
+    if (!choices.length) return failure ?? fail("The hand cannot reach the partner region.");
+    return { success: true, value: choices };
   }
+  const holds: IHoldSpec[] = [];
   for (const [i, side] of (["left", "right"] as const).entries()) {
     const cling = key.clings[i];
-    if (!cling) continue;
-    const refusal = hold(secondBody, firstBody, side, cling);
-    if (refusal) return refusal;
+    if (cling) holds.push({ owner: 1, side, region: cling });
   }
   for (const [i, side] of (["left", "right"] as const).entries()) {
     const grip = key.holds[i];
     if (!grip) continue;
     if (grip.grips.type !== "borne" || grip.fingers || (grip.shape && grip.shape !== "flat"))
       return fail("A linked hand seat or prescribed hand attitude needs another grip fit.");
-    const refusal = hold(firstBody, secondBody, side, grip.grips.region);
-    if (refusal) return refusal;
+    holds.push({ owner: 0, side, region: grip.grips.region });
   }
-  return alignBearing(firstBody, secondBody, key);
+  const planned: Reader.IContact[] = [{ performer: borne.source.id, action: borne.row.action, start: from, end: to, kind: "bear",
+    region: rests, part: "chest", counterpart: bearer.source.id,
+    support: { kind: "person", subject: bearer.source.id, type: "region", region: on } }];
+  if (borne.row.exitBase === "standing" && borne.rig.parents.has("leftFoot") && borne.rig.parents.has("rightFoot")) {
+    const ground = { kind: "ground" as const, height: borne.source.root.position.y };
+    for (const part of ["leftFoot", "rightFoot"] as const)
+      planned.push({ performer: borne.source.id, action: borne.row.action, start: to, end: to,
+        kind: "plant", part, counterpart: null, support: ground });
+  }
+  for (const spec of holds) {
+    const owner = spec.owner === 0 ? firstBody : borne;
+    const other = spec.owner === 0 ? borne : firstBody;
+    const palm = spec.side === "left" ? "palmLeft" : "palmRight";
+    planned.push({ performer: owner.source.id, action: owner.row.action, start, end,
+      part: `${spec.side}Hand`, region: palm, kind: "grip", counterpart: other.source.id,
+      support: { kind: "person", subject: other.source.id, type: "region", region: spec.region } });
+  }
+  let bestFailure: IAutoMovieResult<{ bearer: IHeld; borne: IHeld }, IAutoMovieCompilerFinding, null> | undefined;
+  let bestDepth = Infinity;
+  // Prefer the authored bearing heading first. If that orientation traps the
+  // borne torso across the bearer's neck or arm, test draped yaw offsets around
+  // the exact pinned anchor with fresh arm seeds.
+  for (const yawOffset of [0, -60, -90, 60, 90]) {
+    const turn = Q.prepareAxisAngle(up)(key.turn + yawOffset);
+    const rotation = Q.multiply(base.rotation, Q.multiply(turn, tip));
+    const root = { rotation, position: V.subtract(center, Q.rotateVector(rotation, socket.position)) };
+    const secondBody = { ...borne, pose, root, bones: skeleton };
+    const branches: IArmChoice[][] = [];
+    let failedReach: IAutoMovieResult<never, IAutoMovieCompilerFinding, null> | undefined;
+    for (const spec of holds) {
+      const owner = spec.owner === 0 ? firstBody : secondBody;
+      const other = spec.owner === 0 ? secondBody : firstBody;
+      const list = candidates(owner, other, spec.side, spec.region);
+      if (!list.success) {
+        failedReach = { success: false, value: null, errors: list.errors };
+        break;
+      }
+      branches.push(list.value);
+    }
+    if (failedReach) {
+      if (!bestFailure) bestFailure = failedReach;
+      continue;
+    }
+    const maxAttempts = holds.length ? Math.min(4, branches.reduce((n, list) => n * list.length, 1)) : 1;
+    const tried: number[] = holds.map(() => 0);
+    for (let attempt = 0; attempt < maxAttempts; ++attempt) {
+      let rem = attempt;
+      for (let h = 0; h < holds.length; ++h) {
+        const len = branches[h]!.length;
+        tried[h] = rem % len;
+        rem = Math.floor(rem / len);
+      }
+      const bodies: [typeof firstBody, typeof secondBody] = [
+        { ...firstBody, pose: { ...firstBody.pose, joints: [...firstBody.pose.joints] } },
+        { ...secondBody, pose: { ...secondBody.pose, joints: [...secondBody.pose.joints] } },
+      ];
+      for (const [h, spec] of holds.entries()) {
+        const body = bodies[spec.owner];
+        const choice = branches[h]![tried[h]!]!;
+        const merged = new Map(body.pose.joints.map((j) => [j.bone, j]));
+        const prefix = spec.side;
+        for (const j of choice.pose.joints)
+          if (j.bone.startsWith(prefix)) merged.set(j.bone, j);
+        const nextPose: IAutoMoviePose = { ...body.pose, joints: [...merged.values()] };
+        body.pose = nextPose;
+        body.bones = body.rig.resolve!(nextPose);
+      }
+      const aligned = alignBearing(bodies[0], bodies[1], key);
+      if (aligned.success) {
+        for (const contact of planned) contacts.push(contact);
+        return aligned;
+      }
+      const metric = typeof aligned.errors[0]?.value === "number" ? aligned.errors[0].value : Infinity;
+      if (!bestFailure || metric < bestDepth) {
+        bestFailure = aligned;
+        bestDepth = metric;
+      }
+    }
+  }
+  return bestFailure!;
 }

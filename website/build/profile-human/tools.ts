@@ -37,7 +37,12 @@ function trigger(name: string): IAutoMovieMotionPerformance.IProp {
 
 /** Keep the factory's shaft and bristles, with one grip at each hand's height. */
 function broom(frame: IAutoMovieRigidTransform): IAutoMovieMotionPerformance.IProp {
-  const model = ArchetypeRegistry.build("createBroom", {});
+  const model = ArchetypeRegistry.build("createBroom", {
+    length: 1.38,
+    width: 0.28,
+    shaftDiameter: 0.024,
+    mass: 0.65,
+  });
   const shaftSite = model.affordances.find(({ id }) => id === "shaft");
   const shapes = modelSolids(model.declaration);
   if (!shaftSite || !shapes.length) throw new Error("The broom needs its shaft and physical geometry");
@@ -66,41 +71,16 @@ export function tools(cases: HumanCases): void {
     ready: origin.position, depth: { x: 0, y: 0, z: 0.012 },
     squeezeSeconds: 0.25, feedSeconds: 0.375, withdrawSeconds: 0.25, releaseSeconds: 0.125,
   }), () => [stagedTrigger("drill", frame.transform)], [
-    act("pickUp", { prop: "drill", handle: "grip", hand: "right", lift: 0 }),
+    act("pickUp", { prop: "drill", handle: "grip", hand: "right", lift: 0, reach: 0.45 }),
   ]);
   stage(cases, act("snip", {
     scissors: "scissors", side: "right", thumbRing: "thumbRing",
     openSeconds: 0.25, dwellSeconds: 0.125, closeSeconds: 0.375,
   }), () => [inHand("scissors", "createScissors", "fingerRing")]);
   stage(cases, act("pinchChopsticks", {
-    chopsticks: "sticks", side: "right", indexSite: "indexPad",
+    chopsticks: "sticks", side: "right", indexSite: "index",
     pinchSeconds: 0.25, dwellSeconds: 0.25, openSeconds: 0.375,
-  }), () => {
-    const model = ArchetypeRegistry.build("createChopsticks", { id: "sticks" });
-    const grip: IAutoMovieAffordance = model.affordance("grip");
-    const declaration = {
-      ...model.declaration,
-      id: "sticks",
-      sites: [
-        ...(model.declaration.sites ?? []),
-        {
-          id: "indexPad",
-          kind: "surface" as const,
-          at: { part: null, offset: grip.frame.translation },
-          rides: "pinch",
-        },
-      ],
-    };
-    return [{
-      ...AutoMovieMotionHumanObject.prop({
-        id: "sticks",
-        location: profileEntityLocation,
-        subject: declaration,
-        frame: origin,
-      }),
-      held: { subject: "a", side: "right", site: "grip" },
-    }];
-  });
+  }), () => [inHand("sticks", "createChopsticks", "grip")]);
   cases.set("cutWithKnifeAndFork", {
     motions: ["pickUp", "cutWithKnifeAndFork"],
     actionCount: 3,
@@ -145,13 +125,13 @@ export function tools(cases: HumanCases): void {
       { ...site("grip", "bar"), aperture: 0.03, symmetry: "round" },
       site("head", "surface", { x: 0, y: -1.02, z: 0.39 }),
     ], [shaft(-0.07, 0.07, 0.015)]),
-  ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0 })]);
+  ], [act("pickUp", { prop: "vacuum", handle: "grip", hand: "right", lift: 0, reach: 0.45 })]);
   const sweep: IAutoMovieMotionFrameTargetWorld = { type: "world", transform: pose(0, 0, 0.3) };
   stage(cases, act("sweep", {
     ...floor, frame: sweep, far: pose(0, 0, 0.03), tool: "broom", leftGrip: "upper", rightGrip: "lower",
   }), () => [broom(sweep.transform)], [
-    act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0 }),
-    act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0 }),
+    act("pickUp", { prop: "broom", hand: "left", handle: "upper", lift: 0, reach: 0.45 }),
+    act("pickUp", { prop: "broom", hand: "right", handle: "lower", lift: 0, reach: 0.45 }),
   ]);
 }
 
@@ -184,8 +164,8 @@ function tableSetting(): IProfileHumanPlan {
     stock("fork", "createFork", pose(0.18, 1.05, 0.24), { blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095 }),
   ];
   return humanPlan([SceneBuild.person("a", "m1", 0, 0, 0, [
-    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0 }),
-    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0 }),
+    act("pickUp", { prop: "fork", handle: "grip", hand: "left", lift: 0, reach: 0.45 }),
+    act("pickUp", { prop: "knife", handle: "grip", hand: "right", lift: 0, reach: 0.45 }),
     cut,
   ])], props);
 }

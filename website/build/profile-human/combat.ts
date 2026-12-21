@@ -201,24 +201,21 @@ export function combat(cases: HumanCases): void {
     windupSeconds: 0.25,
   };
   function melee(
-    name: "knifeSlash" | "knifeBackslash" | "knifeStab" | "stabOverhand" | "clubStrike",
+    action: SceneBuild.Action,
     propName: string,
     producer: "createSword" | "createClub",
     kind: string,
     siteId: string = "grip",
   ): void {
-    const action = name === "knifeStab"
-      ? act(name, { blade: propName, ...meleeAttack })
-      : act(name, { blade: propName, ...meleeSwing });
     stage(cases, action, () => [
       inHand(propName, producer, siteId, "right", { kind }),
     ]);
   }
-  melee("knifeSlash", "knife", "createSword", "knife");
-  melee("knifeBackslash", "knife", "createSword", "knife");
-  melee("knifeStab", "knife", "createSword", "knife");
-  melee("stabOverhand", "knife", "createSword", "knife", "reverseGrip");
-  melee("clubStrike", "bat", "createClub", "bat");
+  melee(act("knifeSlash", { blade: "knife", ...meleeSwing }), "knife", "createSword", "knife");
+  melee(act("knifeBackslash", { blade: "knife", ...meleeSwing }), "knife", "createSword", "knife");
+  melee(act("knifeStab", { blade: "knife", ...meleeAttack }), "knife", "createSword", "knife");
+  melee(act("stabOverhand", { blade: "knife", ...meleeSwing }), "knife", "createSword", "knife", "reverseGrip");
+  melee(act("clubStrike", { blade: "bat", ...meleeSwing }), "bat", "createClub", "bat");
 
   // Taken blade kept on the defending parry that stopped the lunge (matching longsword-bout).
   const hipSheath = (subject: string, wearer: string, kind: string): IAutoMovieMotionPerformance.IProp => ({

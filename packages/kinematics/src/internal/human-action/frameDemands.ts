@@ -22,28 +22,27 @@ export function frameDemands(
   }
   function visit(value: unknown, actor: string): void {
     if (!value || typeof value !== "object") return;
+    if ("type" in value && value.type === "reachLeg") {
+      const dimensions = measures.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      dimensions.add("shankRadius");
+      measures.set(actor, dimensions);
+    }
     if ("type" in value && value.type === "stand" && "props" in value && value.props &&
         typeof value.props === "object" && "on" in value.props && typeof value.props.on === "string") {
       if (names.has(value.props.on)) selected.add(value.props.on);
       else props?.add(value.props.on);
     }
     if ("type" in value && value.type === "place" && "name" in value &&
-        (value.name === "aboveKnee" || value.name === "behindHead")) {
+        (value.name === "segmentSkin" || value.name === "palmSection" || value.name === "stack")) {
       const dimensions = measures.get(actor) ?? new Set<keyof IAutoMovieBodyMeasure>();
-      dimensions.add("hand");
-      if (value.name === "behindHead") dimensions.add("handBreadth");
+      if (value.name !== "stack") dimensions.add("hand");
+      if (value.name !== "segmentSkin") dimensions.add("handBreadth");
       measures.set(actor, dimensions);
     }
     if (round && "type" in value && value.type === "centre" && "entity" in value && typeof value.entity === "string")
       round.add(value.entity);
     if (round && "radii" in value && value.radii && typeof value.radii === "object")
       for (const [id, scale] of Object.entries(value.radii)) if (scale) round.add(id);
-    if ("kind" in value && value.kind === "highFive" && "roles" in value &&
-        Array.isArray(value.roles) && typeof value.roles[0]?.subject === "string") {
-      visit(value.roles, actor);
-      if ("at" in value) visit(value.at, value.roles[0].subject);
-      return;
-    }
     if ("type" in value && value.type === "footwork" && "props" in value) {
       const props = value.props;
       if (props && typeof props === "object" && "steps" in props && Array.isArray(props.steps) &&
@@ -66,18 +65,32 @@ export function frameDemands(
       }
     }
     for (const [key, child] of Object.entries(value)) {
-      if (props && typeof child === "string" && (key === "prop" || key === "entity" ||
+      if (props && typeof child === "string" && !(key === "subject" && names.has(child)) &&
+          (key === "prop" || key === "entity" ||
           key === "subject" || key === "carrier" || key === "obstacle" || key === "object" ||
           key === "staff" || key === "textile" || key === "board" || key === "garment" || key === "item" ||
           key === "keyboard" || key === "held" || key === "bow")) props.add(child);
       if (typeof child === "string" && (key === "entity" || key === "performer" ||
           key === "partner" || key === "subject") && names.has(child)) selected.add(child);
-      else if (typeof child === "object") visit(child, actor);
+      else if (typeof child === "object") {
+        // A planted elbow offsets each forearm axis from its own supporting face.
+        if (key === "roles" && "elbows" in value && Array.isArray(child))
+          for (const role of child) {
+            if (typeof role?.subject !== "string" || !names.has(role.subject)) continue;
+            const dimensions = measures.get(role.subject) ?? new Set<keyof IAutoMovieBodyMeasure>();
+            dimensions.add("forearmRadius");
+            measures.set(role.subject, dimensions);
+          }
+        // Shared placement is evaluated in the first role's frame, even for a later role.
+        const owner = key === "at" && "roles" in value && Array.isArray(value.roles)
+          ? value.roles[0]?.subject : undefined;
+        visit(child, typeof owner === "string" ? owner : actor);
+      }
     }
   }
   // Set iteration includes performers discovered through another actor's targets.
   for (const id of selected) for (const action of byOwner.get(id) ?? []) {
-    if (action.parts.some((part) => part.type === "support" && part.props.keys?.some(supportLift))) {
+    if (action.parts.some((part) => part.type === "swim" || (part.type === "support" && part.props.keys?.some(supportLift)))) {
       const dimensions = measures.get(id) ?? new Set<keyof IAutoMovieBodyMeasure>();
       dimensions.add("stature");
       measures.set(id, dimensions);

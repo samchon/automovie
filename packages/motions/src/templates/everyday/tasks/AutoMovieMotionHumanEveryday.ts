@@ -224,7 +224,10 @@ export namespace AutoMovieMotionHumanEveryday {
 
   /** Place the gesture on the entry posture or on a yielding carrier. */
   export function gesture(
-    props: AutoMovieMotionHumanGesture.IPalmsTogether | IAutoMovieMotionHumanGesture.IStroke,
+    props:
+      | AutoMovieMotionHumanGesture.IPalmsTogether
+      | AutoMovieMotionHumanGesture.IFistPump
+      | IAutoMovieMotionHumanGesture.IStroke,
   ): Pick<AutoMovieMotionHumanChainCore.IProps, "name" | "law" | "binding"> {
     const stroke = AutoMovieMotionHumanGesture.prepareStroke(props);
     return {
@@ -327,15 +330,24 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   function gaze(name: string, { hold, ...props }: ILook): IPlay {
+    const waiting: IAutoMovieMotionHumanPhases.IPhase<string>[] = props.cue === undefined
+      ? []
+      : [{
+          name: "wait",
+          length: { type: "latency", sense: props.cue === "seen" ? "seen" : "heard" },
+          fixed: true,
+          event: false,
+        }];
     return action(name, {
       phases: [
+        ...waiting,
         { name: "turn", length: props.rise, fixed: true, event: false },
         { name: "dwell", length: hold, fixed: true, still: true },
         { name: "relax", length: props.fall, fixed: true },
       ],
       names: { dwell: "settled" },
     }, AutoMovieMotionHumanBase.entered(), [{
-      type: "lookAt", props: { ...props, start: "start", end: "end" },
+      type: "lookAt", props: { arrival: "gazeOn", ...props, start: "turn", end: "end" },
     }], { family: "look", decisive: "settled" });
   }
 
@@ -382,7 +394,8 @@ export namespace AutoMovieMotionHumanEveryday {
         type: "bearingBear",
         props: {
           effector: { type: "hand", side, surface: "palm" },
-          target: { type: "place", name: "aboveKnee", side }, start: "lowest", end: "ascend",
+          target: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
+            inset: 0.5, outward: { x: 0, y: 0, z: 1 } }, start: "lowest", end: "ascend",
         },
       });
     return action("crouch", { phases: [
@@ -408,7 +421,7 @@ export namespace AutoMovieMotionHumanEveryday {
     const pat: IAutoMovieMotionHumanOperand = {
       type: "of",
       props: {
-        start: "start", end: "rest", count, cycleSeconds,
+        start: "start", end: "rest", count, cycleSeconds, firstEvent: "ready",
         stroke: {
           type: "between",
           from: { effector, target: above, align: "frame" },

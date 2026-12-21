@@ -1,5 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { encodedGrid } from "./encodedGrid";
 
 /**
@@ -19,10 +18,5 @@ export function countEncodedFrames(
 ): number {
   if (fps <= 0 || durationSeconds <= 0) return 0;
 
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    return encodedGrid(compiler.film.clock, fps, durationSeconds).count;
-  } finally {
-    compiler.close();
-  }
+  return encodedGrid(statelessFilm().clock, fps, durationSeconds).count;
 }

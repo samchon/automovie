@@ -203,14 +203,19 @@ function hostageRefused(stage: IGrapplingStage): IMotionFeatureCase[] {
       location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 157, column: 7 },
       performers: FACING_PAIR,
       get composition() {
+        const armedDisarm = disarm(stage.disarm);
         return [
           AutoMovieMotionHumanChain.subject("a")
             .play({
               id: "disarm",
               location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 163, column: 13 },
-              ...AutoMovieMotionHumanHostage.disarm(disarm(stage.disarm)),
+              ...AutoMovieMotionHumanHostage.disarm(armedDisarm),
             }),
-          standing(),
+          AutoMovieMotionHumanChain.subject("b").play({
+            id: "yieldWeapon",
+            location: { file: "packages/motions/src/executable/cases/feature/grapplingFeatures.ts", line: 168, column: 11 },
+            ...AutoMovieMotionHumanHostage.yieldWeapon(armedDisarm),
+          }),
         ];
       },
       promises: [{ type: "refuse", axis: "prop", value: "knife" }],
@@ -616,7 +621,6 @@ const DEFAULT_HAIR_PULL: NonNullable<IGrapplingStage["hairPull"]> = {
         axes: "world",
         transform: { position: { x: 0, y: 0.04, z: -0.06 }, rotation: IDENTITY },
       },
-      align: "contact",
     },
   },
 };

@@ -14,6 +14,12 @@ export namespace AutoMovieArchetypeUnits {
   /** Kilograms per avoirdupois ounce, equal to one sixteenth of a pound. */
   export const OUNCE: number = POUND / 16;
 
+  /**
+   * Newtons per international pound-force (lbf), defined as `POUND * 9.80665`
+   * (4.4482216152605 N, NIST SP 811 / ISO 80000-4).
+   */
+  export const POUND_FORCE: number = POUND * 9.80665;
+
   /** Metres per millimetre, equal to 0.001. */
   export const MILLIMETRE: number = 0.001;
 

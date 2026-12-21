@@ -1,6 +1,10 @@
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
@@ -8,7 +12,6 @@ import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeShuttlecock } from "./AutoMovieArchetypeShuttlecock";
 
 function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
@@ -82,7 +85,7 @@ test("points the grip and the strike face down through the cork, which leads in 
   for (const id of ["grip", "strike"] as const)
     assert.ok(
       Math.abs(
-        AutoMovieArchetypeFrame.axis(shuttle.model.affordances.find((site) => site.id === id)!.frame, "y").y + 1,
+        AutoMovieGeometryTransform.axis(shuttle.model.affordances.find((site) => site.id === id)!.frame, "y").y + 1,
       ) <= 1e-12,
       `${id} faces down`,
     );

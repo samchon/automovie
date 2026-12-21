@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPhasePlan } from "../phase-clock/IPhasePlan";
+import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { readDefence } from "../human-strike/readDefence";
 import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
@@ -14,6 +15,7 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
   const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
   return preparePhaseClock(input.sequence, {
     start: input.start,
+    entered: input.entered,
     parameters: input.parameters,
     sizes: input.sizes,
     reaction: (request) => {
@@ -21,14 +23,29 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
       const source = input.stimuli?.find((row) => row.performer === performer && row.action === action);
       return source && input.defender ? readDefence(request, input.defender, source) : null;
     },
+    quantity: (length) => {
+      if (length.type !== "range") return null;
+      const proficiency = input.proficiency ?? input.defender?.proficiency;
+      if (!proficiency) return null;
+      const { range, share = 1 } = length;
+      if (!(share > 0 && Number.isFinite(share) && Number.isFinite(range.novice) && Number.isFinite(range.elite)))
+        return null;
+      const s = proficiencyShare(proficiency, range.axis);
+      const value = (range.novice + (range.elite - range.novice) * s) * share;
+      return value >= 0 && Number.isFinite(value) ? value : null;
+    },
     beats: (entity, event) => events?.get(JSON.stringify([entity, event]))?.rows
       ?.filter((cue) => cue.filmSecond >= input.start).map((cue) => cue.filmSecond) ?? null,
     event: (key, name) => {
       const matches: typeof input.prior = input.prior.filter((row) =>
         row.performer === key.performer && row.action === key.action);
       if (matches.length !== 1) return null;
-      return name === undefined ? matches[0]!.decisive :
-        matches[0]!.instants.find((instant) => instant.name === name)?.filmSecond ?? null;
+      if (name === undefined) {
+        return matches[0]!.decisive
+          ?? input.contacts?.find((row) => row.performer === key.performer && row.action === key.action)?.time
+          ?? null;
+      }
+      return matches[0]!.instants.find((instant) => instant.name === name)?.filmSecond ?? null;
     },
   });
 }

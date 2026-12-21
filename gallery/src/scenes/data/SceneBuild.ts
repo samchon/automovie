@@ -1,8 +1,9 @@
+import { AutoMoviePhysicsBalance } from "@automovie/physics";
 import type { AutoMovieArchetypeArmour } from "@automovie/archetypes";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
@@ -24,6 +25,24 @@ type PersonTarget = Extract<IAutoMovieMotionTarget, IPersonCue>;
  * stands where and what they do.
  */
 export namespace SceneBuild {
+  /** Author a harmonic swing in the X/Y plane, landing facing +X. */
+  export function swing(
+    hips: IAutoMovieVector3,
+    pivot: IAutoMovieVector3,
+    drop: number,
+    settle: number,
+    floorOffset: number,
+  ) {
+    const { release, air, distance, below } = AutoMoviePhysicsBalance.harmonicRelease(
+      pivot.x - hips.x, pivot.y - hips.y, drop,
+    );
+    return {
+      landing: { x: pivot.x + distance - hips.z, y: pivot.y - below - hips.y + floorOffset, z: pivot.z + hips.x },
+      release,
+      seconds: release + air + settle,
+    };
+  }
+
   /** An action: a name, its parameters, and the optional members. */
   export type Action = SceneBuildTypes.AuthoredAction;
 
@@ -147,14 +166,39 @@ export namespace SceneBuild {
       z,
       ...(y === 0 ? {} : { y }),
       yaw,
-      ...(producer === "createCar" && (kind === "sedan" || kind === "pickup" || kind === "van")
-        ? { params: { ...GALLERY_CARS[kind], ...params } }
-        : producer === "createHorse"
-          ? { params: GALLERY_ANIMALS.horse(params) }
-          : producer === "createOx"
-            ? { params: GALLERY_ANIMALS.ox(params) }
-            : params === undefined ? {} : { params }),
+      ...(params === undefined ? {} : { params }),
     };
+  }
+
+  /** Place a measured gallery car with its installed controls. */
+  export function car(
+    subject: string,
+    kind: keyof typeof GALLERY_CARS,
+    x: number,
+    z: number,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createCar", kind, x, z, 0, 0, { ...GALLERY_CARS[kind] });
+  }
+
+  /** Place a gallery horse with the authored tack and body measurements. */
+  export function horse(
+    subject: string,
+    x: number,
+    z: number,
+    yaw: number,
+    params?: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createHorse", undefined, x, z, yaw, 0, GALLERY_ANIMALS.horse(params));
+  }
+
+  /** Place a gallery ox with its reference measurements and equipment. */
+  export function ox(
+    subject: string,
+    x: number,
+    z: number,
+    params: IPlaygroundComposition.IObjectParameters,
+  ): IPlaygroundComposition.IObject {
+    return object(subject, "createOx", undefined, x, z, 0, 0, GALLERY_ANIMALS.ox(params));
   }
 
   /** Keep the mug upright and admit the grip with its lip at the mouth. */
@@ -253,47 +297,31 @@ export namespace SceneBuild {
   export const SHEATH_CLEARANCE: number = 0.03;
 
   /**
-   * How far a carrier's mouth stands off its wearer's own hips, metres, along
-   * its direction from the hip joint, by the carrier's kind (authored hangs). A
-   * sheath's handle sits at the hip, so its mouth stands off by the room a hand
-   * on the handle takes, sized to the broadest stock body: at a fixed 0.2 m to
-   * the side and 0.12 m ahead of the hips, m2's mouth stood 61 mm off its
-   * pelvis and the hand on the knife's handle lay 18.9 mm in it. A scabbard's
-   * hilt rides well above the hips, so its mouth keeps the hang the scene was
-   * authored at, 65 mm off m1's pelvis.
-   */
-  export const CARRIER_STANDOFF: Readonly<
-    Record<"scabbard" | "sheath", number>
-  > = { scabbard: 0.065, sheath: 0.085 };
-
-  /**
    * A scabbard or a sheath (`createHolster`) made to one blade and worn at a
    * hip from the start: its mouth just above the hip joint, to the side and
-   * ahead of it in the hips' frame, its kind's `CARRIER_STANDOFF` off the
-   * wearer's own pelvis in the direction 0.2 m to the side and 0.12 m ahead
+   * ahead of it in the hips' frame, standing `room` metres off the wearer's own
+   * pelvis in the direction 0.2 m to the side and 0.12 m ahead
    * (`IPlaygroundComposition.IWornPlaced.hip`), tilted forward about the hip's
    * lateral axis by `cant` degrees, the scene's authored hang.
    *
    * @param subject The carrier's id.
    * @param kind A scabbard or a sheath.
-   * @param blade The blade it is made to (`createHolster`'s `blade`).
    * @param wearer The person who wears it.
    * @param side The hip it hangs at.
    * @param cant The forward tilt of its mouth from plumb, degrees.
+   * @param room Stand-off from the wearer's pelvis along the hang direction, metres.
+   * @param params Authored `createHolster` parameters (including `blade`).
    * @returns The carrier.
    */
   export function carrier(
     subject: string,
     kind: "scabbard" | "sheath",
-    blade: string,
     wearer: string,
     side: "left" | "right",
     cant: number,
+    room: number,
+    params: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
-    // The scene specifies the carrier outline. Its hip placement reads only the mouth.
-    const params: IPlaygroundComposition.IObjectParameters = kind === "scabbard"
-      ? { blade, thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45 }
-      : { blade, length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006, mass: 0.1 };
     const mouth: IAutoMovieVector3 =
       ArchetypeRegistry.build("createHolster", { kind, ...params }).affordance("mouth").frame.translation;
     const length: number = mouth.y;
@@ -325,7 +353,7 @@ export namespace SceneBuild {
           side,
           height: 0.05,
           ahead: (Math.atan2(0.12, 0.2) * 180) / Math.PI,
-          room: CARRIER_STANDOFF[kind],
+          room,
           mouth: { x: mouth.x, y: mouth.y, z: mouth.z },
         },
       },
@@ -405,7 +433,7 @@ export namespace SceneBuild {
    * @param side Carrying hand side.
    * @returns Proportional carry frame aligned with the hand's grip socket.
    */
-  export function carryTarget(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+  export function carryTarget(side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetProportional {
     const sign: number = side === "left" ? 1 : -1;
     return {
       type: "proportional",
@@ -492,6 +520,7 @@ export namespace SceneBuild {
    * @param kind Its kind.
    * @param wearer The person who wears it.
    * @param side The limb a limb piece covers; the left one when absent.
+   * @param params Optional authored `createArmour` parameters (such as gauge and padding).
    * @returns The piece.
    */
   export function fitted(
@@ -499,13 +528,8 @@ export namespace SceneBuild {
     kind: AutoMovieArchetypeArmour.Kind,
     wearer: string,
     side?: "left" | "right",
+    params?: IPlaygroundComposition.IObjectParameters,
   ): IPlaygroundComposition.IObject {
-    const params: IPlaygroundComposition.IObjectParameters | undefined =
-      kind === "openHelmet" || kind === "closedHelmet" || kind === "brimmedHelmet"
-        ? { thickness: 0.002, pad: 0.015 }
-        : kind === "gauntlet" || kind === "vambrace" || kind === "greave"
-          ? { thickness: 0.0015 }
-          : undefined;
     return {
       subject: piece,
       producer: "createArmour",
@@ -614,7 +638,7 @@ export namespace SceneBuild {
     garments: NonNullable<IPlaygroundComposition["garments"]> = [],
   ): IScene {
     const composition: IPlaygroundComposition = {
-      version: forces.length + garments.length !== 0 ? 3 : objects.length === 0 ? 1 : 2,
+      version: 3,
       seed,
       performers,
       mutuals,

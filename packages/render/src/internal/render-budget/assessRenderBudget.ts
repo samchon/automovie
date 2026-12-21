@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryRenderTarget,
   AutoMovieGeometryRenderTexture,
@@ -6,6 +5,7 @@ import {
 import { AutoMovieFilmRenderSemanticMask, AutoMovieFilmRenderSubject } from "@automovie/film";
 import type {
   IAutoMovieAssessRenderBudgetProps,
+  IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
   IAutoMovieRenderBudgetAssessment,
   IAutoMovieRenderTextureSource,
@@ -13,6 +13,8 @@ import type {
   IAutoMovieSemanticMask,
   IAutoMovieSemanticMaskError,
 } from "@automovie/interface";
+
+import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * Measure one caller-supplied compiled shot against an explicitly supplied
@@ -82,13 +84,8 @@ export function assessRenderBudget(
         },
       };
     const mask: IAutoMovieSemanticMask = derived.value;
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    let measured: ReturnType<typeof compiler.film.inventory>;
-    try {
-      measured = compiler.film.inventory({ subject, mask, settings: props.settings });
-    } finally {
-      compiler.close();
-    }
+    const measured: ReturnType<IAutoMovieCompilerFilm["inventory"]> =
+      statelessFilm().inventory({ subject, mask, settings: props.settings });
     const warnings = [
       ...(derived.warnings ?? []),
       ...(measured.warnings ?? []),

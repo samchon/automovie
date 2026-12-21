@@ -12,7 +12,7 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerEdit } from "../../session";
 import { digest } from "../content";
 import { finding, report } from "../diagnostics";
-import { emptyForest, type IForest, type IRoot, indexForest, rootKey, snapshotRoot, stage } from "../inputs";
+import { emptyForest, type IForest, type IRoot, overlayForest, snapshotRoot, stage } from "../inputs";
 import { createContext, createStore, type IFrame, type IRequest, type IStore, register, trim } from "../memo";
 import type { IBinding } from "./IBinding";
 import type { IDatabase } from "./IDatabase";
@@ -129,17 +129,14 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
         forest = prepared.forest;
         namespace += prepared.suffix;
       } else if (bound.length || site.local) {
-        const roots: Map<string, IRoot> = new Map(base.roots);
         const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(admission);
         const identities: unknown[] = [];
-        const local: IRoot | undefined = site.local && snapshotRoot(base, site.local, site.segments ?? [], errors, base.revision);
-        for (const root of local ? [...bound, local] : bound) {
-          roots.set(rootKey(root.node), root);
+        const local: IRoot | undefined = site.local && snapshotRoot(emptyForest(), site.local, site.segments ?? [], errors, 0);
+        const overlaid: readonly IRoot[] = local ? [...bound, local] : bound;
+        for (const root of overlaid)
           identities.push([...root.node.fields].map(([name, field]) => [name, field.digest]));
-        }
         if (errors.length) return { success: false, value: null, errors };
-        const overlay: IForest = indexForest(base, roots, base.revision);
-        forest = { ...overlay, modified: base.modified };
+        forest = overlayForest(base, overlaid);
         const suffix: string = digest(identities);
         if (!local) overlays?.set(base, { forest, suffix });
         namespace += suffix;

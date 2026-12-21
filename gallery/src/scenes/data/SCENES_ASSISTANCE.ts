@@ -9,35 +9,25 @@ const { act, mutual, object, person, scene, seat, to }: typeof SceneBuild =
   SceneBuild;
 
 /**
- * One floor aid's stage: the aid, the body that fits its mark and where it
- * stands.
+ * One floor aid's stage: its archetype, scene title, body and authored walk
+ * action.
  */
 interface IAidStage {
-  /** The aid. */
-  kind: IAutoMovieMotionHumanAidWalk["kind"];
+  /** Scene identifier and seed. */
+  id: string;
+
+  /** Scene title. */
+  title: string;
 
   /** The scene body that walks with it. */
   body: string;
 
-  /** The aid's floor position, metres. */
-  x: number;
+  /** The placed aid prop. */
+  aid: IPlaygroundComposition.IObject;
 
-  /** The aid's floor position, metres. */
-  z: number;
-
-  /** The aid producer's height dimension, metres. */
-  height: number;
-
-  /** This scene's authored share of the person's weight borne by the aid. */
-  load: number;
+  /** The authored aid-walk action. */
+  walk: SceneBuild.Action;
 }
-
-/** The three recorded floor-aid props and the body that fits each stage mark. */
-const AIDS: readonly IAidStage[] = [
-  { kind: "cane", body: "m1", x: -0.29, z: 0.16, height: 0.94, load: 0.15 },
-  { kind: "walker", body: "m1", x: 0, z: 0.13, height: 0.9, load: 0.22 },
-  { kind: "crutch", body: "f1", x: -0.22, z: 0.15, height: 0.96, load: 0.19 },
-];
 
 /** One route starts, changes heading and comes to a grounded stop. */
 const ROUTE: readonly [
@@ -77,33 +67,74 @@ function bracedStations(
   return [mapStation(first), ...rest.map(mapStation)];
 }
 
+/** The three recorded floor-aid props and the body that fits each stage mark. */
+const AIDS: readonly IAidStage[] = [
+  {
+    id: "walking-with-cane",
+    title: "Walking with a cane",
+    body: "m1",
+    aid: object("aid", "createMobilityAid", "cane", -0.29, 0.16, 0, 0, {
+      height: 0.94, handleDiameter: 0.032, handleLength: 0.13, mass: 0.39,
+    }),
+    walk: act("aidWalk", {
+      kind: "cane",
+      hand: "right",
+      prop: "aid",
+      origin: to(0, 0),
+      reach: 0.45,
+      clearance: 0.06,
+      footLift: 0.06,
+      stations: bracedStations(ROUTE, 0.15),
+    }, { anchor: "aided-walk" }),
+  },
+  {
+    id: "walking-with-walker",
+    title: "Walking with a walker",
+    body: "m1",
+    aid: object("aid", "createMobilityAid", "walker", 0, 0.13, 0, 0, {
+      diameter: 0.027, depth: 0.4572, wheelWidth: 0.024,
+    }),
+    walk: act("aidWalk", {
+      kind: "walker",
+      trail: "left",
+      prop: "aid",
+      origin: to(0, 0),
+      reach: 0.45,
+      clearance: 0.06,
+      footLift: 0.06,
+      stations: bracedStations(WALKER_ROUTE, 0.22),
+    }, { anchor: "aided-walk" }),
+  },
+  {
+    id: "walking-with-crutch",
+    title: "Walking with a forearm crutch",
+    body: "f1",
+    aid: object("aid", "createCrutch", undefined, -0.22, 0.15, 0, 0, {
+      height: 0.96, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06,
+    }),
+    walk: act("aidWalk", {
+      kind: "crutch",
+      hand: "right",
+      prop: "aid",
+      origin: to(0, 0),
+      reach: 0.45,
+      clearance: 0.06,
+      footLift: 0.06,
+      stations: bracedStations(ROUTE, 0.19),
+    }, { anchor: "aided-walk" }),
+  },
+];
+
 /**
  * Aid travel and an interrupted room walk followed by a supported seat
  * transfer.
  */
 export const SCENES_ASSISTANCE: readonly IScene[] = [
-  ...AIDS.map(({ kind, body, x, z, height, load }: IAidStage): IScene => {
-    const aid: IPlaygroundComposition.IObject = object(
-      "aid",
-      kind === "crutch" ? "createCrutch" : "createMobilityAid",
-      kind === "crutch" ? undefined : kind,
-      x,
-      z,
-      0,
-      0,
-      kind === "crutch"
-        ? { height, shaft: 0.011, baseRadius: 0.023, baseHeight: 0.037, cuffSection: 0.007, topSetback: 0.06 }
-        : kind === "cane"
-          ? { height, handleDiameter: 0.032, handleLength: 0.13, mass: 0.39 }
-          : { diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 },
-    );
-    return scene(
+  ...AIDS.map(({ id, title, body, aid, walk }: IAidStage): IScene =>
+    scene(
       {
-        id: `walking-with-${kind}`,
-        title:
-          kind === "crutch"
-            ? "Walking with a forearm crutch"
-            : `Walking with a ${kind}`,
+        id,
+        title,
         summary:
           "The walker begins moving, turns, and comes to a stop with the aid set on the floor.",
         setting: "everyday",
@@ -112,39 +143,11 @@ export const SCENES_ASSISTANCE: readonly IScene[] = [
         view: "three-quarter",
         bodySwap: false,
       },
-      `walking-with-${kind}`,
-      [
-        person("walker", body, 0, 0, 0, [
-          act(
-            "aidWalk",
-            kind === "walker"
-              ? {
-                  kind: "walker",
-                  trail: "left",
-                  prop: "aid",
-                  origin: to(0, 0),
-                  reach: 0.45,
-                  clearance: 0.06,
-                  footLift: 0.06,
-                  stations: bracedStations(WALKER_ROUTE, load),
-                }
-              : {
-                  kind,
-                  hand: "right",
-                  prop: "aid",
-                  origin: to(0, 0),
-                  reach: 0.45,
-                  clearance: 0.06,
-                  footLift: 0.06,
-                  stations: bracedStations(ROUTE, load),
-                },
-            { anchor: "aided-walk" },
-          ),
-        ]),
-      ],
+      id,
+      [person("walker", body, 0, 0, 0, [walk])],
       [aid],
-    );
-  }),
+    ),
+  ),
   scene(
     {
       id: "supported-chair-to-bed",

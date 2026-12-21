@@ -40,17 +40,22 @@ export function createStageWeaponPropArchetype(
     name: "padded " + kind + " stage prop", draw,
   } as const;
   if (!Object.hasOwn(STAGE_SHAFT_DISPLAY_HEIGHTS, kind)) return { ...identity, parts: [], physics: null };
-  const radius: number = Math.min(0.02, 0.03 * height);
+  const heightRef = { dimension: "height" } as const;
+  const radius = {
+    operator: "min",
+    left: 0.02,
+    right: { operator: "*", left: 0.03, right: heightRef },
+  } as const;
   const head: IStageWeaponHead =
     kind === "mace"
-      ? declareStageMaceHead(height)
+      ? declareStageMaceHead()
       : kind === "linked"
-        ? declareStageLinkedHead(height, radius)
+        ? declareStageLinkedHead(radius)
         : kind === "offsetHammer"
-          ? declareStageHammerHead(height)
+          ? declareStageHammerHead()
           : kind === "pike" || kind === "shuo" || kind === "halberd"
-            ? declareStageShaftHead(kind, height)
-            : declareStagePoleBladeHead(kind, height, radius);
+            ? declareStageShaftHead(kind)
+            : declareStagePoleBladeHead(kind, radius);
 
   return {
     ...identity,
@@ -58,7 +63,11 @@ export function createStageWeaponPropArchetype(
       {
         id: "shaft",
         color: kind === "mace" ? "#795137" : "#55516d",
-        shape: { type: "cylinder", radius, height: head.shaft * height },
+        shape: {
+          type: "cylinder",
+          radius,
+          height: { operator: "*", left: head.shaft, right: heightRef },
+        },
       },
       ...head.parts,
     ],
@@ -78,8 +87,16 @@ export function createStageWeaponPropArchetype(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
-        aperture: Math.min(0.04, 0.06 * height),
-        length: Math.min(0.14, 0.22 * height),
+        aperture: {
+          operator: "min",
+          left: 0.04,
+          right: { operator: "*", left: 0.06, right: heightRef },
+        },
+        length: {
+          operator: "min",
+          left: 0.14,
+          right: { operator: "*", left: 0.22, right: heightRef },
+        },
       },
     ],
     physics: { mass: { dimension: "mass" }, material: "foam" },

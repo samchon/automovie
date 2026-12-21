@@ -94,6 +94,48 @@ test("waiting seated preserves the seat and both feet only through the next base
   assert.ok(contacts.every((c) => c.end === 0.5));
 });
 
+test("waiting kneeling preserves ground knee and foot bearings through the end of the film", () => {
+  const kneeling: Reader.IAction = { ...action, exitBase: "kneeling", interval: { start: 0, end: 0.5 } };
+  const contacts: Reader.IContact[] = [
+    ...feet.map((c) => ({ ...c, end: 0.5 })),
+    { performer: "a", action: "stand", start: 0.25, end: 0.5, part: "leftLowerLeg", region: "kneeLeft",
+      kind: "bear", counterpart: null, support: { kind: "ground", height: 0 } },
+  ];
+  const read = planBearings(take(() => person(), contacts, [kneeling]), [0, 0.5, 0.75, 1]).tracks.get("a")!;
+  assert.deepEqual(read(0.75), contacts);
+  assert.deepEqual(read(1), contacts);
+  assert.ok(contacts.every((c) => c.end === 0.5));
+});
+
+test("a carried performer skips free-foot floor skate while borne by a partner", () => {
+  const carry: Reader.IAction = { ...action, performer: "b", action: "carry", exitBase: "standing" };
+  const partnerContacts: Reader.IContact[] = [
+    ...feet,
+    { performer: "b", action: "carry", start: 0, end: 1, part: "chest", region: "abdomen",
+      kind: "bear", counterpart: "a", support: { kind: "person", subject: "a", type: "region", region: "sternum" } },
+  ];
+  const partnerReader = preparePerformanceReader({
+    actions: [action, carry], events: [], cues: [], contacts: partnerContacts,
+    simulations: [], interactions: [], custody: [],
+  }, interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond,
+    performers: [
+      { ...person(), frames: [joint("hips", 0, 1), joint("leftFoot", -1), joint("rightFoot", 1),
+        { type: "site", performer: "a", path: ["sternum"], world: T.of({ x: 0, y: 1.2, z: 0.2 }, Q.identity()) }] },
+      { ...person(), id: "b", frames: [joint("hips", 0, 1.3 + 0.1 * filmSecond),
+        joint("leftFoot", -0.2, 0.4 + 0.1 * filmSecond), joint("rightFoot", 0.2, 0.4 + 0.1 * filmSecond),
+        { type: "site", performer: "b", path: ["abdomen"], world: T.of({ x: 0, y: 1.2, z: 0.2 }, Q.identity()) }] },
+    ],
+    shapes: [], effects: [], flights: [], inHand: [], groupContacts: [],
+  } }), undefined, undefined, undefined, new Map([
+    ["a", { human: true, hipHeight: 1, stature: 2, parents: new Map(), sites: new Map(), profile }],
+    ["b", { human: true, hipHeight: 1, stature: 2, parents: new Map(), sites: new Map(), profile }],
+  ]));
+  const result = audit(partnerReader).humanVerdicts(partnerReader, rate);
+  assert.ok(result.success);
+  assert.ok(!(result.value.errors ?? []).some((e) => e.path === "b" && e.axis === "skate"));
+});
+
 const displayedYaw = Q.prepareAxisAngle({ ...origin, y: 1 });
 const displayedSkeleton: IAutoMovieSkeleton = { id: "test", bones: [
   { bone: "hips", parent: null, rest: T.identity(), constraint: null },
@@ -748,4 +790,83 @@ test("densifying the audit grid never scans inactive bearing windows again", () 
   const sparse = measure(64);
   assert.ok(sparse > 0);
   assert.equal(measure(256), sparse);
+});
+
+test("partner forearm or hand bearing during ground locomotion still catches free-foot skate", () => {
+  for (const part of ["rightHand", "leftLowerArm"] as const) {
+    const contacts: Reader.IContact[] = [
+      feet[0]!,
+      {
+        performer: "a", action: "stand", start: 0, end: 1, part, kind: "bear", counterpart: "b",
+        support: { kind: "person", subject: "b", type: "region", region: "backLeft" },
+      },
+    ];
+    const reader = take((t) => ({
+      ...person(),
+      frames: [
+        joint("hips", 0, 1),
+        joint("leftFoot", -1),
+        joint("rightFoot", 1 + 0.4 * t),
+        site("heelLeft", -1, 0, -0.05), site("ballLeft", -1, 0, 0.05), site("toeLeft", -1, 0, 0.1),
+        site("heelRight", 1 + 0.4 * t, 0, -0.05), site("ballRight", 1 + 0.4 * t, 0, 0.05), site("toeRight", 1 + 0.4 * t, 0, 0.1),
+      ],
+    }), contacts);
+    const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+    assert.ok(result.success);
+    assert.ok(
+      result.value.findings.some((f) => f.check === "skate" && f.where === "rightFoot"),
+      `expected skate finding for partner ${part} bear: ${JSON.stringify(result.value)}`,
+    );
+  }
+});
+
+test("an authentically trunk-borne suspended carry with no ground contacts does not falsely flag free-foot skate", () => {
+  const contacts: Reader.IContact[] = [
+    {
+      performer: "a", action: "stand", start: 0, end: 1, part: "chest", region: "abdomen",
+      kind: "bear", counterpart: "b",
+      support: { kind: "person", subject: "b", type: "region", region: "shoulderRight" },
+    },
+  ];
+  const reader = take((t) => ({
+    ...person(),
+    frames: [
+      joint("hips", 0.3 * t, 1.2),
+      joint("leftFoot", -0.2 + 0.3 * t, 0.5),
+      joint("rightFoot", 0.2 + 0.3 * t, 0.5),
+      site("heelLeft", -0.2 + 0.3 * t, 0.5, -0.05),
+      site("heelRight", 0.2 + 0.3 * t, 0.5, -0.05),
+    ],
+  }), contacts);
+  const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+  assert.ok(result.success);
+  assert.ok(!result.value.findings.some((f) => f.check === "skate"), JSON.stringify(result.value.findings));
+  assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
+});
+
+test("handing off from expiring ground feet to a continuing ground seat preserves a continuous free-foot support frame", () => {
+  const contacts: Reader.IContact[] = [
+    { performer: "a", action: "sitBack", start: 0, end: 1, part: "leftFoot", kind: "pivot",
+      counterpart: null, support: { kind: "ground", height: 0 }, socket: { type: "point", point: { x: 0, y: 0, z: 0 } } },
+    { performer: "a", action: "sitBack", start: 0, end: 1, part: "rightFoot", kind: "pivot",
+      counterpart: null, support: { kind: "ground", height: 0 }, socket: { type: "point", point: { x: 0, y: 0, z: 0 } } },
+    { performer: "a", action: "sitBack", start: 1, end: 2, part: "seat", kind: "seat",
+      counterpart: null, support: { kind: "ground", height: 0 } },
+  ];
+  const reader = take((t) => {
+    const lift = t > 1 ? (t - 1) * 0.2 : 0;
+    return {
+      ...person(),
+      frames: [
+        joint("hips", 0, 0.5 - lift * 0.5),
+        joint("leftFoot", -0.2, lift),
+        joint("rightFoot", 0.2, lift),
+        site("heelLeft", -0.2, lift, -0.05),
+        site("heelRight", 0.2, lift, -0.05),
+      ],
+    };
+  }, contacts);
+  const result = audit(reader).humanVerdicts(reader, { numerator: 4, denominator: 1 });
+  assert.ok(result.success);
+  assert.ok(!result.value.errors?.some((e) => e.axis === "skate"), JSON.stringify(result.value.errors));
 });

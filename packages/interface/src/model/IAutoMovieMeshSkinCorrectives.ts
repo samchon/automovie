@@ -44,7 +44,9 @@ export interface IAutoMovieMeshSkinCorrectives {
   /** Three template vertices per moved vertex, the triangle it lies on. */
   corners: number[] | Uint16Array;
 
-  /** Their barycentric shares, laid out as `corners`. */
+  /** Barycentric shares scaled by transfer confidence, laid out as `corners`.
+   * The remaining share up to one follows the uncorrected skin.
+   */
   shares: number[] | Float32Array;
 }
 export namespace IAutoMovieMeshSkinCorrectives {

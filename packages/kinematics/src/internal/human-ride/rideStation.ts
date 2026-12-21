@@ -24,7 +24,7 @@ export function rideStation(
   const name: string | undefined = target.type === "site" ? target.site : undefined;
   if (actors.has(id)) {
     if (name !== undefined && snapshot.timing.entities?.some((item) =>
-      item.performer === id && (item.clock.route?.rowing || item.clock.source.type === "vehicle"))) {
+      item.performer === id && item.clock.source.type === "vehicle")) {
       // The root twist cannot represent a sliding seat or a revolving pedal.
       // Read the actual articulation and leave unmeasured rates unknown.
       return (instant) => {

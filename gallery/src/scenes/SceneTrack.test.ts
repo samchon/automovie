@@ -1,7 +1,15 @@
+import {
+  AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { BakedTake } from "../baked/BakedTake";
+import { storedFigureToWorld } from "../checks/readStoredFigure";
 import type { ITake } from "../takes/structures/ITake";
 import { SceneTrack } from "./SceneTrack";
 
@@ -68,6 +76,62 @@ function decode(
 }
 
 describe("SceneTrack.prepare", () => {
+  test("a declared plant anchors only its own rotating chain through a shortened interval", () => {
+    const first = [0, 0, 0, 0, 0, 0, 32767, 1000, 0, 0, 0, 0, 0, 32767];
+    const last = [1000, -1000, 0, 0, 0, 23170, 23170, 1000, 0, 0, 0, 0, 0, 32767];
+    const bones: ITake.IFigure["bones"] = [
+      { bone: "base", parent: null, position: [0, 0, 0], tip: null, radius: 0.04 },
+      { bone: "tip", parent: "base", position: [1, 0, 0], tip: null, radius: 0.04 },
+    ];
+    const figures: ITake.IFigure[] = [
+      { subject: "a", body: "test", bones, plants: [{ bone: "tip", start: 0.5, end: 0.875 }] },
+      { subject: "b", body: "test", bones, plants: [{ bone: "tip", start: 0.5, end: 0.75 }] },
+    ];
+    const track: SceneTrack.ITrack = {
+      fps: 2, frames: 3, duration: 0.875,
+      orders: [["base", "tip"], ["base", "tip"]],
+      figures,
+      values: Int16Array.from([...first, ...first, ...first, ...first, ...last, ...last]),
+    };
+    const baked = BakedTake.decode(BakedTake.encode({
+      figures, track, props: [], duration: 0.875, reflection: [], timeline: { duration: 0.875, tracks: [] },
+    }));
+    const reader = SceneTrack.prepare(baked.track);
+    for (const t of [0.75, 0.625, 0.6875, 0.75]) {
+      const sampled = reader.sample(t);
+      assert.deepEqual(SceneTrack.sample(track, t), sampled);
+      const [base, tip] = sampled[0]!;
+      assert.ok(Math.hypot(tip!.position.x - 1, tip!.position.y) < 1e-12);
+      assert.ok(Math.abs(Math.hypot(1 - base!.position.x, base!.position.y) - 1) < 1e-12);
+      const free = sampled[1]![1]!.position;
+      assert.ok(Math.hypot(free.x - 1, free.y) > 0.2);
+    }
+  });
+
+  test("direct and prepared seeks propagate the same locked parent through an auxiliary joint", () => {
+    const row = [
+      0, 0, 0, 0, 0, 0, 32767,
+      0, 1, 0, 1, 0, 0, 32767,
+      0, 2, 0, 1, 0, 0, 32767,
+    ];
+    const track: SceneTrack.ITrack = {
+      fps: 2, frames: 3, duration: 0.875,
+      orders: [["root", "hinge", "link"]],
+      figures: [{ bones: [
+        { bone: "root", parent: null },
+        { bone: "hinge", parent: "root", constraint: { flexion: null, abduction: null, twist: null } },
+        { bone: "link", parent: "hinge" },
+      ] }],
+      values: Int16Array.from([...row, ...row, ...row]),
+    };
+    const reader = SceneTrack.prepare(track);
+    for (const t of [0.875, 0, 0.5, 0.25, 0.5]) {
+      const direct = SceneTrack.sample(track, t);
+      assert.deepEqual(direct, reader.sample(t));
+      assert.ok(Math.abs(direct[0]![2]!.rotation.x) < 1e-12);
+    }
+  });
+
   test("reads each track field once at preparation and none while seeking", () => {
     const reads: IReads = none();
     const reader: SceneTrack.IReader = SceneTrack.prepare(counted(reads));
@@ -508,5 +572,212 @@ describe("SceneTrack.encode", () => {
         ),
       /other entries than its order/,
     );
+  });
+});
+
+describe("constrained Human arm/hand playback interpolation", () => {
+  const decomposeForearm = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotation(
+    AutoMovieGeometryHumanoidJointAxes.rightLowerArm,
+    AutoMovieHumanoidRestFrame.rightLowerArm,
+    { bone: "rightLowerArm", constraint: { flexion: { min: 0, max: 150 }, abduction: null, twist: { min: -90, max: 90 } } },
+  );
+  const decomposeHand = AutoMovieGeometryKinematicsOperations.prepareDecomposeJointRotation(
+    AutoMovieGeometryHumanoidJointAxes.rightHand,
+    AutoMovieHumanoidRestFrame.rightHand,
+    { bone: "rightHand", constraint: { flexion: { min: -80, max: 70 }, abduction: { min: -30, max: 20 }, twist: null } },
+  );
+  const resolveRightArm = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
+    {
+      id: "right-arm-test",
+      bones: [
+        {
+          bone: "rightUpperArm",
+          parent: null,
+          rest: { translation: { x: 0, y: 1.3, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+          constraint: null,
+        },
+        {
+          bone: "rightLowerArm",
+          parent: "rightUpperArm",
+          rest: { translation: { x: -0.28, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+          constraint: null,
+        },
+        {
+          bone: "rightHand",
+          parent: "rightLowerArm",
+          rest: { translation: { x: -0.24, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+          constraint: null,
+        },
+        {
+          bone: "rightIndexProximal",
+          parent: "rightHand",
+          rest: { translation: { x: -0.08, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+          constraint: null,
+        },
+      ],
+    },
+    AutoMovieGeometryHumanoidJointAxes,
+    AutoMovieHumanoidRestFrame,
+  );
+
+  function worldToDisplay(q: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    return { x: -q.z, y: -q.y, z: -q.x, w: q.w };
+  }
+
+  function buildRightArmTrack(
+    frames: readonly {
+      upper: { flexion: number; abduction: number; twist: number };
+      lower: { flexion: number; abduction: number; twist: number };
+      hand: { flexion: number; abduction: number; twist: number };
+      fingerFlex?: number;
+    }[],
+    withAttachment = false,
+  ): SceneTrack.ITrack {
+    const bones: SceneTrack.IFigure["bones"] = [
+      { bone: "rightUpperArm", parent: null },
+      { bone: "rightLowerArm", parent: "rightUpperArm" },
+      { bone: "rightHand", parent: "rightLowerArm" },
+      { bone: "rightIndexProximal", parent: "rightHand" },
+    ];
+    const order: string[] = bones.map(({ bone }) => bone);
+    const toDisp = (p: { x: number; y: number; z: number }) => ({ x: p.z, y: p.y, z: p.x });
+    const placements: SceneTrack.IPlacement[][][] = frames.map((f) => {
+      const resolved = resolveRightArm({
+        skeleton: "right-arm-test",
+        root: null,
+        joints: [
+          { bone: "rightUpperArm", ...f.upper },
+          { bone: "rightLowerArm", ...f.lower },
+          { bone: "rightHand", ...f.hand },
+          { bone: "rightIndexProximal", flexion: f.fingerFlex ?? 0, abduction: 0, twist: 0 },
+        ],
+      });
+      const fig: SceneTrack.IPlacement[] = resolved.map((b) => ({
+        bone: b.bone,
+        position: toDisp(b.worldPosition),
+        rotation: worldToDisplay(b.worldRotation),
+      }));
+      if (!withAttachment) return [fig];
+      const hand = resolved.find(({ bone }) => bone === "rightHand")!;
+      const propPos = AutoMovieGeometryQuaternion.rotateVector(hand.worldRotation, { x: -0.05, y: 0, z: 0 });
+      return [fig, [{
+        bone: "frame",
+        position: {
+          x: hand.worldPosition.x + propPos.x,
+          y: hand.worldPosition.y + propPos.y,
+          z: hand.worldPosition.z + propPos.z,
+        },
+        rotation: hand.worldRotation,
+      }]];
+    });
+    const orders: string[][] = withAttachment ? [order, ["frame"]] : [order];
+    const encoded = SceneTrack.encode(placements, orders);
+    assert(encoded.success);
+    const dt: number = 1 / 12;
+    const track: SceneTrack.ITrack = {
+      fps: 12,
+      frames: frames.length,
+      duration: (frames.length - 1) * dt,
+      figures: [{ bones }],
+      orders,
+      values: encoded.value.values,
+    };
+    if (withAttachment) {
+      const closed = placements[0]![1]![0]!;
+      const released = placements[frames.length - 1]![1]![0]!;
+      track.attachments = [{
+        group: 1,
+        figure: 0,
+        bone: "rightHand",
+        reflected: true,
+        start: 0,
+        end: (frames.length - 1) * dt,
+        local: { position: { x: -0.05, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        closed: { position: closed.position, rotation: closed.rotation },
+        released: { position: released.position, rotation: released.rotation },
+      }];
+    }
+    return track;
+  }
+
+  function readLocal(group: readonly SceneTrack.IPlacement[], parentName: string, childName: string): IAutoMovieQuaternion {
+    const p = storedFigureToWorld(group.find(({ bone }) => bone === parentName)!).rotation;
+    const c = storedFigureToWorld(group.find(({ bone }) => bone === childName)!).rotation;
+    return AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(p), c);
+  }
+
+  test("keeps zero elbow abduction and wrist twist across a 12 Hz 90-degree singularity crossing and exact 90-degree key", () => {
+    const track: SceneTrack.ITrack = buildRightArmTrack([
+      { upper: { flexion: 21.7, abduction: 12.8, twist: -39.9 }, lower: { flexion: 95.5, abduction: 0, twist: 73.3 }, hand: { flexion: 44.9, abduction: -25, twist: 0 }, fingerFlex: 12 },
+      { upper: { flexion: 29.0, abduction: 12.1, twist: -40.5 }, lower: { flexion: 87.1, abduction: 0, twist: 67.8 }, hand: { flexion: 42.1, abduction: -28, twist: 0 }, fingerFlex: 20 },
+      { upper: { flexion: 25.0, abduction: 14.0, twist: -40.0 }, lower: { flexion: 90.0, abduction: 0, twist: 70.0 }, hand: { flexion: 40.0, abduction: -20, twist: 0 }, fingerFlex: 15 },
+    ]);
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
+    const dt: number = 1 / 12;
+    // Include exact 90° crossing (u ≈ 0.6548), exact 90° keyframe (2*dt), and shuffled seeks.
+    for (const u of [0.6547619, 2, 0, 0.5, 1, 1.5, 0.25, 0.6576, 1.999]) {
+      const sec: number = u * dt;
+      const sampled = reader.sample(sec)[0]!;
+      const oneShot = SceneTrack.sample(track, sec)[0]!;
+      assert.deepEqual(oneShot, sampled, `one-shot matches prepared reader at u=${u}`);
+      const elbow = decomposeForearm(readLocal(sampled, "rightUpperArm", "rightLowerArm"));
+      const wrist = decomposeHand(readLocal(sampled, "rightLowerArm", "rightHand"));
+      const finger = decomposeHand(readLocal(sampled, "rightHand", "rightIndexProximal"));
+      assert.ok(Math.abs(elbow.abduction) < 1e-6, `elbow abduction ${elbow.abduction} at u=${u}`);
+      assert.ok(Math.abs(wrist.twist) < 1e-6, `wrist twist ${wrist.twist} at u=${u}`);
+      assert.ok(Math.abs(finger.twist) < 1e-6, `finger twist ${finger.twist} at u=${u}`);
+    }
+    // Linear clinical path verification at midpoint u = 0.5 of first interval.
+    const midElbow = decomposeForearm(readLocal(reader.sample(0.5 * dt)[0]!, "rightUpperArm", "rightLowerArm"));
+    assert.ok(Math.abs(midElbow.flexion - 91.3) < 0.05, `midpoint flexion ${midElbow.flexion}`);
+    assert.ok(Math.abs(midElbow.twist - 70.55) < 0.05, `midpoint twist ${midElbow.twist}`);
+  });
+
+  test("preserves held-prop attachment contact fidelity and sweep bounds across ordinary turning arm motion", () => {
+    const track: SceneTrack.ITrack = buildRightArmTrack([
+      { upper: { flexion: 5, abduction: 10, twist: 0 }, lower: { flexion: 20, abduction: 0, twist: 10 }, hand: { flexion: 5, abduction: 0, twist: 0 } },
+      { upper: { flexion: 55, abduction: 25, twist: -35 }, lower: { flexion: 115, abduction: 0, twist: 65 }, hand: { flexion: 30, abduction: -15, twist: 0 } },
+    ], true);
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
+    const dt: number = 1 / 12;
+    for (const u of [0.5, 0.25, 0.75, 0, 1]) {
+      const [figure, propGroup] = reader.sample(u * dt);
+      const handWorld = storedFigureToWorld(figure!.find(({ bone }) => bone === "rightHand")!);
+      const prop = propGroup![0]!;
+      const expectedOffset = AutoMovieGeometryQuaternion.rotateVector(handWorld.rotation, { x: -0.05, y: 0, z: 0 });
+      const err = Math.hypot(
+        prop.position.x - (handWorld.position.x + expectedOffset.x),
+        prop.position.y - (handWorld.position.y + expectedOffset.y),
+        prop.position.z - (handWorld.position.z + expectedOffset.z),
+      );
+      const limit: number = u === 0 || u === 1 ? 0.001 : 1e-12;
+      assert.ok(err < limit, `attachment offset drift ${err} m at u=${u}`);
+      const elbow = decomposeForearm(readLocal(figure!, "rightUpperArm", "rightLowerArm"));
+      const wrist = decomposeHand(readLocal(figure!, "rightLowerArm", "rightHand"));
+      assert.ok(Math.abs(elbow.abduction) < 1e-6, `ordinary elbow abduction ${elbow.abduction} at u=${u}`);
+      assert.ok(Math.abs(wrist.twist) < 1e-6, `ordinary wrist twist ${wrist.twist} at u=${u}`);
+    }
+    let swept: number = 0;
+    reader.sweep((_point, padding) => {
+      assert.ok(Number.isFinite(padding) && padding >= 0);
+      swept++;
+    });
+    assert.ok(swept > 0);
+  });
+
+  test("preserves genuine non-zero source abduction without masking ROM violations", () => {
+    const track: SceneTrack.ITrack = buildRightArmTrack([
+      { upper: { flexion: 20, abduction: 10, twist: -20 }, lower: { flexion: 40, abduction: 5, twist: 30 }, hand: { flexion: 10, abduction: 0, twist: 0 } },
+      { upper: { flexion: 30, abduction: 15, twist: -25 }, lower: { flexion: 60, abduction: 5, twist: 40 }, hand: { flexion: 15, abduction: 0, twist: 0 } },
+    ]);
+    const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
+    const dt: number = 1 / 12;
+    for (const u of [0, 0.5, 1]) {
+      const elbow = decomposeForearm(readLocal(reader.sample(u * dt)[0]!, "rightUpperArm", "rightLowerArm"));
+      if (u === 0 || u === 1)
+        assert.ok(Math.abs(elbow.abduction - 5) < 0.05, `expected exact ~5° source abduction, got ${elbow.abduction}° at u=${u}`);
+      else
+        assert.ok(elbow.abduction > 4.5 && elbow.abduction < 6, `expected preserved ~5° source abduction, got ${elbow.abduction}° at u=${u}`);
+    }
   });
 });

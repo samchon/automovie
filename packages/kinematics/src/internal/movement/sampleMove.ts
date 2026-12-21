@@ -15,6 +15,15 @@ export function sampleMove(move: IEntityClock.IMove, time: number): IAutoMovieMo
   const u = dt / duration;
   const delta = to - from;
   switch (shape.type) {
+    case "released":
+      return time < shape.release ? sampleMove(shape.drive, time)
+        : { value: shape.value + (time - shape.release) * shape.rate, rate: shape.rate, acceleration: 0 };
+    case "harmonic": {
+      const omega: number = Math.PI / duration;
+      const cosine: number = Math.cos(omega * dt);
+      return { value: from + delta * (1 - cosine) / 2, rate: delta * omega * Math.sin(omega * dt) / 2,
+        acceleration: delta * omega * omega * cosine / 2 };
+    }
     case "lever": return shape.at(dt);
     case "rate": {
       const rate: number = (1 - u) * shape.initial + u * shape.final;

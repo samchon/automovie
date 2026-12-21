@@ -12,6 +12,7 @@ import {
 import type {
   IAutoMovieFitDigitDescent as Descent,
   IAutoMovieJointPose as Joint,
+  IAutoMovieMotionHumanFitGoals as Goals,
   IAutoMovieResolvedBones as Bones,
   IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
@@ -53,15 +54,15 @@ export function prepareStanceFit(
 ) {
   const { rig, root } = input;
   const crossing = input.crossing && prepareCrossingClearance(input);
-  // Two palm centres alone span a line. Retain the supporting vertices
-  // of the hand solids in the palm plane, once for each loaded hand.
-  const palms = new Map<string, readonly Vector[]>();
-  function palmPatch(name: string): readonly Vector[] {
-    const saved = palms.get(name);
+  // A centreline alone discards the lateral extent of a loaded sole
+  // or palm. Keep only supporting vertices on the measured contact plane.
+  const patches = new Map<string, readonly Vector[]>();
+  function supportPatch(name: string): readonly Vector[] {
+    const saved = patches.get(name);
     if (saved) return saved;
-    const palm = rig.sites.get(name)!;
-    const local = Rigid.prepareLocalPoint(palm.frame);
-    const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === palm.bone)?.shapes;
+    const socket = rig.sites.get(name)!;
+    const local = Rigid.prepareLocalPoint(socket.frame);
+    const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === socket.bone)?.shapes;
     const patch: Vector[] = [];
     for (const shape of shapes ?? []) {
       const core = Geometry.modelSolidCore(shape);
@@ -70,7 +71,7 @@ export function prepareStanceFit(
         if (Math.abs(y + core.radius) <= precision) patch.push({ x, y: 0, z });
       }
     }
-    palms.set(name, patch);
+    patches.set(name, patch);
     return patch;
   }
   function site(task: IStanceTask, bones: Bones): Frame {
@@ -78,9 +79,9 @@ export function prepareStanceFit(
   }
   const descend = K.prepareDescendDigitTasks(model.middle.length, model.project, Rom.ROM_TOLERANCE);
   // A planted point and its normal still permit a turn around the normal.
-  // Only a crossing without an authored heading may spend this freedom.
+  // A seat transfer can also release heading while a planted foot pivots.
   const count = model.middle.length;
-  const pivot = crossing && K.prepareDescendDigitTasks(count + 1, model.project, Rom.ROM_TOLERANCE);
+  const pivot = K.prepareDescendDigitTasks(count + 1, model.project, Rom.ROM_TOLERANCE);
   const soles = model.links.flatMap(({ bone }) => {
     if (bone !== "leftFoot" && bone !== "rightFoot") return [];
     const side = bone === "leftFoot" ? "Left" : "Right";
@@ -90,33 +91,68 @@ export function prepareStanceFit(
     tasks: readonly IStanceTask[], heading: number, preferred: readonly number[],
     prior: readonly number[], entered: boolean, equilibrium: boolean = true, pelvis?: Vector,
     freeHeading = false,
+    angles?: readonly Goals.IAngle[],
+    atKey = equilibrium,
+    interpolated?: Vector,
   ) {
     const pin = tasks.find((t) => t.target && !t.moving && !t.bearing.limb) ??
       tasks.find((t) => t.target && !t.moving);
     const first = (pin ?? tasks[0])!;
     const clearance = crossing?.();
     const transfer = tasks.some((t) => t.tangent);
+    const guide = tasks.some((t) => t.tangent && t.tangent !== "relative");
     const bracing = equilibrium && tasks.some((t) => t.tangent === "relative");
-    const feet = transfer ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
+    const feet = guide ? tasks.flatMap((t) => t.target && !t.moving && t.bearing.part.endsWith("Foot")
       ? [t.target.position] : []) : [];
     const turn = Q.multiply(root.rotation, yaw(heading));
     const free = soles.filter((name) => !tasks.some((task) => !task.moving && !task.relative &&
       task.bearing.part === (name.endsWith("Left") ? "leftFoot" : "rightFoot")));
-    function read(x: readonly number[], interior = false): IReading {
+    function read(x: readonly number[], interior = false, predicted?: Vector): IReading {
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
       const facing = x[count] ? Q.multiply(turn, yaw(x[count]!)) : turn;
       const rotation = Q.multiply(Q.multiply(facing, pitch(x[0]!)), roll(x[1]!));
       const local = site(first, bones);
       const offset = Q.rotateVector(rotation, local.position);
-      const position = entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
-        : { ...root.position, y: floor - offset.y };
+      const position = predicted ?? (entered ? root.position : pin ? V.subtract(pin.target!.position, offset)
+        : { ...root.position, y: floor - offset.y });
       const frame = { position, rotation };
       const world = Rigid.prepareCompose(frame);
       const points: Vector[] = [];
       const primary: number[] = [];
       let miss: number = 0;
       let where: string = "";
+      // The included angle is invariant under the common root transform.
+      // Use the same angular error budget as the supporting normals.
+      for (const angle of angles ?? []) {
+        const landmark = (points: Goals.Landmark) => {
+          let sum: Vector = { x: 0, y: 0, z: 0 };
+          for (const { bone, point } of points) {
+            const link = bones[Index[bone]]!;
+            sum = V.add(sum, point ? Rigid.preparePoint(Rigid.bone(link))(point) : link.worldPosition);
+          }
+          return V.scale(sum, 1 / points.length);
+        };
+        const [a, b, c] = angle.points;
+        const origin = landmark(b);
+        const firstRay = V.subtract(landmark(a), origin);
+        const secondRay = V.subtract(landmark(c), origin);
+        const area = V.length(V.cross(firstRay, secondRay));
+        const measured = Math.atan2(area, V.dot(firstRay, secondRay));
+        const target = angle.degrees;
+        const min = (target.type === "exact" ? target.value : target.minimum) * Q.DEG2RAD;
+        const max = (target.type === "exact" ? target.value : target.maximum) * Q.DEG2RAD;
+        const delta = measured - Math.max(min, Math.min(max, measured));
+        const displacement = 2 * lever * Math.sin(delta / 2);
+        primary.push(displacement);
+        if (!(area > 0)) {
+          miss = Infinity;
+          where = "coincident or collinear angle landmarks";
+        } else if (Math.abs(displacement) > miss) {
+          miss = Math.abs(displacement);
+          where = "included angle at " + b[0].bone;
+        }
+      }
       for (const task of tasks) {
         const { bearing, moving, shin, patch, relative } = task;
         const target = relative
@@ -127,9 +163,12 @@ export function prepareStanceFit(
         primary.push(delta.x, delta.y, delta.z);
         let error = V.length(delta);
         if (!moving || task.tangent) {
-          const normal = Q.rotateVector(actual.rotation, up);
-          const face = target ? Q.rotateVector(target.rotation, up) : up;
-          const angle = V.scale(V.add(normal, face), lever);
+          // Grip Z wraps along the cylinder's X axis (transverseWrap).
+          // A round handle fixes this line and leaves axial roll free.
+          const normal = Q.rotateVector(actual.rotation, bearing.round ? { x: 0, y: 0, z: 1 } : up);
+          const face = target ? Q.rotateVector(target.rotation, bearing.round ? { x: 1, y: 0, z: 0 } : up) : up;
+          const aligned = bearing.round ? V.dot(normal, face) >= 0 : bearing.grip;
+          const angle = V.scale(aligned ? V.subtract(normal, face) : V.add(normal, face), lever);
           primary.push(angle.x, angle.y, angle.z);
           error = Math.max(error, V.length(angle));
           if (task.tangent) {
@@ -139,9 +178,14 @@ export function prepareStanceFit(
             primary.push(drift.x, drift.y, drift.z);
             error = Math.max(error, V.length(drift));
           }
-          if (!relative && !moving) points.push(goal);
-          if (equilibrium && !relative && !moving && !bracing && !crossing && bearing.site.startsWith("palm"))
-            for (const p of palmPatch(bearing.site)) points.push(V.add(goal, Q.rotateVector(actual.rotation, p)));
+          if (!relative && !moving && !bearing.grip) points.push(goal);
+          if (equilibrium && !relative && !moving && !bracing && !crossing &&
+              (bearing.site.startsWith("palm") || bearing.part.endsWith("Foot") && bearing.support?.kind === "ground")) {
+            for (const p of supportPatch(bearing.site)) {
+              const offset = Q.rotateVector(actual.rotation, p);
+              if (Math.abs(V.dot(offset, face)) <= precision) points.push(V.add(goal, offset));
+            }
+          }
           if (shin) {
             // Even a small tilt can put a different solid below the
             // retained feature. Check the actual minimum at every fit.
@@ -174,6 +218,32 @@ export function prepareStanceFit(
               primary.push(residual);
               error = Math.max(error, Math.abs(residual));
               if (flat || Math.abs(gap) <= precision) points.push(p);
+            }
+            if (bearing.site.startsWith("toe")) {
+              let half = (rig.measures?.get("footBreadth") ?? 0) / 2;
+              if (!(half > 0)) {
+                const toeBone = bearing.part === "leftFoot" ? "leftToes" : "rightToes";
+                const segs = (rig.geometry ?? rig.segments ?? rig.profile)?.segments;
+                for (const boneName of [toeBone, bearing.part] as const) {
+                  const shapes = segs?.find((s) => s.bone === boneName)?.shapes;
+                  for (const shape of shapes ?? []) {
+                    const core = Geometry.modelSolidCore(shape);
+                    let lateral = core.radius;
+                    for (const p of core.points) lateral = Math.max(lateral, Math.abs(p.x) + core.radius);
+                    if (lateral > half) half = lateral;
+                  }
+                }
+              }
+              if (half > 0) {
+                const sideAxis = Q.rotateVector(actual.rotation, { x: 1, y: 0, z: 0 });
+                const horiz = Math.hypot(sideAxis.x, sideAxis.z);
+                if (horiz > 1e-6) {
+                  const dx = (sideAxis.x / horiz) * half;
+                  const dz = (sideAxis.z / horiz) * half;
+                  points.push({ x: goal.x + dx, y: goal.y, z: goal.z + dz },
+                    { x: goal.x - dx, y: goal.y, z: goal.z - dz });
+                }
+              }
             }
           }
         }
@@ -214,7 +284,7 @@ export function prepareStanceFit(
         }
       }
       const outside: number = equilibrium ? supportBalance(rig, frame, bones, points,
-        transfer ? { residual: primary, feet } : undefined,
+        guide ? { residual: primary, feet } : undefined,
         interior ? { margin: precision, residual: primary } : undefined) ?? Infinity : 0;
       primary.push(outside);
       return { primary, secondary: x.map((value, i) => (value - (preferred[i] ?? 0)) * Q.DEG2RAD * lever),
@@ -223,6 +293,13 @@ export function prepareStanceFit(
     function valid(r: IReading): boolean {
       return r.outside === 0 && r.miss <= precision && Number.isFinite(Math.hypot(...r.primary)) &&
         model.valid(r.joints);
+    }
+    // Test the actual spline before pinning its first contact again.
+    // A different pin at a handoff otherwise shifts an admissible root
+    // on every subdivision, even in the limit of a vanishing interval.
+    if (interpolated && !clearance && !pelvis) {
+      const predicted = read(preferred, false, interpolated);
+      if (valid(predicted)) return { ...predicted, x: preferred, heading, accepted: true };
     }
     // A feasible preferred posture has zero secondary cost. In particular
     // a stationary hold needs no Jacobian and no iterative fit.
@@ -235,7 +312,7 @@ export function prepareStanceFit(
     const refine = !equilibrium && transfer && result.miss > tolerance && tasks.some((task) => task.shin);
     if (!entered && (!valid(result) || refine)) {
       const seeds: (readonly number[])[] = [];
-      if (equilibrium) {
+      if (atKey) {
         if (tasks.some((t) => t.relative || t.shin?.flexion || t.tangent ||
             (!crossing && Math.abs(preferred[0]!) >= 90 && t.bearing.site.startsWith("palm"))))
           seeds.push(x);
@@ -269,19 +346,21 @@ export function prepareStanceFit(
           }
           seeds.push(model.project(seed));
         }
-        seeds.push(prior, model.middle);
+        seeds.push(prior, model.middle, x);
       } else seeds.push(x);
       for (const [i, seed] of seeds.entries()) {
         if (seeds.slice(0, i).some((s) => s.every((value, j) => value === seed[j]))) continue;
-        const attempt = descend({ start: seed, read: equilibrium ? read : (x) => ({
+        const swivel = freeHeading && tasks.some((task) => task.bearing.pivot);
+        const solve = swivel ? pivot : descend;
+        const attempt = solve({ start: swivel ? [...seed, 0] : seed, read: atKey ? read : (x) => ({
           primary: read(x).primary, secondary: [],
-        }), secondaryAfterPrimary: true, stopAtTolerance: !equilibrium || transfer,
+        }), secondaryAfterPrimary: true, stopAtTolerance: !atKey || transfer,
           tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
         const candidate = read(attempt.values);
         if (candidate.outside > 0 && candidate.outside <= precision && candidate.miss <= precision) {
           // A metric tolerance is insufficient to establish inclusion.
           // Continue toward the interior by one refinement before admission.
-          const inset = descend({ start: attempt.values, read: (v) => ({
+          const inset = solve({ start: attempt.values, read: (v) => ({
             primary: read(v, true).primary, secondary: [],
           }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
           const corrected = read(inset.values);
@@ -299,13 +378,31 @@ export function prepareStanceFit(
         if (accepted) break;
       }
     }
+    if (atKey && !entered && !valid(result) && Number.isFinite(result.miss + result.outside)) {
+      // A clinical reporting increment is coarser than a numerical
+      // convergence test. Finish the primary task from the best seed
+      // using Ceres 70d6efc7c756 solver.h:317-319 and
+      // trust_region_minimizer.cc:725-742. Bound the Euclidean step
+      // via its largest coordinate. Leave admission unchanged.
+      const relative = 1e-8;
+      const step = relative * (Math.hypot(...x) + relative) / Math.sqrt(x.length);
+      const solve = x.length === count ? descend : pivot;
+      const retry = solve({ start: x, read: (v) => ({
+        primary: read(v, result.outside > 0).primary, secondary: [],
+      }), convergenceStep: () => step, tolerance: () => tolerance, maxIterations: 50, skipFinalJacobian: true });
+      const corrected = read(retry.values);
+      if (valid(corrected) || Math.hypot(...corrected.primary) < Math.hypot(...result.primary)) {
+        x = retry.values;
+        result = corrected;
+      }
+    }
     while (clearance && valid(result)) {
       const violated = clearance.inspect(result.root, result.bones);
       if (violated === undefined) return { ...result, where: "crossing geometry", x, heading, accepted: false };
       if (!violated) break;
       if (entered) return { ...read(x), x, heading, accepted: false };
-      const correct = freeHeading && pivot ? pivot : descend;
-      const correction = correct({ start: freeHeading && pivot && x.length === count ? [...x, 0] : x, read: (v) => ({
+      const correct = freeHeading ? pivot : descend;
+      const correction = correct({ start: freeHeading && x.length === count ? [...x, 0] : x, read: (v) => ({
         primary: read(v, equilibrium).primary, secondary: [],
       }), stopAtTolerance: true, tolerance: () => precision / 2, maxIterations: 50, skipFinalJacobian: true });
       x = correction.values;

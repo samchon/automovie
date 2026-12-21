@@ -63,6 +63,14 @@ export function preparePhaseClock(
         "finite nonnegative seconds", "A declared duration is invalid.", "Supply a nonnegative duration."));
       break;
     }
+    if (typeof length !== "number" && length.type === "operation" && length.operation.type === "of") {
+      const { count } = length.operation.props;
+      if (!Number.isSafeInteger(count) || count <= 0) {
+        errors.push(motionFinding(producer, "parameter", ["phases", index, "length", "operation", "props", "count"],
+          count, "a positive safe integer", "The stroke needs a whole number of cycles.", "Provide at least one cycle."));
+        break;
+      }
+    }
     const kind: string = typeof length === "number" ? "seconds" : length.type;
     const measured: ReturnType<typeof measurePhase> = measurePhase(length, seconds, inputs, false, beats);
     if (shortage) {

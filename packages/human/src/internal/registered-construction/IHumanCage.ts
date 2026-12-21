@@ -6,4 +6,8 @@ export interface IHumanCage {
   readonly faces: number[][];
   readonly loops: Map<string, number[]>;
   readonly tapes: Map<string, IHumanCageTape>;
+  /** Transverse interpolation rows, in dependency order, for fitted seams. */
+  spans?: Map<number, readonly (readonly [vertex: number, weight: number])[]>;
+  /** Measured seat, high hip and waist, with their intervening rings. */
+  hip?: { rows: number[][]; middle: number };
 }

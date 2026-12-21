@@ -767,7 +767,7 @@ function verifySeekOrder(
 
 function heroInput(count: number, seed: number): IPlaygroundComposition {
   return {
-    version: 1,
+    version: 3,
     seed: String(seed),
     mutuals: [],
     performers: Array.from({ length: count }, (_, index) => {

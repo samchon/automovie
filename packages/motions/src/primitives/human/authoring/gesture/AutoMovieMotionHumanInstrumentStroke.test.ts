@@ -7,6 +7,7 @@ import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
@@ -107,9 +108,15 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
   });
 
   test("bowHair draws the held bow's hair across the string by the hair it takes, for a down and an up bow and any body", (): void => {
+    const bowSites = motionSession().model.product(bowModel(), { type: "affordances" });
+    assert.ok(bowSites.success);
+    const hairFrog = bowSites.value.find((site) => site.id === "hairFrog");
+    const hairTip = bowSites.value.find((site) => site.id === "hairTip");
+    assert.ok(hairFrog && hairTip);
+    const hairLength: number = AutoMovieGeometryVector3.distance(hairFrog.frame.translation, hairTip.frame.translation);
     keeps({}, BODIES.flatMap((name) => (["down", "up"] as const).map((direction): playHumanOperand.IProps => {
       const travel: readonly [number, number] = direction === "down" ? [0.18, 0.42] : [0.42, 0.18];
-      const taken: number = Math.abs(travel[1] - travel[0]);
+      const taken: number = Math.abs(travel[1] - travel[0]) * hairLength;
       return {
         name: `instrument-bow-${name}-${direction}`,
         location,
@@ -152,7 +159,10 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
     ];
     const drumModel = AutoMovieArchetypeSideDrum.create({ location, id: "drum" });
     playHumanOperand.keeps(BODIES.flatMap((name) => SIDES.flatMap((hand) => HEIGHTS.map(([label, height, low, high]): IMotionFeatureCase => {
-      const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height });
+      const stroke = AutoMovieMotionHumanInstrumentStroke.stickStroke({
+        hand, stick: "stick", surface: HEAD, height,
+        raise: 0.25, fall: 0.15, rebound: 0.15, recover: 0.3,
+      });
       const face = { type: "site", prop: "stick", site: "face" } as const;
       const head = { type: "site", prop: "drum", site: "head" } as const;
       return {
@@ -183,7 +193,7 @@ describe("AutoMovieMotionHumanInstrumentStroke", () => {
           phases: stroke.clock,
           declare: () => [
             AutoMovieMotionHumanCustody.prepareCarry({ prop: "stick", sides: [hand], start: "start", end: "end" }),
-            AutoMovieMotionHumanInstrumentStroke.stickStroke({ hand, stick: "stick", surface: HEAD, height }).operation,
+            stroke.operation,
           ],
         }),
         promises: [
@@ -334,23 +344,28 @@ function violin(): IAutoMovieMotionPerformance.IProp {
   });
 }
 
+/** A violin bow model declaration. */
+function bowModel() {
+  return AutoMovieArchetypeInstrument.createViolinBow({
+    location,
+    id: "bow",
+    radius: 0.004,
+    grip: 0.042,
+    frogWidth: 0.038,
+    frogDepth: 0.013,
+    tipWidth: 0.01,
+    ribbonThickness: 0.001,
+    ribbonWidth: 0.008,
+  });
+}
+
 /** A violin bow held in the right hand. */
 function bow(): IAutoMovieMotionPerformance.IProp {
   return {
     ...AutoMovieMotionHumanObject.prop({
       id: "bow",
       location,
-      subject: AutoMovieArchetypeInstrument.createViolinBow({
-        location,
-        id: "bow",
-        radius: 0.004,
-        grip: 0.042,
-        frogWidth: 0.038,
-        frogDepth: 0.013,
-        tipWidth: 0.01,
-        ribbonThickness: 0.001,
-        ribbonWidth: 0.008,
-      }),
+      subject: bowModel(),
       frame: { position: { x: -0.2, y: 1.35, z: 0.25 }, rotation: AutoMovieGeometryQuaternion.identity() },
     }),
     held: { subject: "a", side: "right", site: "grip" },

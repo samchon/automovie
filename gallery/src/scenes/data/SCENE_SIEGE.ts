@@ -5,6 +5,12 @@ import { SceneBuild } from "./SceneBuild";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
+/**
+ * Full string travel of the stock crossbow to the catch of its lock
+ * (Payne-Gallwey, The Crossbow, 1903, p. 134: 5.5 in = 0.1397 m).
+ */
+const CROSSBOW_TRAVEL: number = 0.1397;
+
 /** Aimed grip frame downrange toward the besieging trebuchet. */
 const BESIEGERS_GOAL: IAutoMovieMotionFrameTarget = {
   type: "aimed",
@@ -59,7 +65,7 @@ export const SCENE_SIEGE: IScene = scene(
         hand: "right",
         foot: "left",
         approach: 0.45,
-        travel: 0.28,
+        travel: CROSSBOW_TRAVEL,
         lean: 12,
         draw: 0.9,
         release: 0.35,

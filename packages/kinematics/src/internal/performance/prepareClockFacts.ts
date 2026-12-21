@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerFinding, IAutoMovieCompilerRequest, IAutoMovieResult } from "@automovie/interface";
 
+import { hingeArm } from "../human-hand/hingeArm";
 import { humanSocket } from "./humanSocket";
 import { carrierGeometry } from "./carrierGeometry";
 import type { IClockFacts } from "./IClockFacts";
@@ -74,22 +75,49 @@ export function prepareClockFacts(
     if (!value.success) return value;
     measures.push({ actor, name, value: value.value });
   }
+  const hinges: NonNullable<IClockFacts["hinges"]>[number][] = [];
   const targets: NonNullable<IClockFacts["targets"]>[number][] = [];
-  for (const { id, frame, model, sites: selected, fixed, targets: aimed } of sources.props) {
+  const attachments: NonNullable<IClockFacts["attachments"]>[number][] = [];
+  for (const { id, frame, model, sites: selected, allSites, fixed, targets: aimed, held } of sources.props) {
     if (fixed) stations.push({ id, frame });
-    if (aimed.includes(undefined)) targets.push({ id, frame, fixed });
-    if (!model || !selected.length) continue;
+    if (!held && aimed.includes(undefined)) targets.push({ id, frame, fixed });
+    if (!model || (!selected.length && !allSites)) continue;
     const sites = request.model.product(model, { type: "affordances" });
     if (!sites.success) return sites;
+    const loaded = sources.hinges.find((item) => item.id === id);
+    if (loaded) {
+      const joints = request.model.product(model, { type: "joints" });
+      if (!joints.success) return joints;
+      for (const site of sites.value) if (loaded.sites.includes(site.id)) {
+        const arm = hingeArm(joints.value, site);
+        if (arm) hinges.push({ id, site: site.id, radius: arm.radius });
+      }
+    }
+    if (held) {
+      const local = sites.value.filter((site) => selected.includes(site.id)).map((site) => ({
+        id: site.id, frame: { position: site.frame.translation, rotation: site.frame.rotation },
+        ...(site.aperture === undefined ? {} : { aperture: site.aperture }),
+      }));
+      const grip = local.find((site) => site.id === held.site);
+      if (grip) attachments.push({ id, subject: held.subject, side: held.side, grip: grip.frame, sites: local });
+      continue;
+    }
     const place = Rigid.prepareCompose(frame);
-    for (const site of sites.value) if (selected.includes(site.id)) {
-      const station = { id, site: site.id, frame: place({ position: site.frame.translation, rotation: site.frame.rotation }) };
-      if (fixed) stations.push(site.depth === undefined ? station : { ...station, depth: site.depth });
-      if (aimed.includes(site.id)) targets.push({ ...station, fixed,
+    for (const site of sites.value) if (allSites || selected.includes(site.id)) {
+      const station = {
+        id, site: site.id,
+        frame: place({ position: site.frame.translation, rotation: site.frame.rotation }),
+        ...(site.depth === undefined ? {} : { depth: site.depth }),
+        ...(site.aperture === undefined ? {} : { aperture: site.aperture }),
+        ...(site.length === undefined ? {} : { length: site.length }),
+      };
+      if (fixed) stations.push(station);
+      if (aimed.includes(site.id)) targets.push({ id, site: site.id, frame: station.frame, fixed,
         ...(site.aperture === undefined ? {} : { aperture: site.aperture }) });
     }
   }
   return { success: true, value: { measures, stations, ...(sources.animals.length && { withers }),
-    ...(targets.length && { targets }), ...(bars.length && { bars }),
+    ...(attachments.length && { attachments }),
+    ...(hinges.length && { hinges }), ...(targets.length && { targets }), ...(bars.length && { bars }),
     ...(balances.length && { balances, forces: sources.forces }) } };
 }

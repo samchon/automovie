@@ -6,6 +6,7 @@ import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { aimedSite } from "./aimedSite";
 import { aimedFrames } from "./aimedFrames";
+import { attachmentAtEntry } from "./attachmentAtEntry";
 import { rigSite } from "./retainedRigs";
 import { stationaryTake } from "./stationaryTake";
 
@@ -16,14 +17,26 @@ export function measureAimedSites(
   start: number,
   selection?: IHumanSelection,
 ): IPhaseRequest["sequence"] {
-  const targets = call.facts?.targets;
-  if (!targets || call.action.overlay !== undefined || call.ordinal > 1) return sequence;
+  if (call.action.overlay !== undefined) return sequence;
+  const targets = call.facts?.targets ?? [];
   const taken = call.ordinal === 1 && selection ? stationaryTake(selection) : undefined;
-  if (call.ordinal !== 0 && !taken) return sequence;
-  const initial = start === 0 || !!taken;
+  const entered = call.ordinal === 0 || !!taken;
+  const initial = entered && (start === 0 || !!taken);
   type Target = typeof targets[number];
-  const find = ({ entity, site }: { entity: string; site?: string }) =>
-    targets.find((item) => item.id === entity && item.site === site && (initial || item.fixed));
+  type Point = NonNullable<ReturnType<typeof aimedFrames>>["from"];
+  function find({ entity, site }: { entity: string; site?: string }): Target | undefined {
+    const attachment = call.facts?.attachments?.find((item) => item.id === entity);
+    if (!attachment || !selection)
+      return targets.find((item) => item.id === entity && item.site === site && (initial || item.fixed));
+    const frame = attachmentAtEntry(attachment, call, selection);
+    if (!frame) return;
+    if (site === undefined) return { id: entity, frame, fixed: false };
+    const local = attachment.sites.find((item) => item.id === site);
+    return local && { id: entity, site, frame: Rigid.prepareCompose(frame)(local.frame),
+      aperture: local.aperture, fixed: false };
+  }
+  const frameOf = (point: Point) => point.frame ?? find(point)?.frame;
+  const same = (a: Point, b: Point) => a.frame === b.frame && a.entity === b.entity && a.site === b.site;
   let bones: IAutoMovieResolvedBones | undefined;
   let body: ReturnType<NonNullable<IPerformanceCall["bar"]>>;
   let place: ReturnType<typeof Rigid.preparePoint> | undefined;
@@ -31,26 +44,24 @@ export function measureAimedSites(
   let phases: IPhaseRequest["sequence"]["phases"][number][] | undefined;
   // An operation often returns along the same reach after its stroke.
   let previous: { target: Target; socket: string; reach: number } | undefined;
-  let pair: { from: Target; to: Target; reach: number } | undefined;
+  let pair: { from: Point; to: Point; reach: number } | undefined;
   for (const [i, phase] of sequence.phases.entries()) {
     const { length } = phase;
     if (typeof length === "number" ||
         (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
     const frames = aimedFrames(length);
     if (frames) {
-      if (!pair || pair.from.id !== frames.from.entity || pair.from.site !== frames.from.site ||
-          pair.to.id !== frames.to.entity || pair.to.site !== frames.to.site) {
-        const from = find(frames.from);
-        const to = find(frames.to);
+      if (!pair || !same(pair.from, frames.from) || !same(pair.to, frames.to)) {
+        const from = frameOf(frames.from), to = frameOf(frames.to);
         if (!from || !to) continue;
-        pair = { from, to, reach: V.distance(from.frame.position, to.frame.position) };
+        pair = { ...frames, reach: V.distance(from.position, to.position) };
       }
       phases ??= [...sequence.phases];
       phases[i] = { ...phase, length: { ...length, reach: pair.reach } };
       continue;
     }
     const aim = aimedSite(length);
-    if (!aim || taken === aim.side) continue;
+    if (!entered || !aim || taken === aim.side) continue;
     const target: Target | undefined =
       previous?.target.id === aim.entity && previous.target.site === aim.site
         ? previous.target : find(aim);

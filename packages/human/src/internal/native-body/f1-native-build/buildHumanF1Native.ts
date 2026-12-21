@@ -16,6 +16,7 @@ import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surfac
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanF1NativeCalibrationSame } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationSame";
+import { humanNativeCalipersRead } from "../../calibration/native-calipers/humanNativeCalipersRead";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftMirror } from "../../conic/conic-loft/humanConicLoftMirror";
@@ -47,12 +48,15 @@ import type { IHumanNativeBuildParams } from "../native-scaling/IHumanNativeBuil
 import { buildHumanWallScaleProfile } from "../native-scaling/buildHumanWallScaleProfile";
 import { carryHumanToeCalipers } from "../native-scaling/carryHumanToeCalipers";
 import { humanCaliperRatios } from "../native-scaling/humanCaliperRatios";
-import { humanHandScaleSites } from "../native-scaling/humanHandScaleSites";
+import { humanHeadSections } from "../native-scaling/humanHeadSections";
 import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 import { measureHumanShoulderReach } from "../native-scaling/measureHumanShoulderReach";
 import { placeHumanHeadAttachments } from "../native-scaling/placeHumanHeadAttachments";
+import { prepareHumanArmProfiles } from "../native-scaling/prepareHumanArmProfiles";
 import { prepareHumanWallPoint } from "../native-scaling/prepareHumanWallPoint";
 import { reflectHumanViewAxis } from "../native-scaling/reflectHumanViewAxis";
+import { resolveHumanArmSections } from "../native-scaling/resolveHumanArmSections";
+import { resolveHumanLegSections } from "../native-scaling/resolveHumanLegSections";
 import { translateHumanViewAxis } from "../native-scaling/translateHumanViewAxis";
 import { validateHumanNativeCalipers } from "../native-scaling/validateHumanNativeCalipers";
 import type { IHumanNostrilAdvanceParams } from "../nostril-advance/IHumanNostrilAdvanceParams";
@@ -122,6 +126,28 @@ export function buildHumanF1Native(
       AutoMovieVector2Tuple,
     ] => [station, humanCaliperRatios(fields.wall[name], zero.wall[name])],
   );
+  if (request.scope === "all" && request.fields.head !== undefined) {
+    const sections = request.fields.head;
+    humanHeadSections(sections);
+    const source = originals.get(original.body.trunk.name)!;
+    // Keep a vault-only edit above the globe. Without a superior support
+    // the spline from the head caliper to the vault displaces the cornea.
+    const superior = stationOf(original.frames.get("eye")!.origin) + eyeParams.globeDiameterMm / 2;
+    if (superior > sites.at(-1)![0] &&
+        preset.trunk.bitragionStationMm + sections[0]!.height > superior)
+      sites.push([superior, sites.at(-1)![1]]);
+    // Convert the signed local offsets once. The trunk path then carries
+    // these material planes with the neck and cranial length edits.
+    for (const section of sections) {
+      const station = preset.trunk.bitragionStationMm + section.height;
+      if (!(station > preset.trunk.neckTop.front && station < preset.trunk.endStationMm) ||
+          sites.some(([s]) => s === station))
+        throw new RangeError("Expected a distinct head station between menton and crown.");
+      const rest = humanNativeCalipersRead(source, station);
+      sites.push([station, humanCaliperRatios(section, rest)]);
+    }
+    sites.sort(([a], [b]) => a - b);
+  }
   // At the shoulder's joint the trunk is as broad as the joints stand apart: its wall there is the girdle's, not the chest's tissue.
   // MakeHuman's weight targets hold it so: from the average to the greatest weight the trunk's side moves 4.5 to 6 % at the chest and
   // 0.3 to 0.8 % at the joint's height, and the joint not at all.
@@ -187,6 +213,7 @@ export function buildHumanF1Native(
     ): AutoMovieVector2Tuple =>
       scales((net.stations.start + net.stations.end) / 2),
     resolvedFeatures?: IAutoMovieLoftRelief[],
+    digitSections?: AutoMovieHumanNativeFamily.ISpec["digitSections"],
   ): IAutoMovieHumanConicLoft.IFamily {
     maps.set(prior.name, { forward });
     const features: IAutoMovieLoftRelief[] =
@@ -204,6 +231,7 @@ export function buildHumanF1Native(
         originals,
         axis,
         scale: scales,
+        digitSections,
         station: forward,
         features,
         protection,
@@ -217,7 +245,7 @@ export function buildHumanF1Native(
   function targets(
     prior: IAutoMovieHumanConicLoft.IFamily,
     axis: IAutoMovieViewAxis.IAxis,
-    scale: AutoMovieVector2Tuple,
+    scale: AutoMovieVector2Tuple | AutoMovieHumanNativeScaleProfile.IScale,
     features: IAutoMovieLoftRelief[],
   ): ReadonlyMap<string, IAutoMovieViewPart> {
     const source: IAutoMovieViewPart | undefined = originals.get(prior.name);
@@ -253,7 +281,8 @@ export function buildHumanF1Native(
     sites: readonly (readonly [number, AutoMovieVector2Tuple])[],
   ): AutoMovieHumanNativeFamily.ISpec["protection"] {
     return sites.map(([station, scale]) => ({
-      sources: targets(prior, axis, scale, features),
+      sources: targets(prior, axis, scale[0] === scale[1] ? scale :
+        humanNativeScaleProfileCreate([[station, scale]]), features),
       requirement: { type: "junction", station },
     }));
   }
@@ -289,10 +318,7 @@ export function buildHumanF1Native(
   );
   const trunkProtection: AutoMovieHumanNativeFamily.ISpec["protection"] = [
     ...measured(original.body.trunk, trunkPath, trunkFeatures, sites),
-    ...(humanF1NativeCalibrationSame(
-      fields.wall.headSkin,
-      zero.wall.headSkin,
-    )
+    ...(sites.at(-1)![1].every((ratio) => ratio === 1)
       ? [
           {
             sources: originals,
@@ -320,6 +346,17 @@ export function buildHumanF1Native(
       trunkFeatures,
     ),
   );
+  const armSections = request.scope === "all" && request.fields.armSections !== undefined
+    ? resolveHumanArmSections(request.fields.armSections, original, originals, preset.armEndMm)
+    : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
+  const armProfiles = request.scope === "all" ? prepareHumanArmProfiles(
+    request.fields, zero, preset,
+    armSections.get(original.body.arm.name) ?? [],
+    armSections.get(original.body.hand.name) ?? [],
+  ) : undefined;
+  const legSections = request.scope === "all" && request.fields.legSections !== undefined
+    ? resolveHumanLegSections(request.fields.legSections, original, originals)
+    : new Map<string, (readonly [number, AutoMovieVector2Tuple])[]>();
   const {
     rootPorts,
     rootPrepared,
@@ -329,6 +366,8 @@ export function buildHumanF1Native(
   }: ReturnType<typeof buildHumanF1NativeRoots> =
     buildHumanF1NativeRoots(
       {
+        armProfiles,
+        legSections,
         request,
         original,
         bone,
@@ -413,14 +452,7 @@ export function buildHumanF1Native(
     }
   }
   const fullFields: IFields = request.fields;
-  const handSites: ReturnType<typeof humanHandScaleSites> = humanHandScaleSites(
-    fullFields,
-    zero,
-    preset.arm.find(([name]) => name === "wrist")![1],
-    preset.extremities.hand,
-  );
-  const handProfile: AutoMovieHumanNativeScaleProfile.IScale =
-    humanNativeScaleProfileCreate(handSites);
+  const { handSites, handProfile } = armProfiles!;
   const handFeatures: IAutoMovieLoftRelief[] =
     humanNativeFeatureLawResolve(
       original.body.hand.reliefs ?? [],
@@ -527,17 +559,27 @@ export function buildHumanF1Native(
           );
         }
       }
+      const prior = original.digits[k]!.family;
+      const axis = mapHumanMaterialAxis(prior, digit.family);
+      const extra = (digit.limb === "arm" ? armSections : legSections).get(prior.name);
+      if (!extra)
+        return { ...digit, family: make(prior, digit.family, () => size, axis) };
+      // Keep the shared web at the base scale. A local phalanx edit must
+      // not resize the knuckle rail or change the adjacent finger.
+      const sites = [
+        [prior.knots[0]!, size] as const,
+        ...extra,
+        [prior.knots.at(-1)!, size] as const,
+      ].sort(([a], [b]) => a - b);
+      const profile = humanNativeScaleProfileCreate(sites);
+      const features = humanNativeFeatureLawResolve(
+        prior.reliefs ?? [], digit.family.reliefs ?? [],
+        (net) => profile((net.stations.start + net.stations.end) / 2), identity,
+      );
       return {
         ...digit,
-        family: make(
-          original.digits[k]!.family,
-          digit.family,
-          (): AutoMovieVector2Tuple => size,
-          mapHumanMaterialAxis(
-            original.digits[k]!.family,
-            digit.family,
-          ),
-        ),
+        family: make(prior, digit.family, profile, axis,
+          [], identity, undefined, features, extra),
       };
     },
   );

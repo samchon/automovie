@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanRoll,
@@ -27,7 +28,6 @@ const defaults: readonly IPlaygroundComposition.IAction[] = [
   act("athletics", {
     front: "left",
     line: soloOrigin,
-    legLength: 0.9,
     frontStep: 0.5,
     rearStep: 0.5,
     raise: 0.6,
@@ -126,6 +126,19 @@ function floor(z: number): IAutoMovieMotionFrameTargetWorld {
 
 const immersion: SceneBuild.Action = act("swim", { kind: "treadWater", count: 2, water: 1.1 });
 const landing: SceneBuild.Action = act("land", { recover: 0.6 });
+const seatEntry: SceneBuild.Action = act("seatedTransitionsSit", {
+  seat: SceneBuild.seat("chair"),
+  descent: 0.9,
+  forward: 0.6,
+  settle: 0.5,
+  hold: 0.5,
+});
+const seatChair: readonly IPlaygroundComposition.IObject[] = [
+  SceneBuild.object("chair", "createSeat", "office", 0, -0.3, 0, 0, {
+    mass: 14,
+    seatWidth: 0.48,
+  }),
+];
 const tuck = {
   apex: 0.7,
   push: 0.5,
@@ -133,11 +146,44 @@ const tuck = {
   shape: { trunk: { pitch: 35 }, both: { hip: 120, knee: 130, shoulder: 65, elbow: 110 } },
 } as const;
 
+/** Stage objects required by standalone trials whose entry uses a fixture. */
+export const MOTION_SOLO_TRIAL_OBJECTS: ReadonlyMap<
+  string,
+  readonly IPlaygroundComposition.IObject[]
+> = new Map([
+  ["rise", seatChair],
+  ["shift", seatChair],
+  ["crossAnkleOverKnee", seatChair],
+  ["seatedHeelBounce", seatChair],
+]);
+
 /** Standalone demonstrations with explicitly staged targets or entry poses. */
 export const MOTION_SOLO_TRIALS: ReadonlyMap<
   string,
   readonly IPlaygroundComposition.IAction[]
 > = new Map([
+  ["rise", [seatEntry, act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 })]],
+  ["shift", [seatEntry, act("shift", { by: 0.08, side: "left", seatOff: 0.16, seatContact: 0.71, seconds: 0.9 })]],
+  ["crossAnkleOverKnee", [
+    act("seatedTransitionsSit", {
+      seat: SceneBuild.seat("chair"),
+      descent: 0.9,
+      forward: 0.6,
+      settle: 0.5,
+      hold: 0.5,
+      posture: { trunk: { pitch: 12 } },
+    }),
+    act("crossAnkleOverKnee", {
+      side: "right",
+      knee: { type: "site", site: "kneeLeft" },
+      travel: 0.85 * 1.25,
+      hold: 1.5,
+    }),
+  ]],
+  ["seatedHeelBounce", [
+    seatEntry,
+    act("seatedHeelBounce", { side: "left", count: 4, cadence: 3, amplitude: 0.03 }),
+  ]],
   ["land", [act("aerialJump", { apex: 0.3, push: 0.672, to: floor(0.5) }), landing]],
   ["floating", [immersion, act("floating", { cycles: 3, water: 1.1 })]],
   ["treadWater", [immersion, act("treadWater", { cycles: 1, water: 1.1 })]],
@@ -182,7 +228,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
       velocity: { x: -0.35, y: 0.4, z: 3.5 }, friction: 0.56, settle: 0.95,
     }),
   ]],
-  ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 } })]],
+  ["crabWalk", [act("crabWalk", { to: { x: 0, y: 0, z: 0.5 }, count: 1, lift: 0.04, lower: 1, cycle: 1.2 })]],
   ["getUp", [
     act("lieDown", { stage: 1.2, kind: "prone", from: "standing", hold: 0.25 }),
     act("getUp", {
@@ -207,6 +253,7 @@ export const MOTION_SOLO_TRIALS: ReadonlyMap<
     follow: 0.1,
     body: { type: "entered", props: {} },
     gloves: guardGloves,
-    bend: { type: "preset", preset: "akimbo" },
+    lead: "left",
+    bend: AutoMovieMotionHumanBend.arm("right", "hips", 1, 0),
   })]],
 ]);

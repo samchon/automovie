@@ -1,7 +1,11 @@
-import { PlaygroundAddress, SCENES, SceneBuild } from "@automovie/gallery";
+import { PlaygroundAddress, SCENES } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 import { PlaygroundChain, SceneStatus } from "@automovie/gallery/compute";
-import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
+import {
+  MOTION_SOLO_DEFAULTS,
+  MOTION_SOLO_TRIAL_OBJECTS,
+  MOTION_SOLO_TRIALS,
+} from "./MOTION_SOLO_TRIALS";
 
 /**
  * Where the site's scenes use each action or row: the reverse index the
@@ -136,9 +140,8 @@ export namespace MotionUsage {
       use === undefined ? MOTION_SOLO_DEFAULTS.get(name) : use.solo;
     const actions: readonly IPlaygroundComposition.IAction[] | undefined =
       authored ?? (single === undefined ? undefined : [{ ...single }]);
-    // These transitions inherit a seat from their preceding action even
-    // though their own parameters contain no reference to the chair.
-    const seated: boolean = name === "rise" || name === "shift";
+    const objects: readonly IPlaygroundComposition.IObject[] | undefined =
+      MOTION_SOLO_TRIAL_OBJECTS.get(name);
     if (actions !== undefined)
       return {
         label: "Try it alone",
@@ -157,22 +160,11 @@ export namespace MotionUsage {
               proficiency: "trained",
               actions: [
                 { name: "stand", params: { hold: OPENING } },
-                ...(seated
-                  ? [SceneBuild.act("seatedTransitionsSit", {
-                      seat: SceneBuild.seat("chair"),
-                      descent: 0.9,
-                      forward: 0.6,
-                      settle: 0.5,
-                      hold: 0.5,
-                    })]
-                  : []),
                 ...actions,
               ],
             },
           ],
-          ...(seated
-            ? { objects: [SceneBuild.object("chair", "createSeat", "office", 0, -0.3)] }
-            : {}),
+          ...(objects === undefined ? {} : { objects: [...objects] }),
           mutuals: [],
         },
       };

@@ -52,11 +52,16 @@ export function prepareStrideLimb(
   const sole = rest.effectors[id]!.position;
   const first = V.subtract(knee.position, top.position);
   const lower = V.subtract(sole, knee.position);
-  const bind = prepareLimbIK(first, lower);
   const clinical = prepareClinicalLimb(rig.entity, rest, effector);
-  if (!bind.success) return null;
+  const bind = clinical ? undefined : prepareLimbIK(first, lower);
+  if (bind && !bind.success) return null;
+  // A clinical chain can straighten its distal joints. The knee-to-sole
+  // chord at rest would force a spurious trunk drop on the other limbs.
+  const reach = clinical ? chain.reduce((sum, link, i) => sum + V.distance(
+    rest.links[link]!.position, i + 1 < chain.length ? rest.links[chain[i + 1]!]!.position : sole,
+  ), 0) : undefined;
   const pole = { x: 0, y: 0, z: Math.sign(V.cross(first, lower).x) };
-  if (!(V.length(pole) > 0)) return null;
+  if (!clinical && !(V.length(pole) > 0)) return null;
   const foldIndex: number = chain.length - 2;
   const joint = joints[foldIndex];
   if (fold && (!swingFold || chain.length < 4 || swingFold.link !== chain[foldIndex] || joint?.type !== "spherical"))
@@ -116,27 +121,31 @@ export function prepareStrideLimb(
     const turn = override?.fold ?? folded;
     if (turn && (!flex || (range && (turn < range.min || turn > range.max)))) return null;
     const angle = turn ? flex!(turn) : null;
-    const solver = angle ? prepareLimbIK(first, V.add(proximal,
+    const solver = !clinical && angle ? prepareLimbIK(first, V.add(proximal,
       Q.rotateVector(local(angle, Q.inverse(hinge.rotation)), distal))) : bind;
-    if (!solver.success) return null;
-    const delta = V.subtract(tip, pivot);
+    if (solver && !solver.success) return null;
+    const maximum = solver ? solver.maximum : reach!;
+    const centre = clinical ? parent.position : pivot;
+    const delta = V.subtract(tip, centre);
     // The normal stays vertical in the world even when a load pitches the trunk.
     const vertical = V.dot(delta, up);
     const lateral = V.length(V.cross(delta, up));
-    if (lateral > solver.maximum) return null;
+    if (lateral > maximum) return null;
     // Ozz 744eb9d9 samples/foot_ik/sample_foot_ik.cc:257-286 takes
     // the largest necessary pelvis drop. Intersect each reach sphere
     // with the vertical through its target before taking that maximum.
-    const depth: number = Math.sqrt((solver.maximum - lateral) * (solver.maximum + lateral));
+    const depth: number = Math.sqrt((maximum - lateral) * (maximum + lateral));
     const sink: number = Math.max(0, -vertical - depth);
+    // Keep the branch found at the previous shared height for this
+    // target only. Independent seeks always start from the rest chain.
+    const seed: number[] = [];
     function apply(drop: number, rotations: Record<string, IAutoMovieQuaternion>): number {
-      if (!solver.success) throw new RangeError("No stride solution for " + id + ".");
       const point = V.addScaled(delta, up, drop);
       if (clinical) {
         const fixed: Record<string, IAutoMovieQuaternion> = {};
         if (offset) fixed[chain[0]!] = local(blade, parent.rotation);
         if (angle) fixed[chain[foldIndex]!] = angle;
-        const error = clinical(V.add(point, pivot), rotations, fixed);
+        const error = clinical(V.addScaled(tip, up, drop), rotations, fixed, seed);
         if (!error) return 0;
         // Intersect the reachable set's tangent at the closest point with
         // the vertical through the target. A compensating root drop can
@@ -147,6 +156,7 @@ export function prepareStrideLimb(
             " s. Residual in metres " + JSON.stringify(error) + ".");
         return correction;
       }
+      if (!solver?.success) throw new RangeError("No stride solution for " + id + ".");
       if (V.length(point) < solver.minimum) throw new RangeError("Stride compresses " + id + " beyond reach.");
       const fit = solver.solve({ point, pole, twistRadians: 0, weight: 1 });
       if (!fit.success) throw new RangeError("No stride solution for " + id + ".");

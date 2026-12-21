@@ -68,6 +68,7 @@ const ROWS: IHumanBodyWeightRows = {
 /** Fit the chain after each joint has moved as `moves` say. */
 function fit(moves: readonly ((place: Vector3) => Vector3)[]): Quaternion[] {
   return fitHumanTemplateJoints(JOINTS, ROWS, {
+    normals: new Float64Array(3 * POINTS.length),
     template: {
       ...ROWS,
       joints: ROWS,

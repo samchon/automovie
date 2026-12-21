@@ -2,6 +2,7 @@ import type { IAutoMovieGeometryPath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionCycle,
   IAutoMovieMotionProfile,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementLegged,
@@ -18,6 +19,7 @@ import type { IJerkProfile } from "../path-timing/IJerkProfile";
 import type { prepareOrbit } from "../orbit/prepareOrbit";
 import type { prepareStates } from "../orbit/prepareStates";
 import type { prepareFlight } from "./prepareFlight";
+import type { prepareHop } from "./prepareHop";
 import type { prepareJet } from "./prepareJet";
 import type { prepareSail } from "./prepareSail";
 import type { prepareWings } from "./prepareWings";
@@ -31,6 +33,8 @@ export interface IEntityClock {
     IAutoMovieMotionMovementLeggedPose | IAutoMovieMotionMovementLeggedSpans>;
   readonly posture?: Pick<IAutoMovieMotionMovementLeggedPose, "keys" | "shakes">;
   readonly flight?: NonNullable<ReturnType<typeof prepareFlight>>;
+  readonly hop?: NonNullable<ReturnType<typeof prepareHop>>;
+  readonly tip?: string;
   readonly orbit?: NonNullable<ReturnType<typeof prepareOrbit>>;
   readonly banked?: IAutoMovieMotionTrajectory.IPlan;
   readonly states?: NonNullable<ReturnType<typeof prepareStates>>;
@@ -43,7 +47,9 @@ export interface IEntityClock {
   readonly end: number;
   readonly instants: readonly IAutoMovieMotionEntityPlan.IInstant[];
   readonly channels: readonly IEntityClock.IChannel[];
+  readonly cycles?: readonly IAutoMovieMotionCycle.IPlanned[];
   readonly path?: IEntityClock.IMove;
+  readonly trail?: ReadonlyMap<string, { from: number; to: number }>;
 }
 
 export namespace IEntityClock {
@@ -79,6 +85,8 @@ export namespace IEntityClock {
       | { type: "jerk-limited"; profile: IJerkProfile }
       | { type: "trapezoid"; ramp: number; peak: number }
       | { type: "braked" }
+      | { type: "harmonic" }
+      | { type: "released"; drive: IMove; release: number; value: number; rate: number }
       | { type: "lever"; at: (seconds: number) => IAutoMovieMotionProfile.IState }
       | { type: "damped"; frequency: number };
   }

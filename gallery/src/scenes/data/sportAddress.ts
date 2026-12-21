@@ -79,15 +79,25 @@ export function racketReady(
   };
 }
 
+/** Authored clubhead and stance posture for a golf address. */
+export interface IGolfAddressPose {
+  /** Trunk forward lean, degrees. */
+  lean: number;
+  /** Shaft tilt angle about +X, degrees. */
+  shaftAngle: number;
+  /** Clubhead address position in the floor midpoint frame, metres. */
+  position: { x: number; y: number; z: number };
+}
+
 /** The clubhead stays near the ground with the shaft leaning back to both hands. */
 export function golfAddress(
   implement: string,
   hold: number,
+  pose: IGolfAddressPose,
 ): IAutoMovieMotionHumanRacket.IParams {
-  const putter: boolean = implement === "putter";
   const face = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
   const shaft = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-    putter ? -6 : -22,
+    pose.shaftAngle,
   );
   return {
     kind: "golfAddress",
@@ -95,13 +105,11 @@ export function golfAddress(
     hold,
     address: {
       ...stance(0.21),
-      lean: putter ? 46 : 30,
+      lean: pose.lean,
       tool: {
         frame: FLOOR,
         pose: {
-          position: putter
-            ? { x: 0.02, y: 0.06, z: 0.22 }
-            : { x: 0.08, y: 0.02, z: 0.53 },
+          position: pose.position,
           rotation: AutoMovieGeometryQuaternion.multiply(shaft, face),
         },
         support: "supportGrip",

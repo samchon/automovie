@@ -14,7 +14,7 @@ import { admitProgram } from "../program/admitProgram";
 import { programNode } from "../program/programNode";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { ICallList } from "./ICallList";
-import { prepareCueTracks } from "./prepareCueTracks";
+import { readCueTracks } from "./readCueTracks";
 
 export function readCalls(
   context: Context,
@@ -23,7 +23,7 @@ export function readCalls(
   const root: Context.IMember<Performance> | undefined = context.member("performance", selection.id, selection.scope);
   if (!root) return motionFailure("motion.schedule", "reference", selection.id,
     "a visible performance", "No performance exists at this selection.");
-  const cues: ReturnType<typeof prepareCueTracks> = prepareCueTracks(root.field("cues")?.value);
+  const cues: ReturnType<typeof readCueTracks> = readCueTracks(root);
   if (!cues.success) return { ...cues, value: null };
   const owners: IAutoMovieCompilerOwner[] = [...(selection.scope ?? []), { type: "performance", id: selection.id }];
   const performers: string[] = [];

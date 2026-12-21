@@ -16,8 +16,14 @@ import type {
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
+import { wearSeatTurns } from "../human-dressing/wearSeatTurns";
+import { limbFitViolation } from "../human-goals/limbFitViolation";
+import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite, type IRig } from "../performance/retainedRigs";
+import type { ICustodyAction } from "./ICustodyAction";
+import type { IFrameKey } from "./IFrameKey";
+import { handleWraps } from "./handleWraps";
 import { transverseWrap } from "./transverseWrap";
 
 /** Choose one rigid attachment admissible both at closure and in use. */
@@ -26,7 +32,10 @@ export function prepareUseHandle(
   entry: Frame, handle: Frame, grip: Frame, tip: Frame | undefined,
   use: IAutoMovieMotionHumanGraspUse.IUse, symmetry: "round" | "half" | "none" | undefined,
   diameter: number | null | undefined,
-): IAutoMovieResult<{ handle: Frame; pose: IAutoMoviePose }, IAutoMovieCompilerFinding, null> {
+  keys?: readonly IFrameKey[],
+  context?: ICustodyAction,
+  extraFrames?: readonly IFrameKey[],
+): IAutoMovieResult<{ handle: Frame; pose: IAutoMoviePose; poses: IAutoMoviePose[] }, IAutoMovieCompilerFinding, null> {
   const { bones, root } = owner;
   const shoulder = bones?.[Index[`${side}UpperArm`]]?.worldPosition;
   const elbow = bones?.[Index[`${side}LowerArm`]]?.worldPosition;
@@ -38,14 +47,13 @@ export function prepareUseHandle(
     return motionFailure("motion.custody", "affordance", use.tip, "a handle with symmetry and diameter",
       "The gripping surface cannot be placed.", ["target"]);
   const fit = prepareLimbFit(rig, `${side}Arm`);
-  if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand || use.line === "along" ||
-      use.line === "worn" || use.round)
+  if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand)
     return motionFailure("motion.custody", "service", use.line, "a measured arm presenting a tool",
       "The requested presentation needs another placement law.", ["use"]);
   const at = typeof use.at === "object" ? use.at.region ?? use.at.type : use.at;
   const place = at && at !== "ahead" ? rigSite(rig, bones, at) : undefined;
-  if (at && at !== "ahead" && !place)
-    return motionFailure("motion.custody", "reference", at, "a measured use site on the wearer",
+  if ((at && at !== "ahead" && !place) || ((use.line === "worn" || use.line === "along") && !place))
+    return motionFailure("motion.custody", "reference", at ?? "worn", "a measured use site on the wearer",
       "The presentation site is unavailable.", ["use", "at"]);
   const up = { x: 0, y: 1, z: 0 };
   const ahead = { x: 0, y: 0, z: 1 };
@@ -69,20 +77,114 @@ export function prepareUseHandle(
   const axis = Rigid.prepareRelative(close(handle))({ position: point(shoulder), rotation: root.rotation }).position;
   const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const turn = symmetry === "round" ? Math.atan2(axis.z, axis.y) / Q.DEG2RAD : 0;
-  const rotations = symmetry === "none" ? [0] : [turn, turn + 180];
+  // Strictly respect declared handle symmetry: no off-axis roll on symmetry: "none".
+  const rotations = symmetry === "none" ? [0]
+    : symmetry === "round" ? [turn, turn + 180, turn + 90, turn - 90]
+    : [0, 180];
   const approach = Rigid.prepareCompose(handle);
   const pole = point(elbow);
   const usePole = point(bend);
   const shoulderWorld = point(shoulder);
   const entered = V.subtract(pole, shoulderWorld);
+  const elbowIndex = Index[`${side}LowerArm`];
+  const stageFrames = keys && context
+    ? keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose: frame, carrySocket }, index) => ({
+      place: Rigid.prepareCompose(frame),
+      carrySocket, actor: index === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" }),
+    }))
+    : undefined;
+  const placeNormal = place && Q.rotateVector(place.rotation, up);
+  const opposedPlace = place && { position: place.position, rotation: Q.multiply(place.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
+  const acrossProp = use.line === "across" && place && opposedPlace && placeNormal ? (() => {
+    const tipNormal = Q.rotateVector(tip.rotation, up);
+    if (V.length(V.cross(tipNormal, up)) > 1e-6) {
+      const propRot = Rotation.aimPlane(tipNormal, up, V.scale(placeNormal, -1), up, 0);
+      return { position: V.subtract(place.position, Q.rotateVector(propRot, tip.position)), rotation: propRot };
+    }
+    return Rigid.prepareParent(tip)(opposedPlace);
+  })() : undefined;
   // The handle runs along local X. A transverse wrap puts that axis
   // across the hand (grip Z). For a round shaft presented in line with
-  // the forearm, also try a lengthwise hold (grip X). Both oppose the
-  // surface normal and keep the grip on the measured cylinder.
+  // the forearm, also try a lengthwise hold (grip X). For a fixed handle
+  // (symmetry: "none"), test the 4 cardinal palm-inward wraps plus the
+  // closed-form forearm-aligned tangent wraps at closure, use and carry.
   const transverse = [transverseWrap(1), transverseWrap(-1)];
+  const axial = [{ x: 1, y: 0, z: 0, w: 0 }, { x: 0, y: 0, z: 1, w: 0 }];
   const wraps = symmetry === "round" && use.line === "forearm"
-    ? [{ x: 1, y: 0, z: 0, w: 0 }, { x: 0, y: 0, z: 1, w: 0 }, ...transverse]
-    : transverse;
+    ? [...axial, ...transverse]
+    : symmetry === "none"
+      ? (() => {
+        const identityHandle: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+        const baseWraps = handleWraps(side, identityHandle, {
+          world: close(handle), elbow: pole,
+        }).map(({ rotation }) => rotation);
+        if (acrossProp) {
+          const useHandleWorld = toWorld(Rigid.prepareCompose(acrossProp)(handle));
+          for (const frame of handleWraps(side, identityHandle, { world: useHandleWorld, elbow: usePole }).slice(4))
+            baseWraps.push(frame.rotation);
+          // Closed-form midpoint between the closure and presentation forearm rays
+          // in the handle's tangent plane (strictly 0° normal error, 0 mm offset).
+          const rayA = Q.rotateVector(Q.inverse(close(handle).rotation), V.subtract(close(handle).position, pole));
+          const rayB = Q.rotateVector(Q.inverse(useHandleWorld.rotation), V.subtract(useHandleWorld.position, usePole));
+          const pA = { x: rayA.x, y: 0, z: rayA.z };
+          const pB = { x: rayB.x, y: 0, z: rayB.z };
+          if (V.length(pA) > 1e-6 && V.length(pB) > 1e-6) {
+            const mid = V.add(V.normalize(pA), V.normalize(pB));
+            if (V.length(mid) > 1e-6) {
+              const handAxis = { x: side === "right" ? 1 : -1, y: 0, z: 0 };
+              baseWraps.push(Rotation.aimPlane({ x: 0, y: 1, z: 0 }, handAxis, { x: 0, y: -1, z: 0 }, V.normalize(mid), 0));
+            }
+          }
+        }
+        if (stageFrames && stageFrames.length > 1) {
+          const last = stageFrames.at(-1)!;
+          const lastElbow = last.actor?.bones?.[elbowIndex]
+            ? Rigid.preparePoint(last.actor.root)(last.actor.bones[elbowIndex]!.worldPosition)
+            : pole;
+          for (const frame of handleWraps(side, identityHandle, { world: last.place(handle), elbow: lastElbow }).slice(4))
+            baseWraps.push(frame.rotation);
+        }
+        return baseWraps;
+      })()
+      : transverse;
+  const extras = context && extraFrames?.length
+    ? extraFrames.map(({ time, pose: frame, carrySocket, spin }) => ({
+      place: Rigid.prepareCompose(frame),
+      spin, carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
+    }))
+    : [];
+  if (symmetry === "round") {
+    // The wrist centre is offset from the palm's contact radius. Project
+    // that offset and the shoulder onto the cross section of the handle.
+    // The bisector shares roll between closure and the ends of a twist.
+    const aims = [turn];
+    for (const stage of [...(stageFrames?.slice(1) ?? []), ...extras]) {
+      const upper = stage.actor?.bones?.[Index[`${side}UpperArm`]];
+      if (!upper || !stage.actor || stage.carrySocket) continue;
+      const world = stage.place(handle);
+      const delta = V.subtract(Rigid.preparePoint(stage.actor.root)(upper.worldPosition), world.position);
+      const local = Q.rotateVector(Q.inverse(world.rotation), delta);
+      if (Math.hypot(local.y, local.z) > 0) aims.push(Math.atan2(local.z, local.y) / Q.DEG2RAD);
+    }
+    const ends = aims.length;
+    for (let i = 1; i < ends; ++i) {
+      for (const from of new Set([aims[0]!, aims[i - 1]!])) {
+        const delta = (aims[i]! - from) * Q.DEG2RAD;
+        aims.push(from + Math.atan2(Math.sin(delta), Math.cos(delta)) / (2 * Q.DEG2RAD));
+      }
+    }
+    const angles = new Set(rotations);
+    for (const rotation of wraps) {
+      const offset = joint({ position: { x: 0, y: diameter / 2, z: 0 }, rotation }).position;
+      const phase = Math.atan2(offset.z, offset.y) / Q.DEG2RAD;
+      for (const aim of aims) {
+        angles.add(aim - phase);
+        angles.add(aim - phase + 180);
+      }
+    }
+    rotations.splice(0, rotations.length, ...angles);
+  }
+  let presentations = 0, closures = 0, carries = 0;
   for (const angle of rotations) {
     const spin = roll(angle);
     const position = Q.rotateVector(spin, { x: 0, y: diameter / 2, z: 0 });
@@ -91,23 +193,110 @@ export function prepareUseHandle(
       const attachment = approach({ position, rotation });
       const wrist = joint(close(attachment));
       if (V.distance(shoulderWorld, wrist.position) > upper + lower) continue;
-      const relative = Rigid.prepareCompose(grip)(Rigid.inverse(attachment));
-      const line = Q.rotateVector(Q.multiply(neutral, relative.rotation), shaft);
-      const orientation = Q.multiply(Rotation.prepareShortestArcFrom(line)(direction), neutral);
-      const target = place ? V.subtract(place.position,
-        Q.rotateVector(orientation, Rigid.preparePoint(relative)(tip.position))) : presented;
-      const key = toWorld({ position: target, rotation: orientation });
-      if (!fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole, reach: "exact" }, action).success)
-        continue;
+      let reachesUse = false;
+      if (use.line === "worn" && opposedPlace) {
+        const seats = [opposedPlace];
+        if (use.round)
+          seats.push(...wearSeatTurns(opposedPlace, Rigid.prepareRelative(tip)(attachment).position, shoulder, true));
+        for (const seat of seats) {
+          const propAtWear = Rigid.prepareParent(tip)(seat);
+          const key = toWorld(joint(Rigid.prepareCompose(propAtWear)(attachment)));
+          if (fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole, reach: "exact" }, action).success) {
+            reachesUse = true;
+            break;
+          }
+        }
+      } else {
+        const relative = Rigid.prepareCompose(grip)(Rigid.inverse(attachment));
+        const working = Rigid.prepareCompose(relative)(tip);
+        const line = Q.rotateVector(relative.rotation, shaft);
+        const normal = Q.rotateVector(working.rotation, up);
+        // A surface stroke constrains the working normal. Other uses constrain
+        // the handle-to-tip ray. Only rotation around that axis remains free.
+        const along = use.line === "along";
+        const localAxis = along ? normal : line;
+        const worldAxis = along ? V.scale(placeNormal!, -1) : direction;
+        const aligned = Q.multiply(Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(worldAxis), neutral);
+        const orientations = [aligned];
+        if (place) {
+          // Match a second measured ray in the plane normal to the constrained
+          // axis. A degenerate projection supplies no further roll information.
+          const aim = (local: Frame["position"], target: Frame["position"]) => {
+            if (V.length(V.cross(localAxis, local)) > 1e-6 && V.length(V.cross(worldAxis, target)) > 1e-6)
+              orientations.push(Rotation.aimPlane(localAxis, local, worldAxis, target, 0));
+          };
+          if (!along && placeNormal) aim(normal, V.scale(placeNormal, -1));
+          for (const anchor of [bend, shoulder]) aim(working.position, V.subtract(place.position, anchor));
+
+          const enteredLocal = Q.multiply(Q.inverse(root.rotation), wrist.rotation);
+          aim(working.position, Q.rotateVector(enteredLocal, working.position));
+        }
+        for (const orientation of orientations) {
+          const target = place ? V.subtract(place.position, Q.rotateVector(orientation, working.position)) : presented;
+          const key = toWorld({ position: target, rotation: orientation });
+          if (fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole,
+            reach: "exact", contact: working.position }, action).success) {
+            reachesUse = true;
+            break;
+          }
+        }
+      }
+      if (!reachesUse) continue;
+      ++presentations;
       // At full extension the entered elbow may lie on the goal ray.
       // In that case retain the bend plane of the presentation.
       const ray = V.subtract(wrist.position, shoulderWorld);
       const closurePole = V.length(V.cross(ray, entered)) > 0 ? pole : usePole;
       const closure = fit(root, pose, bones, { point: wrist.position, rotation: wrist.rotation, bend: closurePole,
         reach: "exact", contact: grip.position }, action);
-      if (closure.success) return { success: true, value: { handle: attachment, pose: closure.value.pose } };
+      if (!closure.success) continue;
+      ++closures;
+      const poses: IAutoMoviePose[] = [closure.value.pose];
+      let valid = true;
+      for (const stage of stageFrames?.slice(1) ?? []) {
+        const { actor } = stage;
+        const middle = actor?.bones?.[elbowIndex];
+        if (!actor?.bones || !middle) { valid = false; break; }
+        const stageWrist = joint(stage.carrySocket ?? stage.place(attachment));
+        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          actor.bones, { point: stageWrist.position, rotation: stageWrist.rotation, reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action);
+        if (!result.success) { valid = false; break; }
+        poses.push(result.value.pose);
+      }
+      if (!valid) continue;
+      ++carries;
+      for (const { place: extraPlace, actor, carrySocket, spin } of extras) {
+        const middle = actor?.bones?.[elbowIndex];
+        if (!actor?.bones || !middle) { valid = false; break; }
+        if (spin) {
+          const bones = actor.bones;
+          const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
+          const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+          const chosen = solveContactSpin(spin.from, spin.to, spin.bias, (angle) => {
+            let worst = 0;
+            for (const frame of spin.poses(angle)) {
+              const wrist = joint(Rigid.prepareCompose(frame)(attachment));
+              worst = Math.max(worst, limbFitViolation(fit(actor.root, base, bones, {
+                point: wrist.position, rotation: wrist.rotation, reach: "exact", bend, contact: grip.position,
+              }, action)));
+            }
+            return worst;
+          });
+          if (chosen === undefined) { valid = false; break; }
+          continue;
+        }
+        const extraWrist = joint(carrySocket ?? extraPlace(attachment));
+        if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          actor.bones, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action).success) {
+          valid = false;
+          break;
+        }
+      }
+      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses } };
     }
   }
   return motionFailure("motion.custody", "reach", use.tip, "one grasp reaching both closure and presentation",
-    "The measured arm cannot use this tool from the available grips.", ["use"]);
+    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets).`, ["use"]);
 }

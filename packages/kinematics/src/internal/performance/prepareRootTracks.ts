@@ -19,6 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { enteredCount } from "../human-action/enteredCount";
+import type { prepareLook } from "../human-action/prepareLook";
 import type { ApplyGoals } from "../human-action/ApplyGoals";
 import { type IRig, rigSite } from "./retainedRigs";
 import { prepareProgramTrack } from "../program/prepareProgramTrack";
@@ -27,6 +29,7 @@ import { prepareLeggedSurfaces } from "./prepareLeggedSurfaces";
 import { readPhysicalShape } from "./readPhysicalShape";
 
 const zero: Vector = { x: 0, y: 0, z: 0 };
+type Gaze = NonNullable<ReturnType<typeof prepareLook>["value"]>;
 
 function spin(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): Vector {
   const q = Q.multiply(b, Q.inverse(a));
@@ -61,6 +64,7 @@ export function prepareRootTracks(
   movements: readonly { body: Moved.IBody; stop: number; action?: string }[] = [],
   rig?: IRig,
   animation?: NonNullable<ReturnType<typeof prepareHumanTracks>["value"]>,
+  gazes?: readonly Gaze[],
 ) {
   const rows = tracks.filter((row) => row.performer === subject.id).map(channel);
   const surfaces = subject.surfaces.length && movements.some(({ body }) => body.skin)
@@ -84,7 +88,7 @@ export function prepareRootTracks(
     }
     return undefined;
   }
-  function pose(time: number, left: boolean) {
+  function pose(time: number, left: boolean, overlays = gazes, projection?: IRig["resolve"] | null) {
     let position: Vector = subject.root.position;
     let rotation: IAutoMovieQuaternion = subject.root.rotation;
     let velocity: Vector = zero;
@@ -132,7 +136,9 @@ export function prepareRootTracks(
         };
       }
     }
-    const keys = animation?.animated ? animation.at(time, left) : undefined;
+    const active = overlays?.[enteredCount(overlays, (track) => track.start, time, left) - 1];
+    const gaze = active && (time < active.end || (left && time === active.end)) ? active : undefined;
+    const keys = animation && (animation.animated || gaze) ? animation.at(time, left, gaze, projection) : undefined;
     if (keys?.route) {
       position = keys.route.root.position;
       rotation = keys.route.root.rotation;
@@ -195,10 +201,10 @@ export function prepareRootTracks(
       return { ...shape, frame: posed, bounds: bounds ? bounds(posed) : shape.bounds };
     }) };
   }
-  const groupMotion = rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
+  const groupMotion = gazes || rows.length || movements.length || animation?.groupMotion === null ? null : animation?.groupMotion ??
     { times: [], speed: 0, spin: 0, joints: new Map<AutoMovieHumanoidBone, number>() };
-  const articulated = !rows.length && !movements.length ? animation?.articulated : undefined;
-  return { id: subject.id, sample, rows, pose, movements, groupMotion, articulated, animated: !!animation?.animated,
+  const articulated = !gazes && !rows.length && !movements.length ? animation?.articulated : undefined;
+  return { id: subject.id, sample, rows, pose, movements, groupMotion, articulated, animated: !!gazes || !!animation?.animated,
     footSpeed: rows.length || movements.length ? undefined : animation?.footSpeed,
     contacts: animation?.contacts ?? [], footfalls: animation?.footfalls ?? [] };
 }

@@ -59,6 +59,9 @@ export interface IAutoMovieModelDeclaration<
   /** Optional rigid mount on a named joint or site, including imported rigs. */
   attachment?: IAutoMovieModelDeclaration.IAttachment;
 
+  /** The entire frame carries passengers rigidly without a running gear model. Omit for other models. */
+  rigidCarrier?: true;
+
   /** Declared running gear. Measure its geometry from the selected rest pose. */
   runningGear?: IAutoMovieModelDeclaration.INode<IAutoMovieModelVehicle<Id, Dimension>, Dimension>;
 

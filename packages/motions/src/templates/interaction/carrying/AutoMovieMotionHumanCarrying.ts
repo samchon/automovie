@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 type Operand = IAutoMovieMotionHumanOperand<string>;
@@ -203,7 +204,7 @@ export namespace AutoMovieMotionHumanCarrying {
           { name: "arrive", length: timing.hold, fixed: true },
         ] },
         ...(route === undefined ? {} : {
-          operands: { route: { type: "travel", props: { ...route, start: "start", end: "arrive" } } },
+          operands: { route: Base.travel({ ...route, start: "start", end: "arrive" }) },
         }),
         groups: { load },
       },

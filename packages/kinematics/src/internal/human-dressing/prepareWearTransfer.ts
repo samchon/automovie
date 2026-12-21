@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -14,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareGripGoals } from "../human-action/prepareGripGoals";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { gripFrame } from "../human-custody/gripFrame";
 import type { IHold } from "../human-custody/IHold";
 import type { IArmTrack } from "../human-custody/IArmTrack";
@@ -31,6 +33,7 @@ import { prepareWearSeat } from "./prepareWearSeat";
 import { wearContactPart } from "./wearContactPart";
 import { wearDistances } from "./wearDistances";
 import { wearFrame } from "./wearFrame";
+import { wearSeatTurns } from "./wearSeatTurns";
 
 export function prepareWearTransfer(
   context: IGoalContext,
@@ -143,7 +146,66 @@ export function prepareWearTransfer(
   if (!path.success) return path;
   const bound = prepareWearSeat(context, performer, previous, place.target, place.via, time, release);
   if (!bound.success) return bound;
-  const seat = bound.value;
+  let seat = bound.value;
+  // Gate wear-seat rotation strictly on declared symmetry (round/half affordance
+  // or explicit use.round from the preceding pickup). Directional wearables with
+  // symmetry: "none" are never spun.
+  const carriedHold = part.type === "custodyPlace" ? held?.get(prop) : undefined;
+  const viaAffordance = place.via === undefined ? undefined
+    : props.participants?.get(prop)?.affordances?.find((a) => a.id === place.via);
+  const wearSymmetry = viaAffordance?.kind === "handle" ? viaAffordance.symmetry : undefined;
+  const roundWear = wearSymmetry === "round" || carriedHold?.round === true;
+  const halfWear = wearSymmetry === "half";
+  if (part.type === "custodyPlace" && (!place.freedom || place.freedom === "preferred") && (roundWear || halfWear) &&
+      place.target.on.type === "site" && !place.target.offset && !place.target.seat) {
+    const rig = rigs.get(performer);
+    const gripSite = rig?.sites.get(socket);
+    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
+    const atSeat = base(performer, { filmSecond: time });
+    const middle = atSeat?.bones?.[Index[`${side}LowerArm`]];
+    const shoulder = atSeat?.bones?.[Index[`${side}UpperArm`]];
+    if (rig?.skeleton && gripSite && fit && atSeat?.bones && middle && shoulder) {
+      const parent = Rigid.prepareParent(gripSite.frame);
+      const seatPose = atSeat.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+      const bend = Rigid.preparePoint(atSeat.root)(middle.worldPosition);
+      const fitsSeat = (landing: Frame): boolean => {
+        const wrist = parent(Rigid.prepareCompose(landing)(local));
+        return fit(atSeat.root, seatPose, atSeat.bones!, {
+          point: wrist.position, rotation: wrist.rotation, bend, reach: "exact", contact: gripSite.frame.position,
+        }, action).success;
+      };
+      if (!fitsSeat(seat.landing)) {
+
+        const viaSocket = place.via === undefined ? undefined : props.sites.get(prop)?.get(place.via);
+        const wearer = seat.carrier === performer ? atSeat : base(seat.carrier, { filmSecond: time });
+        const anchorBone = wearer?.bones?.[Index[seat.bone]];
+        const anchorWorld = wearer && anchorBone && Rigid.prepareCompose(wearer.root)(Rigid.bone(anchorBone));
+        if (anchorWorld) {
+          const opposedDest: Frame = {
+            position: seat.destination.position,
+            rotation: Q.multiply(seat.destination.rotation, { x: 0, y: 0, z: 1, w: 0 }),
+          };
+          const gripInVia = viaSocket ? Rigid.prepareRelative(viaSocket)(local).position : local.position;
+          const shoulderWorld = Rigid.preparePoint(atSeat.root)(shoulder.worldPosition);
+          for (const spunGoal of wearSeatTurns(opposedDest, gripInVia, shoulderWorld, roundWear)) {
+            const landing: Frame = viaSocket ? Rigid.prepareParent(viaSocket)(spunGoal) : spunGoal;
+            if (!fitsSeat(landing)) continue;
+            const frame = Rigid.prepareRelative(anchorWorld)(landing);
+            const boneIndex = Index[seat.bone];
+            seat = {
+              ...seat, frame, landing,
+              at(sample, actor) {
+                const wearer = actor.id === seat.carrier ? actor : base(seat.carrier, sample);
+                const joint = wearer?.bones?.[boneIndex];
+                return wearer && joint && Rigid.prepareCompose(Rigid.prepareCompose(wearer.root)(Rigid.bone(joint)))(frame);
+              },
+            };
+            break;
+          }
+        }
+      }
+    }
+  }
   const bearingPart = wearContactPart(rigs.get(seat.carrier)!, seat.bone);
   if (!bearingPart || (seat.carrier === performer &&
       (bearingPart === side + "Hand" || bearingPart === side + "LowerArm" || bearingPart === side + "UpperArm")))

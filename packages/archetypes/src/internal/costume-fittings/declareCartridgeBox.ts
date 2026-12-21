@@ -34,12 +34,7 @@ export function declareCartridgeBox(
     align: { x: "min" },
     facing: FACING_WEARER,
   } as const;
-  const capacity: number = HOLSTER_SLOTS.pouch!.capacity;
-  const requested: number = params.slots ?? HOLSTER_SLOTS.pouch!.slots;
-  const visibleSlots: number = Math.max(
-    0,
-    Math.min(capacity, Math.trunc(requested)),
-  );
+  const slots: number = params.slots ?? HOLSTER_SLOTS.pouch!.slots;
   return {
     type: "model",
     location: params.location,
@@ -89,7 +84,7 @@ export function declareCartridgeBox(
     sites: [
       ...CARTRIDGE_BOX_PLACES.rows
         .flatMap((z) => CARTRIDGE_BOX_PLACES.columns.map((x) => ({ x, z })))
-        .slice(0, visibleSlots)
+        .slice(0, slots)
         .map(
           (offset, index) =>
             ({

@@ -32,7 +32,7 @@ The scaffold owns the [screenplay routes](../../../packages/cli/scaffold/instruc
 
 Inspect the commissioned artifact and report unverified stages.
 
-Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only as the root `optimization` skill allows.
+Author and verify a production's performance kinematically, against the compiler's supported constraints. Simulate only as the root `optimization` skill allows.
 
 ### Authorable capability
 
@@ -92,7 +92,7 @@ The table assigns responsibility. Check the workspace for available packages and
 Dependency and import boundaries:
 
 - Keep a type with the package that uses it. When a contract crosses package boundaries, put the shared part in `interface` and import it by type. Keep database storage, session internals and tracking details private to `compiler`.
-- Consumers import the [compiler SDK](../../../packages/compiler/AGENTS.md) only from `@automovie/compiler`. Export the entire public API through `src/index.ts`. Never add a compiler subpath. The synchronous SDK can import family modules statically. Install queries and perform work only for requested results and their dependencies. Avoid expensive initialization on import and verify startup and request costs separately.
+- Consumers import the compiler SDK only from `@automovie/compiler`. Export the entire public API through `src/index.ts`. Never add a compiler subpath. The synchronous SDK can import family modules statically. Install queries and perform work only for requested results and their dependencies. Avoid expensive initialization on import and verify startup and request costs separately.
 - `compiler` injects registration and read operations into each requested family. Families depend only on the shared contracts for those operations.
 - Implementation packages never import the executable SDK. From highest to lowest the layers are `film`, `kinematics`, the independent pair `human` and `physics`, `geometry`, then `interface`. Each may import lower layers. Declaration packages depend only on `interface` in shipped source.
 - No product package depends on `archetypes`.
@@ -119,5 +119,4 @@ The scaffold ships no machinery, tests of AutoMovie's own code or unused fixture
 
 Keep Node 22.23.2 as the floor for Human and generated projects. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
 
-- `pnpm run build` compiles packages with correctness lint. [CI](../development/testing/running.md#ci) checks emitted declarations separately.
-- Follow the [CI dispatch rules](../development/testing/running.md#ci) for site verification and deployment.
+- `pnpm run build` compiles packages with correctness lint; CI checks emitted declarations separately and governs site verification and deployment.

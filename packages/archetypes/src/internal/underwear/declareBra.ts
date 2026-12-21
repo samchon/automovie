@@ -223,10 +223,17 @@ function figures(
         ],
       },
     },
-    // `brian/src/base.mjs` 82-93.
+    // `brian/src/base.mjs` 82-93. A negative-ease knit stretches across the
+    // upper chest as well as the bust, so scale the horizontal shoulder span
+    // with the close torso stretch.
     {
       id: "shoulder",
-      value: { type: "product", values: [measures.shoulderToShoulder, 0.5] },
+      value: {
+        type: "product",
+        values: fit === "close"
+          ? [measures.shoulderToShoulder, 0.5, girth.chest]
+          : [measures.shoulderToShoulder, 0.5],
+      },
     },
     { id: "high", value: { type: "product", values: ["measures.neck", 1 / BIBI_BLOCK.collar] } },
     { id: "pitch", value: { type: "product", values: ["shoulder", BIBI_BLOCK.pitch] } },
@@ -329,7 +336,8 @@ function pieces(
   });
   const curve = { segments, allowance };
   const seam = sidePoints();
-  const width = share("x", ORIGIN, "hem", BIBI_BLOCK.band.length);
+  const bandLength = params.fit === "close" ? BIBI_BLOCK.close.band.length : BIBI_BLOCK.band.length;
+  const width = share("x", ORIGIN, "hem", bandLength);
   return [
     {
       id,

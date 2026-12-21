@@ -20,12 +20,8 @@ const BUS: IPlaygroundComposition.IObject = {
 };
 
 const TRANSFER = { approach: 0.42, transfer: 0.4, settle: 0.28 };
-// One straight that reaches cruise: accelerate, traverse the remaining cruise
-// distance and brake. The reaction still syncs to the actual trajectory cue.
-const RIDE: number = RUN.at + RUN.cruise / RUN.acceleration +
-  (RUN.legs[0].length - RUN.cruise ** 2 / (2 * RUN.acceleration) -
-    RUN.cruise ** 2 / (2 * RUN.deceleration)) / RUN.cruise
-  - TRANSFER.approach - TRANSFER.transfer - TRANSFER.settle;
+// Bound the standing hold beyond the trip. The planned brake cue ends it.
+const RIDE_BOUND: number = 12;
 const ROTATION = { x: 0, y: 0, z: 0, w: 1 };
 
 /** A planted passenger merely takes a small step along the bus aisle. */
@@ -41,7 +37,9 @@ function passenger(subject: string, body: string, along: number): SceneBuild.Per
         ...TRANSFER,
         onto: { left: foot(0.13), right: foot(-0.13) },
       }),
-      act("ride", { carrier: "bus", duration: RIDE, sway: 0 }),
+      act("ride", { carrier: "bus", duration: RIDE_BOUND, sway: 0 }, {
+        until: { type: "anchor-event", of: "bus:trajectory", event: "brake" },
+      }),
       act("perturb", {}, { sync: { of: "bus:trajectory", event: "brake", offset: 0.01 } }),
     ]),
     y: AutoMovieArchetypeTransitBus.FLOOR,

@@ -15,6 +15,7 @@ import type {
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
+import { prepareHumanKneeFold } from "./prepareHumanKneeFold";
 
 /**
  * Prepare a stateful contact-bake evaluator over one immutable bake
@@ -97,6 +98,7 @@ export function createHumanContactBakeEvaluator(
     return projector;
   }
 
+  const folds = context.jobs.map((job) => prepareHumanKneeFold(context, job));
   return (jobIndex: number, angle: number): IHumanContactSampleResult => {
     const job: IHumanContactBakeJob = context.jobs[jobIndex]!;
     const project: AutoMovieGeometryImplicitSkinning.IProjectMeshContact =
@@ -109,7 +111,9 @@ export function createHumanContactBakeEvaluator(
       ],
     });
     const posed: readonly IAutoMovieResolvedBone[] = resolve(placed);
-    const { vertices, positions } = project(posed, undefined, placed.helpers);
+    const { vertices, positions } = project(
+      posed, undefined, placed.helpers, undefined, undefined, undefined, folds[jobIndex]?.(angle),
+    );
     return { vertices, shifts: positions };
   };
 }

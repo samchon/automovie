@@ -12,8 +12,13 @@ import type { IHumanCaptureBodyFrame } from "./IHumanCaptureBodyFrame";
 import type { IHumanCaptureFraming } from "./IHumanCaptureFraming";
 import { humanCaptureBodyDistance } from "./humanCaptureBodyDistance";
 import { humanCaptureSphereDistance } from "./humanCaptureSphereDistance";
+import { listHumanAbductionFrames } from "./listHumanAbductionFrames";
+import { listHumanArmCloseups } from "./listHumanArmCloseups";
+import { listHumanCaptureBodyCombinations } from "./listHumanCaptureBodyCombinations";
 import { listHumanCaptureBodyEntries } from "./listHumanCaptureBodyEntries";
 import { listHumanCaptureBodyFrames } from "./listHumanCaptureBodyFrames";
+import { listHumanHipFlexionFrames } from "./listHumanHipFlexionFrames";
+import { listHumanLegCloseups } from "./listHumanLegCloseups";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCapturePalmReach } from "./prepareHumanCapturePalmReach";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
@@ -28,7 +33,7 @@ import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
  */
 export function buildHumanCaptureBodyMatrix(
   input: Omit<IHumanVisemeScene, "mouth">,
-  kind: "matrix" | "closeups" | {
+  kind: "matrix" | "closeups" | "arm-closeups" | "leg-closeups" | "abduction" | "hip-flexion" | {
     readonly frames: readonly IHumanCaptureBodyFrame[];
     /** Refresh attached geometry once, after all posed transforms are current. */
     readonly onPlaced: () => void;
@@ -37,15 +42,20 @@ export function buildHumanCaptureBodyMatrix(
   size: number,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: typeof input = input;
-  const source: readonly IHumanCaptureBodyFrame[] = typeof kind === "string"
-    ? listHumanCaptureBodyFrames(
-        listHumanCaptureBodyEntries(
-          prepared.skeleton,
-          prepareHumanCapturePalmReach(prepared)("chest"),
-        ),
-        kind,
-      )
-    : kind.frames;
+  let source: readonly IHumanCaptureBodyFrame[];
+  if (typeof kind !== "string") source = kind.frames;
+  else if (kind === "abduction") source = listHumanAbductionFrames();
+  else if (kind === "arm-closeups")
+    source = listHumanArmCloseups(listHumanCaptureBodyCombinations(prepared.skeleton));
+  else if (kind === "hip-flexion") source = listHumanHipFlexionFrames();
+  else if (kind === "leg-closeups") source = listHumanLegCloseups();
+  else source = listHumanCaptureBodyFrames(
+    listHumanCaptureBodyEntries(
+      prepared.skeleton,
+      prepareHumanCapturePalmReach(prepared)("chest"),
+    ),
+    kind,
+  );
   const byEntry: Map<number, IHumanCaptureAction> = new Map();
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   const frames: Pick<IHumanCaptureActionFrame, "action" | "view">[] = [];
@@ -66,7 +76,7 @@ export function buildHumanCaptureBodyMatrix(
   }
   // Fit one sphere for all orientations and raised hands. Each regional
   // close-up zooms in from the neutral whole-figure range.
-  const fullDistance: number = kind !== "closeups"
+  const fullDistance: number = kind !== "closeups" && kind !== "arm-closeups" && kind !== "leg-closeups"
     ? humanCaptureBodyDistance(
         prepared,
         source,
@@ -129,6 +139,6 @@ export function buildHumanCaptureBodyMatrix(
       }
       place(aim, distance, view, region === null ? undefined : fullDistance);
     },
-    dispose: input.dispose,
+    dispose: () => input.dispose(),
   };
 }

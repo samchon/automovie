@@ -534,7 +534,6 @@ export function* householdWorkCases(
           { subject: "a", side: "left" as const, site: "right", start: "start" as const },
           { subject: "b", side: "right" as const, site: "left", start: "start" as const },
         ],
-        travelSeconds: 1.6,
         settleSeconds: 0.4,
       };
       const carriers: readonly [string, number][] = [["a", -station], ["b", station]];

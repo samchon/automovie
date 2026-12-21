@@ -229,8 +229,13 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * How a `handle`'s, `bar`'s or `rein`'s grip repeats as the hand turns about
    * `+X`: `round` at any turn (bottle, rung, rope); `half` after half a turn,
    * with two equal faces (flat handle); `none` at one turn only (pistol grip,
-   * mug handle). Every `handle`, `bar` and `rein` declares it; other kinds
-   * leave it absent.
+   * mug handle). Every `handle`, `bar` and `rein` declares it.
+   *
+   * On a working `surface`, optional contact-orientation symmetry of the
+   * modeled face about its local `+Y` axis (its working normal or `along`
+   * axis): `round` for an axisymmetric circular end, `half` at half a turn,
+   * `none` at one turn only. It describes contact orientation only and supplies
+   * no drive torque or slot-engagement law. Other kinds leave it absent.
    */
   symmetry?: "round" | "half" | "none";
 

@@ -128,10 +128,14 @@ function join(
     // The upper alar arc is clear of the nostril. Give it the span of
     // the wing itself and retain the reserved widths under the opening.
     const outer: number = feature.size.halfExtent / 2 * HUMAN_HEAD_TREE_METRES;
+    // The cheek and the dorsal fillet share the host-side overlap.
+    // Reserve half for each where the wing crosses between charts.
+    hostWidth.cap /= 2;
     for (const rail of [width, hostWidth]) {
+      const span = rail === hostWidth ? outer / 2 : outer;
       rail.clock = "phase";
       rail.caps = Array.from({ length: count }, (_, i): number =>
-        rail.cap + (outer - rail.cap) * readHumanQuinticShare(Math.cos(2 * Math.PI * i / count)),
+        rail.cap + (span - rail.cap) * readHumanQuinticShare(Math.cos(2 * Math.PI * i / count)),
       );
     }
   }
@@ -153,18 +157,18 @@ function join(
     );
   }
   if (nose && feature.elongated === true) {
-    // The arc starts under the tip on the midline. Its opposite point is
-    // the root by symmetry. Keep the alar half at its own span: narrowing
-    // the whole loop also moves the walls that carry the nostril cuts.
-    // On the root half use a smooth transition to the dorsal half-width.
-    // This partition is a geometric construction, not an observed ratio.
+    // The trace starts under the tip and reaches the root halfway round.
+    // Interpolate the two section widths over the full arc on each side.
+    // Holding the tip width to the midpoint of each side pushes the dorsal
+    // host rail into the medial eye opening on narrow nasal bridges.
     const face = HUMAN_HEAD_PRIOR_PRIOR.face;
     const share: number = face.dorsum[face.profileKnots.indexOf(1)]!;
     const root: number = humanSeamUnionWidth(height, halfExtent * share) *
       HUMAN_HEAD_TREE_METRES;
     width.caps = Array.from({ length: count }, (_, i): number => {
-      const distance: number = Math.abs(i - count / 2);
-      return width.cap + (root - width.cap) * readHumanQuinticShare(1 - 4 * distance / count);
+      const halfArc: number = count / 2;
+      const distance: number = Math.abs(i - halfArc);
+      return width.cap + (root - width.cap) * readHumanQuinticShare(1 - distance / halfArc);
     });
   }
   return {

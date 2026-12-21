@@ -45,7 +45,10 @@ export interface IAutoMovieFilmFrameClock {
    *
    * Measure elapsed time from originFrame, zero by default. The origin
    * itself maps to zero. An explicit openingSecond replaces its grid
-   * instant when measuring later frames from an off-grid cut.
+   * instant when measuring later frames from an off-grid cut, subtracting
+   * exact rational time before rounding once to binary64. When supplied,
+   * openingSecond must equal zero at originFrame zero or lie strictly
+   * between the displayed neighbouring frames of originFrame.
    * Preserve frame and rate for identity, ordering,
    * grid conversion and sampling. Distinct frames can round to the same value.
    */

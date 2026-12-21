@@ -1,14 +1,15 @@
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
 /** A ball whose top stands at the display height. */
-export function declareStageMaceHead(height: number): IStageWeaponHead {
+export function declareStageMaceHead(): IStageWeaponHead {
+  const height = { dimension: "height" } as const;
   return {
     shaft: 0.8,
     parts: [
       {
         id: "ornament",
         color: "#53575b",
-        shape: { type: "sphere", radius: 0.115 * height },
+        shape: { type: "sphere", radius: { operator: "*", left: 0.115, right: height } },
       },
     ],
     connections: [

@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { onTestFinished } from "vitest";
+import { afterAll, onTestFinished } from "vitest";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
@@ -21,6 +21,27 @@ export function motionSession(): AutoMovieCompiler {
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   onTestFinished(() => compiler.close());
   return compiler;
+}
+
+export namespace motionSession {
+  /** One bounded memo store per test file. Each request owns a fresh declaration entry. */
+  export function file(): () => AutoMovieCompiler {
+    let owner: AutoMovieCompiler | undefined;
+    let next = 0;
+    afterAll(() => {
+      owner?.close();
+      owner = undefined;
+    });
+    return () => {
+      owner ??= new AutoMovieCompiler();
+      const entry = owner.open(`test/${++next}`);
+      onTestFinished(() => {
+        const cleared = entry.replace([]);
+        if (!cleared.success) assert.fail(JSON.stringify(cleared.errors));
+      });
+      return entry;
+    };
+  }
 }
 
 /** A stationary interval with the requested length in film seconds. */

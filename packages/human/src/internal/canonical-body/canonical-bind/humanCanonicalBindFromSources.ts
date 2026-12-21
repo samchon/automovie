@@ -128,7 +128,7 @@ export function humanCanonicalBindFromSources(
       side,
       centre: [
         seat - face.marginForward * plan.scale,
-        plan.eye + face.globeRise * plan.scale,
+        plan[side].pupilHeight,
         (side === "left" ? 1 : -1) * plan[side].place,
       ],
       radius: face.radius * plan.scale,

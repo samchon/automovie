@@ -172,6 +172,8 @@ export namespace AutoMovieHostCaptureSession {
      * host's lifetime.
      */
     reuseSkinArchives?: boolean;
+    /** Read the resolved SDK fingerprint for this capture. */
+    sdkIdentity?: () => Promise<string>;
 
     /** Native beauty samples per side, defaulting to two. */
     supersample?: 1 | 2;

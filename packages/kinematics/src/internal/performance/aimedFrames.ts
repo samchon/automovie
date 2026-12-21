@@ -10,11 +10,12 @@ export function aimedFrames(length: Context.IData<IAutoMovieMotionHumanPhasesAim
   if (typeof reach === "number" || reach.type !== "frames" ||
       (length.type === "aimed" && typeof length.target !== "number")) return;
   const { from, to } = reach;
-  if ((from.type !== "root" && from.type !== "site") || !from.entity ||
-      (to.type !== "root" && to.type !== "site") || !to.entity ||
-      (from.type === "site" && from.along) || (to.type === "site" && to.along)) return;
-  return {
-    from: { entity: from.entity, site: from.type === "site" ? from.site : undefined },
-    to: { entity: to.entity, site: to.type === "site" ? to.site : undefined },
-  };
+  function point(target: typeof from) {
+    if (target.type === "world") return { frame: target.transform };
+    if ((target.type !== "root" && target.type !== "site") || !target.entity ||
+        (target.type === "site" && target.along)) return;
+    return { entity: target.entity, site: target.type === "site" ? target.site : undefined };
+  }
+  const a = point(from), b = point(to);
+  if (a && b) return { from: a, to: b };
 }

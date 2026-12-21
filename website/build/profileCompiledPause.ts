@@ -28,6 +28,8 @@ export function profileCompiledPause(): IProfileEntityPlan {
         kind: "palmsTogether",
         site: { type: "world", transform: { position: { x: 0, y: 1.15, z: 2.3 }, rotation: origin.rotation } },
         hold: 0.6,
+        approach: 0.35,
+        retract: 0.35,
       }),
     });
   const source: IAutoMovieMotionPerformance = {

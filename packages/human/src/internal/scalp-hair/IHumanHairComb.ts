@@ -2,6 +2,9 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /** One root to comb and the extent of its guide. */
 export interface IHumanHairComb {
+  /** Root ordinal in the equal-area sequence. */
+  readonly index: number;
+
   /** Root on the skin, figure metres. */
   readonly position: AutoMovieVector3Tuple;
 

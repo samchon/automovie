@@ -1,6 +1,12 @@
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryKinematicsOperations as K, AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMoviePerformanceReader as Reader,
@@ -15,9 +21,10 @@ import { initialCustody } from "../performance/initialCustody";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import type { IRetainedProps } from "../performance/retainedProps";
-import type { Rigs } from "../performance/retainedRigs";
+import type { IRig, Rigs } from "../performance/retainedRigs";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import { prepareCustody } from "./prepareCustody";
+import { prepareCarrySocket } from "./prepareCarrySocket";
 import { transverseGrip } from "./transverseGrip";
 
 function frame(x: number, y: number, z: number): Frame {
@@ -333,6 +340,27 @@ test("a joint release closes the incoming grip exactly once and leaves no restin
   assert.equal(send([{ ...launch, props: { ...launch.props, sides: ["right"] } }]).success, false);
 });
 
+test("successive rebounds leave both flight intervals free of grip and arm ownership", () => {
+  const retained: IRetainedProps = {
+    ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } }],
+  };
+  const launch = (time: string, caught: string, start?: string): IHumanAction.Part => ({
+    type: "custodyLaunch", props: { prop: "box", time, start, sides: ["right"], aim: { type: "rebound", time: caught } },
+  });
+  const send = (parts: IHumanAction.Part[]) => prepare([action("bounce", 0, 6, parts,
+    { first: 1, catch: 2, second: 3, last: 4 })], retained);
+  const first = launch("first", "catch");
+  const plan = send([first, launch("second", "last", "catch")]);
+  assert.ok(plan.success);
+  assert.deepEqual(plan.value.custody.map(({ interval }) => interval),
+    [{ start: 0, end: 1 }, { start: 2, end: 3 }, { start: 4, end: 8 }]);
+  assert.deepEqual(plan.value.contacts.map(({ start, end }) => [start, end]), [[0, 1], [2, 3], [4, 6]]);
+  assert.equal(plan.value.arms.length, 0);
+  assert.equal(send([first, launch("second", "last", "first")]).success, false);
+  assert.equal(send([launch("first", "first")]).success, false);
+  assert.equal(send([launch("first", "missing")]).success, false);
+});
+
 test("an initial grip follows a root-relative move with a key named in world space", () => {
   const retained: IRetainedProps = {
     ...props, declarations: [{ ...props.declarations[0]!, held: { subject: "a", side: "right", site: "R" } }],
@@ -363,6 +391,57 @@ test("a second pickup ends the rest at the new closure and uses the deposited fr
   assert.ok(plan.placed("box", { filmSecond: 7.5, side: "left" }));
   assert.equal(plan.placed("box", { filmSecond: 7.5 }), null);
   assert.ok(vclose(hand(plan, "right", 7.5).position, { x: -0.25, y: 0.5, z: 2 }, 1e-12));
+});
+
+test("carrying opens the shoulder only to the measured trunk gap and rejects a blocked arm", () => {
+  const posed = (angle: number) => K.indexResolvedBones((["hips", "rightLowerArm", "rightHand"] as const)
+    .map((bone) => ({ bone, worldPosition: frame(bone === "hips" ? 0 : angle / 100, 0, 0).position,
+      worldRotation: origin.rotation, localRotation: origin.rotation })));
+  const entered = { ...actor(0), bones: posed(0) };
+  const body = (radius: number): IRig => ({
+    ...rigs.get("a")!,
+    skeleton: { id: "carrier", bones: (["rightUpperArm", "rightLowerArm", "rightHand"] as const)
+      .map((bone) => ({ bone, parent: null, constraint: null,
+        rest: { translation: origin.position, rotation: origin.rotation, scale: { x: 1, y: 1, z: 1 } } })) },
+    geometry: { joints: [], collisionExclusions: [], segments: ["hips", "rightLowerArm"].map((bone) => ({
+      bone, shapes: [{ kind: "sphere", id: bone, material: "skin", radius, transform: origin }],
+    })) },
+    resolve: (pose) => posed(pose.joints.find(({ bone }) => bone === "rightUpperArm")!.abduction!),
+  });
+  const carry = prepareCarrySocket(body(0.1), entered, "right", origin, 90);
+  assert.ok(carry.success);
+  const clearance = carry.value.position.x - 0.2;
+  assert.ok(clearance >= Film.FILM_SELF && clearance <= Film.FILM_SELF + Rom.ROM_TOLERANCE / 100);
+  assert.ok(!prepareCarrySocket(body(5), entered, "right", origin, 90).success);
+  assert.ok(!prepareCarrySocket(body(0.1), entered, "right", origin, 360).success);
+});
+
+test("a shared world path binds each station once regardless of performer order", () => {
+  const bodies = new Map(rigs);
+  bodies.set("b", rigs.get("a")!);
+  function carry(performer: string, arrival: Frame): IHumanAction {
+    const result = action("carry", 0, 8, [{ type: "custodyShare", props: {
+      prop: "box", frame: { type: "world", transform: origin },
+      holders: [
+        { subject: "a", side: "left", site: "L", start: "start" },
+        { subject: "b", side: "right", site: "R", start: "start" },
+      ],
+      path: [{ time: "start", pose: frame(0, 1, 1) }, { time: "end", pose: arrival }],
+    } }]);
+    return { ...result, row: { ...result.row, performer } };
+  }
+  const first = carry("a", frame(0, 2, 1));
+  const second = carry("b", frame(0, 2, 1));
+  const result = prepare([second, first], props, bodies);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.custody.map((hold) => hold.carrier), ["a"]);
+  assert.equal(result.value.contacts.length, 2);
+  assert.ok(vclose(hand(result.value, "left", 4).position, { x: 0.25, y: 1.5, z: 1 }));
+  assert.ok(vclose(hand(result.value, "right", 4).position, { x: -0.25, y: 1.5, z: 1 }));
+  for (const participants of [[first], [first, carry("b", frame(1, 2, 1))]]) {
+    const bad = prepare(participants, props, bodies);
+    assert.ok(!bad.success && bad.errors.some((finding) => finding.kind === "conflict"));
+  }
 });
 
 test("a shared pickup drives both grips through a lift and a slide without creating another owner", () => {
@@ -554,4 +633,72 @@ test("a resting slab keeps the entered heading at the destination socket without
   }
   assert.equal(reads.length, count);
   assert.ok(!deposit({ x: 0, y: 0, z: 0 }, []).success);
+});
+
+test("custodyRegrip twists a held prop cleanly about its axis and refuses unsupported regrip moves", () => {
+  const twist = action("regrip", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "right", move: { type: "twist", axis: "R", angle: 90 },
+    start: "start", end: "end",
+  } }]);
+  const result = prepare([pickup, twist]);
+  assert.ok(result.success);
+  const startHand = hand(result.value, "right", 2);
+  const endHand = hand(result.value, "right", 4, true);
+  // Rotating about R's +X keeps R's world position stationary while turning 90 degrees.
+  assert.ok(vclose(startHand.position, endHand.position, 1e-12));
+  assert.ok(nclose(Q.angle(startHand.rotation, endHand.rotation), Math.PI / 2, 1e-9));
+  // Wrong side, missing axis and non-twist regrip moves are refused.
+  assert.equal(prepare([pickup, action("badSide", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "left", move: { type: "twist", axis: "R", angle: 90 }, start: "start", end: "end",
+  } }])]).success, false);
+  assert.equal(prepare([pickup, action("badAxis", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "right", move: { type: "twist", axis: "absent", angle: 90 }, start: "start", end: "end",
+  } }])]).success, false);
+  assert.equal(prepare([pickup, action("badMove", 2, 4, [{ type: "custodyRegrip", props: {
+    prop: "box", side: "right", move: { type: "shift", site: { type: "site", entity: "box", site: "L" } }, start: "start", end: "end",
+  } }])]).success, false);
+});
+
+test("custodyTransfer admits unheld-to-held-mount scoop transfer once and refuses duplicate transfer", () => {
+  const morsel = { id: "morsel", points: {}, frame: frame(0, 1, 1) };
+  const scoopProps: IRetainedProps = {
+    declarations: [...props.declarations, morsel],
+    sites: new Map<string, ReadonlyMap<string, Frame>>([...props.sites, ["morsel", new Map()]]),
+  };
+  const scoop = action("scoop", 2, 4, [{ type: "custodyTransfer", props: {
+    prop: "morsel", to: { type: "mount", entity: "box", site: "L" }, time: "end",
+  } }]);
+  assert.ok(prepare([pickup, scoop], scoopProps).success);
+  // Duplicate transfer on an already-transferred prop is refused.
+  assert.equal(prepare([pickup, scoop, action("again", 4, 6, [{ type: "custodyTransfer", props: {
+    prop: "morsel", to: { type: "mount", entity: "box", site: "L" }, time: "end",
+  } }])], scoopProps).success, false);
+  // Scoop fails when the receiving prop is not held by the performer.
+  assert.equal(prepare([scoop], scoopProps).success, false);
+});
+
+test("a carrier follows the walking hands and stays put at release", () => {
+  const push = (site: string, force: number) => action("haul", 3, 4, [{ type: "custodyPush", props: {
+    carrier: "box", direction: "push", resistance: { type: "force", newtons: force },
+    handles: [{ side: "left", site: "L" }, { side: "right", site }],
+    start: "start", end: "end", release: "end",
+    path: [{ time: "start", pose: { type: "root", entity: "box" } }, { time: "end", pose: frame(0, 1, 2) }],
+  } }]);
+  const approach = action("approach", 2, 3, [{ type: "gripOn", props: {
+    target: { type: "site", entity: "box", site: "R" }, side: "right", time: "end", take: false,
+  } }]);
+  const result = prepare([approach, push("R", 10)]);
+  assert.ok(result.success);
+  const plan = result.value;
+  assert.equal(plan.contacts.length, 2);
+  for (const t of [3.75, 3, 3.25, 4]) {
+    const pose = plan.placed("box", { filmSecond: t })!;
+    assert.deepEqual(pose.position, frame(0, 1, t - 2).position);
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual(hand(plan, side, t, t === 4).position, frame(side === "left" ? 0.25 : -0.25, 1, t - 2).position);
+  }
+  assert.deepEqual(plan.placed("box", { filmSecond: 6 }), frame(0, 1, 2));
+  assert.equal(prepare([push("missing", 10)]).success, false);
+  assert.equal(prepare([push("R", -1)]).success, false);
+  assert.equal(prepare([push("R", 10), push("R", 10)]).success, false);
 });

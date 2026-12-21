@@ -1,28 +1,22 @@
 import type {
   IPlaygroundComposition,
-  ITake,
   ITakeRequest,
   ITakeResponse,
   IVerdictsReady,
 } from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
-import type { ICostCache } from "../cost-cache/ICostCache";
-import { readCostCache } from "../cost-cache/readCostCache";
-import { writeCostCache } from "../cost-cache/writeCostCache";
 import type { ITakeClient } from "./ITakeClient";
 import type { ITakeJob } from "./ITakeJob";
 import type { ITakePending } from "./ITakePending";
 
 /**
- * Compute one request at a time. Callers share pending work by key.
- * Only completed takes and refusals count against the cache budgets.
+ * Compute one request at a time. Concurrent callers share pending work by key,
+ * without memoizing settled compiler results across independent requests.
  *
  * @param load Load the computation on demand, yielding between requests.
- * @param recent The cache of settled results.
  */
 export function createTakeClient(
   load: () => Promise<(request: ITakeRequest) => ITakeResponse>,
-  recent: ICostCache<ITakeResult>,
 ): ITakeClient {
   const queue: ITakeJob[] = [];
   const pending: Map<string, ITakePending> = new Map();
@@ -37,9 +31,6 @@ export function createTakeClient(
   ): Promise<ITakeResult> {
     if (signal?.aborted === true) return Promise.reject(aborted());
     const key = takeKey(identity, preview);
-    const cached: ITakeResult | undefined = readCostCache(recent, key);
-    if (cached !== undefined)
-      return follow(key, Promise.resolve(cached), signal);
 
     let entry: ITakePending | undefined = pending.get(key);
     if (entry === undefined) {
@@ -50,9 +41,9 @@ export function createTakeClient(
         result: response
           .then((answer: ITakeResponse): ITakeResult => {
             if (answer.kind === "take")
-              return retain(key, { kind: "take", take: answer.take });
+              return { kind: "take", take: answer.take };
             if (answer.kind === "refusal")
-              return retain(key, { kind: "refusal", refusal: answer.refusal, value: answer.value });
+              return { kind: "refusal", refusal: answer.refusal, value: answer.value };
             throw new Error(
               answer.kind === "error"
                 ? answer.message
@@ -67,18 +58,6 @@ export function createTakeClient(
       entry = made;
     }
     return follow(key, entry.result, signal, entry.job);
-  }
-
-  /** Enter a settled result at the cost of its recorded motion data. */
-  function retain(key: string, result: ITakeResult): ITakeResult {
-    const value = result.kind === "take" ? result.take : result.value;
-    writeCostCache(
-      recent,
-      key,
-      result,
-      value === null ? 0 : takeCost(value),
-    );
-    return result;
   }
 
   async function verdicts(
@@ -181,55 +160,7 @@ export function createTakeClient(
   return { take, verdicts };
 }
 
-/** A preview can retain motion from a refusal, so it owns a different cache entry. */
+/** A preview can carry motion from a refusal, so it owns a distinct in-flight key. */
 function takeKey(identity: string, preview: boolean): string {
   return `${preview ? "preview" : "take"}:${identity}`;
-}
-
-/** Count the data retained by one cached take, including shared mesh topology once. */
-function takeCost(take: ITake): number {
-  let bytes: number = take.track.values.buffer.byteLength;
-  const arrays: Set<readonly unknown[]> = new Set();
-  function add(data: readonly unknown[] | null, recordBytes: number = 0): void {
-    if (data === null || arrays.has(data)) return;
-    arrays.add(data);
-    // Each slot stores a number or reference. Include any records the array owns.
-    bytes += 32 + (8 + recordBytes) * data.length;
-  }
-  for (const track of take.water ?? []) {
-    add(track.topology.uvs);
-    add(track.topology.indices);
-    for (const { mesh, flow } of track.surfaces) {
-      add(mesh.positions);
-      add(mesh.normals);
-      add(flow);
-    }
-    for (const spray of track.spray ?? [])
-      bytes += (spray?.particles.length ?? 0) * 96;
-  }
-  const softTracks = take.cloth === undefined
-    ? take.textiles ?? []
-    : [take.cloth, ...(take.textiles ?? [])];
-  for (const { topology, frames } of softTracks) {
-    add(topology.uvs);
-    add(topology.indices);
-    if (topology.physicalVertices) {
-      add(topology.physicalVertices.vertices);
-      // Each physical point owns an id and a reference to the shared domain.
-      add(topology.physicalVertices.sources, 32 + 2 * 8);
-    }
-    for (const { mesh } of frames) {
-      add(mesh.positions);
-      add(mesh.normals);
-    }
-  }
-  for (const fracture of take.fractures ?? [])
-    for (const { geometry } of fracture.parts)
-      if (geometry.type === "mesh") {
-        add(geometry.mesh.indices);
-        add(geometry.mesh.uvs);
-        add(geometry.mesh.positions);
-        add(geometry.mesh.normals);
-      }
-  return bytes;
 }

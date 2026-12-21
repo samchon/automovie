@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanInput,
+  IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionPerformance,
   IAutoMovieVector3,
@@ -17,7 +18,14 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { captureBody } from "./captureBody";
 import { need } from "./feature/need";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { toolCaseHeld } from "./internal/toolCaseHeld";
+import {
+  HAMMER_CASE_SPEC,
+  type IToolCaseSpec,
+  SAW_CASE_SPEC,
+  SCREWDRIVER_CASE_SPEC,
+  SPOON_CASE_SPEC,
+  toolCaseHeld,
+} from "./internal/toolCaseHeld";
 import { toolCasePot } from "./internal/toolCasePot";
 import { requireValue } from "./requireValue";
 import { toolUtensilCases } from "./toolUtensilCases";
@@ -53,23 +61,29 @@ export function* toolCases(
     try {
       const subject = captureBody(input, LOCATION);
       const m = requireValue(compiler.model.product(subject, { type: "measure" }));
-      const tools: readonly [IAutoMovieMotionHumanToolWork.Kind, IAutoMovieVector3][] = [
-        ["hammer", { x: -0.2, y: 0.85, z: 0.5 }],
-        ["saw", { x: -0.2, y: 0.85, z: 0.5 }],
-        ["stir", { x: -0.15, y: 0.95, z: 0.4 }],
-        ["screwdriver", { x: -0.2, y: 1.15, z: 0.55 }],
+      const tools: readonly {
+        readonly tool: IAutoMovieMotionHumanToolWork.Kind;
+        readonly point: IAutoMovieVector3;
+        readonly line: IAutoMovieMotionHumanGraspUse.IUse["line"];
+        readonly spec: IToolCaseSpec;
+        readonly vessel?: true;
+      }[] = [
+        { tool: "hammer", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "square", spec: HAMMER_CASE_SPEC },
+        { tool: "saw", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "forearm", spec: SAW_CASE_SPEC },
+        { tool: "stir", point: { x: -0.15, y: 0.95, z: 0.4 }, line: "square", spec: SPOON_CASE_SPEC, vessel: true },
+        { tool: "screwdriver", point: { x: -0.2, y: 1.15, z: 0.55 }, line: "forearm", spec: SCREWDRIVER_CASE_SPEC },
       ];
       const bench: number = m.shoulderHeight - m.upperArm - 0.15;
-      for (const [tool, point] of tools) {
+      for (const { tool, point, line, spec, vessel } of tools) {
         const name: string = `tool-${tool}${suffix}`;
         if (only?.(name) === false) continue;
         const refusals: IMotionCaptureCase[] = [];
         const built = FamilyCaseKit.attempt(refusals, name, (): IMotionCaptureCase => {
           const lift = need(stage.lift, "Tool cases need authored pickup lift in metres.");
           const props: IAutoMovieMotionPerformance.IProp[] = [
-            toolCaseHeld(tool, { x: -0.2, y: bench, z: 0.3 }),
+            toolCaseHeld(spec, { x: -0.2, y: bench, z: 0.3 }),
           ];
-          if (tool === "stir")
+          if (vessel)
             props.push(toolCasePot({ x: point.x, y: point.y - 0.1, z: point.z }));
           const params: AutoMovieMotionHumanTool.ICycles = need(
             stage.cycles?.[tool],
@@ -91,10 +105,7 @@ export function* toolCases(
                   handle: "grip",
                   hand: "right",
                   lift,
-                  use: {
-                    tip: "face",
-                    line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
-                  },
+                  use: { tip: "face", line },
                 }),
               })
               .play({ id: "useTool", location: LOCATION, ...AutoMovieMotionHumanToolUse.useToolPlaying(params) }),
@@ -120,7 +131,7 @@ export function* toolCases(
             targets: [{ at: point, radius: 0.015, color: 0xd04040 }],
             verdicts: [
               ...everydayVerdicts.standard({ motion, reader }, "a"),
-              ...(tool === "stir"
+              ...(vessel
                 ? []
                 : [
                     {

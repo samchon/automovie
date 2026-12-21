@@ -30,11 +30,15 @@ import type {
 } from "@automovie/interface";
 
 import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorrectives";
+import { prepareJointCorrectiveConfidence } from "../body-correctives/prepareJointCorrectiveConfidence";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodyTemplateRegistration } from "../body-weights/IHumanBodyTemplateRegistration";
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 import { createHumanBodyWeightDenseRows } from "../body-weights/createHumanBodyWeightDenseRows";
 import { packHumanBodySkinWeights } from "../body-weights/packHumanBodySkinWeights";
+import { relaxHumanArmWeights } from "../body-weights/relaxHumanArmWeights";
+import { relaxHumanHingeWeights } from "../body-weights/relaxHumanHingeWeights";
+import { relaxHumanHipWeights } from "../body-weights/relaxHumanHipWeights";
 import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
 import { HUMAN_EYE_TURN } from "../eye-rig/HUMAN_EYE_TURN";
 import type { IHumanLidRig } from "../eye-rig/IHumanLidRig";
@@ -86,6 +90,7 @@ import { humanVisemeJoints } from "./humanVisemeJoints";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipContact } from "./prepareHumanLipContact";
+import { prepareHumanNasalVisibility } from "./prepareHumanNasalVisibility";
 import { prepareHumanPhysicalVertices } from "./prepareHumanPhysicalVertices";
 import { prepareHumanSkinTargetShape } from "./prepareHumanSkinTargetShape";
 import { prepareHumanSkinWelds } from "./prepareHumanSkinWelds";
@@ -335,6 +340,12 @@ export function prepareHumanSkin(
     outBoneIndices: boneIndices,
     outWeights: weights,
   });
+  if (registered && registration !== null) {
+    relaxHumanArmWeights(binding, boneIndices, weights);
+    relaxHumanHipWeights(binding, boneIndices, weights);
+    relaxHumanHingeWeights(binding, boneIndices, weights, "Leg");
+    relaxHumanHingeWeights(binding, boneIndices, weights, "Arm");
+  }
   splitHumanMouthLining({
     positions,
     coordinates: mesh.coordinates,
@@ -362,7 +373,12 @@ export function prepareHumanSkin(
     registration === null
       ? undefined
       : registered
-        ? registeredBodyCorrectives(positions, restBones, registration)
+        ? registeredBodyCorrectives(
+            positions, restBones, registration,
+            prepareJointCorrectiveConfidence(
+              palette, boneIndices, weights, stride, normals, registration.normals,
+            ),
+          )
         : bindHumanBodyCorrectives(positions, restBones, registration);
   lap("bodyCorrectives");
 
@@ -1002,6 +1018,7 @@ export function prepareHumanSkin(
     });
   }
   lap("mouth");
+  colors = prepareHumanNasalVisibility(mesh, normals, colors);
 
   const bodyMesh: IAutoMovieMesh = {
     positions,

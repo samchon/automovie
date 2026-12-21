@@ -1,14 +1,13 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
 import { createProfileCompiler } from "../profileCompiler";
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryTransform,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import { ArchetypeRegistry, SceneBuild } from "@automovie/gallery";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
+import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
@@ -54,15 +53,21 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
           },
         },
         profile: { proficiency: { type: "level", level: "trained" } },
-        actions: [],
+        actions: admitted(PlaygroundChain.build({
+          version: 3,
+          seed: "crown",
+          performers: [SceneBuild.person("p", bodyId, 0, z, yaw, [SceneBuild.act("stand", { hold: 0.2 })])],
+          mutuals: [],
+        })).get("p")!.actions,
       }],
-    }, { keypoints: ["p"] }));
-    const placed = admitted(film.aim("p", { kind: "self", region: "crown" }, { filmSecond: 0 }));
-    const head = admitted(film.read({ filmSecond: 0 })).performers[0]!.bones![AutoMovieGeometryBoneIndex.head]!;
-    return {
-      position: placed.point,
-      rotation: head.worldRotation,
-    };
+    }, { frames: [
+      { performer: "p", type: "site", path: ["crown"] },
+      { performer: "p", type: "joint", path: ["head"] },
+    ] }));
+    const { frames } = admitted(film.read({ filmSecond: 0 })).performers[0]!;
+    const crown = frames.find(({ type }) => type === "site")!;
+    const head = frames.find(({ type }) => type === "joint")!;
+    return { position: crown.world.translation, rotation: head.world.rotation };
   } finally {
     compiler.close();
   }
@@ -72,7 +77,7 @@ function crownFrame(bodyId: "m1" | "f1", z: number, yaw: number): IAutoMovieRigi
 function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   const crown = crownFrame("m1", 0, 0);
   const shell = ArchetypeRegistry.build("createCyclingHelmet", {
-    width: 0.22, depth: 0.28, height: 0.14,
+    width: 0.22, depth: 0.28, height: 0.14, mass: 0.26, thickness: 0.02, holdShare: 0.6,
   });
   const entry = AutoMovieGeometryRigidTransform.prepareCompose(crown)({
     position: { x: 0, y: -0.005, z: 0.19 },
@@ -81,7 +86,7 @@ function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   const wear = shell.affordance("wear");
   const sites: IAutoMovieAffordance[] = [{
     ...wear,
-    frame: AutoMovieArchetypeFrame.facing(wear.frame.translation, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }),
+    frame: AutoMovieGeometryTransform.facing(wear.frame.translation, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }),
   }];
   function widen(point: IAutoMovieVector3): IAutoMovieVector3 {
     return { x: 1.15 * point.x, y: point.y, z: 1.15 * point.z };
@@ -97,8 +102,8 @@ function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   );
   for (const [id, sign] of [["brace", 1], ["hold", -1]] as const) {
     const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.09, z: 0.03 };
-    const frame = AutoMovieArchetypeFrame.facing(position, { x: sign, y: 0.25, z: 0 }, { x: 0, y: -0.35, z: -1 });
-    const axis = AutoMovieArchetypeFrame.axis(frame, "x");
+    const frame = AutoMovieGeometryTransform.facing(position, { x: sign, y: 0.25, z: 0 }, { x: 0, y: -0.35, z: -1 });
+    const axis = AutoMovieGeometryTransform.axis(frame, "x");
     const radius = 0.013;
     const halfLength = 0.055;
     sites.push({
@@ -119,7 +124,7 @@ function stagedHelmet(): IAutoMovieMotionPerformance.IProp {
   }
   return rigProp("helmet", entry, sites, shapes, {
     points: Object.fromEntries(sites.map((item) => [
-      item.id, { point: item.frame.translation, normal: AutoMovieArchetypeFrame.axis(item.frame, "y") },
+      item.id, { point: item.frame.translation, normal: AutoMovieGeometryTransform.axis(item.frame, "y") },
     ])),
   });
 }
@@ -134,7 +139,7 @@ function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
   const affordances: IAutoMovieAffordance[] = ribbon.affordances.filter(({ kind }) => kind !== "handle");
   const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = Object.fromEntries(
     affordances.map((item) => [
-      item.id, { point: item.frame.translation, normal: AutoMovieArchetypeFrame.axis(item.frame, "y") },
+      item.id, { point: item.frame.translation, normal: AutoMovieGeometryTransform.axis(item.frame, "y") },
     ]),
   );
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -143,7 +148,7 @@ function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
   for (const [id, sign] of [["holdLeft", 1], ["holdRight", -1]] as const) {
     const position: IAutoMovieVector3 = { x: sign * 0.175, y: 0.11, z: 0.03 };
     const turn = AutoMovieGeometryQuaternion.multiply(yaw(sign * 25), pitch);
-    const frame = AutoMovieArchetypeFrame.facing(
+    const frame = AutoMovieGeometryTransform.facing(
       position,
       AutoMovieGeometryQuaternion.rotateVector(turn, { x: sign, y: 0.25, z: 0 }),
       AutoMovieGeometryQuaternion.rotateVector(turn, { x: 0, y: -0.35, z: -1 }),
@@ -158,10 +163,10 @@ function stagedNeckLoop(): IAutoMovieMotionPerformance.IProp {
       id: `${id}-bar`, kind: "capsule", material: "plastic", radius, halfLength,
       transform: {
         position,
-        rotation: AutoMovieGeometryMath.rotationBetween(up, AutoMovieArchetypeFrame.axis(frame, "x")),
+        rotation: AutoMovieGeometryMath.rotationBetween(up, AutoMovieGeometryTransform.axis(frame, "x")),
       },
     });
-    points[id] = { point: position, normal: AutoMovieArchetypeFrame.axis(frame, "y") };
+    points[id] = { point: position, normal: AutoMovieGeometryTransform.axis(frame, "y") };
   }
   return rigProp("loop", pose(0, crown.position.y - 0.06, 0.24), affordances, shapes, { points });
 }
@@ -228,11 +233,13 @@ export function wardrobe(cases: HumanCases): void {
     stroke: 0.4,
     hold: 0.3,
   }),
-    () => [inHand("glasses", "createSpectacles", "hold")]);
+    () => [inHand("glasses", "createSpectacles", "hold", "right", {
+      width: 0.14, thickness: 0.004, mass: 0.025,
+    })]);
   stage(cases, act("dressHelmet", { prop: "helmet", lift: 1, lower: 1, seat: 0.25, recover: 0.75 }),
     () => [stagedHelmet()], [
-      act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0 }),
-      act("pickUp", { prop: "helmet", handle: "brace", hand: "left", lift: 0 }),
+      act("pickUp", { prop: "helmet", handle: "hold", hand: "right", lift: 0, reach: 0.45 }),
+      act("pickUp", { prop: "helmet", handle: "brace", hand: "left", lift: 0, reach: 0.45 }),
     ]);
   function recipient(distance: number, yaw: number = 180): SceneBuild.Performer[] {
     return [person("b", "f1", 0, distance, yaw, [act("stand", { hold: 6 })])];
@@ -283,8 +290,16 @@ export function wardrobe(cases: HumanCases): void {
     approach: 0.6,
     recover: 0.5,
   }),
-    () => [stock("coat", "createStageJacket", pose(-0.24, 1.15, 0.34))], [
-      act("pickUp", { prop: "coat", handle: "backCollar", hand: "right", lift: 0.2 }),
+    () => [stock("coat", "createStageJacket", pose(-0.24, 1.15, 0.34), {
+      width: 0.39,
+      depth: 0.3,
+      sleeveWidth: 0.19,
+      sleeveLength: 0.04,
+      length: 0.48,
+      zipTravel: 0.15,
+      mass: 0.46,
+    })], [
+      act("pickUp", { prop: "coat", handle: "backCollar", hand: "right", lift: 0.2, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
     ], recipient(0.54, 0));
   stage(cases, act("bindPartner", {
     prop: "ribbon",
@@ -301,7 +316,7 @@ export function wardrobe(cases: HumanCases): void {
   stage(cases, act("placeOverHead", {
     prop: "loop", partner: "b", lift: 1, lower: 1, seat: 0.25, recover: 0.5,
   }), () => [stagedNeckLoop()], [
-    act("pickUp", { prop: "loop", handle: "holdRight", hand: "right", lift: 0 }),
-    act("pickUp", { prop: "loop", handle: "holdLeft", hand: "left", lift: 0 }),
+    act("pickUp", { prop: "loop", handle: "holdRight", hand: "right", lift: 0, reach: 0.45 }),
+    act("pickUp", { prop: "loop", handle: "holdLeft", hand: "left", lift: 0, reach: 0.45 }),
   ], [{ ...person("b", "f1", 0, 0.44, 0, [act("stand", { hold: 6 })]), y: -0.1 }]);
 }

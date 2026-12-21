@@ -14,10 +14,20 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
       continue;
     }
     if (row.performer !== id) continue;
+    if (part.type === "custodyPush") {
+      for (const { side } of part.props.handles) {
+        select(side);
+        if (part.props.contact === "palm") sites.add(side === "left" ? "palmLeft" : "palmRight");
+      }
+      continue;
+    }
     if (part.type === "handSequence" || part.type === "handDriveHeld") {
       if (part.props.prop !== undefined) select(part.props.side);
     } else if (part.type === "gripDrive") select(part.props.effector.side);
-    else if (part.type === "gripOn" || part.type === "custodyTool") {
+    else if (part.type === "gripDriveTool") select(part.props.side);
+    else if (part.type === "reachFace") {
+      if (part.props.prop !== undefined) select(part.props.side);
+    } else if (part.type === "gripOn" || part.type === "custodyTool") {
       select(part.props.side);
       if (part.type === "gripOn" && parts.some((p) => p.type === "support" &&
           p.props.contacts?.some((c) => c.effector.type === "held" && c.effector.prop === part.props.target.entity)))

@@ -1,11 +1,8 @@
 import { AutoMoviePhysicsFluid } from "@automovie/physics";
-import { AutoMovieGeometryGravity } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
-  IAutoMovieFluidDomain,
   IAutoMovieResult,
-  IAutoMovieFluidState,
   IAutoMovieFluidSurface,
   IAutoMovieMotionMoved,
   IAutoMovieMotionMovementSurface,
@@ -29,7 +26,7 @@ export function playgroundWaterLaw(
   preparedOcean?: IAutoMovieMotionMoved.ISurface,
   preparedModel?: SceneArchetype.Model,
 ): IAutoMovieResult<playgroundWaterLaw.Reader, IAutoMovieError, null> {
-  if (object.producer !== "createPoolWater" || object.yaw !== 0 || object.rotation !== undefined)
+  if (object.yaw !== 0 || object.rotation !== undefined)
     return PlaygroundConstraintRefusal.unavailable(
       object.subject, "water.footprint", object.producer,
       `${law.name} needs a level stock pool aligned to the world axes.`,
@@ -40,57 +37,35 @@ export function playgroundWaterLaw(
     : { success: true as const, value: preparedModel, warnings: [] };
   if (!model.success) return model;
   const { width, length } = model.value.dimensions;
-  if (width === undefined || length === undefined)
-    throw new Error("The water archetype did not declare its footprint");
+  if (width === undefined || length === undefined || !playgroundWaterLaw.hasSurface(model.value))
+    return PlaygroundConstraintRefusal.unavailable(
+      object.subject, "water.footprint", object.producer,
+      "The model has no water surface with a measured footprint.",
+      "Declare a water surface with width and length.",
+    );
   const cellCount: number = law.name === "AutoMovieMotionSail.prepareWake" ? 41 : 17;
-  // The wave mesh resolves at least four cells per shortest authored wave.
-  const spacing: number | undefined =
-    preparedOcean === undefined || law.name !== "AutoMovieMotionWave.ocean"
-      ? undefined
-      : (law.params.type === "sea"
-          ? law.params.shortest
-          : Math.min(...law.params.waves.map(({ length: wave }) => wave))) / 4;
-  const columns: number =
-    spacing === undefined ? cellCount : Math.max(cellCount, Math.ceil(width / spacing));
-  const rows: number =
-    spacing === undefined ? cellCount : Math.max(cellCount, Math.ceil(length / spacing));
-  const depth: number = 0.2;
-  const level: number = object.y ?? 0;
-  const dt: number = 1 / 30;
-  const domain: IAutoMovieFluidDomain = {
-    id: object.subject,
-    version: 1,
-    units: "meter",
-    grid: {
-      columns, rows,
-      cellX: width / columns, cellZ: length / rows,
-      origin: { x: object.x - width / 2, y: level - depth, z: object.z - length / 2 },
-    },
-    solver: {
-      fixedStepDuration: dt, gravity: AutoMovieGeometryGravity.STANDARD, drag: 0, dryDepth: 0,
-      referenceDepth: depth, maxSteps: Math.ceil(end / dt),
-    },
-    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
-    bed: new Array<number>(columns * rows).fill(0),
-    depth: new Array<number>(columns * rows).fill(depth),
-    solid: new Array<boolean>(columns * rows).fill(false),
-    drains: [],
-    sources: [],
-    sprays: law.name === "AutoMovieMotionWave.spray" ? [{
-      ...law.params, column: Math.floor(columns / 2), row: Math.floor(rows / 2),
-    }] : [],
-  };
-  const validation = PlaygroundConstraintRefusal.located(
-    AutoMoviePhysicsFluid.validate({ domain }),
+  const pool = PlaygroundConstraintRefusal.located(
+    AutoMoviePhysicsFluid.preparePool({
+      id: object.subject,
+      center: { x: object.x, y: object.y ?? 0, z: object.z },
+      width,
+      length,
+      columns: cellCount,
+      rows: cellCount,
+      depth: 0.2,
+      fixedStepDuration: 1 / 30,
+      end,
+      ...(law.name === "AutoMovieMotionWave.spray" ? { spray: law.params } : {}),
+      ...(law.name === "AutoMovieMotionWave.ocean"
+        ? { waves: { field: law.params, cellsPerWave: 4 } }
+        : {}),
+    }),
     object.subject,
   );
-  const warnings: IAutoMovieError[] = [...(model.warnings ?? []), ...(validation.warnings ?? [])];
-  if (!validation.success) return { ...validation, warnings };
-  const initial: IAutoMovieFluidState = AutoMoviePhysicsFluid.initial(domain);
-
-  const readSurface: (state: IAutoMovieFluidState) => IAutoMovieFluidSurface =
-    AutoMoviePhysicsFluid.prepareSurface(domain);
-  const rest: IAutoMovieFluidSurface = readSurface(initial);
+  const warnings: IAutoMovieError[] = [...(model.warnings ?? []), ...(pool.warnings ?? [])];
+  if (!pool.success) return { ...pool, warnings };
+  const { domain, rest } = pool.value;
+  const { indices, uvs } = rest.mesh;
   if (law.name === "AutoMovieMotionWave.spray") {
     const setup = PlaygroundConstraintRefusal.located(
       playMovement(AutoMovieMotionWave.spray({ domain, start: 0 })),
@@ -99,7 +74,6 @@ export function playgroundWaterLaw(
     warnings.push(...(setup.warnings ?? []));
     if (!setup.success) return { ...setup, value: null, warnings };
     const spray = setup.value.spray!;
-    const { indices, uvs } = rest.mesh;
     // The sealed water stays flat beneath its spray, so its mesh is drawn once.
     const value: playgroundWaterLaw.Reader = (seconds) => ({ success: true, value: {
       subject: object.subject,
@@ -124,11 +98,7 @@ export function playgroundWaterLaw(
     );
     warnings.push(...(wake.warnings ?? []));
     if (!wake.success) return { ...wake, value: null, warnings };
-    const stamp = wake.value.surface!.at(0);
-    const heading: number = hull.heading * Math.PI / 180;
-    const sin: number = Math.sin(heading);
-    const cos: number = Math.cos(heading);
-    const { indices, uvs, positions } = rest.mesh;
+    const sampleWake = pool.value.wake(wake.value.surface!, hull.heading);
     const value: playgroundWaterLaw.Reader = (seconds, roots) => {
       const errors: IAutoMovieConstraintError[] = [];
       let previous = bakeSurface(rest);
@@ -144,28 +114,12 @@ export function playgroundWaterLaw(
           ));
           return { ...previous, step };
         }
-        const depths: number[] = [];
-        for (const [index, base] of initial.depth.entries()) {
-          const x: number = positions[3 * index]! - root.x;
-          const z: number = positions[3 * index + 2]! - root.z;
-          const waterDepth: number = base + stamp(x * cos - z * sin, x * sin + z * cos).height;
-          if (!(waterDepth > 0 && waterDepth < Infinity)) {
-            const finding = PlaygroundConstraintRefusal.finding(
-              object.subject, "water.height", height,
-              "The wake leaves a dry or unrepresentable surface sample.",
-              "Reduce the wake height to keep its entire footprint wet.",
-              "range",
-            );
-            errors.push({ ...finding, location: {
-              subject: object.subject,
-              filmTime: time,
-              point: { x: positions[3 * index]!, y: level, z: positions[3 * index + 2]! },
-            } });
-            return { ...previous, step };
-          }
-          depths.push(waterDepth);
+        const sampled = sampleWake(root, time, step);
+        if (!sampled.success) {
+          errors.push(...sampled.errors);
+          return { ...previous, step };
         }
-        previous = bakeSurface(readSurface({ ...initial, step, time, depth: depths }));
+        previous = bakeSurface(sampled.value);
         return previous;
       });
       const value: ITake.IWater = { subject: object.subject, topology: { indices, uvs }, surfaces };
@@ -178,32 +132,12 @@ export function playgroundWaterLaw(
   warnings.push(...(prepared.warnings ?? []));
   if (!prepared.success) return { ...prepared, warnings };
   const water = prepared.value;
-  const bounds = rest.bounds!;
   const value: playgroundWaterLaw.Reader = (seconds) => ({ success: true, value: {
     subject: object.subject,
-    topology: { indices: rest.mesh.indices, uvs: rest.mesh.uvs },
-    surfaces: seconds.map((time, step): ITake.IWater["surfaces"][number] => {
-      const positions: number[] = rest.mesh.positions.slice();
-      const normals: number[] = [];
-      const flow: number[] = [];
-      const at = water.at(time);
-      let lowest: number = Infinity;
-      let highest: number = -Infinity;
-      for (let i: number = 0; i < positions.length; i += 3) {
-        const sample = at(positions[i]!, positions[i + 2]!);
-        positions[i + 1] = sample.height;
-        lowest = Math.min(lowest, sample.height);
-        highest = Math.max(highest, sample.height);
-        normals.push(jsonZero(sample.normal.x), jsonZero(sample.normal.y), jsonZero(sample.normal.z));
-        flow.push(jsonZero(sample.velocity.x), jsonZero(sample.velocity.z));
-      }
-      return {
-        ...rest, step,
-        bounds: { min: { ...bounds.min, y: lowest }, max: { ...bounds.max, y: highest } },
-        mesh: { positions, normals },
-        flow,
-      };
-    }),
+    topology: { indices, uvs },
+    surfaces: seconds.map((time, step): ITake.IWater["surfaces"][number] =>
+      bakeSurface(pool.value.ocean(water, time, step)),
+    ),
   } });
   return { ...prepared, value, warnings };
 }
@@ -228,6 +162,12 @@ export namespace playgroundWaterLaw {
     surface: IAutoMovieMotionMoved.ISurface;
   }
 
+  /** A water field must have a matching visible surface and footprint. */
+  export function hasSurface(model: SceneArchetype.Model): boolean {
+    return model.dimensions.width !== undefined && model.dimensions.length !== undefined &&
+      model.affordances.some((site) => site.kind === "surface" && site.id === "water");
+  }
+
   /** Prepare each ocean once for both carrier placement and take sampling. */
   export function oceans(
     composition: IPlaygroundComposition,
@@ -237,7 +177,7 @@ export namespace playgroundWaterLaw {
     const warnings: IAutoMovieError[] = [];
     for (const law of composition.water ?? []) {
       const object = composition.objects?.find(({ subject }) => subject === law.subject);
-      if (object === undefined || object.producer !== "createPoolWater" ||
+      if (object === undefined ||
           object.yaw !== 0 || object.rotation !== undefined) {
         errors.push(PlaygroundConstraintRefusal.finding(
           law.subject, "water.footprint", law.subject,
@@ -287,8 +227,12 @@ function ocean(
 }
 
 /** Keep only geometry that varies between baked surface samples. */
-function bakeSurface({ mesh, ...surface }: IAutoMovieFluidSurface): ITake.IWater["surfaces"][number] {
-  return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals?.map(jsonZero) ?? null } };
+function bakeSurface({ mesh, flow, ...surface }: IAutoMovieFluidSurface): ITake.IWater["surfaces"][number] {
+  return {
+    ...surface,
+    flow: flow.map(jsonZero),
+    mesh: { positions: mesh.positions.map(jsonZero), normals: mesh.normals?.map(jsonZero) ?? null },
+  };
 }
 
 /** Signed zero has one geometry value in the baked JSON header. */

@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -49,8 +50,8 @@ const FLOOR_ROLL: AutoMovieMotionHumanFloor.IRoll = {
 };
 
 const SPRINT_START: Omit<
-  Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive?: never }>,
-  "hold"
+  Extract<AutoMovieMotionHumanSport.ISprintStart, { drive?: never }>,
+  "hold" | "on"
 > = {
   front: "left",
   line: { type: "root" },
@@ -68,7 +69,6 @@ const SPRINT_START: Omit<
     rearKnee: [{ bone: "rightLowerLeg" }],
     rearAnkle: [{ bone: "rightFoot" }],
   },
-  legLength: 0.9,
 };
 
 const BASKETBALL_SHOULDER_FRAME: IAutoMovieMotionFrameTarget = {
@@ -141,7 +141,7 @@ const DRIBBLE_STROKE: AutoMovieMotionHumanSport.ITeamStroke = {
   arms: [
     {
       side: "right",
-      elbow: { type: "preset", preset: "forward" },
+      elbow: AutoMovieMotionHumanBend.arm("right", "hips", 0, 1),
       shape: "flat",
       recourse: [],
       back: "end",
@@ -182,7 +182,7 @@ function throwInArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -238,7 +238,7 @@ function volleyDigArm(
   };
   return {
     side,
-    elbow: { type: "preset", preset: "forward" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -282,7 +282,7 @@ function volleySetArm(
     );
   return {
     side,
-    elbow: { type: "preset", preset: "raised" },
+    elbow: AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0),
     shape: "flat",
     recourse: [],
     back: "end",
@@ -330,7 +330,7 @@ const DRILL_REST_ARMS: IAutoMovieMotionHumanPose.IBodyShape = {
 };
 
 function legDrill(
-  kind: "highKnees" | "buttKicks",
+  flexion: { upperLeg: number; lowerLeg: number; foot: number },
   count: number,
   upSeconds: number,
   downSeconds: number,
@@ -341,9 +341,9 @@ function legDrill(
     const stance: AutoMovieHumanSide = leg === "right" ? "left" : "right";
     const raised: IAutoMovieMotionHumanPose.IBodyShape = {
       joints: {
-        [`${leg}UpperLeg`]: { flexion: kind === "highKnees" ? 90 : 10 },
-        [`${leg}LowerLeg`]: { flexion: kind === "highKnees" ? 90 : 130 },
-        [`${leg}Foot`]: { flexion: kind === "highKnees" ? -15 : -20 },
+        [`${leg}UpperLeg`]: { flexion: flexion.upperLeg },
+        [`${leg}LowerLeg`]: { flexion: flexion.lowerLeg },
+        [`${leg}Foot`]: { flexion: flexion.foot },
         [`${leg}UpperArm`]: { flexion: -30, abduction: 10 },
         [`${stance}UpperArm`]: { flexion: 45, abduction: 10 },
         leftLowerArm: { flexion: 90 },
@@ -372,12 +372,12 @@ function legDrill(
 
 /** High knees in place, `count` alternating drives on a running cadence. */
 function highKnees(count: number): SceneBuild.Action {
-  return legDrill("highKnees", count, 0.6, 0.6);
+  return legDrill({ upperLeg: 90, lowerLeg: 90, foot: -15 }, count, 0.6, 0.6);
 }
 
 /** Alternating butt kicks (130 deg knee flexion, Novacheck 1998). */
 function buttKicks(count: number): SceneBuild.Action {
-  return legDrill("buttKicks", count, 0.3, 0.3);
+  return legDrill({ upperLeg: 10, lowerLeg: 130, foot: -20 }, count, 0.3, 0.3);
 }
 
 /**
@@ -583,7 +583,7 @@ function scene(
   seed: string,
   performers: SceneBuild.Performer[],
 ): SceneBuild.Composition {
-  return { version: 1, seed, performers, mutuals: [] };
+  return { version: 3, seed, performers, mutuals: [] };
 }
 
 const WARM_UP: SceneBuild.Composition = scene("warm-up", [

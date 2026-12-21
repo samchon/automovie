@@ -17,7 +17,10 @@ type Kind = IAutoMovieMotionHumanGestureStroke.Kind;
 type Stroke = IAutoMovieMotionHumanGesture.IStroke;
 type Stage = Partial<Record<Exclude<Kind, "point" | "palmsTogether">, Stroke>> & {
   point?: { clock: Stroke["clock"]; side: AutoMovieHumanSide };
-  palmsTogether?: Omit<Exclude<Parameters<typeof AutoMovieMotionHumanEveryday.gesture>[0], Stroke>, "kind">;
+  palmsTogether?: Omit<
+    Extract<Parameters<typeof AutoMovieMotionHumanEveryday.gesture>[0], { kind: "palmsTogether" }>,
+    "kind"
+  >;
 };
 
 /**

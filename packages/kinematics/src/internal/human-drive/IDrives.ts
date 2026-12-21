@@ -8,6 +8,8 @@ import type {
 import type { DriveStation } from "./DriveStation";
 
 export interface IDrives {
+  /** Opposite material contact in the named surface frame for a spherical pinch. */
+  opposite?(prop: string, site: string): Frame | undefined;
   crankRadius(prop: string, site: string): number | undefined;
   station(prop: string, site: string): DriveStation | undefined;
   has(prop: string): boolean;

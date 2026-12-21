@@ -12,6 +12,7 @@ import {
   AutoMovieMotionArcheryFlight,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanCourt,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionProjectile,
   AutoMovieMotionProp,
 } from "@automovie/motions";
@@ -22,7 +23,9 @@ import {
   compileMovement,
   modelRef,
   origin,
+  posed,
   profileEntityLocation,
+  rest,
   suppliedRig,
   type ProfileEntityFactory,
 } from "./plan";
@@ -56,12 +59,15 @@ function blockSource() {
 
 /** Aim a real pass through a fixed aperture, then score the released sphere. */
 function goals() {
-  const ball = AutoMovieArchetypeSphericalBall.create({
-    location: profileEntityLocation,
-    id: "ball",
-    kind: "basketball",
-    grip: "two-hand",
-  });
+  const ball = AutoMovieArchetypeSphericalBall.create(
+    {
+      location: profileEntityLocation,
+      id: "ball",
+      kind: "basketball",
+      grip: "two-hand",
+    },
+    1,
+  );
   const compiler: AutoMovieCompiler = createProfileCompiler();
   let diameter: number;
   try {
@@ -165,12 +171,12 @@ function goals() {
     end: 2,
   });
   const scored = compileMovement(
-    AutoMovieMotionProp.goals({ flight, ball: "ball", goal: "goal" }),
+    AutoMovieMotionProp.goals({ flight, ball: ball.id, goal: goalModel.id }),
     [ball, goalModel],
     performance,
   );
   const body = scored.bodies.at(-1)!;
-  const goalCue = body.instants.find(({ name }) => name.includes("goal"));
+  const goalCue = body.instants.find(({ name }) => name === `cross:${ball.id}:${goalModel.id}`);
   return {
     duration: body.end,
     read: (t: number) => ({
@@ -183,11 +189,16 @@ function goals() {
 /** Include each reader's real simulation or launch in its preparation cost. */
 export const propFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionArcheryFlight.prepare": () => {
-    const arrow = AutoMovieArchetypeArrow.create({
-      location: profileEntityLocation,
-      id: "arrow",
-      model: "westminster",
-    });
+    const arrow = AutoMovieArchetypeArrow.create(
+      {
+        location: profileEntityLocation,
+        id: "arrow",
+        model: "westminster",
+        pinch: 0.03,
+        dragCoefficient: 1.5,
+      },
+      1,
+    );
     const compiler: AutoMovieCompiler = createProfileCompiler();
     let length: number;
     try {
@@ -223,9 +234,186 @@ export const propFixtures: Record<string, ProfileEntityFactory> = {
     ).bodies.at(-1)!;
     return { duration: body.end, read: (t: number) => body.pose(t).root };
   },
-  "AutoMovieMotionProp.bake": () => deck("bake"),
-  "AutoMovieMotionProp.pocketed": () => deck("pocketed"),
-  "AutoMovieMotionProp.toppled": () => deck("toppled"),
+  "AutoMovieMotionProjectile.bound": () => {
+    const ball = AutoMovieArchetypeSphericalBall.create(
+      { location: profileEntityLocation, id: "bound-ball", kind: "basketball", grip: "two-hand" },
+      1,
+    );
+    const compiler: AutoMovieCompiler = createProfileCompiler();
+    let radius: number;
+    try {
+      radius = admitted(compiler.model.compile(ball)).model.dimensions.diameter! / 2;
+    } finally {
+      compiler.close();
+    }
+    const body = compileMovement(
+      AutoMovieMotionProjectile.bound({
+        model: modelRef("bound-ball", "model"),
+        shape: { type: "round", radius, gyration: 2 / 3 },
+        from: {
+          source: {
+            type: "entity",
+            model: modelRef("bound-ball", "model"),
+            course: { type: "placement", placement: { ...origin, position: { x: 0, y: 1.5, z: 0 } } },
+          },
+          site: "grip",
+          at: 0,
+          through: { point: { x: 0, y: 1.5, z: 3 } },
+        },
+        planes: [{ point: origin.position, normal: { x: 0, y: 1, z: 0 } }],
+        end: 2,
+      }),
+      [ball],
+    ).bodies.at(-1)!;
+    return { duration: body.end, read: (t: number) => body.pose(t).root };
+  },
+  "AutoMovieMotionProjectile.stick": () => {
+    const arrow = AutoMovieArchetypeArrow.create(
+      { location: profileEntityLocation, id: "stick-arrow", model: "westminster", pinch: 0.03, dragCoefficient: 1.5 },
+      1,
+    );
+    const compiler: AutoMovieCompiler = createProfileCompiler();
+    let length: number;
+    try {
+      length = admitted(compiler.model.compile(arrow)).model.dimensions.length!;
+    } finally {
+      compiler.close();
+    }
+    const body = compileMovement(
+      AutoMovieMotionProjectile.stick({
+        model: modelRef("stick-arrow", "model"),
+        start: 0,
+        from: { ...origin, position: { x: 0, y: 1.5, z: 0 } },
+        velocity: { x: 0, y: 1, z: 20 },
+        length,
+        embed: AutoMovieMotionProjectile.EMBED.arrow,
+        targets: [
+          {
+            type: "plane",
+            id: "target",
+            point: { x: 0, y: 1.5, z: 10 },
+            normal: { x: 0, y: 0, z: -1 },
+            radius: 1,
+          },
+        ],
+        floor: 0,
+        end: 2,
+      }),
+      [arrow],
+    ).bodies.at(-1)!;
+    return { duration: body.end, read: (t: number) => body.pose(t).root };
+  },
+  "AutoMovieMotionProp.bake": deck.bake,
+  "AutoMovieMotionProp.drag": () => {
+    const hook = (id: string) => ({
+      id,
+      link: "base",
+      affordance: { id, kind: "hook" as const, frame: rest(), extent: null },
+    });
+    const leaderRig = {
+      type: "supplied-model" as const,
+      id: "draught-leader",
+      location: profileEntityLocation,
+      source: {
+        type: "rig" as const,
+        entity: {
+          profile: null,
+          rig: {
+            id: "draught-leader",
+            bones: [{ bone: "base", parent: null, rest: rest(), joint: { type: "fixed" as const } }],
+          },
+          bodies: [],
+          sites: [hook("collar")],
+          slots: [],
+          effectors: [],
+        },
+      },
+    };
+    const sledgeRig = {
+      type: "supplied-model" as const,
+      id: "sledge",
+      location: profileEntityLocation,
+      source: {
+        type: "rig" as const,
+        entity: {
+          profile: null,
+          rig: {
+            id: "sledge",
+            bones: [{ bone: "base", parent: null, rest: rest(), joint: { type: "fixed" as const } }],
+          },
+          bodies: [],
+          sites: [hook("hitch"), hook("runners")],
+          slots: [],
+          effectors: [],
+        },
+      },
+    };
+    const leader: IAutoMovieMotionMovementEntity = {
+      type: "entity",
+      model: modelRef("draught-leader", "supplied-model"),
+      course: { type: "translation", frame: origin, velocity: { x: 0, y: 0, z: 1 } },
+      start: 0,
+      end: 3,
+    };
+    return posed(
+      AutoMovieMotionProp.drag({
+        model: modelRef("sledge", "supplied-model"),
+        ground: { type: "plane", height: 0 },
+        coupling: "hitch",
+        leader,
+        site: "collar",
+        length: 1.5,
+        rests: ["runners"],
+      }),
+      [leaderRig, sledgeRig],
+    );
+  },
+  "AutoMovieMotionProp.line": () => {
+    const actions = AutoMovieMotionHumanChain.subject("walker").play({
+      id: "walk",
+      location: profileEntityLocation,
+      ...AutoMovieMotionHumanGait.walk({ to: { x: 0, y: 0, z: 1.5 } }),
+    }).actions;
+    const performance: IAutoMovieMotionPerformance = {
+      type: "performance",
+      id: "line-walk",
+      location: profileEntityLocation,
+      performers: [
+        {
+          id: "walker",
+          seed: "line-walk",
+          location: profileEntityLocation,
+          source: {
+            type: "spawn",
+            subject: PlaygroundBodies.source("m1", "walker"),
+            frame: origin,
+          },
+          profile: { proficiency: { type: "level", level: "trained" } },
+          actions,
+        },
+      ],
+      props: [],
+    };
+    const moved = compileMovement(
+      AutoMovieMotionProp.line({
+        id: "lead",
+        radius: 0.012,
+        through: [
+          { type: "root", entity: "walker" },
+          { type: "world", transform: { position: { x: 0, y: 1, z: 2.5 }, rotation: origin.rotation } },
+        ],
+        length: 3.5,
+        color: "#8a5a2b",
+      }),
+      [],
+      performance,
+    );
+    const line = moved.line;
+    if (line === undefined) throw new Error("Missing taut line reader");
+    return { duration: 1.2, read: (t: number) => line.points(t) };
+  },
+  "AutoMovieMotionProp.pocketed": deck.pocketed,
+  "AutoMovieMotionProp.toppled": deck.toppled,
   "AutoMovieMotionProp.goals": goals,
   "AutoMovieMotionProp.fractureFall": () => {
     const { root, source, geometry } = blockSource();

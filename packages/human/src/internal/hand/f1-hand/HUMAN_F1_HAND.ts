@@ -6,8 +6,14 @@ import { humanF1JointsHand } from "../../kinematics/f1-joints/humanF1JointsHand"
 import { humanF1JointsHandEnd } from "../../kinematics/f1-joints/humanF1JointsHandEnd";
 import { humanF1JointsLowerarm } from "../../kinematics/f1-joints/humanF1JointsLowerarm";
 import { humanF1JointsMiddle1 } from "../../kinematics/f1-joints/humanF1JointsMiddle1";
-import { buildHumanDistalWall } from "../../limbs/distal-wall/buildHumanDistalWall";
+import { buildHumanHandSketches } from "../../limbs/distal-wall/buildHumanHandSketches";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { HUMAN_F1_HAND_SKETCHES } from "../../native-body/f1/HUMAN_F1_HAND_SKETCHES";
+
+const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
+  centres: [humanF1JointsArmRoot, humanF1JointsArmTurn, humanF1JointsLowerarm, humanF1JointsHand, humanF1JointsMiddle1, humanF1JointsHandEnd],
+  halves: [65,30,10,22],
+};
 
 /**
  * f1's hand tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -27,131 +33,14 @@ import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF
  */
 export const HUMAN_F1_HAND: IAutoMovieHumanConicLoft.IFamily = {
   name: "hand",
-  centres: [humanF1JointsArmRoot, humanF1JointsArmTurn, humanF1JointsLowerarm, humanF1JointsHand, humanF1JointsMiddle1, humanF1JointsHandEnd],
-  halves: [65,30,10,22],
+  ...path,
   up: humanF1PlacementDirection("hand.up"),
   // Laid again (construction.md, Repair: the wall): at 552 and 564 mm four fields stood near their chord, the fullness about anchor 1 at
   // 0.163 and about anchor 7 at 0.202 (552), the shoulder after anchor 0 at 0.0598 (564) and after anchor 7 at 0.1225 and 0.1214 (552,
   // 564). Between its sound neighbours either side the wall waved with them: the palm net's casts asked for +4.6 mm at 562, -4.2 at
   // 564 to 566 and +9.5 at 572 (`FamilyConicBody.ts hand --refit-reliefs=hand.palm --relief-dump`), and the net drew four ridges across
   // the palm (`hand.low-oblique`). Each is now the straight run between its sound neighbours at 540 and 564 or 576 mm.
-  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
-  // The centre and tangential offsets can fall on half divisions.
-  ...buildHumanDistalWall(
-    [
-      {
-        stationMm: 448,
-        depth: 5519,
-        breadth: 4896,
-        centre: [-489.5, 231],
-        contour: {
-          contacts: [-682, -606.5, 588, 320.5],
-          medians: [0.3685, 0.4413, 0.4642, 0.4617],
-          shoulders: [0.4856, 0.49, 0.4856, 0.4937, 0.4428, 0.4938, 0.5166, 0.5171],
-        },
-      },
-      {
-        stationMm: 468,
-        depth: 5332,
-        breadth: 4395,
-        centre: [-243, 170.5],
-        contour: {
-          contacts: [-627.5, -616, 394.5, 464],
-          medians: [0.3783, 0.4951, 0.5262, 0.4111],
-          shoulders: [0.4644, 0.5097, 0.5014, 0.5011, 0.4983, 0.4862, 0.5028, 0.4603],
-        },
-      },
-      {
-        stationMm: 492,
-        depth: 5296,
-        breadth: 3843,
-        centre: [50, 186.5],
-        contour: {
-          contacts: [-129.5, 4, -391.5, 43],
-          medians: [0.3618, 0.5798, 0.5167, 0.4675],
-          shoulders: [0.5144, 0.5312, 0.4719, 0.5088, 0.504, 0.4975, 0.5124, 0.4944],
-        },
-      },
-      {
-        stationMm: 508,
-        depth: 5700,
-        breadth: 3877,
-        centre: [140, 476.5],
-        contour: {
-          contacts: [469.5, -143, 276.5, 360],
-          medians: [0.4858, 0.5456, 0.5028, 0.3963],
-          shoulders: [0.4871, 0.554, 0.5187, 0.4815, 0.5155, 0.4983, 0.4266, 0.39],
-        },
-      },
-      {
-        stationMm: 521.5,
-        depth: 6852,
-        breadth: 4343,
-        centre: [306, 908.5],
-        contour: {
-          contacts: [771.5, 803, 340.5, -60],
-          medians: [0.5704, 0.484, 0.4212, 0.3688],
-          shoulders: [0.4169, 0.5366, 0.5241, 0.4891, 0.4903, 0.4552, 0.5317, 0.436],
-        },
-      },
-      {
-        stationMm: 540,
-        depth: 8358,
-        breadth: 4621,
-        centre: [613, 1234.5],
-        contour: {
-          contacts: [1265.5, 2995, 413.5, -170],
-          medians: [0.3075, 0.4496, 0.3811, 0.3128],
-          shoulders: [0.422, 0.4908, 0.4587, 0.5568, 0.5328, 0.442, 0.4921, 0.5394],
-        },
-      },
-      {
-        stationMm: 552,
-        depth: 9180,
-        breadth: 4680,
-        centre: [849, 1338],
-        contour: {
-          contacts: [759, 3448, 476, -1],
-          medians: [0.3153, 0.4105, 0.3756, 0.3282],
-          shoulders: [0.4084, 0.5043, 0.3896, 0.5493, 0.5505, 0.5697, 0.4804, 0.5064],
-        },
-      },
-      {
-        stationMm: 564,
-        depth: 8145,
-        breadth: 4141,
-        centre: [66.5, 1167.5],
-        contour: {
-          contacts: [146.5, 1648.5, 708.5, 620.5],
-          medians: [0.323, 0.4161, 0.3305, 0.3436],
-          shoulders: [0.4417, 0.4606, 0.4757, 0.6337, 0.6021, 0.5611, 0.5496, 0.4734],
-        },
-      },
-      {
-        stationMm: 576,
-        depth: 7630,
-        breadth: 3647,
-        centre: [-379, 876.5],
-        contour: {
-          contacts: [25.5, -2336, 1092.5, 713],
-          medians: [0.4118, 0.4759, 0.2392, 0.5041],
-          shoulders: [0.4749, 0.5098, 0.4286, 0.5124, 0.6444, 0.5735, 0.4036, 0.4404],
-        },
-      },
-      {
-        stationMm: 595,
-        depth: 7813,
-        breadth: 3738,
-        centre: [-489.5, 1063],
-        contour: {
-          contacts: [-546, -2642.5, 906, 708.5],
-          medians: [0.2746, 0.5229, 0.1911, 0.4858],
-          shoulders: [0.6462, 0.4744, 0.5798, 0.5356, 0.4166, 0.4374, 0.5764, 0.3501],
-        },
-      },
-    ],
-    100,
-  ),
+  ...buildHumanHandSketches(path, HUMAN_F1_HAND_SKETCHES["hand"]!),
 
   // The hand closes as a dome the fingers leave (`AutoMovieHumanRootMerge`). Its skin shows in the webs, which the reference reads 4 to 8 mm past
   // the fingers' forks: 605.5 mm puts all three there. The dome gathers palmar of the path, since the web's edge lies nearer the palm.

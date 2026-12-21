@@ -1,22 +1,20 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
 import { createProfileCompiler } from "./profileCompiler";
 import {
-  AutoMovieGeometryBoneIndex,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
 } from "@automovie/geometry";
 import { SceneBuild } from "@automovie/gallery";
 import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanoidSocket,
+  IAutoMoviePerformanceReader,
+  IAutoMovieTransform,
   IAutoMovieAffordance,
   IAutoMovieDeclaration,
   IAutoMovieMotionDefinition,
   IAutoMovieMotionMovement,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
   IAutoMovieSuppliedModel,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -144,28 +142,23 @@ function movingRig(
   return { root, performer };
 }
 
-/** Resolve named humanoid sites on resolved bones via the compiler model product. */
-function resolveSockets(
-  compiler: AutoMovieCompiler,
-  bodyId: string,
-  bones: IAutoMovieResolvedBones,
-  names: readonly AutoMovieHumanoidSocket[],
-): Record<string, IAutoMovieVector3> {
-  const human = PlaygroundBodies.source(bodyId, "a");
-  const result: Record<string, IAutoMovieVector3> = {};
-  for (const name of names) {
-    const measured = admitted(compiler.model.product(human, { type: "humanoidSite", site: name }));
-    const bone = bones[AutoMovieGeometryBoneIndex[measured.bone]]!;
-    result[name] = AutoMovieGeometryRigidTransform.preparePoint({
-      position: bone.worldPosition,
-      rotation: bone.worldRotation,
-    })(measured.point);
-  }
-  return result;
+/** Read the rider's world sites and joint frames together at the entry boundary. */
+function frameRequests(
+  sites: readonly AutoMovieHumanoidSocket[],
+  joints: readonly ("leftFoot" | "rightFoot" | "leftUpperArm" | "rightUpperArm")[],
+): IAutoMoviePerformanceReader.IFrameRequest[] {
+  return [
+    ...sites.map((site) => ({ performer: "a", type: "site" as const, path: [site] as const })),
+    ...joints.map((joint) => ({ performer: "a", type: "joint" as const, path: [joint] as const })),
+  ];
 }
 
-/** Bind the rider's entry sockets once, before placing the equipment. */
-function standing(): { bones: IAutoMovieResolvedBones; left: IAutoMovieVector3; right: IAutoMovieVector3 } {
+function entryFrames(film: IAutoMoviePerformanceReader, filmSecond: number): Record<string, IAutoMovieTransform> {
+  const { frames } = admitted(film.read({ filmSecond })).performers[0]!;
+  return Object.fromEntries(frames.map(({ path, world }) => [path[0], world]));
+}
+
+function standing(frames: IAutoMoviePerformanceReader.IFrameRequest[]): Record<string, IAutoMovieTransform> {
   const compiler = createProfileCompiler();
   try {
     const performance = admitted(compiler.motion.prepare({
@@ -184,10 +177,8 @@ function standing(): { bones: IAutoMovieResolvedBones; left: IAutoMovieVector3; 
         profile: { proficiency: { type: "level", level: "trained" } },
         actions: [],
       }],
-    }, { keypoints: ["a"] }));
-    const bones = admitted(performance.read({ filmSecond: 0 })).performers[0]!.bones!;
-    const points = resolveSockets(compiler, "m1", bones, ["soleLeft", "soleRight"]);
-    return { bones, left: points.soleLeft!, right: points.soleRight! };
+    }, { frames }));
+    return entryFrames(performance, 0);
   } finally {
     compiler.close();
   }
@@ -195,9 +186,9 @@ function standing(): { bones: IAutoMovieResolvedBones; left: IAutoMovieVector3; 
 
 /** A deck and its hand grips follow a shared, straight course at 80 mm/s. */
 function deck(): IVehicleStage {
-  const { bones, left, right } = standing();
+  const frames = standing(frameRequests(["soleLeft", "soleRight"], ["leftUpperArm", "rightUpperArm"]));
   const grips = (["left", "right"] as const).map((side) => {
-    const shoulder = bones[AutoMovieGeometryBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const shoulder = frames[`${side}UpperArm`]!.translation;
     return {
       ...site(side + "Grip", "bar", { x: shoulder.x, y: shoulder.y - 0.22, z: shoulder.z + 0.31 }),
       length: 0.18, aperture: 0.03,
@@ -213,8 +204,8 @@ function deck(): IVehicleStage {
   }));
   const affordances: IAutoMovieAffordance[] = [
     ...grips,
-    pointSite("left", left),
-    pointSite("right", right),
+    pointSite("left", frames.soleLeft!.translation),
+    pointSite("right", frames.soleRight!.translation),
   ];
   return { moving: [movingRig("carrier", affordances, shapes)] };
 }
@@ -269,13 +260,17 @@ function stageVehicle(
       try {
         admitted(compiler.replace(roots));
         const film = admitted(compiler.motion.prepare(source, { keypoints: ["a"] }));
-        const channels: Array<(time: number) => unknown> = [
-          (time: number) => admitted(film.read({ filmSecond: time })).performers.find(({ id }) => id === "a")!,
-          ...moving.map(({ root }) => (time: number) =>
-            admitted(film.read({ filmSecond: time })).performers.find(({ id }) => id === root.id)!),
-          ...props.map(({ id }) => (time: number) => admitted(film.prop(id, { filmSecond: time }))),
-        ];
-        return { duration: film.interval.end, read: (time: number) => channels.map((read) => read(time)) };
+        const subjects = source.performers.map(({ id }) => id);
+        return {
+          duration: film.interval.end,
+          read(time: number) {
+            const sample = admitted(film.read({ filmSecond: time }));
+            return [
+              ...subjects.map((id) => sample.performers.find((performer) => performer.id === id)!),
+              ...props.map(({ id }) => admitted(film.prop(id, { filmSecond: time }))),
+            ];
+          },
+        };
       } finally {
         compiler.close();
       }
@@ -297,12 +292,12 @@ export function profileVehiclePlans(cases: HumanCases): void {
     feet: { left: target("wheel", "left"), right: target("wheel", "right") },
     path: [to(0, 2)], speed: 1.01, leftPush: 0.5, rightPush: 0.5, coast: 1, crouch: 15,
   }), () => {
-    const { bones } = standing();
+    const frames = standing(frameRequests([], ["leftFoot", "rightFoot"]));
     return (["left", "right"] as const).map((side): IAutoMovieMotionPerformance.IProp => {
-      const bone = bones[AutoMovieGeometryBoneIndex[`${side}Foot`]]!;
+      const bone = frames[`${side}Foot`]!;
       const wheel = AutoMovieGeometryQuaternion.rotateVector(
-        AutoMovieGeometryQuaternion.inverse(bone.worldRotation),
-        { x: 0, y: -bone.worldPosition.y, z: 0 },
+        AutoMovieGeometryQuaternion.inverse(bone.rotation),
+        { x: 0, y: -bone.translation.y, z: 0 },
       );
       return rigProp(side, pose(0, 0, 0), [site("wheel", "surface", wheel)], [], {
         worn: { subject: "a", bone: `${side}Foot`, offset: pose(0, 0, 0) },
@@ -361,7 +356,7 @@ export function profileVehiclePlans(cases: HumanCases): void {
   function motorcycleProps(): IVehicleStage {
     const compiler = createProfileCompiler();
     let offset: number;
-    let points: Record<string, IAutoMovieVector3>;
+    let points: Record<string, IAutoMovieTransform>;
     try {
       const chains = admitted(PlaygroundChain.build({
         version: 3, seed: "everydaySit/rideMotorcycle",
@@ -384,10 +379,9 @@ export function profileVehiclePlans(cases: HumanCases): void {
           profile: { proficiency: { type: "level", level: "trained" } },
           actions: chains.get("a")?.actions ?? [],
         }],
-      }, { keypoints: ["a"] }));
+      }, { frames: frameRequests(["seat", "soleLeft", "soleRight"], []) }));
       offset = seated.interval.end;
-      const bones = admitted(seated.read({ filmSecond: offset })).performers[0]!.bones!;
-      points = resolveSockets(compiler, "m1", bones, ["seat", "soleLeft", "soleRight"]);
+      points = entryFrames(seated, offset);
     } finally {
       compiler.close();
     }
@@ -406,9 +400,9 @@ export function profileVehiclePlans(cases: HumanCases): void {
     return {
       moving: [
         movingRig("carrier", [
-          pointSite("seat", points.seat!),
-          pointSite("left", points.soleLeft!),
-          pointSite("right", points.soleRight!),
+          pointSite("seat", points.seat!.translation),
+          pointSite("left", points.soleLeft!.translation),
+          pointSite("right", points.soleRight!.translation),
         ], [], offset),
         gripRig("left", leftGrip),
         gripRig("right", rightGrip),

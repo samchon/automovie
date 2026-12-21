@@ -5,8 +5,10 @@ import { STAGE_SHAFT_HEADS } from "./STAGE_SHAFT_HEADS";
 /** An upright rounded head, with a side ornament on a halberd. */
 export function declareStageShaftHead(
   kind: AutoMovieArchetypeStageShaftProp.Kind,
-  height: number,
 ): IStageWeaponHead {
+  const height = { dimension: "height" } as const;
+  const scaled = (factor: number) =>
+    ({ operator: "*", left: factor, right: height }) as const;
   const { radius, from, to } = STAGE_SHAFT_HEADS[kind];
   return {
     shaft: 0.8,
@@ -16,10 +18,10 @@ export function declareStageShaftHead(
         color: "#968ccc",
         shape: {
           type: "strut",
-          radius: radius * height,
+          radius: scaled(radius),
           round: true,
-          from: { part: null, offset: { y: from * height } },
-          to: { part: null, offset: { y: to * height } },
+          from: { part: null, offset: { y: scaled(from) } },
+          to: { part: null, offset: { y: scaled(to) } },
         },
       },
       ...(kind === "halberd"
@@ -29,12 +31,12 @@ export function declareStageShaftHead(
               color: "#bca6df",
               shape: {
                 type: "strut",
-                radius: 0.058 * height,
+                radius: scaled(0.058),
                 round: true,
-                from: { part: null, offset: { y: 0.83 * height } },
+                from: { part: null, offset: { y: scaled(0.83) } },
                 to: {
                   part: null,
-                  offset: { x: 0.15 * height, y: 0.8 * height },
+                  offset: { x: scaled(0.15), y: scaled(0.8) },
                 },
               },
             },

@@ -1,7 +1,16 @@
+import { AutoMovieArchetypeBall } from "@automovie/archetypes";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieMotionPerformance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanSport as Sport } from "./AutoMovieMotionHumanSport";
+
+const location = {
+  file: "packages/motions/src/templates/activity/sport/AutoMovieMotionHumanSport.ball.test.ts",
+  line: 10, column: 3,
+};
 
 test("a left kick aims the instep one radius behind the ball and retains the launch line", () => {
   const action = Sport.kickBall({
@@ -61,4 +70,53 @@ test("the racket face arrives at the authored second and carries the same hand i
   assert.deepEqual(action.binding?.timing?.phases.map((p) => p.length), [
     0.55 - 0.26, 0.26, 0.065, 0.4,
   ]);
+});
+
+test("an instep kick keeps leg angles in range, clears the floor and launches the ball", () => {
+  const ballModel = AutoMovieArchetypeBall.create({ kind: "football", grip: "two-hand", location }, 1);
+  const { motion, model } = motionSession();
+  const radius = model.product(ballModel, { type: "solids" });
+  assert.ok(radius.success);
+  const sphere = Object.values(radius.value).flat().find((s) => s.kind === "sphere");
+  assert.ok(sphere && sphere.kind === "sphere");
+  const r = sphere.radius;
+  const ball: IAutoMovieMotionPerformance.IProp = {
+    id: "football", location, subject: ballModel, points: {},
+    frame: { position: { x: -0.09, y: 0, z: 0.3 + r }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const centre = { x: -0.09, y: r, z: 0.3 + r };
+  const play = Sport.kickBall({
+    foot: "right", contactSpeed: 14, follow: 0.3, ball: "football",
+    backswing: 0.35, followThrough: 0.15, recovery: 0.45, speed: 20,
+  });
+  const soles = ["heelRight", "ballRight", "toeRight", "soleRight"] as const;
+  const prepared = motion.prepare({
+    type: "performance", id: "instep-kick", location, props: [ball],
+    performers: [humanPerformer(location, "a", [play])],
+  }, {
+    frames: [
+      { type: "site", performer: "a", path: ["instepRight"] },
+      ...soles.map((site) => ({ type: "site" as const, performer: "a", path: [site] as [string] })),
+    ],
+  });
+  assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
+  const reader = prepared.value;
+  for (let k = 0; k <= 48; ++k) {
+    const t = reader.interval.start + (reader.interval.end - reader.interval.start) * k / 48;
+    const sample = reader.read({ filmSecond: t });
+    assert.ok(sample.success, sample.success ? undefined : JSON.stringify(sample.errors));
+    const subject = sample.value.performers[0]!;
+    for (const frame of subject.frames)
+      if ((soles as readonly string[]).includes(frame.path[0]!))
+        assert.ok(frame.world.translation.y >= -1e-6, `${frame.path[0]} dropped below floor at ${t}: ${frame.world.translation.y}`);
+  }
+  const stroke = reader.actions[0]!.instants.find((i) => i.name === "stroke")!.filmSecond;
+  const atStroke = reader.read({ filmSecond: stroke });
+  assert.ok(atStroke.success);
+  const instep = atStroke.value.performers[0]!.frames.find((f) => f.path[0] === "instepRight")!.world.translation;
+  assert.ok(Math.abs(V.distance(instep, centre) - r) <= 1e-6);
+  const after = reader.read({ filmSecond: stroke + 0.1 });
+  assert.ok(after.success);
+  const flight = after.value.flights.find((f) => f.prop === "football");
+  assert.ok(flight && flight.state.velocity.z >= 19.99);
 });

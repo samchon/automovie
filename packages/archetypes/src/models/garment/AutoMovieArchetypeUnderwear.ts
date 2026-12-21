@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeUnderwear {
 
     /**
      * Close sports cut with negative torso ease, a raised armhole
-     * and uniform boxer stretch. Omit for the source blocks' usual ease.
+     * and a rise cut from the cross seam. Omit for the source blocks' usual ease.
      * Neither choice changes the cloth, stretch limit or required coverage.
      */
     readonly fit?: "close";
@@ -84,7 +84,8 @@ export namespace AutoMovieArchetypeUnderwear {
     /**
      * The knitted cloth on this wearer. `at` is the centre of the waist. The
      * pieces are cut narrower than the body, the legs of the boxer briefs for a
-     * stretch of 40 %, so `stretch` must admit what that asks of the cloth.
+     * stretch of 40% (25% for the close cut). The actual fit must still
+     * respect `stretch` in every direction.
      */
     readonly support: Omit<IAutoMovieGarmentSupport, "wearer">;
 

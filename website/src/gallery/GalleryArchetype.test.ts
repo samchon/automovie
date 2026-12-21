@@ -86,4 +86,25 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       compiler.close();
     }
   });
+
+  test("reads articulation travel and mark colours directly from geometry for a hinged door", () => {
+    const rest = GalleryArchetype.build({
+      subject: "createDoor",
+      variant: "hinged",
+      seed: 1,
+      state: {},
+      affordances: true,
+    });
+    assert.equal(rest.success, true);
+    const hinge = rest.value.view.affordances.find((item) => item.id === "hinge");
+    assert.ok(hinge?.travel, "door hinge exposes a compiled travel range");
+    assert.ok(hinge.travel.maximum > hinge.travel.minimum);
+    assert.equal(hinge.travel.unit, "degrees");
+    assert.match(hinge.color, /^#[0-9a-f]{6}$/);
+    assert.equal(GalleryArchetype.color("hinge"), hinge.color);
+    const pull = rest.value.view.affordances.find((item) => item.id === "pull");
+    assert.ok(pull !== undefined);
+    assert.equal(pull.travel, null);
+    assert.match(pull.color, /^#[0-9a-f]{6}$/);
+  });
 });

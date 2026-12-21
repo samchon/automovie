@@ -3,6 +3,7 @@ import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { deck } from "../../build/profile-entities/deck";
 import { type IProfileEntityPlan, ProfileEntityRefusal, profileEntityFixtures } from "../../build/profileEntityFixtures";
 import { profileMotionTracks } from "../../build/profileMotionTracks";
 import { profileCompilerFixtures } from "../../build/profileCompilerFixtures";
@@ -36,6 +37,13 @@ for (const name of new Set([
       assert.ok(prepare, "Missing native input for " + name);
       await replays(name, prepare);
     });
+
+test("AutoMovieMotionProp.toppled negative control: a heavy 1 kg pin does not topple", (): void => {
+  const plan: IProfileEntityPlan = deck.standingPin();
+  const late = plan.read(plan.duration);
+  assert.ok(late && typeof late === "object" && "pins" in late);
+  assert.deepEqual(late.pins, []);
+});
 
 test(TRACKS.join(" and ") + " produce motion and replay after out-of-order seeks", async () => {
   const plan: IProfileEntityPlan = profileMotionTracks();

@@ -20,7 +20,14 @@ export function goalFrame(
   owner: Reader.ISubject,
 ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
   const { rigs, props, actors, base, driven } = context;
-  return resolveFrame(owner, target, (id, name) => {
+  // A world-axes offset from the limb's own proximal joint (shoulder/hip)
+  // reads only that joint's position, which is determined by its parent
+  // bone rather than the limb's own rotation.
+  const proximalPositionOnly = target.type === "offset" && target.axes === "world" &&
+    target.of.type === "link" && (target.of.link === "leftUpperArm" || target.of.link === "rightUpperArm" ||
+      target.of.link === "leftUpperLeg" || target.of.link === "rightUpperLeg")
+    ? target.of.link : undefined;
+  return resolveFrame(owner, target, (id, name, originOnly) => {
     let frame: Frame | undefined;
     if (actors.has(id)) {
       const actor = owner.id === id ? owner : base(id, instant);
@@ -28,9 +35,19 @@ export function goalFrame(
       else {
         const rig = rigs.get(id);
         const bone = rig?.sites.get(name)?.bone ?? name;
+        const limbOf = (b: string) =>
+          b.startsWith("left") && (b.endsWith("Arm") || b.endsWith("Hand") || b.includes("Thumb") || b.includes("Index") || b.includes("Middle") || b.includes("Ring") || b.includes("Little")) ? "leftArm"
+          : b.startsWith("right") && (b.endsWith("Arm") || b.endsWith("Hand") || b.includes("Thumb") || b.includes("Index") || b.includes("Middle") || b.includes("Ring") || b.includes("Little")) ? "rightArm"
+          : b.startsWith("left") && (b.endsWith("Leg") || b.endsWith("Foot") || b.endsWith("Toes")) ? "leftLeg"
+          : b.startsWith("right") && (b.endsWith("Leg") || b.endsWith("Foot") || b.endsWith("Toes")) ? "rightLeg"
+          : undefined;
+        const settled = (actor?.limbs.some((row) => row.limb === limbOf(bone)) ?? false) ||
+          (originOnly && name === bone && (bone === "leftUpperArm" || bone === "rightUpperArm" ||
+            bone === "leftUpperLeg" || bone === "rightUpperLeg")) ||
+          (proximalPositionOnly !== undefined && name === proximalPositionOnly);
         const t = instant.filmSecond;
         const left = instant.side === "left" || (instant.side === undefined && t === context.terminal);
-        if (driven.get(id)?.get(bone)?.some(({ start, end }) => start === end ? t === start :
+        if (!settled && driven.get(id)?.get(bone)?.some(({ start, end }) => start === end ? t === start :
           left ? start < t && t <= end : start <= t && t < end))
           return motionFailure("motion.goal", "service", bone, "an independent carrier",
             "A fitted limb cannot read its own result or another unsettled goal.", [id, name]);

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAIR_CARD } from "../hair-material/HUMAN_HAIR_CARD";
+import { listHumanCardStrands } from "../hair-material/listHumanCardStrands";
 import { HUMAN_HAIR_FOLD } from "./HUMAN_HAIR_FOLD";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { transportHumanHairSide } from "./transportHumanHairSide";
@@ -21,18 +22,19 @@ import { transportHumanHairSide } from "./transportHumanHairSide";
  * also refuses a card whose guide doubles back at a point, so a curl that
  * catches on an ear gets no card.
  *
- * The source also steers that normal toward a scanned hair surface and narrows a
- * card whose corner comes too near the head. This groom has no scanned surface,
- * and the corners of these cards are not checked against the skin. It narrows a
- * card at a tight turn too. These cards keep their width, which covers the
- * scalp at one card per root, so a tight curl's card can overlap itself.
+ * A level bob clips the tile before its first strand starts fading out.
+ * The comb checks the strip against indexed skin after laying it out.
  *
  * @param strands Guides in figure metres.
  * @param width Full width of a card, metres.
+ * @param hem Hem of a straight bob in figure metres.
+ * @param indexed Whether these cards will meet triangulated skin.
  */
 export function emitHumanHairCards(
   strands: IHumanHairStrands,
   width: number,
+  hem: number | null = null,
+  indexed: boolean = false,
 ): IAutoMovieMesh {
   const { points, starts, normals: roots }: IHumanHairStrands = strands;
   const positions: number[] = [];
@@ -59,11 +61,18 @@ export function emitHumanHairCards(
       k > 0 && Vector.dot(steps[k - 1]!, step) <= HUMAN_HAIR_FOLD)) continue;
     const base: number = positions.length / 3;
     let along: AutoMovieVector3Tuple = steps[0]!;
-    let facing: AutoMovieVector3Tuple = [
+    const normal: AutoMovieVector3Tuple = [
       roots[3 * guide]!, roots[3 * guide + 1]!, roots[3 * guide + 2]!,
     ];
+    let facing: AutoMovieVector3Tuple = normal;
     for (let k: number = 0; k < count; ++k) {
       const point: AutoMovieVector3Tuple = at(first + k);
+      // Keep the guide rooted on the skin while leaving enough outward margin
+      // that float32 rounding of all three coordinates stays outside the facet.
+      if (indexed && k === 0) {
+        const room: number = 2 * Vector.norm(point) / (1 << 23);
+        for (const axis of [0, 1, 2] as const) point[axis] += room * normal[axis];
+      }
       const next: AutoMovieVector3Tuple = direct(
         Vector.combine([
           [1, steps[Math.max(0, k - 1)]!],
@@ -72,14 +81,27 @@ export function emitHumanHairCards(
       );
       if (k > 0) facing = admit(transportHumanHairSide(facing, along, next));
       along = next;
-      const lateral: AutoMovieVector3Tuple = direct(
-        Vector.cross(along, facing),
-      );
+      // A normal launch has no preferred side. Use an orthogonal axis
+      // only for that singular case.
+      let lateral: AutoMovieVector3Tuple = Vector.unit(Vector.cross(along, facing)) ??
+        direct(Vector.cross(along, Math.abs(along[0]) > 0.85 ? [0, 0, 1] : [1, 0, 0]));
       facing = Vector.cross(lateral, along);
       const v: number = arcs[k]! / arcs[count - 1]!;
       const across: number = width *
         (0.8 + 0.2 * ramp(v / 0.23)) *
         (1 - 0.66 * ramp((v - 0.54) / 0.46));
+      if (hem !== null) {
+        // At double width neither corner may hang below the hem.
+        const rise: number = k === count - 1 ? 0 : Math.max(0, point[1] - hem) / across;
+        if (Math.abs(lateral[1]) > rise) {
+          const sign: number = Math.sign(lateral[1]);
+          const flat: AutoMovieVector3Tuple = Vector.unit([lateral[0], 0, lateral[2]]) ??
+            direct(Vector.cross(along, [0, 1, 0]));
+          lateral = Vector.scale(flat, Math.sqrt(1 - rise * rise));
+          lateral[1] = sign * rise;
+          facing = direct(Vector.cross(lateral, along));
+        }
+      }
       for (const side of [0, 1]) {
         positions.push(
           ...Vector.combine([[1, point], [(side - 0.5) * across, lateral]]),
@@ -87,7 +109,7 @@ export function emitHumanHairCards(
         normals.push(...facing);
         uvs.push(
           texel(0.03 + 0.94 * side, HUMAN_HAIR_CARD.width),
-          texel(0.035 + 0.965 * v, HUMAN_HAIR_CARD.height),
+          texel(ROOT + ((hem === null ? 1 : HEM) - ROOT) * v, HUMAN_HAIR_CARD.height),
         );
       }
       if (k > 0) {
@@ -100,6 +122,15 @@ export function emitHumanHairCards(
     throw new RangeError("A hair card left the representable range.");
   return { positions, normals, uvs, indices, skin: null };
 }
+
+// Retain the last third of the staggered starts for a feathered hairline.
+// Showing their whole range opens a bare part along a long bob.
+const FIBRES: ReturnType<typeof listHumanCardStrands> = listHumanCardStrands();
+const ROOT: number = 2 / 3 * Math.max(...FIBRES.map(({ root }): number => root));
+
+/** First taper of an uncut fibre, in tile coordinates. */
+const HEM: number = Math.min(...FIBRES.map(({ root, tip }): number =>
+  tip - HUMAN_HAIR_CARD.fade * (tip - root)));
 
 function direct(vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   return admit(Vector.unit(vector));

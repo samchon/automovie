@@ -33,7 +33,7 @@ For a separate curve deliverable, pass each regenerated surface through `AutoMov
 
 ## Independent generation
 
-Reconstruct the surface and displayed construction from the saved coefficients through the recovery API and the engine and interface model path. Keep the original mesh for comparison.
+Reconstruct the surface and displayed construction from the saved coefficients through the recovery API and the compiler and interface model path. Keep the original mesh for comparison.
 
 Recovered coefficients reproduce one shape. An asset that must vary derives shared [dimensions](construction.md#dimensions) and formulas instead.
 

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryJointRomOperations as Rom } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRegistry as Registry,
@@ -14,13 +15,12 @@ import type {
 
 import type { prepareAgreement } from "../agreed-timing/prepareAgreement";
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { barExit } from "../human-bar/barExit";
 import { cutAction } from "../human-interruption/cutAction";
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { prepareHumanSelection } from "../human-selection/prepareHumanSelection";
 import { supportExit } from "../human-support/supportExit";
+import { crawlGait } from "../human-floor/crawlGait";
 import { crawlInstants } from "../human-floor/crawlInstants";
-import { crawlExit } from "../human-floor/crawlExit";
 import { prepareTumbleClock } from "../human-tumble/prepareTumbleClock";
 import { motionFailure } from "../motion/motionFailure";
 import type { IEntityClock } from "../movement/IEntityClock";
@@ -30,8 +30,8 @@ import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPerformanceTiming } from "./IPerformanceTiming";
 import type { IPlacedTrack } from "./IPlacedTrack";
+import { actionRootExit } from "./actionRootExit";
 import { prepareComposition } from "./prepareComposition";
-import { standingExit } from "./standingExit";
 import type { registerPhaseClock } from "./registerPhaseClock";
 
 export function placeAction(
@@ -48,6 +48,7 @@ export function placeAction(
   successor?: IPerformanceCall,
   selection?: Pick<IHumanSelection, "performers" | "props" | "draw" | "against" | "beforeHands" | "siteBone">,
   alignment?: { readonly targets: ReadonlyMap<string, number>; readonly leads: Map<string, number>; readonly bind: boolean },
+  readPredecessor?: () => void,
 ): IAutoMovieResult<readonly Reader.IAction[], Registry.IRelative<string>, null> {
   const { performer, action, program } = call;
   const rows: Reader.IAction[] = [];
@@ -106,7 +107,7 @@ export function placeAction(
   const placed: Map<IAutoMovieMotionOccurrence, IPlacedHuman> = new Map();
   let localRoot: IHumanAction | undefined;
   function movesRoot(item: IHumanAction): boolean {
-    return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.aerial || item.parts.some((part) =>
+    return !!item.tumble || !!item.travel || !!item.step || !!item.climb || !!item.ladder || !!item.aerial || item.parts.some((part) =>
       part.type === "crawl" || part.type === "crawlDown" ||
       part.type === "lieDown" || part.type === "lieOn" || part.type === "tumble" || part.type === "standUp" || part.type === "answerForce" ||
       (part.type === "support" && !!part.props.keys?.length) || part.type === "poseKeys" &&
@@ -125,6 +126,7 @@ export function placeAction(
   }
   function incomingAerial(): IHumanAction["aerial"] {
     if (action.overlay !== undefined) return undefined;
+    if (!rows.length) readPredecessor?.();
     const last: Reader.IAction | undefined = rows.at(-1);
     const before: IHumanAction | undefined = last ? placed.get(last.occurrence) :
       lastMatching(({ row }) => row.performer === performer && row.overlay === null &&
@@ -132,35 +134,13 @@ export function placeAction(
     return before && before.row.interval.end === cursor ? completedAerial(before) : undefined;
   }
   function travelEntry(): IAutoMovieRigidTransform | undefined {
+    if (!localRoot) readPredecessor?.();
     // The scheduler places each performer's base chain in order. A repeated
     // composition can already have moved the root within this same call.
     const priorRoot: IHumanAction | undefined = localRoot ?? lastMatching((item) =>
       item.row.performer === performer && item.row.overlay === null &&
       item.row.interval.end <= cursor && movesRoot(item));
-    if (!priorRoot) return call.entry?.();
-    const { row, step, travel, travelOffset = 0 } = priorRoot;
-    if (priorRoot.tumble) return row.instants.find((a) => a.name === "end")?.filmSecond === row.interval.end
-      ? priorRoot.tumble.exit : undefined;
-    if (priorRoot.parts[0]?.type === "crawl" || priorRoot.parts[0]?.type === "crawlDown") return crawlExit(priorRoot);
-    if (priorRoot.standingEntry && row.exitBase === "standing") return standingExit(priorRoot, call);
-    if (priorRoot.barEntry && row.exitBase === "hanging") {
-      const entry = call.bar?.();
-      if (!entry) return undefined;
-      const exit = barExit(priorRoot, entry.rig, priorRoot.barEntry, entry.joints, (id, site) =>
-        call.facts?.stations.find((item) => item.id === id && item.site === site)?.frame);
-      if (exit.success) return exit.value;
-      for (const error of exit.errors) errors.push(motionFailure(error.producer, error.kind, row.action,
-        error.expected, error.reason, error.segments).errors[0]!);
-      return undefined;
-    }
-    if (priorRoot.climb) return row.entry + priorRoot.climb.arrival <= row.interval.end
-      ? priorRoot.climb.exit : undefined;
-    if (priorRoot.aerial) return completedAerial(priorRoot)?.exit;
-    if (step) {
-      const landing: Reader.IAnchor | undefined = row.instants.find((a) => a.name === step.times.trailContact);
-      return landing && landing.filmSecond <= row.interval.end ? step.exit : undefined;
-    }
-    return travel && row.entry + (travelOffset + travel.seconds) <= row.interval.end ? travel.exit : undefined;
+    return priorRoot ? actionRootExit(priorRoot, call, errors) : call.entry?.();
   }
   const pendingBodies: IEntityClock[] = [];
   const evaluateFlight = prepareFlightLaws();
@@ -202,7 +182,25 @@ export function placeAction(
           performers: selection.performers, draw: selection.draw,
           get props() { return selection.props; },
           against: selection.against, beforeHands: selection.beforeHands, siteBone: selection.siteBone,
-          get previous() { return placed.size ? [...previous, ...placed.values()] : previous; },
+          spawn: (id) => id === performer ? call.entry?.() : call.performerEntry?.(id),
+          body: call.bar,
+          entry: (id) => {
+            if (id === performer) return travelEntry();
+            selection.beforeHands?.(id, cursor);
+            const priorRoot = lastMatching((item) => item.row.performer === id &&
+              item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item));
+            return priorRoot ? actionRootExit(priorRoot, call, errors) : call.performerEntry?.(id);
+          },
+          station(id, site) {
+            const found = call.facts?.stations.find((item) => item.id === id && item.site === site)
+              ?? call.facts?.targets?.find((item) => item.id === id && item.site === site);
+            if (found) return found.frame;
+            return site === undefined ? call.performerEntry?.(id) : undefined;
+          },
+          get previous() {
+            readPredecessor?.();
+            return placed.size ? [...previous, ...placed.values()] : previous;
+          },
         }),
       );
       if (!prepared.success) {
@@ -219,13 +217,24 @@ export function placeAction(
           return null;
         }
         const restore = prepared.value.parts.some((p) => p.type === "standUp" || p.type === "lieOn" ||
-          (p.type === "support" && p.props.stances && p.props.ends === "standing"));
+          (p.type === "support" && p.props.ends === "standing" &&
+            (p.props.stances || p.props.contacts?.some((c) => c.effector.type === "foot"))));
         const crawl = prepared.value.parts.find((p) => p.type === "crawl");
+        const slideStanding = prepared.value.aerial?.slide
+          ? {
+            position: {
+              x: prepared.value.aerial.exit.position.x,
+              y: prepared.value.aerial.slide.groundY,
+              z: prepared.value.aerial.exit.position.z,
+            },
+            rotation: prepared.value.aerial.entry.rotation,
+          }
+          : undefined;
         const standingEntry = restore
-          ? (localRoot ?? lastMatching((item) => item.row.performer === performer &&
-              item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry
-          : prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
-              (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined;
+          ? ((localRoot ?? lastMatching((item) => item.row.performer === performer &&
+              item.row.overlay === null && item.row.interval.end <= cursor && movesRoot(item)))?.standingEntry ?? travelEntry())
+          : slideStanding ?? (prepared.value.parts.some((p) => p.type === "lieDown" || p.type === "crawlDown" || p.type === "crawl" ||
+              (p.type === "support" && p.props.keys?.length)) ? travelEntry() : undefined);
         const barEntry = call.facts?.bars?.some((item) => item.actor === performer) &&
           prepared.value.parts.some((p) => p.type === "support" && !p.props.stances && p.props.keys?.length &&
             p.props.contacts.some((c) => c.kind === "grip")) ? travelEntry() : undefined;
@@ -240,10 +249,11 @@ export function placeAction(
           marks.length ? [...phases.instants, ...marks].sort((a, b) => a.filmSecond - b.filmSecond) : phases.instants,
           part.events.map((event) => ({ name: event.name, filmSecond: event.time })).concat(marks), part.decisive, intercept);
         const item: IPlacedHuman = {
+          family: part.family, eventSides: prepared.value.eventSides,
           tumble: tumble?.value,
           standingEntry, barEntry, intercept, row: rows[rows.length - 1]!, policy: part, cues: part.cues, parts: prepared.value.parts,
           travel: prepared.value.travel, travelOffset: prepared.value.travelOffset,
-          climb: prepared.value.climb, stanceDefaults: prepared.value.stanceDefaults,
+          climb: prepared.value.climb, ladder: prepared.value.ladder, score: prepared.value.score, stanceDefaults: prepared.value.stanceDefaults,
           step: prepared.value.step, aerial: prepared.value.aerial, force: prepared.value.force,
         };
         placed.set(occurrence, item);
@@ -321,7 +331,7 @@ export function placeAction(
   for (const [index, row] of rows.entries()) {
     const human = placed.get(row.occurrence);
     if (!human) continue;
-    const { parts, travel, travelOffset, step, aerial, climb } = human;
+    const { parts, travel, travelOffset, step, aerial, climb, ladder } = human;
     // At spawn the named seat and both footrests on one carrier define
     // the entered support. The ride still admits the measured contacts.
     const ride = parts[0];
@@ -329,11 +339,12 @@ export function placeAction(
         ride.props.posture === "seat" && ride.props.site.type === "site" &&
         ride.props.site.entity !== undefined && ride.props.feet?.left.entity === ride.props.site.entity &&
         ride.props.feet.right.entity === ride.props.site.entity) base = "seated";
-    if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || aerial))
+    if (human.tumble && (base !== "standing" || row.overlay !== null || travel || step || climb || ladder || aerial))
       return motionFailure("motion.tumble", "base", row.action, "a standing root movement",
         "A transverse roll must start from standing and control the root.");
-    if ((travel || step || climb) && (base !== "standing" || row.overlay !== null || (travel && step)))
-      return motionFailure(climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
+    if ((travel || step || climb || ladder) && ((base !== "standing" && !(travel && base === "leaning")) ||
+        row.overlay !== null || (travel && step)))
+      return motionFailure(ladder ? "motion.climb" : climb ? "motion.stepClimb" : step ? "motion.stepOver" : "motion.travel", "base", row.action,
         "one standing root movement", "Travel requires a standing base without another root controller.");
     let intercept = human.intercept;
     if (!intercept) {
@@ -356,23 +367,43 @@ export function placeAction(
     if (intercept && row.interval.end !== intercept.clock.secured)
       return motionFailure("motion.intercept", "timing", row.action, "a complete catch and give",
         "An interrupted catch cannot claim the receiver's custody.");
+    if (parts[0]?.type === "swim" && !entry && index === 0 && row.overlay === null) base = "immersed";
     const internal: Reader.IAction = { ...row, entryBase: base, instants: human.row.instants };
     const primary = parts[0];
     const kind = primary?.type;
     let exit: Reader.IAction["exitBase"] = primary?.type === "support" || primary?.type === "footwork"
       ? supportExit(primary, internal) : kind === "stand" || kind === "standingEntry" || kind === "enteredStanding" ? "standing"
       : kind === "kneel" ? "kneeling" : kind === "hang" ? "hanging" : base;
+    if (primary?.type === "swim") {
+      if (row.overlay !== null || base !== "immersed")
+        return motionFailure("motion.swim", "base", row.action, "an immersed entry",
+          "Enter the water before starting an independent surface stroke.");
+      exit = "immersed";
+    }
     if (primary?.type === "crawlDown" || primary?.type === "crawl") {
       if (row.overlay !== null || (base !== "standing" && base !== "kneeling" && base !== "crouched"))
         return motionFailure("motion.crawl", "base", row.action, "a standing, kneeling or crouched entry",
           "A crawl must carry the body on its own track.");
       const down = primary.type === "crawlDown" ? primary.props.end : primary.props.settled;
       if (internal.instants.some((a) => a.name === down && a.filmSecond <= row.interval.end)) {
-        exit = primary.type === "crawlDown" || (primary.props.chest !== "up" &&
-          (primary.props.kind ?? "knees") === "knees") ? "kneeling" : "crouched";
-        if (primary.type === "crawl" && primary.props.chest !== "up" && primary.props.kind === "inchworm" &&
-            internal.instants.some((a) => a.name === "end" && a.filmSecond <= row.interval.end)) exit = "standing";
+        if (primary.type === "crawlDown") exit = "kneeling";
+        else {
+          const gait = crawlGait(primary.props);
+          exit = gait.settledBase;
+          if (gait.exitBase !== gait.settledBase &&
+              internal.instants.some((a) => a.name === "end" && a.filmSecond <= row.interval.end))
+            exit = gait.exitBase;
+        }
       }
+    }
+    if (primary?.type === "scoot") {
+      const off = internal.instants.find((item) => item.name === primary.props.times.seatOff);
+      const down = internal.instants.find((item) => item.name === primary.props.times.seatContact);
+      if (base !== "seated" || row.overlay !== null || !off || !down ||
+          !(off.filmSecond < down.filmSecond && down.filmSecond <= row.interval.end))
+        return motionFailure("motion.scoot", "base", row.action, "a seated transfer through seat contact",
+          "Shift from a seated base and complete the transfer before leaving the seat.");
+      exit = "seated";
     }
     if (primary?.type === "standUp") {
       const standing = internal.instants.find((item) => item.name === primary.props.times.standing);
@@ -396,18 +427,49 @@ export function placeAction(
       for (const stage of primary.props.route)
         if (internal.instants.some((item) => item.name === stage.time && item.filmSecond <= row.interval.end))
           exit = stage.posture.startsWith("sit") ? "seated" : stage.posture === "kneel" ? "kneeling" : "lying";
+    if (ladder) {
+      const done = internal.instants.find((a) => a.name === ladder.endName);
+      if (done && done.filmSecond <= row.interval.end) exit = ladder.exitBase;
+      else if (internal.instants.some((a) => a.name === "handsOn" && a.filmSecond <= row.interval.end))
+        exit = "hanging";
+    }
     if (aerial) {
       const flight = parts.find((part) => part.type === "flight" || part.type === "flightFall");
       const land = parts.find((part) => part.type === "flightLand");
+      const glide = parts.find((part) => part.type === "glide" && part.props.on.type === "body");
       const reached = (name: string): boolean => internal.instants.some((a) =>
         a.name === name && a.filmSecond <= row.interval.end);
       if (land && reached(land.props.time))
         exit = land.props.feet === "back" || land.props.feet === "chest" ? "lying" : "standing";
+      else if (glide?.type === "glide" && glide.props.on.type === "body" && reached(glide.props.on.start))
+        exit = "lying";
       else if (flight && reached(flight.props.start)) exit = "airborne";
     }
     // A pose contribution reports uses of its own. It cannot supply inputs to
     // a different law (for example a contact tolerance or a placement setback).
     const defaults: Reader.IAction["defaults"][number][] = [...human.stanceDefaults ?? []];
+    // A digit track layered over a rigid trace must preserve the working
+    // point on the displayed tool, including between the finger keys.
+    const coordinated = parts.some((part) => {
+      if (part.type !== "handSequence" || part.props.prop === undefined) return false;
+      const prop = part.props.prop;
+      return parts.some((other) => other.type === "traceAlong" &&
+        other.props.effector.type === "held" && other.props.effector.prop === prop);
+    });
+    if (parts.some((part) => part.type === "handFasten" || part.type === "handSeparatingZip")) {
+      defaults.push({
+        key: "contact.point", value: 0.001, unit: "m", overridden: false,
+        source: { type: "derived", formula: "One millimetre endpoint limit from prepareLimbFit", from: [] },
+      });
+      defaults.push({
+        key: "contact.turn", value: Rom.ROM_TOLERANCE, unit: "degrees", overridden: false,
+        source: { type: "derived", formula: "Angular resolution of the clinical joint solver", from: [] },
+      });
+    }
+    if (coordinated) defaults.push({
+      key: "contact.touch", value: 1e-6, unit: "m", overridden: false,
+      source: { type: "derived", formula: "One micrometre touch resolution from aae68a6b2c HUMAN_ARM_TRAJECTORY_TOUCH", from: [] },
+    });
     for (const [index, part] of parts.entries()) if (part.type === "add") {
       for (const [ordinal, use] of (part.defaults ?? []).entries()) {
         const { source } = use;
@@ -418,8 +480,9 @@ export function placeAction(
       }
     }
     rows[index] = { ...row, entryBase: base, exitBase: exit, defaults };
-    humans.push({ tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
-      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, parts, travel, travelOffset, step, aerial, climb });
+    humans.push({ family: human.family, eventSides: human.eventSides,
+      tumble: human.tumble, force: human.force, intercept, barEntry: human.barEntry, standingEntry: human.standingEntry,
+      row: { ...internal, exitBase: exit, defaults }, cues: human.cues, score: human.score, parts, travel, travelOffset, step, aerial, climb, ladder });
     base = exit;
   }
   for (const clock of pendingBodies) if (clock.start <= closing)

@@ -92,7 +92,8 @@ export function readClock(): IAutoMovieFilmFrameClock {
     seconds(frame: number, rate: IAutoMovieProductionFrameRate, originFrame: number = 0,
       openingSecond?: number): ReturnType<IAutoMovieFilmFrameClock["seconds"]> {
       const errors: IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>[] = clockInputs([["frame", frame, 0]]);
-      if (openingSecond !== undefined && !(openingSecond >= 0 && Number.isFinite(openingSecond)))
+      const validOpening: boolean = openingSecond !== undefined && openingSecond >= 0 && Number.isFinite(openingSecond);
+      if (openingSecond !== undefined && !validOpening)
         errors.push(filmFinding("film.clock", "clock", ["openingSecond"], openingSecond,
           "Finite nonnegative seconds", "This cut has no grid position.", "Supply the opening time in seconds."));
       errors.push(...clockInputs([["originFrame", originFrame, 0]]));
@@ -100,8 +101,18 @@ export function readClock(): IAutoMovieFilmFrameClock {
         errors.push(filmFinding("film.clock", "clock", ["originFrame"], originFrame,
           "A frame no later than the requested frame", "The elapsed time is negative.", "Use the opening frame."));
       const clock: IPreparedFrameClock | null = prepare(rate, errors);
+      if (clock !== null && validOpening && Number.isSafeInteger(originFrame) && originFrame >= 0) {
+        const previous: number | null = originFrame === 0 ? null : clock.seconds(originFrame - 1);
+        const next: number | null = originFrame === 0 ? null : clock.seconds(originFrame + 1);
+        if (!(originFrame === 0 ? openingSecond === 0 :
+          previous !== null && next !== null && previous < openingSecond! && openingSecond! < next))
+          errors.push(filmFinding("film.clock", "clock", ["openingSecond"], openingSecond,
+            "An opening within adjacent frames",
+            "The opening cut does not belong to the opening frame.",
+            "Supply an opening second strictly between the neighbouring output frames."));
+      }
       if (clock === null || errors.length) return { success: false, value: null, errors };
-      if (frame === originFrame || openingSecond === undefined)
+      if (frame === originFrame || openingSecond === undefined || originFrame === 0)
         return { success: true, value: clock.seconds(frame - originFrame)! };
       const seconds: number = displayTime(subtractTime(frameTime(frame, rate), exactSeconds(openingSecond)));
       return result(errors, seconds > 0 ? seconds : null, "openingSecond", openingSecond,

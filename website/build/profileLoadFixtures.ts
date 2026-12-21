@@ -23,16 +23,11 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
   const y: number = 1.073;
   const z: number = 0.288;
   const destination = to(0, 1.5);
-  for (const [load, leftSite, rightSite] of [
-    [object("load", "createBox", undefined, 0, z, 0, y, {
-      width: 0.43, height: 0.33, depth: 0.36, mass: 0.65,
-    }), "left", "right"],
-    [object("load", "createTray", "tray", 0, z, 0, y), "leftHandle", "rightHandle"],
-  ] as const) {
+  function prepareLoad(load: IPlaygroundComposition.IObject, leftSite: string, rightSite: string) {
     const hands = { prop: load.subject, leftSite, rightSite };
     const entry = [
-      act("pickUp", { prop: load.subject, handle: leftSite, hand: "left", lift: 0 }),
-      act("pickUp", { prop: load.subject, handle: rightSite, hand: "right", lift: 0 }),
+      act("pickUp", { prop: load.subject, handle: leftSite, hand: "left", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
+      act("pickUp", { prop: load.subject, handle: rightSite, hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
     ];
     const carry = {
       performer: "a",
@@ -42,23 +37,33 @@ export function profileLoadFixtures(): Map<string, IPlaygroundComposition> {
       route: { target: { type: "world" as const, transform: { position: destination, rotation } } },
       arrival: { position: { x: 0, y, z: z + destination.z }, rotation },
     };
-    if (load.producer === "createBox") {
-      stage(load, entry, act("carryBox", carry));
-      stage(load, entry, act("carry", { ...carry, type: "box" }));
-      stage(load, entry, act("turn", { performer: "a", ...hands, facing: 90, seconds: 5, hold: 0.4 }));
-    } else stage(load, entry, act("carryTray", carry));
+    return { load, entry, hands, carry };
   }
+
+  const box = prepareLoad(object("load", "createBox", undefined, 0, z, 0, y, {
+    width: 0.43, height: 0.33, depth: 0.36, mass: 0.65,
+  }), "left", "right");
+  stage(box.load, box.entry, act("carryBox", box.carry));
+  stage(box.load, box.entry, act("carry", { ...box.carry, type: "box" }));
+  stage(box.load, box.entry, act("turn", { performer: "a", ...box.hands, facing: 90, seconds: 5, hold: 0.4 }));
+
+  const tray = prepareLoad(object("load", "createTray", "tray", 0, z, 0, y, {
+    mass: 0.4, wall: 0.004,
+  }), "leftHandle", "rightHandle");
+  stage(tray.load, tray.entry, act("carryTray", tray.carry));
 
   const shelf: number = y - 0.05;
   function pose(x: number, height: number, depth: number): IAutoMovieRigidTransform {
     return { position: { x, y: height, z: depth }, rotation };
   }
   const opening = act("stand", { hold: 0.3 });
-  const cup = object("item", "createDrinkware", "cup", -0.25, 0.3, 0, shelf);
-  stage(cup, [opening, act("pickUp", { prop: "item", handle: "body", hand: "right", lift: 0 })],
+  const cup = object("item", "createDrinkware", "cup", -0.25, 0.3, 0, shelf, {
+    wall: 0.003, handleLoop: 0.03, handleOpening: 0.018, handleDiameter: 0.008, mass: 0.18,
+  });
+  stage(cup, [opening, act("pickUp", { prop: "item", handle: "body", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") })],
     act("dropObject", { prop: "item", side: "right", holdSeconds: 0.4, openSeconds: 0.45 }));
-  const sponge = object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf);
-  stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0 })],
+  const sponge = object("item", "createCleaning", "sponge", -0.25, 0.3, 0, shelf, { mass: 0.03 });
+  stage(sponge, [opening, act("pickUp", { prop: "item", handle: "grip", hand: "right", lift: 0, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") })],
     act("washDish", {
       sponge: "item", side: "right",
       dish: { type: "world", transform: pose(-0.15, shelf - 0.055, 0.35) },

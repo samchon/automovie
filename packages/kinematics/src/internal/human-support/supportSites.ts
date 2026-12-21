@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { crawlGait } from "../human-floor/crawlGait";
 import { coupledStance } from "../human-stance/coupledStance";
 import { crossedSurface } from "./crossedSurface";
 import { supportSite } from "./supportSite";
@@ -21,12 +22,21 @@ export function supportSites(action: IHumanAction): readonly string[] {
         if (ref) visit(ref);
   }
   for (const part of action.parts) {
+    if (action.row.entryBase === "standing" && (part.type === "gripOn" || part.type === "gripDrive" ||
+        (part.type === "trunkCrouch" && typeof part.props.depth === "object" &&
+          "type" in part.props.depth && part.props.depth.heels === "up") ||
+        (part.type === "reachArm" && part.props.recourse?.some((mode) => mode === "lean" || mode === "lower"))))
+      for (const side of ["Left", "Right"]) names.add("ball" + side).add("heel" + side).add("toe" + side);
     if (part.type === "crawlDown" || part.type === "crawl") {
+      const gait = part.type === "crawl" ? crawlGait(part.props) : undefined;
+      const knees = gait?.knees ?? true;
+      const standing = part.type === "crawlDown" && action.row.entryBase === "standing";
       for (const side of ["Left", "Right"]) {
-        names.add("palm" + side);
-        if (part.type === "crawlDown" || (part.props.chest !== "up" && (part.props.kind ?? "knees") === "knees"))
-          names.add("knee" + side);
-        else for (const site of ["heel", "ball", "sole", "toe"]) names.add(site + side);
+        // A tucked shin uses the articulated toe even during knee support.
+        names.add("palm" + side).add("toe" + side);
+        if (knees) names.add("knee" + side);
+        if (!knees || standing || gait?.riseToStand)
+          for (const site of ["heel", "ball", "sole"]) names.add(site + side);
       }
     }
     if (part.type === "bearPerson") {
@@ -50,7 +60,17 @@ export function supportSites(action: IHumanAction): readonly string[] {
     if (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry")
       for (const side of part.props.require?.planted ?? []) names.add(side === "left" ? "ballLeft" : "ballRight");
     if (part.type === "lieDown") names.add("seat").add("heelLeft").add("heelRight");
-    if (part.type === "standUp") names.add("seat").add("soleLeft").add("soleRight");
+    if (part.type === "standUp" || part.type === "scoot") {
+      names.add("seat").add("soleLeft").add("soleRight");
+      for (const suffix of ["Left", "Right"])
+        names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
+    }
+    if (part.type === "reachLeg")
+      for (const stage of part.props.stages) if (stage.type === "goal") visit(stage.goal.target);
+    if (part.type === "footBounce") {
+      const suffix = part.props.side === "left" ? "Left" : "Right";
+      names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
+    }
     if (part.type === "stepShuffle") names.add("ballLeft").add("ballRight");
     if (part.type === "footSlide" || (part.type === "footPlant" && !action.parts.some((p) => p.type === "ride"))) {
       const point = part.type === "footSlide" ? part.props.part : part.props.point;
@@ -87,7 +107,14 @@ export function supportSites(action: IHumanAction): readonly string[] {
           const suffix: string = effector.side === "left" ? "Left" : "Right";
           names.add("heel" + suffix).add("ball" + suffix).add("toe" + suffix);
         }
-        if (target && "type" in target && target.type !== "seat") visit(target);
+        if (target && "type" in target) {
+          if (target.type !== "seat") visit(target);
+          else for (const link of target.contacts ?? []) {
+            const side = link.side === "left" ? "Left" : "Right";
+            if (link.type === "handhold") names.add("grip" + side);
+            else names.add("ball" + side).add("heel" + side).add("toe" + side);
+          }
+        }
       }
     }
   }

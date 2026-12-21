@@ -1,14 +1,23 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryVector3 as V,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { selectLiftGrip } from "../human-custody/selectLiftGrip";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { MeetingFrames } from "../human-goals/MeetingFrames";
+import { prepareHandStage } from "../human-goals/prepareHandStage";
 import { prepareReach } from "../human-goals/prepareReach";
 import { motionFailure } from "../motion/motionFailure";
 
@@ -40,7 +49,7 @@ export function prepareGripDrive(
       item.interval.start < stop && item.interval.end > close))
     return motionFailure("motion.grip", "conflict", side, "a free operating hand",
       "The hand already carries a prop during this grip.", ["effector", "side"]);
-  if (target.type === "world" && mechanism.type === "slide") {
+  if (target.type === "world" && (mechanism.type === "slide" || mechanism.type === "press")) {
     if (typeof mechanism.travel !== "number")
       return motionFailure("motion.grip", "affordance", action, "a joint with a travel coordinate",
         "A free frame cannot supply an articulation stop.", ["mechanism", "travel"]);
@@ -52,20 +61,49 @@ export function prepareGripDrive(
     if (props.profile || props.speed !== undefined)
       return motionFailure("motion.grip", "service", action, "a scheduled minimum-jerk slide",
         "This slide requires a profile or pace binding.", ["mechanism"]);
-    const axis = mechanism.along === "normal" ? { x: 0, y: mechanism.travel, z: 0 }
+    if (mechanism.type === "press" && !(mechanism.travel > 0))
+      return motionFailure("motion.grip", "range", mechanism.travel, "positive travel", "The press must move inward.");
+    const axis = mechanism.type === "press" ? { x: 0, y: -mechanism.travel, z: 0 }
+      : mechanism.along === "normal" ? { x: 0, y: mechanism.travel, z: 0 }
       : { x: mechanism.travel, y: 0, z: 0 };
     const position = Rigid.preparePoint(target.transform)(axis);
     if (!(Math.max(Math.abs(position.x), Math.abs(position.y), Math.abs(position.z)) <= Number.MAX_VALUE))
       return motionFailure("motion.grip", "range", action, "a representable slide endpoint",
         "The slide exceeds the coordinate range.", ["mechanism", "travel"]);
-    // Parallel endpoint frames make the reach's rest-to-rest wrist path
-    // also the exact straight, minimum-jerk path of its attached grip.
+    // The free mechanism specifies travel, without a keyed handle. Aim
+    // the measured wrist-to-contact ray at the middle of the stroke and
+    // keep the same hand orientation while translating the material point.
+    const setup = prepareHandStage(context, meetings, row, side, {
+      type: "goal", start: time, goal: { effector, target, align: "frame" },
+    }, close, open, row.entry);
+    if (!setup.success) return setup;
+    const material = setup.value.material;
+    const owner = context.base(performer, { filmSecond: close });
+    const hand = owner?.bones?.[Index[`${side}Hand`]];
+    const elbow = owner?.bones?.[Index[`${side}LowerArm`]];
+    let rotation = target.transform.rotation;
+    const shoulder = owner?.bones?.[Index[`${side}UpperArm`]];
+    if (owner && hand && elbow && shoulder && material && V.length(material.position)) {
+      const middle = V.prepareLerp(target.transform.position, position)(0.5);
+      const ray = V.subtract(middle, Rigid.preparePoint(owner.root)(elbow.worldPosition));
+      const rest = Q.multiply(owner.root.rotation, hand.worldRotation);
+      if (V.length(ray)) {
+        const turn = Rotation.prepareShortestArcFrom(Q.rotateVector(rest, V.normalize(material.position)))(V.normalize(ray));
+        rotation = Q.multiply(Q.multiply(turn, rest), material.rotation);
+      }
+    }
     const arm = prepareReach(context, meetings, row, { side, start, back: end, stages: [
-      { type: "goal", start: time, end: driveStart, goal: { effector, target, align: "frame" } },
+      { type: "goal", start: time, end: driveStart, goal: { effector, align: "frame",
+        target: { type: "world", transform: { position: target.transform.position, rotation } } } },
       { type: "goal", start: holdEnd, end: release, goal: { effector, align: "frame",
-        target: { type: "world", transform: { position, rotation: target.transform.rotation } } } },
+        target: { type: "world", transform: { position, rotation } } } },
     ] });
-    return arm.success ? { success: true, value: { arm: arm.value, contacts: [] } } : arm;
+    if (!arm.success) return arm;
+    // Only approach and withdrawal are free. Interpolating joint poses
+    // between the two driven endpoints would bend the straight stroke.
+    return { success: true, value: { arm: { ...arm.value, freeArm: {
+      arrival: close, release: open, base: (instant) => context.base(performer, instant),
+    } }, contacts: [] } };
   }
   if (target.type !== "site" || target.entity === undefined || !context.props.drives?.has(target.entity))
     return motionFailure("motion.grip", "reference", action, "a site on a driven prop",
@@ -81,12 +119,39 @@ export function prepareGripDrive(
   const armOffset = radius === undefined ? undefined : { x: radius, y: 0, z: 0 };
   // A supplied rig can put its operating site on the driven link itself.
   // That frame includes travel already, unlike a fixed model pivot.
-  const riding = context.props.participants?.get(prop)?.affordances?.some((site) =>
-    site.id === target.site && site.rides === target.site);
-  const moving: IGoalContext = mechanism.type === "swing" || riding ? context : {
+  const affordance = context.props.participants?.get(prop)?.affordances?.find((site) => site.id === target.site);
+  const riding = affordance?.rides === target.site;
+  let wrap: Frame | undefined;
+  if (mechanism.type === "swing" && !pressing && affordance?.kind === "handle") {
+    const rig = context.rigs.get(performer);
+    const grip = rig?.sites.get(side === "left" ? "gripLeft" : "gripRight");
+    const owner = context.base(performer, { filmSecond: close });
+    if (rig?.human && grip && owner && carrier) {
+      const from = row.instants.find((item) => item.name === driveStart)?.filmSecond ?? close;
+      const to = row.instants.find((item) => item.name === holdEnd)?.filmSecond ?? open;
+      // Check both holds and the speed and acceleration extrema of the hinge.
+      const peak = Math.sqrt(3) / 6;
+      const times = new Set([close, from, ...[0.5 - peak, 0.5, 0.5 + peak].map((u) => from + (to - from) * u), to, open]);
+      const keys = [];
+      for (const time of times) {
+        if (time > row.interval.end) break;
+        const pose = carrier(prop, target.site, { filmSecond: time, side: time === open ? "left" : "right" });
+        if (!pose) return motionFailure("motion.grip", "reference", target.site,
+          "the driven handle throughout travel", "A hinge frame is missing.", ["target"]);
+        keys.push({ time, pose });
+      }
+      const identity = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+      const diameter = affordance.symmetry === "round" ? affordance.aperture : undefined;
+      wrap = selectLiftGrip({ row, base: context.base }, rig, side, owner, grip.frame, identity, keys,
+        false, diameter, affordance.symmetry === "none")?.handle;
+    }
+  }
+  const moving: IGoalContext = !wrap && (mechanism.type === "swing" || riding) ? context : {
     ...context, props: { ...context.props, carrier(id, site, instant, selected) {
       const pivot = carrier?.(id, site, instant, selected);
       if (!pivot || id !== prop || site !== target.site) return pivot;
+      if (mechanism.type === "swing" || riding)
+        return wrap ? Rigid.prepareCompose(pivot)(wrap) : pivot;
       const root = carrier?.(id, undefined, instant, selected);
       const travel = root && drives.pose(id, instant, root)?.travels[target.site];
       if (travel === undefined) return undefined;

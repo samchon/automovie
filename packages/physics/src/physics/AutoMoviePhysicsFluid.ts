@@ -11,6 +11,7 @@ import type { IAutoMovieFluidDomain, IAutoMovieFluidState } from "@automovie/int
 import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
 import { prepareFluidSpray } from "../internal/fluid-spray/prepareFluidSpray";
 import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
+import { preparePool as bindPool } from "../internal/fluid-surface/preparePool";
 import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
 import { validateFluidDomain } from "../internal/fluid-validation/validateFluidDomain";
 import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
@@ -19,6 +20,9 @@ import { fluidSurfaceVertexCount } from "../internal/fluid-surface/fluidSurfaceV
 
 /** Admit, prepare and sample shallow-water domains. */
 export namespace AutoMoviePhysicsFluid {
+  /** Bind a level rectangular pool to a spray, a moving wake or an ocean field. */
+  export const preparePool = bindPool;
+
   /** Validate bindings, rim boundaries and each basin's sampled bed. */
   export const validateFeatures = validateWaterFeatures;
 

@@ -283,7 +283,10 @@ export function prepareMeshContact(
       normals?: Float64Array,
       readResolved?: () => readonly (number | undefined)[],
       corrected?: Float64Array,
+      refine?: AutoMovieGeometryImplicitSkinning.RefineProjection,
     ): AutoMovieGeometryImplicitSkinning.IDisplacement => {
+      if (refine && reconstruct)
+        throw new Error("Contact bake refinement needs a skin without strain.");
       const touching: boolean = projector?.place(posed) ?? false;
       const regions: number = touching ? projector!.needed.length : 0;
       let evaluate:
@@ -398,7 +401,8 @@ export function prepareMeshContact(
           positions[at + 2] = local[3 * i + 2]!;
         }
       }
-      const { vertices, shifts } = projector.project(positions);
+      const projection = projector.project(positions);
+      const { vertices, shifts } = refine ? refine(positions, projection) : projection;
       return invert(vertices, shifts);
 
       // Additional boundary points follow the same posed transforms.

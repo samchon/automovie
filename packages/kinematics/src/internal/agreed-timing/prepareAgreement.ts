@@ -31,7 +31,7 @@ export function prepareAgreement(
   const starts: Map<IPerformanceCall, number> = new Map();
   const index: Map<string, Map<string, IPerformanceCall | null>> = new Map();
 
-  function lookup(performer: string, id: string): IPerformanceCall | null {
+  function ensureIndex(): void {
     if (!index.size)
       for (const item of calls) {
         let actions: Map<string, IPerformanceCall | null> | undefined = index.get(item.performer);
@@ -41,7 +41,16 @@ export function prepareAgreement(
         }
         actions.set(item.action.id, actions.has(item.action.id) ? null : item);
       }
+  }
+
+  function lookup(performer: string, id: string): IPerformanceCall | null {
+    ensureIndex();
     return index.get(performer)?.get(id) ?? null;
+  }
+
+  function hasPerformer(performer: string): boolean {
+    ensureIndex();
+    return index.has(performer);
   }
 
   return (
@@ -59,7 +68,7 @@ export function prepareAgreement(
       return motionFailure("motion.phase", "timing", call.action.id, "the agreed occurrence start",
         "The composition opened at a different offset.");
     }
-    const group: ReturnType<typeof resolveRoles> = resolveRoles(context, lookup, call, command, input);
+    const group: ReturnType<typeof resolveRoles> = resolveRoles(context, lookup, call, command, input, hasPerformer);
     if (!group.success) {
       results.set(call, { command, result: group });
       return group;

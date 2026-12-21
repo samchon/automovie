@@ -102,9 +102,9 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
             z: { shares: { forearm: 0.85 } },
           },
         }),
-        // A short shift to the left on the body's measured slide, then a rise
+        // A short shift to the left on the authored slide, then a rise
         // on the seated transitions' own cue seconds.
-        act("shift", { by: 0.08, side: "left" }),
+        act("shift", { by: 0.08, side: "left", seatOff: 0.16, seatContact: 0.71, seconds: 0.9 }),
         act("rise", { seatOff: 0.9, standing: 2.15, seconds: 2.5 }),
         act("walk", { to: to(0.2, 1.55) }),
       ]),

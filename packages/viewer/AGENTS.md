@@ -1,18 +1,16 @@
 # Viewer
 
-`@automovie/viewer` owns inspector controls, the imperative canvas mount, transport state and audio output. Use the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for film time, cue placement and scene evaluation. Views, passes and selections belong to `render` so the viewer and capture draw the same.
+`@automovie/viewer` owns AutoMovie's interactive inspection surface: inspector controls, the imperative canvas mount, transport state and Web Audio scheduling over compiler playback plans. Use the [compiler SDK](../../.agents/skills/project/SKILL.md#compiler-ownership) for film time, cue placement and scene evaluation. Views, passes and selections belong to `@automovie/render` so the viewer and capture draw the same scene.
+
+| Task | Skill |
+| --- | --- |
+| Change the transport, the inspector playhead, the display clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
 
 ## Code
 
 Mount the same subject record and request in the inspector as in capture, and add a missing view, pass or selection in `render` first. Keep the cleanup of `AutoMovieViewer.release` and a mount handle's `stop()` identical.
 
 Use the public reader supplied with the subject. Keep the same `three` version as `render` and keep React and React DOM as peers.
-
-## Skills
-
-| Task | Skill |
-| --- | --- |
-| Change the transport, the inspector playhead, the display clock, audio playback or release | [Playback](.agents/skills/playback/SKILL.md) |
 
 ## Verify
 

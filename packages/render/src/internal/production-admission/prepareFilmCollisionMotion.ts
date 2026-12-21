@@ -31,7 +31,14 @@ export function prepareFilmCollisionMotion(
   const seconds: number = sample.time.filmTime;
   const playback: IAutoMovieRenderFilmProduction["playback"] = production.playback;
   const { from, continuous } = withFrameGrid(playback?.production.rate ?? fps, (grid, film) => {
-    const index: number = sample.time.outputFrame ?? grid.frame(seconds, "ceiling");
+    let index: number;
+    if (sample.time.outputFrame !== undefined) index = sample.time.outputFrame;
+    else {
+      const floor: number = grid.frame(seconds, "floor");
+      index = seconds - grid.seconds(floor) <= 4 * Number.EPSILON * Math.max(1, seconds)
+        ? floor
+        : grid.frame(seconds, "ceiling");
+    }
     const from: number = index === 0 ? -1 : grid.seconds(index - 1);
     if (playback === undefined || from < 0) return { from, continuous: true };
     const classified: ReturnType<typeof film.boundary> = film.boundary({

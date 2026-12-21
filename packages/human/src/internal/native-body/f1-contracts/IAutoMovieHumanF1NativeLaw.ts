@@ -4,13 +4,29 @@ import type {
   IAutoMovieHumanNativeProjectionPath,
 } from "@automovie/interface";
 
+import type { HumanArmSketch } from "../../arm/f1-arm/HumanArmSketch";
+import type { HumanLegSketch } from "../../leg/f1-leg/HumanLegSketch";
+import type { HumanHandSketch } from "../../limbs/distal-wall/HumanHandSketch";
+import type { HumanToeSketch } from "../../limbs/distal-wall/HumanToeSketch";
+import type { HumanTrunkSketch } from "../trunk-sketch/HumanTrunkSketch";
 import type { IAutoMovieHumanF1 } from "./IAutoMovieHumanF1";
 
 /** Native F1 material inputs and reusable original-source preparation. */
 export namespace IAutoMovieHumanF1NativeLaw {
   /** Compatibility names for the shared native measurement contracts. */
   export type ISize = IAutoMovieHumanNativeFields.ISize;
-  export type IFields = IAutoMovieHumanNativeFields;
+  export interface IFields extends IAutoMovieHumanNativeFields {
+    /** Replacement profiles in the provider's bind frames, before caliper edits. */
+    trunkSections?: readonly HumanTrunkSketch[];
+    /** Signed contacts and arc controls at the arm's original joint offsets. */
+    armSketches?: readonly HumanArmSketch[];
+    /** Signed contacts and arc controls at the leg's original joint offsets. */
+    legSketches?: readonly HumanLegSketch[];
+    /** Palm and finger contours by joint and signed offset in millimetres. */
+    handSketches?: Readonly<Record<string, readonly HumanHandSketch[]>>;
+    /** Exposed toe pad sections by ray name and signed hinge offset. */
+    toeSketches?: Readonly<Record<string, readonly HumanToeSketch[]>>;
+  }
   export type ITapeFields = IAutoMovieHumanNativeFields.ITapeFields;
 
   /**

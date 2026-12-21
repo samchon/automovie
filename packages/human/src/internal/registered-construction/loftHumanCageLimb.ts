@@ -9,6 +9,7 @@ import { capHumanCage } from "./capHumanCage";
 import { humanCageInterval } from "./humanCageInterval";
 import { humanCageStations } from "./humanCageStations";
 import { humanCageSurface } from "./humanCageSurface";
+import { humanCageTapeSupport } from "./humanCageTapeSupport";
 import { loftHumanCage } from "./loftHumanCage";
 import { loftHumanCageDigits } from "./loftHumanCageDigits";
 
@@ -31,21 +32,37 @@ export function loftHumanCageLimb(
       measures.calfCircumference, measures.ankleCircumference];
   // #5387 fixes sixteen phases. A quarter turn supplies the four
   // longitudinal intervals between consecutive measured rings.
-  const stations: number[] = humanCageStations(sites.map(source.site), 16 / 4);
+  const levels = sites.map(source.site);
+  const stations: number[] = humanCageStations(levels, 16 / 4);
   const rings: number[][] = loftHumanCage(cage, stations, 16, source.at);
   for (const [i, site] of sites.entries()) {
     const key: string = `${name}.${site}`;
     cage.loops.set(key, rings[i * (16 / 4)]!);
-    if (targets[i] !== undefined) cage.tapes.set(key, {
-      target: targets[i]!, frame: source.part.axis.at(source.site(site)),
-      controls: rings[i * (16 / 4)]!, horizontal: false,
+    if (targets[i] === undefined) continue;
+    const frame = source.part.axis.at(levels[i]!);
+    if (!arm && i === 0) {
+      // The two thigh sections already meet under the saddle. Expanding
+      // about the femur pushes each inner wall through the opposite leg.
+      // Scale in the same plane about its medial support instead.
+      const sign = Math.sign(frame.origin[2]);
+      const medial = rings[0]!.reduce((a, b) =>
+        sign * cage.vertices[a]!.point[2] < sign * cage.vertices[b]!.point[2] ? a : b);
+      cage.tapes.set(key, {
+        target: targets[i]!, frame: { ...frame, origin: cage.vertices[medial]!.point },
+        horizontal: false, ...humanCageTapeSupport(rings, stations, levels, levels[i]!),
+      });
+    } else cage.tapes.set(key, {
+      target: targets[i]!, frame, horizontal: false, controls: rings[i * (16 / 4)]!,
     });
   }
   if (trunk) {
     bridgeHumanCageShoulder(cage, trunk.surface, source.surface, cage.loops.get(`shoulder.${side}`)!, rings[0]!);
     const wrist: number = stations.at(-1)!;
     const palm: number[] = humanCageInterval(wrist, source.site("knuckles"), 8).slice(1);
-    const thumb: AutoMovieVector3Tuple = body.hands[side].thumb.centres[0]!;
+    // Centre the web over the metacarpal shaft. The buried base would
+    // leave the distal palm across the emerging thumb.
+    const centres = body.hands[side].thumb.centres;
+    const thumb: AutoMovieVector3Tuple = V.scale(V.add(centres[0]!, centres[1]!), 0.5);
     // Cut the radial side in this hand's own frame. A mirrored hand
     // need not put the metacarpal at the same chart phase.
     let best: number = Infinity;
@@ -65,7 +82,7 @@ export function loftHumanCageLimb(
       { name: `thumb.port.${side}`, row: row - 1, column: column - 1, width: 2, height: 2 },
     ]);
     bridgeHumanCage(cage, rings.at(-1)!, hand[0]!, true);
-    loftHumanCageDigits(cage, body, side, hand.at(-1)!, true);
+    loftHumanCageDigits(cage, body, side, hand.at(-1)!, source.surface);
   } else {
     const foot: ReturnType<typeof humanCageSurface> = humanCageSurface(body, `foot.${side}`);
     const back: number = foot.site("ankle posterior contact");
@@ -81,7 +98,7 @@ export function loftHumanCageLimb(
     ]);
     capHumanCage(cage, sole[0]!, foot.at(foot.start, 0), foot.at);
     bridgeHumanCage(cage, rings.at(-1)!, cage.loops.get(port)!);
-    loftHumanCageDigits(cage, body, side, sole.at(-1)!, false);
+    loftHumanCageDigits(cage, body, side, sole.at(-1)!);
   }
   return rings[0]!;
 }

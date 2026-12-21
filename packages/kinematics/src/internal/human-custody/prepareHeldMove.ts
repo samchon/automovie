@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide as Side,
   IAutoMovieCompilerFinding,
@@ -8,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
@@ -83,5 +87,33 @@ export function prepareHeldMove(
       pose.rotation.x !== 0 || pose.rotation.z !== 0)))
     return motionFailure("motion.custody", "service", hold.prop,
       "level world keys", "These keys do not establish an upright path.");
-  return prepareHoldPath(hold, row, keys, relative, base);
+  let carry: IHold["paths"][number]["carry"];
+  if (part.type !== "custodyShare" && !part.props.support && hold.grips.length === 1 &&
+      relative && keys.length >= 2 && keys[0]!.time < keys[1]!.time &&
+      keys[1]!.time <= row.interval.end) {
+    const grip = hold.grips[0]!;
+    const rig = rigs.get(row.performer);
+    const socket = rig?.sites.get(grip.side === "left" ? "gripLeft" : "gripRight");
+    const fit = rig?.skeleton && rig.human ? prepareLimbFit(rig, `${grip.side}Arm`) : null;
+    const elbow = Index[`${grip.side}LowerArm`];
+    const closeOwner = base(row.performer, { filmSecond: keys[1]!.time, side: "left" });
+    if (rig?.skeleton && socket && fit && owner.bones?.[elbow] && closeOwner?.bones?.[elbow]) {
+      const parent = Rigid.prepareParent(socket.frame);
+      const solveAt = (actor: Reader.ISubject, pose: Frame) => {
+        const wrist = parent(Rigid.prepareCompose(Rigid.prepareCompose(actor.root)(pose))(grip.local));
+        return fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] },
+          actor.bones!, {
+            point: wrist.position, rotation: wrist.rotation,
+            bend: Rigid.preparePoint(actor.root)(actor.bones![elbow]!.worldPosition),
+            reach: "exact", contact: socket.frame.position,
+          }, row.action);
+      };
+      const opening = solveAt(owner, keys[0]!.pose);
+      const closure = opening.success ? solveAt(closeOwner, keys[1]!.pose) : undefined;
+      if (opening.success && closure?.success)
+        carry = { start: keys[0]!.time, end: keys[1]!.time,
+          opening: opening.value.pose, closure: closure.value.pose };
+    }
+  }
+  return prepareHoldPath(hold, row, keys, relative, base, carry);
 }

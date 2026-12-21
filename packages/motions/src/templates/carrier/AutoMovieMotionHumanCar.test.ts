@@ -23,7 +23,29 @@ test("the driver sits through the specified aperture before the trailing foot en
     line: 25,
     column: 17,
   };
-  const sedan = AutoMovieArchetypeCar.create({ id: "sedan", kind: "sedan", location });
+  const sedan = AutoMovieArchetypeCar.create({
+    id: "sedan",
+    kind: "sedan",
+    model: "corolla",
+    location,
+    steeringDiameter: 0.37,
+    steeringAngle: 22,
+    pedalTravel: 0.05,
+    bonnetSwing: 52,
+    recline: 28,
+    bumpTravel: 0.075,
+    droopTravel: 0.08,
+    seatHeight: 0.28,
+    pedalPlane: 60,
+    seatAft: 0.85,
+    frontOverhang: 0.9,
+    steeringRatio: 16,
+    lockTurns: 2.4,
+    bootSwing: 90,
+    wheelDiameter: 0.632,
+    height: 1.445,
+    mass: 1360,
+  }, 3);
   const site = (id: string): IAutoMovieMotionFrameTargetSite => ({
     type: "site", entity: "car", site: id,
   });

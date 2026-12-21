@@ -60,7 +60,9 @@ export function rideFoot(
     return motionFailure("motion.ride", "contact", name, "an entered plant on the named surface",
       "The foot must arrive on the support before the ride.", [action, side]);
   contacts.push({ performer, action, start, end, part, kind: "plant", support, counterpart: mode === "seated" ? target?.entity ?? null : null,
-    socket: { type: "point", point: socket.position } });
+    // Preserve material identity for subsequent rides. A bare ankle-local
+    // point cannot distinguish a ball plant from a sole on the next span.
+    socket: name === "ballLeft" || name === "ballRight" ? "ball" : { type: "point", point: socket.position } });
   if (mode === "rigid" && target) {
     checks.push((instant, root) => {
       const result = goalFrame(context, target, instant, owner);
@@ -69,9 +71,9 @@ export function rideFoot(
   } else if (mode === "seated" || mode === "live" || mode === "ground") {
     const parent = Rigid.prepareParent(socket);
     const knee = Index[side === "left" ? "leftLowerLeg" : "rightLowerLeg"];
-    // A newly seated foot follows the plate normal with its toes still
-    // pointing forward. The knee keeps its forward pole through the bottom
-    // of the stroke, where a vertical pole crosses the hip-to-ankle line.
+    const hip = Index[side === "left" ? "leftUpperLeg" : "rightUpperLeg"];
+    // Use the sagittal normal of the hip-to-ankle chord. It points
+    // forward at the bottom of a pedal stroke and up at full extension.
     const up = { x: 0, y: 1, z: 0 };
     const alignment = mode === "seated" && station ? Q.multiply(MathOps.rotationBetween(
       Q.rotateVector(entry.rotation, { x: 0, y: -1, z: 0 }), Q.rotateVector(station.rotation, up),
@@ -89,11 +91,17 @@ export function rideFoot(
           contact = { position: live.value.position, rotation: Q.multiply(live.value.rotation, orientation) };
         }
         const goal: Frame = parent(contact);
+        const thigh = rider.bones?.[hip];
+        let bend = Rigid.preparePoint(rider.root)(middle.worldPosition);
+        if (mode === "seated" && thigh) {
+          const axis = Q.rotateVector(rider.root.rotation, { x: 1, y: 0, z: 0 });
+          const chord = V.subtract(goal.position, Rigid.preparePoint(rider.root)(thigh.worldPosition));
+          const normal = V.cross(chord, axis);
+          if (V.length(normal) > 0) bend = V.add(goal.position, normal);
+        }
         return { success: true, value: {
           point: goal.position, rotation: goal.rotation,
-          bend: mode === "seated"
-            ? V.add(goal.position, Q.rotateVector(rider.root.rotation, { x: 0, y: 0, z: 1 }))
-            : Rigid.preparePoint(rider.root)(middle.worldPosition),
+          bend,
           reach: "exact", planted: true, contact: socket.position,
           limits: [{ contact: socket.position, bound: Tolerance.FILM_SITE }],
         } };

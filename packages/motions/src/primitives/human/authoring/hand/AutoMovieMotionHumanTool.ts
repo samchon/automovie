@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTimedOperation,
-  IAutoMovieMotionHumanTool,
+  IAutoMovieMotionManner,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -22,34 +22,71 @@ export namespace AutoMovieMotionHumanTool {
   /** Explicit seconds or a steady pace over the compiler-measured tool travel. */
   export type ReachTiming = number | IAutoMovieMotionHumanPhasesPaced.IPace;
 
-  /** State a cycle period in seconds and the complete work geometry. */
-  export type ICycles = Omit<IAutoMovieMotionHumanTool.ICycles, "count" | "tool" | "on"> & {
-    count: number;
-    cycleSeconds: number;
+  /** One repeated stroke intent over the work mark. */
+  export type StrokeIntent =
+    | { type: "pivot"; angle: number; about?: "wrist" }
+    | { type: "between"; from: IAutoMovieMotionFrameTarget; to: IAutoMovieMotionFrameTarget }
+    | { type: "twist"; angle: number }
+    | {
+        type: "trace";
+        path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"];
+      };
+
+  /** State a cycle period in seconds, the stroke intent and the work mark. */
+  export interface ICycles {
+    /** The hand that holds the tool. */
+    side: AutoMovieHumanSide;
+    /** The held tool's prop subject, with a `grip` and working site. */
+    prop: string;
+    /** Working site on `prop`; `"face"` when absent. */
+    site?: string;
+    /** The work mark. */
     on: IAutoMovieMotionFrameTarget;
+    /** Authored working-point orientation/position offset in the `on` frame. */
+    offset?: IAutoMovieRigidTransform;
+    /** The repeated stroke intent. */
+    stroke: StrokeIntent;
+    /** How many cycles. */
+    count: number;
+    /** Seconds from one contact to the next. */
+    cycleSeconds: number;
+    /** How it is performed. */
+    manner?: IAutoMovieMotionManner;
     /** Seconds or steady pace from entry to the first work mark. Omit for compiler aimed timing. */
     approach?: ReachTiming;
     /** Seconds or steady pace to return after the final cycle. Omit for compiler transport timing. */
     recover?: ReachTiming;
-  } & (
-    | { tool: "hammer"; windup: number }
-    | { tool: "saw"; from: IAutoMovieMotionFrameTarget; to: IAutoMovieMotionFrameTarget }
-    | { tool: "screwdriver"; turn: number }
-    | {
-        tool: "stir";
-        path: Extract<IAutoMovieMotionHumanRepeat.IStroke, { type: "trace" }>["path"];
-        /** Authored working-point orientation/position offset in the `on` frame (e.g. +112.5° X for a downward-inclined shaft). */
-        offset?: IAutoMovieRigidTransform;
-      }
-  );
+  }
 
   /** A shared stroke drives the work phase and its numbered contacts. */
   export function cycles(
     props: ICycles,
   ): IAutoMovieMotionHumanTimedOperation<Phase, IAutoMovieMotionHumanPartReachArm<Phase | "end">> {
-    const { goal, ...cycles } = describeStroke(props);
-    const { stroke, count } = cycles;
-    const face: IAutoMovieMotionFrameTarget = { type: "site", entity: props.prop, site: "face" };
+    const site: string = props.site ?? "face";
+    const effector: IAutoMovieMotionHumanEffectorHeld = {
+      type: "held",
+      prop: props.prop,
+      site,
+    };
+    const goal: IAutoMovieMotionHumanEffectorGoal = {
+      effector,
+      target: props.on,
+      ...(props.stroke.type === "trace" ? {} : { align: "contact" }),
+      ...(props.offset === undefined ? {} : { offset: props.offset }),
+    };
+    const stroke: IAutoMovieMotionHumanRepeat.IStroke =
+      props.stroke.type === "pivot"
+        ? { type: "pivot", goal: props.on, about: props.stroke.about ?? "wrist", angle: props.stroke.angle }
+        : props.stroke.type === "between"
+          ? {
+              type: "between",
+              from: { ...goal, target: props.stroke.from },
+              to: { ...goal, target: props.stroke.to },
+            }
+          : props.stroke.type === "twist"
+            ? { type: "twist", effector, angle: props.stroke.angle }
+            : { type: "trace", effector, path: props.stroke.path, frame: props.on };
+    const face: IAutoMovieMotionFrameTarget = { type: "site", entity: props.prop, site };
     const travel = { type: "frames", from: face, to: goal.target } as const;
     const approachLength: IAutoMovieMotionHumanPhases.Length = props.approach === undefined
       ? { type: "aimed", reach: travel, target: 0 }
@@ -76,7 +113,9 @@ export namespace AutoMovieMotionHumanTool {
               operation: {
                 type: "of",
                 props: {
-                  ...cycles,
+                  stroke,
+                  count: props.count,
+                  cycleSeconds: props.cycleSeconds,
                   effector: goal.effector,
                   start: "start",
                   end: "end",
@@ -101,7 +140,7 @@ export namespace AutoMovieMotionHumanTool {
               type: "stroke",
               stroke,
               effector: goal.effector,
-              count,
+              count: props.count,
               start: "ready",
               end: "recover",
               events: "contact",
@@ -214,50 +253,5 @@ export namespace AutoMovieMotionHumanTool {
         props: { left: arm("left"), right: arm("right") },
       },
     };
-  }
-}
-
-interface IHumanToolStroke {
-  /** The contact the cycles start from. */
-  goal: IAutoMovieMotionHumanEffectorGoal;
-
-  /** One cycle. */
-  stroke: IAutoMovieMotionHumanRepeat.IStroke;
-
-  /** How many cycles. */
-  count: number;
-
-  /** Seconds from one contact to the next. */
-  cycleSeconds: number;
-}
-
-/** Bind the same physical face to the work mark and the repeated stroke. */
-function describeStroke(props: AutoMovieMotionHumanTool.ICycles): IHumanToolStroke {
-  const { prop, on, count, cycleSeconds } = props;
-  const effector: IAutoMovieMotionHumanEffectorHeld = {
-    type: "held", prop, site: "face",
-    ...(props.tool === "stir" ? { axis: { from: "grip", to: "face" } } : {}),
-  };
-  const goal: IAutoMovieMotionHumanEffectorGoal = {
-    effector, target: on, align: props.tool === "stir" ? "frame" : "contact",
-    ...(props.tool === "stir" && props.offset !== undefined ? { offset: props.offset } : {}),
-  };
-  const work = { goal, count, cycleSeconds };
-  switch (props.tool) {
-    case "hammer":
-      return { ...work, stroke: { type: "pivot", goal: on, about: "wrist", angle: props.windup } };
-    case "saw":
-      return {
-        ...work,
-        stroke: {
-          type: "between",
-          from: { ...goal, target: props.from },
-          to: { ...goal, target: props.to },
-        },
-      };
-    case "screwdriver":
-      return { ...work, stroke: { type: "twist", effector, angle: props.turn } };
-    case "stir":
-      return { ...work, stroke: { type: "trace", effector, path: props.path, frame: on } };
   }
 }

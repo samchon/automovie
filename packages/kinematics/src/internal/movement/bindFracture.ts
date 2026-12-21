@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
   IAutoMoviePerformanceReader,
+  IAutoMovieModelPart,
   IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionMovementOutput as Output,
   IAutoMovieMotionMovementRigid,
@@ -75,5 +76,37 @@ export function bindFracture(
     const body = rigidReader(undefined, start, plan.end, instants, (t) => plan.at(t).transform, plan.at)!;
     bodies.push({ ...body, piece });
   }
-  return { type: "movement", occurrence, value: { success: true, value: { bodies } } };
+  const impact = start;
+  const intact = whole.pose;
+  const meshes = split.value;
+  const firstPiece = previous.value.value.bodies.length;
+  function layout(material: string | null): Moved.IFractureLayout {
+    const relative = Rigid.prepareRelative(frame);
+    const pieces = bodies.slice(firstPiece);
+    const parts = meshes.map((piece): IAutoMovieModelPart => ({
+      id: `fracture-${piece.site}`, name: null, material, attachedBone: null, transform: null,
+      geometry: { type: "mesh", mesh: piece.mesh },
+    }));
+    // Physics supplies the stop cue. A clipped trajectory can end while still moving.
+    const rests = pieces.map((body) => held ? impact :
+      body.instants.find(({ name }) => name === "rest")?.time ?? null);
+    const settled = rests.reduce<number>((last, time) => Math.max(last, time ?? Infinity), impact);
+    function placed(index: number, time: number): IAutoMovieModelPart {
+      const { position: translation, rotation } = relative(pieces[index]!.root!(time));
+      return { ...parts[index]!, transform: { translation, rotation, scale: { x: 1, y: 1, z: 1 } } };
+    }
+    const stopped = rests.map((time, i) => time === null ? null : placed(i, time));
+    const final = stopped.every((part) => part !== null) ? stopped : undefined;
+    return {
+      impact, parts, rests,
+      at(time) {
+        if (!Number.isFinite(time)) throw new RangeError("A fracture sample needs a finite film second.");
+        if (time < impact) return { root: intact(time).root, parts };
+        if (final && time >= settled) return { root: frame, parts: final };
+        return { root: frame, parts: rests.map((rest, i) =>
+          rest !== null && time >= rest ? stopped[i]! : placed(i, time)) };
+      },
+    };
+  }
+  return { type: "movement", occurrence, value: { success: true, value: { bodies, fracture: { layout } } } };
 }

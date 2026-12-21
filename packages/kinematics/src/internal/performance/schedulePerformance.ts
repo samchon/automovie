@@ -49,6 +49,8 @@ export function schedulePerformance(
   const latest: Map<string, IPerformanceCall> = new Map();
   const instances = diagnose ? new Map<IPerformanceCall, number>() : undefined;
   const counts = diagnose ? new Map<string, Map<string, number>>() : undefined;
+  const blocked = diagnose ? new Map<IPerformanceCall, IPerformanceCall>() : undefined;
+  let measuring: IPerformanceCall | undefined;
   for (const performer of performers) index.set(performer, new Map());
   for (const call of calls) {
     if (instances && counts) {
@@ -68,16 +70,23 @@ export function schedulePerformance(
       latest.set(call.performer, call);
     }
   }
-  function lookup(key: Performance.IActionKey): readonly Reader.IAction[] {
+  function depend(consumer: IPerformanceCall, source: IPerformanceCall): void {
+    if (blocked && !blocked.has(consumer) && !done.has(consumer))
+      blocked.set(consumer, blocked.get(source) ?? source);
+  }
+  function lookup(key: Performance.IActionKey, consumer = measuring): readonly Reader.IAction[] {
     const call: IPerformanceCall | undefined = index.get(key.performer)?.get(key.action);
-    return call ? place(call) : [];
+    if (!call) return [];
+    const rows = place(call);
+    if (consumer && !rows.length && call !== consumer) depend(consumer, call);
+    return rows;
   }
   function when(at: Performance.IStart, call: IPerformanceCall): number | null {
     if (typeof at === "number") return at;
     if (at.type === "join") {
       let last: number = 0;
       for (const key of at.after) {
-        const rows: readonly Reader.IAction[] = lookup(key);
+        const rows: readonly Reader.IAction[] = lookup(key, call);
         if (!rows.length) return null;
         last = Math.max(last, rows[rows.length - 1]!.interval.end);
       }
@@ -85,7 +94,7 @@ export function schedulePerformance(
     }
 
     const actions: readonly Reader.IAction[] = at.type === "instant"
-      ? lookup({ performer: at.performer, action: at.anchor }) : [];
+      ? lookup({ performer: at.performer, action: at.anchor }, call) : [];
     const time = resolveInstant({ actions, cues, interactions: [] }, at);
     if (time === null || at.latency === undefined) return time;
     const actor = selection?.performers[call.index];
@@ -108,14 +117,31 @@ export function schedulePerformance(
     return time + responseDelay(at.latency, seed, profile?.attributes?.morale, anticipation);
   }
   const starts = new Map<IPerformanceCall, number>();
+  // A diagnostic may remove an ordering edge. An overlay, interruption or
+  // read of entered state still requires the actual predecessor.
+  function predecessor(call: IPerformanceCall) {
+    const { action, performer } = call;
+    let parent = action.overlay === undefined ? previous.get(call) : index.get(performer)?.get(action.overlay);
+    let chain: readonly Reader.IAction[] = [];
+    while (parent) {
+      // Resolving a back edge closes the cycle and removes the active
+      // marker. Remember it before placement so it cannot be skipped.
+      const backEdge = active.has(parent);
+      chain = place(parent);
+      if (chain.length || !diagnose || backEdge || parent.action.interruptedBy || !independentClock(call)) break;
+      parent = previous.get(parent);
+    }
+    if (parent && !chain.length) depend(call, parent);
+    const skipped = diagnose && !action.overlay && previous.get(call) !== parent ? previous.get(call) : undefined;
+    return { parent, chain, skipped };
+  }
   function startOf(call: IPerformanceCall): number | null {
     const known = starts.get(call);
     if (known !== undefined) return known;
     if (active.has(call) || done.has(call)) return null;
-    const { action, performer } = call;
-    const parent = action.overlay === undefined ? previous.get(call) : index.get(performer)?.get(action.overlay);
+    const { action } = call;
+    const { parent, chain } = predecessor(call);
     if (!parent && action.overlay !== undefined) return null;
-    const chain = parent ? place(parent) : [];
     if (parent && !chain.length) return null;
     const opening = !chain.length ? 0 : action.overlay === undefined
       ? chain[chain.length - 1]!.interval.end : chain[0]!.interval.start;
@@ -127,14 +153,19 @@ export function schedulePerformance(
   // Resolve a peer's wait only when its selected phase is evaluated. A
   // duration-only phase has no dependency on unrelated prior action rows.
   let beatIndex: ReturnType<typeof indexBeatCues> | undefined;
+  let activePerformer: string | undefined;
   const measure: typeof clock = (ctx, { input }) => {
     const prior = new Set<Reader.IAction>();
     let stimuli: (readDefence.IStimulus & { performer: string; action: string })[] | undefined;
+    let contacts: { performer: string; action: string; time: number }[] | undefined;
+    let ranged = false;
     const beats = new Map<string, number>();
     let cycle: ReturnType<typeof motionFailure> | undefined;
     function visit(length: typeof input.sequence.phases[number]["length"], path: (string | number)[]): void {
       if (typeof length === "number") return;
-      if (length.type === "until" || length.type === "reaction") {
+      if (length.type === "range") {
+        ranged = true;
+      } else if (length.type === "until" || length.type === "reaction") {
         const { performer, action } = length.against;
         const target = index.get(performer)?.get(action);
         if (target && active.has(target)) {
@@ -143,6 +174,13 @@ export function schedulePerformance(
           return;
         }
         const rows = lookup(length.against);
+        // An indexed peer can still be inside the same pending agreement.
+        // Preserve its own refusal and measure the role with the available rows.
+        if (length.type === "until" && !target) {
+          cycle = motionFailure("motion.schedule", "reference", action, "a placed action to wait for",
+            "The referenced action has not been placed.", [...path, "against"]);
+          return;
+        }
         if (length.type === "reaction" && rows.length !== 1) {
           cycle = motionFailure("motion.schedule", "reference", action, "one placed action to answer",
             "The reaction has no unique stimulus.", [...path, "against"]);
@@ -151,25 +189,48 @@ export function schedulePerformance(
         if (length.type === "reaction") {
           const placed = humans.find(({ row }) => row.performer === performer && row.action === action);
           const strike = placed?.parts.find((part) => part.type === "strike" || part.type === "reachStrike");
-          const launch = strike && rows[0]!.instants.find((a) => a.name === strike.props.start)?.filmSecond;
-          if (launch === undefined) {
+          const launchInstant = strike && rows[0]!.instants.find((a) => a.name === strike.props.start)?.filmSecond;
+          if (launchInstant === undefined) {
             cycle = motionFailure("motion.schedule", "reference", action, "a strike with a bound launch",
               "The referenced action has no strike to read.", [...path, "against"]);
             return;
           }
-          (stimuli ??= []).push({ performer, action, launch,
+          (stimuli ??= []).push({ performer, action, launch: rows[0]!.interval.start,
             telegraph: strike?.type === "strike" ? strike.props.telegraph ?? 0 : 0 });
+        } else if (length.event === undefined && rows.length === 1 && rows[0]!.decisive === null) {
+          const placed = humans.find(({ row }) => row.performer === performer && row.action === action);
+          const strikes = placed?.parts.filter((part) => part.type === "strike" || part.type === "reachStrike") ?? [];
+          if (strikes.length === 1) {
+            const time = rows[0]!.instants.find((a) => a.name === strikes[0]!.props.time)?.filmSecond;
+            if (time !== undefined) (contacts ??= []).push({ performer, action, time });
+          }
         }
         for (const row of rows) prior.add(row);
+        if (length.type === "reaction") visit(length.movement, [...path, "movement"]);
+        else {
+          if (length.before !== undefined) visit(length.before, [...path, "before"]);
+          if (length.after !== undefined) visit(length.after, [...path, "after"]);
+        }
       } else if (length.type === "beat" && length.source.type !== "tempo") {
         const key = JSON.stringify([length.source.entity, length.source.event ?? "beat"]);
         beats.set(key, Math.max(beats.get(key) ?? 0, length.count));
       } else if (length.type === "longest") length.of.forEach((l, i) => visit(l, [...path, "of", i]));
-      else if (length.type === "entered") visit(length.otherwise, [...path, "otherwise"]);
+      else if (length.type === "part") { visit(length.of, [...path, "of"]); visit(length.share, [...path, "share"]); }
+      else if (length.type === "split") { visit(length.of, [...path, "of"]); visit(length.lead, [...path, "lead"]); }
+      else if (length.type === "film" && length.before !== undefined) visit(length.before, [...path, "before"]);
+      else if (length.type === "entered") {
+        const { interval } = length;
+        if (interval !== undefined && input.entered?.family === length.family &&
+            Object.hasOwn(input.entered.events, length.event) && !(typeof interval === "object" && "limb" in interval))
+          visit(interval, [...path, "interval"]);
+        visit(length.otherwise, [...path, "otherwise"]);
+      }
     }
     for (const [i, phase] of input.sequence.phases.entries())
       if (typeof phase.length !== "number") visit(phase.length, ["phases", i, "length"]);
     if (cycle) return cycle;
+    const proficiency = ranged && !input.defender && activePerformer
+      ? selection?.performers.find(({ id }) => id === activePerformer)?.profile?.proficiency : undefined;
     const selected: Reader.ICue[] = [];
     for (const [key, count] of beats) {
       beatIndex ??= indexBeatCues(cues);
@@ -194,7 +255,10 @@ export function schedulePerformance(
         ++taken;
       }
     }
-    return clock(ctx, { type: "content", input: { ...input, ...(stimuli && { stimuli }), prior: [...prior], cues: selected } });
+    return clock(ctx, { type: "content", input: {
+      ...input, ...(proficiency && { proficiency }), ...(stimuli && { stimuli }),
+      ...(contacts && { contacts }), prior: [...prior], cues: selected,
+    } });
   };
   const state = {
     draw: prepareHumanDraw((key) => context.digest(key)),
@@ -221,28 +285,19 @@ export function schedulePerformance(
     const { action, performer } = call;
     const path: (string | number)[] = ["performers", call.index, "actions", call.ordinal];
     function refuse(kind: string, reason: string, field: string, dropped?: string): readonly Reader.IAction[] {
+      if (diagnose && done.has(call)) return [];
       const error: Registry.IRelative<string> = motionFinding("motion.schedule", kind, [...path, field],
         action.id, "a uniquely resolved feasible action time", reason, "Check the action dependency and its clock.");
-      errors.push(dropped ? { ...error, firstDroppedAction: dropped } : error);
+      const cause = blocked?.get(call)?.action.id ?? dropped;
+      errors.push(cause === undefined ? error : { ...error, kind: "dependency", firstDroppedAction: cause });
       active.delete(call);
       done.set(call, []);
       return [];
     }
     if (active.has(call)) return refuse("cycle", "The timing chain returns to this occurrence.", "at");
     active.add(call);
-    let parent: IPerformanceCall | undefined = action.overlay === undefined ? previous.get(call)
-      : index.get(performer)?.get(action.overlay);
+    const { parent, chain, skipped } = predecessor(call);
     if (action.overlay !== undefined && !parent) return refuse("reference", "The carrier is absent.", "overlay");
-    let chain: readonly Reader.IAction[] = parent ? place(parent) : [];
-    // A diagnostic may inspect a fresh, self-timed stance at the last
-    // accepted exit. Never substitute that exit for an explicit dependency.
-    if (diagnose && parent && !chain.length && !action.overlay && !parent.action.interruptedBy &&
-        action.at === undefined && independentStance(call)) {
-      while (parent && !chain.length && !parent.action.interruptedBy) {
-        parent = previous.get(parent);
-        chain = parent ? done.get(parent) ?? [] : [];
-      }
-    }
     if (parent && !chain.length) return refuse("dependency", "The entry action was dropped.",
       action.overlay === undefined ? "at" : "overlay", parent.action.id);
     const opening: number = !chain.length ? 0 : action.overlay === undefined
@@ -266,7 +321,8 @@ export function schedulePerformance(
       return refuse("timing", "The interrupting action must begin at the exact cut.", "at");
     const cut = action.until?.type === "instant" &&
       (action.until.performer !== performer || action.until.anchor !== action.id)
-      ? lookup({ performer: action.until.performer, action: action.until.anchor }) : [];
+      ? lookup({ performer: action.until.performer, action: action.until.anchor }, call) : [];
+    if (blocked?.has(call)) return refuse("dependency", "The required cut action was dropped.", "until");
     const prior = cut === chain ? chain : [...chain, ...cut];
     const pendingTracks: IPlacedTrack[] = [];
     const pendingEntities: IPerformanceTiming.IEntity[] = [];
@@ -276,10 +332,17 @@ export function schedulePerformance(
     function attempt(entry: number): ReturnType<typeof placeAction> {
       progress?.({ type: "action", performer, act: action.id });
       const began = progress ? performance.now() : 0;
+      const savedPerformer = activePerformer;
+      const savedCall = measuring;
+      measuring = call;
+      activePerformer = performer;
       try {
         return placeAction(context, measure, call, entry,
-          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state, alignment);
+          { actions: prior, cues, interactions: [] }, pendingTracks, pendingEntities, pendingHumans, agree, humans, next.get(call), state,
+          alignment, skipped && (() => depend(call, skipped)));
       } finally {
+        activePerformer = savedPerformer;
+        measuring = savedCall;
         progress?.({ type: "action", performer, act: action.id, milliseconds: performance.now() - began });
       }
     }
@@ -307,10 +370,13 @@ export function schedulePerformance(
         break;
       }
     }
+    if (blocked?.has(call)) return refuse("dependency", "A required action was dropped.", "timing");
     if (!placed.success) {
       errors.push(...placed.errors.map((e) => ({
         ...e, segments: [...path, ...e.segments],
-        ...(instances && { act: call.program.id, instance: instances.get(call)! }),
+        performer, act: call.program.id, ...(instances && { instance: instances.get(call)! }),
+        ...(e.kind === "parameter" && typeof e.segments.at(-1) === "string" &&
+          !("axis" in e) && { axis: e.segments.at(-1) }),
       })));
       active.delete(call);
       done.set(call, []);
@@ -318,7 +384,7 @@ export function schedulePerformance(
     }
     const rows: readonly Reader.IAction[] = placed.value;
     if (action.overlay !== undefined && rows[rows.length - 1]!.interval.end > chain[chain.length - 1]!.interval.end)
-      return refuse("timing", "The overlay outlasts its carrier.", "overlay");
+      return refuse("timing", `The overlay ends at ${rows.at(-1)!.interval.end} s after its carrier ends at ${chain.at(-1)!.interval.end} s.`, "overlay");
     if (targets) for (const [name, target] of targets) {
       if (target !== measured?.get(name))
         return refuse("timing", "The realized instant misses its pin.", "pins");
@@ -369,15 +435,17 @@ function pinTimes(rows: readonly Reader.IAction[], targets: ReadonlyMap<string, 
   return times;
 }
 
-function independentStance({ action, program }: IPerformanceCall): boolean {
-  if (action.until || action.pins?.length || action.interruptedBy || program.commands.length !== 1) return false;
-  const command = program.commands[0];
-  if (command?.type !== "compose") return false;
-  const { base, parts, timing, tail, stages, each } = command.law;
-  if (parts.length || stages?.length || tail?.length || each || timing.type !== "input") return false;
-  const actor = action.bindings.find((input) => input.name === command.input);
-  if (actor?.type !== "human" || !actor.binding?.timing?.phases.every((phase) => typeof phase.length === "number"))
-    return false;
-  const stance = base.type === "input" ? actor.binding.operands?.[base.name] : base;
-  return stance?.type === "stand" && !stance.props.on;
+function independentClock({ action, program }: IPerformanceCall): boolean {
+  if (action.overlay !== undefined || action.interruptedBy || !program.commands.length) return false;
+  return program.commands.every((command) => {
+    // These commands supply both endpoints on the film clock.
+    if (command.type === "hold" || command.type === "curve") return true;
+    if (command.type !== "compose") return false;
+    const { base, timing, stages, each } = command.law;
+    if (timing.type === "agreed" || stages?.length || each) return false;
+    const actor = action.bindings.find((input) => input.name === command.input);
+    if (actor?.type !== "human") return false;
+    const stance = base.type === "input" ? actor.binding?.operands?.[base.name] : base;
+    return stance?.type === "stand" && !stance.props.on;
+  });
 }

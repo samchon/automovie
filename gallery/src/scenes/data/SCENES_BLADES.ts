@@ -462,9 +462,13 @@ export const SCENES_BLADES: readonly IScene[] = [
       ]),
     ],
     [
-      carrier("scabbardA", "scabbard", "knight", "ari", "right", 15),
+      carrier("scabbardA", "scabbard", "ari", "right", 15, 0.065, {
+        blade: "knight", thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45,
+      }),
       seated("swordA", "armingSword", "scabbardA", "knight"),
-      carrier("scabbardB", "scabbard", "poitiers", "ben", "right", 15),
+      carrier("scabbardB", "scabbard", "ben", "right", 15, 0.065, {
+        blade: "poitiers", thickness: 0.02, throat: 0.05, throatLip: 0.006, mass: 0.45,
+      }),
       seated("swordB", "armingSword", "scabbardB", "poitiers"),
     ],
   ),
@@ -536,12 +540,16 @@ export const SCENES_BLADES: readonly IScene[] = [
       ]),
     ],
     [
-      carrier("sheathC", "sheath", "knife", "cal", "right", 0),
+      carrier("sheathC", "sheath", "cal", "right", 0, 0.085, {
+        blade: "knife", length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006, mass: 0.1,
+      }),
       {
         ...seated("knife", "knife", "sheathC"),
         params: { bladeLength: 0.178, bladeWidth: 0.031, hiltLength: 0.1236, balance: 0.01, mass: 0.32 },
       },
-      carrier("sheathD", "sheath", "dagger", "dee", "right", 0),
+      carrier("sheathD", "sheath", "dee", "right", 0, 0.085, {
+        blade: "dagger", length: 0.34, width: 0.045, thickness: 0.016, throat: 0.04, throatLip: 0.006, mass: 0.1,
+      }),
       {
         ...seated("dagger", "dagger", "sheathD"),
         params: { bladeLength: 0.33, bladeWidth: 0.022, hiltLength: 0.145, balance: 0.015, mass: 0.35 },

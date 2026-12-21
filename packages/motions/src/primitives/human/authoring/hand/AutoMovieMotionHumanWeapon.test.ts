@@ -68,6 +68,7 @@ describe("AutoMovieMotionHumanWeapon", () => {
         location,
         phases: AutoMovieMotionHumanWeapon.feint({ delivery: DELIVERY, share }),
         declare: () => [blow({ type: "feint", share }, "delivery", "shown")],
+        alongside: [stand()],
       }),
       promises: [
         { type: "order", instants: [own("a", "delivery"), own("a", "shown")] },
@@ -155,6 +156,7 @@ describe("AutoMovieMotionHumanWeapon", () => {
           }),
           AutoMovieMotionHumanWeapon.offer({ limb: "leftArm", start: "reach", end: "release" }),
         ],
+        alongside: [stand()],
       }),
       promises: [
         { type: "meet", a: { type: "region", region: "palmLeft" }, b: STERNUM, during: at("a", "press") },
@@ -177,6 +179,17 @@ function pair(body: string): IMotionFeatureCase["performers"] {
   ];
 }
 
+/** A standing track for the passive partner `b`, retaining floor contacts. */
+function stand() {
+  return playHumanOperand.compose({
+    location,
+    subject: "b",
+    action: "stand",
+    phases: [{ name: "stand", length: 0.1 }],
+    declare: () => [],
+  });
+}
+
 /** Performer `a` throws a right straight at `b`'s sternum, launched at `launch`, contact at `impact`. */
 function struck(
   name: string,
@@ -192,6 +205,7 @@ function struck(
       location,
       phases: BLOW,
       declare: () => [blow(outcome, "launch", "impact")],
+      alongside: [stand()],
     }),
     promises: [{ type: "order", instants: [own("a", "launch"), own("a", "impact")] }, ...promises],
   };

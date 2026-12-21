@@ -1,5 +1,9 @@
+import { AutoMovieGeometryKinematicsOperations as K } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanInput,
+  IAutoMovieMotionHumanSideRule,
+  IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerSelection,
@@ -7,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { handSite } from "../human-goals/handSite";
 import { interceptRequest } from "../human-intercept/interceptRequest";
 import type { ICallList } from "./ICallList";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -28,8 +33,15 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   const landings = new Map<string, Set<Target>>();
   const travelers = new Set<string>();
   const stations = new Map<string, Set<string>>();
-  const approaches = new Map<string, Set<NonNullable<ReturnType<typeof aimedSite>>["socket"]>>();
+  const hinges = new Map<string, Set<string>>();
+  const allSites = new Set<string>();
+  const approaches = new Map<string, Set<Model.IHumanoidSite["site"]>>();
   const initial = new Map<string, Set<string | undefined>>();
+  function needSocket(who: string, site: Model.IHumanoidSite["site"]): void {
+    if (!names.has(who)) names.set(who, new Set());
+    if (!approaches.has(who)) approaches.set(who, new Set());
+    approaches.get(who)!.add(site);
+  }
   function project({ entity, site }: { entity: string; site?: string }): void {
     if (!initial.has(entity)) initial.set(entity, new Set());
     initial.get(entity)!.add(site);
@@ -39,24 +51,36 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (site !== undefined) sites.add(site);
     stations.set(id, sites);
   }
-  function station(target?: Target, actor?: string): void {
+  function station(target?: Target, actor?: string, initialFrame: boolean = false): void {
     if (!target) return;
+    if (target.type === "between") {
+      station(target.a, actor, initialFrame);
+      station(target.b, actor, initialFrame);
+    }
+    if (target.type === "kept") {
+      station(target.of, actor, initialFrame);
+      station(target.from, actor, initialFrame);
+      station(target.to, actor, initialFrame);
+    }
     if (target.type === "proportional") {
-      station(target.toward, actor);
+      station(target.toward, actor, initialFrame);
       for (const length of [target.x, target.y, target.z]) if (length) {
-        station(length.from, actor);
+        station(length.from, actor, initialFrame);
         if (actor && length.shares)
           for (const name of Object.keys(length.shares) as (keyof typeof length.shares)[])
             if (length.shares[name]) dimensionsOf(length.person ?? actor)(name);
       }
     }
     if (target.type === "surfacePatch" && target.placement.type === "depth")
-      station(target.placement.from, actor);
+      station(target.placement.from, actor, initialFrame);
     if (target.type === "offset" || target.type === "extended" || target.type === "proportional" ||
         target.type === "surfacePatch")
-      if ("type" in target.of) return station(target.of, actor);
-    if ((target.type === "site" || target.type === "root") && target.entity)
-      select(target.entity, target.type === "site" ? target.site : undefined);
+      if ("type" in target.of) return station(target.of, actor, initialFrame);
+    if ((target.type === "site" || target.type === "root") && target.entity) {
+      const site: string | undefined = target.type === "site" ? target.site : undefined;
+      select(target.entity, site);
+      if (initialFrame) project({ entity: target.entity, site });
+    }
   }
   function dimensionsOf(actor: string) {
     return (name: keyof IAutoMovieBodyMeasure | "legLength") => {
@@ -68,10 +92,52 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       names.set(actor, selected);
     };
   }
+  function visitRule(rule: Context.IData<IAutoMovieMotionHumanSideRule>, actor: string): void {
+    if (rule.type === "toward") station(rule.target, actor, true);
+    if (rule.type === "strain") {
+      const { goal, leftTarget } = rule.goal;
+      station(goal.target, actor, true);
+      station(leftTarget, actor, true);
+      if (goal.effector.type === "hand") {
+        needSocket(actor, handSite("left", goal.effector.surface));
+        needSocket(actor, handSite("right", goal.effector.surface));
+      }
+    }
+    if ("otherwise" in rule && rule.otherwise) visitRule(rule.otherwise, actor);
+  }
+  function visitBinding(binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>, actor: string): void {
+    if (!binding) return;
+    for (const part of Object.values(binding.operands ?? {})) visit(actor, part);
+    for (const group of Object.values(binding.groups ?? {})) for (const part of group) visit(actor, part);
+    if (binding.sided) {
+      visitRule(binding.sided.by, actor);
+      visitBinding(binding.sided.left, actor);
+      visitBinding(binding.sided.right, actor);
+    }
+    if (binding.against) {
+      visitBinding(binding.against.then, actor);
+      visitBinding(binding.against.otherwise, actor);
+    }
+    if (binding.instead) visitBinding(binding.instead.play, actor);
+  }
   function visit(actor: string, part: IHumanAction.Part): void {
+    if (part.type === "sided") {
+      visitRule(part.by, actor);
+      visit(actor, part.left);
+      visit(actor, part.right);
+      return;
+    }
+    if (part.type === "holdsProp" || part.type === "freeHand") {
+      visit(actor, part.operation);
+      if (part.type === "holdsProp" && part.otherwise) visit(actor, part.otherwise);
+      return;
+    }
     const need = dimensionsOf(actor);
+    if (part.type === "swim") need("stature");
+    if (part.type === "scoot") for (const name of ["shank", "ankleHeight", "footBreadth"] as const) need(name);
     if (part.type === "tumble" && part.props.axis === "transverse") {
       tumblers.add(actor);
+      travelers.add(actor);
       if (!names.has(actor)) names.set(actor, new Set());
     }
     if (part.type === "answerForce") {
@@ -83,6 +149,11 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       travelers.add(actor);
       need("hipHeight");
       need("legLength");
+      if (part.props.within) {
+        need("stature");
+        need("shoulderHalfWidth");
+        need("upperArmRadius");
+      }
     }
     if (part.type === "travel") {
       travelers.add(actor);
@@ -90,22 +161,74 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
         need("hipHeight");
         need("legLength");
       }
+      if (part.props.gap !== undefined) {
+        needSocket(actor, "sternum");
+        if (typeof part.props.gap.distance === "object") {
+          need("upperArm");
+          need("forearm");
+        }
+      }
       const target = part.props.target;
-      if ("kind" in target && target.kind === "point" && target.frame === "stature")
-        need("stature");
+      if ("kind" in target) {
+        if (target.kind === "point" && target.frame === "stature") need("stature");
+        else if (target.kind === "prop") {
+          select(target.subject, target.point);
+          project({ entity: target.subject, site: target.point });
+        } else if (target.kind === "person") {
+          if (Object.hasOwn(K.HUMANOID_SURFACE_REGION_TABLE, target.region))
+            needSocket(target.subject, target.region);
+          else if (!names.has(target.subject)) names.set(target.subject, new Set());
+        }
+      } else station(target, actor, true);
+    }
+    if (part.type === "gripDrive" && part.props.mechanism.type === "swing" && part.props.mechanism.load) {
+      const { target } = part.props;
+      if (target.type === "site" && target.entity) {
+        const sites = hinges.get(target.entity) ?? new Set<string>();
+        sites.add(target.site);
+        hinges.set(target.entity, sites);
+        project({ entity: target.entity, site: target.site });
+      }
     }
     if (part.type === "stepClimb") {
       need("heel");
       need("footLength");
+    }
+    if (part.type === "climb" && part.props.route.type === "ladder") {
+      allSites.add(part.props.route.ladder);
+      select(part.props.route.ladder);
+      if (part.props.route.landing) select(part.props.route.landing.prop, part.props.route.landing.point);
+      for (const name of [
+        "stature", "hipHeight", "legLength", "shoulderHalfWidth", "shoulderHeight", "handBreadth",
+        "upperArm", "forearm", "footLength", "footBreadth", "heel",
+      ] as const) need(name);
+    }
+    if (part.type === "typing" && part.props.keyboard) {
+      select(part.props.keyboard);
+      need("hipHeight");
+    }
+    if (part.type === "pressSites" && part.props.arms !== "kept") {
+      const target = part.props.contacts[0]?.target;
+      if (target && "type" in target && target.type === "site" && target.entity) select(target.entity);
+      need("hipHeight");
     }
     if (part.type === "stepOver") {
       select(part.props.obstacle, "edge");
       select(part.props.obstacle, "top");
       for (const name of ["heel", "footLength", "hipHeight", "legLength"] as const) need(name);
     }
+    if (part.type === "flight" && part.props.landing === "body") {
+      tumblers.add(actor);
+      responses.add(actor);
+      travelers.add(actor);
+      if (!names.has(actor)) names.set(actor, new Set());
+    }
     if (part.type === "flightFall") {
       drops.add(actor);
       station(part.props.land);
+      const land = part.props.land;
+      if (land && (land.type === "site" || land.type === "root") && land.entity)
+        project({ entity: land.entity, site: land.type === "site" ? land.site : undefined });
     }
     if (part.type === "support" && !part.props.stances && part.props.keys?.length)
       for (const { kind, target, effector, end } of part.props.contacts) {
@@ -123,6 +246,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     if (part.type !== "flight") return;
     const { launch, land, point } = part.props;
     station(land);
+    if (land && (land.type === "site" || land.type === "root") && land.entity)
+      project({ entity: land.entity, site: land.type === "site" ? land.site : undefined });
     station(point);
     if (!launch || !("type" in launch) || launch.type !== "course") return;
     if (launch.start !== "support") station(launch.start);
@@ -133,7 +258,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       else if (launch.apex.hipHeight) need("hipHeight");
     }
   }
-  for (const { action, performer, program, ordinal } of list.calls) {
+  for (const { action, performer, program } of list.calls) {
     for (const item of action.bindings) if (item.type === "movement") {
       let source = item.value;
       while (source.type === "vehicle" && source.guide.type === "leader") source = source.guide.leader;
@@ -143,8 +268,7 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       }
     }
     for (const item of action.bindings) if (item.type === "human") {
-      for (const part of Object.values(item.binding?.operands ?? {})) if (part) visit(performer, part);
-      for (const group of Object.values(item.binding?.groups ?? {})) for (const part of group ?? []) visit(performer, part);
+      visitBinding(item.binding, performer);
     }
     for (const command of program.commands) if (command.type === "compose") {
       const item = action.bindings.find((row) => row.name === command.input);
@@ -152,15 +276,16 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       const { timing } = command.law;
       const sequence = timing.type === "sequence" ? timing.props : timing.type === "input"
         ? binding?.timing : timing.type === "agreed" ? timing.roles[timing.role]?.props : undefined;
-      if (sequence) visitPhaseSizes(sequence, binding?.lengths, dimensionsOf(performer));
-      if (sequence && (ordinal === 0 || (ordinal === 1 && list.performers.length === 1)) &&
-          timing.type !== "agreed") for (const { name, length } of sequence.phases) {
+      if (sequence) visitPhaseSizes(sequence, binding?.lengths, {
+        need: dimensionsOf(performer), side: (rule) => visitRule(rule, performer),
+      });
+      if (sequence && timing.type !== "agreed") for (const { name, length } of sequence.phases) {
         if (typeof length === "number" || binding?.lengths?.[name] !== undefined ||
             (length.type !== "aimed" && !(length.type === "transport" && length.pace))) continue;
         const frames = aimedFrames(length);
         if (frames) {
-          project(frames.from);
-          project(frames.to);
+          if (frames.from.entity) project({ entity: frames.from.entity, site: frames.from.site });
+          if (frames.to.entity) project({ entity: frames.to.entity, site: frames.to.site });
           continue;
         }
         const aim = aimedSite(length);
@@ -193,6 +318,10 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
     for (const target of targets) station(target, actor);
     if (!names.has(actor)) names.set(actor, new Set());
   }
+  for (const id of initial.keys()) {
+    const held = root.child("props")?.named(id)?.child("held")?.value;
+    if (held) needSocket(held.subject, held.side === "left" ? "gripLeft" : "gripRight");
+  }
   const people = [...names].flatMap(([actor, dimensions]) => {
     const source = root.child("performers")!.named(actor)?.child("source")?.value;
     if (source?.type !== "spawn") return [];
@@ -204,17 +333,31 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
   });
   const props = [...new Set([...stations.keys(), ...initial.keys()])].flatMap((id) => {
     const prop = root.child("props")?.named(id)?.value;
-    if (!prop || prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
-    const targets = prop.held ? undefined : initial.get(id);
-    if (!prop.fixed && !targets) return [];
-    const sites = new Set(stations.get(id));
-    for (const site of targets ?? []) if (site !== undefined) sites.add(site);
-    return [{ id, frame: prop.frame, sites: [...sites], fixed: !!prop.fixed, targets: [...targets ?? []],
-      model: sites.size && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
+    if (prop) {
+      if (prop.tracks?.length || prop.soft || prop.softSpan || prop.travels) return [];
+      const targets = initial.get(id);
+      if (!prop.fixed && !targets) return [];
+      const sites = new Set(stations.get(id));
+      if (prop.held) sites.add(prop.held.site);
+      for (const site of targets ?? []) if (site !== undefined) sites.add(site);
+      const loadAll = allSites.has(id);
+      return [{ id, frame: prop.frame, sites: [...sites], allSites: loadAll, fixed: !!prop.fixed, targets: [...targets ?? []],
+        held: prop.held,
+        model: (sites.size || loadAll) && prop.subject ? model(prop.subject, { type: "prop", id }) : undefined }];
+    }
+    const targets = initial.get(id);
+    if (!targets?.size) return [];
+    const source = root.child("performers")?.named(id)?.child("source")?.value;
+    if (source?.type !== "spawn") return [];
+    const sites = new Set<string>();
+    for (const site of targets) if (site !== undefined) sites.add(site);
+    const subject = model(source.subject, { type: "performer", id });
+    return [{ id, frame: source.frame, sites: [...sites], allSites: false, fixed: false, targets: [...targets], held: undefined,
+      model: sites.size && (subject.target === "model" || subject.target === "supplied-model") ? subject : undefined }];
   });
   const catches = list.calls.flatMap((call) => {
     const request = interceptRequest(call, 0, context);
     return request.success && request.value ? [request.value] : [];
   });
-  return { people, props, catches, animals: [...animals], forces: external ? root.field("forces")?.value : undefined };
+  return { people, props, hinges: [...hinges].map(([id, sites]) => ({ id, sites: [...sites] })), catches, animals: [...animals], forces: external ? root.field("forces")?.value : undefined };
 }

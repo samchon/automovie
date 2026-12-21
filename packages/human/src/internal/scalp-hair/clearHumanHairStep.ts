@@ -29,7 +29,8 @@ import { HUMAN_HAIR_FOLD } from "./HUMAN_HAIR_FOLD";
  * @param gap Distance to keep from the skin along the ray from the centre.
  * @param least Distance at which the proposed end may stay where it is. The
  *   source's fairing moves only points nearer than 2.8 mm, and to 3.2 mm.
- * @param incoming Unit direction of the previous step of a straight guide.
+ * @param incoming Direction to keep moving along, or the root's surface
+ *   normal on a step leaving a facet.
  */
 export function clearHumanHairStep(
   cranium: Pick<IHumanHairCranium, "centre" | "obstruct" | "radius">,
@@ -79,7 +80,7 @@ export function clearHumanHairStep(
       skin === null ||
       Math.max(Vector.norm(ray), reached) >= skin + (end === to ? least : gap)
     ) {
-      if (incoming === undefined || end === to ||
+      if (incoming === undefined ||
           Vector.dot(incoming, Vector.sub(end, from)) > length * HUMAN_HAIR_FOLD) return end;
       break;
     }

@@ -48,29 +48,11 @@ To add a production, follow the workspace README.
 - Use a runtime that can dispatch the required subagents.
 - Write no log or result file; read each run's events from the console.
 
-Use the commission's runtime settings. Run Codex by default. Read the session ID from the `thread.started` event.
-
-```powershell
-$brief | codex exec --sandbox workspace-write --enable multi_agent --json -
-```
-
-When the user selects Claude Code, set `$allowedTools` to the commission's approved tool rules, including agent dispatch and its verification commands.
-
-```powershell
-$sessionId = [guid]::NewGuid().ToString()
-$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --session-id $sessionId --verbose --output-format stream-json
-```
+Use the commission's configured agent runtime, model, effort and tool permissions, with workspace write access, subagent dispatch and structured console event output enabled. Keep runtime and model settings in run configuration rather than inside skills. Record the session ID from the runtime's startup event.
 
 ## Monitoring and resumption
 
-Record the session ID and observed runtime settings in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer to the same session. Monitor the run through handoff.
-
-```powershell
-# Codex
-$answer | codex exec --sandbox workspace-write resume --enable multi_agent --json $sessionId -
-# Claude Code
-$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --resume $sessionId --verbose --output-format stream-json
-```
+Record the session ID and observed runtime settings in the [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user and return each answer by resuming the same session ID under the same workspace and tool rules. Monitor the run through handoff.
 
 ## Findings and improvements
 

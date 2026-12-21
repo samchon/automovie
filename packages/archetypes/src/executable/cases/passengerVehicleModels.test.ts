@@ -1,10 +1,10 @@
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
@@ -137,7 +137,7 @@ describe("a transit bus", (): void => {
       near(rail.frame.translation.y, FLOOR + (95 * INCH) / 2, `${door} y`);
       near(rail.frame.translation.z, z, `${door} z`);
       near(
-        AutoMovieArchetypeFrame.axis(rail.frame, "x").y,
+        AutoMovieGeometryTransform.axis(rail.frame, "x").y,
         1,
         `${door} upright`,
       );
@@ -152,7 +152,7 @@ describe("a transit bus", (): void => {
       "in the aisle",
     );
     near(seat.frame.translation.y, FLOOR + 0.46, "height");
-    near(AutoMovieArchetypeFrame.axis(seat.frame, "z").z, 1, "forward");
+    near(AutoMovieGeometryTransform.axis(seat.frame, "z").z, 1, "forward");
   });
 
   test("keeps every outer deck strip clear of the tyres under a deck laid end to end", (): void => {

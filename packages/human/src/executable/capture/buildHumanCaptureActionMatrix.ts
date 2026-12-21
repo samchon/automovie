@@ -41,7 +41,7 @@ import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
  */
 export function buildHumanCaptureActionMatrix(
   input: IHumanVisemeScene,
-  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "report",
+  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "blink-matrix" | "report",
   centre: THREE.Vector3,
   size: number,
   onPlaced?: () => void,
@@ -62,6 +62,8 @@ export function buildHumanCaptureActionMatrix(
     actions = listHumanCaptureCombinedActions(prepared, phrase);
   } else if (kind === "tongue-matrix") {
     actions = listHumanCaptureTongueActions(prepared);
+  } else if (kind === "blink-matrix") {
+    actions = listHumanCaptureExpressionActions(prepared.skeleton.id, [], "blink");
   } else if (kind === "mouth-matrix") {
     actions = listHumanCaptureMouthActions(prepared);
     const limit: number = prepareHumanCaptureLimit(prepared.skeleton)(
@@ -100,7 +102,7 @@ export function buildHumanCaptureActionMatrix(
   }
   const { frames, sweep }: IHumanCaptureActionPlan = kind === "report"
     ? plan!
-    : listHumanCaptureActionFrames(actions, kind);
+    : listHumanCaptureActionFrames(actions, kind === "blink-matrix" ? "expression-matrix" : kind);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
     prepared,
     actions,
@@ -118,6 +120,13 @@ export function buildHumanCaptureActionMatrix(
           size,
         );
   const aim: THREE.Vector3 = new THREE.Vector3();
+  // The cervical pivot sits below and behind the ear midpoint. Bind
+  // the portrait to the latter before the first pose moves the head.
+  const portrait = input.bitragionMm === undefined
+    ? undefined
+    : requireHumanCaptureJoint(instance.model.bones, "head").worldToLocal(
+        root.localToWorld(new THREE.Vector3().fromArray(input.bitragionMm).multiplyScalar(0.001)),
+      );
   const place: ReturnType<typeof prepareHumanCaptureCamera> = prepareHumanCaptureCamera(
     camera,
   );
@@ -169,7 +178,9 @@ export function buildHumanCaptureActionMatrix(
         requireHumanCaptureJoint(instance.model.helpers, "tongueBlade").getWorldPosition(aim);
         range = 0.22;
       } else if (focus === "face") {
-        requireHumanCaptureJoint(instance.model.bones, "head").getWorldPosition(aim);
+        const head = requireHumanCaptureJoint(instance.model.bones, "head");
+        if (portrait === undefined) head.getWorldPosition(aim);
+        else head.localToWorld(aim.copy(portrait));
         range = 0.5;
       } else {
         frameRegion ??= prepareHumanCaptureRegion();

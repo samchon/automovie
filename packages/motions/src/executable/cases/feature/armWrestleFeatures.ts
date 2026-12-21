@@ -119,6 +119,7 @@ function chair(subject: string, z: number, yaw: number): IAutoMovieMotionPerform
 function table(): IAutoMovieMotionPerformance.IProp {
   return AutoMovieMotionHumanObject.prop({
     id: "table",
+    fixed: true,
     location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 110, column: 5 },
     subject: AutoMovieArchetypeTable.create(
       { location: { file: "packages/motions/src/executable/cases/feature/armWrestleFeatures.ts", line: 111, column: 47 }, kind: "dining", mass: 25 },

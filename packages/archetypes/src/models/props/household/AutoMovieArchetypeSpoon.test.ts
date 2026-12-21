@@ -118,6 +118,7 @@ describe("AutoMovieArchetypeSpoon", (): void => {
         `${length} toward +Z`,
       );
       assert.equal(face.direction, "normal");
+      assert.equal(face.symmetry, undefined);
       assert.equal(grip.grip, "precision");
     }
   });

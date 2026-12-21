@@ -19,8 +19,8 @@ import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { curlHumanHair } from "./curlHumanHair";
 import { emitHumanHairCards } from "./emitHumanHairCards";
 import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
-import { roundHumanHairTurns } from "./roundHumanHairTurns";
 import { prepareHumanHeadHair } from "./prepareHumanHeadHair";
+import { roundHumanHairTurns } from "./roundHumanHairTurns";
 
 /** Curve diameters that define the classes, centimetres: Richena et al. 2025, figure S2. */
 const LIMITS: readonly (readonly [AutoMovieHumanHairCurl, number, number])[] = [
@@ -189,20 +189,40 @@ test("a short cut is longest at the crown, shorter at the sides and shortest at 
   }
 });
 
-test("a buzzed crop stands on the scalp and a longer one falls", (): void => {
+test("a buzzed crop stands on the scalp and a longer or short swept cut falls", (): void => {
   /** Mean rise of the tips over the skin as a share of the hair's length. */
-  function stand(length: number): number {
-    const cut: AutoMovieVector3Tuple[][] = guides(drape({ length }));
+  function stand(hair: Partial<IAutoMovieHumanScalpHair>): number {
+    const cut: AutoMovieVector3Tuple[][] = guides(drape(hair));
     return cut.reduce((sum: number, guide: AutoMovieVector3Tuple[]): number =>
-      sum + Math.hypot(...guide.at(-1)!) - 0.1, 0) / cut.length / (length / 1000);
+      sum + Math.hypot(...guide.at(-1)!) - 0.1, 0) / cut.length / ((hair.length ?? 60) / 1000);
   }
-  assert.ok(stand(18) > 0.5);
-  assert.ok(stand(60) < 0.5);
+  assert.ok(stand({ length: 18 }) > 0.5);
+  assert.ok(stand({ length: 60 }) < 0.5);
+  assert.ok(stand({ style: "short", length: 18 }) < 0.5);
+});
+
+test("a standing crop overlaps adjacent roots when seen normal to the scalp", (): void => {
+  // The nominal allocation covers a hemisphere in cells of this mean area.
+  // Even after foreshortening, a lock should span a neighbouring cell.
+  const pitch: number = Math.sqrt(2 * Math.PI * 0.1 * 0.1 / 1601);
+  for (const guide of guides(drape({ length: 18 }))) {
+    const root: AutoMovieVector3Tuple = guide[0]!;
+    const tip: AutoMovieVector3Tuple = guide.at(-1)!;
+    const radial: number = dot(root, tip) / dot(root, root);
+    const span: number = Math.hypot(...tip.map((x: number, i: number): number => x - radial * root[i]!));
+    assert.ok(span >= pitch, `Projected reach ${span} falls short of ${pitch}.`);
+  }
 });
 
 test("a bob hangs every guide to one level below the vertex", (): void => {
   for (const radius of [0.085, 0.1]) {
-    const strands: AutoMovieVector3Tuple[][] = guides(drape({ style: "bob", length: 160 }, radius));
+    const hair: IHumanScalpHair = drape({ style: "bob", length: 160 }, radius);
+    const strands: AutoMovieVector3Tuple[][] = guides(hair);
+    const { positions }: IAutoMovieMesh = hair.create();
+    for (const end of hair.strands.starts.slice(1)) {
+      assert.ok(nclose(positions[6 * end - 5]!, radius - 0.16, 1e-12));
+      assert.ok(nclose(positions[6 * end - 2]!, radius - 0.16, 1e-12));
+    }
     for (const guide of strands) {
       assert.ok(nclose(guide.at(-1)![1], radius - 0.16, 1e-12));
       assert.ok(guide.slice(0, -1).every((point: AutoMovieVector3Tuple): boolean => point[1] > radius - 0.16));
@@ -302,9 +322,23 @@ test("a card keeps the outer side of its root along the hair without twisting", 
     ];
     assert.ok(dot(face, a!) > 0);
   }
-  // A guide that leaves along its own normal has no side to carry.
-  assert.throws((): IAutoMovieMesh => emitHumanHairCards({
+  // A guide that leaves along its own normal picks an orthogonal side axis
+  // instead of failing, while a zero-length step is still refused.
+  const upright: IAutoMovieMesh = emitHumanHairCards({
     points: Float64Array.of(0, 0.1, 0, 0, 0.11, 0), starts: Uint32Array.of(0, 2), normals: Float64Array.of(0, 1, 0),
+  }, 0.018);
+  assert.equal(upright.positions.length, 12);
+  assert.ok(nclose(
+    Math.hypot(
+      upright.positions[3]! - upright.positions[0]!,
+      upright.positions[4]! - upright.positions[1]!,
+      upright.positions[5]! - upright.positions[2]!,
+    ),
+    0.018 * 0.8,
+    1e-12,
+  ));
+  assert.throws((): IAutoMovieMesh => emitHumanHairCards({
+    points: Float64Array.of(0, 0.1, 0, 0, 0.1, 0), starts: Uint32Array.of(0, 2), normals: Float64Array.of(0, 1, 0),
   }, 0.018), /no direction or side/u);
 });
 

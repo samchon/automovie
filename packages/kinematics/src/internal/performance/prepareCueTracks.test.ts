@@ -3,6 +3,34 @@ import { test } from "vitest";
 
 import { prepareCueTracks } from "./prepareCueTracks";
 
+test("passing fronts project the opening position along the front and clamp behind it", () => {
+  const front = {
+    type: "passing" as const, from: { x: 1, y: 0, z: 0 }, direction: { x: 1, y: 0, z: 0 },
+    speed: 2, width: 4, time: 3,
+  };
+  const result = prepareCueTracks({
+    ahead: { ...front, at: { type: "root", entity: "actor" } },
+    behind: { ...front, at: { x: -3, y: 0, z: 0 } },
+    missing: { ...front, at: { type: "root", entity: "absent" } },
+  }, (id) => id === "actor" ? { x: 7, y: 10, z: 0 } : undefined);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["cues", "missing", "at"]);
+  assert.deepEqual(result.value?.map(({ filmSecond }) => filmSecond), [6, 7, 8, 3, 4, 5]);
+});
+
+test("a pulse window excludes its end and rejects an invalid rate even when joining", () => {
+  const pulse = {
+    type: "pulse" as const, key: "a", seed: "crowd", staggered: true, start: 1, end: 2,
+    shared: { rate: 2, chance: 1 }, own: { minimum: 2, maximum: 4 },
+  };
+  const result = prepareCueTracks({
+    valid: pulse, invalid: { ...pulse, own: { minimum: 0, maximum: 1 } },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors[0]!.segments, ["cues", "invalid", "own", "minimum"]);
+  assert.deepEqual(result.value?.map(({ filmSecond }) => filmSecond), [1, 1.5]);
+});
+
 test("a failed wave retains only the ordered prefix with the offending authored distance", () => {
   const wave = prepareCueTracks({ hall: { type: "sectionWave", wave: {
     type: "metres", distances: [0, 4, 2], start: 1, speed: 2,

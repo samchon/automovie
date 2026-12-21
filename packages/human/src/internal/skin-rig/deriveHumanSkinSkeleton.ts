@@ -127,7 +127,27 @@ export function deriveHumanSkinSkeleton(
       twist: { x: 0, y: -latSign, z: 0 },
     };
   }
-  function kneeAxes(latSign: 1 | -1): IAutoMovieJointAxes {
+  function kneeAxes(
+    latSign: 1 | -1,
+    tibia: IAutoMovieHumanSegmentFrame,
+    knee: IAutoMovieHumanSegmentFrame | undefined,
+  ): IAutoMovieJointAxes {
+    if (knee) {
+      // Keep the malleolar frame for skin transport. The hinge is measured
+      // independently of tibial torsion, in the same world chart.
+      function local(direction: AutoMovieVector3Tuple, sign: number): IAutoMovieVector3 {
+        return {
+          x: sign * dot3(tibia.axes[0], direction),
+          y: sign * dot3(tibia.axes[1], direction),
+          z: sign * dot3(tibia.axes[2], direction),
+        };
+      }
+      return {
+        flexion: local(knee.axes[2], -1),
+        abduction: local(knee.axes[0], -latSign),
+        twist: local(knee.axes[1], -latSign),
+      };
+    }
     return {
       flexion: { x: 0, y: 0, z: -1 },
       abduction: { x: -latSign, y: 0, z: 0 },
@@ -379,6 +399,7 @@ export function deriveHumanSkinSkeleton(
     const lowerLegBone = `${side}LowerLeg` as AutoMovieHumanoidBone;
     const footBone = `${side}Foot` as AutoMovieHumanoidBone;
     const toesBone = `${side}Toes` as AutoMovieHumanoidBone;
+    const shin = oriented(tibia);
 
     worldBones.push(
       {
@@ -401,8 +422,8 @@ export function deriveHumanSkinSkeleton(
       {
         bone: lowerLegBone,
         parent: upperLegBone,
-        frame: oriented(tibia),
-        axes: kneeAxes(latSign),
+        frame: shin,
+        axes: kneeAxes(latSign, shin, limb.knee && oriented(limb.knee)),
         constraint: {
           flexion: range(-5, 150),
           abduction: range(-8, 8),
@@ -740,6 +761,7 @@ function prepareSkinSide(
     hand,
     femur,
     tibia,
+    knee: frames.has("knee") ? read("knee") : undefined,
     foot,
     toes,
     /** The sternoclavicular frame, where the figure measures one. */

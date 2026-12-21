@@ -45,13 +45,13 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
       ? store.values.get(key.input) : undefined;
     let input: string;
-    let ordered: IAutoMovieCompilerRegistry.IKey<unknown> = key;
+    let normalize: (() => IAutoMovieCompilerRegistry.IKey<unknown>) | undefined;
     if (argument) input = argument.inputDigest ??= digest(key.input);
     else {
       const encoded: IEncoding = encode(key.input, store.handles);
       input = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
-      if (encoded.shared) ordered = { ...key, input: decode(encoded.bytes) };
-      else if (encoded.unordered) ordered = orderMaps(key);
+      if (encoded.shared) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => ({ ...key, input: decode(encoded.bytes) });
+      else if (encoded.unordered) normalize = (): IAutoMovieCompilerRegistry.IKey<unknown> => orderMaps(key);
     }
     const content: string = digest([query.name, key.type, input, key.occurrence]);
     const capture = !request.stack.size ? store.capture : undefined;
@@ -59,16 +59,19 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
     // An immutable hit needs a local address only when archiving the request.
     const local = !shared || capture ? digest([request.namespace, content]) : content;
     const id: string = shared ? content : local;
-    const memo: IMemo = evaluate(request, id, query, ordered, true, content);
+    const memo: IMemo = evaluate(request, id, query, key, true, content, normalize);
     if (!request.stack.size) {
       if (!memo.untracked) capture?.set(local, memo.value!.result);
     } else if (memo.durability !== 2 || memo.untracked) {
       // An immutable answer cannot invalidate its caller. Retaining a
       // reference would keep a header alive even after value eviction.
-      frame.reads.push({ type: "query", id: memo.id });
-      frame.durability = Math.min(frame.durability, memo.durability);
-      frame.changed = Math.max(frame.changed, memo.changed);
-      frame.untracked ||= memo.untracked;
+      if (!request.seen?.has(memo.id)) {
+        (request.seen ??= new Set()).add(memo.id);
+        frame.reads.push({ type: "query", id: memo.id });
+        frame.durability = Math.min(frame.durability, memo.durability);
+        frame.changed = Math.max(frame.changed, memo.changed);
+        frame.untracked ||= memo.untracked;
+      }
     }
     const result: ReturnType<IQuery["execute"]> = memo.value!.result;
     return (request.stack.size === 0 ? structuredClone(result) : result) as

@@ -3,8 +3,15 @@ import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 import { humanF1JointsLittletoe1 } from "../../kinematics/f1-joints/humanF1JointsLittletoe1";
 import { humanF1JointsLittletoe2 } from "../../kinematics/f1-joints/humanF1JointsLittletoe2";
 import { humanF1JointsLittletoeEnd } from "../../kinematics/f1-joints/humanF1JointsLittletoeEnd";
-import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
+import { buildHumanToeSketches } from "../../limbs/distal-wall/buildHumanToeSketches";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
+import { HUMAN_F1_TOE_SKETCHES } from "./HUMAN_F1_TOE_SKETCHES";
+
+const sketch = HUMAN_F1_TOE_SKETCHES["toe.little"]!;
+const path: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves"> = {
+  centres: [humanF1JointsLittletoe1, humanF1JointsLittletoe2, humanF1JointsLittletoeEnd],
+  halves: [5],
+};
 
 /**
  * f1's toe.little tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -24,48 +31,7 @@ import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF
  */
 export const HUMAN_F1_TOE_LITTLE: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.little",
-  centres: [humanF1JointsLittletoe1, humanF1JointsLittletoe2, humanF1JointsLittletoeEnd],
-  halves: [5],
+  ...path,
   up: humanF1PlacementDirection("toe.little.up"),
-  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
-  // The centre and tangential offsets can fall on half divisions.
-  ...buildHumanDigitWall(
-    [
-      {
-        stationMm: 20,
-        depth: 1448,
-        breadth: 1205,
-        centre: [-236, -115.5],
-        contour: {
-          contacts: [138.5, -69, 75.5, -56],
-          medians: [0.4994, 0.4996, 0.4993, 0.4983],
-          shoulders: [0.5, 0.5, 0.5, 0.5, 0.5, 0.4999, 0.4998, 0.4998],
-        },
-      },
-      {
-        stationMm: 25,
-        depth: 1256,
-        breadth: 1113,
-        centre: [-246, -63.5],
-        contour: {
-          contacts: [41.5, -177, 71.5, -99],
-          medians: [0.4993, 0.4996, 0.4993, 0.4988],
-          shoulders: [0.4999, 0.5, 0.5, 0.5, 0.5, 0.4999, 0.5002, 0.5002],
-        },
-      },
-      {
-        stationMm: 30,
-        depth: 850,
-        breadth: 887,
-        centre: [-247, -23.5],
-        contour: {
-          contacts: [-21.5, -110, 76.5, -100],
-          medians: [0.499, 0.4998, 0.4996, 0.4974],
-          shoulders: [0.4995, 0.5, 0.5, 0.5, 0.5, 0.4999, 0.5002, 0.4998],
-        },
-      },
-    ],
-    33.63,
-    100,
-  ),
+  ...buildHumanToeSketches(path, sketch.rows, sketch.poleOffsetMm),
 };

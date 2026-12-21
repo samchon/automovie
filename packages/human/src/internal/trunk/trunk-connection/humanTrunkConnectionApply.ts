@@ -1,6 +1,8 @@
 import {
   AutoMovieGeometryViewOutline,
+  AutoMovieGeometryViewOutlineRead,
   AutoMovieGeometryViewParallelAxis,
+  AutoMovieGeometryViewParameter,
 } from "@automovie/geometry";
 import type {
   IAutoMovieHumanSourceDefinition,
@@ -19,9 +21,8 @@ import { humanTrunkConnectionReplace } from "./humanTrunkConnectionReplace";
 
 /**
  * Replace the named neck boundary only after preparing the unchanged old
- * sources. Copying all old parameter jets preserves their lower polynomial
- * spans; only spans incident to this boundary receive new conditions. Native
- * quarter fullness and actual axis origin remain independent owners.
+ * sources. Preserve the world back profile at stations inside the last
+ * section span when the neck moves the section centre off the midpoint.
  */
 export function humanTrunkConnectionApply(
   definition: IAutoMovieHumanSourceDefinition,
@@ -78,6 +79,7 @@ export function humanTrunkConnectionApply(
     // to mm can change the last bit of the named station. For g(s) = c f(s/c)
     // the first derivative is unchanged and the second is divided by c.
     const c = HUMAN_CONSTRUCTION_VIEW_METRES;
+    const back: IAutoMovieViewPart.IOutline = edge(original.front.negative, 2);
     const axis: typeof view.axis = {
       ...view.axis,
       origin: {
@@ -89,6 +91,7 @@ export function humanTrunkConnectionApply(
         ]),
       },
     };
+    preserveBack(axis.origin.x, original.front.negative, back, ends, at);
     // The native part queries the original mm station. Its metre round trip
     // can land one ulp inside the previous quintic, where the neighbouring
     // curvature is already different. Retain the actual shared knot in mm.
@@ -130,7 +133,7 @@ export function humanTrunkConnectionApply(
       axis: { ...evaluated.value, parallel: axis },
       front: {
         positive: edge(original.front.positive, 0),
-        negative: edge(original.front.negative, 2),
+        negative: back,
       },
       side: {
         positive: edge(original.side.positive, 1),
@@ -155,5 +158,44 @@ export function humanTrunkConnectionApply(
       view: null,
       diagnostics: [...definition.diagnostics, diagnostic],
     };
+  }
+}
+
+/** The axis includes back landmarks between section knots. At those
+ * landmarks X = axis + signed posterior extent, including both derivatives
+ * in the common normalized parameter of humanTrunkAxisCreate.
+ */
+function preserveBack(
+  axis: IAutoMovieViewPart.IOutline,
+  before: IAutoMovieViewPart.IOutline,
+  after: IAutoMovieViewPart.IOutline,
+  ends: IAutoMovieViewOutline.IEnds,
+  at: number,
+): void {
+  const c = HUMAN_CONSTRUCTION_VIEW_METRES;
+  const index: number = before.knots.findIndex((k) => k.station === at);
+  const lower = before.knots[index - 1];
+  if (!lower) return;
+  const interior = axis.knots.filter(
+    (k) => k.station > lower.station * c && k.station < at * c,
+  );
+  if (!interior.length) return;
+  const old = AutoMovieGeometryViewOutline.create(before, ends);
+  const next = AutoMovieGeometryViewOutline.create(after, ends);
+  if (!old.success) throw new Error(humanResultReason(old));
+  if (!next.success) throw new Error(humanResultReason(next));
+  const { parameter, domain } = old.value;
+  const span: number = AutoMovieGeometryViewParameter.at(parameter, domain[1]) -
+    AutoMovieGeometryViewParameter.at(parameter, domain[0]);
+  for (const knot of interior) {
+    const a = AutoMovieGeometryViewOutlineRead.at(old.value, knot.station / c);
+    const b = AutoMovieGeometryViewOutlineRead.at(next.value, knot.station / c);
+    if (!a.success) throw new Error(humanResultReason(a));
+    if (!b.success) throw new Error(humanResultReason(b));
+    if (!knot.jet || knot.jet.first === null || knot.jet.second === null)
+      throw new Error("A posterior landmark needs both axis derivatives.");
+    knot.value += c * (a.value.value - b.value.value);
+    knot.jet.first += c * span * (a.value.parameterJet[0] - b.value.parameterJet[0]);
+    knot.jet.second += c * span * span * (a.value.parameterJet[1] - b.value.parameterJet[1]);
   }
 }

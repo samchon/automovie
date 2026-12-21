@@ -29,10 +29,20 @@ export function prepareEquinePackLoadArchetype(
         mass: { ...positive, unit: "kg", source: "Mass of one loaded box" },
       },
     },
-    parts: [{ id: "load", shape: { type: "box", width: length, height: thickness, depth: height } }],
+    parts: [
+      {
+        id: "load",
+        shape: {
+          type: "box",
+          width: { dimension: "length" },
+          height: { dimension: "thickness" },
+          depth: { dimension: "height" },
+        },
+      },
+    ],
     connections: [{ parent: { part: null }, child: { part: "load", align: { y: "min" } } }],
     sites: [{ id: "base", kind: "surface", at: { part: null } }],
-    physics: { mass, material: "wood" },
+    physics: { mass: { dimension: "mass" }, material: "wood" },
   };
   return { models: { leftLoad: box, rightLoad: box } };
 }

@@ -1,6 +1,10 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
-import type { IAutoMovieCompilerQueryContext as Context, IAutoMovieMotionHumanBinding as Binding } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionHumanBinding as Binding,
+  IAutoMovieMotionHumanPartTravel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -74,6 +78,35 @@ test("an upright landing projects both measured soles once and never borrows a c
   assert.equal(reads, 0);
   assert.deepEqual(standingExit(item, input)?.position, { x: 1, y: 0.25, z: 3.875 });
   assert.equal(reads, 1);
+  const support = item.parts[0]!;
+  assert.ok(support.type === "support");
+  const fullTurn: IHumanAction = { ...item, parts: [{ type: "support", props: {
+    ...support.props,
+    keys: [{ time: "end", posture: { pitch: 0, roll: 0, yaw: -360, lift: 0, joints: {} } }],
+  } }] };
+  assert.deepEqual(standingExit(fullTurn, input), { position: { x: 1, y: 0.25, z: 3.875 }, rotation: frame.rotation });
+  const halfTurn: IHumanAction = { ...item, parts: [{ type: "support", props: {
+    ...support.props,
+    keys: [{ time: "end", posture: { pitch: 0, roll: 0, yaw: 180, lift: 0, joints: {} } }],
+  } }] };
+  const turned = standingExit(halfTurn, input);
+  assert.ok(turned);
+  assert.ok(nclose(turned.position.x, 1, 1e-12) && nclose(turned.position.y, 0.25, 1e-12) &&
+    nclose(turned.position.z, 4.125, 1e-12));
+  // A pitched sprint-start ("leaning") with terminal hand contacts still yields its upright foot midpoint.
+  const sprintStart: IHumanAction = {
+    ...item,
+    row: { ...item.row, exitBase: "leaning" },
+    parts: [{ type: "support", props: {
+      keys: [{ time: "end", posture: { pitch: 75, roll: 0, yaw: 0, lift: 0, joints: {} } }],
+      contacts: [
+        ...(support.props.contacts ?? []),
+        { effector: { type: "hand", side: "left" } },
+        { effector: { type: "hand", side: "right" } },
+      ],
+    } }],
+  };
+  assert.deepEqual(standingExit(sprintStart, input)?.position, { x: 1, y: 0.25, z: 3.875 });
   assert.equal(standingExit(item, { ...input, facts: undefined }), undefined);
 });
 
@@ -89,11 +122,14 @@ test("travel publishes the closing step on the placed clock without hashing the 
     ++digests;
     return context.digest(value);
   } };
-  function prepare(first: string) {
+  function prepare(first: string, nested = false) {
+    const duration = { type: "operation", operation: { type: "input", name: "route" } } as const;
     const a = call("a", {
       timing: { phases: [
         { name: first, length: 1 },
-        { name: "move", length: { type: "operation", operation: { type: "input", name: "route" } } },
+        { name: "move", length: nested
+          ? { type: "entered", family: "earlier", event: "arrival", otherwise: duration }
+          : duration },
         { name: "rest", length: 2 },
       ] },
       decisive: "arrive", omitPhaseEvents: true, operands: { route },
@@ -113,6 +149,9 @@ test("travel publishes the closing step on the placed clock without hashing the 
   assert.deepEqual(result.value.clock.events, [
     { name: "lastFootfall", filmSecond: 2.5 }, { name: "arrive", filmSecond: 2.5 },
   ]);
+  const nested = prepare("wait", true);
+  assert.ok(nested.success);
+  assert.deepEqual(nested.value.clock, result.value.clock);
   const conflict = prepare("arrive");
   assert.ok(!conflict.success && conflict.errors[0]!.kind === "conflict");
   assert.equal(digests, 0);
@@ -266,6 +305,28 @@ test("alternate touches measure the entered fingertip once across distinct targe
   assert.equal(reads, 1);
 });
 
+test("a carried root reaches a world mark from the grip after a lead-in with another actor", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const at = (x: number) => ({ ...frame, position: { ...frame.position, x } });
+  const rig = prepareBarRig({ actor: "a",
+    skeleton: { id: "body", bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "gripLeft", bone: "hips", frame: at(0.5) }],
+  });
+  const hold = call("a", { timing: { phases: [{ name: "wait", length: 1 }] }, groups: { parts: [] } }, 0);
+  const place = call("a", { timing: { phases: [{ name: "move", length: {
+    type: "aimed", target: 0, reach: { type: "frames",
+      from: { type: "root", entity: "parcel" }, to: { type: "world", transform: at(3.25) } },
+  } }] }, groups: { parts: [] } }, 1);
+  const result = schedulePerformance(context, clock, ["a", "b"], [hold, {
+    ...place, ordinal: 1, action: { ...place.action, id: "put" }, entry: () => at(2),
+    bar: () => ({ rig, joints: [] }), facts: { measures: [], stations: [], attachments: [{
+      id: "parcel", subject: "a", side: "left", grip: at(0.25), sites: [],
+    }] },
+  }], []);
+  assert.ok(result.success);
+  assert.ok(nclose(result.value.actions[1]!.interval.end, 1 + 0.58574, 1e-14));
+});
+
 test("only a stationary closure at the seam preserves the tool tip for the next reach", () => {
   let reads = 0;
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -316,6 +377,113 @@ test("shuffle steps close after both feet land and stay inside the action", () =
   }
   for (const result of [shuffle(3, "step", false), shuffle(1, "step", true), shuffle(0, "drag", false)])
     assert.ok(!result.success && result.errors[0]!.kind === "timing");
+});
+
+test("entered intervals use the previous published event and compare the declared acting sides", () => {
+  function action(id: string, at: number, other?: true, family = "phrase"): IPerformanceCall {
+    const source = call("a", {
+      family, timing: { phases: [
+        { name: "lead", length: { type: "entered", family: "phrase", event: "accent", otherwise: 1,
+          interval: { limb: "hand", side: { type: "dominant", limb: "hand", other }, same: 4, alternating: 3 } } },
+        { name: "accent", length: 1 },
+      ] }, groups: { parts: [] },
+    }, at);
+    return { ...source, action: { ...source.action, id } };
+  }
+  for (const [family, other, expected] of [
+    ["phrase", undefined, 5], ["phrase", true, 4], ["different", true, 3],
+  ] as const) {
+    const result = schedulePerformance(context, clock, ["a"],
+      [action("first", 0, undefined, family), action("second", 2, other)], []);
+    assert.ok(result.success);
+    assert.equal(result.value.actions[1]!.events.find((event) => event.name === "accent")?.filmSecond, expected);
+  }
+});
+
+test("an occurrence draws one repeatable reaction interval for the declared sense", () => {
+  function reaction(seed: string, sense: "seen" | "heard") {
+    const action = call("a", {
+      timing: { phases: [
+        { name: "wait", length: { type: "latency", sense }, event: false, fixed: true },
+        { name: "move", length: 1 },
+      ] }, groups: { parts: [] },
+    }, 0);
+    const result = schedulePerformance(context, clock, ["a"], [action], [], {
+      performers: [{ id: "a", seed }], props: [],
+    });
+    assert.ok(result.success);
+    const row = result.value.actions[0]!;
+    assert.ok(!row.events.some(({ name }) => name === "wait"));
+    const time = row.instants.find(({ name }) => name === "move")!.filmSecond;
+    assert.ok(time > 0 && row.interval.end === time + 1);
+    return time;
+  }
+  const seen = reaction("one", "seen");
+  assert.equal(reaction("one", "seen"), seen);
+  assert.notEqual(reaction("one", "heard"), seen);
+  assert.notEqual(reaction("two", "seen"), seen);
+});
+
+test("diagnosis never substitutes a pose or an entered clock across a missing predecessor", () => {
+  function action(id: string, ordinal: number, reads: "pose" | "clock" | "none"): IPerformanceCall {
+    const source = call("a", {
+      timing: { phases: [{ name: "wait", length: reads === "clock"
+        ? { type: "entered", family: "phrase", event: "accent", otherwise: 1 }
+        : ordinal ? 1 : -1 }] }, groups: { parts: [] },
+      operands: { stance: { type: "stand", props: {} } },
+    }, ordinal);
+    const command = source.program.commands[0]!;
+    assert.ok(command.type === "compose");
+    return { ...source, ordinal, action: { ...source.action, id }, program: {
+      ...source.program, commands: [{ ...command, law: { ...command.law,
+        base: reads === "pose" ? command.law.base : { type: "input", operation: "stand", name: "stance" },
+      } }],
+    } };
+  }
+  const calls = [action("bad", 0, "none"), action("entered", 1, "pose"),
+    action("history", 2, "clock"), action("independent", 3, "none")];
+  const report = schedulePerformance(context, clock, ["a"], calls, [], undefined, true);
+  assert.ok(!report.success);
+  assert.deepEqual(report.errors.map((error) => error.firstDroppedAction), [undefined, "bad", "bad"]);
+  assert.deepEqual(report.value.actions.map((row) => row.action), ["independent"]);
+  assert.deepEqual(report.value.humans?.map(({ row }) => row.action), ["independent"]);
+  const strict = schedulePerformance(context, clock, ["a"], calls, []);
+  assert.ok(!strict.success && !strict.value.actions.length);
+});
+
+test("mechanism events follow the drive window independently of touch and withdrawal", () => {
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  for (const separate of [false, true]) {
+    const action = call("a", {
+      timing: { phases: ["approach", "contact", "push", "withdraw"].map((name) => ({ name, length: 1 })) },
+      groups: { parts: [{ type: "gripDrive", props: {
+        target: { type: "world", transform: frame },
+        effector: { type: "hand", side: "right", surface: "indexTip" },
+        mechanism: { type: "press", travel: 0.01 }, time: "contact",
+        ...(separate ? { driveStart: "push", holdEnd: "withdraw" } : {}),
+      } }] },
+    }, 2);
+    const result = schedulePerformance(context, clock, ["a"], [action], []);
+    assert.ok(result.success);
+    const row = result.value.actions[0]!;
+    assert.equal(row.events.find(({ name }) => name === "drive")?.filmSecond, separate ? 4 : 3);
+    assert.equal(row.events.find(({ name }) => name === "driven")?.filmSecond, separate ? 5 : 6);
+  }
+});
+
+test("phase selection times only the branch of the entered hand", () => {
+  const action = call("a", {
+    timing: { phases: [{ name: "hold", length: {
+      type: "sided", by: { type: "dominant", limb: "hand" }, left: 2, right: 3,
+    } }] }, groups: { parts: [] },
+  }, 1);
+  for (const hand of ["left", "right"] as const) {
+    const result = schedulePerformance(context, clock, ["a"], [action], [], {
+      performers: [{ id: "a", profile: { proficiency: { type: "level", level: "trained" }, dominance: { hand } } }], props: [],
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.actions[0]!.interval.end, hand === "left" ? 3 : 4);
+  }
 });
 
 test("holder selection sees a later-listed performer's closure at the entry seam", () => {
@@ -468,4 +636,134 @@ test("an internal pin preserves the source clock and all coincident events after
     assert.equal(row.instants.find((x) => x.name === "strokeEnd")?.filmSecond, at);
     assert.equal(row.events.find((x) => x.name === "strokeEnd")?.filmSecond, at);
   }
+});
+
+test("approaching a partner after they move or a prop site resolves sternum gap and arrival facing", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const partnerStart = { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const makeRig = (actor: string) => prepareBarRig({
+    actor,
+    skeleton: { id: actor, bones: [{ bone: "hips", parent: null, constraint: null, rest: Transform.identity() }] },
+    sites: [{ name: "sternum", bone: "hips", frame: { position: { x: 0, y: 1.3, z: 0.12 }, rotation: origin.rotation } }],
+  });
+  const rigA = makeRig("a");
+  const rigB = makeRig("b");
+  const bonesA = rigA.resolve!({ skeleton: "a", root: null, joints: [] });
+  const bonesB = rigB.resolve!({ skeleton: "b", root: null, joints: [] });
+  const facts: NonNullable<IPerformanceCall["facts"]> = {
+    measures: [
+      { actor: "a", name: "hipHeight", value: 0.93 },
+      { actor: "a", name: "thigh", value: 0.43 },
+      { actor: "a", name: "shank", value: 0.43 },
+      { actor: "b", name: "hipHeight", value: 0.93 },
+      { actor: "b", name: "thigh", value: 0.43 },
+      { actor: "b", name: "shank", value: 0.43 },
+    ],
+    stations: [],
+    targets: [{ id: "switch", site: "press", frame: { position: { x: 0, y: 1.1, z: 2.5 }, rotation: origin.rotation }, fixed: true }],
+  };
+  function travelCall(performer: string, id: string, index: number, ordinal: number, at: number | undefined,
+    route: IAutoMovieMotionHumanPartTravel<string>): IPerformanceCall {
+    const base = call(performer, {
+      timing: { phases: [{ name: "walk", length: { type: "operation", operation: { type: "input", name: "route" } } }] },
+      operands: { route },
+    }, at ?? 0);
+    return {
+      ...base, index, ordinal, facts,
+      action: { ...base.action, id, at },
+      program: {
+        ...base.program,
+        commands: [{ type: "compose", id: "play", input: "actor", law: {
+          type: "human", timing: { type: "input" },
+          base: { type: "input", operation: "travel", name: "route" },
+          parts: [], policy: {},
+        } }],
+      },
+      entry: () => performer === "a" ? origin : partnerStart,
+      performerEntry: (who) => who === "a" ? origin : who === "b" ? partnerStart : undefined,
+      bar: () => performer === "a" ? { rig: rigA, joints: [], bones: bonesA } : { rig: rigB, joints: [], bones: bonesB },
+      performerBar: (who) => who === "a" ? { rig: rigA, joints: [], bones: bonesA }
+        : who === "b" ? { rig: rigB, joints: [], bones: bonesB } : undefined,
+    };
+  }
+  const bWalk = travelCall("b", "bWalk", 1, 0, 0, {
+    type: "travel",
+    props: {
+      start: "start", end: "end", arrivalFacing: "entry",
+      target: { type: "world", transform: { position: { x: 0, y: 0, z: 3 }, rotation: partnerStart.rotation } },
+    },
+  });
+  // b ends at z = 3 facing -Z, so b's sternum is at z = 3 - 0.12 = 2.88.
+  // a approaches b's sternum at personal gap (1.0 m) starting at t = 4 (after b finishes):
+  // a stops at z = 2.88 - 1.0 - 0.12 = 1.76 facing +Z.
+  const aApproach = travelCall("a", "aApproach", 0, 0, 4, {
+    type: "travel",
+    props: {
+      start: "start", end: "end",
+      target: { kind: "person", subject: "b", region: "sternum" },
+      gap: { distance: 1 },
+    },
+  });
+  const aProp = travelCall("a", "aProp", 0, 1, undefined, {
+    type: "travel",
+    props: {
+      start: "start", end: "end",
+      target: { kind: "prop", subject: "switch", point: "press" },
+      gap: { distance: 0.15 },
+    },
+  });
+  const result = schedulePerformance(context, clock, ["a", "b"], [aApproach, aProp, bWalk], []);
+  assert.ok(result.success, JSON.stringify(result));
+  const first = result.value.humans?.find((h) => h.row.action === "aApproach");
+  const second = result.value.humans?.find((h) => h.row.action === "aProp");
+  assert.ok(first?.travel && second?.travel);
+  assert.ok(nclose(first.travel.exit.position.z, 1.76, 1e-12), String(first.travel.exit.position.z));
+  assert.ok(nclose(second.travel.exit.position.z, 2.23, 1e-12), String(second.travel.exit.position.z));
+});
+
+test("fixed-window travel fits measured steps and publishes per-foot toe-off and heel-strike events", () => {
+  const origin = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const facts: NonNullable<IPerformanceCall["facts"]> = {
+    measures: [
+      { actor: "a", name: "hipHeight", value: 0.93 },
+      { actor: "a", name: "thigh", value: 0.43 },
+      { actor: "a", name: "shank", value: 0.43 },
+    ],
+    stations: [],
+  };
+  const route: IAutoMovieMotionHumanPartTravel<string> = {
+    type: "travel",
+    props: {
+      start: "start", end: "arrive", arrivalFacing: "path",
+      target: { type: "world", transform: { position: { x: 0, y: 0, z: 2.0 }, rotation: origin.rotation } },
+    },
+  };
+  const base = call("a", {
+    timing: { phases: [
+      { name: "move", length: 2.2, fixed: true, event: false },
+      { name: "arrive", length: 0.5, fixed: true },
+    ] },
+    operands: { route },
+  }, 0);
+  const carry: IPerformanceCall = {
+    ...base, facts,
+    program: {
+      ...base.program,
+      commands: [{ type: "compose", id: "play", input: "actor", law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", operation: "travel", name: "route" },
+        parts: [], policy: { decisive: "arrive" },
+      } }],
+    },
+    entry: () => origin,
+  };
+  const result = schedulePerformance(context, clock, ["a"], [carry], []);
+  assert.ok(result.success, JSON.stringify(result));
+  const row = result.value.actions[0]!;
+  assert.ok(nclose(row.interval.end, 2.7, 1e-12));
+  const names = new Set(row.events.map((e) => e.name));
+  assert.ok(names.has("rightToeOff1") && names.has("rightHeelStrike1"));
+  assert.ok(names.has("leftToeOff1") && names.has("leftHeelStrike1"));
+  assert.ok(names.has("rightHeelStrike2"));
+  assert.ok(names.has("lastFootfall") && names.has("arrive"));
 });

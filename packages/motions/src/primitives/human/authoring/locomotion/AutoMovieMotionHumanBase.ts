@@ -44,6 +44,8 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
+import { travelPace } from "../../../../internal/play/travelPace";
+
 
 /**
  * Declares what carries the body.
@@ -151,6 +153,11 @@ export namespace AutoMovieMotionHumanBase {
       readonly at: Instant;
       readonly target: NonNullable<IAutoMovieMotionHumanBase.ISupportContact<Instant>["target"]>;
     };
+    /** Transfer both soles off the floor onto the seat's declared footrests. */
+    readonly footrests?: Readonly<Record<AutoMovieHumanSide, {
+      readonly leave: Instant;
+      readonly land: Instant;
+    }>>;
   }
 
   /**
@@ -161,16 +168,32 @@ export namespace AutoMovieMotionHumanBase {
   export function sitDown<Instant extends string>(
     props: ISeating<Instant>,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
-    const { seat, times, cross, posture } = props;
+    const { seat, times, cross, posture, footrests } = props;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] = [
-      { effector: { type: "foot", side: "right" } },
+      {
+        effector: { type: "foot", side: "right" },
+        ...(footrests === undefined ? {} : { end: footrests.right.leave }),
+      },
       {
         effector: { type: "foot", side: "left" },
-        ...(cross === undefined ? {} : { end: times.seated }),
+        ...(footrests !== undefined
+          ? { end: footrests.left.leave }
+          : cross === undefined ? {} : { end: times.seated }),
       },
       {
         effector: { type: "pelvis" },
-        target: "type" in seat ? seat : { type: "seat", seat },
+        target: "type" in seat
+          ? seat
+          : {
+            type: "seat",
+            seat,
+            ...(footrests === undefined ? {} : {
+              contacts: [
+                { type: "footrest", side: "left", start: footrests.left.land },
+                { type: "footrest", side: "right", start: footrests.right.land },
+              ],
+            }),
+          },
         start: times.contact,
       },
     ];
@@ -214,12 +237,13 @@ export namespace AutoMovieMotionHumanBase {
         duration: number;
         target: NonNullable<ISeating<"forward" | "seatContact" | "seated" | "crossed">["cross"]>["target"];
       };
+      footrests?: boolean;
     },
   ): IAutoMovieMotionHumanTimedOperation<
     "descent" | "forward" | "seatContact" | "seated" | "crossed",
     IAutoMovieMotionHumanPartSupport<"forward" | "seatContact" | "seated" | "crossed">
   > {
-    const { cross, manner, posture } = props;
+    const { cross, manner, posture, footrests } = props;
     return {
       clock: {
         phases: [
@@ -236,6 +260,12 @@ export namespace AutoMovieMotionHumanBase {
         seat: props.seat,
         ...(posture === undefined ? {} : { posture }),
         ...(cross === undefined ? {} : { cross: { at: "crossed", target: cross.target } }),
+        ...(footrests ? {
+          footrests: {
+            left: { leave: "seatContact", land: "seated" },
+            right: { leave: "seatContact", land: "seated" },
+          },
+        } : {}),
       }),
     };
   }
@@ -380,7 +410,8 @@ export namespace AutoMovieMotionHumanBase {
       for (const side of props.knees === "one" ? [trail] : [lead, trail])
         selfContacts.push({
           effector: { type: "hand", side },
-          on: { type: "place", name: "aboveKnee", side },
+          on: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
+            inset: 0.5, outward: { x: 0, y: 0, z: 1 } },
           start: times.settled,
           end: props.heldUntil,
         });
@@ -657,7 +688,24 @@ export namespace AutoMovieMotionHumanBase {
   export function travel<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartTravel<Instant> {
-    return { type: "travel", props };
+    const { gap, pace, ...rest } = props;
+    // Murtagh et al. (2021) reference walks.
+    const route = pace === undefined ? rest : { ...rest, pace:
+      pace === "slow" || pace === "fast" ? { speed: pace === "slow" ? 0.82 : 1.72, hipHeight: 0.93 }
+        : travelPace(pace) };
+    if (!gap) return { type: "travel", props: route };
+    // The named staging distances follow the bands documented by HumanProxemics.
+    function distance(value: IAutoMovieMotionHumanBase.IGap["distance"]): number | IAutoMovieMotionHumanBase.IArmReach {
+      switch (value) {
+        case "intimate": return 0.3;
+        case "faceToFace": return 0.6;
+        case "personal": return 1;
+        case "fighting": return 1.5;
+        case "social": return 1.6;
+        default: return value;
+      }
+    }
+    return { type: "travel", props: { ...route, gap: { ...gap, distance: distance(gap.distance) } } };
   }
 
   /**
@@ -765,7 +813,22 @@ export namespace AutoMovieMotionHumanBase {
   export function crawl<Instant extends string>(
     props: IAutoMovieMotionHumanPartCrawl<Instant>["props"],
   ): IAutoMovieMotionHumanPartCrawl<Instant> {
-    return { type: "crawl", props };
+    if (props.chest === "up") {
+      return {
+        type: "crawl",
+        props: {
+          rear: "foot",
+          pairing: "diagonal",
+          exit: "crouched",
+          ...props,
+        },
+      };
+    }
+    const kind = props.kind ?? "knees";
+    const rear = props.rear ?? (kind === "knees" ? "knee" : "foot");
+    const pairing = props.pairing ?? (kind === "inchworm" ? "paired" : "diagonal");
+    const exit = props.exit ?? (kind === "inchworm" ? "standing" : rear === "knee" ? "kneeling" : "crouched");
+    return { type: "crawl", props: { ...props, rear, pairing, exit } };
   }
 
   /**
@@ -788,6 +851,9 @@ export namespace AutoMovieMotionHumanBase {
       crawl({
         ...gait,
         chest: "up",
+        rear: "foot",
+        pairing: "diagonal",
+        exit: "crouched",
         start: "start",
         settled: "settled",
         end: "end",
@@ -1034,7 +1100,15 @@ export namespace AutoMovieMotionHumanBase {
   export function climb<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanBase.IClimb<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartClimb<Instant> {
-    return { type: "climb", props };
+    const { route } = props;
+    if (route.type !== "ladder") return { type: "climb", props };
+    return { type: "climb", props: { ...props, route: {
+      ...route,
+      holds: route.holds ?? { prefix: "rung", rails: ["leftRail", "rightRail"] },
+      lead: route.lead ?? "right",
+      facing: route.facing ?? 35,
+      grips: route.grips ?? "rungs",
+    } } };
   }
 
   /**
@@ -1081,9 +1155,19 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The swim, which publishes `stroke1`, `stroke2` and on.
    */
   export function swim<Instant extends string>(
-    props: IAutoMovieMotionHumanPartSwim<Instant>["props"],
+    props: Omit<IAutoMovieMotionHumanPartSwim<Instant>["props"], "rhythm">,
   ): IAutoMovieMotionHumanPartSwim<Instant> {
-    return { type: "swim", props };
+    // Veloren e9bd5eb, voxygen/anim/src/character/swim.rs:50-71,161-189.
+    // At rest the sweep and alternating kick complete two and three
+    // periods respectively. The reference skeleton uses 25 units per
+    // stature (character/mod.rs:145, common/src/comp/body/humanoid.rs:38,106).
+    if (props.stroke !== "treadWater") return { type: "swim", props };
+    return { type: "swim", props: { ...props, rhythm: {
+      rate: 2 * 0.4, stature: 20 / 9,
+      sweep: { beats: 2, phase: -0.1 * Math.PI, bias: 0.7, amplitude: 0.5 },
+      alternate: { beats: 3, phase: 0.9 * Math.PI, amplitude: 0.15 },
+      kick: { beats: 3, phase: 1.4 * Math.PI, excursion: 3.5 / 25 },
+    } } };
   }
 
   /**

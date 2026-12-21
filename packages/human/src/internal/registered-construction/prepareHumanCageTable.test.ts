@@ -8,14 +8,18 @@ import type { IHumanCage } from "./IHumanCage";
 import type { IHumanCageVertex } from "./IHumanCageVertex";
 import { applyHumanCageTable } from "./applyHumanCageTable";
 import { branchHumanCage } from "./branchHumanCage";
+import { bridgeHumanCagePelvis } from "./bridgeHumanCagePelvis";
 import { bridgeHumanCage } from "./bridgeHumanCage";
 import { bridgeHumanCageShoulder } from "./bridgeHumanCageShoulder";
 import { capHumanCage } from "./capHumanCage";
 import { fitHumanCage } from "./fitHumanCage";
+import { humanCageTapeSupport } from "./humanCageTapeSupport";
 import { loftHumanCage } from "./loftHumanCage";
+import { loftHumanCageChest } from "./loftHumanCageChest";
 import { orientHumanCage } from "./orientHumanCage";
 import { prepareHumanCageTable } from "./prepareHumanCageTable";
 import { realizeHumanCage } from "./realizeHumanCage";
+import { shapeHumanCageHip } from "./shapeHumanCageHip";
 
 function empty(): IHumanCage {
   return { vertices: [], faces: [], loops: new Map(), tapes: new Map() };
@@ -61,6 +65,82 @@ test("a shoulder reproduces a straight tube in three bands with one jet per boun
   }
   const missing: IAutoMovieSolidSurface = { ...surface, jet: () => ({ success: false, errors: [], value: null }) };
   assert.throws(() => bridgeHumanCageShoulder(cage, surface, missing, a!, b!), /Missing shoulder derivative/u);
+});
+
+test("the seat follows the thigh perimeter instead of closing on the buried trunk pole", () => {
+  const cage = empty();
+  const [rim] = loftHumanCage(cage, [0], 16, circle);
+  const rings = loftHumanCage(cage, [5, 7, 10], 16, (y, angle) => {
+    const vertex = circle(y, angle);
+    const radius = y === 10 ? 14 : 2;
+    vertex.point[0] = radius * Math.cos(angle);
+    vertex.point[2] = radius * Math.sin(angle);
+    return vertex;
+  });
+  bridgeHumanCagePelvis(cage, rings, rim!.reverse());
+  for (const [k, ring] of rings.entries())
+    for (const id of ring) {
+      const { point: [x, y, z], station } = cage.vertices[id]!;
+      assert.equal(y, station);
+      assert.equal(y, [5, 7.5, 10][k]);
+      assert.ok(nclose(Math.hypot(x, z), [12, 13.375, 14][k]!));
+    }
+});
+
+test("adjacent tape edits partition each span and keep port holes empty", () => {
+  const rows = [[0], [1], [2, -1], [3], [4], [5]];
+  const heights = [0, 10, 15, 20, 30, 40];
+  const sites = [10, 30, 40];
+  const lower = humanCageTapeSupport(rows, heights, sites, 10);
+  const upper = humanCageTapeSupport(rows, heights, sites, 30);
+  assert.deepEqual(lower.controls, [0, 1, 2, 3]);
+  assert.deepEqual(upper.controls, [2, 3, 4]);
+  assert.equal(lower.influence!.get(2), 0.84375);
+  for (const id of [2, 3])
+    assert.equal(lower.influence!.get(id)! + upper.influence!.get(id)!, 1);
+  assert.throws(() => humanCageTapeSupport(rows, heights, [10, 10], 10), /ascending/);
+});
+
+test("a fitted high hip does not create a new crest between tape levels", () => {
+  const controls = [
+    80, 0, 170, 95, 10, 195, 60, 30, 150, 50, 42, 120, 40, 60, 130,
+  ];
+  shapeHumanCageHip({ rows: [[0], [1], [2], [3], [4]], middle: 2 }, controls);
+  assert.deepEqual(controls.filter((_, i) => i % 3 === 1), [0, 10, 30, 42, 60]);
+  assert.deepEqual(controls.slice(6, 9), [60, 30, 150]);
+  assert.ok(controls[5]! < 170 && controls[5]! > 150);
+  assert.ok(controls[11]! < 150 && controls[11]! > 130);
+});
+
+test("a chest footprint taller than its port continues on the adjacent wall", () => {
+  const cage = empty();
+  const trunk = {
+    at: (station: number, phase: number): IHumanCageVertex => ({
+      owner: "trunk", station, phase, point: [10, station, 100 * Math.sin(phase)],
+    }),
+  };
+  const source = {
+    site: () => 0, end: 1,
+    at: (station: number, phase: number): IHumanCageVertex => ({
+      owner: "mass", station, phase,
+      point: [10 + 5 * station, 20 * (1 - station) * Math.cos(phase),
+        50 - 30 * (1 - station) * Math.sin(phase)],
+    }),
+  };
+  const rows = loftHumanCage(cage, Array.from({ length: 15 }, (_, i) => i - 7), 32, trunk.at,
+    [{ name: "chest", row: 1, column: 1, width: 4, height: 12 }]);
+  const start = cage.vertices.length;
+  loftHumanCageChest(cage, trunk, source, cage.loops.get("chest")!, rows);
+  assert.ok(cage.vertices[rows[0]![3]!]!.point[0] > 10);
+  for (const { point: [x, y] } of cage.vertices.slice(start)) {
+    assert.ok(x >= 10 && x <= 15);
+    assert.ok(Math.abs(y) < 6);
+  }
+  assert.deepEqual(cage.vertices[start]!.point, [15, 0, 50]);
+  assert.equal(cage.faces.filter((face) => face.includes(start)).length, 4);
+  const transverse = cage.vertices.slice(start).filter(({ point }) => point[1] === 0);
+  assert.equal(transverse.length, 15);
+  assert.equal(transverse.filter(({ point }) => point[2] === 50).length, 1);
 });
 
 test("a rounded cap samples its native support at the reduced pitch", (): void => {

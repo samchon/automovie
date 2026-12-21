@@ -76,11 +76,12 @@ export function prepareRideSpan(
   const initialSeat = posture === "seat" && props?.site.type === "site" &&
     feet !== undefined && feet.left.entity === props.site.entity && feet.right.entity === props.site.entity &&
     start === snapshot.timing.interval.start && prior.length === 0 &&
-    snapshot.timing.entities?.some((item) => item.performer === props.site.entity && item.clock.route?.rowing);
+    (snapshot.timing.entities?.some((item) => item.performer === props.site.entity && item.clock.route?.rowing) ||
+      (props.site.entity !== undefined && context.props.drives?.has(props.site.entity)));
   if (row.entryBase !== (standing ? "standing" : "seated"))
     return fail("base", "posture", "The previous action did not establish the requested support.");
   if (props && (props.average || (props.attitude ?? 0) !== 0 ||
-      (props.share !== 0 && !(props.share === undefined && posture === "astride" && feet))))
+      (props.share !== 0 && !(props.share === undefined && (posture === "astride" || posture === "seat") && feet))))
     return fail("service", "share", "The requested balance or averaging law has no prepared motion.");
   if (part.type === "stand" && part.props.sway !== 0)
     return fail("service", "sway", "A moving stance needs an explicit rigid stance or a measured sway law.");
@@ -132,13 +133,17 @@ export function prepareRideSpan(
       ? context.rigs.get(id)?.saddleDepths?.get(site.site) : undefined);
     if (!seat) return fail("reference", "seat", "The pelvis has no measured seat socket.");
     let seatSupport: Reader.IContact["support"] = support;
+    const material = prior.find((c) => c.kind === "seat" && c.part === "seat" && c.support.kind === "prop" &&
+      c.support.subject === id && (site.type !== "site" || c.support.point === site.site))?.material;
+    const receiving = (frame: Frame): Frame => material
+      ? { rotation: frame.rotation, position: Rigid.preparePoint(frame)(material.point) } : frame;
     if (site.type === "site") {
       if (initialSeat) {
         const rotation = owner.root.rotation;
         const position = V.subtract(initial.root.position, Q.rotateVector(rotation, seat.position));
         owner = { ...owner, root: { position, rotation } };
       }
-      if (!rideMeets(Rigid.prepareCompose(owner.root)(seat), initial.root))
+      if (!rideMeets(Rigid.prepareCompose(owner.root)(seat), receiving(initial.root)))
         return fail("contact", "seat", "The pelvis has not reached the moving seat.");
     } else {
       const held = prior.find((c) => c.kind === "seat" && c.part === "seat" &&
@@ -150,13 +155,14 @@ export function prepareRideSpan(
         const target: Site = { type: "site", site: held.support.point, entity: id };
         const matches = (time: Reader.IInstant, root: Frame): boolean => {
           const result = goalFrame(context, target, time, owner);
-          return result.success && rideMeets(Rigid.prepareCompose(root)(seat), result.value);
+          return result.success && rideMeets(Rigid.prepareCompose(root)(seat), receiving(result.value));
         };
         if (!matches(instant, owner.root)) return fail("contact", "seat", "The entered seat misses the pelvis.");
         checks.push(matches);
       }
     }
-    contacts.push({ performer, action, start, end, part: "seat", kind: "seat", support: seatSupport, counterpart: initialSeat ? id : null });
+    contacts.push({ performer, action, start, end, part: "seat", kind: "seat", support: seatSupport,
+      material, counterpart: initialSeat ? id : null });
   }
   const plants = parts.filter((item): item is Plant => item.type === "footPlant");
   for (const side of ["left", "right"] as const) {
@@ -183,8 +189,10 @@ export function prepareRideSpan(
     if (!target && !standing && (posture !== "seat" || !previous)) continue;
     if (!target && !standing && previous?.support.kind !== "ground")
       return fail("service", side, "An inherited moving rest needs its own target.");
+    const socket = previous?.socket;
+    const ball = socket === "ball" || (typeof socket === "object" && socket.type === "named" && socket.name === "ball");
     const name: string = supportSite({ type: "foot", side,
-      point: mounted && rig.human ? "ball" : plant?.props.point })!;
+      point: plant?.props.point ?? ((mounted && rig.human) || ball ? "ball" : undefined) })!;
     const result = rideFoot(context, row, owner, rig, side, name, target,
       target ? { kind: "prop", subject: target.entity!, point: target.site } : standing ? support : previous!.support,
       (initialSeat || mounted) && target

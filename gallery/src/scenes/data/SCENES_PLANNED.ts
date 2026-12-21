@@ -1,3 +1,4 @@
+import { GALLERY_GAITS } from "./GALLERY_ANIMALS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import {
@@ -186,7 +187,7 @@ const OVER_SHOULDER_KEY: IAutoMovieMotionHumanBearing.ICoupleKey = {
   ],
 };
 
-const HELP_UP_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+const HELP_UP_HELPER_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
   contacts: [
     { effector: { type: "foot", side: "left" } },
     { effector: { type: "foot", side: "right" } },
@@ -195,6 +196,34 @@ const HELP_UP_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
     { time: "start", posture: "entered", stop: true },
     { time: "standing", posture: "entered", stop: true },
     { time: "end", posture: "entered", stop: true },
+  ],
+  ends: "standing",
+};
+
+const HELP_UP_HELPED_SUPPORT: IAutoMovieMotionHumanPartSupport<string>["props"] = {
+  stances: [
+    {
+      time: "clasp",
+      contacts: [
+        { effector: { type: "pelvis" } },
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+        { effector: { type: "hand", side: "left" } },
+      ],
+    },
+    {
+      time: "standing",
+      contacts: [
+        { effector: { type: "foot", side: "left" } },
+        { effector: { type: "foot", side: "right" } },
+      ],
+    },
+  ],
+  keys: [
+    { time: "start", posture: "entered" },
+    { time: "clasp", posture: { both: { hip: 90, knee: 90 } } },
+    { time: "standing", posture: { trunk: { pitch: 0 } } },
+    { time: "end", posture: { trunk: { pitch: 0 } } },
   ],
   ends: "standing",
 };
@@ -347,7 +376,7 @@ const DIVE_TOP: IAutoMovieVector3 = ArchetypeRegistry.build("createPoolEdge", {
  */
 function armoured(knight: string): IPlaygroundComposition.IObject[] {
   return [
-    fitted(`${knight}-helmet`, "closedHelmet", knight),
+    fitted(`${knight}-helmet`, "closedHelmet", knight, undefined, { thickness: 0.002, pad: 0.015 }),
     fitted(`${knight}-cuirass`, "cuirass", knight),
   ];
 }
@@ -506,7 +535,7 @@ const BONNET_STANCE: number = 0.4;
 function heard(): SceneBuild.Action {
   return act(
     "look",
-    { target: REPORT, rise: 0.35, hold: 1.3, fall: 0.35 },
+    { target: REPORT, cue: "signal", rise: 0.35, hold: 1.3, fall: 0.35 },
     { sync: { of: "square", event: "shot", latency: "reaction" } },
   );
 }
@@ -585,8 +614,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
     ],
     [
       { ...object("carriage", "createCarriage", undefined, 0, -16, 0, 0, { mass: 500 }), trajectory: CARRIAGE_ROUTE },
-      { ...object("near-horse", "createHorse", undefined, 0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
-      { ...object("off-horse", "createHorse", undefined, -0.6, -12.6, 0, 0, { tack: "harness" }), trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.horse("near-horse", 0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
+      { ...SceneBuild.horse("off-horse", -0.6, -12.6, 0, { tack: "harness" }), gait: GALLERY_GAITS.equine, trajectory: CARRIAGE_ROUTE },
     ],
   ),
   scene(
@@ -891,19 +920,21 @@ export const SCENES_PLANNED: readonly IScene[] = [
           mass: 22,
           collar: { width: 0.02, thickness: 0.003, leadLength: 1, leadRadius: 0.004 },
         }),
+        gait: GALLERY_GAITS.dog,
         trajectory: {
           cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
           legs: [{ kind: "straight", length: 2.35 }],
         },
       },
       {
-        ...object("ox", "createOx", undefined, 2.4, -0.5, 0, 0, {
+        ...SceneBuild.ox("ox", 2.4, -0.5, {
           mass: 300,
           equipment: { yoke: {
             width: 0.8, radius: 0.04, neckAt: 0.28, clearance: 0.01,
             hook: { radius: 0.01, opening: 0.06, depth: 0.05 },
           } },
         }),
+        gait: GALLERY_GAITS.ox,
         trajectory: {
           cruise: OX_WALK, startSpeed: OX_WALK, endSpeed: OX_WALK,
           legs: [{ kind: "straight", length: 2.7 }],
@@ -1062,8 +1093,8 @@ export const SCENES_PLANNED: readonly IScene[] = [
       ]),
     ],
     [
-      object("van", "createCar", "van", PARKED.van, 0),
-      object("pickup", "createCar", "pickup", PARKED.pickup, 0),
+      SceneBuild.car("van", "van", PARKED.van, 0),
+      SceneBuild.car("pickup", "pickup", PARKED.pickup, 0),
       // Each bag stands at its loader's right foot where the pickUp starts;
       // the case stands low enough for the van's doors to swing over it.
       object(
@@ -1358,7 +1389,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
           hold: 1.2,
           withdraw: 0.45,
           side: "right",
-          support: { helper: HELP_UP_SUPPORT, helped: HELP_UP_SUPPORT },
+          support: { helper: HELP_UP_HELPER_SUPPORT, helped: HELP_UP_HELPED_SUPPORT },
         },
       }),
       mutual({
@@ -1548,6 +1579,10 @@ function rowing(): IScene {
   const scull: IPlaygroundComposition.IObject = {
     ...object("scull", "createDoubleScull", undefined, 0, 0),
     trajectory: {
+      at: [
+        { of: "bow:sit", event: "end" },
+        { of: "stroke:sit", event: "end" },
+      ],
       legs: [{ kind: "straight", length: 12 }],
       cruise: 1.3,
       acceleration: 0.3,
@@ -1610,7 +1645,11 @@ function rowing(): IScene {
   ): SceneBuild.Performer {
     const seatName = `${station}Seat`;
     return person(station, body, 0, z, 180, [
-      act("sitCarried", { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 }),
+      act(
+        "sitCarried",
+        { seat: seat("scull", seatName), ...SIT_TIMING, hold: 0.1 },
+        { anchor: `${station}:sit` },
+      ),
       act(
         "rideSeated",
         {
@@ -1724,6 +1763,7 @@ function dinner(): IScene {
           contact: "drink",
           arrival: "atMouth",
           prop: "spoon",
+          site: "face",
           strokeSeconds: 0.4,
         }),
       ]),
@@ -1739,6 +1779,7 @@ function dinner(): IScene {
           contact: "drink",
           arrival: "atMouth",
           prop: "mug",
+          site: "lip",
           strokeSeconds: 1.71,
         }),
         act("putDown", { type: "world", prop: "mug", hand: "right", to: { x: 0.27, y: table, z: 0.27 }, carry: 0.45, releaseSeconds: 0.2, release: 0.35, setback: 0.05, retreat: 0.05 }),

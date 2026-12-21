@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
@@ -75,6 +76,32 @@ test("a length edit carries the pelvic and neck extensions with their nearest jo
   near(result.value.backProfile![0]!.y, 387.5);
   near(result.value.sites[3]!.y, 275);
   near(result.value.sites[3]!.front, 110);
+});
+
+test("off-axis tapes stay ordered across both ends of a bent thoracic segment", () => {
+  const bent = column.map((row) => row.bone === "chest"
+    ? { ...row, position: [70, 280, 0] as AutoMovieVector3Tuple } : row);
+  for (const offset of [-10, 10]) {
+    const result = registeredTrunkSketch(bent, neutral, {
+      ...views,
+      sites: [100, 199.9, 200, 200.1, 250, 299.9, 300, 300.1, 400].map((y) => ({
+        ...views.sites[0]!, site: String(y), y, front: 110 + offset, back: -90 + offset,
+      })),
+    }, "human.skin");
+    assert.ok(result.success);
+    const sites = result.value.sites;
+    for (const [i, site] of sites.entries()) {
+      if (i) assert.ok(site.y > sites[i - 1]!.y);
+      near(site.front - site.back, 200);
+    }
+    // At the spine, average the vertical and 3-4-5 transverse axes.
+    near(sites[2]!.y, 200 - 0.3 * offset);
+    near(sites[2]!.front, 110 + 0.9 * offset);
+    near(sites[4]!.y, 240 - 0.6 * offset);
+    near(sites[4]!.front, 140 + 0.8 * offset);
+    near(sites[0]!.front, 110 + offset);
+    near(sites.at(-1)!.front, 110 + offset);
+  }
 });
 
 test("matching stations need no re-fit and incomplete or inverted columns cannot drive a sketch", (): void => {

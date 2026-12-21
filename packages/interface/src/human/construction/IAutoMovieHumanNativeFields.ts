@@ -28,17 +28,63 @@ export interface IAutoMovieHumanNativeFields extends Required<
   /** Full arm calipers at the registered material stations. */
   arm: Record<"upperArm" | "elbow" | "forearm" | "wrist", IAutoMovieHumanNativeFields.ISize>;
 
+  /** Optional bilateral section overrides. Omission uses the measured sites alone. */
+  armSections?: readonly IAutoMovieHumanNativeFields.IArmSection[];
+
   /** Full leg calipers. The root has its own rail measurement. */
   leg: Record<"knee" | "calf" | "ankle", IAutoMovieHumanNativeFields.ISize>;
+
+  /** Additional bilateral leg and toe sections. Omit to keep the existing sites. */
+  legSections?: readonly IAutoMovieHumanNativeFields.ILegSection[];
 
   /** Hand and foot calipers, with a representative finger and toe at their own joint sites. */
   extremities: Record<"hand" | "foot" | "finger" | "toe", IAutoMovieHumanNativeFields.ISize>;
 
   /** Rigid skeletal distances, separate from soft-tissue observations. */
   lengths: IAutoMovieHumanNativeFields.ILengths;
+
+  /** Additional transverse wall sections ordered from chin to crown. */
+  head?: readonly IAutoMovieHumanNativeFields.IHeadSection[];
 }
 
 export namespace IAutoMovieHumanNativeFields {
+  /** Full calipers in the material plane nearest a point on the reference bone. */
+  export interface ILegSection extends ISize {
+    /** Foot runs from ankle to ball. A toe runs from its base through its hinge to its tip. */
+    bone: "femur" | "tibia" | "foot"
+      | `${"big" | "index" | "middle" | "ring" | "little"}toe.${"proximal" | "distal"}`;
+    /**
+     * Fraction from the proximal centre to the next centre or toe tip.
+     * Sections must lie on the exposed limb beyond the root join.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    fraction: number;
+  }
+
+  /** Full calipers in the reference path plane nearest the specified bone point. */
+  export interface IArmSection extends ISize {
+    /** Anatomical segment, independent of the mirrored side. */
+    bone: "humerus" | "forearm" | "hand"
+      | `${"index" | "middle" | "ring" | "pinky"}.${"proximal" | "middle" | "distal"}`
+      | `thumb.${"metacarpal" | "proximal" | "distal"}`;
+    /**
+     * Fraction along the rest chord from proximal to distal joint or fingertip.
+     * The hand ends at the middle metacarpal head.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    fraction: number;
+  }
+
+  /** Full skin supports on the head before attaching the nose and ears. */
+  export interface IHeadSection extends ISize {
+    /** Signed material height above the bitragion in the reference head frame, mm. */
+    height: number;
+  }
+
   /** The trunk and breast material inputs consumed by tape inversion. */
   export interface ITapeFields {
     /** Full wall measurements on the original trunk path. */

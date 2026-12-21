@@ -444,7 +444,7 @@ const DRILL_REST_ARMS: IAutoMovieMotionHumanPose.IBodyShape = {
 };
 
 function legDrill(
-  kind: "highKnees" | "buttKicks",
+  flexion: { upperLeg: number; lowerLeg: number; foot: number },
   count: number,
   upSeconds: number,
   downSeconds: number,
@@ -460,9 +460,9 @@ function legDrill(
         duration: upSeconds,
         prefer: {
           joints: {
-            [`${leg}UpperLeg`]: { flexion: kind === "highKnees" ? 90 : 10 },
-            [`${leg}LowerLeg`]: { flexion: kind === "highKnees" ? 90 : 130 },
-            [`${leg}Foot`]: { flexion: kind === "highKnees" ? -15 : -20 },
+            [`${leg}UpperLeg`]: { flexion: flexion.upperLeg },
+            [`${leg}LowerLeg`]: { flexion: flexion.lowerLeg },
+            [`${leg}Foot`]: { flexion: flexion.foot },
             [`${leg}UpperArm`]: { flexion: -30, abduction: 10 },
             [`${stance}UpperArm`]: { flexion: 45, abduction: 10 },
             leftLowerArm: { flexion: 90 },
@@ -848,11 +848,11 @@ function neckRoll(count: number = 1): SceneBuild.Action {
 }
 
 function highKneesDrill(count: number, legSeconds: number): SceneBuild.Action {
-  return legDrill("highKnees", count, legSeconds, legSeconds);
+  return legDrill({ upperLeg: 90, lowerLeg: 90, foot: -15 }, count, legSeconds, legSeconds);
 }
 
 function buttKicks(count: number): SceneBuild.Action {
-  return legDrill("buttKicks", count, 0.3, 0.3);
+  return legDrill({ upperLeg: 10, lowerLeg: 130, foot: -20 }, count, 0.3, 0.3);
 }
 
 function quadStretch(hold: number): SceneBuild.Action {

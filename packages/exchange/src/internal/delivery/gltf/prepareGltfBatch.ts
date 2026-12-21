@@ -120,12 +120,12 @@ export function prepareGltfBatch(
       continue;
     }
     const opening: number | undefined = binding.outputStartSeconds;
-    const previous: number | null = opening === undefined || binding.origin === 0
-      ? null : clock.seconds(binding.origin - 1, frameRate).value;
-    const next: number | null = opening === undefined || binding.origin === 0
-      ? null : clock.seconds(binding.origin + 1, frameRate).value;
-    if (opening !== undefined && !(binding.origin === 0 ? opening === 0 :
-      previous !== null && next !== null && previous < opening && opening < next)) {
+    const beginResult: ReturnType<IAutoMovieFilmFrameClock["seconds"]> =
+      clock.seconds(start, frameRate, binding.origin, opening);
+    if (
+      !beginResult.success &&
+      beginResult.errors.some((finding): boolean => finding.path === "$input.openingSecond")
+    ) {
       errors.push(
         exportError(
           "interval",
@@ -138,14 +138,10 @@ export function prepareGltfBatch(
       );
       continue;
     }
-    function localSecond(frame: number): number | null {
-      if (opening === undefined) return clock.seconds(frame, frameRate, binding!.origin).value;
-      if (frame === binding!.origin) return 0;
-      const display: number | null = clock.seconds(frame, frameRate).value;
-      return display === null || display <= opening ? null : display - opening;
-    }
-    const begin: number | null = localSecond(start);
-    const last: number | null = end - 1 === start ? begin : localSecond(end - 1);
+    const begin: number | null = beginResult.value;
+    const last: number | null = end - 1 === start
+      ? begin
+      : clock.seconds(end - 1, frameRate, binding.origin, opening).value;
     const rate: number = binding.rate ?? 1;
     const sourceStartSeconds: number = binding.sourceStartSeconds ?? 0;
     const clip: IAutoMovieExportSource.IClip | undefined = binding.clip === null

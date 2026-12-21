@@ -70,6 +70,12 @@ test("a paced insertion times the outward turn and return without enumerating cy
   assert.ok(!read(0).success);
   assert.ok(!read(0.5, "home1000001").success);
   assert.ok(!read().success);
+  const empty = preparePhaseClock({ phases: [{ name: "press", length: {
+    type: "operation", operation: { type: "of", props: { ...props, count: 0, cycleSeconds: 1 } },
+  } }] }, { start: 0 });
+  assert.ok(!empty.success);
+  assert.equal(empty.errors[0]!.value, 0);
+  assert.deepEqual(empty.errors[0]!.segments, ["phases", 0, "length", "operation", "props", "count"]);
 });
 
 test("body-scaled spans retain the square-root time ratio inside a split duration", () => {

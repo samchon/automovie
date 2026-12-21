@@ -9,6 +9,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,17 +18,13 @@ import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelInput } from "./ITravelInput";
+import { scaleTravelClock } from "./scaleTravelClock";
+import { travelBearingWait } from "./travelBearingWait";
 
-// Murtagh et al. (2021) slow and fast walking speeds normalized to a 0.93 m
-// leg. Preferred walking uses Fr = 0.25 (PMID 21653821).
-const FROUDE = {
-  slow: 0.82 ** 2 / (Gravity.STANDARD * 0.93),
-  normal: 0.25,
-  fast: 1.72 ** 2 / (Gravity.STANDARD * 0.93),
-  jog: 0.6, run: 1.3, sprint: 5,
-};
-// Alexander (1984), Novacheck (1998), as specified by the running gait.
-const DUTY = { jog: 0.4, run: 0.35, sprint: 0.25 };
+// Preferred turning cadence (PMID 21653821) and the fast walking bound
+// for externally timed routes (Murtagh et al. 2021, 0.93 m reference leg).
+const PREFERRED = 0.25;
+const WALK_LIMIT = 1.72 ** 2 / (Gravity.STANDARD * 0.93);
 // Perry & Burnfield sagittal excursions and Winter segment proportions.
 const LONGEST = Math.sin(28 * Math.PI / 180) + Math.sin(20 * Math.PI / 180);
 const LIFT = ((0.53 - 0.285) * (1 - Math.cos(20 * Math.PI / 180)) +
@@ -58,10 +55,10 @@ function flatStep(thigh: number, shank: number) {
 // 169-223,330-352 and TurnWalkTurnPlannerTest.java:57-68,124-135.
 // Explicit steps bypass body scaling and describe one straight walk.
 export function prepareTravelClock(
-  { part, entry, measure, seconds: agreed }: ITravelInput,
+  { part, entry, measure, seconds: agreed, resolved, allowStationary }: ITravelInput,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const route: ITravelInput["part"]["props"] = part.props;
-  const { steps: authored, target, facing, arrivalFacing, pace = "normal", stride = 1 } = route;
+  const { steps: authored, target, facing, arrivalFacing, pace, stride = 1 } = route;
   const hip = authored ? undefined : measure?.hipHeight;
   const errors: Registry.IRelative<string>[] = [];
   const owner: string = "motion.travel";
@@ -71,14 +68,19 @@ export function prepareTravelClock(
       "a straight level walk from rest with regular steps", reason,
       "Supply regular steps or a measured walking pace."));
   }
-  const fr = FROUDE[pace];
+  const fr = pace === undefined ? PREFERRED : "froude" in pace ? pace.froude
+    : pace.speed > 0 ? pace.speed ** 2 / (Gravity.STANDARD * pace.hipHeight) : NaN;
   if (agreed !== undefined && (authored || route.pace !== undefined || !(agreed > 0 && Number.isFinite(agreed))))
     return motionFailure(owner, "timing", agreed, "one positive walking duration",
       "Shared timing requires an unpaced route without an independent step clock.");
   if (!authored) {
     if (!(hip && hip > 0 && Number.isFinite(hip)))
       unsupported("steps", null, "A walking pace requires a positive measured hip height.");
-    if (fr === undefined || (pace in DUTY && !(measure?.thigh && measure.shank)))
+    if (!(fr > 0 && Number.isFinite(fr)))
+      unsupported("pace", fr, "The reference speed and hip height must give a positive finite Froude number.");
+    if (pace?.duty !== undefined && !(pace.duty > 0 && pace.duty < 0.5))
+      unsupported("pace", pace.duty, "A running foot must unload before the opposite foot lands.");
+    if (pace?.duty !== undefined && !(measure?.thigh && measure.shank))
       unsupported("pace", pace, "Running needs both measured leg segments.");
     if (!(stride >= 0.6 && stride <= 1.3))
       unsupported("stride", stride, "The stride is outside the walking domain.");
@@ -95,53 +97,157 @@ export function prepareTravelClock(
     for (const key of ["pace", "stride", "station", "cadence"] as const)
       if (route[key] !== undefined) unsupported(key, route[key], "This control competes with the step plan.");
   }
-  for (const key of ["gap", "delay", "load", "avoid", "within", "manner", "on", "pass"] as const)
+  for (const key of ["delay", "load", "avoid", "within", "manner", "on", "pass"] as const)
     if (route[key] !== undefined) unsupported(key, route[key], "This route needs an additional movement law.");
-  if (route.track) unsupported("track", route.track, "The destination must be stationary.");
-  if (route.gait && Object.values(route.gait).some((item) => item !== undefined))
-    unsupported("gait", route.gait, "A styled gait cannot be combined with the regular step plan.");
+  if (route.track && resolved?.stationary === false)
+    unsupported("track", route.track, "The destination must be stationary.");
+  if (route.gait) {
+    const { swing, lift, ...style } = route.gait;
+    if (Object.values(style).some((item) => item !== undefined) ||
+        ((authored || pace?.duty !== undefined) && (swing !== undefined || lift !== undefined)))
+      unsupported("gait", route.gait, "The style competes with the selected step law.");
+    else if ((swing !== undefined && !(swing > 0 && swing <= 1)) ||
+        (lift !== undefined && !(lift > 0 && Number.isFinite(lift))))
+      unsupported("gait", route.gait, "Walking needs positive lift and a swing in (0, 1].");
+  }
   if (route.armSwing !== undefined && !(route.armSwing >= 0 && route.armSwing <= 2))
     unsupported("armSwing", route.armSwing, "Arm swing must be in [0, 2].");
   if (route.elbows !== undefined && !(route.elbows >= 0 && route.elbows <= 30))
     unsupported("elbows", route.elbows, "Shoulder abduction must be in [0, 30] degrees.");
 
+  let gapDistance: number | undefined;
+  if (route.gap !== undefined) {
+    const raw = route.gap.distance;
+    if (typeof raw === "number") {
+      if (Number.isFinite(raw) && raw >= 0) gapDistance = raw;
+      else unsupported("gap", raw, "The approach gap must be a non-negative finite distance.");
+    } else {
+      const upper = measure?.upperArm, fore = measure?.forearm;
+      if (!(upper && fore && upper > 0 && fore > 0 && Number.isFinite(upper + fore)))
+        unsupported("gap", raw, "Arm reach requires measured upper arm and forearm lengths.");
+      else if (!(raw.elbow >= 0 && raw.elbow <= 180 && raw.dropShare >= 0 && raw.dropShare <= 1))
+        unsupported("gap", raw, "Use elbow flexion in [0, 180] degrees and a drop share in [0, 1].");
+      else {
+        // Resolve both segments along and across their angle bisector. The
+        // perpendicular components cancel for equal lengths, even at full flexion.
+        const half: number = raw.elbow * Math.PI / 360;
+        const reach: number = raw.elbow === 180 ? Math.abs(upper - fore)
+          : Math.hypot((upper + fore) * Math.cos(half), (upper - fore) * Math.sin(half));
+        const drop: number = raw.dropShare * (upper + fore);
+        const gap: number = 2 * Math.sqrt(reach - drop) * Math.sqrt(reach + drop);
+        if (Number.isFinite(gap)) gapDistance = gap;
+        else unsupported("gap", raw.dropShare, "The requested drop must fit the bent arm's reach.");
+      }
+    }
+    const side = route.gap.from;
+    if (side !== undefined && side !== "front" && side !== "behind" && side !== "left" && side !== "right")
+      unsupported("gap", side, "The approach side must be front, behind, left or right.");
+  }
+
   let goal: IAutoMovieVector3 | undefined;
+  let goalRotation: IAutoMovieRigidTransform["rotation"] | undefined;
   const yaw: (degrees: number) => typeof entry.rotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const heading: number = V.heading(Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 }));
   let arrival = arrivalFacing === "entry" ? heading : typeof arrivalFacing === "object" ? arrivalFacing.yaw : undefined;
   if ("type" in target && target.type === "world") {
     goal = target.transform.position;
-    if (arrivalFacing === undefined) {
+    goalRotation = target.transform.rotation;
+    if (arrivalFacing === undefined && route.gap === undefined) {
       const rotation = target.transform.rotation;
       if (rotation.x !== 0 || rotation.z !== 0) unsupported("target", rotation, "Arrival must be upright.");
       arrival = V.heading(Q.rotateVector(rotation, { x: 0, y: 0, z: 1 }));
     }
   } else if ("type" in target && target.type === "root" && target.entity === undefined) {
     goal = entry.position;
-  } else if ("kind" in target && target.kind === "point" && !target.normal && arrivalFacing !== undefined) {
+    goalRotation = entry.rotation;
+  } else if (("type" in target && (((target.type === "site" || target.type === "root") && target.entity !== undefined) ||
+      target.type === "kept")) ||
+      ("kind" in target && (target.kind === "person" || target.kind === "prop"))) {
+    if (resolved?.target) {
+      goal = resolved.target.position;
+      goalRotation = resolved.target.rotation;
+      if (arrivalFacing === undefined && route.gap === undefined && "type" in target && goalRotation) {
+        if (goalRotation.x !== 0 || goalRotation.z !== 0)
+          unsupported("target", goalRotation, "Arrival must be upright.");
+        arrival = V.heading(Q.rotateVector(goalRotation, { x: 0, y: 0, z: 1 }));
+      }
+    } else unsupported("target", target, "The walk needs a resolved target placement.");
+  } else if ("kind" in target && target.kind === "point" && !target.normal &&
+      (arrivalFacing !== undefined || route.gap !== undefined)) {
     if (target.frame === "world") goal = target.at;
     else if (target.frame === "performer") goal = Rigid.preparePoint(entry)(target.at);
     else if (measure?.stature !== undefined) goal = Rigid.preparePoint(entry)(V.scale(target.at, measure.stature));
     else unsupported("target", target.frame, "A stature-relative point requires the measured body.");
   } else unsupported("target", target, "The walk needs a fixed floor frame or an oriented route to a point.");
+
+  if (goal && gapDistance !== undefined) {
+    let ox = 0, oz = 0;
+    const from = route.gap?.from;
+    if (from !== undefined) {
+      if (!goalRotation) {
+        unsupported("gap", from, "Approaching a named side requires an oriented target frame.");
+      } else {
+        const local = from === "front" ? { x: 0, y: 0, z: 1 }
+          : from === "behind" ? { x: 0, y: 0, z: -1 }
+          : from === "left" ? { x: 1, y: 0, z: 0 }
+          : { x: -1, y: 0, z: 0 };
+        const rotated = Q.rotateVector(goalRotation, local);
+        const h = Math.hypot(rotated.x, rotated.z);
+        if (h > 1e-9) { ox = rotated.x / h; oz = rotated.z / h; }
+        else unsupported("gap", from, "The target orientation has no horizontal side axis.");
+      }
+    } else {
+      const dx = entry.position.x - goal.x;
+      const dz = entry.position.z - goal.z;
+      const h = Math.hypot(dx, dz);
+      if (h > 1e-9) {
+        ox = dx / h;
+        oz = dz / h;
+      } else {
+        const fwd = Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 });
+        const fh = Math.hypot(fwd.x, fwd.z);
+        ox = fh > 1e-9 ? -fwd.x / fh : 0;
+        oz = fh > 1e-9 ? -fwd.z / fh : -1;
+      }
+    }
+    if (ox !== 0 || oz !== 0) {
+      const stopDistance = gapDistance + Math.max(0, resolved?.sternum ?? 0);
+      goal = {
+        x: goal.x + ox * stopDistance,
+        y: entry.position.y,
+        z: goal.z + oz * stopDistance,
+      };
+      if (arrivalFacing === undefined) arrival = V.heading({ x: -ox, y: 0, z: -oz });
+    }
+  }
   const fixed = facing === "entry" ? heading :
     typeof facing === "object" && facing.type === "yaw" && !facing.keys?.length ? facing.yaw : undefined;
-  if (facing && facing !== "path" && (!Number.isFinite(fixed) || pace in DUTY))
+  if (facing && facing !== "path" && (!Number.isFinite(fixed) || pace?.duty !== undefined))
     unsupported("facing", facing, "A fixed chest heading requires a finite yaw and a walking pace.");
   if ((typeof arrivalFacing === "object" && arrivalFacing.keys?.length) ||
       (arrival !== undefined && !Number.isFinite(arrival)))
     unsupported("arrivalFacing", arrivalFacing, "Arrival needs one finite heading.");
   const delta: IAutoMovieVector3 | undefined = goal && V.subtract(goal, entry.position);
   const distance: number = delta ? Math.hypot(delta.x, delta.z) : 0;
-  if (delta && (!Number.isFinite(distance) || delta.y !== 0 ||
+  // Admit a small floor-mat or threshold step-off (<= 30 mm and <= 5% grade)
+  // over a positive horizontal run; steeper changes require a climb/step law.
+  const mildStep = delta !== undefined && delta.y !== 0 &&
+    Math.abs(delta.y) <= 0.03 && distance > 0 && Math.abs(delta.y) / distance <= 0.05;
+  if (delta && (!Number.isFinite(distance) || (delta.y !== 0 && !mildStep) ||
       entry.rotation.x !== 0 || entry.rotation.z !== 0))
     unsupported("target", goal, "The destination must lie on the entered horizontal plane.");
   if (errors.length || !goal || !delta) return { success: false, value: null, errors };
 
   const aligned = (a: number) => (a - heading) % 360 === 0 || Q.angle(entry.rotation, yaw(a)) === 0;
+  if (allowStationary && !route.via?.length && distance === 0 && agreed === undefined &&
+      (arrival === undefined || aligned(arrival)) && (fixed === undefined || aligned(fixed)))
+    return { success: true, value: {
+      entry: structuredClone(entry), exit: structuredClone(entry),
+      seconds: 0, advance: 0, lift: 0, period: authored?.period ?? 1, footfalls: [],
+    } };
   if (route.via?.length || distance === 0 || !aligned(V.heading(delta)) || (arrival !== undefined && !aligned(arrival)) ||
       (fixed !== undefined && !aligned(fixed))) {
-    if (authored || agreed !== undefined)
+    if (authored)
       return motionFailure(owner, "service", null, "a measured path-facing gait",
         "Turning needs independent step times and a free heading.", ["props", "target"]);
     const points: IAutoMovieVector3[] = [];
@@ -161,7 +267,7 @@ export function prepareTravelClock(
       // Split larger turns so neither leg pivots under load. Each foot has
       // one swing per pair at the preferred dimensionless walking cadence.
       const pairs = Math.ceil(Math.abs(angle) / 74);
-      const period = Math.sqrt(hip! / (Gravity.STANDARD * FROUDE.normal)) * LONGEST;
+      const period = Math.sqrt(hip! / (Gravity.STANDARD * PREFERRED)) * LONGEST;
       for (let j = 0; j < pairs; ++j) {
         const exit = { position: { ...current.position }, rotation: yaw(j + 1 === pairs ? to : bearing + angle * (j + 1) / pairs) };
         const lead = angle > 0 ? "right" : "left";
@@ -197,11 +303,63 @@ export function prepareTravelClock(
         const time = seconds + step.time, leave = seconds + step.leave;
         if (!(leave < time && time <= Number.MAX_VALUE))
           return motionFailure(owner, "timing", time, "distinct step times", "The path clock collapses.");
-        footfalls.push({ ...step, leave, time });
+        const { leaveFraction: _lf, timeFraction: _tf, ...baseStep } = step;
+        footfalls.push({ ...baseStep, leave, time });
       }
       seconds += span.seconds;
     }
-    return { success: true, value: { ...spans[0]!, entry: structuredClone(entry), exit: current, seconds, spans, footfalls } };
+    const combined: ITravelClock = { ...spans[0]!, entry: structuredClone(entry), exit: current, seconds, spans, footfalls };
+    if (agreed !== undefined) {
+      const fastSpeed = Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!);
+      const scaleSpan = (span: ITravelClock, duration: number): ITravelClock | null => {
+        const footfalls = span.footfalls.map((step) => ({
+          ...step,
+          leave: duration * (step.leave / span.seconds),
+          time: step.time === span.seconds ? duration : duration * (step.time / span.seconds),
+        }));
+        if (!footfalls.every((step) => step.leave < step.time && 3 / (step.time - step.leave) <= Number.MAX_VALUE))
+          return null;
+        return { ...span, footfalls, seconds: duration, period: duration * (span.period / span.seconds) };
+      };
+      const straightMin = spans.map((span) => {
+        if (span.turn) return 0;
+        const dist = V.horizontalDistance(span.entry.position, span.exit.position);
+        const stepCount = Math.max(1, span.footfalls.length - 1);
+        const minPeriod = dist / stepCount / fastSpeed;
+        return minPeriod * (span.seconds / span.period);
+      });
+      const minStraightTotal = straightMin.reduce((a, b) => a + b, 0);
+      const hasTurns = spans.some((s) => !!s.turn);
+      if (minStraightTotal > agreed || (hasTurns && minStraightTotal >= agreed))
+        return motionFailure(owner, "timing", agreed, "an attainable walking duration",
+          "The shared clock requires a speed beyond fast walking.");
+      // Use proportional scaling when all straight spans stay within fast walking;
+      // otherwise pin fast straight spans at their physical bound and fit turns in the remainder.
+      const proportional = spans.every((span, idx) =>
+        span.turn || agreed * (span.seconds / seconds) >= straightMin[idx]!);
+      if (proportional) return scaleTravelClock(combined, agreed, true);
+      const turnTotal = spans.reduce((sum, s) => sum + (s.turn ? s.seconds : 0), 0);
+      const turnBudget = agreed - minStraightTotal;
+      const outSpans: ITravelClock[] = [];
+      const outSteps: ITravelClock["footfalls"][number][] = [];
+      let cursor = 0;
+      for (let i = 0; i < spans.length; ++i) {
+        const span = spans[i]!;
+        const targetDur = span.turn ? turnBudget * (span.seconds / turnTotal) : straightMin[i]!;
+        const end = i + 1 === spans.length ? agreed : cursor + targetDur;
+        const scaled = scaleSpan(span, end - cursor);
+        if (!scaled)
+          return motionFailure(owner, "timing", agreed, "distinct swing boundaries",
+            "The placed window cannot resolve the individual footfalls.");
+        for (const { leaveFraction: _lf, timeFraction: _tf, ...step } of scaled.footfalls)
+          outSteps.push({ ...step, leave: cursor + step.leave, time: step.time === scaled.seconds ? end : cursor + step.time });
+        outSpans.push(scaled);
+        cursor = end;
+      }
+      return { success: true, value: { ...outSpans[0]!, entry: structuredClone(entry), exit: current,
+        seconds: agreed, spans: outSpans, footfalls: outSteps } };
+    }
+    return { success: true, value: combined };
   }
   return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed);
 }
@@ -213,7 +371,7 @@ function straight(
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const owner = "motion.travel";
   const { steps: authored, stride = 1, pace } = route;
-  const duty = pace === "jog" || pace === "run" || pace === "sprint" ? DUTY[pace] : undefined;
+  const duty = pace?.duty;
   let count: number;
   let steps = authored;
   let delayedLift = false;
@@ -224,7 +382,10 @@ function straight(
     // Grieve & Gear (1966). Fit a whole number of steps inside the reach limit.
     const length = stride * hip! * Math.min(LONGEST, 1.2 * Math.sqrt(Math.sqrt(froude)));
     count = Math.max(1, Math.round(distance / length), Math.ceil(distance / (stride * hip! * LONGEST)));
-    let lift = hip! * LIFT;
+    let lift = hip! * (route.gait?.lift ?? LIFT);
+    if (!(lift > FOOT_BEARING && Number.isFinite(lift)))
+      return motionFailure(owner, "reach", lift, "lift above the sole bearing band",
+        "The swing cannot separate the foot from the floor.", ["props", "gait", "lift"]);
     const { thigh, shank } = measure ?? {};
     if (thigh !== undefined || shank !== undefined) {
       const flat = flatStep(thigh!, shank!);
@@ -234,20 +395,23 @@ function straight(
       if (duty) {
         // The foot stays over its plant until the swing clears the sole
         // bearing band. Include that part of recovery in the reach bound.
-        const wait = 0.25 - Math.sin(Math.asin(1 - 2 * FOOT_BEARING / lift) / 3) / 2;
+        const wait = travelBearingWait(lift);
         const bound = duty + 2 * (1 - duty) * wait;
         count = Math.max(count, Math.ceil(distance * (2 * bound) / flat.length));
       } else {
         count = Math.max(count, Math.ceil(distance / flat.length));
+        if (route.gait?.lift !== undefined && lift > flat.lift)
+          return motionFailure(owner, "reach", lift, "lift within the available ankle range",
+            "The prescribed lift exceeds the trailing ankle clearance.", ["props", "gait", "lift"]);
         lift = Math.min(lift, flat.lift);
         delayedLift = true;
       }
     }
     const period = agreed === undefined ? distance / count / speed : agreed / (count + 1);
-    if (agreed !== undefined && distance / count / period > Math.sqrt(FROUDE.fast * Gravity.STANDARD * hip!))
+    if (agreed !== undefined && distance / count / period > Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!))
       return motionFailure(owner, "timing", agreed, "an attainable walking duration",
         "The shared clock requires a speed beyond fast walking.");
-    steps = { length, period, swing: 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
+    steps = { length, period, swing: route.gait?.swing ?? 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
   }
   const advance: number = distance / count;
   const contacts = together ? count * 2 : count + 1;
@@ -257,11 +421,19 @@ function straight(
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
       "The route exceeds the step or time range.", ["props", "steps"]);
   const footfalls: ITravelClock["footfalls"][number][] = [];
+  // Keep an exact subdivision when double support occupies one beat.
+  const divisions = Math.round(1 / (1 - steps.swing));
+  const subdivided = !duty && Number.isSafeInteger(divisions * contacts) && 1 - 1 / divisions === steps.swing;
   let side: AutoMovieHumanSide = steps.lead;
   for (let i = 0; i < contacts; ++i) {
     const start: number = i * steps.period;
-    const time: number = i + 1 === contacts ? seconds : (i + 1) * steps.period;
+    const timeFraction: readonly [number, number] | undefined = duty ? undefined : [i + 1, contacts];
+    const leaveFraction: readonly [number, number] | undefined = subdivided
+      ? [divisions * i + 1, divisions * contacts] : !duty && steps.swing === 1 ? [i, contacts] : undefined;
+    const time: number = i + 1 === contacts ? seconds
+      : agreed !== undefined && timeFraction ? seconds * timeFraction[0] / timeFraction[1] : (i + 1) * steps.period;
     const leave: number = duty ? i === 0 ? 0 : (i - 1 + 2 * duty) * steps.period
+      : agreed !== undefined && leaveFraction ? seconds * leaveFraction[0] / leaveFraction[1]
       : start + (1 - steps.swing) * steps.period;
     const apex: number = leave + (time - leave) / 2;
     if (!(leave < apex && apex < time && (duty || steps.swing === 1 || leave > start) &&
@@ -269,9 +441,14 @@ function straight(
       return motionFailure(owner, "timing", i, "separate support and swing boundaries",
         "The step clock cannot distinguish the authored phases.", ["props", "steps", "swing"]);
     const station = together ? Math.floor(i / 2) + 1 : i + 1;
-    const point: IAutoMovieVector3 = station >= count ? V.copy(goal)
-      : V.addScaled(entry.position, delta, station / count);
-    footfalls.push({ leave, time, side, point });
+    const flat: IAutoMovieVector3 = station >= count ? V.copy(goal)
+      : V.addScaled(entry.position, { x: delta.x, y: 0, z: delta.z }, station / count);
+    const point: IAutoMovieVector3 = { x: flat.x, y: goal.y, z: flat.z };
+    footfalls.push({
+      leave, time, side, point,
+      ...(leaveFraction ? { leaveFraction } : {}),
+      ...(timeFraction ? { timeFraction } : {}),
+    });
     side = side === "left" ? "right" : "left";
   }
   return { success: true, value: {

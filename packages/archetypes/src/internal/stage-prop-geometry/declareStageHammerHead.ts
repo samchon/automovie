@@ -1,7 +1,10 @@
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
 /** A block set off toward `+X`, where it strikes. */
-export function declareStageHammerHead(height: number): IStageWeaponHead {
+export function declareStageHammerHead(): IStageWeaponHead {
+  const height = { dimension: "height" } as const;
+  const scaled = (factor: number) =>
+    ({ operator: "*", left: factor, right: height }) as const;
   return {
     shaft: 0.8,
     parts: [
@@ -10,15 +13,15 @@ export function declareStageHammerHead(height: number): IStageWeaponHead {
         color: "#968ccc",
         shape: {
           type: "box",
-          width: 0.24 * height,
-          height: 0.2 * height,
-          depth: 0.095 * height,
+          width: scaled(0.24),
+          height: scaled(0.2),
+          depth: scaled(0.095),
         },
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: 0.06 * height, y: 0.9 * height } },
+        parent: { part: null, offset: { x: scaled(0.06), y: scaled(0.9) } },
         child: { part: "ornament" },
       },
     ],

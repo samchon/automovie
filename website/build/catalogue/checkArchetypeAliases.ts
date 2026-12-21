@@ -1,5 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import {
   AutoMovieArchetypeBicycle,
   AutoMovieArchetypeBoat,
@@ -9,7 +12,6 @@ import {
   AutoMovieArchetypeChariot,
   AutoMovieArchetypeDinghy,
   AutoMovieArchetypeDiscus,
-  AutoMovieArchetypeFrame,
   AutoMovieArchetypeHammerThrow,
   AutoMovieArchetypeHorseCart,
   AutoMovieArchetypeJavelin,
@@ -52,6 +54,7 @@ import {
   SCENES_PARTNER,
   formatSceneChain,
   SceneArchetype,
+  SceneBuild,
   sceneTrajectoryBuilder,
 } from "@automovie/gallery";
 import type { IPlaygroundComposition } from "@automovie/gallery";
@@ -66,9 +69,46 @@ import { GalleryArchetype } from "../../src/gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../src/gallery/package/GalleryCatalogue";
 import { SceneChainNames } from "../../src/scenes/package/SceneChainNames";
 
-/** A version-two composition encoded by the original lz-string writer. */
-const SAVED_LINK: string =
-  "#c=N4IgbgpgTgzglgewHYgFwCYA0IYQgEzRwENJ8BaGAYwiQhGwAdoAzBKAW2hjQG0BdbBwCuAF2HEANj1QDsCAEYArCFVEzeoGMOWrRRSbRjkWcAB7io9JlAT5hNKESpXioiABEIYODQYgAazgkQlQQKmIuKGJ-XAIiAHZ-MzQARmwATzQABgA6AA5sAC80LBAM4gB3NABObIBfTC0dFTUiAjhRckliRlEERn9GW3tHZ1d3AGkIDIUEYihCbCCQg17+wew40JAk7BTUcnTytOLT8qq0-OzsUzN41FEoYQhG5t02sJhSAnJGAAtkNYQMM7A5oOMIG5PN5fMCVjsAUChgtIjJQJU4PhRP8crlsgljv8IHAAOb-fSoPKpACsxxxvgCdBgMjy2Wy+UaIAONxOVNyNLOh2OFWqqAALDT6vx6kA";
+/** A version-three composition naming dispatcher producers for round-trip checks. */
+const SAVED_COMPOSITION: IPlaygroundComposition = {
+  version: 3,
+  seed: "saved-link",
+  performers: [],
+  mutuals: [],
+  objects: [
+    {
+      subject: "lens-fixture",
+      producer: "createDevice",
+      kind: "camera",
+      seed: 7,
+      x: 1,
+      y: 0.8,
+      z: 2,
+      yaw: 90,
+    },
+    {
+      subject: "edit-laptop",
+      producer: "createKeyboard",
+      kind: "laptop",
+      seed: 7,
+      x: -1,
+      y: 1,
+      z: 1,
+      yaw: 180,
+      fixed: true,
+    },
+    {
+      subject: "saved-phone",
+      producer: "createDevice",
+      kind: "phone",
+      params: { width: 0.071, height: 0.151, thickness: 0.008 },
+      x: 0,
+      y: 0.9,
+      z: 0,
+      yaw: 0,
+    },
+  ],
+};
 
 /** Check the site's saved links, seeded animal samples and restored objects. */
 export function checkArchetypeAliases(): void {
@@ -96,19 +136,20 @@ export function checkArchetypeAliases(): void {
   assert.equal(ArchetypeRegistry.get("createBoat")?.id, "createBoat");
   assert.equal(ArchetypeRegistry.get("createCar.toString"), undefined);
   assert.equal(ArchetypeRegistry.get("constructor"), undefined);
-  assert.equal(sceneTrajectoryBuilder("createCar"), "AutoMovieMotionVehicle.drive");
+  assert.equal(sceneTrajectoryBuilder(SceneBuild.car("car", "sedan", 0, 0)), "AutoMovieMotionVehicle.drive");
   assert.equal(
     ArchetypeRegistry.get("createBoat.rowboat")?.expression,
     "archetypes.AutoMovieArchetypeRowboat.create",
   );
   assert.throws(
-    () => sceneTrajectoryBuilder("constructor"),
+    () => sceneTrajectoryBuilder(SceneBuild.object("bad", "constructor", undefined, 0, 0)),
     /"constructor" does not supply a vehicle trajectory\./,
   );
   const bench: IPlaygroundComposition.IObject = {
     subject: "bench",
     producer: "createSeat",
     kind: "bench",
+    params: { mass: 20, seatWidth: 0.61 },
     x: 0,
     z: 0,
     yaw: 0,
@@ -995,9 +1036,9 @@ export function checkArchetypeAliases(): void {
   assert(fitted.affordance("mouth"));
   assert(fitted.affordance("seated"));
 
-  for (const [kind, speed] of [
-    ["horse", 3.5],
-    ["dog", 0.75],
+  for (const [kind, speed, gait] of [
+    ["horse", 3.5, { type: "equine", reference: 1.6 }],
+    ["dog", 0.75, { type: "walk", rows: "dog", reference: 0.55, lag: 0.15 }],
   ] as const) {
     const request = {
       subject: "createQuadruped",
@@ -1028,8 +1069,8 @@ export function checkArchetypeAliases(): void {
       startSpeed: speed,
       endSpeed: speed,
     };
-    const oldAdmission = playgroundLeggedMove(legacy, trajectory, kind);
-    const newAdmission = playgroundLeggedMove(named, trajectory, kind);
+    const oldAdmission = playgroundLeggedMove(legacy, trajectory, kind, gait);
+    const newAdmission = playgroundLeggedMove(named, trajectory, kind, gait);
     assert(oldAdmission.success && newAdmission.success);
     const oldRide = oldAdmission.value;
     const newRide = newAdmission.value;
@@ -1090,8 +1131,10 @@ export function checkArchetypeAliases(): void {
   ).affordance("lead");
   assert.deepEqual(newLead, oldLead, "the named dog's lead retains its frame");
 
-  const restored = PlaygroundAddress.decode(SAVED_LINK)!;
-  assert.equal(restored.version, 2);
+  const restored = PlaygroundAddress.decode(
+    PlaygroundAddress.encode(SAVED_COMPOSITION),
+  )!;
+  assert.equal(restored.version, 3);
   assert.deepEqual(
     restored.objects?.map((object) => object.seed),
     [7, 7, undefined],
@@ -1132,8 +1175,8 @@ export function checkArchetypeAliases(): void {
   );
   /*
    * Scenarios:
-   * 1. The saved v2 dispatcher calls and v3 canonical names emit usable SDK
-   *    imports and create the same objects as the site restores.
+   * 1. Dispatcher calls and canonical producer names emit usable SDK imports
+   *    and create the same objects through PlaygroundAddress round-trips.
    * 2. The v3 paper fixture above uses the paper namespace and authored format.
    */
   const bindings: readonly string[] = [
@@ -1421,7 +1464,10 @@ function terminalSole(
     { x: 0, y: 1, z: 0 },
   );
   return (
-    AutoMovieArchetypeFrame.point(frame, part.transform.translation).y -
+    AutoMovieGeometryRigidTransform.preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    })(part.transform.translation).y -
     (Math.abs(axis.y) * shape.height) / 2 -
     shape.radius * (shape.type === "capsule" ? 1 : Math.hypot(axis.x, axis.z))
   );

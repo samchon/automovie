@@ -58,6 +58,15 @@ interface ICarRider {
 
   /** The hand that opens the door. */
   hand: "left" | "right";
+
+  /** Optional hands placed on vehicle controls while seated. */
+  hands?: { readonly left?: string; readonly right?: string };
+
+  /** Approach duration to vehicle controls when hands are placed, seconds. */
+  controlApproach?: number;
+
+  /** Named foot supports inside the cabin. */
+  feet: ISceneRideFeet;
 }
 
 /**
@@ -123,7 +132,7 @@ function carRide(): IScene {
     ];
   }
   const car: IPlaygroundComposition.IObject = {
-    ...object("car", "createCar", "sedan", 0, 0),
+    ...SceneBuild.car("car", "sedan", 0, 0),
     joints: {
       // Each door swings once its rider's hand has closed on its handle
       // (`gripClosed`), as the doors shut once both are in; a slower
@@ -163,6 +172,9 @@ function carRide(): IScene {
       enter: 90,
       open: DOOR_OPEN,
       hand: "right",
+      hands: { right: "rightSteeringGrip" },
+      controlApproach: 0.4,
+      feet: { left: "driverLeftRest", right: "accelerator" },
     },
     {
       subject: "pas",
@@ -180,6 +192,7 @@ function carRide(): IScene {
       enter: 270,
       open: DOOR_OPEN,
       hand: "left",
+      feet: { left: "passengerLeftRest", right: "passengerRightRest" },
     },
   ];
   return scene(
@@ -204,6 +217,9 @@ function carRide(): IScene {
         enter,
         open,
         hand,
+        hands,
+        controlApproach,
+        feet,
       }: ICarRider): SceneBuild.Performer => {
         const ride = (duration: number) =>
           ({
@@ -212,18 +228,9 @@ function carRide(): IScene {
             seat: role + "Seat",
             posture: "seat",
             share: 0,
-            ...(role === "driver"
-              ? {
-                  hands: { right: "rightSteeringGrip" },
-                  approach: 0.4,
-                  feet: { left: "driverLeftRest", right: "accelerator" },
-                }
-              : {
-                  feet: {
-                    left: "passengerLeftRest",
-                    right: "passengerRightRest",
-                  },
-                }),
+            ...(hands === undefined ? {} : { hands }),
+            ...(controlApproach === undefined ? {} : { approach: controlApproach }),
+            feet,
           }) as const;
         return person(subject, body, start.x, start.z, approach, [
           act(
@@ -242,13 +249,7 @@ function carRide(): IScene {
             "getIn",
             {
               seat: seat("car", role + "Seat"),
-              approach: {
-                type: "world",
-                transform: {
-                  position: { x: 0.75 * side, y: 0, z: -0.2 },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                },
-              },
+              approach: { type: "site", entity: "car", site: role + "Seat" },
               settling: 0.35,
               transfer: 0.85,
               swing: 0.65,
@@ -269,12 +270,6 @@ function carRide(): IScene {
   );
 }
 
-/**
- * A two-wheeler the ride scenes stage: a city bicycle or a motorcycle
- * producer's kind.
- */
-type SceneTwoWheeler = "city" | "scooter" | "motorcycle";
-
 /** The vehicle's named foot supports, one per side. */
 interface ISceneRideFeet {
   /** The left sole's support point. */
@@ -284,45 +279,38 @@ interface ISceneRideFeet {
   right: string;
 }
 
+interface ITwoWheelSpec {
+  producer: "createBicycle" | "createMotorcycle";
+  kind?: "scooter" | "motorcycle";
+  seat: string;
+  params: IPlaygroundComposition.IObjectParameters;
+  at?: number;
+  id: string;
+  title: string;
+  summary: string;
+  feet: ISceneRideFeet;
+  riderStart: { x: number; z: number };
+  dismount?: boolean;
+}
+
 /** Board a two-wheeler, pick up its controls and stay supported through a stop. */
-function twoWheelRide(
-  kind: SceneTwoWheeler,
-  id: string,
-  title: string,
-  summary: string,
-  feet: ISceneRideFeet,
-): IScene {
-  const bicycle: boolean = kind === "city";
-  const seatName: string = bicycle ? "saddle" : "seat";
+function twoWheelRide(spec: ITwoWheelSpec): IScene {
+  const {
+    producer,
+    kind,
+    seat: seatName,
+    params,
+    at,
+    id,
+    title,
+    summary,
+    feet,
+    riderStart,
+    dismount = false,
+  } = spec;
   const support: IPlaygroundComposition.IObject = {
-    ...object(
-      "vehicle",
-      bicycle ? "createBicycle" : "createMotorcycle",
-      bicycle ? undefined : kind,
-      0,
-      0,
-    ),
-    trajectory: bicycle ? { ...TWO_WHEELS, at: 5.6 } : TWO_WHEELS,
-    // A saddle that lets both casts maintain sole contact at bottom dead center,
-    // and a bar wide enough that a forearm on its grip clears the thigh as the
-    // knee comes up: seeded narrower, m1's right thigh, raised 1 mm on the pedal
-    // by the corrected sole, met the forearm 1.1 mm deep.
-    ...(bicycle
-      ? { params: {
-          wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
-          crank: 0.12, stance: 0.16, saddleHeight: 0.62, seatAngle: 67, saddleWidth: 0.145,
-          reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
-          chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
-        } }
-      : kind === "motorcycle"
-        ? { params: {
-            seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2,
-            forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.18,
-          } }
-        : { params: {
-            model: "pcx125", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
-            forkRise: 0.2, forkBack: 0.3, footrestHeight: 0.275,
-          } }),
+    ...object("vehicle", producer, kind, 0, 0, 0, 0, params),
+    trajectory: at === undefined ? TWO_WHEELS : { ...TWO_WHEELS, at },
   };
   // Clear the pedal, floorboard or peg surface above the higher swing endpoint
   // without driving the swinging sole into hip flexion limits.
@@ -364,8 +352,8 @@ function twoWheelRide(
       person(
         "rider",
         "m1",
-        bicycle ? 0.3 : kind === "motorcycle" ? 0.2 : 0.28,
-        bicycle ? -0.4 : kind === "motorcycle" ? -0.5 : -0.43,
+        riderStart.x,
+        riderStart.z,
         0,
         [
           enter,
@@ -379,7 +367,7 @@ function twoWheelRide(
             approach: 0.4,
             feet,
           }),
-          ...(bicycle ? [leave] : []),
+          ...(dismount ? [leave] : []),
         ],
       ),
     ],
@@ -437,25 +425,53 @@ export const SCENES_VEHICLES: readonly IScene[] = [
       handleHeight: 1, length: 1.15, width: 0.61, handleSpacing: 0.61, gripDiameter: 0.03, mass: 23,
     })],
   ),
-  twoWheelRide(
-    "city",
-    "a-bicycle-ride",
-    "A bicycle ride",
-    "A cyclist mounts a stopped bicycle, pedals around a bend and dismounts after stopping.",
-    { left: "leftPedal", right: "rightPedal" },
-  ),
-  twoWheelRide(
-    "scooter",
-    "a-scooter-ride",
-    "A scooter ride",
-    "A rider takes the grips and floorboard of a scooter, follows a bend and stops.",
-    { left: "leftFloorboard", right: "rightFloorboard" },
-  ),
-  twoWheelRide(
-    "motorcycle",
-    "a-motorcycle-ride",
-    "A motorcycle ride",
-    "A rider mounts a motorcycle, takes the footrests and grips, and rides a gentle bend.",
-    { left: "leftFootrest", right: "rightFootrest" },
-  ),
+  twoWheelRide({
+    producer: "createBicycle",
+    seat: "saddle",
+    at: 5.6,
+    // A saddle that lets both casts maintain sole contact at bottom dead center,
+    // and a bar wide enough that a forearm on its grip clears the thigh as the
+    // knee comes up: seeded narrower, m1's right thigh, raised 1 mm on the pedal
+    // by the corrected sole, met the forearm 1.1 mm deep.
+    params: {
+      wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
+      crank: 0.1725, stance: 0.16, saddleHeight: 0.62, seatAngle: 73, saddleWidth: 0.145,
+      reach: 0.52, stem: 0.105, handlebarWidth: 0.48, gripDiameter: 0.023, mass: 11,
+      chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35,
+    },
+    id: "a-bicycle-ride",
+    title: "A bicycle ride",
+    summary: "A cyclist mounts a stopped bicycle, pedals around a bend and dismounts after stopping.",
+    feet: { left: "leftPedal", right: "rightPedal" },
+    riderStart: { x: 0.6, z: -0.2 },
+    dismount: true,
+  }),
+  twoWheelRide({
+    producer: "createMotorcycle",
+    kind: "scooter",
+    seat: "seat",
+    params: {
+      model: "pcx125", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225,
+      forkRise: 0.2, forkBack: 0.3, footrestHeight: 0.275,
+    },
+    id: "a-scooter-ride",
+    title: "A scooter ride",
+    summary: "A rider takes the grips and floorboard of a scooter, follows a bend and stops.",
+    feet: { left: "leftFloorboard", right: "rightFloorboard" },
+    riderStart: { x: 0.25, z: 0.2 },
+  }),
+  twoWheelRide({
+    producer: "createMotorcycle",
+    kind: "motorcycle",
+    seat: "seat",
+    params: {
+      seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRise: 0.2,
+      forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34,
+    },
+    id: "a-motorcycle-ride",
+    title: "A motorcycle ride",
+    summary: "A rider mounts a motorcycle, takes the footrests and grips, and rides a gentle bend.",
+    feet: { left: "leftFootrest", right: "rightFootrest" },
+    riderStart: { x: 0.25, z: 0.2 },
+  }),
 ];

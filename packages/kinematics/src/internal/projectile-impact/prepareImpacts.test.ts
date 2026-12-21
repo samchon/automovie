@@ -176,12 +176,16 @@ test("the fitted point must meet both radial bounds under the sourced touch dist
     key: "contact.touch", value: 1 / 64, unit: "m", overridden: false,
     source: { type: "derived", formula: "One division of a 64-division metre gauge", from: [] },
   };
+  const zeroLimit: Reader.IAction["defaults"][number] = { ...limit, value: 0 };
   for (const sign of [-1, 1]) {
     const rootZ: number = 0.5 + sign / 64;
     assert.ok(prepare({ defaults: [limit], rootZ }).result.success);
+    assert.ok(prepare({ rootZ: 0.5 + sign * Number.EPSILON }).result.success);
     for (const { result } of [
       prepare({ defaults: [limit], rootZ: rootZ + sign * Number.EPSILON }),
-      prepare({ rootZ: 0.5 + sign * Number.EPSILON }),
+      prepare({ defaults: [zeroLimit], rootZ: 0.5 + sign * Number.EPSILON }),
+      prepare({ rootZ: 0.5 + sign * 64 * Number.EPSILON }),
+      prepare({ rootZ: 0.5 + sign * 256 * Number.EPSILON }),
     ]) {
       assert.ok(!result.success);
       assert.equal(result.errors[0]!.kind, "reach");

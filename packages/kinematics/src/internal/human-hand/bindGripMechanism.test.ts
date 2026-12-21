@@ -149,3 +149,29 @@ test("a staged slider holds its entry coordinate until driven to either absolute
   for (const travels of [{ zip: 0.13 }, { unknown: 0 }])
     assert.ok(!bindDrivenProp({ ...prop, travels }, slider, new Map()).success);
 });
+
+test("a loaded hinge must break free and accelerate within the tangential force budget", () => {
+  const model = { ...book, affordances: book.affordances.map((site) => ({
+    ...site, frame: Transform.of({ x: 1, y: 0, z: 0 }, frame.rotation),
+  })) };
+  const drive = (maxForce: number, holdEnd: string) => bindGripMechanism(model, row, {
+    ...swing, holdEnd, mechanism: { ...swing.mechanism, angle: 90, load: { inertia: 1, frictionTorque: 2, maxForce } },
+  }, []);
+  // Peak angular acceleration is 2.267 rad/s² over two seconds and four times that over one.
+  assert.ok(drive(5, "turned").success);
+  assert.ok(!drive(5, "middle").success);
+  assert.ok(!drive(2, "turned").success);
+  assert.ok(!drive(4, "turned").success);
+});
+
+test("a handle riding a spindle swings about the enclosing hinge with the full lever arm", () => {
+  const spindle: Model.IJoint = { ...hinge, kind: "knob", id: "spindle", parent: hinge.id,
+    rest: Transform.of({ x: 1, y: 0, z: 0 }, frame.rotation) };
+  const result = bindGripMechanism({
+    joints: [hinge, spindle], affordances: book.affordances.map((site) => ({
+      ...site, rides: spindle.id, frame: spindle.rest,
+    })),
+  }, row, { ...swing, mechanism: { ...swing.mechanism, load: { inertia: 1, frictionTorque: 2, maxForce: 8 } } }, []);
+  assert.ok(result.success);
+  assert.equal(result.value.articulation, hinge.id);
+});

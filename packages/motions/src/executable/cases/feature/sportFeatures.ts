@@ -5,6 +5,7 @@ import {
 
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,12 +18,12 @@ import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
-type Sprint = Extract<AutoMovieMotionHumanSport.ISprintStart, { legLength: number; drive: number }>;
+type Sprint = Omit<Extract<AutoMovieMotionHumanSport.ISprintStart, { drive: number }>, "on">;
 type Fielding = Pick<Extract<AutoMovieMotionHumanSport.IBaseball, { kind: "catcherCrouch" }>, "throwing" | "set">;
 interface ISportStage {
   football?: ballStrikeCaseBall.Declaration;
   kick?: AutoMovieMotionHumanSport.IDelivery;
-  hammer?: Record<"heel" | "ball" | "plant", IAutoMovieVector3>;
+  hammer?: Record<"heel" | "ball" | "plant", IAutoMovieMotionFrameTarget>;
   sprint?: Omit<Sprint, "front" | "hold" | "drive">;
   catcherCrouch?: Fielding;
   groundBall?: Fielding & { diameter: number };
@@ -206,15 +207,6 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
     event,
     action: "hammerTurn",
   });
-  const mark = (point: IAutoMovieVector3, yaw: number) => {
-    return {
-      type: "world",
-      transform: {
-        position: point,
-        rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
-      },
-    } as const;
-  };
   const posture = (yaw: number, pitch: number) => ({
     yaw,
     pitch,
@@ -229,17 +221,21 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
     },
   } as const);
   const marks = () => need(stage.hammer, "Hammer turn needs the left heel and ball and right sole marks for this performer.");
+  // Independent world marks of the original hammer study, bf34c2067b,
+  // authoredFeatureStageSport. Keep them separate from the body-relative
+  // targets so a misplaced pivot still fails the displayed contact check.
   const meets = (
     socket: "heelLeft" | "ballLeft" | "soleRight",
-    mark: "heel" | "ball" | "plant",
     event: string,
+    point: IAutoMovieVector3,
   ): IMotionFeatureCase["promises"][number] => ({
     type: "meet",
     a: { type: "socket", subject: "a", socket },
-    b: { type: "world", get point() { return marks()[mark]; } },
+    b: { type: "world", point },
     on: "floor",
     during: { type: "at", instants: [at(event)] },
   });
+  const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
   return {
     name: "sport-hammer-turn",
     location: { file: "packages/motions/src/executable/cases/feature/sportFeatures.ts", line: 241, column: 5 },
@@ -253,9 +249,9 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
           windup: { seconds: 0.62, posture: posture(0, 14) },
           turns: [
             {
-              heel: { seconds: 0.38, posture: posture(-156, 16), target: mark(marks().heel, -65) },
-              ball: { seconds: 0.38, posture: posture(-316, 13), target: mark(marks().ball, -242) },
-              plant: { seconds: 0.16, posture: posture(-360, 11), target: mark(marks().plant, -360) },
+              heel: { seconds: 0.38, posture: posture(-156, 16), target: marks().heel },
+              ball: { seconds: 0.38, posture: posture(-316, 13), target: marks().ball },
+              plant: { seconds: 0.16, posture: posture(-360, 11), target: marks().plant },
             },
           ],
           recovery: { seconds: 0.68, posture: posture(-360, 6) },
@@ -267,9 +263,37 @@ function hammerTurn(stage: ISportStage): IMotionFeatureCase {
         type: "order",
         instants: [at("windup"), at("heel"), at("ball1"), at("plant1"), at("turn1")],
       },
-      meets("heelLeft", "heel", "heel"),
-      meets("ballLeft", "ball", "ball1"),
-      meets("soleRight", "plant", "plant1"),
+      meets("heelLeft", "heel", { x: 0.0905, y: 0, z: -0.0675 }),
+      meets("ballLeft", "ball1", { x: -0.00044631339174897033, y: 0, z: -0.2717687643288855 }),
+      meets("soleRight", "plant1", { x: -0.18144631339174896, y: 0, z: -0.3463687643288855 }),
+      {
+        type: "travel",
+        point: { type: "socket", subject: "a", socket: "heelLeft" },
+        from: start,
+        to: at("heel"),
+        measure: "floor",
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
+      {
+        type: "contact",
+        part: "leftFoot",
+        open: true,
+        during: { type: "at", instants: [at("heel"), at("ball1")] },
+      },
+      {
+        type: "contact",
+        part: "rightFoot",
+        open: true,
+        during: { type: "at", instants: [at("plant1")] },
+      },
+      {
+        type: "travel",
+        point: { type: "socket", subject: "a", socket: "soleRight" },
+        from: start,
+        to: at("plant1"),
+        measure: "floor",
+        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
       { type: "end", base: "standing" },
     ],
   };

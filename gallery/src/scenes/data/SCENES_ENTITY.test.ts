@@ -9,7 +9,7 @@ import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interfac
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as motions from "@automovie/motions";
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { sceneTrajectoryBuilder } from "../sceneTrajectoryBuilder";
 import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityTake } from "../../checks/checkEntityTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
@@ -35,7 +35,7 @@ test("each public entity and legged law has a composition or a reason", (): void
     if (scene.composition?.garments !== undefined) staged.add("AutoMovieMotionGarmentPose.follow");
     for (const object of scene.composition?.objects ?? []) {
       if (object.trajectory !== undefined)
-        staged.add(ArchetypeRegistry.trajectoryExpression(object.producer));
+        staged.add(sceneTrajectoryBuilder(object));
       if (object.sheath !== undefined) staged.add("AutoMovieMotionProp.sheathe");
       if (object.worn !== undefined && "hip" in object.worn && object.worn.hip !== undefined)
         staged.add("AutoMovieMotionProp.hang");

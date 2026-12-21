@@ -88,19 +88,11 @@ export namespace TakeCompute {
   /** One rate's recording of a prepared composition. */
   type Recorder = (fps: number) => ITake | IRefusedTake;
 
-  /**
-   * The last prepared audit-ready performance, held for a verdict request on
-   * the same composition. Playback takes omit shapes and mass unless verdicts
-   * request them on demand.
-   */
-  let last: IRetainedPerformance | null = null;
-
   /** Compute one request, preserving refusals separately from exceptions. */
   export function answer(request: ITakeRequest): ITakeResponse {
     try {
       if (request.kind === "verdicts")
         return { kind: "verdicts", verdicts: verdicts(request.composition) };
-      last = null;
       const made: ITake | IRefusedTake = compute(
         request.composition,
         request.preview === true,
@@ -310,6 +302,13 @@ export namespace TakeCompute {
       // preparation failure does.
       const attachments: SceneTrack.IAttachment[] =
         prepareTakeAttachments(ready.performance, ready.figures, props);
+      const plants = new Map<string, { bone: string; start: number; end: number }[]>();
+      for (const contact of ready.performance.contacts) {
+        if (contact.kind !== "plant" || contact.support.kind !== "ground") continue;
+        const windows = plants.get(contact.performer) ?? [];
+        windows.push({ bone: contact.part, start: contact.start, end: contact.end });
+        plants.set(contact.performer, windows);
+      }
       // The first recording that reaches an ocean prepares its law; a later
       // recording samples the same prepared law at its own frame times.
       const waterLaws: PreparedWater[] = [];
@@ -414,6 +413,7 @@ export namespace TakeCompute {
             (figure: PlaygroundPerformance.IFigure): ITake.IFigure => ({
               subject: figure.subject,
               body: figure.body,
+              ...(plants.has(figure.subject) ? { plants: structuredClone(plants.get(figure.subject)!) } : {}),
               // Clone bind bones so callers mutating one figure never mutate its twin or cached bind.
               bones: structuredClone([...figure.bones!]),
               ...(fitted.has(figure.subject) && figure.measure !== undefined
@@ -611,41 +611,32 @@ export namespace TakeCompute {
    * Requests shapes and mass on demand and inspects the whole film through the
    * compiler's `humanVerdicts` query.
    *
-   * @param composition The composition, built with audit demand unless it matches the last retained reader.
+   * @param composition The composition, built with audit demand.
    * @returns The report and findings. A refused preparation can retain the
    *   report for its admitted performers.
    */
   export function verdicts(
     composition: IPlaygroundComposition,
   ): IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null> {
-    const key: string = JSON.stringify(composition);
-    if (last?.key !== key) {
-      last = null;
-      const people: string[] = composition.performers
-        .filter(({ body }) => PlaygroundBodies.has(body))
-        .map(({ subject }) => subject);
-      const prepared = PlaygroundPerformance.prepare(
-        composition,
-        undefined,
-        undefined,
-        false,
-        { keypoints: people, shapes: people, mass: people },
-      );
-      if (!prepared.success && prepared.value === null)
-        return { ...prepared, value: null };
-      if (prepared.value === null)
-        return { success: false, value: null, errors: [], warnings: prepared.warnings };
-      const performance: IAutoMoviePerformanceReader = prepared.value.performance;
-      if (!prepared.success && prepared.value.figures.length === 0)
-        return { ...prepared, value: null };
-      last = {
-        key,
-        result: prepared.success
-          ? { success: true, value: performance, warnings: prepared.warnings }
-          : { success: false, value: performance, errors: prepared.errors, warnings: prepared.warnings },
-      };
-    }
-    const prepared: IRetainedPerformance["result"] = last.result;
+    const people: string[] = composition.performers
+      .filter(({ body }) => PlaygroundBodies.has(body))
+      .map(({ subject }) => subject);
+    const built = PlaygroundPerformance.prepare(
+      composition,
+      undefined,
+      undefined,
+      false,
+      { keypoints: people, shapes: people, mass: people },
+    );
+    if (!built.success && built.value === null)
+      return { ...built, value: null };
+    if (built.value === null)
+      return { success: false, value: null, errors: [], warnings: built.warnings };
+    if (!built.success && built.value.figures.length === 0)
+      return { ...built, value: null };
+    const prepared: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError> = built.success
+      ? { success: true, value: built.value.performance, warnings: built.warnings }
+      : { success: false, value: built.value.performance, errors: built.errors, warnings: built.warnings };
     const compiler = new AutoMovieCompiler();
     let audited: ReturnType<AutoMovieCompiler["motion"]["humanVerdicts"]>;
     try {
@@ -769,8 +760,4 @@ export namespace TakeCompute {
 
   /** An ocean's law, prepared once for every recording. */
   type PreparedWater = ReturnType<typeof playgroundWaterLaw>;
-  interface IRetainedPerformance {
-    key: string;
-    result: IAutoMovieResult<IAutoMoviePerformanceReader, IAutoMovieError>;
-  }
 }

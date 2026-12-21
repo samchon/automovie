@@ -55,7 +55,7 @@ test("handling harp declares the authored passage on the harp", (): void => {
   });
   const score = play.binding?.operands?.score;
   assert.ok(score?.type === "voice");
-  assert.deepEqual(score.props.instrument, { type: "strings", prop: "harp" });
+  assert.deepEqual(score.props.instrument, { type: "strings", prefix: "string", prop: "harp" });
   const [action] = humanPerformer(location, "a", [play]).actions;
   assert.ok(action?.program.type === "program");
   const result = motionSession().motion.program(action.program);
@@ -65,7 +65,7 @@ test("handling harp declares the authored passage on the harp", (): void => {
 /** play declares the authored score on the instrument. */
 test("handling play declares the authored score on the instrument", (): void => {
   const play = AutoMovieMotionHumanHandling.play({
-    instrument: { type: "keys", prop: "piano", travel: 0.01, zero: 60 },
+    instrument: { type: "keys", prefix: "key", prop: "piano", travel: 0.01, zero: 60 },
     notes: [{ pitch: 60, time: 0, duration: 0.4 }],
     duration: 1,
   });

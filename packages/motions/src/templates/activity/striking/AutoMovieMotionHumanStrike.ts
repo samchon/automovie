@@ -250,6 +250,8 @@ export namespace AutoMovieMotionHumanStrike {
     /** Seconds to chamber, from chamber to impact, through the target and back to guard. */
     preparation: number;
     delivery: number;
+    /** Double support after the chamber, included in delivery. */
+    transfer?: number;
     followSeconds: number;
     recovery: number;
     /** Travel past contact in metres. Set both follow values to zero for a stop. */
@@ -291,7 +293,7 @@ export namespace AutoMovieMotionHumanStrike {
   type Surface = "fist" | "handBack" | "palm" | "elbow" | "forehead" | "knee" | "shin" | "heel" | "sole" | "ball";
 
   function blow(name: string, p: IBlow, role: Role, surface: Surface, technique: string): Play {
-    const { body, layers = [], preparation, delivery, followSeconds, recovery, lead, ...drive } = p;
+    const { body, layers = [], preparation, delivery, transfer, followSeconds, recovery, lead, ...drive } = p;
     const clock = {
       start: "launch", windupTime: "chamber", time: "impact", end: "end",
       ...(drive.follow === 0 ? {} : { throughTime: "through", braking: "rational" as const }),
@@ -318,7 +320,10 @@ export namespace AutoMovieMotionHumanStrike {
     return movement(name, {
       phases: [
         { name: "launch", length: preparation, fixed: true },
-        { name: "chamber", length: delivery, fixed: true },
+        { name: "chamber", length: transfer ?? delivery, fixed: true },
+        ...(transfer === undefined ? [] : [
+          { name: "rearLift", length: delivery - transfer, fixed: true, event: false },
+        ]),
         { name: "impact", length: followSeconds, fixed: true },
         { name: "through", length: recovery, fixed: true },
       ],

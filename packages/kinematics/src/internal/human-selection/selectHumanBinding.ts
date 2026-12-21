@@ -30,10 +30,12 @@ export function selectHumanBinding(
       binding = binding.against[branch];
     } else if (binding.instead) {
       const { when } = binding.instead;
-      if (when.type === "oneFooted")
-        return motionFailure("motion.selection", "service", when.type, "the entered foot contacts",
+      let match: ReturnType<IHumanSelection["draw"]>;
+      if (when.type === "oneFooted") {
+        if (!state.oneFooted) return motionFailure("motion.selection", "service", when.type, "the entered foot contacts",
           "The footing condition needs a resolved support state.", [...path, "instead", "when"]);
-      const match: ReturnType<IHumanSelection["draw"]> = state.draw(when, state);
+        match = { success: true, value: state.oneFooted(state.performer) };
+      } else match = state.draw(when, state);
       if (!match.success) return { ...match, errors: match.errors.map((error) => ({
         ...error, segments: [...path, "instead", "when", ...error.segments],
       })) };

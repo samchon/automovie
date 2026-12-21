@@ -1,15 +1,18 @@
 # Geometry
 
-Shared deterministic math and shape libraries, model queries and environment queries belong to `@automovie/geometry`.
+`@automovie/geometry` owns AutoMovie's deterministic math, certified binary64 numerics, curve and solid construction, spatial queries, dependency planning, and model and environment queries. Keep generating laws as the source of truth; meshes, bounds and hulls are derived views with stated error budgets. Session caches and database state belong to `@automovie/compiler`.
 
 Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [development workflow](../../.agents/skills/development/workflow.md). Import shared types from `@automovie/interface`. Use the registration and read operations the compiler supplies. Never import the compiler runtime or keep a session cache here.
 
 | Task | Skill |
 | --- | --- |
-| Resolve a model, a layout or an edit | [Model and environment queries](.agents/skills/compiler/SKILL.md) |
-| Select geometry or place a moving assembly | [Construction optimization](.agents/skills/optimization/SKILL.md) |
-
-Before changing a library, read the applicable [numerics](.agents/skills/numerics/SKILL.md), [geometry](.agents/skills/geometry/SKILL.md) or [dependency planning](.agents/skills/planning/SKILL.md) guidance. For shared joint and shape solvers follow [dynamics](../physics/.agents/skills/dynamics/SKILL.md).
+| Resolve a model, an environment layout or an incremental edit | [Model and environment queries](.agents/skills/compiler/SKILL.md) |
+| Build, join, trim or query curves, surfaces, solids or meshes | [Geometry](.agents/skills/geometry/SKILL.md) |
+| Certify binary64 signs, enclosures, roots or reproducible draws | [Numerics](.agents/skills/numerics/SKILL.md) |
+| Order shared calculations by declared dependencies | [Dependency planning](.agents/skills/planning/SKILL.md) |
+| Select geometry, place a moving assembly or cut construction work | [Construction optimization](.agents/skills/optimization/SKILL.md) |
+| Verify geometric correctness, numerical bounds and measured query cost | [Verification](.agents/skills/verification/SKILL.md) |
+| Change shared joint or shape solvers | [Dynamics](../physics/.agents/skills/dynamics/SKILL.md) |
 
 Keep calculations deterministic. Take all inputs explicitly and leave reuse decisions to the compiler database. Trace each result to a caller and verify the method against its source and tests before changing it. Follow [optimization](../../.agents/skills/optimization/SKILL.md).
 

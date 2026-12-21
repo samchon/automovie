@@ -82,6 +82,30 @@ test("a landing cue splits the last body and preserves the world directions and 
   assert.ok(nclose(right.instants.find(({ name }) => name === "rest")!.time, 3, 1e-12));
 });
 
+test("fracture layout shares only confirmed holds across seeks and clipped takes", () => {
+  const result = bindRigid(request, occurrence, movement).value;
+  assert.ok(result.success && result.value.fracture);
+  const layout = result.value.fracture.layout("cardboard");
+  assert.equal(layout.impact, 2);
+  assert.deepEqual(layout.rests, [4, 3]);
+  assert.equal(layout.at(1).parts, layout.parts);
+  assert.equal(layout.at(1).root.position.y, 9.80665 / 2);
+  const final = layout.at(5);
+  assert.equal(final.parts, layout.at(4).parts);
+  assert.deepEqual(final.parts.map((part) => part.transform?.translation.x), [-2, 0.5]);
+  assert.ok(final.parts.every((part) => part.material === "cardboard"));
+  const moving = layout.at(3);
+  assert.equal(moving.parts[1], final.parts[1]);
+  assert.equal(moving.parts[0]?.transform?.translation.x, -1.5);
+  assert.notEqual(moving.parts, final.parts);
+  assert.throws(() => layout.at(NaN), RangeError);
+  const clipped = bindRigid(request, occurrence, { ...movement, end: 3.5 }).value;
+  assert.ok(clipped.success && clipped.value.fracture);
+  const short = clipped.value.fracture.layout(null);
+  assert.deepEqual(short.rests, [null, 3]);
+  assert.equal(short.at(5).parts[0]?.transform?.translation.x, -1.875);
+});
+
 test("a missing cue or velocity cannot silently release a subset of pieces", () => {
   for (const edits of [{ time: "missing" }, { velocities: [] }]) {
     const result = bindRigid(request, occurrence, { ...movement, breaks: { ...fracture, ...edits } }).value;

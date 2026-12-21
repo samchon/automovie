@@ -19,6 +19,7 @@ import { prepareFloorRise } from "../human-floor/prepareFloorRise";
 import { coupledStance } from "../human-stance/coupledStance";
 import { prepareStanceTrack } from "../human-stance/prepareStanceTrack";
 import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
+import { prepareStepLunge } from "../human-step-shuffle/prepareStepLunge";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
 import { type IRig, rigSite } from "../performance/retainedRigs";
@@ -26,14 +27,16 @@ import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import { prepareBearings } from "./prepareBearings";
 import { prepareBracedSteps } from "./prepareBracedSteps";
+import { prepareFootBounce } from "./prepareFootBounce";
 import { prepareFootwork } from "./prepareFootwork";
+import { prepareLegReach } from "./prepareLegReach";
 import { prepareSeating } from "./prepareSeating";
 import { seatStation } from "./seatStation";
 import { crossedSurface } from "./crossedSurface";
 
 export function prepareSupport(
   action: IHumanAction,
-  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "footwork" | "footPlant" | "footSlide" | "stepShuffle" }>,
+  part: Extract<IHumanAction.Part, { type: "support" | "standUp" | "scoot" | "footwork" | "reachLeg" | "footBounce" | "footPlant" | "footSlide" | "stepShuffle" | "stepLunge" }>,
   rig: IRig,
   root: Frame,
   joints: readonly IAutoMovieJointPose[],
@@ -113,8 +116,21 @@ export function prepareSupport(
   const input: ISupportInput = {
     ...(crossing && { crossing }),
     row, root, bones, joints, times, end, rig,
-    entry: contacts.filter((c) => c.performer === id && c.start < interval.start &&
-      c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike"),
+    entry: (() => {
+      // A transfer with no hold still publishes the landing at its end.
+      // Keep that point window alongside the supports just releasing.
+      const active = contacts.filter((c) => c.performer === id && (c.start < interval.start ||
+        (c.start === interval.start && c.end === interval.start && c.action !== row.action)) &&
+        c.end >= interval.start && c.kind !== "grip" && c.kind !== "strike");
+      if (active.length) return active;
+      let latest = -Infinity;
+      for (const c of contacts) if (c.performer === id && c.end <= interval.start &&
+          c.kind !== "grip" && c.kind !== "strike" && c.end > latest) latest = c.end;
+      return latest > -Infinity
+        ? contacts.filter((c) => c.performer === id && c.end === latest &&
+            c.kind !== "grip" && c.kind !== "strike")
+        : [];
+    })(),
     station(target) {
       let frame: Frame;
       let support: Reader.IContact["support"] | undefined;
@@ -132,7 +148,7 @@ export function prepareSupport(
             : world({ position, rotation: Q.identity() });
         } else return undefined;
       } else {
-        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained);
+        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained, interval.start);
         const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs, retained);
         if (!result.success) return undefined;
         frame = result.value;
@@ -146,22 +162,41 @@ export function prepareSupport(
       }
       const norm = Math.hypot(frame.rotation.w, frame.rotation.x, frame.rotation.y, frame.rotation.z);
       if (!(V.length(frame.position) <= Number.MAX_VALUE && norm > 0 && norm <= Number.MAX_VALUE)) return undefined;
-      return { frame, support: support ?? { kind: "ground", frame } };
+      const handle = support?.kind === "prop" && support.point !== undefined ?
+        (retained?.actorAffordances?.get(support.subject) ?? retained?.participants?.get(support.subject)?.affordances)
+          ?.find((site) => site.id === support.point) : undefined;
+      return { frame, support: support ?? { kind: "ground", frame },
+        round: handle?.kind === "handle" && handle.symmetry === "round" };
     },
   };
-  const result = part.type === "support" && part.props.stances && part.props.ends === "standing" &&
-      action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated")
-    ? prepareFloorRise(input, part.props, action.standingEntry)
-    : part.type === "standUp" || (part.type === "support" &&
-      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat"))
+  const floorRise = part.type === "support" && part.props.ends === "standing" &&
+    action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated" || row.entryBase === "kneeling") &&
+    (part.props.stances || part.props.contacts?.some((c) => c.effector.type === "foot"));
+  let result = floorRise
+    ? prepareFloorRise(input, part.props, action.standingEntry!)
+    : part.type === "standUp" || part.type === "scoot" || (part.type === "support" &&
+      part.props.contacts?.some(({ target }) => target && "type" in target && target.type === "seat" && !target.contacts?.length))
     ? prepareSeating(input, part)
+    : part.type === "reachLeg" ? prepareLegReach(input, part)
+    : part.type === "footBounce" ? prepareFootBounce(input, part)
     : part.type === "footwork" ? prepareFootwork(input, part.props)
     : part.type === "stepShuffle" ? prepareShuffle(input, part.props)
+    : part.type === "stepLunge" ? prepareStepLunge(input, part.props)
     : part.type === "footPlant" || part.type === "footSlide"
       ? prepareFootwork(input, { start: part.props.start, end: part.props.end, steps: [] }, part)
     : braced
       ? prepareBracedSteps(input, part.props, action.parts, retained)
     : coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
+  // When an uncoupled static-foot support fails balance at an authored key
+  // (e.g. a deep squat whose rigid trunk pitch puts the CoM just behind the
+  // heels), engage the coupled equilibrium stance solver over the same contacts.
+  if (!result.success && !floorRise && !coupled && !braced && part.type === "support" &&
+      part.props.balance !== "free" && !part.props.flights?.length && part.props.keys?.length &&
+      part.props.contacts?.length &&
+      result.errors.some((e) => e.kind === "balance")) {
+    const balanced = prepareStanceTrack(input, part.props, contacts);
+    if (balanced.success) result = balanced;
+  }
   if (!result.success) return result;
   const track = result.value;
   return { success: true, value: {

@@ -179,3 +179,52 @@ test("only a sourced metre tolerance can authorize a deterministic pass without 
   assert.ok(result.success);
   assert.ok(vclose(result.value.read({ filmSecond: 4 })[0]!.state.position, frame.position, 1e-12));
 });
+
+test("two timed returns meet the socket on the left and restore custody on the right", () => {
+  const action: Reader.IAction = { ...row, instants: ["send", "take", "again", "held"].map((name, index) =>
+    ({ name, filmSecond: 2.25 + index / 2 })) };
+  const snapshot: IPerformanceSnapshot = {
+    selection: { target: "performance", id: "returns" },
+    timing: {
+      interval: { start: 0, end: 6 }, actions: [action], performers: ["server"],
+      calls: [{ index: 0, ordinal: 2, action: "serve" }], events: [], cues: [], interactions: [], tracks: [],
+      humans: [{ row: action, parts: [
+        { type: "custodyLaunch", props: { ...direct, time: "send", aim: { type: "rebound", time: "take" } } },
+        { type: "custodyLaunch", props: { ...direct, time: "again", start: "take", aim: { type: "rebound", time: "held" } } },
+      ] }],
+    },
+    performers: [], environment: undefined, simulations: [], groupContacts: [], forces: [],
+    props: [{ id: "ball", points: {}, frame, held: { subject: "server", side: "right", site: "handle" } }],
+  };
+  const position = { x: 1, y: 1.25, z: 2 };
+  const reader = preparePerformanceReader({
+    actions: [action], events: [], cues: [], interactions: [], simulations: [],
+    custody: [{ start: 0, end: 2.25 }, { start: 2.75, end: 3.25 }, { start: 3.75, end: 6 }]
+      .map((interval) => ({ prop: "ball", carrier: "server", site: "gripRight", bone: "rightHand" as const,
+        interval, moving: false, frame })),
+    contacts: [{ performer: "server", action: "serve", part: "leftFoot", counterpart: null,
+      start: 2, end: 4, kind: "bear", support: { kind: "ground", height: 0.25 } }],
+  }, snapshot.timing.interval, ({ filmSecond }) => ({ success: true, value: {
+    filmSecond, performers: [{ id: "server", root: frame, motion: null, placement: null,
+      bones: null, frames: [], clinical: null, polygon: null, velocity: null, angularVelocity: null, limbs: [],
+      travel: [], layers: [], coverage: null, surfaces: [], bindings: [] }],
+    shapes: [], flights: [], inHand: [], effects: [], groupContacts: [],
+  } }), undefined, {
+    declarations: snapshot.props, sites: new Map([["ball", new Map([["handle", frame]])]]),
+    bodies: new Map([["ball", { body: { mass: 1, centerOfMass: frame.position, restitution: 1 },
+      sphere: { centre: frame.position, radius: 0.125 } }]]),
+    carrier: () => ({ position, rotation: frame.rotation }),
+  });
+  const result = prepareFlights(snapshot, reader);
+  assert.ok(result.success);
+  assert.deepEqual(result.value.interactions.map(({ kind }) => kind), ["release", "contact", "release", "contact"]);
+  for (const filmSecond of [3.75, 2.75, 3.75]) {
+    assert.equal(result.value.read({ filmSecond, side: "right" }).length, 0);
+    const arrival = result.value.read({ filmSecond, side: "left" });
+    assert.equal(arrival.length, 1);
+    assert.ok(vclose(arrival[0]!.state.position, position, 32 * Number.EPSILON));
+    assert.ok(arrival[0]!.state.velocity.y > 0);
+    const impact = result.value.read({ filmSecond: filmSecond - 0.25 });
+    assert.ok(nclose(impact[0]!.state.position.y, 0.375, 32 * Number.EPSILON));
+  }
+});

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { GALLERY_ANIMALS, GALLERY_GAITS } from "../../scenes/data/GALLERY_ANIMALS";
 import { SCENES } from "../../scenes/SCENES";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
@@ -9,23 +10,11 @@ import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
- * Every scene object given a trajectory names a producer the playground rides.
- *
- * The registry shows a trajectory's expression and the playground builds its
- * ride from two tables kept by producer. A scene that gives a trajectory to a
- * producer missing from either crashed only in the bake, as street-carriage's
- * carriage did, while every unit suite passed.
- *
- * Scenarios:
- *
- * 1. The catalog gives at least one object a trajectory, so an emptied scan
- *    cannot pass.
- * 2. Each such object's producer has a displayed trajectory expression, and
- *    its trajectory builds on the object's rest model.
- *
+ * Every scene object given a trajectory rides from its compiled model
+ * capability without reading display expressions or producer-name tables.
  */
 describe("playgroundVehicleTrajectory", (): void => {
-  test("rides every producer a scene gives a trajectory", (): void => {
+  test("rides every producer a scene gives a trajectory without reading display expressions", (): void => {
     const failures: string[] = [];
     let ridden: number = 0;
     for (const scene of SCENES) {
@@ -38,18 +27,109 @@ describe("playgroundVehicleTrajectory", (): void => {
         if (object.trajectory === undefined) continue;
         ++ridden;
         const at: string = `${scene.id} ${object.subject} (${object.producer})`;
-        try {
-          ArchetypeRegistry.trajectoryExpression(object.producer);
-          const ride: ReturnType<typeof playgroundVehicleTrajectory> =
-            playgroundVehicleTrajectory(object, SceneArchetype.model(object), oceans.value);
-          if (!ride.success) failures.push(`${at}: ${JSON.stringify(ride.errors)}`);
-          else assert.notEqual(ride.value, null, "no trajectory was built");
-        } catch (error: unknown) {
-          failures.push(`${at}: ${error instanceof Error ? error.message : String(error)}`);
-        }
+        const model = SceneArchetype.model(object);
+        assert.ok(ArchetypeRegistry.findTrajectoryExpression(model), at);
+        const ride: ReturnType<typeof playgroundVehicleTrajectory> =
+          playgroundVehicleTrajectory({ ...object, producer: "renamed" }, { ...model, archetype: "renamed" }, oceans.value);
+        if (!ride.success) failures.push(`${at}: ${JSON.stringify(ride.errors)}`);
+        else assert.notEqual(ride.value, null, "no trajectory was built");
       }
     }
     assert.ok(ridden > 0, "the catalog rides at least one object");
     assert.deepEqual(failures, []);
+  });
+
+  test("preserves execution for producer aliases and non-listed running-gear models", (): void => {
+    const straight = { legs: [{ kind: "straight" as const, length: 3 }], cruise: 1.2, acceleration: 1, deceleration: 1 };
+    const aliasedChariot: IPlaygroundComposition.IObject = {
+      subject: "chariot-alias",
+      producer: "createCart.chariot",
+      params: { model: "carter161", withersHeight: 1.6 },
+      x: 0, z: 0, yaw: 0,
+      trajectory: straight,
+    };
+    const chariotModel = SceneArchetype.model(aliasedChariot);
+    assert.equal(ArchetypeRegistry.trajectoryCapability(chariotModel), "vehicle");
+    const chariotRide = playgroundVehicleTrajectory(aliasedChariot, chariotModel);
+    assert.equal(chariotRide.success, true, chariotRide.success ? undefined : JSON.stringify(chariotRide.errors));
+
+    const aliasedCarriage: IPlaygroundComposition.IObject = {
+      subject: "carriage-alias",
+      producer: "createCart.carriage",
+      params: { mass: 500 },
+      x: 0, z: 0, yaw: 0,
+      trajectory: straight,
+    };
+    const carriageModel = SceneArchetype.model(aliasedCarriage);
+    assert.equal(ArchetypeRegistry.trajectoryCapability(carriageModel), "rigid");
+    const carriageRide = playgroundVehicleTrajectory(aliasedCarriage, carriageModel);
+    assert.equal(carriageRide.success, true, carriageRide.success ? undefined : JSON.stringify(carriageRide.errors));
+  });
+
+  test("refuses non-carrier models, rowing inputs on wheeled vehicles, separate joints on quadrupeds, and non-towed tows", (): void => {
+    const straight = { legs: [{ kind: "straight" as const, length: 2 }], cruise: 1, acceleration: 1, deceleration: 1 };
+    const bench: IPlaygroundComposition.IObject = {
+      subject: "bench",
+      producer: "createSeat",
+      kind: "bench", params: { mass: 20, seatWidth: 0.61 },
+      x: 0, z: 0, yaw: 0,
+      trajectory: straight,
+    };
+    const benchModel = SceneArchetype.model(bench);
+    const benchRide = playgroundVehicleTrajectory(bench, benchModel);
+    const waiting = playgroundVehicleTrajectory({
+      ...bench,
+      trajectory: { ...straight, at: [{ of: "boarding", event: "end" }] },
+    }, benchModel);
+    assert.ok(!waiting.success);
+    assert.equal(waiting.errors[0]?.path, "trajectory.producer");
+    assert.equal(benchRide.success, false);
+    if (!benchRide.success) assert.equal(benchRide.errors[0]?.path, "trajectory.producer");
+
+    const horseWithJoints: IPlaygroundComposition.IObject = {
+      subject: "horse",
+      producer: "createHorse", params: GALLERY_ANIMALS.horse(), gait: GALLERY_GAITS.equine,
+      x: 0, z: 0, yaw: 0,
+      trajectory: straight,
+      joints: { neck: [{ seconds: 0, value: 0 }, { seconds: 1, value: 10 }] },
+    };
+    const horseRide = playgroundVehicleTrajectory(horseWithJoints, SceneArchetype.model(horseWithJoints));
+    assert.equal(horseRide.success, false);
+    if (!horseRide.success) assert.equal(horseRide.errors[0]?.path, "joints");
+
+    const chariot: IPlaygroundComposition.IObject = {
+      subject: "chariot",
+      producer: "createChariot",
+      params: { model: "carter161", withersHeight: 1.6 },
+      x: 0, z: 0, yaw: 0,
+      trajectory: { ...straight, water: "pond" },
+    };
+    const rowingOnChariot = playgroundVehicleTrajectory(chariot, SceneArchetype.model(chariot));
+    assert.equal(rowingOnChariot.success, false);
+    if (!rowingOnChariot.success) assert.equal(rowingOnChariot.errors[0]?.path, "trajectory");
+
+    const horseLeader: IPlaygroundComposition.IObject = {
+      subject: "leader",
+      producer: "createHorse", params: GALLERY_ANIMALS.horse(), gait: GALLERY_GAITS.equine,
+      x: 0, z: 0, yaw: 0,
+      trajectory: straight,
+    };
+    const leaderRide = playgroundVehicleTrajectory(horseLeader, SceneArchetype.model(horseLeader));
+    assert.equal(leaderRide.success, true);
+    const nonTowed: IPlaygroundComposition.IObject = {
+      subject: "bench-tow",
+      producer: "createSeat",
+      kind: "bench", params: { mass: 20, seatWidth: 0.61 },
+      x: 0, z: -2, yaw: 0,
+      tow: { leader: "leader", site: "hitch" },
+    };
+    const badTow = playgroundVehicleTrajectory(
+      nonTowed,
+      SceneArchetype.model(nonTowed),
+      undefined,
+      leaderRide.success ? leaderRide.value ?? undefined : undefined,
+    );
+    assert.equal(badTow.success, false);
+    if (!badTow.success) assert.equal(badTow.errors[0]?.path, "tow");
   });
 });

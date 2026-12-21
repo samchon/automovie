@@ -113,6 +113,6 @@ export function createBowArchetype(
     },
   };
   return params.kind === "crossbow"
-    ? declareCrossbow(draw, params.location, params.id)
+    ? declareCrossbow(draw, params.location, params.id, params.spanning)
     : declareHandBow(params.kind, draw, params.location, params.id);
 }

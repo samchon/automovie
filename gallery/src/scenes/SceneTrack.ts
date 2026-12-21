@@ -2,6 +2,9 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -24,7 +27,8 @@ import { preparePropAttachments } from "./preparePropAttachments";
  * Frames follow the sampling rate up to the final frame, whose timestamp is the
  * exact end and may shorten the last interval. Each figure's joints move in
  * their rotating parent frames. A carried prop follows its decoded bone.
- * Roots and freely moving prop entries translate linearly.
+ * Roots translate linearly unless a fixed plant anchors the figure.
+ * Freely moving prop entries translate linearly.
  * Rotations follow the shorter arc in the frame in which they were recorded.
  */
 export namespace SceneTrack {
@@ -51,9 +55,16 @@ export namespace SceneTrack {
   /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
   export type IPlacement = IAutoMovieHumanBonePlacement;
 
-  /** A figure supplies parent links by name, independently of packed order. */
+  /** A figure supplies parent links and optional joint specs by name, independently of packed order. */
   export interface IFigure {
-    bones: readonly Pick<IAutoMovieHumanBindBone, "bone" | "parent">[];
+    readonly plants?: readonly { bone: string; start: number; end: number }[];
+    bones: readonly (Pick<IAutoMovieHumanBindBone, "bone" | "parent"> & {
+      readonly axes?: IAutoMovieJointAxes;
+      readonly constraint?: IAutoMovieJointConstraint | null;
+      readonly restRotation?: IAutoMovieQuaternion;
+    })[];
+    /** True (default) when figure bone rotations are stored in Human's X/Z-reflected display frame. */
+    readonly reflected?: boolean;
   }
 
   /** One prop root in a figure's bone frame, between exact custody changes. */
@@ -302,7 +313,7 @@ export namespace SceneTrack {
     return bind(track);
   }
 
-  /** A one-shot sample only needs the two keys around its time. */
+  /** At a key, auxiliary joint snapping depends on both adjacent intervals. */
   function bind(track: ITrack, at?: number): IPrepared {
     const fps: number = track.fps;
     const frames: number = track.frames;
@@ -319,12 +330,14 @@ export namespace SceneTrack {
 
     const fixed: number | undefined = at === undefined
       ? undefined : frameAt(fps, frames, duration, at);
+    const first = fixed === undefined ? 0 : Math.max(0, Math.ceil(fixed) - 1);
+    const last = fixed === undefined ? frames - 1 : Math.min(frames - 1, Math.floor(fixed) + 1);
     const skeleton: ReturnType<typeof prepareFigureTracks> | undefined =
-      figures === undefined || figures.length === 0 || (fixed !== undefined && Number.isInteger(fixed))
+      figures === undefined || figures.length === 0
         ? undefined
         : prepareFigureTracks(figures, orders, values, width,
-            fixed === undefined ? 0 : Math.floor(fixed), fixed === undefined ? frames : 2,
-            STRIDE, POSITION_SCALE);
+            first, last - first + 1,
+            STRIDE, POSITION_SCALE, { fps, frames, duration });
     let a: number = 0;
     let b: number = 0;
     let t: number = 0;
@@ -341,18 +354,34 @@ export namespace SceneTrack {
       a = lower * width;
       b = upper * width;
       if (t !== 0) skeleton?.pose(lower, t);
+      else if (skeleton?.hasConstrained) skeleton.snap(lower);
     }
     function read(offset: number, into: ITransform): void {
-      if (t !== 0 && skeleton !== undefined && offset < skeleton.joints.length * STRIDE) {
-        const joint: typeof skeleton.joints[number] = skeleton.joints[offset / STRIDE]!;
-        into.position.x = joint.position.x;
-        into.position.y = joint.position.y;
-        into.position.z = joint.position.z;
-        into.rotation.x = joint.rotation.x;
-        into.rotation.y = joint.rotation.y;
-        into.rotation.z = joint.rotation.z;
-        into.rotation.w = joint.rotation.w;
-        return;
+      if (skeleton !== undefined && offset < skeleton.size * STRIDE) {
+        const index: number = offset / STRIDE;
+        if (t !== 0) {
+          const p: number = index * 3;
+          const r: number = index * 4;
+          into.position.x = skeleton.positions[p]!;
+          into.position.y = skeleton.positions[p + 1]!;
+          into.position.z = skeleton.positions[p + 2]!;
+          into.rotation.x = skeleton.rotations[r]!;
+          into.rotation.y = skeleton.rotations[r + 1]!;
+          into.rotation.z = skeleton.rotations[r + 2]!;
+          into.rotation.w = skeleton.rotations[r + 3]!;
+          return;
+        }
+        if (skeleton.snapped[index] === 1) {
+          into.position.x = translation(offset);
+          into.position.y = translation(offset + 1);
+          into.position.z = translation(offset + 2);
+          const r: number = index * 4;
+          into.rotation.x = skeleton.rotations[r]!;
+          into.rotation.y = skeleton.rotations[r + 1]!;
+          into.rotation.z = skeleton.rotations[r + 2]!;
+          into.rotation.w = skeleton.rotations[r + 3]!;
+          return;
+        }
       }
       if (t !== 0 && attached?.place(offset, time, a, b, into)) return;
       into.position.x = translation(offset);

@@ -1,5 +1,5 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMovieFilmFrameClock,
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
@@ -7,6 +7,7 @@ import type {
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
+import { statelessFilm } from "../compiler-services/statelessFilm";
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
 import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
@@ -38,17 +39,11 @@ export function planVideoEncoding(
 ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  let frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null;
-  let frameCount: number | null;
-  try {
-    frameRate = compiler.film.clock.rate(fps).value;
-    frameCount = frameRate && compiler.film.clock.frameCount(
-      props.durationSeconds, frameRate, "exact",
-    ).value;
-  } finally {
-    compiler.close();
-  }
+  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null = clock.rate(fps).value;
+  const frameCount: number | null = frameRate && clock.frameCount(
+    props.durationSeconds, frameRate, "exact",
+  ).value;
   if (
     frameRate === null ||
     frameCount === null ||

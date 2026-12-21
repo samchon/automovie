@@ -26,6 +26,9 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     action: "relayPass",
   });
   const time: number = 3.9;
+  const hold: number = 0.2;
+  // Both runners sprint through the exchange and the return to arm swing.
+  // The former ten-metre lanes ended before the 4.55 s overlay exit.
   const incoming = AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "athletics",
@@ -35,7 +38,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .play({
       id: "sprint",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 32, column: 7 },
-      ...AutoMovieMotionHumanGait.sprint({ to: { x: 3, y: 0, z: 0 } }),
+      ...AutoMovieMotionHumanGait.sprint({ to: { x: 8, y: 0, z: 0 } }),
     })
     .over((overlay) =>
       overlay.play({
@@ -43,6 +46,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
         location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 38, column: 9 },
         ...AutoMovieMotionHumanSport.relayPass({
           role: "incoming",
+          hold,
           partner: "b",
           time,
           hand: "right",
@@ -61,7 +65,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
     .play({
       id: "sprint",
       location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 56, column: 7 },
-      ...AutoMovieMotionHumanGait.sprint({ to: { x: 3.04, y: 0, z: 0.42 } }),
+      ...AutoMovieMotionHumanGait.sprint({ to: { x: 8.04, y: 0, z: 0.42 } }),
     })
     .over((overlay) =>
       overlay.play({
@@ -69,6 +73,7 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
         location: { file: "packages/motions/src/executable/cases/feature/relayFeatures.ts", line: 62, column: 9 },
         ...AutoMovieMotionHumanSport.relayPass({
           role: "outgoing",
+          hold,
           partner: "a",
           time,
           hand: "left",
@@ -118,7 +123,6 @@ const DEFAULT_START: AutoMovieMotionHumanSport.ISprintStart = {
     type: "world",
     transform: { position: { x: -6.2, y: 0, z: 0 }, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } },
   },
-  legLength: 0.9,
   frontStep: 0.4,
   rearStep: 0.4,
   raise: 0.5,

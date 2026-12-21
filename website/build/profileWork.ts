@@ -24,7 +24,7 @@ export interface IProfileWork {
   stage(value: IProfileStage["stage"]): void;
   listen(observe: Observe): Observe;
   listenPhase(phase: Phase): Phase;
-  observe(event: IAutoMovieCompilerExecution): void;
+  observe: IAutoMovieCompilerExecution.Observe;
   unobserve(boundary: string): void;
   finish(result: IProfileResult): void;
 }
@@ -73,6 +73,7 @@ export function createProfileWork(
   let currentStage: IProfileStage["stage"] = "preparation";
   let first: IProfileWorkCheckpoint["noticed"];
   let observedEvents: number = 0;
+  let active: { children: number } | undefined;
 
   function inTrial(): boolean {
     return phases.includes("alignmentTrial");
@@ -89,6 +90,7 @@ export function createProfileWork(
     phases.length = 0;
     first = undefined;
     observedEvents = 0;
+    active = undefined;
     currentStage = "preparation";
     root = { path: id, children: 0 };
   }
@@ -159,7 +161,7 @@ export function createProfileWork(
     };
   }
 
-  function observe(event: IAutoMovieCompilerExecution): void {
+  const observe: IAutoMovieCompilerExecution.Observe = (event, onComplete) => {
     const owner: ICase | undefined = root;
     if (!owner) return;
     const activeAction: IProfileOccurrence | undefined = actions.at(-1);
@@ -220,7 +222,21 @@ export function createProfileWork(
       }
     }
     if (++observedEvents % 1024 === 0) checkpoint();
-  }
+    if (onComplete) {
+      const parent = active;
+      const span = { children: 0 };
+      active = span;
+      const started = performance.now();
+      onComplete(() => {
+        if (root !== owner) return;
+        const elapsed = performance.now() - started;
+        row.inclusiveMs += elapsed;
+        row.exclusiveMs += elapsed - span.children;
+        if (parent) parent.children += elapsed;
+        active = parent;
+      });
+    }
+  };
 
   function unobserve(boundary: string): void {
     if (!root) return;
@@ -241,6 +257,7 @@ export function createProfileWork(
     phases.length = 0;
     first = undefined;
     observedEvents = 0;
+    active = undefined;
   }
 
   return { start, stage, listen, listenPhase, observe, unobserve, finish };

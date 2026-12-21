@@ -74,9 +74,13 @@ export function observeCameraSubject(
                 )
             ? "crosses-side"
             : "possible";
-  if (prepared !== undefined && prepared.cameraScene === undefined && meshes?.every(
-    (mesh: Mesh): boolean => hasStockCameraBounds(mesh, prepared.three),
-  )) {
+  if (
+    prepared !== undefined &&
+    (prepared.cameraScene === undefined || prepared.retainStock === true) &&
+    meshes?.every(
+      (mesh: Mesh): boolean => hasStockCameraBounds(mesh, prepared.three),
+    )
+  ) {
     prepared.meshes = meshes;
     prepared.bounds = bounds;
   }

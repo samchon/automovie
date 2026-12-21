@@ -33,6 +33,8 @@ export function prepareGripGoals(
     const elbow = Index[side === "left" ? "leftLowerArm" : "rightLowerArm"];
     const goal: IGoalTrack = {
       pickup: track.pickup && rig ? preparePickup(track, rig, grip.frame, bind) : undefined,
+      freeArm: track.freeArm,
+      resolveFollow: track.resolveFollow,
       follows: track.follows && `${track.follows}Arm`,
       performer, action, start, end, transport: track.transport, limb: side === "left" ? "leftArm" : "rightArm",
       at(instant, owner) {

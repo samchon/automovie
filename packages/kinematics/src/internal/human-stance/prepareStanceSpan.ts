@@ -28,6 +28,7 @@ const chord = (degrees: number): number => 2 * Math.sin(degrees * Q.DEG2RAD / 2)
 export function prepareStanceSpan(
   rig: IRig, entry: ITravelPose["root"], model: ReturnType<typeof prepareStanceJoints>,
   fit: ReturnType<typeof prepareStanceFit>, rest: Sampling.IMinimumJerk,
+  rejected?: (reason: string) => void,
 ) {
   const n = model.middle.length;
   const hips = rig.skeleton!.bones.find((b) => b.bone === "hips" && !b.parent)?.rest.translation;
@@ -86,48 +87,68 @@ export function prepareStanceSpan(
         const h = b.time - a.time;
         // Differentiate the cubic Bernstein controls (TinySpline bb3b02cd,
         // src/tinyspline.c:2053-2067). Bound derivatives in unit segment time.
-        const speed: number[] = [], acceleration: number[] = [];
+        const speed: number[] = [];
+        const travel: number[] = [], deviation: number[] = [];
         for (const [j, s] of slopes.entries()) {
           const first = h * s[i]!, last = h * s[i + 1]!;
-          const middle = 3 * (b.values[j]! - a.values[j]!) - first - last;
+          const delta = b.values[j]! - a.values[j]!;
+          const middle = 3 * delta - first - last;
+          // Removing the endpoint chord from Hermite leaves t(1-t)
+          // times the linear blend of first-delta and delta-last.
+          travel.push(Math.abs(delta));
+          deviation.push(Math.max(Math.abs(first - delta), Math.abs(last - delta)) / 4);
           speed.push(Math.max(Math.abs(first), Math.abs(middle), Math.abs(last)));
-          acceleration.push(2 * Math.max(Math.abs(middle - first), Math.abs(last - middle)));
         }
         const peak = rest.rate(0.5) / (duration * h);
         if (!Number.isFinite(peak) || !Number.isFinite(Math.hypot(...speed) * peak)) return undefined;
-        // Twice differentiating a chain of unit rotations contributes
-        // sum |angle''| + (sum |angle'|)^2 per lever. The chord error of a
-        // twice differentiable path is bounded by max |p''| / 8. Reserve
-        // both endpoint fit errors for displacement between arbitrary reads.
+        // For linearly varying angles the second derivative of a
+        // rotated unit vector is bounded by the squared sum of angular
+        // travels. Its endpoint chord error is at most that bound / 8.
+        // The Hermite deviation adds at most one radius per radian.
+        // Reserve both endpoint fits for arbitrary pairs of reads.
         const safe = paths.every((links) => {
-          let w = 0, alpha = 0, turn = 0;
-          let bend = Math.hypot(acceleration[n + 1]!, acceleration[n + 2]!, acceleration[n + 3]!);
+          let sweep = 0, drift = 0;
+          let bendChord = Math.hypot(deviation[n + 1]!, deviation[n + 2]!, deviation[n + 3]!);
           for (const { axes, length } of links) {
             for (const axis of axes) {
-              w += speed[axis]! * Q.DEG2RAD;
-              alpha += acceleration[axis]! * Q.DEG2RAD;
+              sweep += travel[axis]! * Q.DEG2RAD;
+              drift += deviation[axis]! * Q.DEG2RAD;
             }
-            turn = w * w + alpha;
-            bend += length * turn;
+            bendChord += length * (drift + sweep * sweep / 8);
           }
-          return 2 * (Film.FILM_REFINEMENT + bend / 8) <= Film.FILM_SLIP &&
-            chord(Film.FILM_REFINEMENT_ANGLE) + turn / 8 <= chord(Film.FILM_SITE_ATTITUDE);
+          return 2 * (Film.FILM_REFINEMENT + bendChord) <= Film.FILM_SLIP &&
+            chord(Film.FILM_REFINEMENT_ANGLE) + drift + sweep * sweep / 8 <= chord(Film.FILM_SITE_ATTITUDE);
         });
         if (!safe) {
           const time = a.time + h / 2;
-          if (!(a.time < time && time < b.time)) return undefined;
+          if (!(a.time < time && time < b.time)) {
+            const change = b.values.map((value, j) => Math.abs(value - a.values[j]!));
+            const maximum = Math.max(...change);
+            const axis = change.indexOf(maximum);
+            const bone = model.links.find((l) => l.from <= axis && axis < l.from + l.active.length)?.bone;
+            rejected?.(`Discontinuous ${bone ?? "root"} at progress ${time} with coordinate change ${maximum}.`);
+            return undefined;
+          }
           const mid = evaluate(i, 0.5, 0);
           const preferred = mid.slice(0, n);
           const tasks = guide ? guide(time, held) : held;
           const anchor = from && chordVector ? V.addScaled(from, chordVector, time) : undefined;
-          let solved = fit(tasks, mid[n]!, preferred, preferred, false, false, anchor);
-          // A planted palm can cross a wrist branch as the body inverts.
-          // Bisect towards the last feasible pose and retain the same targets.
-          if (!solved.accepted && held.some((task) => task.bearing.site.startsWith("palm"))) {
-            const seed = preferred.map((value, j) => (a.values[j]! + value) / 2);
-            solved = fit(tasks, mid[n]!, seed, seed, false, false, anchor);
+          let solved = fit(tasks, mid[n]!, preferred, preferred, false, false, anchor, false, undefined, false,
+            guide ? undefined : { x: mid[n + 1]!, y: mid[n + 2]!, z: mid[n + 3]! });
+          // A joint near a branch boundary can put the interpolated seed
+          // outside the feasible basin. Approach from both fitted endpoints,
+          // keeping the original midpoint preference and every contact.
+          if (!solved.accepted) for (const endpoint of [a, b]) {
+            const seed = preferred.map((value, j) => (endpoint.values[j]! + value) / 2);
+            solved = fit(tasks, mid[n]!, seed, preferred, false, false, anchor);
+            if (solved.accepted) break;
+            solved = fit(tasks, mid[n]!, endpoint.values.slice(0, n), preferred, false, false, anchor);
+            if (solved.accepted) break;
           }
-          if (!solved.accepted) return undefined;
+          if (!solved.accepted) {
+            rejected?.(`Residual at ${solved.where} is ${solved.miss} m.`);
+            return undefined;
+          }
           next.push(point(time, { x: solved.x, yaw: mid[n]!, second: time, position: solved.root.position }));
         }
         next.push(b);

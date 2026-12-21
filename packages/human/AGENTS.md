@@ -1,6 +1,16 @@
 # Human
 
-`@automovie/human` owns the compiler's Human and garment queries, anatomical services and typia schemas. Keep shared contracts in `interface`, garment declarations in `archetypes` and drawing in `render`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`@automovie/human` owns AutoMovie's parametric human figure, shared anatomical skeleton, skin binding, garment-wearer queries, anatomical services and typia schemas. Keep shared contracts in `@automovie/interface`, garment cut declarations in `@automovie/archetypes` and drawing in `@automovie/render`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+
+Build one person from measurements through four separated concerns: one shared anatomical skeleton across the polygon figure, realistic skin, motion and garment fitting; parametric section construction grounded in anatomical landmarks, conic lofts and formula maturity; separate rigging, weight rounding, corrective deformation, contact projection and garment-follow binding that never rewrite rest geometry; and visual craft judged firsthand across clay, curve-overlay, close-up and beauty captures.
+
+| Task | Skill |
+| --- | --- |
+| Parameterize formulas, resolve measurements, loft sections, build anatomy or appearance, or prepare and reuse skin | [Construction](.agents/skills/construction/SKILL.md) |
+| Place joint frames, bind skin, correct deformation, project contacts or bind garment wearers | [Human rig](.agents/skills/construction/rig.md) |
+| Ground formulas in evidence, classify provenance or audit formula maturity | [Research](.agents/skills/research/SKILL.md) |
+| Write universal unit tests, inspect skin or polygon captures or measure preparation cost | [Verification](.agents/skills/verification/SKILL.md) |
+| Supervise or audit work in this package | [Supervision](.agents/skills/supervision/SKILL.md) |
 
 ## Compiler responsibilities
 
@@ -20,21 +30,10 @@ Check the intent of each model and movement that reads Human data. Verify the la
 - Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.
 - Bump `PREPARED_SKIN_VERSION` and update the archive digest in `encodeHumanSkin.test.ts` whenever skin preparation output or archive encoding changes. [Reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin)
 
-## Verify
-
-Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/human test <path>` from the root. Verify body and skeleton changes in the affected motion compiler and declaration suites. Use the CI `e2e` host job for prepared-skin, archive and digest coverage. Inspect realistic skin with `pnpm inspect` or `pnpm capture` (`src/executable/subjects.ts`). Follow [specimen isolation and verification](.agents/skills/verification/SKILL.md#automated-tests), [inspection commands](docs/inspection.md#commands) and [testing](../../.agents/skills/development/testing/SKILL.md).
-
 ## Polygon man
 
 The polygon man is the rigid figure that motion verification and diffusion hints use. Correct its measured radii, lengths and frames, keeping its primitives, segment count and style. Refer any change to that representation to the user. Verify it apart from the continuous skin.
 
-## Skills
+## Verify
 
-Open the applicable skill under this package for the task.
-
-| Skill | Use when |
-| --- | --- |
-| [construction](.agents/skills/construction/SKILL.md) | Parameterize formulas, resolve measurements, build or rig the body, apply appearance or reuse prepared skin |
-| [research](.agents/skills/research/SKILL.md) | Ground formulas in evidence, classify basis or audit maturity |
-| [supervision](.agents/skills/supervision/SKILL.md) | Supervise or audit work in this package |
-| [verification](.agents/skills/verification/SKILL.md) | Write universal unit tests or inspect realistic skin captures |
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/human test <path>` from the root. Verify body and skeleton changes in the affected motion compiler and declaration suites. Use the CI `e2e` host job for prepared-skin, archive and digest coverage. Inspect realistic skin with `pnpm inspect` or `pnpm capture` (`src/executable/subjects.ts`) and the polygon figure with `pnpm inspect:polygon` or `pnpm capture:polygon` (`src/executable/polygonSubjects.ts`). Follow [specimen isolation and verification](.agents/skills/verification/SKILL.md#automated-tests), [inspection commands](docs/inspection.md#commands) and [testing](../../.agents/skills/development/testing/SKILL.md).

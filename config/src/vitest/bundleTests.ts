@@ -1,10 +1,10 @@
 import * as fs from "node:fs";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 
 import type { Esbuild } from "./Esbuild";
 import { LOCATION_MARKERS } from "./LOCATION_MARKERS";
 import { installedPackages } from "./installedPackages";
+import { loadEsbuild } from "./loadEsbuild";
 import { locatedSources } from "./locatedSources";
 import { rewrittenSources } from "./rewrittenSources";
 
@@ -104,14 +104,4 @@ function report(
   }
   for (const [file, messages] of found) broken.set(file, messages);
   return found.size !== 0;
-}
-
-/** Load the esbuild that the tested package's Vitest transforms with. */
-function loadEsbuild(root: string): Esbuild {
-  const from = (file: string): NodeJS.Require => createRequire(
-    fs.realpathSync(file),
-  );
-  const tested: NodeJS.Require = createRequire(path.join(root, "package.json"));
-  const vitest: NodeJS.Require = from(tested.resolve("vitest/package.json"));
-  return from(vitest.resolve("vite/package.json"))("esbuild");
 }

@@ -49,34 +49,36 @@ export const HUMAN_F1_DIGIT_ROOTS: IHumanDigitRootSetParams = {
       chords: [1.5, 2, 2.5, 3, 3.5, 4, 7, 4],
     },
   ],
+  // The web chords turn into the plantar surface. The fifth ray has
+  // room for a broader blend on its exposed outer edge.
   leg: [
     {
       digit: "toe.big",
       root: { station: -6, reach: [1, 0.97, 0.97, 0.9], bury: 14 },
-      chords: [5, 4, 4, 2, 2, 1, 0.8, 3],
+      chords: [5, 4, 4, 2, 2, 1.25, 1.25, 3],
     },
     {
       digit: "toe.index",
       root: { station: 0, reach: [1.02, 0.85, 0.85, 0.85], bury: 12 },
-      chords: [6, 3, 0.8, 1, 2, 1, 0.8, 3],
+      chords: [6, 3, 1.25, 1.25, 2, 1.25, 1.25, 3],
     },
     {
       digit: "toe.middle",
       root: { station: 0, reach: [1.02, 0.85, 0.85, 0.85], bury: 12 },
-      chords: [5, 2.5, 0.5, 0.5, 1, 0.5, 0.5, 2.5],
+      chords: [5, 2.5, 1.25, 1.25, 1, 1.25, 1.25, 2.5],
     },
     {
       digit: "toe.ring",
       root: { station: 0, reach: [1.02, 0.85, 0.85, 0.85], bury: 12 },
-      chords: [5, 2.5, 0.5, 0.5, 1, 0.5, 0.5, 2.5],
+      chords: [5, 2.5, 1.25, 1.25, 1, 1.25, 1.25, 2.5],
     },
     {
       digit: "toe.little",
       root: { station: -2, reach: [0.95, 0.8, 0.95, 0.95], bury: 14 },
-      chords: [5, 2.5, 0.8, 0.8, 1.2, 0.8, 0.6, 1.5],
+      chords: [5, 2.5, 1.25, 1.25, 2.6, 3.7, 4.5, 4.5],
       places: [
-        { knot: 0, side: 0, proud: 0.1 },
-        { knot: 0, side: 3, proud: -0.4 },
+        { knot: 0, side: 0, proud: -1.4 },
+        { knot: 0, side: 3, proud: -1.6 },
       ],
     },
   ],

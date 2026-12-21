@@ -1,5 +1,8 @@
 /** What a drawn capture reads besides its plan and revision. */
 export interface IDigestCaptureSourceProps {
+  /** Read the resolved SDK fingerprint for this capture. */
+  sdkIdentity?: () => Promise<string>;
+
   /** The production's root folder. */
   root: string;
 

@@ -3,6 +3,9 @@ export interface IAutoMovieMotionHumanHandVoiceStrings {
   /** The variant's tag. */
   type: "strings";
 
-  /** The instrument's subject; each string is the site `string<MIDI number>`. */
+  /** Site prefix followed by the open string's MIDI note number. */
+  prefix: string;
+
+  /** The instrument's subject. */
   prop: string;
 }

@@ -78,7 +78,7 @@ export namespace AutoMovieMotionHumanStretching {
   /** The partner takes the calf at reachEnd1 and lets go at release. */
   export function pnfHamstring(props: IAutoMovieMotionHumanFloorStretch.IPnf): IPlay {
     function raised(hip: number): IAutoMovieMotionHumanExerciseKey.IShape {
-      return { trunk: { pitch: -90 }, [props.side]: { hip, knee: 0 } };
+      return { [props.side]: { hip, knee: 0 } };
     }
     const first = raised(props.initial);
     const second = raised(props.relaxed);

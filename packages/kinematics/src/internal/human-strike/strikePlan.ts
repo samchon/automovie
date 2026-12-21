@@ -34,17 +34,18 @@ export function strikePlan(
   } else {
     strike = part.props;
     const { limb, aim, outcome, taken, effector } = strike;
-    if (effector?.type === "knee" && strike.target.type === "surfacePatch" &&
+    if (strike.target.type === "surfacePatch" &&
         "kind" in strike.target.of && strike.target.of.kind === "none")
-      return motionFailure("motion.strike", "reference", strike.target.of.kind, "a placed knee target",
-        "A knee needs a surface to drive into.", [...path, "at"]);
+      return motionFailure("motion.strike", "reference", strike.target.of.kind, "a placed target surface",
+        "A strike needs a placed surface to drive into.", [...path, "at"]);
     if (taken && (effector?.type !== "held" || outcome.type !== "land" ||
         strike.follow !== 0 || strike.end !== undefined))
       return motionFailure("motion.strike", "conflict", row.action, "a stopped held strike with no return",
         "The blade cannot be carried aside from this strike.", path);
-    if (!limb || (outcome.type !== "land" && outcome.type !== "feint") || aim?.variation ||
+    if (!limb || (outcome.type !== "land" && outcome.type !== "feint" && outcome.type !== "miss" &&
+        outcome.type !== "stop") || aim?.variation ||
         strike.recourse?.length || strike.tracking === "corrected")
-      return motionFailure("motion.strike", "service", outcome.type, "a choreographed limb landing or feint",
+      return motionFailure("motion.strike", "service", outcome.type, "a choreographed limb landing, miss, stop or feint",
         "The strike needs a trunk, encounter, variation or recruitment solve.", path);
     const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
     goal = {
@@ -55,13 +56,20 @@ export function strikePlan(
   }
   const { limb, speed, windup, bend, swing, taken, outcome } = strike;
   const feint: number | undefined = outcome.type === "feint" ? outcome.share : undefined;
-  const follow: number | undefined = feint === undefined ? strike.follow : 0;
+  const clearance: number | undefined = outcome.type === "miss" ? outcome.clearance : undefined;
+  const stop: true | undefined = outcome.type === "stop" ? true : undefined;
+  const follow: number | undefined = feint !== undefined ? 0 : strike.follow ?? (strike.throughTime === undefined ? 0 : undefined);
   if (!limb || speed === undefined || strike.peak || strike.impact !== undefined || follow === undefined ||
       (bend && bend.type !== "pole") || windup?.bend)
     return motionFailure("motion.strike", "service", row.action, "contact speed, travel and an optional bend pole",
       "Peak timing, unbound travel and joint presets need separate laws.", path);
   const side: AutoMovieHumanSide = limb.startsWith("left") ? "left" : "right";
   const { effector } = goal;
+  if (strike.brace !== undefined && (!Number.isFinite(strike.brace.flexion) ||
+      !Number.isFinite(strike.brace.twist) || effector.type !== "hand" ||
+      !bend || !windup?.target || windup.rotation || !strike.end || outcome.type !== "land"))
+    return motionFailure("motion.strike", "conflict", row.action, "a braced hand landing with a pole and return",
+      "A braced wrist needs an elbow pole, chamber point and no conflicting rotation.", [...path, "brace"]);
   if (("side" in effector && side !== effector.side) ||
       (effector.type === "foot" && !limb.endsWith("Leg")) ||
       ((effector.type === "hand" || effector.type === "held") && !limb.endsWith("Arm")))
@@ -73,6 +81,7 @@ export function strikePlan(
   if (!(Math.abs(V.dot(direction, direction) - 1) <= 128 * Number.EPSILON &&
         speed > 0 && speed < Infinity && follow >= 0 && follow < Infinity &&
         (feint === undefined || (feint > 0 && feint < 1)) &&
+        (clearance === undefined || (clearance > 0 && clearance < Infinity)) &&
         (swing === undefined || (effector.type === "held" && Math.abs(swing) < Infinity))))
     return motionFailure("motion.strike", "range", row.action, "unit direction and valid stroke distances and speed",
       "The strike parameters are outside their domains.", path);
@@ -92,7 +101,7 @@ export function strikePlan(
       "The stroke is missing an instant or lacks time for the declared travel.", path);
   return { success: true, value: {
     limb, side, goal, start, delivery, contact, turn, back, end: Math.min(back ?? row.interval.end, row.interval.end),
-    speed, direction, follow, braking: strike.braking, swing, windup, pole: bend?.target, taken, feint,
-    launch: strike.tracking === "launch",
+    speed, direction, follow, braking: strike.braking, brace: strike.brace, swing, windup, pole: bend?.target,
+    taken, feint, clearance, stop, launch: strike.tracking === "launch",
   } };
 }

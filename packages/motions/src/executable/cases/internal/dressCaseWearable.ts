@@ -5,7 +5,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanDress,
   IAutoMovieBody,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
@@ -15,38 +14,82 @@ import type {
 import { rigidCaptureProp } from "./rigidCaptureProp";
 
 /*
- * An item to put on, shaped as `AutoMovieArchetypeWearable.create` shapes it and
- * lying where the hand takes it: a 0.3 m hat 0.12 m high facing the way it is
- * worn, held at its brim's right side, or 0.14 m spectacles facing the body,
- * held at the bridge, each with its `wear` socket.
- * Parameter item: The item.
- * Parameter at: Where it lies, world metres.
- * Returns: The prop.
+ * The turn about the vertical an item faces by, degrees to its quaternion.
+ */
+const FACING: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+
+export interface IDressWearableSpec {
+  readonly modelId: string;
+  readonly facingDegrees: number;
+  readonly material: "felt" | "acetate";
+  readonly bodyPosition: IAutoMovieVector3;
+  readonly bodyHalfExtents: IAutoMovieVector3;
+  readonly holdFrame: IAutoMovieAffordance["frame"];
+  readonly wearFrame: IAutoMovieAffordance["frame"];
+}
+
+export const HAT_WEARABLE_SPEC: IDressWearableSpec = {
+  modelId: "hat",
+  facingDegrees: 0,
+  material: "felt",
+  bodyPosition: { x: 0, y: 0.06, z: 0 },
+  bodyHalfExtents: { x: 0.15, y: 0.06, z: 0.15 },
+  holdFrame: AutoMovieGeometryTransform.of(
+    { x: -0.13, y: 0.002, z: 0 },
+    AutoMovieGeometryMath.quaternionFromBasis(
+      { x: 0, y: 0, z: 1 },
+      { x: 0, y: 1, z: 0 },
+      { x: -1, y: 0, z: 0 },
+    ),
+  ),
+  wearFrame: AutoMovieGeometryTransform.of(
+    { x: 0, y: 0.11, z: 0 },
+    AutoMovieGeometryMath.quaternionFromBasis(
+      { x: 0, y: 0, z: 1 },
+      { x: 0, y: -1, z: 0 },
+      { x: 1, y: 0, z: 0 },
+    ),
+  ),
+};
+
+export const GLASSES_WEARABLE_SPEC: IDressWearableSpec = {
+  modelId: "glasses",
+  facingDegrees: 180,
+  material: "acetate",
+  bodyPosition: { x: 0, y: 0.02, z: 0 },
+  bodyHalfExtents: { x: 0.07, y: 0.02, z: 0.002 },
+  holdFrame: AutoMovieGeometryTransform.of(
+    { x: 0, y: 0.02, z: 0 },
+    AutoMovieGeometryMath.quaternionFromBasis(
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 0, y: -1, z: 0 },
+    ),
+  ),
+  wearFrame: AutoMovieGeometryTransform.of(
+    { x: 0, y: 0.016, z: -0.002 },
+    AutoMovieGeometryMath.quaternionFromBasis(
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 0, z: -1 },
+      { x: 0, y: 1, z: 0 },
+    ),
+  ),
+};
+
+/*
+ * A rigid wearable fixture staged from its explicit geometric descriptor.
  */
 export function dressCaseWearable(
-  item: IAutoMovieMotionHumanDress.Item,
+  spec: IDressWearableSpec,
   at: IAutoMovieVector3,
   body: IAutoMovieBody,
 ): IAutoMovieMotionPerformance.IProp {
-  const hat: boolean = item === "hat";
   const hold: IAutoMovieAffordance = {
     id: "hold",
     kind: "handle",
     symmetry: "none",
-    frame: AutoMovieGeometryTransform.of(
-      hat ? { x: -0.13, y: 0.002, z: 0 } : { x: 0, y: 0.02, z: 0 },
-      hat
-        ? AutoMovieGeometryMath.quaternionFromBasis(
-            { x: 0, y: 0, z: 1 },
-            { x: 0, y: 1, z: 0 },
-            { x: -1, y: 0, z: 0 },
-          )
-        : AutoMovieGeometryMath.quaternionFromBasis(
-            { x: 1, y: 0, z: 0 },
-            { x: 0, y: 0, z: 1 },
-            { x: 0, y: -1, z: 0 },
-          ),
-    ),
+    frame: spec.holdFrame,
     extent: null,
     grip: "precision",
     aperture: 0.004,
@@ -54,23 +97,22 @@ export function dressCaseWearable(
   return rigidCaptureProp(
     {
       id: "item",
-      location: { file: "packages/motions/src/executable/cases/internal/dressCaseWearable.ts", line: 56, column: 7 },
-      frame: { position: at, rotation: FACING(hat ? 0 : 180) },
+      location: { file: "packages/motions/src/executable/cases/internal/dressCaseWearable.ts", line: 92, column: 7 },
+      frame: { position: at, rotation: FACING(spec.facingDegrees) },
       points: {},
     },
-    item, body,
+    spec.modelId,
+    body,
     [
       {
         id: "body",
-        material: hat ? "felt" : "acetate",
+        material: spec.material,
         transform: {
-          position: hat ? { x: 0, y: 0.06, z: 0 } : { x: 0, y: 0.02, z: 0 },
+          position: spec.bodyPosition,
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
         kind: "box",
-        halfExtents: hat
-          ? { x: 0.15, y: 0.06, z: 0.15 }
-          : { x: 0.07, y: 0.02, z: 0.002 },
+        halfExtents: spec.bodyHalfExtents,
       },
     ],
     [
@@ -78,45 +120,9 @@ export function dressCaseWearable(
       {
         id: "wear",
         kind: "socket",
-        frame: dressCaseWearable.WEAR[item],
+        frame: spec.wearFrame,
         extent: null,
       },
     ],
   );
-}
-
-/*
- * The turn about the vertical an item faces by, degrees to its quaternion.
- */
-const FACING: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-
-/*
- * The items' wear sockets.
- */
-export namespace dressCaseWearable {
-  /*
-   * The wear sockets of the two items, in their own frames, as
-   * `AutoMovieArchetypeWearable.create` declares them.
-   */
-  export const WEAR: Readonly<
-    Record<IAutoMovieMotionHumanDress.Item, IAutoMovieAffordance["frame"]>
-  > = {
-    hat: AutoMovieGeometryTransform.of(
-      { x: 0, y: 0.11, z: 0 },
-      AutoMovieGeometryMath.quaternionFromBasis(
-        { x: 0, y: 0, z: 1 },
-        { x: 0, y: -1, z: 0 },
-        { x: 1, y: 0, z: 0 },
-      ),
-    ),
-    glasses: AutoMovieGeometryTransform.of(
-      { x: 0, y: 0.016, z: -0.002 },
-      AutoMovieGeometryMath.quaternionFromBasis(
-        { x: 1, y: 0, z: 0 },
-        { x: 0, y: 0, z: -1 },
-        { x: 0, y: 1, z: 0 },
-      ),
-    ),
-  };
 }

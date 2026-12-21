@@ -77,6 +77,8 @@ export namespace AutoMovieMotionHumanStep {
     return AutoMovieMotionHumanBase.footwork({
       start: props.start,
       end: props.time,
+      // Level walking clearance in metres, Killeen et al. 2017, Results.
+      lift: 0.015,
       weight: [
         {
           time: props.leave,

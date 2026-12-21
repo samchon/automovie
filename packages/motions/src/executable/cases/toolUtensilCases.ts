@@ -34,7 +34,7 @@ export namespace toolUtensilCases {
     cutlery?: { knife: IAutoMovieModelDeclaration; fork: IAutoMovieModelDeclaration; lift: number };
     spoon?: {
       model: IAutoMovieModelDeclaration;
-      eat: Omit<Parameters<typeof AutoMovieMotionHumanFace.handToFace>[0], "hand" | "prop">;
+      eat: Omit<Extract<AutoMovieMotionHumanFace.IHandToFace, { prop: string }>, "hand" | "prop">;
     };
     vesselBody?: { jar: IAutoMovieBody; lid: IAutoMovieBody; bottle: IAutoMovieBody; cap: IAutoMovieBody; lift: number };
     wrench?: { body: IAutoMovieBody; lift: number };

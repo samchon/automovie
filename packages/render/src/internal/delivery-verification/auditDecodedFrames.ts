@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieFilmFrameClock,
   IAutoMovieProductionFrameRate,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieDecodedFrameAudit,
   IAutoMovieDeliveryContentAudit,
 } from "@automovie/interface";
+
+import { statelessFilm } from "../compiler-services/statelessFilm";
 
 /**
  * Check decoded frame intervals on the stream's native tick grid.
@@ -69,25 +70,20 @@ export function auditDecodedFrames(
     throw new Error(
       "Decoded video is missing its time base or commissioned frames",
     );
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    const clock: IAutoMovieFilmFrameClock = compiler.film.clock;
-    const rate: IAutoMovieProductionFrameRate | null = clock.rate(fps).value;
-    const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
-    for (const [index, frame] of frames.entries())
-      if (
-        step === null ||
-        frame.pts !== clock.boundary(index, step).value ||
-        frame.duration !== step
-      )
-        throw new Error(
-          `Decoded frame ${index} does not cover its exact presentation interval`,
-        );
-    const durationSeconds: number | null = rate && clock.seconds(expectedFrames, rate).value;
-    if (durationSeconds === null)
-      throw new Error("Decoded video duration exceeds the output clock");
-    return { frameCount: frames.length, durationSeconds, timeBase, frames, repeatedImages };
-  } finally {
-    compiler.close();
-  }
+  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const rate: IAutoMovieProductionFrameRate | null = clock.rate(fps).value;
+  const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+  for (const [index, frame] of frames.entries())
+    if (
+      step === null ||
+      frame.pts !== clock.boundary(index, step).value ||
+      frame.duration !== step
+    )
+      throw new Error(
+        `Decoded frame ${index} does not cover its exact presentation interval`,
+      );
+  const durationSeconds: number | null = rate && clock.seconds(expectedFrames, rate).value;
+  if (durationSeconds === null)
+    throw new Error("Decoded video duration exceeds the output clock");
+  return { frameCount: frames.length, durationSeconds, timeBase, frames, repeatedImages };
 }

@@ -168,7 +168,23 @@ function ensureRoot(): string {
   for (const name of ["motions", "archetypes"] as const) {
     const source = path.resolve(__dirname, "../../..", "packages", name);
     const target = path.join(root, "packages", name);
-    fs.copyFileSync(path.join(source, "evidence.config.ts"), path.join(target, "evidence.config.ts"));
+    const folders = name === "motions" ? ["primitives", "templates"] : ["models", "environments"];
+    const claims = folders.map((folder) => ({
+      name: folder,
+      type: "typescript",
+      root: "src",
+      files: [`${folder}/**/*.ts`, "!**/*.test.ts"],
+      symbol: "function",
+      evidenceFiles: [`predicate/${folder}/**/*.md`],
+      reference: {
+        type: "markdown",
+        files: [`.agents/skills/contracts/${folder}.md`],
+        symbol: "h2",
+        checklist: true,
+        noEvidenceExclude: true,
+      },
+    }));
+    fs.writeFileSync(path.join(target, "evidence.config.ts"), `export default ${JSON.stringify({ claims })};\n`);
     fs.cpSync(
       path.join(source, ".agents/skills/contracts"),
       path.join(target, ".agents/skills/contracts"),

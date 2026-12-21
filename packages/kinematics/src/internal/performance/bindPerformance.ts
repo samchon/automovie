@@ -1,12 +1,18 @@
-import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { prepareKeepClear } from "../human-clearance/prepareKeepClear";
@@ -14,6 +20,7 @@ import { prepareDrives } from "../human-drive/prepareDrives";
 import { prepareGroupContacts } from "../group-contacts/prepareGroupContacts";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareHumanTracks } from "../human-action/prepareHumanTracks";
+import { prepareGazeDwell } from "../human-action/prepareGazeDwell";
 import { motionFailure } from "../motion/motionFailure";
 import { prepareDomains } from "../playback/prepareDomains";
 import type { installReplay } from "../playback/installReplay";
@@ -24,7 +31,9 @@ import { prepareEntityTracks } from "./prepareEntityTracks";
 import { preparePropSites } from "./preparePropSites";
 import { prepareRootTracks } from "./prepareRootTracks";
 import { lookOrder } from "./lookOrder";
+import { preparationSpan } from "./preparationSpan";
 import { prepareSubject } from "./prepareSubject";
+import { gazeProjection } from "./gazeProjection";
 import { retainedMotion } from "./retainedMotion";
 import { bindKinematicReader } from "./bindKinematicReader";
 import { type IRig, rigSite } from "./retainedRigs";
@@ -35,6 +44,7 @@ export function bindPerformance(
   demand: Reader.IRequest,
   recording: boolean = false,
   replay?: ReturnType<typeof installReplay>,
+  notes?: Motion.IPlacedError[],
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
   const { timing, environment, selection } = snapshot;
   const interval: Reader["interval"] = demand.interval ?? timing.interval;
@@ -72,7 +82,8 @@ export function bindPerformance(
         "one controller per placement", "Two performers control the same placed instance.");
       used.add(identity);
     }
-    const prepared = prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id));
+    const prepared = preparationSpan("subjectBinding", row.id, () =>
+      prepareSubject(request, snapshot, row, needed, placements, recording || domainActors.has(row.id)));
     if (!prepared.success) return prepared;
     if (prepared.value.rig) rigs.set(row.id, prepared.value.rig);
     performers.push(prepared.value.subject);
@@ -94,6 +105,25 @@ export function bindPerformance(
   const drive = prepareDrives(snapshot, request, props.value);
   if (!drive.success) return drive;
   const drives = drive.value;
+  const actorAffordances = new Map([...rigs].flatMap(([id, rig]) =>
+    rig.affordances ? [[id, rig.affordances] as const] : []));
+  const retained = { ...props.value, drives, actorAffordances };
+  const { pinches } = drives;
+  // The mechanism binds the two strokes once. Both hands keep their grip
+  // until the end, even though the pin and pull run on different clocks.
+  const humans = pinches.size ? timing.humans?.map((action) =>
+    action.parts.some((part) => pinches.has(part))
+      ? { ...action, parts: action.parts.flatMap((part) => pinches.get(part) ?? [part]) }
+      : action) : timing.humans;
+  // A target-dependent peak becomes known only when the posed chain is fitted.
+  const peaks = new Map<Reader.IAction["occurrence"], Reader.IEvent[]>();
+  function publish(row: Reader.IAction, instant: Reader.IAnchor): void {
+    if (instant.filmSecond > row.interval.end) return;
+    const { performer, action: anchor, occurrence } = row;
+    const events = peaks.get(occurrence) ?? [];
+    events.push({ ...instant, performer, anchor, occurrence });
+    peaks.set(occurrence, events);
+  }
   for (const p of props.value.declarations) if (p.tracks?.length && drives.has(p.id))
     return motionFailure("motion.drive", "service", p.id, "one composed articulation timeline",
       "Self-driven tracks and placed drives cannot be resolved independently.");
@@ -101,16 +131,37 @@ export function bindPerformance(
     p.fixed && !drives.has(p.id) && !p.tracks?.length && !p.soft && !p.softSpan).map((p) => [p.id, p.frame]));
   const sites = props.value.sites;
   const sources = new Map(performers.map((actor) => [actor.id, actor]));
-  function station(id: string, site: string | undefined, until: number) {
+  function entityMovesBefore(item: NonNullable<typeof timing.entities>[number], until: number,
+    origin: IAutoMovieRigidTransform, site?: string): boolean {
+    if (!(item.clock.start < until)) return false;
+    const { source, channels, wings } = item.clock;
+    const material = site && actorAffordances.get(item.performer)?.find((entry) => entry.id === site);
+    // Pinocchio b4a2283 include/pinocchio/src/algorithm/frames.hxx:34,50
+    // and unittest/frames.cpp:137-142. Only the parent carries the local
+    // frame. Without IAutoMovieAffordance.rides that parent is the model.
+    const fixedInModel = site === undefined || (material && !material.rides);
+    if (source.type === "entity" && source.course?.type === "placement" && !source.course.carrier &&
+        !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => !(m.start < until))))) {
+      const p = source.course.placement;
+      const sign: number = Q.dot(p.rotation, origin.rotation) < 0 ? -1 : 1;
+      return !V.equals(p.position, origin.position) ||
+        p.rotation.x !== sign * origin.rotation.x || p.rotation.y !== sign * origin.rotation.y ||
+        p.rotation.z !== sign * origin.rotation.z || p.rotation.w !== sign * origin.rotation.w;
+    }
+    return true;
+  }
+  function station(id: string, site: string | undefined, until: number, start = timing.interval.start) {
     const actor = sources.get(id);
     if (actor && !rigs.get(id)?.human &&
-        !timing.entities?.some((item) => item.performer === id && item.clock.start < until) &&
+        !timing.entities?.some((item) => item.performer === id && entityMovesBefore(item, until, actor.root, site)) &&
         !timing.tracks.some((item) => item.performer === id && item.start < until) &&
         !timing.humans?.some((item) => item.row.performer === id && item.row.entry < until)) {
       if (site === undefined) return actor.root;
       const frame = actor.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
       return frame && { position: frame.world.translation, rotation: frame.world.rotation };
     }
+    if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
+      return drives.at(id, site, { filmSecond: start });
     const frame = fixed.get(id);
     if (!frame || site === undefined) return frame;
     const local = sites.get(id)?.get(site);
@@ -127,37 +178,126 @@ export function bindPerformance(
     return local && Rigid.prepareCompose(prop.frame)(local);
   }
   const plans: ReturnType<typeof prepareRootTracks>[] = [];
+  type GazeKeys = NonNullable<ReturnType<typeof prepareGazeDwell>["value"]>;
+  const gazes = new Map<string, GazeKeys[]>(snapshot.gazes?.map(({ subject }) => [subject, []]));
+  const projections = snapshot.gazes && gazeProjection(snapshot.gazes, rigs);
   const pending = new Set<IHumanAction.Part>();
   const index = new Map(performers.map(({ id }, i) => [id, i]));
   const order = lookOrder(index, timing.humans ?? []);
   if (!order) return motionFailure("motion.look", "service", selection.id,
-    "an independent gaze target", "The performers' gaze targets form a cycle.");
-  function observe(id: string, site: string) {
+    "independently placed targets and supports", "The performers' carrier dependencies form a cycle.");
+  function observe(id: string, site: string, overlays: readonly GazeKeys[] = []) {
     const i = index.get(id);
+    if (i === undefined) {
+      // A model-free point has no articulated site. A look reads only its
+      // position, so retain the prop axes and translate to its material point.
+      const prop = retained.declarations.find((item) => item.id === id);
+      if (!prop || !Object.hasOwn(prop.points, site) || prop.held || prop.worn || prop.mounted || prop.mate ||
+          prop.tracks?.length || prop.soft || prop.softSpan || drives.has(id) ||
+          (!prop.fixed && (prop.subject || timing.humans?.some(({ parts }) => parts.some((item) =>
+            item.type === "gripOn" && item.props.take && item.props.target.type === "site" &&
+            item.props.target.entity === id))))) return undefined;
+      const frame = { position: Rigid.preparePoint(prop.frame)(prop.points[site]!.point), rotation: prop.frame.rotation };
+      return () => frame;
+    }
     const rig = rigs.get(id);
-    const plan = i === undefined ? undefined : plans[i];
+    const plan = plans[i];
     if (!plan || !rig?.human || !rig.sites.has(site)) return undefined;
     // The material is fixed to a retained bone. Its pose needs neither
     // publication of every frame nor reconstruction of collision geometry.
     return (time: number, left: boolean) => {
-      const { root, bones } = plan.pose(time, left);
+      const { root, bones } = plan.pose(time, left, overlays, projections?.get(id)?.get(site));
       return Rigid.prepareCompose(root)(rigSite(rig, bones!, site)!);
     };
   }
+  // Seat bindings require the complete material frame. The dependency
+  // order above has already compiled the carrier's independent motion.
+  function carrier(id: string, site: string | undefined, instant: Reader.IInstant) {
+    const i = index.get(id);
+    const plan = i === undefined ? undefined : plans[i];
+    if (!plan || rigs.get(id)?.human) return undefined;
+    const sample = plan.sample(instant, undefined, undefined, "subject").subject;
+    if (site === undefined) return sample.root;
+    const frame = sample.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
+    return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+  }
+  const supports = { ...retained, carrier };
   for (const i of order) {
     const row = performers[i]!;
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
-    const animation = prepareHumanTracks(row, rig, timing.humans ?? [], pending, station, frozen, props.value, observe, sources);
+    const animation = preparationSpan("humanTracks", row.id, () =>
+      prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, supports, observe, sources, publish));
     if (!animation.success) return animation;
+    if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
-    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value);
+    plans[i] = prepareRootTracks(row, shapes, timing.tracks, timing.interval, tracks.value, rig, animation.value,
+      gazes.get(row.id));
   }
-  const groups = snapshot.groupContacts.length ? prepareGroupContacts(snapshot, plans, rigs) : undefined;
+  if (snapshot.gazes) {
+    // Reciprocal looks share the original body motion. Bind head orientation first,
+    // then converge each eye on the partner's posed face without recursive reads.
+    const heads = new Map<string, GazeKeys[]>();
+    const headSite = (id: string, site: string) => observe(id, site, heads.get(id));
+    const finalSite = (id: string, site: string) => observe(id, site, gazes.get(id));
+    for (const { subject } of snapshot.gazes) heads.set(subject, []);
+    for (const final of [false, true]) for (const { subject, dwells } of snapshot.gazes) {
+      const plan = plans[index.get(subject)!]!;
+      const rig = rigs.get(subject);
+      if (!rig?.human) return motionFailure("motion.gaze", "reference", subject,
+        "a human gaze performer", "The observer has no human gaze chain.");
+      const beneath = (time: number, left: boolean) => {
+        const pose = plan.pose(time, left, [], null);
+        return { root: pose.root, joints: pose.motion?.pose.joints ?? [] };
+      };
+      const keys = (final ? gazes : heads).get(subject)!;
+      for (const [i, dwell] of dwells.entries()) {
+        const { target } = dwell;
+        if (final && (target.kind !== "person" || !heads.has(target.subject))) {
+          keys.push(heads.get(subject)![i]!);
+          continue;
+        }
+        const { root, joints } = beneath(dwell.start, false);
+        const look = prepareGazeDwell(dwell, subject, root, joints, rig, [],
+          (id, site) => station(id, site, dwell.end, dwell.start), observe, beneath, final ? headSite : undefined);
+        if (!look.success) return look;
+        keys.push(look.value);
+      }
+    }
+    for (const { subject, dwells } of snapshot.gazes) {
+      const plan = plans[index.get(subject)!]!;
+      for (const [i, dwell] of dwells.entries()) if (!dwell.aside) {
+        const verified = prepareGazeDwell.verify(dwell, subject, rigs.get(subject)!, plan.pose, finalSite,
+          gazes.get(subject)![i]!);
+        if (!verified.success) return verified;
+      }
+    }
+  }
+  let fitted = pinches.size ? { ...snapshot, timing: { ...timing, humans } } : snapshot;
+  if (peaks.size) {
+    const orderByTime = (a: Reader.IAnchor, b: Reader.IAnchor) => a.filmSecond - b.filmSecond;
+    const actions: Reader.IAction[] = [];
+    for (const row of timing.actions) {
+      const extra = peaks.get(row.occurrence);
+      if (!extra) { actions.push(row); continue; }
+      const instants = [...row.instants];
+      for (const { name, filmSecond } of extra) {
+        if (instants.some((item) => item.name === name))
+          return motionFailure("motion.clock", "duplicate", name, "one instant per name",
+            "A fitted event duplicates an instant on this action.");
+        instants.push({ name, filmSecond });
+      }
+      actions.push({ ...row, instants: instants.sort(orderByTime), events: [...row.events, ...extra].sort(orderByTime) });
+    }
+    const events = actions.flatMap((row) => row.events)
+      .filter((item) => item.filmSecond >= 0 && item.filmSecond < timing.interval.end).sort(orderByTime);
+    fitted = { ...fitted, timing: { ...fitted.timing, actions, events } };
+  }
+  const groups = snapshot.groupContacts.length ? prepareGroupContacts(fitted, plans, rigs) : undefined;
   if (groups && !groups.success && !groups.value) return { ...groups, value: null };
-  const resultReader = bindKinematicReader(snapshot, needed, {
-    performers, plans, rigs, props: { ...props.value, drives }, pending, station, groups: groups?.value ?? undefined,
+  const resultReader = bindKinematicReader(fitted, needed, {
+    performers, plans, rigs, props: retained, pending, station, groups: groups?.value ?? undefined,
     simulations, recording, domains: domains || !!passages.length, request,
   });
   if (!resultReader.success || snapshot.releaseOnly) return resultReader;
@@ -168,10 +308,23 @@ export function bindPerformance(
     Object.defineProperty(reader, retainedMotion, { value: new MotionEnvelope(plans, selection, reader) });
   const errors = [...(groups && !groups.success ? groups.errors : []), ...(native.success ? [] : native.errors)];
   let end = interval.end;
-  for (const { row, force } of timing.humans ?? []) {
-    if (!force?.refusal || row.entry + force.push > row.interval.end) continue;
-    errors.push(force.refusal);
-    end = Math.min(end, row.entry + force.push);
+  for (const { row, force, travel, travelOffset = 0 } of timing.humans ?? []) {
+    if (force?.refusal && row.entry + force.push <= row.interval.end) {
+      errors.push(force.refusal);
+      end = Math.min(end, row.entry + force.push);
+    }
+    if (travel?.refusal) {
+      const stopAt = row.entry + travelOffset + travel.seconds;
+      if (notes) {
+        notes.push({
+          ...travel.refusal.motion,
+          performer: row.performer,
+          act: row.program,
+          location: { ...travel.refusal.motion.location, subject: row.performer, filmTime: stopAt },
+        });
+      } else errors.push(travel.refusal.finding);
+      end = Math.min(end, stopAt);
+    }
   }
   if (end < interval.start) return { success: false, value: null, errors };
   for (const action of passages) {
@@ -182,5 +335,6 @@ export function bindPerformance(
   const window = domains || passages.length || limited !== demand
     ? selectWindow(reader, limited, !recording, !!passages.length) : native;
   if (!window.value) return window;
-  return errors.length ? { success: false, errors, value: window.value } : window;
+  const blocked = notes?.some((note) => note.severity === "error") ?? false;
+  return errors.length || blocked ? { success: false, errors, value: window.value } : window;
 }

@@ -70,14 +70,17 @@ export function supportWindows(
     if (lift !== undefined && !(lift >= 0 && lift <= Number.MAX_VALUE))
       return fail("contacts", "Invalid transfer height.", i, "range");
     const site = supportSite(effector, !!input.crossing);
+    const pivot = coupled && contact.kind === "pivot" && effector.type === "foot" &&
+      (effector.point === "heel" || effector.point === "ball");
     if (!site || (effector.type === "knee" && !coupled) ||
         contact.strideFor !== undefined || contact.load || contact.friction !== undefined ||
-        (contact.kind && contact.kind !== "bear"))
+        (contact.kind && contact.kind !== "bear" && !pivot))
       return fail("contacts", "The requested effector or physical constraint needs another support law.", i, "service");
     if (!input.rig.sites.has(site)) return fail("contacts", "Missing measured site " + site + ".", i, "reference");
     const placed = target && input.station(target);
     if (target && !placed) return fail("contacts", "Missing stationary target for " + site + ".", i, "service");
     const item: IBearing = { site, start: a, end: b, lift, ...placed,
+      ...(pivot ? { pivot: true } : {}),
       ...(effector.type === "foot" ? { part: `${effector.side}Foot` as const, limb: `${effector.side}Leg` as const }
         : effector.type === "hand" ? { part: `${effector.side}Hand` as const, limb: `${effector.side}Arm` as const,
           region: effector.side === "left" ? "palmLeft" as const : "palmRight" as const }
@@ -88,6 +91,31 @@ export function supportWindows(
     };
     first = Math.min(first, a);
     bearings.push(item);
+    if (target && "type" in target && target.type === "seat" && target.contacts?.length) {
+      const { carrier, footrestPoints, handholdPoints } = target.seat;
+      if (!carrier || !placed || !coupled)
+        return fail("contacts", "Linked supports need a measured seat on a carrier.", i, "reference");
+      for (const link of target.contacts) {
+        const { side } = link;
+        const grip = link.type === "handhold";
+        const point = grip ? handholdPoints?.[side] ?? placed.seat?.handholds?.[side]
+          : footrestPoints?.[side] ?? placed.seat?.footrests?.[side];
+        if (point === undefined) {
+          if (!placed.seat) return fail("contacts", "Missing seat links on the carrier.", i, "reference");
+          continue;
+        }
+        const station = input.station({ type: "site", entity: carrier, site: point });
+        const site = (grip ? "grip" : "ball") + (side === "left" ? "Left" : "Right");
+        if (!station || !input.rig.sites.has(site))
+          return fail("contacts", "Missing linked station " + point + " or " + site + ".", i, "reference");
+        const on = times.get(link.start), off = link.end === undefined ? b : times.get(link.end);
+        if (on === undefined || off === undefined || !(start <= on && on < off && off <= b))
+          return fail("contacts", "The linked support must end within the seat window.", i);
+        bearings.push({ site, start: on, end: off, grip, round: grip && station.round,
+          frame: station.frame, support: station.support,
+          part: grip ? `${side}Hand` : `${side}Foot`, limb: grip ? `${side}Arm` : `${side}Leg` });
+      }
+    }
   }
   if (first > start) {
     const inherited: Reader.IContact[] = [];
@@ -114,12 +142,15 @@ export function supportWindows(
   const last = new Map<string, IBearing>();
   for (const item of bearings.sort((a, b) => a.start - b.start)) {
     const prior = last.get(item.part);
-    if (prior && prior.end >= item.start) {
+    // Both points constrain the handoff pose. Only the new point stays
+    // pinned throughout the following rotation.
+    const handoff = prior && prior.end === item.start && prior.site !== item.site && (prior.pivot || item.pivot);
+    if (prior && prior.end >= item.start && !handoff) {
       const a = prior.frame, b = item.frame;
       const match = a && b ? V.distance(a.position, b.position) === 0 &&
         sameAttitude(a.rotation, b.rotation) : a === b;
       const p = prior.support, q = item.support;
-      if (!match || prior.site !== item.site || p?.kind !== q?.kind ||
+      if (!match || prior.site !== item.site || prior.pivot !== item.pivot || p?.kind !== q?.kind ||
           (p?.kind === "prop" && q?.kind === "prop" && (p.subject !== q.subject || p.point !== q.point)) ||
           (item.lift !== undefined && prior.lift !== undefined && item.lift !== prior.lift))
         return fail("contacts", "Conflicting targets or lifts for " + item.part + ".", undefined, "parameter");

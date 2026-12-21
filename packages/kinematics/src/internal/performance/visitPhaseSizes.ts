@@ -2,18 +2,36 @@ import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanPhases as Phases,
   IAutoMovieMotionHumanPhasesScaled,
+  IAutoMovieMotionHumanSideRule,
+  IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
 import type { IPhaseRequest } from "./IPhaseRequest";
 
-/** Read only the dimensions used by phases without a bound replacement. */
+type Length = Context.IData<Phases.Length>;
+
+interface IVisitors {
+  need?(by: IAutoMovieMotionHumanPhasesScaled["by"]): void;
+  reference?(key: Performance.IActionKey): void;
+  side?(rule: Context.IData<IAutoMovieMotionHumanSideRule>): void;
+  operation?(length: Extract<Length, { type: "operation" }>): void;
+  latency?(length: Extract<Length, { type: "latency" }>): void;
+  entered?(length: Extract<Length, { type: "entered" }>): Length | undefined;
+  choose?(length: Extract<Length, { type: "sided" | "oneFooted" }>): Length | undefined;
+}
+
+/** Visit the inputs of phases without a bound replacement. */
 export function visitPhaseSizes(
   sequence: IPhaseRequest["sequence"],
   lengths: Readonly<Partial<Record<string, number>>> | undefined,
-  need: (by: IAutoMovieMotionHumanPhasesScaled["by"]) => void,
+  { need, reference, side, operation, choose, entered, latency }: IVisitors,
 ): void {
   function visit(length?: Context.IData<Phases.Length>): void {
     if (!length || typeof length === "number") return;
+    if (choose && (length.type === "sided" || length.type === "oneFooted")) {
+      visit(choose(length));
+      return;
+    }
     switch (length.type) {
       case "action-tempo":
       case "aimed":
@@ -25,26 +43,37 @@ export function visitPhaseSizes(
       case "cycle":
       case "default":
       case "fault":
-      case "latency":
-      case "operation":
       case "paced":
       case "parameter":
       case "range":
       case "scattered":
       case "transport": return;
-      case "scaled": if (length.duration > 0) need(length.by); break;
+      case "latency": latency?.(length); break;
+      case "operation": operation?.(length); break;
+      case "scaled": if (length.duration > 0) need?.(length.by); break;
       case "longest": length.of.forEach(visit); break;
       case "part": visit(length.of); visit(length.share); break;
       case "split": visit(length.of); visit(length.lead); break;
-      case "sided": visit(length.left); visit(length.right); break;
+      case "sided":
+        side?.(length.by);
+        if (length.by.type === "incoming") reference?.(length.by.against);
+        visit(length.left);
+        visit(length.right);
+        break;
       case "oneFooted": visit(length.then); visit(length.otherwise); break;
-      case "reaction": visit(length.movement); break;
+      case "reaction": reference?.(length.against); visit(length.movement); break;
       case "film": visit(length.before); break;
-      case "until": visit(length.before); visit(length.after); break;
+      case "until": reference?.(length.against); visit(length.before); visit(length.after); break;
       case "entered": {
         visit(length.otherwise);
+        if (entered) {
+          visit(entered(length));
+          break;
+        }
         const { interval } = length;
         if (typeof interval === "object" && "limb" in interval) {
+          side?.(interval.side);
+          if (interval.side.type === "incoming") reference?.(interval.side.against);
           visit(interval.same);
           visit(interval.alternating);
         } else visit(interval);

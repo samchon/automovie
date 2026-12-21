@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -17,8 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { segmentSocket } from "../human-goals/segmentSocket";
 import type { IRetainedProps } from "../performance/retainedProps";
-import type { Rigs } from "../performance/retainedRigs";
+import { type Rigs, rigSite } from "../performance/retainedRigs";
 
 type Result = IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
 
@@ -63,7 +65,7 @@ function extended(actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames
 export function resolveFrame(
   actor: Pick<Reader.ISubject, "id" | "root" | "bones" | "frames">,
   target: Target,
-  locate: (id: string, name?: string) => Result,
+  locate: (id: string, name?: string, originOnly?: boolean) => Result,
   rigs?: Rigs,
   props?: Partial<IRetainedProps> & {
     depthAt?: (id: string, site: string) => number | undefined;
@@ -111,15 +113,109 @@ export function resolveFrame(
       } };
     }
     case "place": {
-      if (target.name !== "shoulder" || !target.side || (target.entity && target.entity !== actor.id)) break;
-      const position = joint(actor, `${target.side}UpperArm`);
-      const chest = actor.bones?.[Index.chest];
-      if (!position || !chest) return motionFailure("motion.frame", "reference", actor.id,
-        "the shoulder and chest", "The trunk-relative shoulder has no displayed frame.");
-      return { success: true, value: { position, rotation: Q.multiply(actor.root.rotation, chest.worldRotation) } };
+      if (target.entity && target.entity !== actor.id) break;
+      const rig = rigs?.get(actor.id);
+      if (target.name === "restSite") {
+        const carrier = actor.bones?.[Index[target.carrier]];
+        if (!rig?.resolve || !rig.skeleton || !carrier) break;
+        const rest = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+        const parent = rest[Index[target.carrier]];
+        const site = rigSite(rig, rest, target.site);
+        if (!parent || !site) return motionFailure("motion.frame", "reference", target.site,
+          "a neutral site and carrier", "The requested rest frame is unavailable.");
+        const relative = Rigid.prepareRelative(Rigid.bone(parent))(site);
+        return { success: true, value: Rigid.prepareCompose(actor.root)(
+          Rigid.prepareCompose(Rigid.bone(carrier))(relative)) };
+      }
+      if (target.name === "segmentSkin") {
+        const carrier = actor.bones?.[Index[target.bone]];
+        if (!carrier || !rig) break;
+        const socket = segmentSocket(rig, target, actor.id);
+        if (!socket.success) return socket;
+        return { success: true, value: Rigid.prepareCompose(actor.root)(
+          Rigid.prepareCompose(Rigid.bone(carrier))(socket.value.frame)) };
+      }
+      if (!target.side) break;
+      const side = target.side;
+      if (target.name === "shoulder") {
+        const position = joint(actor, `${side}UpperArm`);
+        const chest = actor.bones?.[Index.chest];
+        if (!position || !chest) return motionFailure("motion.frame", "reference", actor.id,
+          "the shoulder and chest", "The trunk-relative shoulder has no displayed frame.");
+        return { success: true, value: { position, rotation: Q.multiply(actor.root.rotation, chest.worldRotation) } };
+      }
+      if (target.name === "stack") {
+        const chest = actor.bones?.[Index.chest];
+        const anchor = locate(actor.id, target.site);
+        if (!anchor.success) return anchor;
+        const breadth = rig?.measures?.get("handBreadth");
+        const shoulder = joint(actor, `${side}UpperArm`);
+        if (!chest || !breadth || !shoulder) return motionFailure("motion.frame", "reference", actor.id,
+          "a measured shoulder, chest and hand", "The hand layer has no measured body frame.");
+        const rotation = Q.multiply(actor.root.rotation, chest.worldRotation);
+        const axis = Q.rotateVector(rotation, up);
+        const front = Q.rotateVector(rotation, forward);
+        let center = anchor.value.position;
+        if (target.level !== undefined) {
+          if (!(target.level >= 0 && target.level <= 1)) return motionFailure("motion.frame", "range",
+            target.level, "a fraction in [0, 1]", "The height lies outside the anchor-to-pelvis interval.");
+          const hips = joint(actor, "hips");
+          const other = joint(actor, side === "left" ? "rightUpperArm" : "leftUpperArm");
+          const elbow = joint(actor, `${side}LowerArm`);
+          const hand = joint(actor, `${side}Hand`);
+          if (!hips || !other || !elbow || !hand) break;
+          // A horizontal forearm must cover half the shoulder span to reach the midline.
+          const halfWidth = V.distance(shoulder, other) / 2;
+          const forearm = V.distance(elbow, hand);
+          const reach = Math.sqrt(Math.max(0, forearm * forearm - halfWidth * halfWidth));
+          const middle = V.prepareLerp(shoulder, other)(0.5);
+          const ahead = V.dot(V.subtract(center, middle), front);
+          const drop = target.level * V.dot(V.subtract(center, hips), axis);
+          center = V.addScaled(V.addScaled(center, axis, -drop), front, Math.max(breadth, reach - ahead));
+        }
+        let displacement = target.breadths * breadth;
+        if (target.thicknesses !== 0) {
+          const palm = rig?.sites.get(side === "left" ? "palmLeft" : "palmRight");
+          const segment = (rig?.geometry ?? rig?.segments ?? rig?.profile)?.segments.find((s) => s.bone === palm?.bone);
+          if (!palm || !segment) break;
+          const normal = Q.rotateVector(palm.frame.rotation, up);
+          const origin = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+          let low = Infinity, high = -Infinity;
+          for (const shape of segment.shapes) {
+            const span = Physics.preparePhysicalShapeSpan(shape)(origin, normal);
+            low = Math.min(low, span[0]);
+            high = Math.max(high, span[1]);
+          }
+          if (!(high > low)) break;
+          displacement += target.thicknesses * (high - low);
+        }
+        if (!Number.isFinite(displacement)) return motionFailure("motion.frame", "range", displacement,
+          "a finite hand displacement", "The layer offset is not representable.");
+        const normal = target.facing === "up" ? axis : V.scale(axis, -1);
+        const position = V.addScaled(center, axis, displacement);
+        const approach = V.subtract(position, shoulder);
+        const tangent = V.addScaled(approach, normal, -V.dot(approach, normal));
+        const direction = V.length(tangent) > 0 ? V.normalize(tangent) : front;
+        return { success: true, value: { position, rotation: Rotation.aimPlane(up, forward, normal, direction, 0) } };
+      }
+      break;
+    }
+    case "kept": {
+      const of = resolveFrame(actor, target.of, locate, rigs, props, against);
+      if (!of.success) return of;
+      const from = resolveFrame(actor, target.from, locate, rigs, props, against);
+      if (!from.success) return from;
+      const to = resolveFrame(actor, target.to, locate, rigs, props, against);
+      if (!to.success) return to;
+      if (target.axes === "world") {
+        return { success: true, value: {
+          position: V.add(to.value.position, V.subtract(of.value.position, from.value.position)),
+          rotation: { ...of.value.rotation },
+        } };
+      }
+      return { success: true, value: Rigid.prepareCompose(to.value)(Rigid.prepareRelative(from.value)(of.value)) };
     }
     case "held":
-    case "kept":
     case "meeting":
     case "mirror":
     case "ring":
@@ -131,6 +227,32 @@ export function resolveFrame(
     case "worn": break;
     case "surfacePatch": {
       const { of, placement } = target;
+      if (placement.type === "offset") {
+        if (!(Number.isFinite(placement.up) && Number.isFinite(placement.out)))
+          return motionFailure("motion.frame", "range", target.type, "finite surface offsets",
+            "The surface patch offset is not finite.");
+        let centre: Result;
+        if ("kind" in of && of.kind === "person") {
+          if (of.tangent !== undefined) break;
+          centre = locate(of.subject ?? actor.id, of.region);
+        } else if ("type" in of) {
+          centre = resolveFrame(actor, of, locate, rigs, props, against);
+        } else break;
+        if (!centre.success) return centre;
+        if (placement.up === 0 && placement.out === 0) return centre;
+        const { position, rotation } = centre.value;
+        const normal = Q.rotateVector(rotation, up);
+        const projected = V.subtract(up, V.scale(normal, V.dot(up, normal)));
+        const vertical = V.length(projected) > 1e-9
+          ? projected : V.subtract(forward, V.scale(normal, V.dot(forward, normal)));
+        if (!(V.length(vertical) > 1e-9)) break;
+        const axisUp = V.normalize(vertical);
+        const axisOut = V.normalize(V.cross(axisUp, normal));
+        return { success: true, value: {
+          position: V.add(V.addScaled(position, axisUp, placement.up), V.scale(axisOut, placement.out)),
+          rotation,
+        } };
+      }
       if (!("type" in of) || of.type !== "site" || placement.type !== "depth") break;
       const id = of.entity ?? actor.id;
       const depth = props?.depthAt?.(id, of.site) ??
@@ -219,7 +341,10 @@ export function resolveFrame(
           distance += amount * sphere.radius;
         }
         if (length.from) {
-          const source = resolveFrame(actor, length.from, locate, rigs, props, against);
+          // A coordinate projection consumes the link origin, never its axes.
+          const source = length.from.type === "link"
+            ? locate(length.from.entity ?? actor.id, length.from.link, true)
+            : resolveFrame(actor, length.from, locate, rigs, props, against);
           if (!source.success) return source;
           distance += Q.rotateVector(Q.inverse(basis), V.subtract(source.value.position, base.value.position))[key];
         }

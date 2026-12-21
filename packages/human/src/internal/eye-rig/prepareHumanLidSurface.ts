@@ -101,8 +101,11 @@ export function prepareHumanLidSurface(
   const blink: number = HUMAN_LID_LAW.channels.blink.upper.flexion /
     HUMAN_LID_LAW.contact;
   const owner = owners[coordinates[3 * margins[0][0]!]!]!;
-  const generated: boolean = stations?.[owner] !== undefined;
-  prepareHumanLidSeam(margins, points, blink, matched, splits, opening, generated);
+  const margin = stations?.[owner];
+  const generated: boolean = margin !== undefined;
+  const separate = !generated && columns.size > 0;
+  const shelf = generated || separate;
+  prepareHumanLidSeam(margins, points, blink, matched, splits, opening, shelf);
   const width: number = side.contact * Math.PI / 180;
   const blinkPitch: number = (blink - 0.5) * width;
   prepareHumanLidShelf(
@@ -112,22 +115,27 @@ export function prepareHumanLidSurface(
     opening,
     width,
     host,
-    stations?.[owner]?.anterior,
+    margin?.anterior,
   );
   // The first return row of the generated lining runs straight back
   // from each contact. Preserve that correspondence through closure.
   const returns: [number, number][] = [];
-  if (generated) {
+  const liningBand: [number, number, number, number][] = [];
+  if (margin !== undefined) {
     const contacts = new Map<number, number>();
     for (const v of opening.keys()) contacts.set(coordinates[3 * v + 2]!, v);
     let station: number = Infinity;
     for (const v of lining)
       if (!rim.has(v)) station = Math.min(station, coordinates[3 * v + 1]!);
     for (const v of lining) {
-      if (coordinates[3 * v + 1] !== station) continue;
+      if (rim.has(v)) continue;
+      const row = coordinates[3 * v + 1]!;
+      const depth = row - margin.posterior;
+      if (depth >= humanEyelidRule.band) continue;
       const contact = contacts.get(coordinates[3 * v + 2]!);
       if (contact === undefined) throw new Error("Missing eyelid return contact");
-      returns.push([v, contact]);
+      if (row === station) returns.push([v, contact]);
+      else liningBand.push([v, contact, depth / 1000, (1 - depth / humanEyelidRule.band) ** 2]);
     }
   }
   const free: Uint8Array = new Uint8Array(coincident.length);
@@ -184,7 +192,13 @@ export function prepareHumanLidSurface(
         const i: number = field.unknown[coincident[v]!]!;
         if (i < 0) continue;
         const point = points.get(v)!;
-        point[key] = values[i]! * (scaled ? Math.cos(point.latitude) : 1);
+        // The separate pocket lies between the stationary globe and
+        // moving strip. Equal weighting minimizes the sum of squared
+        // angular deviations from those two supports. In the registered
+        // F1 full blink, weights 1, 3/4 and 1/2 gave 47, 4 and 0 crossing
+        // pairs respectively. This fit excludes the continuous chart
+        // and the prescribed margin itself. See nativeCapture.test.ts.
+        point[key] = values[i]! * (scaled ? Math.cos(point.latitude) : separate ? 0.5 : 1);
       }
     }
   const cheek: IHumanHarmonicField | null = prepareHumanHarmonicField(
@@ -215,9 +229,9 @@ export function prepareHumanLidSurface(
     side.equator) * nu /
     (1 -
     nu);
-  // Keep one tear film between the two generated margin paths. Each
+  // Keep one tear film between the two shelf margin paths. Each
   // face carries half its thickness, the same as the return-row inset.
-  const inset: number = generated ? humanEyelidRule.gap / 2000 : error;
+  const inset: number = shelf ? humanEyelidRule.gap / 2000 : error;
   function project(
     samples: ReadonlyMap<number, IHumanLidSample>,
     radius: (x: number, y: number, z: number) => number,
@@ -244,6 +258,9 @@ export function prepareHumanLidSurface(
       p[1] *= distance;
       p[2] *= distance;
     }
+    if (generated && close > 0 && closure !== 1)
+      for (const [v, width] of opening)
+        samples.get(v)!.point[1] += Math.sign(width) * inset * close;
     if (closure === 1) {
       // Offset both sides of the contact equally. Leave each shared
       // canthus untouched and split chords afterwards.
@@ -262,13 +279,26 @@ export function prepareHumanLidSurface(
         for (let i: number = 0; i < 3; ++i) p[i] = x[i]! + f * (y[i]! - x[i]!);
       }
     }
-    if (close > 0)
+    if (closure !== 0 || pitch !== 0)
       for (const [v, contact] of returns) {
         const a = samples.get(contact)!.point;
         const p = samples.get(v)!.point;
         p[0] = a[0] - inset;
         p[1] = a[1];
         p[2] = a[2];
+      }
+    // ESTIMATE. Carry the lining behind its own contact across the
+    // same band as the outer lid. Spend at most half the available
+    // radial clearance beyond the tear film, reserving the rest for
+    // polygon chords. Fade to the harmonic pocket with zero end slope.
+    if (close > 0)
+      for (const [v, contact, depth, weight] of liningBand) {
+        const point = points.get(contact)!;
+        const free = Math.max(0, point.gap + close * point.lift - 2 * inset);
+        const a = samples.get(contact)!.point;
+        const p = samples.get(v)!.point;
+        const scale = 1 - Math.min(depth, free / 2) / Math.hypot(...a);
+        for (let k = 0; k < 3; ++k) p[k]! += close * weight * (scale * a[k]! - p[k]!);
       }
     chords(samples, radius);
     outer?.project(samples, radius, carried);

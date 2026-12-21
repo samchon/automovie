@@ -43,8 +43,9 @@ export function prepareClinicalLimb(
   const lateral = rest.effectors[foot.id]!.position.x;
   // Scale the diagonal floor to the squared length of this limb.
   const floor = Number.EPSILON * length * length;
-  return (point: Vector, links: Record<string, Rotation>, fixed?: Readonly<Record<string, Rotation>>) => {
-    const angles = axes.map(() => 0);
+  return (point: Vector, links: Record<string, Rotation>, fixed?: Readonly<Record<string, Rotation>>,
+    seed?: number[]) => {
+    const angles = seed?.length ? seed.slice() : axes.map(() => 0);
     const pivots: Vector[] = [];
     const directions: Vector[] = [];
     const turns: Record<string, Rotation> = Object.create(null);
@@ -128,6 +129,7 @@ export function prepareClinicalLimb(
       }
       if (!improved) break;
     }
+    if (seed) for (const [i, angle] of angles.entries()) seed[i] = angle;
     if (!(V.dot(residual, residual) <= floor)) return residual;
     Object.assign(links, turns);
     return null;

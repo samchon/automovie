@@ -1,5 +1,6 @@
 import type { TestProject } from "vitest/node";
 
+import { loadEsbuild } from "./loadEsbuild";
 import type { IBundledTests } from "./IBundledTests";
 
 /**
@@ -11,6 +12,13 @@ import type { IBundledTests } from "./IBundledTests";
  */
 export default async function setupBundle(project: TestProject): Promise<void> {
   for (const plugin of project.vite.config.plugins)
-    if (plugin.name === "automovie:bundled-tests")
-      await (plugin.api as IBundledTests).bundle(project.vitest.state.getPaths());
+    if (plugin.name === "automovie:bundled-tests" && !project.vitest.config.watch) {
+      try {
+        await (plugin.api as IBundledTests).bundle(project.vitest.state.getPaths());
+      } finally {
+        // Release the one-shot build graph before starting workers. A Vite
+        // transform requested later starts the service again on demand.
+        await loadEsbuild(project.config.root).stop();
+      }
+    }
 }

@@ -17,12 +17,14 @@ test("ladder and tree climbs bind one climb operand over the authored duration",
     landing: { prop: "deck", point: "top" },
     seconds: 16,
   });
-  const ladder = Climb.climbLadder({ ladder: "ladder", rungs: 3, seconds: 12 });
+  const holds = { prefix: "bar", rails: ["west", "east"] } as const;
+  const ladder = Climb.climbLadder({ ladder: "ladder", rungs: 3, seconds: 12, holds, lead: "left", facing: 12 });
   const tree = Climb.climbTree({ tree: "tree", to: 0, seconds: 12 });
 
   for (const [play, expectedRoute, seconds] of [
-    [access, { type: "ladder", ladder: "ladder", rungs: 3, landing: { prop: "deck", point: "top" } }, 16],
-    [ladder, { type: "ladder", ladder: "ladder", rungs: 3 }, 12],
+    [access, { type: "ladder", ladder: "ladder", rungs: 3, landing: { prop: "deck", point: "top" },
+      holds: { prefix: "rung", rails: ["leftRail", "rightRail"] }, lead: "right", facing: 35, grips: "rungs" }, 16],
+    [ladder, { type: "ladder", ladder: "ladder", rungs: 3, holds, lead: "left", facing: 12, grips: "rungs" }, 12],
     [tree, { type: "branches", tree: "tree", to: 0 }, 12],
   ] as const) {
     const operand = play.binding?.operands?.climb;

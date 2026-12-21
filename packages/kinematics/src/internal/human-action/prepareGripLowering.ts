@@ -8,22 +8,198 @@ import {
 import { AutoMovieHumanDefaultHumanoidRom as Rom } from "@automovie/human";
 import type { AutoMovieHumanoidBone as Bone, IAutoMovieJointPose, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
+import { handSite } from "../human-goals/handSite";
 import { transverseGrip } from "../human-custody/transverseGrip";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
+import { armReachRadius } from "./armReachRadius";
+import { trunkBalance } from "./trunkBalance";
 
-/** Lower the shoulder on a planted base before a low take, then rise with the lifted prop. */
+/** Lower the shoulder on a planted base before a low take or reach, then rise on return. */
 export function prepareGripLowering(
   action: IHumanAction, rig: IRig, root: Frame, joints: readonly IAutoMovieJointPose[],
   frozen: (id: string, site: string, time: number) => Frame | undefined,
   props?: IRetainedProps,
-): Extract<IHumanAction.Part, { type: "trunkCrouch" }> | undefined {
+): (Extract<IHumanAction.Part, { type: "trunkCrouch" }> & { props: { bendDeg?: number } }) | undefined {
   const grip = action.parts.find((p) => p.type === "gripOn");
-  if (!grip || action.row.entryBase !== "standing" || action.row.overlay !== null ||
-      action.parts.some((p) => p !== grip && p.type !== "entered" && p.type !== "cue") ||
+  const arm = !grip ? action.parts.find((p) => p.type === "reachArm") : undefined;
+  if ((!grip && !arm) || action.row.entryBase !== "standing" || action.row.overlay !== null ||
+      action.parts.some((p) => p !== grip && p !== arm && p.type !== "entered" &&
+        p.type !== "enteredStanding" && p.type !== "standingEntry" && p.type !== "handClose" && p.type !== "cue") ||
       !rig.human || !rig.skeleton || !rig.resolve) return;
-  const { side, take, stages, target, recourse, time, start = "start" } = grip.props;
+  const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
+  const at = (bone: Bone) => bones[Index[bone]]?.worldPosition;
+  const hip = at("leftUpperLeg"), shin = at("leftLowerLeg"), foot = at("leftFoot");
+  const spine = at("spine"), chest = at("chest");
+  if (!hip || !shin || !foot || !spine || !chest) return;
+  const thigh = hip.y - shin.y, calf = shin.y - foot.y;
+  function maximum(bone: Bone) {
+    const item = rig.skeleton!.bones.find((b) => b.bone === bone);
+    return (item?.constraint ?? Rom[bone])?.flexion?.max ?? NaN;
+  }
+  const ankle = Math.min(maximum("leftFoot"), maximum("rightFoot")) * Q.DEG2RAD;
+  const flex = Math.min(maximum("leftUpperLeg"), maximum("rightUpperLeg")) * Q.DEG2RAD;
+  const bend = Math.min(90, maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
+  if (!(thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0)) return;
+
+  // A temporary grip lowers through contact and recovers after release.
+  // Its exact wrap is chosen by custody on the balanced shoulder pose.
+  const hold = grip && !grip.props.take && !grip.props.stages?.length &&
+    grip.props.release && grip.props.back && grip.props.target.type === "site" ? grip.props : undefined;
+  if (arm || hold) {
+    const { side, recourse, start = "start", back } = arm ? arm.props : hold!;
+    const upright = arm?.props.upright;
+    const stages = arm?.props.stages ?? [];
+    if (!recourse?.includes("lower") || !back || (!stages.length && !hold)) return;
+    const allowLean = !!hold || recourse.includes("lean");
+    const shoulder = at(`${side}UpperArm`), elbow = at(`${side}LowerArm`), wristBone = at(`${side}Hand`);
+    if (!shoulder || !elbow || !wristBone) return;
+    const a = V.distance(shoulder, elbow), b = V.distance(elbow, wristBone);
+    const radius = armReachRadius(a, b, { type: "bend", least: 30 });
+    const maxArm = a + b - Film.FILM_SITE;
+    const resolvedStages: { start: string; end: string; wrist: Frame["position"]; rotation?: Frame["rotation"];
+      limit: number; needsLower: boolean }[] = [];
+    if (hold && hold.target.type === "site" && hold.target.entity) {
+      const site = frozen(hold.target.entity, hold.target.site, action.row.entry);
+      const socket = rig.sites.get(handSite(side, "grip"));
+      if (!site || !socket) return;
+      const point = Rigid.prepareRelative(root)(site).position;
+      const offset = V.length(socket.frame.position);
+      // A round handle admits a full wrist circle. Keep the entire circle
+      // inside the working arm radius while ranking support and balance.
+      resolvedStages.push({ start: hold.time, end: hold.release!, wrist: point,
+        limit: radius - offset, needsLower: V.distance(shoulder, point) > maxArm + offset && point.y < hip.y });
+    }
+    for (const stage of stages) {
+      if (stage.type !== "goal" || stage.goal.effector.type !== "hand" ||
+          stage.goal.effector.side !== side || stage.goal.offset) continue;
+      const surface = stage.goal.effector.surface;
+      const site = rig.sites.get(handSite(side, surface));
+      if (!site || site.bone !== `${side}Hand` || surface === "wrist") continue;
+      const t = stage.goal.target;
+      const world = t.type === "world" ? t.transform
+        : t.type === "site" && t.entity && !t.along ? frozen(t.entity, t.site, action.row.entry) : undefined;
+      if (!world) continue;
+      const align = stage.goal.align ?? (t.type === "site" ? "contact" : "frame");
+      const contact = align === "contact"
+        ? { position: world.position, rotation: Q.multiply(world.rotation, { x: 0, y: 0, z: 1, w: 0 }) } : world;
+      const wrist = Rigid.prepareRelative(root)(Rigid.prepareParent(site.frame)(contact));
+      const wPos = wrist.position;
+      const limit = armReachRadius(a, b, stage.goal.margin);
+      resolvedStages.push({
+        start: stage.start,
+        end: stage.end ?? stage.start,
+        wrist: wPos,
+        rotation: wrist.rotation,
+        limit: Math.min(maxArm, limit),
+        needsLower: V.distance(shoulder, wPos) > limit && wPos.y < hip.y,
+      });
+    }
+    const lowStages = resolvedStages.filter((s) => s.needsLower);
+    if (!lowStages.length) return;
+    const links = [V.subtract(spine, hip), V.subtract(chest, spine), V.subtract(shoulder, chest)];
+    const fullKnee = Math.min(maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
+    const spineMax = (maximum("spine") + maximum("chest")) * Q.DEG2RAD;
+    const firstLow = lowStages[0]!;
+    const lastLow = lowStages[lowStages.length - 1]!;
+    const times = new Map(action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+    const tStart = times.get(start), tEnd = times.get(upright ?? back);
+    const arrival = times.get(firstLow.start), release = times.get(lastLow.end);
+    if (tStart === undefined || tEnd === undefined || arrival === undefined || release === undefined ||
+        !(arrival > tStart && tEnd > release)) return;
+    const balance = trunkBalance(rig, joints, bones, arrival - tStart, tEnd - release,
+      { side, wrist: firstLow.wrist, rotation: firstLow.rotation });
+    function poseAt(u: number, pitchRad: number) {
+      const knee = u * fullKnee;
+      const s = Math.min(ankle, Math.atan2(thigh * Math.sin(knee), calf + thigh * Math.cos(knee)));
+      const t = knee - s;
+      const depth = thigh * (1 - Math.cos(t)) + calf * (1 - Math.cos(s));
+      const hipDz = calf * Math.sin(s) - thigh * Math.sin(t);
+      const maxHipPitch = Math.max(0, flex - t) / 0.64;
+      const maxSpinePitch = spineMax > 0 ? spineMax / 0.36 : maxHipPitch;
+      const clampedPitch = allowLean ? Math.min(maxHipPitch, maxSpinePitch, Math.max(0, pitchRad)) : 0;
+      let y = hip!.y - depth, z = hip!.z + hipDz;
+      for (const [i, factor] of [0.64, 0.92, 1].entries()) {
+        const cos = Math.cos(clampedPitch * factor), sin = Math.sin(clampedPitch * factor), link = links[i]!;
+        y += link.y * cos - link.z * sin;
+        z += link.y * sin + link.z * cos;
+      }
+      return {
+        depth,
+        pitch: clampedPitch / Q.DEG2RAD,
+        kneeDeg: knee / Q.DEG2RAD,
+        ankleDeg: s / Q.DEG2RAD,
+        maxPitch: Math.min(maxHipPitch, maxSpinePitch),
+        pos: { x: shoulder!.x, y, z },
+      };
+    }
+    let best: { depth: number; pitch: number; pos: Frame["position"]; excess: number; spread: number; u: number; functional: boolean } | undefined;
+    const consider = (u: number, pitchRad: number) => {
+      const trial = poseAt(u, pitchRad);
+      let functional = true;
+      for (const stage of lowStages) {
+        const distance = V.distance(trial.pos, stage.wrist);
+        if (!(distance <= stage.limit)) return;
+        if (distance > radius) functional = false;
+      }
+      const score = balance
+        ? balance({ angleDeg: trial.pitch, share: "rhythm", shiftZ: 0, kneeDeg: trial.kneeDeg, ankleDeg: trial.ankleDeg })
+        : { excess: 0, spread: Math.abs(trial.pitch) };
+      if (!Number.isFinite(score.excess)) return;
+      if (!best || score.excess < best.excess ||
+          (score.excess === best.excess && (score.spread < best.spread ||
+            (score.spread === best.spread && (functional !== best.functional ? functional : u < best.u))))) {
+        best = { depth: trial.depth, pitch: trial.pitch, pos: trial.pos, excess: score.excess, spread: score.spread, u, functional };
+      }
+    };
+    // Bound the chord sagitta of the planted leg and shoulder arcs by
+    // the site tolerance, then refine the feasible cell below.
+    const cells = (angle: number, radius: number) => Math.max(1, Math.ceil(angle /
+      (2 * Math.acos(1 - Film.FILM_SITE / Math.max(radius, Film.FILM_SITE)))));
+    const uSteps = cells(fullKnee, thigh + calf);
+    const pSteps = allowLean ? cells(poseAt(0, Infinity).maxPitch, links.reduce((sum, p) => sum + V.length(p), 0)) : 0;
+    if (!Number.isFinite(uSteps + pSteps)) return;
+    for (let iu = 1; iu <= uSteps; ++iu) {
+      const u = iu / uSteps;
+      const cap = poseAt(u, Infinity).maxPitch;
+      if (!allowLean) consider(u, 0);
+      else for (let ip = 0; ip <= pSteps; ++ip) consider(u, (cap * ip) / pSteps);
+    }
+    // Refine the feasible cell down to the compiler's angular resolution.
+    // Re-centre on the accepted pair so a shift in one axis can free the other.
+    if (best && allowLean) {
+      let du = 1 / uSteps, dp = poseAt(best.u, Infinity).maxPitch / pSteps;
+      while (Math.max(du * fullKnee, dp) > Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) {
+        du /= 2;
+        dp /= 2;
+        const baseU = best.u, baseP = best.pitch * Q.DEG2RAD;
+        for (const u of [baseU - du, baseU, baseU + du]) {
+          if (!(u > 0 && u <= 1)) continue;
+          for (const p of [baseP - dp, baseP, baseP + dp])
+            if (u !== baseU || p !== baseP) consider(u, p);
+        }
+      }
+    }
+    if (!best) return;
+    const firstStage = resolvedStages[0]!;
+    const shareEarlier = firstStage !== firstLow &&
+      resolvedStages.slice(0, resolvedStages.indexOf(firstLow)).every((st) => V.distance(best!.pos, st.wrist) <= st.limit);
+    const riseEnd = shareEarlier ? firstStage.start : firstLow.start;
+    const fallStart = lastLow.end;
+    const end = upright ?? back;
+    if (riseEnd === start || fallStart === end) return;
+    const peak = poseAt(best.u, best.pitch * Q.DEG2RAD);
+    const bendDeg = balance?.({ angleDeg: peak.pitch, share: "rhythm", shiftZ: 0,
+      kneeDeg: peak.kneeDeg, ankleDeg: peak.ankleDeg }, true).bendDeg;
+    return { type: "trunkCrouch", props: {
+      start, end, depth: best.depth, pitch: best.pitch,
+      ...(bendDeg ? { bendDeg } : {}),
+      rise: { start, end: riseEnd }, fall: { start: fallStart, end },
+    } };
+  }
+
+  const { side, take, stages, target, recourse, time, start = "start" } = grip!.props;
   if (!take || stages?.length !== 2 || target.type !== "site" || !target.entity ||
       (recourse && recourse[0] !== "lower")) return;
   const site = frozen(target.entity, target.site, action.row.entry);
@@ -31,16 +207,13 @@ export function prepareGripLowering(
   if (!site || !socket) return;
   const frame = Rigid.prepareRelative(root)(site);
   const point = frame.position;
-  const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
-  const at = (bone: Bone) => bones[Index[bone]]?.worldPosition;
-  const hip = at("leftUpperLeg"), shin = at("leftLowerLeg"), foot = at("leftFoot");
-  const spine = at("spine"), chest = at("chest"), shoulder = at(`${side}UpperArm`);
+  const shoulder = at(`${side}UpperArm`);
   const elbow = at(`${side}LowerArm`), wrist = at(`${side}Hand`);
-  if (!hip || !shin || !foot || !spine || !chest || !shoulder || !elbow || !wrist || point.y >= hip.y) return;
+  if (!shoulder || !elbow || !wrist || point.y >= hip.y) return;
   const a = V.distance(shoulder, elbow), b = V.distance(elbow, wrist);
   const handle = props?.participants?.get(target.entity)?.affordances?.find((h) => h.id === target.site);
-  const diameter = handle?.kind === "handle" && handle.grip === "power" && handle.symmetry === "round" &&
-    handle.length && !grip.props.use ? handle.aperture : undefined;
+  const diameter = (handle?.kind === "handle" || handle?.kind === "rein") && handle.grip === "power" && handle.symmetry === "round" &&
+    handle.length && !grip!.props.use ? handle.aperture : undefined;
   const hand = diameter ? 0 : V.length(socket.frame.position);
   // A transverse power grip rotates the wrist around the shaft. Keep the
   // entire roll circle available so the loaded elbow can fold to a right
@@ -66,16 +239,7 @@ export function prepareGripLowering(
   if (distance(shoulder.y, shoulder.z) <= a + b + hand) return;
   // Use the same functional elbow margin as prepareReachLean. The grip
   // solver still has to satisfy the full oriented wrist frame.
-  const radius = diameter ? reach : Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(30 * Q.DEG2RAD)) + hand;
-  const thigh = hip.y - shin.y, calf = shin.y - foot.y;
-  function maximum(bone: Bone) {
-    const item = rig.skeleton!.bones.find((b) => b.bone === bone);
-    return (item?.constraint ?? Rom[bone])?.flexion?.max ?? NaN;
-  }
-  const ankle = Math.min(maximum("leftFoot"), maximum("rightFoot")) * Q.DEG2RAD;
-  const flex = Math.min(maximum("leftUpperLeg"), maximum("rightUpperLeg")) * Q.DEG2RAD;
-  const bend = Math.min(90, maximum("leftLowerLeg"), maximum("rightLowerLeg")) * Q.DEG2RAD;
-  if (!(thigh > 0 && calf > 0 && flex > bend && ankle > 0 && bend > 0)) return;
+  const radius = diameter ? reach : armReachRadius(a, b, { type: "bend", least: 30 }) + hand;
   const links = [V.subtract(spine, hip), V.subtract(chest, spine), V.subtract(shoulder, chest)];
   // Fold the knee to a right angle as the hip reaches its flexion limit.
   // Use the two-link triangle in prepareTrunkPivot and the 64:28:8

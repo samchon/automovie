@@ -13,12 +13,22 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
+import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
+import { HUMAN_F1_ARM_MATCH } from "../../arm/f1-arm/HUMAN_F1_ARM_MATCH";
+import { HUMAN_F1_ARM_SKETCHES } from "../../arm/f1-arm/HUMAN_F1_ARM_SKETCHES";
+import { buildHumanArmSketches } from "../../arm/f1-arm/buildHumanArmSketches";
+import { editHumanArmSketches } from "../../arm/f1-arm/editHumanArmSketches";
+import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
+import { editHumanJointSketches } from "../../conic/measured-section/editHumanJointSketches";
 import type { IHumanConstructionClusterCache } from "../../construction-cache/IHumanConstructionClusterCache";
 import type { IHumanConstructionProfile } from "../../construction-profile/IHumanConstructionProfile";
 import { realizeHumanEyePieces } from "../../head/eye-construction/realizeHumanEyePieces";
 import { humanEyelidPortBand } from "../../head/eyelid-port/humanEyelidPortBand";
 import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
+import { HUMAN_F1_LEG_SKETCHES } from "../../leg/f1-leg/HUMAN_F1_LEG_SKETCHES";
+import { buildHumanLegSketches } from "../../leg/f1-leg/buildHumanLegSketches";
 import { orderHumanDigitFan } from "../../limbs/digit-roots/orderHumanDigitFan";
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import { HUMAN_DIGIT_FAN_SAMPLING } from "../body-construction/HUMAN_DIGIT_FAN_SAMPLING";
@@ -39,9 +49,16 @@ import { placeHumanAssembly } from "../placement/placeHumanAssembly";
 import { retractHumanSectionExtremes } from "../section-offset/retractHumanSectionExtremes";
 import { stretchHumanCutterMouth } from "../section-offset/stretchHumanCutterMouth";
 import { applyHumanExtremityEdit } from "../segment-lengths/applyHumanExtremityEdit";
+import { HUMAN_F1_TRUNK_SKETCHES } from "../trunk-sketch/HUMAN_F1_TRUNK_SKETCHES";
+import { buildHumanTrunkSketches } from "../trunk-sketch/buildHumanTrunkSketches";
+import { editHumanTrunkSketches } from "../trunk-sketch/editHumanTrunkSketches";
 import { AutoMovieHumanF1NativeLaw } from "./AutoMovieHumanF1NativeLaw";
 import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths";
+import { buildHumanF1HandEdits } from "./buildHumanF1HandEdits";
+import { rebaseHumanSketchCalipers } from "../native-scaling/rebaseHumanSketchCalipers";
+import { buildHumanF1ToeEdits } from "./buildHumanF1ToeEdits";
+import { HUMAN_F1_ARM_ROOT } from "./HUMAN_F1_ARM_ROOT";
 import { HUMAN_F1_ASSEMBLY_PROVIDER as ASSEMBLY } from "./HUMAN_F1_ASSEMBLY_PROVIDER";
 import { HUMAN_F1_CHORD_TABLE } from "./HUMAN_F1_CHORD_TABLE";
 import { HUMAN_F1_MASTER_LOD } from "./HUMAN_F1_MASTER_LOD";
@@ -268,37 +285,84 @@ export namespace AutoMovieHumanF1 {
   ): IAutoMovieHumanF1.IAssembly {
     const bind: ReturnType<typeof AutoMovieHumanF1SegmentLengths.bind> =
       AutoMovieHumanF1SegmentLengths.bind(fields);
-    return prepared.apply(
-      fields,
-      placeHumanAssembly(NEUTRAL, undefined, bind.chain, bind.local),
-    );
+    let neutral = NEUTRAL;
+    let bank = prepared;
+    if (fields.trunkSections !== undefined) {
+      const sections = editHumanTrunkSketches(HUMAN_F1_TRUNK_SKETCHES, fields.trunkSections);
+      const trunk = {
+        ...BODY.trunk,
+        ...buildHumanTrunkSketches(sections, NEUTRAL.reference, BODY.trunk.centres[0]!),
+      };
+      neutral = { ...neutral, body: { ...neutral.body, trunk } };
+    }
+    if (fields.armSketches !== undefined) {
+      const rows = editHumanArmSketches(HUMAN_F1_ARM_SKETCHES, fields.armSketches);
+      const arm = AutoMovieHumanRootMerge.extend({
+        ...HUMAN_F1_ARM,
+        ...buildHumanArmSketches(rows, HUMAN_F1_ARM, HUMAN_F1_ARM_MATCH),
+      }, HUMAN_F1_ARM_ROOT);
+      neutral = { ...neutral, body: { ...neutral.body, arm } };
+    }
+    if (fields.legSketches !== undefined) {
+      const rows = editHumanJointSketches(HUMAN_F1_LEG_SKETCHES, fields.legSketches, "hip");
+      const leg = { ...BODY.leg, ...buildHumanLegSketches(rows, BODY.leg) };
+      neutral = { ...neutral, body: { ...neutral.body, leg } };
+    }
+    if (fields.handSketches !== undefined) neutral = buildHumanF1HandEdits(neutral, fields.handSketches);
+    if (fields.toeSketches !== undefined)
+      neutral = { ...neutral, digits: buildHumanF1ToeEdits(neutral.digits, fields.toeSketches) };
+    if (neutral !== NEUTRAL) {
+      // The port calibrations and the source readers must see the same
+      // outlines as the placed family. Never mutate the borrowed bank.
+      bank = prepareBank(placeHumanAssembly(neutral));
+    }
+    const before = prepared.fields;
+    const after = bank.fields;
+    // An inherited wall caliper belongs to the edited contour. Scaling it
+    // back to the old bank would cancel the new flank or sagittal contact.
+    if (fields.trunkSections !== undefined)
+      fields = { ...fields, wall: rebaseHumanSketchCalipers(
+        fields.wall, before.wall, after.wall,
+        HUMAN_F1_NATIVE_CALIBRATION_WALL.map(([name]) => name),
+      ) };
+    if (fields.legSketches !== undefined)
+      fields = { ...fields, leg: rebaseHumanSketchCalipers(
+        fields.leg, before.leg, after.leg, ["knee", "calf", "ankle"],
+      ) };
+    const keys: (keyof typeof fields.extremities)[] = [];
+    if (fields.handSketches !== undefined) keys.push("hand", "finger");
+    if (fields.legSketches !== undefined) keys.push("foot");
+    if (fields.toeSketches !== undefined) keys.push("toe");
+    if (keys.length)
+      fields = { ...fields, extremities: rebaseHumanSketchCalipers(
+        fields.extremities, before.extremities, after.extremities, keys,
+      ) };
+    return bank.apply(fields, placeHumanAssembly(neutral, undefined, bind.chain, bind.local));
   }
 
   /** Borrow the authored reference calipers for a parameter edit. */
   export function referenceNativeBank(): IAutoMovieHumanF1NativeLaw.IPrepared {
-    if (cachedNativeReferenceBank === undefined) {
-      const original: IAutoMovieHumanF1.IAssembly = assemble();
-      // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
-      // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
-      const originals: ReadonlyMap<string, IAutoMovieViewPart> =
-        ASSEMBLY.construct(
-          TOPOLOGY,
-          original,
-          PARAMS.sampling.layerMm,
-          undefined,
-          PARAMS,
-          undefined,
-          undefined,
-          false,
-          undefined,
-          false,
-        ).sources;
-      cachedNativeReferenceBank = AutoMovieHumanF1NativeLaw.prepare(
-        original,
-        originals,
-      );
-    }
+    cachedNativeReferenceBank ??= prepareBank(assemble());
     return cachedNativeReferenceBank;
+  }
+
+  function prepareBank(original: IAutoMovieHumanF1.IAssembly): IAutoMovieHumanF1NativeLaw.IPrepared {
+    // `AutoMovieHumanF1NativeLaw.prepare` reads only the 34 body/digit/nostril
+    // view parts in `sources`; skip unused `trunkLoft`, `mouth.cut` and `eye.cut`.
+    const originals: ReadonlyMap<string, IAutoMovieViewPart> =
+      ASSEMBLY.construct(
+        TOPOLOGY,
+        original,
+        PARAMS.sampling.layerMm,
+        undefined,
+        PARAMS,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        false,
+      ).sources;
+    return AutoMovieHumanF1NativeLaw.prepare(original, originals);
   }
 
   /**

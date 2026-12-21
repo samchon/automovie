@@ -23,12 +23,30 @@ export function trim(request: IRequest): void {
     if (memo?.value && memo.untracked) evict(memo);
   }
   if (store.bytes > store.capacity) {
-    const candidates: IMemo[] = [...store.memos.values()].filter((memo: IMemo): boolean => !!memo.value);
-    candidates.sort((a: IMemo, b: IMemo): number =>
-      a.access - b.access || a.count - b.count || a.inserted - b.inserted);
-    for (const memo of candidates) {
-      if (store.bytes <= store.capacity) break;
-      evict(memo);
+    const oversized: IMemo[] = [];
+    const candidates: IMemo[] = [];
+    for (const memo of store.memos.values()) {
+      if (!memo.value) continue;
+      let own: number = memo.bytes + memo.value.bytes;
+      const seen: Set<object> = new Set();
+      for (const owners of [memo.owners, memo.value.owners, memo.extras])
+        for (const [owner, size] of owners)
+          if (!seen.has(owner)) {
+            seen.add(owner);
+            own += size;
+          }
+      if (own > store.capacity) oversized.push(memo);
+      else candidates.push(memo);
+    }
+    // Evict entries that cannot fit alone before displacing reusable working-set entries.
+    for (const memo of oversized) evict(memo);
+    if (store.bytes > store.capacity) {
+      candidates.sort((a: IMemo, b: IMemo): number =>
+        a.access - b.access || a.count - b.count || a.inserted - b.inserted);
+      for (const memo of candidates) {
+        if (store.bytes <= store.capacity) break;
+        evict(memo);
+      }
     }
   }
   // Finish reclamation even if an observer cancels the request.

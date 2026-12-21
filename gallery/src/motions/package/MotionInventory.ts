@@ -69,82 +69,16 @@ export namespace MotionInventory {
   interface IRequiredParameter {
     field: string;
     accepts: (value: unknown) => boolean;
+    when?: (input: Readonly<Record<string, unknown>>) => boolean;
   }
 
-  const requiredParameters: ReadonlyMap<string, readonly IRequiredParameter[]> =
-    new Map<string, readonly IRequiredParameter[]>([
-      [
-        "closeStrike",
-        [
-          { field: "at", accepts: target },
-          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
-              "horizontalElbow",
-              "risingElbow",
-              "descendingElbow",
-              "spinningElbow",
-              "spinningBackfist",
-              "headbutt",
-            ) },
-        ],
-      ],
-      [
-        "footStrike",
-        [
-          { field: "at", accepts: target },
-          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
-              "side",
-              "back",
-              "hook",
-              "crescent",
-              "axe",
-              "stomp",
-              "sweep",
-            ) },
-        ],
-      ],
-      ["crabWalk", [{ field: "to", accepts: vector }]],
-      ["kiss", [{ field: "region", accepts: isString }, { field: "partner", accepts: isString }]],
-      [
-        "photograph",
-        [
-          { field: "prop", accepts: isString },
-          { field: "target", accepts: (value): boolean => record(value) && isString(value.type) },
-        ],
-      ],
-      [
-        "blowNose",
-        [
-          { field: "head", accepts: (value): boolean => typeof value === "number" },
-        ],
-      ],
-      ["pour", [{ field: "timing", accepts: pourTiming }]],
-      [
-        "stageProp",
-        [
-          { field: "beat", accepts: oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
-              "figureEight",
-              "overheadCircle",
-              "block",
-              "yield",
-              "boss",
-              "rim",
-              "offset",
-              "linked",
-            ) },
-          { field: "prop", accepts: isString },
-        ],
-      ],
-      [
-        "assistedTransferBody",
-        [
-          { field: "from", accepts: seat },
-          { field: "to", accepts: seat },
-          { field: "clasp", accepts: vector },
-          { field: "role", accepts: oneOf("helper", "helped") },
-          { field: "partner", accepts: isString },
-        ],
-      ],
-    ]);
+  interface IRegistration {
+    readonly name: string;
+    readonly family?: string;
+    readonly required?: readonly IRequiredParameter[];
+  }
+
+  type Registration = string | IRegistration;
 
   function action<P extends object, const N extends string = string>(
     family: string,
@@ -152,6 +86,7 @@ export namespace MotionInventory {
     template: Builder<P> | undefined,
     expression: string,
     fixed?: undefined,
+    required?: readonly IRequiredParameter[],
   ): IBinding<N, P>;
   // `const F` keeps a fixed literal's values, such as `{ kind: "dig" }`: a
   // widened `{ kind: string }` fails `Partial<P>`, and inference then falls
@@ -173,9 +108,8 @@ export namespace MotionInventory {
     template: Builder<P> | undefined,
     expression: string,
     fixed?: Partial<P>,
+    required: readonly IRequiredParameter[] = [],
   ): IBinding {
-    const required: readonly IRequiredParameter[] | undefined =
-      requiredParameters.get(name);
     return {
       name,
       family,
@@ -189,7 +123,8 @@ export namespace MotionInventory {
           fixed === undefined ? params : { ...params, ...fixed }
         ) as Record<string, unknown>;
         const errors: IAutoMovieConstraintError[] = [];
-        for (const { field, accepts } of required ?? []) {
+        for (const { field, accepts, when } of required) {
+          if (when && !when(input)) continue;
           if (accepts(input[field])) continue;
           const fix = `Provide the ${field} input declared by the ${name} law.`;
           errors.push({
@@ -252,6 +187,18 @@ export namespace MotionInventory {
       typeof value.z === "number"
     );
   }
+
+  /** Current frame inputs coexist with earlier saved contact records. */
+  function frameTarget(value: unknown): boolean {
+    return record(value) && isString(value.type) &&
+      (value.type !== "site" || isString(value.site)) &&
+      (value.type !== "world" || (record(value.transform) &&
+        vector(value.transform.position) && record(value.transform.rotation)));
+  }
+
+  const declaredTarget: IRequiredParameter = {
+    field: "target", accepts: frameTarget, when: (input) => "target" in input,
+  };
 
   function target(value: unknown): boolean {
     if (!record(value)) return false;
@@ -322,7 +269,7 @@ export namespace MotionInventory {
    * member name is the gallery name, except where several public owners
    * declare it; there each owner prefixes it.
    */
-  export const PUBLIC_NAMES = {
+  const registrations = {
     AutoMovieMotionHumanAerial: {
       canopyDescent: "canopyDescent",
       jump: "aerialJump",
@@ -461,14 +408,25 @@ export namespace MotionInventory {
       rubEyes: "rubEyes",
       checkWatch: "checkWatch",
       checkPhone: "checkPhone",
-      photograph: "photograph",
+      photograph: {
+        name: "photograph",
+        required: [
+          { field: "prop", accepts: isString },
+          { field: "target", accepts: (value): boolean => record(value) && isString(value.type) },
+        ],
+      },
       photographPlaying: "photographPlaying",
       selfie: "selfie",
       smoke: "smoke",
       lightCigarette: "lightCigarette",
       applyLipstick: "applyLipstick",
       applyCream: "applyCream",
-      blowNose: "blowNose",
+      blowNose: {
+        name: "blowNose",
+        required: [
+          { field: "head", accepts: (value): boolean => typeof value === "number" },
+        ],
+      },
       fanSelf: "fanSelf",
     },
     AutoMovieMotionHumanFingerActs: {
@@ -512,7 +470,10 @@ export namespace MotionInventory {
       backwardRoll: "backwardRoll",
       getUp: "getUp",
       roll: "roll",
-      crabWalk: "crabWalk",
+      crabWalk: {
+        name: "crabWalk",
+        required: [{ field: "to", accepts: vector }],
+      },
       lieOnSurface: "lieOnSurface",
       turnOver: "turnOver",
       logRoll: "logRoll",
@@ -559,7 +520,10 @@ export namespace MotionInventory {
       bring: "bring",
       putDownAperture: "putDownAperture",
       drawFromCarrier: "drawFromCarrier",
-      pour: "pour",
+      pour: {
+        name: "pour",
+        required: [{ field: "timing", accepts: pourTiming }],
+      },
     },
     AutoMovieMotionHumanHeldTool: {
       write: "write",
@@ -725,7 +689,25 @@ export namespace MotionInventory {
       stageSlap: "stageSlap",
       stagePalmStrike: "stagePalmStrike",
       stageHeadbutt: "stageHeadbutt",
-      stageProp: "stageProp",
+      stageProp: {
+        name: "stageProp",
+        required: [
+          { field: "frame", accepts: frameTarget, when: (input) => "path" in input || "frame" in input },
+          { field: "path", accepts: Array.isArray, when: (input) => "path" in input || "frame" in input },
+          { field: "beat", when: (input) => !("frame" in input) || "beat" in input,
+            accepts: oneOf<IAutoMovieMotionHumanStageProp["beat"]>(
+              "figureEight",
+              "overheadCircle",
+              "block",
+              "yield",
+              "boss",
+              "rim",
+              "offset",
+              "linked",
+            ) },
+          { field: "prop", accepts: isString },
+        ],
+      },
       propCue: "propCue",
     },
     AutoMovieMotionHumanStandingTransitions: {
@@ -762,8 +744,37 @@ export namespace MotionInventory {
       guard: "strikeGuard",
       knee: "knee",
       punch: "punch",
-      closeStrike: "closeStrike",
-      footStrike: "footStrike",
+      closeStrike: {
+        name: "closeStrike",
+        required: [
+          declaredTarget,
+          { field: "at", accepts: target, when: (input) => !("target" in input) || "at" in input },
+          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanCloseStrike.Technique>(
+              "horizontalElbow",
+              "risingElbow",
+              "descendingElbow",
+              "spinningElbow",
+              "spinningBackfist",
+              "headbutt",
+            ) },
+        ],
+      },
+      footStrike: {
+        name: "footStrike",
+        required: [
+          declaredTarget,
+          { field: "at", accepts: target, when: (input) => !("target" in input) || "at" in input },
+          { field: "technique", accepts: oneOf<IAutoMovieMotionHumanFootStrike.Technique>(
+              "side",
+              "back",
+              "hook",
+              "crescent",
+              "axe",
+              "stomp",
+              "sweep",
+            ) },
+        ],
+      },
       kick: "kick",
       defend: "defend",
       jab: "jab",
@@ -843,11 +854,18 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanTouch: {
       touch: "touch",
-      kiss: "kiss",
+      kiss: {
+        name: "kiss",
+        required: [
+          declaredTarget,
+          { field: "region", accepts: isString, when: (input) => !("target" in input) || "partner" in input },
+          { field: "partner", accepts: isString, when: (input) => !("target" in input) || "region" in input },
+        ],
+      },
       highFive: "highFive",
-      handOnHeart: "handOnHeart",
-      blownKiss: "blownKiss",
-      blownKissSend: "blownKissSend",
+      handOnHeart: { name: "handOnHeart", family: "emblem" },
+      blownKiss: { name: "blownKiss", family: "emblem" },
+      blownKissSend: { name: "blownKissSend", family: "emblem" },
     },
     AutoMovieMotionHumanUtensilTasks: {
       snip: "snip",
@@ -917,7 +935,7 @@ export namespace MotionInventory {
     },
   } as const satisfies {
     readonly [O in TemplateOwner]?: {
-      readonly [K in TemplateMember<Exports[O]>]?: string;
+      readonly [K in TemplateMember<Exports[O]>]?: Registration;
     };
   };
 
@@ -939,7 +957,14 @@ export namespace MotionInventory {
         ? P
         : never;
 
-  type Names = typeof PUBLIC_NAMES;
+  type Registrations = typeof registrations;
+  type Names = {
+    [O in keyof Registrations]: {
+      [K in keyof Registrations[O]]: Registrations[O][K] extends { name: infer N }
+        ? N
+        : Registrations[O][K];
+    };
+  };
 
   /** The template an owner exports under a member name. */
   type Exported<O, K> = O extends keyof Exports
@@ -965,25 +990,30 @@ export namespace MotionInventory {
   }[keyof Names];
 
 
-  const publicActions: IBinding[] = Object.entries<Record<string, string>>(PUBLIC_NAMES).flatMap(
-    ([owner, members]): IBinding[] =>
-      Object.entries(members).map(
-        ([member, name]): IBinding => {
-          const template = (Motions as unknown as Record<string, Record<string, Builder<object>>>)
-            [owner]?.[member];
-          const family: string =
-            name === "handOnHeart" || name === "blownKiss" || name === "blownKissSend"
-              ? "emblem"
-              : owner.slice("AutoMovieMotionHuman".length);
-          return action(
-            family[0]!.toLowerCase() + family.slice(1),
-            name,
-            template,
-            `${owner}.${member}`,
-          );
-        },
-      ),
-  );
+  const publicActions: IBinding[] = [];
+
+  /** Project the serialized names from the same declarations that bind their inputs. */
+  export const PUBLIC_NAMES = Object.fromEntries(
+    Object.entries<Record<string, Registration>>(registrations).map(([owner, members]) => {
+      const names: Record<string, string> = {};
+      for (const [member, registration] of Object.entries(members)) {
+        const { name, family = owner.slice("AutoMovieMotionHuman".length), required }: IRegistration =
+          typeof registration === "string" ? { name: registration } : registration;
+        names[member] = name;
+        const template = (Motions as unknown as Record<string, Record<string, Builder<object>>>)
+          [owner]?.[member];
+        publicActions.push(action(
+          family[0]!.toLowerCase() + family.slice(1),
+          name,
+          template,
+          `${owner}.${member}`,
+          undefined,
+          required,
+        ));
+      }
+      return [owner, names] as const;
+    }),
+  ) as Names;
 
   // Each additional name fixes distinct inputs on a public template.
   const presets = [
@@ -1004,6 +1034,14 @@ export namespace MotionInventory {
         },
       ): Play => AutoMovieMotionHumanGroup.assistedTransferBody(p, p.role, p.partner),
       "AutoMovieMotionHumanGroup.assistedTransferBody",
+      undefined,
+      [
+        { field: "from", accepts: seat },
+        { field: "to", accepts: seat },
+        { field: "clasp", accepts: vector },
+        { field: "role", accepts: oneOf("helper", "helped") },
+        { field: "partner", accepts: isString },
+      ],
     ),
     action(
       "social",

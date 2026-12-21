@@ -1,10 +1,10 @@
+import { AutoMovieGeometryTransform } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
-import { AutoMovieArchetypeFrame } from "../../models/core/AutoMovieArchetypeFrame";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { MACHINE_INPUTS } from "./internal/MACHINE_INPUTS";
 
@@ -40,7 +40,7 @@ describe("an ATM", (): void => {
       const screen = atm.affordances.find(({ id }) => id === "screen")!;
       assert.equal(screen.kind, "surface");
       assert.ok(
-        Math.abs(AutoMovieArchetypeFrame.axis(screen.frame, "y").z - 1) <=
+        Math.abs(AutoMovieGeometryTransform.axis(screen.frame, "y").z - 1) <=
           1e-9,
         `screen faces +Z at seed ${seed}`,
       );

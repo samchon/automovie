@@ -31,18 +31,23 @@ const Q = AutoMovieGeometryQuaternion;
  * twist joints count as their segments, as in `soma/body/soma.py`
  * `_repose_public_bind_pose`.
  *
- * A body of other measurements takes the same displacements, as
- * `SOMALayer.pose` gives every identity. Its `global_scale`, one by default,
- * is a scale the caller chooses and is never measured from a body.
+ * At the template surface the network gives the full displacement v.
+ * Away from it the nearest point can jump across a fold. For a separation
+ * d, minimize h² |u - v|² + d² |u|², where h is the registered template's
+ * RMS edge length. This leaves the residual on the uncorrected skinned
+ * point. A common sampling scale keeps the gain continuous across triangle
+ * boundaries and invariant under a change of units.
  *
  * @param positions The skin's rest vertices, xyz triples in metres.
  * @param restBones The rest skeleton's resolved bones.
  * @param registration `HUMAN_BODY_WEIGHTS_SOMA` registered on that skeleton.
+ * @param confidence Additional transfer confidence at a packed skin vertex.
  */
 export function bindHumanBodyCorrectives(
   positions: ArrayLike<number>,
   restBones: readonly IAutoMovieResolvedBone[],
   registration: IHumanBodyTemplateRegistration,
+  confidence?: (vertex: number, corners: Int32Array, shares: Float64Array) => number,
 ): IAutoMovieMeshSkinCorrectives {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     restBones.map(
@@ -108,8 +113,9 @@ export function bindHumanBodyCorrectives(
   const moved: number[] = [];
   const corners: number[] = [];
   const shares: number[] = [];
+  const spacing2: number = meanSquaredEdge(registration);
   for (let v: number = 0; 3 * v < positions.length; ++v) {
-    registration.surface.queryWithin(
+    const distance: number = registration.surface.queryWithin(
       positions[3 * v]!,
       positions[3 * v + 1]!,
       positions[3 * v + 2]!,
@@ -126,16 +132,19 @@ export function bindHumanBodyCorrectives(
       nearest.point,
       share,
     );
+    // Round the total once so the three archive shares cannot overshoot it.
+    const total: number = Math.round(
+      65_535 * spacing2 / (spacing2 + distance * distance) * (confidence?.(v, corner, share) ?? 1),
+    );
+    if (total === 0) continue;
     moved.push(v);
     corners.push(...corner);
-    // The archive keeps two shares in 16 bits each, which place the point
-    // within 1/65,535 of the triangle's edges.
-    const second: number = Math.round(65_535 * share[1]!);
+    const second: number = Math.round(total * share[1]!);
     const third: number = Math.min(
-      Math.round(65_535 * share[2]!),
-      65_535 - second,
+      Math.round(total * share[2]!),
+      total - second,
     );
-    for (const part of [65_535 - second - third, second, third])
+    for (const part of [total - second - third, second, third])
       shares.push(part / 65_535);
   }
 
@@ -180,4 +189,19 @@ export function bindHumanBodyCorrectives(
     corners: Uint16Array.from(corners),
     shares: Float32Array.from(shares),
   };
+}
+
+/** Count each directed edge once per incident template triangle. */
+function meanSquaredEdge(registration: IHumanBodyTemplateRegistration): number {
+  const { positions, template: { indices } } = registration;
+  let sum: number = 0;
+  for (let i: number = 0; i < indices.length; ++i) {
+    const a: number = 3 * indices[i]!;
+    const b: number = 3 * indices[i % 3 === 2 ? i - 2 : i + 1]!;
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const delta: number = positions[a + axis]! - positions[b + axis]!;
+      sum += delta * delta;
+    }
+  }
+  return sum / indices.length;
 }

@@ -39,7 +39,7 @@ export function profileHumanFixtures(): ReadonlyMap<string, IPlaygroundCompositi
     lift: 0.35,
     lower: 0.35,
   }), [{
-    ...object("hat", "createHat", undefined, 0, 0),
+    ...object("hat", "createHat", undefined, 0, 0, 0, 0, { thickness: 0.004, mass: 0.12 }),
     worn: {
       subject: "a", bone: "head", offset: pose(0, 0, 0),
       contact: { site: "wear", region: "crown" },

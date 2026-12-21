@@ -118,7 +118,7 @@ export function prepareWoodStudy(study: IWoodStudy): prepareWoodStudy.IPlaced {
         id: plant.id,
         model: ArchetypeRegistry.build(
           plant.producer,
-          plant.producer === "createFlower" ? { id: plant.id, mass: 0.00213 } : { id: plant.id },
+          plant.mass === undefined ? { id: plant.id } : { id: plant.id, mass: plant.mass },
           plant.seed,
         ),
         transform: place(plant, { x: 0, y: 1, z: 0 }, 0),

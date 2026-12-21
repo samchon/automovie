@@ -4,6 +4,8 @@ import { performance } from "node:perf_hooks";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "./index";
+import { createSession } from "./internal/session";
+import { productionServices } from "./internal/session/productionServices";
 import { box } from "./internal/test/box";
 import { program } from "./internal/test/program";
 
@@ -118,5 +120,241 @@ test("nested model errors follow source moves and recover when the missing part 
   } finally {
     compiler.close();
     fresh.close();
+  }
+});
+
+test("model.product counts work per distinct key across cold, repeated, missing, changed and cross-session reads", () => {
+  type Event = { readonly type: string; readonly name: string; readonly entry: string };
+  const events: Event[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      events.push({ type: event.type, name: event.name, entry: event.entry });
+    },
+  });
+  const secondSessionEvents: Event[] = [];
+  const secondSession = new AutoMovieCompiler({
+    observe(event) {
+      secondSessionEvents.push({ type: event.type, name: event.name, entry: event.entry });
+    },
+  });
+  const fresh = new AutoMovieCompiler({ capacity: 0 });
+  const count = (list: readonly Event[], type: string, name: string): number =>
+    list.filter((event) => event.type === type && event.name === name).length;
+  try {
+    const study: IAutoMovieModelDeclaration = { ...box(2), id: "study-box" };
+    assert.equal(compiler.replace([study]).success, true);
+    assert.equal(secondSession.replace([study]).success, true);
+    assert.equal(fresh.replace([study]).success, true);
+
+    const expectedStudy = fresh.model.product("study-box", { type: "solids" });
+    assert.equal(expectedStudy.success, true);
+    const expectedMissing = fresh.model.product("missing-box", { type: "solids" });
+    assert.equal(expectedMissing.success, false);
+
+    // Cold and repeated reads of the same key execute once and reuse once.
+    const first = compiler.model.product("study-box", { type: "solids" });
+    assert.deepEqual(first, expectedStudy);
+    assert.equal(count(events, "execute", "model.product"), 1);
+    assert.equal(count(events, "reuse", "model.product"), 0);
+
+    const repeated = compiler.model.product("study-box", { type: "solids" });
+    assert.deepEqual(repeated, expectedStudy);
+    assert.equal(count(events, "execute", "model.product"), 1);
+    assert.equal(count(events, "reuse", "model.product"), 1);
+
+    // A distinct missing key executes once for that key, then reuses its refusal.
+    const missingFirst = compiler.model.product("missing-box", { type: "solids" });
+    assert.deepEqual(missingFirst, expectedMissing);
+    assert.equal(count(events, "execute", "model.product"), 2);
+    assert.equal(count(events, "reuse", "model.product"), 1);
+
+    const missingSecond = compiler.model.product("missing-box", { type: "solids" });
+    assert.deepEqual(missingSecond, expectedMissing);
+    assert.equal(count(events, "execute", "model.product"), 2);
+    assert.equal(count(events, "reuse", "model.product"), 2);
+
+    // A separate session starts cold and never shares memos with the first session.
+    assert.deepEqual(secondSession.model.product("study-box", { type: "solids" }), expectedStudy);
+    assert.equal(count(secondSessionEvents, "execute", "model.product"), 1);
+    assert.equal(count(secondSessionEvents, "reuse", "model.product"), 0);
+    assert.deepEqual(secondSession.model.product("study-box", { type: "solids" }), expectedStudy);
+    assert.equal(count(secondSessionEvents, "execute", "model.product"), 1);
+    assert.equal(count(secondSessionEvents, "reuse", "model.product"), 1);
+
+    // Adding the missing model invalidates its refusal while preserving study-box.
+    const added: IAutoMovieModelDeclaration = { ...box(3), id: "missing-box" };
+    assert.equal(compiler.add(added).success, true);
+    assert.equal(fresh.add(added).success, true);
+    events.length = 0;
+    assert.deepEqual(compiler.model.product("study-box", { type: "solids" }), expectedStudy);
+    assert.equal(count(events, "execute", "model.product"), 0);
+    assert.equal(count(events, "reuse", "model.product"), 1);
+
+    const recovered = compiler.model.product("missing-box", { type: "solids" });
+    assert.equal(recovered.success, true);
+    assert.deepEqual(recovered, fresh.model.product("missing-box", { type: "solids" }));
+    assert.equal(count(events, "execute", "model.product"), 1);
+
+    // Editing study-box invalidates study-box while leaving missing-box reused.
+    const expectedExtent = fresh.model.product("study-box", { type: "restExtent" });
+    assert.deepEqual(compiler.model.product("study-box", { type: "restExtent" }), expectedExtent);
+    const resized: IAutoMovieModelDeclaration = { ...box(5), id: "study-box" };
+    assert.equal(compiler.update(resized).success, true);
+    assert.equal(fresh.update(resized).success, true);
+    events.length = 0;
+    const updatedExtent = compiler.model.product("study-box", { type: "restExtent" });
+    assert.deepEqual(updatedExtent, fresh.model.product("study-box", { type: "restExtent" }));
+    assert.notDeepEqual(updatedExtent, expectedExtent);
+    assert.equal(count(events, "execute", "model.product"), 1);
+    assert.deepEqual(compiler.model.product("missing-box", { type: "solids" }), recovered);
+    assert.equal(count(events, "execute", "model.product"), 1);
+    assert.equal(count(events, "reuse", "model.product"), 1);
+  } finally {
+    compiler.close();
+    secondSession.close();
+    fresh.close();
+  }
+});
+
+test("an inline model shadows base edits to the same id without re-executing", () => {
+  const executions: string[] = [];
+  const compiler = new AutoMovieCompiler({
+    observe(event) {
+      if (event.type === "execute") executions.push(event.name);
+    },
+  });
+  const fresh = new AutoMovieCompiler({ capacity: 0 });
+  try {
+    const inline = box(3);
+    const expected = fresh.model.product(inline, { type: "restExtent" });
+    assert.equal(expected.success, true);
+    assert.deepEqual(compiler.model.product(inline, { type: "restExtent" }), expected);
+    assert.ok(executions.includes("model.bind"));
+    executions.length = 0;
+
+    // Adding, updating and removing a base model with the same id cannot affect the shadowing inline model.
+    assert.equal(compiler.add(box(1)).success, true);
+    assert.deepEqual(compiler.model.product(inline, { type: "restExtent" }), expected);
+    assert.deepEqual(executions, []);
+
+    assert.equal(compiler.update(box(2)).success, true);
+    assert.deepEqual(compiler.model.product(inline, { type: "restExtent" }), expected);
+    assert.deepEqual(executions, []);
+
+    assert.equal(compiler.remove("model", "box").success, true);
+    assert.deepEqual(compiler.model.product(inline, { type: "restExtent" }), expected);
+    assert.deepEqual(executions, []);
+  } finally {
+    compiler.close();
+    fresh.close();
+  }
+});
+
+test("publication products key compactly, reuse equal content, isolate sessions and survive caller mutations and edits", () => {
+  const events: string[] = [];
+  const session = createSession({
+    observe(event) {
+      if (event.type === "execute" || event.type === "reuse") events.push(`${event.type}:${event.name}`);
+    },
+  }, productionServices);
+  const view = session.open("");
+  const foreign = new AutoMovieCompiler();
+  const uncached = new AutoMovieCompiler({ capacity: 0 });
+  try {
+    const firstModel: IAutoMovieModelDeclaration = { ...arrayModel(2), id: "box-a" };
+    const equalModel: IAutoMovieModelDeclaration = { ...arrayModel(2), id: "box-b" };
+    const largerModel: IAutoMovieModelDeclaration = { ...arrayModel(6), id: "box-a" };
+    assert.equal(session.database.submit("", [firstModel, equalModel]).success, true);
+    assert.equal(uncached.replace([firstModel, equalModel]).success, true);
+
+    const compiledA = view.model.compile("box-a");
+    const compiledB = view.model.compile("box-b");
+    const freshA = uncached.model.compile("box-a");
+    assert.ok(compiledA.success && compiledB.success && freshA.success);
+    assert.equal(compiledA.value.key, compiledB.value.key);
+
+    // Foreign session rejects a publication even when its key would match.
+    assert.equal(foreign.replace([firstModel]).success, true);
+    const rejectedForeign = foreign.model.product(compiledA.value, { type: "restExtent" });
+    assert.equal(rejectedForeign.success, false);
+    assert.equal(rejectedForeign.errors[0]?.kind, "reference");
+    assert.equal(rejectedForeign.errors[0]?.producer, "model.publication");
+
+    // Mutating the published model view cannot corrupt detached publication products.
+    Array.prototype.splice.call(compiledA.value.model.parts, 0, compiledA.value.model.parts.length);
+    assert.equal(compiledA.value.model.parts.length, 0);
+
+    const retainedBefore = session.database.memory().retained;
+    events.length = 0;
+    const extent1 = view.model.product(compiledA.value, { type: "restExtent" });
+    const expectedExtent = uncached.model.product(freshA.value, { type: "restExtent" });
+    assert.ok(extent1.success && expectedExtent.success);
+    assert.deepEqual(extent1, expectedExtent);
+    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+
+    // Publication product memos must store a compact key rather than a full IModelRecord clone.
+    const productMemos = [...session.database.store.memos.values()].filter((memo) => memo.name === "model.product");
+    assert.equal(productMemos.length, 1);
+    assert.ok(
+      productMemos[0]!.bytes < 2048,
+      `expected compact publication product memo header (< 2048 bytes), got ${productMemos[0]!.bytes}`,
+    );
+    const retainedDelta = session.database.memory().retained - retainedBefore;
+    assert.ok(
+      retainedDelta < 4096,
+      `expected small retained delta for restExtent (< 4096 bytes), got ${retainedDelta}`,
+    );
+
+    // Mutating a returned product cannot corrupt cached subsequent reads.
+    extent1.value.min.x = 999;
+    const extent2 = view.model.product(compiledA.value, { type: "restExtent" });
+    assert.deepEqual(extent2, expectedExtent);
+    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+
+    // Another publication with identical key reuses computed products while keeping its own scene id.
+    const extentB = view.model.product(compiledB.value, { type: "restExtent" });
+    assert.deepEqual(extentB, expectedExtent);
+    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+    const sceneB = view.model.product(compiledB.value, { type: "scene" });
+    assert.ok(sceneB.success);
+    assert.equal(sceneB.value.id, "box-b");
+
+    // Driven parts and capacity:0 parity match identically across repeat reads.
+    const drivers1 = view.model.product(compiledA.value, { type: "drivenParts" });
+    const expectedDrivers = uncached.model.product(freshA.value, { type: "drivenParts" });
+    assert.ok(drivers1.success && expectedDrivers.success);
+    assert.deepEqual(drivers1, expectedDrivers);
+    assert.deepEqual(events.splice(0), ["execute:model.product"]);
+    assert.deepEqual(view.model.product(compiledA.value, { type: "drivenParts" }), expectedDrivers);
+    assert.deepEqual(events.splice(0), ["reuse:model.product"]);
+
+    // Live edits do not alter an earlier detached publication, while a new compilation reflects the edit.
+    assert.equal(session.database.submit("", { update: [largerModel] }).success, true);
+    assert.equal(uncached.update(largerModel).success, true);
+    const compiledLarger = view.model.compile("box-a");
+    const freshLarger = uncached.model.compile("box-a");
+    assert.ok(compiledLarger.success && freshLarger.success);
+    assert.notEqual(compiledLarger.value.key, compiledA.value.key);
+    assert.deepEqual(view.model.product(compiledA.value, { type: "restExtent" }), expectedExtent);
+    const largerExtent = view.model.product(compiledLarger.value, { type: "restExtent" });
+    const expectedLarger = uncached.model.product(freshLarger.value, { type: "restExtent" });
+    assert.deepEqual(largerExtent, expectedLarger);
+    assert.notDeepEqual(largerExtent, expectedExtent);
+
+    // Tampering with publication.key refuses the publication.
+    const tampered = { ...compiledA.value, key: compiledLarger.value.key };
+    const rejectedTamper = view.model.product(tampered, { type: "restExtent" });
+    assert.equal(rejectedTamper.success, false);
+    assert.equal(rejectedTamper.errors[0]?.kind, "reference");
+
+    // Closing the session makes publication reads return stale.
+    session.database.close();
+    const afterClose = view.model.product(compiledA.value, { type: "restExtent" });
+    assert.equal(afterClose.success, false);
+    assert.equal(afterClose.errors[0]?.kind, "stale");
+  } finally {
+    session.database.close();
+    foreign.close();
+    uncached.close();
   }
 });

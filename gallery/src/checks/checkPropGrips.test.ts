@@ -18,7 +18,8 @@ function play(id: string, index: number): checkSceneTakes.IPlayed {
   const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
   assert.ok(
     result.success,
-    result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
+    result.success ? undefined : result.errors.map((e) =>
+      `${e.location?.subject ?? ""}@${e.location?.filmTime ?? ""} [${e.path}=${e.value ?? ""}]: ${e.reason}`).join("\n"),
   );
   assert.ok(result.value.performance);
   return { ...result.value, performance: result.value.performance };

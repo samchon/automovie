@@ -2,6 +2,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieBody,
   IAutoMovieCompilerLocation,
+  IAutoMovieMotionHumanGraspUse,
   IAutoMovieMotionHumanToolWork,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
@@ -13,8 +14,15 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanToolUse } from "../../../templates/interaction/handling/AutoMovieMotionHumanToolUse";
-import { rigidCaptureProp } from "../internal/rigidCaptureProp";
 import { toolCaseContact } from "../internal/toolCaseContact";
+import {
+  HAMMER_CASE_SPEC,
+  type IToolCaseSpec,
+  SAW_CASE_SPEC,
+  SCREWDRIVER_CASE_SPEC,
+  SPOON_CASE_SPEC,
+  toolCaseHeld,
+} from "../internal/toolCaseHeld";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
@@ -25,22 +33,29 @@ interface IToolStage {
   cycles?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>>;
 }
 
+interface IToolWorkCase {
+  readonly tool: IAutoMovieMotionHumanToolWork.Kind;
+  readonly point: IAutoMovieVector3;
+  readonly line: IAutoMovieMotionHumanGraspUse.IUse["line"];
+  readonly spec: IToolCaseSpec;
+  readonly vessel?: true;
+}
+
 /**
  * A tool taken up from a bench is brought to its work: the tool's working face
  * meets the work at each stroke's contact.
  */
 export function toolFeatures(stage: IToolStage = {}): readonly IMotionFeatureCase[] {
-  return WORKS.map(([tool, point]) => work(tool, point, stage));
+  return WORKS.map((row) => work(row, stage));
 }
 
 /** One tool, taken up from the bench, working at one point or in the pot. */
 function work(
-  tool: IAutoMovieMotionHumanToolWork.Kind,
-  point: IAutoMovieVector3,
+  row: IToolWorkCase,
   stage: IToolStage,
 ): IMotionFeatureCase {
-  const stirring: boolean = tool === "stir";
-  const worked: IMotionFeaturePoint = stirring
+  const { tool, point, line, spec, vessel } = row;
+  const worked: IMotionFeaturePoint = vessel
     ? { type: "site", prop: "pot", site: "inside" }
     : { type: "world", point };
   return {
@@ -49,8 +64,14 @@ function work(
     performers: [{ subject: "a", body: "m-average" }],
     get props() {
       const body: IAutoMovieBody = stage.tools?.[tool] ?? DEFAULT_TOOL_BODIES[tool];
-      const props: IAutoMovieMotionPerformance.IProp[] = [heldTool(tool, BENCH, body)];
-      if (stirring)
+      const props: IAutoMovieMotionPerformance.IProp[] = [
+        toolCaseHeld(spec, BENCH, body, {
+          file: "packages/motions/src/executable/cases/feature/toolFeatures.ts",
+          line: 60,
+          column: 9,
+        }),
+      ];
+      if (vessel)
         props.push(pot({ x: point.x, y: point.y - 0.1, z: point.z }));
       return props;
     },
@@ -73,10 +94,7 @@ function work(
             hand: "right",
             lift,
             ...pickUpTiming,
-            use: {
-              tip: "face",
-              line: tool === "saw" || tool === "screwdriver" ? "forearm" : "square",
-            },
+            use: { tip: "face", line },
           }),
         })
         .play({
@@ -105,52 +123,6 @@ function work(
       },
     ],
   };
-}
-
-function heldTool(
-  kind: IAutoMovieMotionHumanToolWork.Kind,
-  at: IAutoMovieVector3,
-  body: IAutoMovieBody,
-): IAutoMovieMotionPerformance.IProp {
-  const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  const face: IAutoMovieAffordance =
-    kind === "hammer"
-      ? toolCaseContact("face", "surface", { x: 0, y: 0.285, z: 0.055 }, z, x)
-      : kind === "saw"
-        ? toolCaseContact("face", "ledge", { x: 0, y: 0.2, z: 0.05 }, z, y)
-        : kind === "screwdriver"
-          ? toolCaseContact("face", "surface", { x: 0, y: 0.3, z: 0 }, y, x)
-          : toolCaseContact("face", "surface", { x: 0, y: 0.27, z: 0.001 }, z, x);
-  return rigidCaptureProp(
-    {
-      id: "tool",
-      location: { file: "packages/motions/src/executable/cases/feature/toolFeatures.ts", line: 127, column: 7 },
-      frame: { position: at, rotation: QUARTER_X },
-      points: {},
-    },
-    `tool-${kind}`,
-    body,
-    [
-      {
-        id: "handle",
-        material: "wood",
-        transform: { position: { x: 0, y: 0.15, z: 0 }, rotation: IDENTITY },
-        kind: "capsule",
-        radius: 0.015,
-        halfLength: 0.135,
-      },
-    ],
-    [
-      toolCaseContact("grip", "handle", { x: 0, y: 0.06, z: 0 }, { x: 0, y: 0, z: -1 }, y, {
-        grip: "power",
-        aperture: 0.03,
-        length: 0.1,
-      }),
-      face,
-    ],
-  );
 }
 
 function pot(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
@@ -195,14 +167,13 @@ function pot(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const QUARTER_X: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };
 
-/** The work of each tool: the point it meets, world metres. */
-const WORKS: readonly [IAutoMovieMotionHumanToolWork.Kind, IAutoMovieVector3][] = [
-  ["hammer", { x: -0.2, y: 0.85, z: 0.5 }],
-  ["saw", { x: -0.2, y: 0.85, z: 0.5 }],
-  ["stir", { x: -0.15, y: 0.95, z: 0.4 }],
-  ["screwdriver", { x: -0.2, y: 1.15, z: 0.55 }],
+/** The work of each tool: explicit fixture spec, pickup grasp line and work point in world metres. */
+const WORKS: readonly IToolWorkCase[] = [
+  { tool: "hammer", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "square", spec: HAMMER_CASE_SPEC },
+  { tool: "saw", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "forearm", spec: SAW_CASE_SPEC },
+  { tool: "stir", point: { x: -0.15, y: 0.95, z: 0.4 }, line: "square", spec: SPOON_CASE_SPEC, vessel: true },
+  { tool: "screwdriver", point: { x: -0.2, y: 1.15, z: 0.55 }, line: "forearm", spec: SCREWDRIVER_CASE_SPEC },
 ];
 
 /** Where each tool's butt lies on the bench beside the right hand. */
@@ -232,37 +203,42 @@ const DEFAULT_PICK_UP: NonNullable<IToolStage["pickUp"]> = {
 /** Synthetic authored four-cycle tool inputs with explicit approach and recovery seconds. */
 const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMovieMotionHumanTool.ICycles>> = {
   hammer: {
-    tool: "hammer",
     prop: "tool",
     side: "right",
     on: world({ x: -0.2, y: 0.85, z: 0.5 }),
     count: 4,
     cycleSeconds: 0.5,
-    windup: 70,
+    stroke: { type: "pivot", angle: 70 },
     approach: 0.4,
     recover: 0.4,
   },
   saw: {
-    tool: "saw",
     prop: "tool",
     side: "right",
     on: world({ x: -0.2, y: 0.85, z: 0.5 }),
-    from: world({ x: -0.2, y: 0.85, z: 0.42 }),
-    to: world({ x: -0.2, y: 0.85, z: 0.58 }),
+    stroke: {
+      type: "between",
+      from: world({ x: -0.2, y: 0.85, z: 0.42 }),
+      to: world({ x: -0.2, y: 0.85, z: 0.58 }),
+    },
     count: 4,
     cycleSeconds: 0.6,
     approach: 0.4,
     recover: 0.4,
   },
   stir: {
-    tool: "stir",
     prop: "tool",
     side: "right",
     on: { type: "site", entity: "pot", site: "inside" },
-    path: { type: "circle", radius: 0.055, turns: 1, start: "near" },
-    offset: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: Math.sin((112.5 * Math.PI) / 360), y: 0, z: 0, w: Math.cos((112.5 * Math.PI) / 360) },
+    stroke: {
+      type: "trace",
+      path: {
+        type: "circle",
+        radius: 0.055,
+        turns: 1,
+        start: "near",
+        opening: { type: "site", entity: "pot", site: "rim" },
+      },
     },
     count: 4,
     cycleSeconds: 0.7,
@@ -270,11 +246,10 @@ const DEFAULT_CYCLES: Readonly<Record<IAutoMovieMotionHumanToolWork.Kind, AutoMo
     recover: 0.4,
   },
   screwdriver: {
-    tool: "screwdriver",
     prop: "tool",
     side: "right",
     on: world({ x: -0.2, y: 1.15, z: 0.55 }),
-    turn: 90,
+    stroke: { type: "twist", angle: 90 },
     count: 4,
     cycleSeconds: 0.5,
     approach: 0.4,

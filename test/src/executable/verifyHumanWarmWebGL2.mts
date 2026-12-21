@@ -66,6 +66,9 @@ interface IPlaywrightModule {
 }
 
 interface INodeSpecBridge {
+  AutoMovieHostPage: {
+    skinArchiveLocator(root: string): Promise<(version: string, hash: string) => string>;
+  };
   readWarmArchiveIdentity(
     revision: string,
     pose: string,
@@ -100,7 +103,13 @@ async function loadSpecBridge(
 ): Promise<INodeSpecBridge> {
   const built: IEsbuildBuildResult = await esbuild.build({
     absWorkingDir: testRoot,
-    entryPoints: ["../packages/human/src/internal/test/skin-rig/readWarmArchiveIdentity.ts"],
+    stdin: {
+      resolveDir: testRoot,
+      contents: [
+        'export { readWarmArchiveIdentity } from "../packages/human/src/internal/test/skin-rig/readWarmArchiveIdentity.ts";',
+        'export { AutoMovieHostPage } from "../packages/host/src/page/AutoMovieHostPage.ts";',
+      ].join("\n"),
+    },
     bundle: true,
     platform: "node",
     format: "cjs",
@@ -120,16 +129,17 @@ async function loadSpecBridge(
  * (`packages/host/src/internal/page/resolveHumanSkinArchive.ts`), with optional
  * explicit overrides. Never triggers cold F1 construction.
  */
-function resolveWarmArchivePath(
+async function resolveWarmArchivePath(
+  bridge: INodeSpecBridge,
   repoRoot: string,
   version: number,
   canonicalIdentity: string,
   env: Readonly<Record<string, string | undefined>>,
-): {
+): Promise<{
   readonly archivePath: string;
   readonly identity: string;
   readonly source: string;
-} {
+}> {
   const versionDir: string = `v${version}`;
   const hex: string = canonicalIdentity.slice(7);
   const searched: string[] = [];
@@ -155,48 +165,16 @@ function resolveWarmArchivePath(
     };
   }
 
-  const candidates: readonly { readonly source: string; readonly file: string }[] = [
-    ...(env.AUTOMOVIE_HUMAN_SKIN_CACHE_DIR !== undefined &&
-    env.AUTOMOVIE_HUMAN_SKIN_CACHE_DIR.trim().length > 0
-      ? [
-          {
-            source: "env-cache-dir",
-            file: path.join(
-              path.resolve(env.AUTOMOVIE_HUMAN_SKIN_CACHE_DIR.trim()),
-              versionDir,
-              hex,
-            ),
-          },
-        ]
-      : []),
-    {
-      source: "human-cache",
-      file: path.join(
-        repoRoot,
-        "packages",
-        "human",
-        "node_modules",
-        ".cache",
-        "automovie",
-        "human-skin",
-        versionDir,
-        hex,
-      ),
-    },
-    {
-      source: "repo-cache",
-      file: path.join(
-        repoRoot,
-        "node_modules",
-        ".cache",
-        "automovie",
-        "human-skin",
-        versionDir,
-        hex,
-      ),
-    },
+  const humanRoot = path.join(repoRoot, "packages", "human");
+  const humanFile = (await bridge.AutoMovieHostPage.skinArchiveLocator(humanRoot))(versionDir, hex);
+  const directory = env.AUTOMOVIE_HUMAN_SKIN_CACHE_DIR?.trim();
+  const candidates = [
+    ...(directory ? [{
+      source: "env-cache-dir",
+      file: path.resolve(directory, versionDir, path.basename(humanFile)),
+    }] : []),
+    { source: "human-cache", file: humanFile },
   ];
-
   for (const candidate of candidates) {
     searched.push(candidate.file);
     if (isReadableFile(candidate.file))
@@ -206,7 +184,10 @@ function resolveWarmArchivePath(
         source: candidate.source,
       };
   }
-
+  const repoFile = (await bridge.AutoMovieHostPage.skinArchiveLocator(repoRoot))(versionDir, hex);
+  searched.push(repoFile);
+  if (isReadableFile(repoFile))
+    return { archivePath: repoFile, identity: canonicalIdentity, source: "repo-cache" };
   throw new Error(
     `Warm real-F1 skin archive not found for ${versionDir}/${hex} (warm-only verifier never triggers cold F1 construction). Searched: ${searched.join(", ")}`,
   );
@@ -261,7 +242,8 @@ async function main(): Promise<void> {
       F1_POSE,
     );
 
-    const resolved = resolveWarmArchivePath(
+    const resolved = await resolveWarmArchivePath(
+      bridge,
       repoRoot,
       version,
       canonicalIdentity,

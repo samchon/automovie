@@ -48,15 +48,19 @@ export namespace AutoMovieMotionHumanFloor {
   /** Count whole cycles. The compiler times entry and travel on the same crawl. */
   export function crawl(props: ICrawl & { kind: IAutoMovieMotionHumanCrawl.Kind }): IPlay {
     const { kind, count, manner, stride, lift, lower, cycle, rise } = props;
+    const rear = kind === "knees" ? "knee" : "foot";
+    const pairing = kind === "inchworm" ? "paired" : "diagonal";
+    const rising = kind === "inchworm" && rise !== undefined;
+    const exit = rising ? "standing" : rear === "knee" ? "kneeling" : "crouched";
     const operation = AutoMovieMotionHumanBase.crawl({
-      chest: "down", kind, count, stride, lift, start: "start", settled: "down",
-      end: kind === "inchworm" ? "rising" : "end",
+      chest: "down", kind, rear, pairing, exit, count, stride, lift, start: "start", settled: "down",
+      end: rising ? "rising" : "end",
     });
     return play("crawl", operation, {
       phases: [
         { name: "lower", event: false, length: lower },
         { name: "down", length: cycle * count },
-        ...(kind === "inchworm" && rise !== undefined ? [{ name: "rising", length: rise }] : []),
+        ...(rising ? [{ name: "rising", length: rise }] : []),
       ],
       ...(manner === undefined ? {} : { manner }),
     }, props.balance);

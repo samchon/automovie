@@ -49,12 +49,21 @@ export function installModel(
     fallback: boolean; seed?: number; mount?: IModelMount;
   };
   type Target = { record: IModelRecord } | { lookup: Lookup };
+  type ProjectionTarget = { publication: string } | { lookup: Lookup };
+  let activeRecord: IModelRecord | undefined;
   const projection = registry.register<{
-    target: Target; demand: Product[1];
+    target: ProjectionTarget; demand: Product[1];
   }, ReturnType<typeof modelProduct>, Finding, "content">({
     name: "model.product", keying: "content",
     execute(context, { input: { target, demand } }) {
-      const result = load(context, target);
+      const result: Relative<IModelRecord> = "publication" in target
+        ? (activeRecord && activeRecord.key === target.publication
+          ? { success: true, value: activeRecord }
+          : { success: false, value: null, errors: [
+            familyFinding("model.publication", "reference", [], target.publication,
+              "Unknown model publication.", "Use the publication returned by this compiler."),
+          ] })
+        : binding(context, { type: "content", input: target.lookup });
       if (!result.success) return result;
       return modelAttempt("model.product", () =>
         context.service("model." + demand.type, (record: IModelRecord) => modelProduct(record, demand), result.value));
@@ -79,7 +88,7 @@ export function installModel(
     name: "model.supplied", keying: "content",
     execute: (context, { input }) => modelAttempt("model.supplied", (issues) => {
       if (input.asset) admitModelAsset(input.scene, issues);
-      return suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value));
+      return suppliedModel(input.scene, input.runningGear, (value: unknown): string => context.digest(value), !input.asset);
     }),
   });
   const assembly = registry.register<IModelInput, IModelRecord, Finding, "content">({
@@ -226,11 +235,24 @@ export function installModel(
       }
       return read(source, (context, target) => {
         // Project a live selector before crossing the database's copy boundary.
-        // A publication already owns a detached record, so copy its plain tables directly.
-        if ("lookup" in target || demand.type === "restExtent" || demand.type === "moment" ||
-          demand.type === "jointMoment" || demand.type === "jointResistance" ||
-          demand.type === "drivenParts" || demand.type === "runningGear")
+        // A publication already owns a detached record, so copy its plain tables directly
+        // and key computed projections on its compact content digest rather than the full record.
+        if ("lookup" in target)
           return projection(context, { type: "content", input: { target, demand } });
+        if (demand.type === "restExtent" || demand.type === "moment" ||
+          demand.type === "jointMoment" || demand.type === "jointResistance" ||
+          demand.type === "drivenParts" || demand.type === "runningGear") {
+          const previous: IModelRecord | undefined = activeRecord;
+          activeRecord = target.record;
+          try {
+            return projection(context, {
+              type: "content",
+              input: { target: { publication: target.record.key }, demand },
+            });
+          } finally {
+            activeRecord = previous;
+          }
+        }
         return modelAttempt("model.product", () => structuredClone(modelProduct(target.record, demand)));
       });
     }

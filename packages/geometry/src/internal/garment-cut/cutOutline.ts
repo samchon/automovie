@@ -32,7 +32,20 @@ export function cutOutline(panel: IAutoMovieGarmentPanel): IAutoMovieGarmentCut.
     // Their unit normals can differ by a rounding bit after scaling.
     if ((b.x === c.x && b.y === c.y) || (allowances[i] === allowances[previous] &&
       (q.x - p.x) * (r.y - q.y) === (q.y - p.y) * (r.x - q.x))) points.push(b);
-    else {
+    else if (allowances[i] === allowances[previous] &&
+      (q.x - p.x) * (r.x - q.x) + (q.y - p.y) * (r.y - q.y) >= 0) {
+      // The miter displacement has projection h on both outward unit
+      // normals. Use h(u + v)/(1 + u·v) for forward turns, where the
+      // denominator is at least one even on a subdivided straight hem.
+      const x = q.x - p.x, y = q.y - p.y;
+      const s = r.x - q.x, t = r.y - q.y;
+      const first = Math.hypot(x, y), second = Math.hypot(s, t);
+      const factor = allowances[i]! / (1 + (x * s + y * t) / (first * second));
+      points.push({
+        x: q.x + factor * (y / first + t / second),
+        y: q.y - factor * (x / first + s / second),
+      });
+    } else {
       const m: IAutoMovieVector2 | undefined = cutMeet(a, b, c, d);
       if (m) points.push(m);
       else points.push(b, c);

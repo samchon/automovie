@@ -17,7 +17,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 
-type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" }>;
+type Hand = Extract<IHumanAction.Part, { type: "handSequence" | "handShape" | "reachArm" | "strike" }>;
 type Track = NonNullable<ReturnType<typeof poseKeys>>;
 type Key = IAutoMovieMotionHumanPartPoseKeys.IKey<string>;
 type Digit = Pose["digit"];
@@ -31,7 +31,10 @@ export function prepareHandKeys(
   bones: Iterable<Bone>,
   fit?: (contact: Contact, index: number) => Result<readonly IAutoMovieJointPose[], Finding, null>,
 ): Result<Track, Finding, null> {
-  const { side, start = "start" } = part.props;
+  const side = part.type === "strike"
+    ? (part.props.effector?.type === "hand" ? part.props.effector.side : "right")
+    : part.props.side;
+  const start = part.props.start ?? "start";
   const chain = digitChains(side);
   const available: Set<Bone> = new Set(bones);
   function key(time: string, joints: Joints, stop: boolean): Key {
@@ -50,17 +53,26 @@ export function prepareHandKeys(
         "The angle or the time span exceeds the curve's range.", ["keys"]);
     return { success: true, value: track };
   }
+  if (part.type === "strike") {
+    const pose = handPreset(chain, "fist");
+    const keys = start === part.props.time ? [] : [key(start, {}, true)];
+    keys.push(key(part.props.time, pose, true));
+    if (part.props.end && part.props.end !== part.props.time) keys.push(key(part.props.end, pose, true));
+    return bind(keys, Object.values(chain).flat());
+  }
   if (part.type === "reachArm") {
     const { shape, stages, back } = part.props;
-    const stage = stages[0];
-    if ((shape !== "point" && shape !== "fist") || stages.length !== 1 || stage?.type !== "goal")
-      return motionFailure("motion.hand", "service", shape ?? null, "a single pointing or fist goal",
+    const first = stages[0];
+    const last = stages[stages.length - 1];
+    if ((shape !== "point" && shape !== "fist" && shape !== "flat") || !first || !last ||
+        stages.some((stage) => stage.type !== "goal"))
+      return motionFailure("motion.hand", "service", shape ?? null, "one or more pointing, flat or fist goal stages",
         "The hand shape needs a different digit track.", ["shape"]);
     const pose = handPreset(chain, shape);
-    const release = stage.end ?? back ?? "end";
-    const keys = start === stage.start ? [] : [key(start, {}, true)];
-    keys.push(key(stage.start, pose, true));
-    if (stage.start !== release) keys.push(key(release, pose, true));
+    const release = last.end ?? back ?? "end";
+    const keys = start === first.start ? [] : [key(start, {}, true)];
+    keys.push(key(first.start, pose, true));
+    if (first.start !== release) keys.push(key(release, pose, true));
     if (back && back !== release) keys.push(key(back, {}, true));
     return bind(keys, Object.values(chain).flat());
   }
@@ -70,6 +82,23 @@ export function prepareHandKeys(
       return motionFailure("motion.hand", "service", shape, "a named hand shape",
         "This named shape has no bound clinical joint angles.", ["shape"]);
     const pose = handPreset(chain, shape, curl);
+    // With no lead-in, start at the entered angles. The first and last
+    // interior instants delimit the plateau between formation and release.
+    const opening = row.instants.find((at) => at.name === start)?.filmSecond;
+    const closing = row.instants.find((at) => at.name === (end ?? "end"))?.filmSecond;
+    if (opening !== undefined && closing !== undefined &&
+        opening === row.instants.find((at) => at.name === "start")?.filmSecond) {
+      const interior = row.instants.filter((at) => opening < at.filmSecond && at.filmSecond < closing)
+        .sort((a, b) => a.filmSecond - b.filmSecond);
+      const first = interior[0];
+      const last = interior.at(-1);
+      if (first && last) {
+        const keys = [key(start, {}, true), key(first.name, pose, true)];
+        if (end !== undefined && first.filmSecond < last.filmSecond) keys.push(key(last.name, pose, true));
+        keys.push(key(end ?? "end", end === undefined ? pose : {}, true));
+        return bind(keys, Object.values(chain).flat());
+      }
+    }
     return bind([key(start, pose, true), key(end ?? "end", end === undefined ? pose : {}, true)],
       Object.values(chain).flat());
   }
@@ -78,8 +107,12 @@ export function prepareHandKeys(
   const poses: Map<Digit, Map<number, Joints>> = new Map();
   const holds = new Map<Digit, Set<number>>();
   for (const [i, item] of keys.entries()) {
-    if (item.event !== undefined) return motionFailure("motion.hand", "service", item.event,
-      "an event bound on the action clock", "A finger event needs an emitted instant.", ["keys", i, "event"]);
+    if (item.event !== undefined) {
+      const at = row.instants.find((anchor) => anchor.name === item.time);
+      if (!at || !row.instants.some((anchor) => anchor.name === item.event && anchor.filmSecond === at.filmSecond))
+        return motionFailure("motion.hand", "reference", item.event, "an event at the digit key",
+          "The finger event is absent or has a different instant.", ["keys", i, "event"]);
+    }
     for (const [j, digit] of item.digits.entries()) {
       const path: (string | number)[] = ["keys", i, "digits", j];
       const name: Digit = digit.type === "pose" ? digit.digit :

@@ -8,11 +8,13 @@ import type {
   IAutoMovieHumanHeadLandmarks,
   IAutoMovieHumanHeadLayout,
   IAutoMovieHumanHeadPrior,
+  IAutoMovieLoftSectionFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
 import { humanHeadLipPartMidline } from "../head-lip-part/humanHeadLipPartMidline";
+import { humanHeadLipPartOf } from "../head-lip-part/humanHeadLipPartOf";
 import { humanHeadMassPartFrontAt } from "../head-mass-part/humanHeadMassPartFrontAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_HEAD_INNER_PARTS_INSET } from "./HUMAN_HEAD_INNER_PARTS_INSET";
@@ -190,9 +192,14 @@ export function humanHeadInnerPartsOf(
     ),
   );
   const li: [number, number, number] = humanHeadLipPartMidline(plan, false);
+  // The lower lip projects along the section normal at the midpoint
+  // of its vermilion chord. Its border still limits the available skin.
+  const lip: IAutoMovieViewPart = parents.get("lip.lower") ??
+    humanHeadLipPartOf(plan, false, mass);
+  const frame: IAutoMovieLoftSectionFrame = lip.axis.at(0);
   const lowerChord: [number, number, number] = unit([
-    li[0] - m.pogonion[0],
-    li[1] - m.pogonion[1],
+    frame.origin[0] + frame.v[0] * plan.lips.lower - m.pogonion[0],
+    frame.origin[1] + frame.v[1] * plan.lips.lower - m.pogonion[1],
     0,
   ]);
   const sulcusInward: [number, number, number] = [
@@ -210,14 +217,22 @@ export function humanHeadInnerPartsOf(
     sulcusLevel,
     0,
   ];
-  // The prior is measured from the Li-Pg chord. The sagittal section
-  // already supplies part of that recess, so cut only the remainder.
-  const recess: number = (sulcusCentre[0] - (li[0] + m.pogonion[0]) / 2) * sulcusInward[0];
+  // Project the existing skin recess onto the same normal as the cut.
+  const recess: number =
+    (sulcusCentre[0] - m.pogonion[0]) * sulcusInward[0] +
+    (sulcusCentre[1] - m.pogonion[1]) * sulcusInward[1];
   const sulcus: number = Math.max(0,
     HUMAN_HEAD_PRIOR_PRIOR.profile.sulcus *
     (plan.faceHeight / HUMAN_HEAD_PRIOR_PRIOR.profile.unit) - recess,
   );
-  const roll: number = Math.sqrt(sulcus * chinHalf);
+  // If the original wall already supplies the recess, the residual
+  // cutter only rounds the centre of the fold. Limit its lateral
+  // reach to the available chin span. A full mouth-width cap at the
+  // minimum depth runs out through the cheek before returning.
+  const roll: number = sulcus === 0
+    ? HUMAN_HEAD_INNER_PARTS_INSET / 2
+    : Math.sqrt(sulcus * chinHalf);
+  const reach = sulcus === 0 ? Math.min(chinHalf, plan.mouthWidth) : plan.mouthWidth;
   out.push(
     ...part(
       "sulcus.mentolabial",
@@ -226,7 +241,7 @@ export function humanHeadInnerPartsOf(
       sub(sulcusCentre, scale(sulcusInward, HUMAN_HEAD_INNER_PARTS_INSET)),
       sulcusInward,
       [0, 0, 1],
-      [plan.mouthWidth, roll, plan.mouthWidth, roll],
+      [reach, roll, reach, roll],
       HUMAN_HEAD_INNER_PARTS_INSET + sulcus,
       sulcusCentre,
       mass,

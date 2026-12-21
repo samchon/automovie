@@ -32,6 +32,7 @@ export const SCENE_SIMULATIONS: readonly string[] = [
   "src/takes/package/movingPartner.test.ts",
   "src/takes/package/pickupCustody.test.ts",
   "src/takes/package/pinchChopsticksTravel.test.ts",
+  "src/takes/package/scoreTakes.test.ts",
   "src/takes/package/snapshotTakes.test.ts",
   "src/takes/package/stir.test.ts",
   "src/takes/package/toolPickupTakes.test.ts",

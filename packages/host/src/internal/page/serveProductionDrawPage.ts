@@ -85,6 +85,7 @@ export async function serveProductionDrawPage(
     skin = createHumanSkinCachePlugin(props.root, port, {
       modulePath: path.resolve(props.root, props.module),
       bundleCache,
+      ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
       ...(skinArchives === undefined ? {} : { skinArchives }),
     });
     server = await vite.createServer({

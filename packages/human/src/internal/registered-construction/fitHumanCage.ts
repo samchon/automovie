@@ -5,6 +5,7 @@ import { humanTrunkTapesHull } from "../trunk/trunk-tapes/humanTrunkTapesHull";
 import type { IHumanCage } from "./IHumanCage";
 import { applyHumanCageTable } from "./applyHumanCageTable";
 import { cutHumanCageTape } from "./cutHumanCageTape";
+import { shapeHumanCageHip } from "./shapeHumanCageHip";
 
 // Scale about the source frame, independently of its anatomical pivot.
 // A transverse homothety scales both polygon length and taut tape by
@@ -12,6 +13,7 @@ import { cutHumanCageTape } from "./cutHumanCageTape";
 // adjacent stations contribute to the same Catmull-Clark limit masks.
 export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStencilTable): Float64Array {
   const controls: number[] = cage.vertices.flatMap((v) => v.point);
+  if (cage.hip) shapeHumanCageHip(cage.hip, controls);
   const result: Float64Array = new Float64Array(3 * table.refinedVertexCount);
   applyHumanCageTable(table, controls, result);
   if (!cage.tapes.size) return result;
@@ -39,7 +41,7 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
     for (let iteration = 0; ; ++iteration) {
       let worst: number = 0;
       let site: string = "";
-      for (const [name, { controls: ids, frame, target }] of cage.tapes) {
+      for (const [name, { controls: ids, frame, target, influence }] of cage.tapes) {
         const points: [number, number][] = read.get(name)!();
         let measure: number = 0;
         if (tape) measure = humanTrunkTapesHull(points);
@@ -62,8 +64,9 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
             controls[3 * id]! - frame.origin[0], controls[3 * id + 1]! - frame.origin[1],
             controls[3 * id + 2]! - frame.origin[2],
           ];
-          const u: number = change * V.dot(frame.u, delta);
-          const v: number = change * V.dot(frame.v, delta);
+          const amount: number = change * (influence?.get(id) ?? 1);
+          const u: number = amount * V.dot(frame.u, delta);
+          const v: number = amount * V.dot(frame.v, delta);
           for (let k = 0; k < 3; ++k)
             controls[3 * id + k] = controls[3 * id + k]! + u * frame.u[k]! + v * frame.v[k]!;
         }
@@ -71,6 +74,18 @@ export function fitHumanCage(cage: IHumanCage, table: IAutoMovieSubdivisionStenc
       if (!worst) break;
       if (iteration === 24) throw new RangeError(`Unresolved ${site} tape residual ${worst} mm`);
       edited = true;
+      if (cage.hip) shapeHumanCageHip(cage.hip, controls);
+      // Both thigh and seat scales change during fitting. Reconstruct
+      // their common meridians and the half-row from the current rims.
+      // Keep the cut heights fixed so the cached intersections stay valid.
+      if (cage.spans)
+        for (const [id, row] of cage.spans)
+          for (const axis of [0, 2]) {
+            let value = 0;
+            for (const [source, weight] of row)
+              value += controls[3 * source + axis]! * weight;
+            controls[3 * id + axis] = value;
+          }
       applyHumanCageTable(table, controls, result, selected);
     }
   }

@@ -25,9 +25,9 @@ export interface IAutoMovieMotionHumanTrunkKnee {
   degrees: number | IAutoMovieMotionHumanQuantity;
 
   /**
-   * `flat` keeps the heels down; `up` lifts them about the toes' joint by
-   * the defaults' `crouch.heel` at the lowest pose (30 degrees,
-   * provisional). `flat` when absent.
+   * `flat` keeps the heels down. With `up`, the hip aligns vertically
+   * over the ankle at full depth. The heel rotates about the toe joint
+   * once the ankle reaches its limit. Defaults to `flat`.
    */
   heels?: "flat" | "up";
 }

@@ -15,6 +15,6 @@ export interface IHumanStoredSkinCorrectives extends Pick<
   /** The template triangle of each moved vertex. */
   triangles: Uint16Array;
 
-  /** The second and third corner's shares, in 65,535ths. */
+  /** All three corner shares in 65,535ths, including the transfer confidence. */
   cornerShares: Uint16Array;
 }

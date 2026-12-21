@@ -1,5 +1,8 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryProductionModelOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieFormationPoseTake,
@@ -15,7 +18,6 @@ import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { prepareApplyPose } from "../skeletal-pose/prepareApplyPose";
 import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
-import { formationCycleStride } from "./formationCycleStride";
 
 /**
  * Bake one runtime model's whole repertoire into rigid part-matrix tables.
@@ -101,15 +103,26 @@ export function bakeFormationCycle(
         reason: "bakeFormationCycle: every pose take holds the same positive count of poses",
         fix: "Sample the take at the same number of cycle phases as the admitted takes.",
       });
-    if (take.periodSeconds <= 0)
+    const periodValid = Number.isFinite(take.periodSeconds) && take.periodSeconds > 0;
+    const strideValid = take.strideMeters === undefined ||
+      (Number.isFinite(take.strideMeters) && take.strideMeters >= 0);
+    if (!periodValid)
       errors.push({
         domain: "constraint", kind: "range", severity: "error",
         path: `$input.takes[${index}].periodSeconds`, value: take.periodSeconds,
         expected: "A positive cycle duration in seconds",
-        reason: `bakeFormationCycle: gait "${take.gait}" has a nonpositive cycle period`,
+        reason: `bakeFormationCycle: gait "${take.gait}" needs a finite positive cycle period`,
         fix: "Supply the positive duration represented by the take.",
       });
-    if (samples > 0 && take.poses.length === samples && take.periodSeconds > 0)
+    if (!strideValid)
+      errors.push({
+        domain: "constraint", kind: "range", severity: "error",
+        path: `$input.takes[${index}].strideMeters`, value: take.strideMeters,
+        expected: "A finite nonnegative distance in metres",
+        reason: `bakeFormationCycle: gait "${take.gait}" has an invalid stride`,
+        fix: "Use zero for a stationary cycle or omit the stride to estimate it.",
+      });
+    if (samples > 0 && take.poses.length === samples && periodValid && strideValid)
       sources.push(take);
   }
   const admitted: IAutoMovieFormationPoseTake[] = repeated.size === 0
@@ -133,7 +146,7 @@ export function bakeFormationCycle(
   // The point of a part that can meet the ground: the bottom of its own box,
   // in its own space, so the bake follows the surface a foot stands on rather
   // than the pivot it swings about.
-  const soles: THREE.Vector3[] = input.parts.map(
+  const soles = admitted.some((take) => take.strideMeters === undefined) ? input.parts.map(
     (
       part: THREE.Mesh<
         THREE.BufferGeometry<
@@ -153,7 +166,7 @@ export function bakeFormationCycle(
         (box.min.z + box.max.z) / 2,
       );
     },
-  );
+  ) : [];
   const placePose = prepareApplyPose(input.built, skeleton);
   const takes: IAutoMovieRenderFormationCycleTake[] = constructOwnedSceneResources(
     (
@@ -180,9 +193,9 @@ export function bakeFormationCycle(
           const matrices: Float32Array<ArrayBuffer> = new Float32Array(
             input.parts.length * 3 * samples * 4,
           );
-          const tracks: THREE.Vector3[][] = input.parts.map(
+          const tracks = take.strideMeters === undefined ? input.parts.map(
             (): THREE.Vector3[] => [],
-          );
+          ) : undefined;
           const posed: THREE.Matrix4 = new THREE.Matrix4();
           for (let sample: number = 0; sample < samples; ++sample) {
             placePose(take.poses[sample]!);
@@ -209,9 +222,8 @@ export function bakeFormationCycle(
                     matrices[
                       ((index * 3 + row) * samples + sample) * 4 + column
                     ] = elements[column * 4 + row]!;
-                tracks[index]!.push(
-                  soles[index]!.clone().applyMatrix4(part.matrixWorld),
-                );
+                if (tracks !== undefined)
+                  tracks[index]!.push(soles[index]!.clone().applyMatrix4(part.matrixWorld));
               },
             );
           }
@@ -236,7 +248,7 @@ export function bakeFormationCycle(
           texture.needsUpdate = true;
           return {
             gait: take.gait,
-            strideMeters: take.strideMeters ?? formationCycleStride(tracks),
+            strideMeters: take.strideMeters ?? AutoMovieGeometryPopulationFormation.formationCycleStride(tracks!),
             periodSeconds: take.periodSeconds,
             matrices,
             texture,

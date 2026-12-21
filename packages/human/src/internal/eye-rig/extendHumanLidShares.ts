@@ -54,6 +54,18 @@ export function extendHumanLidShares(
     // A canthus can be fixed with zero helper weight. Its incident
     // strip still owns the entire motion, including its host copy.
     if (rig.influence.has(anchor)) continue;
+    // Any remaining fixed vertex on an eyelid chart lies on its inner
+    // conjunctival lining and must stay clear of carried face targets.
+    const owner: string = owners[coordinates[3 * anchor]!]!;
+    if (
+      owner === "eye.left" ||
+      owner === "eye.right" ||
+      owner === "eye.pocket" ||
+      owner === "eye.pocket.mirror"
+    ) {
+      rig.influence.set(anchor, 1);
+      continue;
+    }
     const t: number = Math.min(
       1,
       (rig.upper[anchor]! + rig.lower[anchor]!) / SHARE_FADE,

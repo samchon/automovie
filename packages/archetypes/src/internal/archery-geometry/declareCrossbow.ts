@@ -25,6 +25,7 @@ export function declareCrossbow(
   recipe: IAutoMovieModelDraw<AutoMovieArchetypeBow.Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
+  spanning: AutoMovieArchetypeBow.Spanning = "cranequin",
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
@@ -154,19 +155,23 @@ export function declareCrossbow(
       },
     ],
     joints: [
-      {
-        id: "crank",
-        kind: "crank",
-        at: {
-          part: "stock",
-          align: { x: "max", y: "max", z: "max" },
-          offset: { z: -BOW_CROSSBOW.axle },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
-        },
-        radius: BOW_CROSSBOW.handle,
-        travel: turn,
-        carries: [],
-      },
+      ...(spanning === "cranequin"
+        ? [
+            {
+              id: "crank" as const,
+              kind: "crank" as const,
+              at: {
+                part: "stock",
+                align: { x: "max" as const, y: "max" as const, z: "max" as const },
+                offset: { z: -BOW_CROSSBOW.axle },
+                facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+              },
+              radius: BOW_CROSSBOW.handle,
+              travel: turn,
+              carries: [],
+            },
+          ]
+        : []),
       {
         id: "string",
         kind: "slider",
@@ -177,11 +182,15 @@ export function declareCrossbow(
         travel: BOW_CROSSBOW.travel,
         carries: ["nockingPoint"],
         rides: null,
-        follows: {
-          type: "ratio",
-          id: "crank",
-          ratio: BOW_CROSSBOW.travel / turn,
-        },
+        ...(spanning === "cranequin"
+          ? {
+              follows: {
+                type: "ratio" as const,
+                id: "crank" as const,
+                ratio: BOW_CROSSBOW.travel / turn,
+              },
+            }
+          : {}),
       },
       ...limbs.map(
         (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({

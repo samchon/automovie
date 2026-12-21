@@ -404,11 +404,9 @@ export namespace AutoMovieMotionHumanSport {
       "frontHip" | "frontKnee" | "frontAnkle" | "frontShoulder" | "rearHip" | "rearKnee" | "rearAnkle",
       IAutoMovieMotionHumanFitGoals.Landmark
     >>;
+    /** Optional starting-block prop id carrying `front` and `rear` pedal sites. */
+    on?: string;
   } & (
-    | { on: string; legLength?: never }
-    /** Greater trochanter to lateral malleolus in metres, Cavedon et al. (2019), Methods. */
-    | { on?: never; legLength: number }
-  ) & (
     | { drive?: never }
     | {
         /** Seconds after the gun to block exit, hand release and rear block exit. */
@@ -426,12 +424,13 @@ export namespace AutoMovieMotionHumanSport {
     const plate = (which: "front" | "rear"): IAutoMovieMotionFrameTarget => {
       if (props.on !== undefined) return { type: "site", entity: props.on, site: which };
       const side = which === "front" ? front : rear;
-      // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting.
+      // Cavedon et al., PLOS ONE 14:e0213979, Methods, anthropometry-driven setting
+      // measured from the bound performer's hip-to-ankle leg length (thigh + shank).
       const behind = which === "front" ? 0.6 : 0.6 + 0.45;
       return {
         type: "proportional", of: line,
         x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
-        z: { metres: -behind * props.legLength },
+        z: { shares: { thigh: -behind, shank: -behind } },
       };
     };
     const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
@@ -616,6 +615,9 @@ export namespace AutoMovieMotionHumanSport {
   export function kickBall(
     props: Aimed<IAutoMovieMotionHumanKickBall.IParams> & IDelivery & { foot: AutoMovieHumanSide },
   ): Play {
+    const instep = props.foot === "left" ? "instepLeft" : "instepRight";
+    // Keep the instep level (+Y dorsum up, +Z toes forward) with a forward
+    // knee pole and a 45-degree upward-forward swing follow-through.
     return ballContact("kickBall", props, {
       phases: [
         { name: "ready", length: props.backswing },
@@ -627,10 +629,36 @@ export namespace AutoMovieMotionHumanSport {
       names: { strokeEnd: "relax" },
       ...(props.manner === undefined ? {} : { manner: props.manner }),
     }, {
-      start: "strokeStart", limb: props.foot === "left" ? "leftLeg" : "rightLeg",
+      start: "start",
+      windupTime: "strokeStart",
+      windup: {
+        target: {
+          type: "proportional",
+          of: { type: "site", site: instep },
+          axes: "heading",
+          y: { shares: { footLength: 0.5 } },
+          z: { shares: { footLength: 0.5 } },
+        },
+      },
+      bend: {
+        type: "pole",
+        target: {
+          type: "proportional",
+          of: { type: "site", site: instep },
+          axes: "heading",
+          y: { shares: { hipHeight: 0.5 } },
+          z: { shares: { stature: 1 } },
+        },
+      },
+      limb: props.foot === "left" ? "leftLeg" : "rightLeg",
       effector: { type: "foot", side: props.foot, point: "instep" },
-      speed: props.contactSpeed, follow: props.follow,
+      speed: props.contactSpeed,
+      follow: props.follow,
+      through: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 },
       ...(props.follow > 0 && { braking: "rational" as const }),
+    }, undefined, {
+      y: { x: 0, y: -1, z: 0 },
+      z: { x: 0, y: 0, z: 1 },
     });
   }
 
@@ -671,9 +699,14 @@ export namespace AutoMovieMotionHumanSport {
     name: string,
     { ball, speed, lift, target }: { ball: string; speed?: number; lift?: number; target?: ILine },
     timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    delivery: Pick<IAutoMovieMotionHumanWeapon.IStrike<string>, "start" | "limb" | "speed" | "follow" | "braking">
-      & { effector: IAutoMovieMotionHumanEffector },
+    delivery: Pick<
+      IAutoMovieMotionHumanWeapon.IStrike<string>,
+      "start" | "limb" | "speed" | "follow" | "braking" | "through" | "bend" | "windup" | "windupTime"
+    > & { effector: IAutoMovieMotionHumanEffector },
     hand?: AutoMovieHumanSide,
+    facing: { y: IAutoMovieVector3; z: IAutoMovieVector3 } = {
+      y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 },
+    },
   ): Play {
     const centre = { type: "centre", entity: ball } as const;
     const toward: IAutoMovieMotionFrameTarget | undefined =
@@ -690,7 +723,7 @@ export namespace AutoMovieMotionHumanSport {
         tracking: "live", outcome: { type: "land" },
         target: {
           type: "proportional", of: line, z: { radii: { [ball]: -1 } },
-          facing: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
+          facing,
         },
       }),
     ];
@@ -1011,7 +1044,7 @@ export namespace AutoMovieMotionHumanSport {
   function racketStroke(props: IRacketStroke): Play {
     const { hand: side, implement, marks, manner } = props;
     const effector: IAutoMovieMotionHumanEffector = implement === undefined
-      ? { type: "hand", side, surface: "grip" }
+      ? { type: "hand", side, surface: "palm" }
       : { type: "held", prop: implement, site: "face" };
     const times = ["ready", "strokeStart", "stroke", "strokeEnd"] as const;
     return {
@@ -1031,7 +1064,10 @@ export namespace AutoMovieMotionHumanSport {
             ...(implement === undefined ? { shape: "fist" } : {}),
             stages: times.map((start) => ({
               type: "goal", start, ...(start === "strokeEnd" ? { end: "relax" } : { end: start }),
-              goal: { effector, target: marks[start], align: "frame", track: "live" },
+              goal: {
+                effector, target: marks[start], align: "frame", track: "live",
+                ...(implement === undefined ? { freedom: { type: "slab" as const, normal: { x: 0, y: 1, z: 0 } } } : {}),
+              },
             })),
           }),
         },
@@ -1046,8 +1082,10 @@ export namespace AutoMovieMotionHumanSport {
     approach?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
     /** Seconds or steady pace to return the hand after the pass. Omit to match `approach`. */
     back?: number | IAutoMovieMotionHumanPhasesPaced.IPace;
-    /** Seconds at the handover, or the performer's handover.hold when omitted. */
-    hold?: number;
+    /** Seconds both runners allow for the exchange after the pass instant. */
+    hold: number;
+    /** Authored live approach reaction delay in seconds when tracking the outgoing partner. */
+    delay?: number;
   };
 
   /** The outgoing palm faces back with fingers down. The incoming runner follows it live. */
@@ -1090,7 +1128,10 @@ export namespace AutoMovieMotionHumanSport {
         ...(receiving ? { shape: "flat" } : props.baton === undefined ? { shape: "fist" } : {}),
         stages: [{
           type: "goal", start: "pass", end: effector.type === "held" ? "pass" : "back",
-          goal: { effector, target, align: receiving ? "frame" : "contact", track: "live" },
+          goal: {
+            effector, target, align: receiving ? "frame" : "contact", track: "live",
+            ...(props.delay === undefined ? {} : { delay: props.delay }),
+          },
         }],
       }),
     ];
@@ -1122,7 +1163,7 @@ export namespace AutoMovieMotionHumanSport {
           phases: [
             { name: "running", event: false, fixed: true, length: { type: "film", time, before: travel } },
             { name: "reach", length: travel, fixed: true },
-            { name: "pass", length: props.hold ?? { type: "default", key: "handover.hold" }, fixed: true },
+            { name: "pass", length: props.hold, fixed: true },
             { name: "back", length: backTravel, fixed: true },
           ],
         },
@@ -1163,7 +1204,8 @@ export namespace AutoMovieMotionHumanSport {
       facing: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
     } : { type: "place", name: "floor" };
     const cover: IAutoMovieMotionFrameTarget = catcher
-      ? { type: "place", name: "hang", side: throwing }
+      ? { type: "place", name: "restSite", site: throwing === "left" ? "gripLeft" : "gripRight",
+        carrier: `${throwing}Shoulder` }
       : {
           type: "proportional", of: { type: "site", site: side === "left" ? "palmLeft" : "palmRight" },
           axes: "world", y: { metres: props.diameter },

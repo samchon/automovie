@@ -1,10 +1,10 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieExpression,
   IAutoMovieHumanVisemeWeights,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { statelessMotion } from "../compiler-services/statelessMotion";
 import { prepareApplySceneExpression } from "./prepareApplySceneExpression";
 
 /**
@@ -33,10 +33,5 @@ export function applySceneExpression(
   expression: IAutoMovieExpression | null,
   visemes?: IAutoMovieHumanVisemeWeights,
 ): void {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    prepareApplySceneExpression(compiler.motion, target)(expression, visemes);
-  } finally {
-    compiler.close();
-  }
+  prepareApplySceneExpression(statelessMotion(), target)(expression, visemes);
 }

@@ -53,7 +53,7 @@ test("the low five holds opposed palms at measured hip height and refuses a dist
   const a = arrival[0]!, b = arrival[1]!;
   const normal = { x: 0, y: 1, z: 0 };
   assert.ok(V.distance(a.translation, b.translation) < 0.001);
-  assert.ok(Math.abs(a.translation.y - 0.96) < 0.001);
+  assert.ok(Math.abs(a.translation.y - 0.96) < 0.001, JSON.stringify(a.translation));
   assert.ok(Q.rotateVector(a.rotation, normal).y > 0.999);
   assert.ok(Q.rotateVector(b.rotation, normal).y < -0.999);
   assert.deepEqual(sample(0.8), arrival);

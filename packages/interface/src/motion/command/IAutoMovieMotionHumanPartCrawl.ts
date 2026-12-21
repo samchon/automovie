@@ -32,6 +32,15 @@ export namespace IAutoMovieMotionHumanPartCrawl {
 
     /** The last limb has landed. */
     end: Instant;
+
+    /** Rear bearing limbs during the gait: knees or feet. */
+    rear?: "knee" | "foot";
+
+    /** Limb swing pairing: diagonal opposites or front/rear pairs. */
+    pairing?: "diagonal" | "paired";
+
+    /** Authored exit base reached at the action end (`standing` rises from `end` to `"end"`). */
+    exit?: "standing" | "kneeling" | "crouched";
   }
 
   /** A crawl along the entry heading, counted in cycles. */

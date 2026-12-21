@@ -219,9 +219,18 @@ export namespace AutoMovieMotionHumanReach {
    * @param props The instants, the hand, the region, the contact and the prop.
    */
   export function face<Instant extends string>(
-    props: IAutoMovieMotionHumanPartReachFace<Instant>["props"],
+    { contact, ...props }: Omit<IAutoMovieMotionHumanReach.IFace<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartReachFace<Instant> {
-    return { type: "reachFace", props };
+    const grip: boolean = props.prop !== undefined || contact === "phone" || contact === "drink";
+    return {
+      type: "reachFace",
+      props: {
+        ...props,
+        surface: grip ? "grip" : contact === "touch" ? "indexTip" : "palm",
+        bearing: !grip,
+        oppose: contact === "phone",
+      },
+    };
   }
 
   /**

@@ -28,6 +28,7 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import { prepareRelease } from "../human-release/prepareRelease";
 import { admitTaken } from "../human-against/admitTaken";
 import { prepareStrike, type IStrikeLocator } from "../human-strike/prepareStrike";
+import { clampOfferedTracks } from "../human-strike/clampOfferedTracks";
 import { prepareImpacts } from "../projectile-impact/prepareImpacts";
 import { fitRiders } from "./fitRiders";
 import { isMount, prepareMount } from "../human-mount/prepareMount";
@@ -201,14 +202,54 @@ export function bindKinematicReader(
   if (!initial.success) return initial;
   function context(fits: Fits, prior?: Reader): IGoalContext {
     const fittedCarrier = carrier(fits);
+    const declarations = new Map(material.declarations.map((prop) => [prop.id, prop]));
+    const resolvePropRoot = (id: string, instant: Reader.IInstant, seen: Set<string> = new Set()): ReturnType<typeof fittedCarrier> => {
+      if (seen.has(id)) return undefined;
+      seen.add(id);
+      const decl = declarations.get(id);
+      if (!decl || decl.tracks?.length) return undefined;
+      const limit = instant.side === undefined && instant.filmSecond === terminal
+        ? { filmSecond: terminal, side: "left" as const } : instant;
+      const activeCustody = held.custody.find((row) => row.prop === id &&
+        (limit.side === "left" ? row.interval.start < limit.filmSecond && limit.filmSecond <= row.interval.end
+          : row.interval.start <= limit.filmSecond && limit.filmSecond < row.interval.end));
+      if (activeCustody) {
+        const anchor = byId.has(activeCustody.carrier)
+          ? fittedCarrier(activeCustody.carrier, activeCustody.site, instant)
+          : resolvePropSite(activeCustody.carrier, activeCustody.site, instant, seen);
+        return anchor && Rigid.prepareCompose(anchor)(activeCustody.frame);
+      }
+      const placed = held.placed(id, limit);
+      if (placed) return placed;
+      if (decl.worn) {
+        const anchor = fittedCarrier(decl.worn.subject, decl.worn.bone, instant);
+        return anchor && Rigid.prepareCompose(anchor)(decl.worn.offset);
+      }
+      if (decl.mounted) {
+        const anchor = resolvePropSite(decl.mounted.prop, decl.mounted.point, instant, seen);
+        return anchor && Rigid.prepareCompose(anchor)(decl.mounted.offset);
+      }
+      if (decl.held || decl.mate) return undefined;
+      return decl.frame;
+    };
+    const resolvePropSite = (id: string, site: string | undefined, instant: Reader.IInstant, seen: Set<string> = new Set()): ReturnType<typeof fittedCarrier> => {
+      const root = resolvePropRoot(id, instant, seen);
+      if (!root) return undefined;
+      if (material.drives?.has(id)) return material.drives.at(id, site, instant, root);
+      if (site === undefined) return root;
+      const local = material.sites.get(id)?.get(site);
+      return local && Rigid.prepareCompose(root)(local);
+    };
     return {
       actors: new Set(byId.keys()), rigs, custody: held.custody, terminal, handlebars: held.handlebars,
-      declarations: new Map(material.declarations.map((prop) => [prop.id, prop])),
+      declarations,
       driven: new Map(),
       base: (id, instant) => base(id, instant, fits),
       props: { ...material, placed: held.placed,
         carrier(id, site, instant, selected) {
           if (byId.has(id)) return fittedCarrier(id, site, instant, selected);
+          const direct = resolvePropSite(id, site, instant);
+          if (direct) return direct;
           prior ??= prepareReader(fits, true);
           const frame = prior.prop(id, instant, site);
           return frame.success ? frame.value : undefined;
@@ -267,12 +308,43 @@ export function bindKinematicReader(
     const prior = prepareReader(fits, true);
     const before = context(fits, prior);
     if (swing) {
-      const result = prepareRelease(snapshot, before, prior);
+      // Yield passive carry tails on each releasing arm before sampling the
+      // throw's base pose: releaseSwing owns [swing.start, swing.end], and
+      // mergeGrips will truncate the passive carry tail at swing.start once
+      // the swing track is collected.
+      const swingYields: IGoalTrack[] = [];
+      for (const { row, parts } of timing.humans ?? []) for (const part of parts) {
+        if (part.type !== "custodyLaunch" || !part.props.swing || part.props.prop === undefined ||
+            part.props.sides.length !== 1) continue;
+        const side = part.props.sides[0]!;
+        const start = row.instants.find((instant) => instant.name === part.props.swing!.start)?.filmSecond;
+        if (start === undefined) continue;
+        swingYields.push({
+          performer: row.performer, action: row.action, limb: `${side}Arm`, held: part.props.prop,
+          start, end: start, at: () => ({ success: true, value: null }),
+        });
+      }
+      let releaseBefore = before;
+      let releasePrior = prior;
+      if (swingYields.length) {
+        const trimmed = mergeGrips(activeGrips, swingYields).slice(0, -swingYields.length);
+        const yielded = prepareGoalFits(mergeGrips(trimmed, arms), rigs, terminal, bind);
+        if (!yielded.success) return yielded;
+        const releaseFits = fitRiders(roots, rigs, yielded.value);
+        releasePrior = prepareReader(releaseFits, true);
+        releaseBefore = context(releaseFits, releasePrior);
+      }
+      const result = prepareRelease(snapshot, releaseBefore, releasePrior);
       if (!result.success) return result;
       release = result.value;
       collect(release);
     }
-    const strike = prepareStrike(snapshot, before);
+    const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
+      const sample = subjectAt(id, instant, incoming);
+      return sample?.errors?.length
+        ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
+    };
+    const strike = prepareStrike(snapshot, { ...before, traceEntry: traceEntry(fits) });
     if (!strike.success) return strike;
     locators = strike.value.locators;
     collect(strike.value);
@@ -285,20 +357,15 @@ export function bindKinematicReader(
     const takes = new Set(timing.humans?.filter(({ parts }) => parts.some((part) =>
       (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&
       part.props.require?.held?.some((item) => item.takenBy))));
-    const traceEntry = (incoming: Fits) => (id: string, instant: Reader.IInstant) => {
-      const sample = subjectAt(id, instant, incoming);
-      return sample?.errors?.length
-        ? { success: false as const, value: null, errors: sample.errors } : sample?.subject;
-    };
     for (const take of takes.size ? [false, true] : [false]) {
       const active = takes.size ? { ...snapshot, timing: { ...timing,
         humans: timing.humans?.filter((action) => takes.has(action) === take) } } : snapshot;
       const current = fits === initial.value ? before : context(fits, prepareReader(fits, true));
       const carriedDrives: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "gripDrive" }> }[] = [];
       const goals = prepareGoals(active, current.props, rigs, performers, current.base, held.custody, locators,
-        traceEntry(fits), carriedDrives);
+        traceEntry(fits), carriedDrives, held.refineInitialGrip);
       if (!goals.success) return goals;
-      collect(goals.value);
+      collect({ ...goals.value, arms: clampOfferedTracks(active, current, goals.value.arms) });
       const attach = activeGrips !== grips.value && (take || !takes.size);
       if (attach) activeGrips = grips.value;
       if (attach || goals.value.arms.length) {
@@ -345,8 +412,9 @@ export function bindKinematicReader(
     }
     const fingers = new Set<string>();
     for (const { row, parts } of timing.humans ?? [])
-      if (parts.some((part) => (part.type === "handClose" || part.type === "handSequence" || part.type === "handDriveHeld") &&
-          pending.has(part) && !consumed.has(part)))
+      if (parts.some((part) => part.type === "handFasten" ? consumed.has(part) :
+          (part.type === "handClose" || part.type === "handSequence" || part.type === "handDriveHeld" ||
+           (part.type === "pressSites" && part.props.arms === "kept")) && pending.has(part) && !consumed.has(part)))
         fingers.add(row.performer);
     if (fingers.size) {
       const wrists = fits;
@@ -375,9 +443,14 @@ export function bindKinematicReader(
       if (!bearing.success) return bearing;
       fits = bearing.value;
     }
-    for (const part of pending) if (!consumed.has(part))
+    for (const part of pending) if (!consumed.has(part)) {
+      const owner = timing.humans?.find((item) => item.parts.includes(part))?.row;
       return motionFailure("motion.goal", "service", part.type, "a registered target law",
-        "The goal has no admitted carrier binding.");
+        owner
+          ? `Action ${owner.action} (${owner.program}) for ${owner.performer} has unbound goal part "${part.type}".`
+          : `Goal part "${part.type}" has no admitted carrier binding.`,
+        owner ? [owner.performer, owner.action, part.type] : [part.type]);
+    }
   }
   const proof = locators.some((item) => item.taken) || timing.humans?.some(({ parts }) => parts.some((part) =>
     (part.type === "entered" || part.type === "enteredStanding" || part.type === "standingEntry") &&

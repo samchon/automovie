@@ -403,9 +403,6 @@ importers:
 
   packages/archetypes:
     dependencies:
-      '@automovie/geometry':
-        specifier: workspace:^
-        version: link:../geometry
       '@automovie/interface':
         specifier: workspace:^
         version: link:../interface
@@ -416,6 +413,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/geometry':
+        specifier: workspace:^
+        version: link:../geometry
       '@automovie/host':
         specifier: workspace:^
         version: link:../host

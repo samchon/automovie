@@ -58,18 +58,20 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   assert(response.refusal.message.includes(finding.reason));
   assert(response.refusal.message.includes(finding.fix));
   assert(response.refusal.errors?.some(({ location }) => location?.subject === "walker" && location.point !== undefined));
-  const { track, duration } = response.value;
+  const { track, duration, reflection } = response.value;
   assert(track.frames > 1 && duration > 0);
   const reader = SceneTrack.prepare(track);
   const hips = track.orders[0]!.indexOf("hips");
   assert(hips >= 0);
   const decoded: SceneTrack.ITransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const worldZ = (p: SceneTrack.ITransform["position"]): number =>
+    reflection[2]! * p.x + reflection[6]! * p.y + reflection[10]! * p.z + reflection[14]!;
   reader.seek(0);
   reader.read(hips * SceneTrack.STRIDE, decoded);
-  const start = decoded.position.z;
+  const start = worldZ(decoded.position);
   reader.seek(duration);
   reader.read(hips * SceneTrack.STRIDE, decoded);
-  const travel = Math.abs(decoded.position.z - start);
+  const travel = Math.abs(worldZ(decoded.position) - start);
   assert(travel > 0.25 && travel < 3, `the displayed route travels only its feasible prefix (${travel} m)`);
   assert(!response.value.timeline.tracks.some(({ spans }) =>
     spans.some(({ events }) => events.some(({ name }) => name === "arrive")),
@@ -183,7 +185,7 @@ const CUE_VEHICLE_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"
 };
 
 test("an unavailable vehicle cue holds its prop and dependent action while other motion plays", (): void => {
-  const { act, object, person } = SceneBuild;
+  const { act, person } = SceneBuild;
   const composition: IPlaygroundComposition = {
     version: 3,
     seed: "independent-vehicle-cues",
@@ -200,11 +202,11 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
     mutuals: [],
     objects: [
       {
-        ...object("released", "createCar", "sedan", 4, 0),
+        ...SceneBuild.car("released", "sedan", 4, 0),
         trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       },
       {
-        ...object("held", "createCar", "sedan", 7, 0),
+        ...SceneBuild.car("held", "sedan", 7, 0),
         trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "unplayed" }] },
       },
     ],
@@ -240,7 +242,7 @@ test("an unavailable vehicle cue holds its prop and dependent action while other
 });
 
 test("an unavailable overlay cue retains its base and the following action", (): void => {
-  const { act, object, person } = SceneBuild;
+  const { act, person } = SceneBuild;
   const prepared = PlaygroundPerformance.prepare({
     version: 3,
     seed: "unavailable-overlay-cue",
@@ -256,7 +258,7 @@ test("an unavailable overlay cue retains its base and the following action", ():
     ])],
     mutuals: [],
     objects: [{
-      ...object("car", "createCar", "sedan", 4, 0),
+      ...SceneBuild.car("car", "sedan", 4, 0),
       trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "missing", event: "end" }] },
     }],
   });
@@ -269,7 +271,7 @@ test("an unavailable overlay cue retains its base and the following action", ():
 });
 
 test("an unavailable joint key retains the same vehicle's drive and earlier joint keys", (): void => {
-  const { act, object, person } = SceneBuild;
+  const { act, person } = SceneBuild;
   const missing = { of: "missing-door-cue", event: "end" };
   const opened = { of: "door-open", event: "start" };
   const prepared = PlaygroundPerformance.prepare({
@@ -285,7 +287,7 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
     ],
     mutuals: [],
     objects: [{
-      ...object("car", "createCar", "sedan", 4, 0),
+      ...SceneBuild.car("car", "sedan", 4, 0),
       trajectory: { ...CUE_VEHICLE_ROUTE, at: [{ of: "ready", event: "end" }] },
       joints: { driverDoor: [
         { seconds: 0, value: 0 },
@@ -311,7 +313,7 @@ test("an unavailable joint key retains the same vehicle's drive and earlier join
 });
 
 test("two vehicles cannot create each other's departure cues", (): void => {
-  const { act, object, person } = SceneBuild;
+  const { act, person } = SceneBuild;
   const links = [{ car: "east", cue: "west-ready" }, { car: "west", cue: "east-ready" }];
   const prepared = PlaygroundPerformance.prepare({
     version: 3,
@@ -322,7 +324,7 @@ test("two vehicles cannot create each other's departure cues", (): void => {
     ])),
     mutuals: [],
     objects: links.map(({ car }, index) => ({
-      ...object(car, "createCar", "sedan", index * 3 + 4, 0),
+      ...SceneBuild.car(car, "sedan", index * 3 + 4, 0),
       trajectory: {
         ...CUE_VEHICLE_ROUTE,
         at: [{ of: `${car}-ready`, event: "end" }],

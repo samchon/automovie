@@ -249,18 +249,36 @@ export function humanHeadMassSourcePrepare(
     if (existing !== undefined) {
       if (!humanHeadSectionConstraintsAccepted(side - existing[1], side))
         throw new Error("Tragion and co-level facial breadth constraints conflict");
-    } else widths.splice(height < m.zygion[1] ? 1 : 2, 0, [height, side]);
+    } else {
+      const next = widths.findIndex(([station]) => station > height);
+      widths.splice(next < 0 ? widths.length : next, 0, [height, side]);
+    }
   }
+  // The calipers constrain position. Only the jaw and vault meet a
+  // stationary neighbouring guide. Fit the interior tangents together
+  // instead of flattening the cheek at every measurement.
+  const cheek = AutoMovieGeometryViewOutline.create({
+    knots: widths.map(([station, value], i): IAutoMovieViewPart.IKnot => ({
+      site: `cheek.${i}`, station, value,
+      ...(i === 0 || i === widths.length - 1
+        ? { jet: { first: 0, second: 0 } }
+        : {}),
+    })),
+    range: { minimum: 0, maximum: null },
+  });
+  if (!cheek.success)
+    throw new Error(`Head lateral calipers: ${humanResultReason(cheek)}`);
+  const lateral: IAutoMovieViewOutline.IOutline = cheek.value;
   function widthAt(y: number): number {
     if (y >= g)
       return (
         (plan.breadth / 2) * humanHeadVaultCranialWidth(plan, y)
       );
-    for (let i: number = widths.length - 2; i >= 0; --i) {
-      const [a, low]: [number, number] = widths[i]!;
-      if (y < a) continue;
-      const [b, high]: [number, number] = widths[i + 1]!;
-      return low + (high - low) * readHumanQuinticShare((y - a) / (b - a));
+    if (y >= m.gonion[1]) {
+      const value = AutoMovieGeometryViewOutlineRead.value(lateral, y);
+      if (!value.success)
+        throw new Error(`Head lateral calipers: ${humanResultReason(value)}`);
+      return value.value;
     }
     const lower: number = neck?.band[1] ?? plan.y0;
     return (

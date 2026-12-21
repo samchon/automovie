@@ -9,39 +9,55 @@ import type {
 } from "@automovie/interface";
 
 import { readPhysicalGeometryContactReceipt } from "../physical-geometry/readPhysicalGeometryContactReceipt";
+import type { ISweptBoundedItem } from "../spatial-search/ISweptBoundedItem";
+import { sweepBipartiteBoundedPairs } from "../spatial-search/sweepBipartiteBoundedPairs";
+import { sweepBoundedPairs } from "../spatial-search/sweepBoundedPairs";
 import { activeAllowances } from "./activeAllowances";
 import { classifyContact } from "./classifyContact";
 
-interface ILeaf {
+interface ILeaf extends ISweptBoundedItem {
   id: string;
   region: string | undefined;
   geometry: NonNullable<Scene.IPart["geometry"]>;
-  bounds: IAutoMovieSubjectBox;
-  margin: number;
 }
 
-interface ICluster {
-  leaves: ILeaf[];
-  bounds: IAutoMovieSubjectBox;
+interface ICluster extends ISweptBoundedItem {
   margin: number;
+  leaves: ILeaf[];
   children?: ICluster[];
 }
 
-const axes = ["x", "y", "z"] as const;
 const FLOAT32_EPSILON: number = AutoMovieGeometryMath.pow(2, -23);
+
+function orderText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 function append(map: Map<string, ICluster>, key: string, leaf: ILeaf): void {
   const cluster: ICluster | undefined = map.get(key);
   if (!cluster) {
-    map.set(key, { bounds: structuredClone(leaf.bounds), margin: leaf.margin, leaves: [leaf] });
+    const b: IAutoMovieSubjectBox = leaf.bounds;
+    map.set(key, {
+      key,
+      bounds: {
+        min: { x: b.min.x, y: b.min.y, z: b.min.z },
+        max: { x: b.max.x, y: b.max.y, z: b.max.z },
+      },
+      margin: leaf.margin,
+      leaves: [leaf],
+    });
     return;
   }
   cluster.leaves.push(leaf);
-  cluster.margin = Math.max(cluster.margin, leaf.margin);
-  for (const axis of axes) {
-    cluster.bounds.min[axis] = Math.min(cluster.bounds.min[axis], leaf.bounds.min[axis]);
-    cluster.bounds.max[axis] = Math.max(cluster.bounds.max[axis], leaf.bounds.max[axis]);
-  }
+  if (leaf.margin > cluster.margin) cluster.margin = leaf.margin;
+  const cb: IAutoMovieSubjectBox = cluster.bounds;
+  const lb: IAutoMovieSubjectBox = leaf.bounds;
+  if (lb.min.x < cb.min.x) cb.min.x = lb.min.x;
+  if (lb.max.x > cb.max.x) cb.max.x = lb.max.x;
+  if (lb.min.y < cb.min.y) cb.min.y = lb.min.y;
+  if (lb.max.y > cb.max.y) cb.max.y = lb.max.y;
+  if (lb.min.z < cb.min.z) cb.min.z = lb.min.z;
+  if (lb.max.z > cb.max.z) cb.max.z = lb.max.z;
 }
 
 function regions(cluster: ICluster): ICluster[] {
@@ -52,10 +68,18 @@ function regions(cluster: ICluster): ICluster[] {
   return cluster.children;
 }
 
-function overlaps(a: ICluster | ILeaf, b: ICluster | ILeaf): boolean {
-  const margin: number = Math.max(a.margin, b.margin);
-  return axes.every((axis) => a.bounds.min[axis] <= b.bounds.max[axis] + margin &&
-    b.bounds.min[axis] <= a.bounds.max[axis] + margin);
+function overlaps(a: ISweptBoundedItem, b: ISweptBoundedItem): boolean {
+  const margin: number = a.margin > b.margin ? a.margin : b.margin;
+  const ab: IAutoMovieSubjectBox = a.bounds;
+  const bb: IAutoMovieSubjectBox = b.bounds;
+  return (
+    ab.min.x <= bb.max.x + margin &&
+    bb.min.x <= ab.max.x + margin &&
+    ab.min.y <= bb.max.y + margin &&
+    bb.min.y <= ab.max.y + margin &&
+    ab.min.z <= bb.max.z + margin &&
+    bb.min.z <= ab.max.z + margin
+  );
 }
 
 export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exclusions) => {
@@ -79,11 +103,10 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
     compared[kind]++;
     return true;
   }
-  const order = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
   const comparePair = (a: IAutoMovieUnavailableCollisionPair, b: IAutoMovieUnavailableCollisionPair): number =>
-    order(a.first, b.first) || order(a.second, b.second);
+    orderText(a.first, b.first) || orderText(a.second, b.second);
   // Fix traversal before charging the finite budget, including group and region ties.
-  for (const { id, geometry, group, region } of [...request.parts].sort((a, b) => order(a.id, b.id))) {
+  for (const { id, geometry, group, region } of [...request.parts].sort((a, b) => orderText(a.id, b.id))) {
     if (!geometry) {
       unboundedParts.push(id);
       continue;
@@ -91,35 +114,43 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
     if (geometry.kind === "shape" && geometry.basis === "proxy") proxyParts.push(id);
     const bounds: IAutoMovieSubjectBox = geometry.kind === "envelope" ? geometry.bounds :
       AutoMovieGeometryPhysics.preparePhysicalShapeBounds(geometry.collider.shape)(geometry.collider.pose);
-    if (axes.some((axis) => !Number.isFinite(bounds.min[axis]) || !Number.isFinite(bounds.max[axis]) ||
-        bounds.min[axis] > bounds.max[axis])) {
+    if (
+      !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x) || bounds.min.x > bounds.max.x ||
+      !Number.isFinite(bounds.min.y) || !Number.isFinite(bounds.max.y) || bounds.min.y > bounds.max.y ||
+      !Number.isFinite(bounds.min.z) || !Number.isFinite(bounds.max.z) || bounds.min.z > bounds.max.z
+    ) {
       unboundedParts.push(id);
       continue;
     }
     // Same native float margin as placePersistentProxyGeometry in render.
-    const margin: number = 32 * FLOAT32_EPSILON * Math.max(1,
-      ...axes.flatMap((axis) => [Math.abs(bounds.min[axis]), Math.abs(bounds.max[axis])]));
+    const margin: number = 32 * FLOAT32_EPSILON * Math.max(
+      1,
+      Math.abs(bounds.min.x), Math.abs(bounds.max.x),
+      Math.abs(bounds.min.y), Math.abs(bounds.max.y),
+      Math.abs(bounds.min.z), Math.abs(bounds.max.z),
+    );
     const key: string = JSON.stringify(group ? [group.kind, group.id] : [id]);
     if (group && groups.has(key)) internal.set(key, group);
-    append(groups, key, { id, geometry, bounds, margin, region });
+    append(groups, key, { key: id, id, geometry, bounds, margin, region });
   }
   function compare(a: ICluster, b: ICluster): void {
-    for (const p of a.leaves) for (const q of b.leaves) {
+    sweepBipartiteBoundedPairs(a.leaves, b.leaves, (p: ILeaf, q: ILeaf, separated: boolean): boolean => {
+      if (separated) return spend("parts");
       const [x, y] = p.id < q.id ? [p, q] : [q, p];
       const first: string = x.id;
       const second: string = y.id;
-      if (exclusions?.get(first)?.has(second) || exclusions?.get(second)?.has(first)) continue;
-      if (!spend("parts")) return;
-      if (!overlaps(x, y)) continue;
+      if (exclusions?.get(first)?.has(second) || exclusions?.get(second)?.has(first)) return true;
+      if (!spend("parts")) return false;
+      if (!overlaps(x, y)) return true;
       const allowance: number | null = depths.get(first)?.get(second) ?? null;
       if (x.geometry.kind === "envelope" || y.geometry.kind === "envelope") {
         findings.push({ first, second, seconds, allowance, basis: "envelope", status: "candidate",
           separation: null, point: null });
-        continue;
+        return true;
       }
-      if (!spend("shapes")) return;
+      if (!spend("shapes")) return false;
       const basis = x.geometry.basis === "displayed" && y.geometry.basis === "displayed" ? "displayed" : "proxy";
-      const margin: number = Math.max(x.margin, y.margin);
+      const margin: number = x.margin > y.margin ? x.margin : y.margin;
       let hit: IAutoMovieContactReceipt | null;
       try {
         const firstCollider = x.geometry.collider;
@@ -130,29 +161,30 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (request, exc
           ));
       } catch {
         unavailablePairs.push({ first, second });
-        continue;
+        return true;
       }
-      if (!hit) continue;
+      if (!hit) return true;
       const { point, separation } = hit;
       findings.push({ first, second, seconds, allowance, point, separation, basis,
         status: classifyContact(basis, -separation, margin, allowance) });
-    }
+      return true;
+    });
   }
   const clusters: ICluster[] = [...groups.values()];
-  pairs: for (let i: number = 0; i < clusters.length; i++) for (let j: number = i + 1; j < clusters.length; j++) {
-    const a: ICluster = clusters[i]!;
-    const b: ICluster = clusters[j]!;
-    if (!spend("groups")) break pairs;
-    if (!overlaps(a, b)) continue;
+  sweepBoundedPairs(clusters, (a: ICluster, b: ICluster, separated: boolean): boolean => {
+    if (!spend("groups")) return false;
+    if (separated) return true;
+    if (!overlaps(a, b)) return true;
     if (refinement === "region") {
-      for (const x of regions(a)) for (const y of regions(b)) {
-        if (!spend("regions")) break pairs;
+      sweepBipartiteBoundedPairs(regions(a), regions(b), (x: ICluster, y: ICluster, regionSeparated: boolean): boolean => {
+        if (!spend("regions")) return false;
+        if (regionSeparated) return true;
         if (overlaps(x, y)) compare(x, y);
-        if (budgetExhausted) break pairs;
-      }
+        return !budgetExhausted;
+      });
     } else compare(a, b);
-    if (budgetExhausted) break pairs;
-  }
+    return !budgetExhausted;
+  });
   findings.sort(comparePair);
   unavailablePairs.sort(comparePair);
   return { findings, unboundedParts, proxyParts, unavailablePairs, internalGroups: [...internal.values()],

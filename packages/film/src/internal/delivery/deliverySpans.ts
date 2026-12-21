@@ -34,19 +34,14 @@ export function deliverySpans(
       if (shot.clip !== null && !clip) return null;
       // The manifest holds the final encoded frame until the exclusive end.
       const last: number = b - 1;
+      if (a !== first && shot.origin !== a) return null;
       const start: number | null = clock.seconds(a, edit.frameRate).value;
-      const end: number | null = clock.seconds(last, edit.frameRate).value;
-      if (start === null || end === null || !Number.isSafeInteger(shot.origin) || shot.origin < 0 || shot.origin > a)
-        return null;
-      // The manifest reader subtracts the authored opening from display
-      // seconds. A grid-aligned shot keeps the frame difference exact.
-      const opening: number | undefined = shot.outputStartSeconds;
-      if (opening !== undefined && !(opening >= 0 && Number.isFinite(opening))) return null;
-      const localStart: number | null = opening === undefined ? clock.seconds(a, edit.frameRate, shot.origin).value :
-        a === shot.origin ? 0 : start - opening;
-      const localEnd: number | null = opening === undefined ? clock.seconds(last, edit.frameRate, shot.origin).value :
-        last === shot.origin ? 0 : end - opening;
-      if (localStart === null || localEnd === null || (a > shot.origin && localStart <= 0) ||
+      const end: number | null = last === a ? start : clock.seconds(last, edit.frameRate).value;
+      const localStart: number | null = clock.seconds(a, edit.frameRate, shot.origin, shot.outputStartSeconds).value;
+      const localEnd: number | null = last === a
+        ? localStart
+        : clock.seconds(last, edit.frameRate, shot.origin, shot.outputStartSeconds).value;
+      if (start === null || end === null || localStart === null || localEnd === null ||
         (last > a && localEnd <= localStart) ||
         (clip && localEnd > clip.duration)) return null;
       const origin: number = shot.sourceStartSeconds ?? 0;

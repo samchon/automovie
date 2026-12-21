@@ -31,7 +31,7 @@ export function saveMemo(
   } else if (encoded.unordered) result = orderMaps(result);
   const hash: string = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes);
   const verified: number = request.forest.revision;
-  const changed: number = old?.value?.digest === hash && !frame.untracked && !old.untracked && !old.restored
+  const changed: number = old?.digest === hash && !frame.untracked && !old.untracked && !old.restored
     && frame.durability >= old.durability
     ? backdate(old.changed, frame.changed, old.durability, frame.durability)
     : old ? verified : frame.changed;
@@ -55,7 +55,7 @@ export function saveMemo(
   const argument: IIntern | undefined = key.input !== null && typeof key.input === "object"
     ? store.values.get(key.input) : undefined;
   const header: IEncoding = encode({
-    id, entry, name, key: argument ? { ...key, input: argument.digest } : key,
+    id, entry, name, digest: hash, key: argument ? { ...key, input: argument.digest } : key,
     ...frame, inserted, access, count, references, changed, verified, bytes: 0,
     extras: [...extras.values()],
   });
@@ -75,7 +75,7 @@ export function saveMemo(
   if (argument) ++argument.references;
   value.durability = Math.min(value.durability, frame.durability);
   const memo: IMemo = {
-    ...frame, id, entry, name, key, argument, changed, verified, value, inserted, count, references, access, extras,
+    ...frame, id, entry, name, digest: hash, key, argument, changed, verified, value, inserted, count, references, access, extras,
     bytes: header.overhead, owners: header.owners,
   };
   store.memos.set(id, memo);

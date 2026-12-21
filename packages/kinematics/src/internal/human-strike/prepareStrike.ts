@@ -13,6 +13,7 @@ import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { bindTool } from "./bindTool";
 import type { IPreparedStrike } from "./IPreparedStrike";
 import type { IStrikeLocator } from "./IStrikeLocator";
+import { prepareOfferBlocks } from "./prepareOfferBlocks";
 import { strikeMaterial } from "./strikeMaterial";
 import { strikePlan } from "./strikePlan";
 import { strikeTrack } from "./strikeTrack";
@@ -24,9 +25,11 @@ export function prepareStrike(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
 ): IAutoMovieResult<IPreparedStrike, IAutoMovieCompilerFinding, null> {
-  const arms: IGoalTrack[] = [];
+  const offers = prepareOfferBlocks(snapshot, context);
+  if (!offers.success) return offers;
+  const arms: IGoalTrack[] = [...offers.value.arms];
   const locators: IStrikeLocator[] = [];
-  const consumed = new Set<IHumanAction.Part>();
+  const consumed = new Set<IHumanAction.Part>(offers.value.consumed);
   for (const { row, parts } of snapshot.timing.humans ?? []) {
     if (!context.actors.has(row.performer)) continue;
     let tool: Custody.ITool | undefined;
@@ -55,7 +58,7 @@ export function prepareStrike(
           "The permitted parry has no wielded blade.", [row.action, "taken"]);
       const material = strikeMaterial(context, row, plan, tool, part.props.start);
       if (!material.success) return material;
-      const track = strikeTrack(context, row, plan, material.value);
+      const track = strikeTrack(context, row, plan, material.value, offers.value.blocks.get(part));
       if (!track.success) return track;
       arms.push(track.value.track);
       if (plan.feint !== undefined || plan.contact > plan.end) continue;

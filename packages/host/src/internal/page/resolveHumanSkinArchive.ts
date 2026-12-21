@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import * as path from "node:path";
 
 import { type IResolvedHumanSkinArchive } from "./IResolvedHumanSkinArchive";
@@ -9,12 +10,13 @@ import { type IResolvedHumanSkinArchive } from "./IResolvedHumanSkinArchive";
  * version change never collides with a previous archive:
  * `<root>/node_modules/.cache/automovie/human-skin/<version>/<hash>`. The
  * caller validates both parts against the route grammar; this function owns
- * only the layout. Writers create `folder` lazily.
+ * the layout and the compiler supplies the source-specific address. Writers create `folder` lazily.
  */
 export function resolveHumanSkinArchive(
   root: string,
   version: string,
   hash: string,
+  sdkIdentity: string,
 ): IResolvedHumanSkinArchive {
   const folder: string = path.join(
     root,
@@ -24,5 +26,6 @@ export function resolveHumanSkinArchive(
     "human-skin",
     version,
   );
-  return { folder, file: path.join(folder, hash) };
+  const address: string = AutoMovieCompiler.skinAddress(`sha256:${hash}`, sdkIdentity);
+  return { folder, file: path.join(folder, address.slice("sha256:".length)) };
 }

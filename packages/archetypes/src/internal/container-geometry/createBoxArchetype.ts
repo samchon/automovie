@@ -30,7 +30,14 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Dimension
 > {
   const { location, id, sideHandles, load = 0, ...fixed } = params;
-  const { width, height, depth, mass } = fixed;
+  const width = { dimension: "width" } as const;
+  const height = { dimension: "height" } as const;
+  const depth = { dimension: "depth" } as const;
+  const gross = {
+    operator: "+",
+    left: { dimension: "mass" },
+    right: { dimension: "load" },
+  } as const;
   const bars: boolean = sideHandles === true;
   return {
     type: "model",
@@ -66,7 +73,12 @@ export function createBoxArchetype(
     ],
     sites: [
       ...SIDES.map(
-        (side): IAutoMovieModelSite<AutoMovieArchetypeBox.Affordance> => {
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<AutoMovieArchetypeBox.Affordance>,
+          AutoMovieArchetypeBox.Dimension
+        > => {
           const facing = {
             out: { x: side.out, y: 0, z: 0 },
             along: { x: 0, y: 0, z: 1 },
@@ -109,7 +121,7 @@ export function createBoxArchetype(
       },
     ],
     physics: {
-      mass: mass + load,
+      mass: gross,
       material: "paper",
     },
   };

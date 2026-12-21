@@ -90,3 +90,28 @@ test("a throw-in without a flight time uses the recorded release angle and two p
   assert.equal(launch.props.aim.elevation, 30);
   assert.deepEqual(launch.props.sides, ["left", "right"]);
 });
+
+test("a mimed racket stroke keeps fist handShape directly on multi-stage reachArm", () => {
+  const play = Sport.racket({
+    kind: "squashDrive",
+    hand: "right",
+    stance: {
+      contacts: [{ effector: { type: "foot", side: "left" } }, { effector: { type: "foot", side: "right" } }],
+      ends: "standing",
+    },
+    phases: [
+      { name: "approach", length: 0.36, fixed: true, event: false },
+      { name: "ready", length: 0.05, fixed: true },
+      { name: "strokeStart", length: 0.19, fixed: true },
+      { name: "stroke", length: 0.2, fixed: true },
+      { name: "strokeEnd", length: 0.05, fixed: true },
+      { name: "relax", length: 0.12, fixed: true },
+    ],
+    marks: { ready: root, strokeStart: root, stroke: root, strokeEnd: root },
+  });
+  const swing = play.binding?.operands?.swing;
+  assert.ok(swing?.type === "reachArm");
+  assert.equal(swing.props.shape, "fist");
+  assert.equal(swing.props.stages.length, 4);
+  assert.equal(play.binding?.groups?.grip, undefined);
+});

@@ -73,16 +73,19 @@ describe("PlaygroundAddress", (): void => {
   });
 
   test("names the version it needs and refuses text that is no composition", (): void => {
-    assert.throws(
-      (): unknown => PlaygroundAddress.decode(saved(composition(4, []))),
-      { message: "The address carries a composition of version 4; this page reads versions 1 and 2 and 3" },
-    );
+    for (const version of [1, 2, 4])
+      assert.throws(
+        (): unknown => PlaygroundAddress.decode(saved(composition(version, []))),
+        { message: `The address carries a composition of version ${version}; this page reads version 3` },
+      );
     for (const hash of ["#c=%%%", saved(7), saved(null)])
       assert.throws((): unknown => PlaygroundAddress.decode(hash), { message: "The address carries a composition that cannot be read" }, hash);
     const refused: Record<string, unknown>[] = [
       { ...composition(3, []), seed: 1 },
       composition(3, [{ name: "walk" }]),
       composition(3, [{ name: "walk", params: {}, over: [{ params: {} }] }]),
+      composition(3, [], { objects: [{ subject: "crate", producer: "box", seed: "12", x: 0, z: 0, yaw: 0 }] }),
+      composition(3, [], { objects: [{ subject: "helm", producer: "createCostumeHelmet", x: 0, z: 0, yaw: 0, worn: { subject: "ana", slot: "head" } }] }),
       composition(3, [], { objects: [{ subject: "fish", producer: "createFish", params: { widths: ["bad"] }, x: 0, z: 0, yaw: 0 }] }),
       composition(3, [], { objects: [{ subject: "scull", producer: "createDoubleScull", x: 0, z: 0, yaw: 0, trajectory: { cruise: 1, legs: [], row: { stroke: 2.4, driveEnd: 0.7, recoveryStart: 0.25, bladeClearance: 0.04 } } }] }),
       composition(3, [], { objects: [{ subject: "cart", producer: "cart", x: 0, z: 0, yaw: 0, tow: { leader: "horse", site: "hitch" }, trajectory: { cruise: 1, legs: [] } }] }),
@@ -92,7 +95,7 @@ describe("PlaygroundAddress", (): void => {
       assert.throws((): unknown => PlaygroundAddress.decode(saved(value)), { message: "The address carries a composition that cannot be read" });
   });
 
-  test("round-trips a garment, refuses one without a wearer and names what replaces trousers on a rig", (): void => {
+  test("round-trips a garment and refuses one without a wearer or an unsupported cloth law", (): void => {
     const trousers = { subject: "trousers", kind: "trousers", wearer: "ana" };
     const worn: Record<string, unknown> = composition(3, [], { garments: [trousers] });
     assert.deepEqual(PlaygroundAddress.decode(saved(worn)), worn);
@@ -105,93 +108,50 @@ describe("PlaygroundAddress", (): void => {
         ...composition(3, []), performers: [],
         entityMotion: { end: 1, laws: [], cloth: { name: "AutoMovieMotionGarmentPose.carry", subject: "trousers", lift: 0.3 } },
       })),
-      /name the trousers in garments/,
+      { message: "The address carries a composition that cannot be read" },
     );
   });
 
-  test("reads a saved text seed as the number the former producer received", (): void => {
-    const decoded: IPlaygroundComposition | null = PlaygroundAddress.decode(saved(composition(1, [], {
-      objects: [{ subject: "crate", producer: "box", seed: "12", x: 0, z: 0, yaw: 0 }],
-    })));
-    assert.equal(decoded!.objects![0]!.seed, 12);
-  });
-
-  test("moves a stand's seconds into its hold and tags every untagged cut, through nested overlays", (): void => {
-    const action: IPlaygroundComposition.IAction = firstAction(saved(composition(2, [
+  test("round-trips tagged cuts through nested overlays and refuses untagged cut shapes", (): void => {
+    const action: IPlaygroundComposition.IAction = firstAction(saved(composition(3, [
       {
         name: "walk",
         params: {},
-        until: { share: 0.5 },
+        until: { type: "share", ratio: 0.5 },
         over: [
-          { name: "stand", params: { seconds: 2 }, until: { type: "share", share: 0.25 } },
-          { name: "stand", params: { seconds: 2, hold: 1 }, until: { of: "ana", event: "contact" } },
+          { name: "stand", params: { hold: 2 }, until: { type: "event", event: "impact" } },
+          { name: "stand", params: { hold: 1 }, until: { type: "anchor-event", of: "ana", event: "contact" } },
         ],
       },
     ])));
     assert.deepEqual(action.until, AutoMovieKinematicsScheduleCut.normalize({ type: "share", ratio: 0.5 }));
     assert.deepEqual(action.over!.map((over) => [over.params, over.until]), [
-      [{ hold: 2 }, AutoMovieKinematicsScheduleCut.normalize({ type: "share", ratio: 0.25 })],
-      [{ seconds: 2, hold: 1 }, AutoMovieKinematicsScheduleCut.normalize({ type: "anchor-event", of: "ana", event: "contact" })],
+      [{ hold: 2 }, AutoMovieKinematicsScheduleCut.normalize({ type: "event", event: "impact" })],
+      [{ hold: 1 }, AutoMovieKinematicsScheduleCut.normalize({ type: "anchor-event", of: "ana", event: "contact" })],
     ]);
+    for (const untagged of [
+      { share: 0.5 },
+      { event: "impact" },
+      { of: "ana", event: "contact" },
+      { type: "share", share: 0.25 },
+    ])
+      assert.throws(
+        (): unknown => PlaygroundAddress.decode(saved(composition(3, [{ name: "walk", params: {}, until: untagged }]))),
+      );
   });
 
-  test("turns a saved face contact into the current task with its hand, dwell and mirrored region", (): void => {
-    const contact = (params: Record<string, unknown>): IPlaygroundComposition.IAction["params"] =>
-      firstAction(saved(composition(2, [{ name: "handToFace", params }]))).params;
-    assert.deepEqual(contact({ contact: { type: "drink" } }), { kind: "drink", hand: "right", strokeSeconds: 1.71, hold: 0 });
-    assert.deepEqual(contact({ contact: { type: "phone", prop: "phone" }, hold: 2 }), {
-      kind: "phone", prop: "phone", strokeSeconds: 0, hold: 2,
-    });
-    assert.deepEqual(contact({ hand: "left", contact: { type: "touch", region: "cheekLeft" } }), {
-      hand: "left",
-      strokeSeconds: 0,
-      kind: {
-        type: "row",
-        row: {
-          region: "cheekRight",
-          effector: { surface: "indexTip", shape: "point" },
-          kind: "hold",
-          count: 1,
-          hold: 1,
-          tangent: "across",
-          head: 0,
-          at: "atFace",
-        },
-      },
-    });
-    const wipe = contact({ contact: { type: "wipe", region: "foreheadCentre" } }) as Record<string, unknown>;
-    assert.deepEqual([wipe.strokeSeconds, (wipe.kind as { row: { kind: string; hold: number } }).row.kind], [0.6, "rub"]);
-    for (const [params, message] of [
-      [{ contact: "drink" }, "The address carries a face contact that cannot be read"],
-      [{ contact: { type: "drink" }, hold: "1" }, "The address carries a face contact that cannot be read"],
-      [{ contact: { type: "phone", prop: " " } }, "The address carries a face prop that cannot be read"],
-      [{ contact: { type: "pat", region: "cheekLeft" } }, "The address carries a face contact that cannot be read"],
-      [{ contact: { type: "touch", region: "" } }, "The address carries a face contact that cannot be read"],
-    ] as const)
-      assert.throws((): unknown => contact(params), { message });
-  });
-
-  test("keeps authored impulses to version 3, tags their saved sites and refuses a damaged or unowned one", (): void => {
-    const impulse = { kind: "impulse", subject: "ana", seconds: 1, at: "chest", impulse: { x: 1, y: 0, z: 0 } };
-    const point = { kind: "impulse", subject: "ana", time: 2, at: { bone: "head", point: { x: 0, y: 0.1, z: 0 } }, impulse: { x: 0, y: 0, z: 1 } };
-    const decoded: IPlaygroundComposition | null = PlaygroundAddress.decode(saved(composition(3, [], { forces: [impulse, point] })));
-    assert.deepEqual(decoded!.forces, [
-      { kind: "impulse", subject: "ana", time: 1, at: { type: "region", region: "chest" }, impulse: { x: 1, y: 0, z: 0 } },
-      { kind: "impulse", subject: "ana", time: 2, at: { type: "bone", bone: "head", point: { x: 0, y: 0.1, z: 0 } }, impulse: { x: 0, y: 0, z: 1 } },
-    ]);
-    assert.throws(
-      (): unknown => PlaygroundAddress.decode(saved(composition(2, [], { forces: [impulse] }))),
-      { message: "Authored impulses require composition version 3" },
-    );
-    assert.throws(
-      (): unknown => PlaygroundAddress.encode(composition(2, [], { forces: [] }) as unknown as IPlaygroundComposition),
-      { message: "Authored impulses require composition version 3" },
-    );
+  test("round-trips tagged authored impulses and refuses untagged, damaged or unowned ones", (): void => {
+    const region = { kind: "impulse", subject: "ana", time: 1, at: { type: "region", region: "chest" }, impulse: { x: 1, y: 0, z: 0 } };
+    const point = { kind: "impulse", subject: "ana", time: 2, at: { type: "bone", bone: "head", point: { x: 0, y: 0.1, z: 0 } }, impulse: { x: 0, y: 0, z: 1 } };
+    const decoded: IPlaygroundComposition | null = PlaygroundAddress.decode(saved(composition(3, [], { forces: [region, point] })));
+    assert.deepEqual(decoded!.forces, [region, point]);
     for (const force of [
-      { ...impulse, subject: "ben" },
-      { ...impulse, time: 1 },
-      { ...impulse, at: { type: "bone", bone: "head" } },
-      { ...impulse, impulse: { x: 1, y: 0 } },
+      { ...region, subject: "ben" },
+      { kind: "impulse", subject: "ana", seconds: 1, at: { type: "region", region: "chest" }, impulse: { x: 1, y: 0, z: 0 } },
+      { ...region, at: "chest" },
+      { ...point, at: { bone: "head", point: { x: 0, y: 0.1, z: 0 } } },
+      { ...region, at: { type: "bone", bone: "head" } },
+      { ...region, impulse: { x: 1, y: 0 } },
     ])
       assert.throws(
         (): unknown => PlaygroundAddress.decode(saved(composition(3, [], { forces: [force] }))),

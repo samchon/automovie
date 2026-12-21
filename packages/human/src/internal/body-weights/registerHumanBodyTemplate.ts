@@ -13,6 +13,7 @@ import type { IHumanBodyTemplateRegistration } from "./IHumanBodyTemplateRegistr
 import type { IHumanBodyWeightSource } from "./IHumanBodyWeightSource";
 import type { IHumanBodyWeightTemplate } from "./IHumanBodyWeightTemplate";
 import { decodeHumanBodyWeightSource } from "./decodeHumanBodyWeightSource";
+import { humanBodyTemplateNormals } from "./humanBodyTemplateNormals";
 
 /**
  * Register the template's surface on a skeleton by their homologous rest
@@ -75,5 +76,5 @@ export function registerHumanBodyTemplate(
     milliseconds: performance.now() - tMesh,
     counts,
   });
-  return { template, spline, positions, surface };
+  return { template, spline, positions, surface, normals: humanBodyTemplateNormals(positions, indices) };
 }

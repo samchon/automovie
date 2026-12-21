@@ -2,18 +2,22 @@ import type {
   AutoMovieHumanJointName,
   AutoMovieSkinJoint,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import { humanFootToeSourcesNames } from "../digit/foot-toe-sources/humanFootToeSourcesNames";
 
-// SOMA-X supplies one ToeBase share per side. On the material chart of
-// an individual digit that share belongs to its measured proximal pivot.
-// Do not invent a split among its phalanges. On the foot chart it remains
-// on the common carrier, whose pivot humanHumanoid places at the hallux.
+/**
+ * Divide the donor ToeBase share between the web and the exposed digit.
+ * Call once at binding. The normalized drawing keeps both slots on the
+ * same carrier and shares its weights with the anatomical palette.
+ */
 export function registeredToePalette(
   skin: IAutoMovieMeshSkin,
-  chart: Pick<IAutoMovieHumanPreparedSkin, "owners" | "coordinates">,
+  chart: Pick<IAutoMovieHumanPreparedSkin, "owners" | "coordinates"> & {
+    readonly bodyMesh?: Partial<Pick<IAutoMovieMesh, "physicalVertices" | "indices">>;
+  },
 ): IAutoMovieMeshSkin {
   const { owners, coordinates } = chart;
   const stride: number = skin.influences ?? 4;
@@ -21,6 +25,7 @@ export function registeredToePalette(
   const boneIndices: Uint16Array = new Uint16Array(skin.boneIndices);
   const source: Int32Array = new Int32Array(owners.length).fill(-1);
   const target: Int32Array = new Int32Array(owners.length);
+  const digits = ["big", "index", "middle", "ring", "little"];
   for (const side of ["left", "right"] as const) {
     const slot: number = joints.indexOf(`${side}Toes`);
     const names: readonly string[] = humanFootToeSourcesNames(side);
@@ -29,20 +34,92 @@ export function registeredToePalette(
       `${side}Toe4Proximal`, `${side}Toe5Proximal`,
     ];
     for (const [index, root] of roots.entries()) {
-      const owner: number = owners.indexOf(names[index]!);
-      if (owner < 0) continue;
+      // Paired lofts author the +Z (right) half and reflect it across the midline.
+      const paired = `toe.${digits[index]}${side === "left" ? ".mirror" : ""}`;
+      const charts = [owners.indexOf(names[index]!), owners.indexOf(paired)];
+      if (charts.every((owner) => owner < 0)) continue;
       if (slot < 0) throw new Error(`Missing toe carrier for ${root}.`);
-      source[owner] = slot;
-      target[owner] = joints.push(root) - 1;
+      const pivot = joints.push(root) - 1;
+      for (const owner of charts) if (owner >= 0) {
+        source[owner] = slot;
+        target[owner] = pivot;
+      }
     }
   }
+  // prepareHumanPhysicalVertices assigns one source index per weld. A web
+  // and its digit may emit separate rows for that same material point.
+  const physical = chart.bodyMesh?.physicalVertices;
+  const seams = new Map<number, number>();
+  if (physical) for (let v = 0; v < physical.vertices.length; ++v) {
+    const id = physical.vertices[v];
+    const owner = coordinates[3 * v]!;
+    if (typeof id !== "number" || source[owner]! < 0) continue;
+    const prior = seams.get(id);
+    if (prior !== undefined && target[coordinates[3 * prior]!] !== target[owner])
+      throw new Error("A toe seam cannot follow two different pivots.");
+    seams.set(id, v);
+  }
+  // Find the last material station that still meets the web. The cut
+  // runs obliquely around the digit, so its first station is too early.
+  const indices = chart.bodyMesh?.indices;
+  const web = new Float64Array(owners.length).fill(-Infinity);
+  const tip = new Float64Array(owners.length).fill(-Infinity);
+  if (indices) for (let t = 0; t < indices.length; t += 3) {
+    for (let j = 0; j < 3; ++j) {
+      const v = indices[t + j]!;
+      const owner = coordinates[3 * v]!;
+      if (source[owner]! < 0) continue;
+      const station = coordinates[3 * v + 1]!;
+      tip[owner] = Math.max(tip[owner]!, station);
+      if (coordinates[3 * indices[t + (j + 1) % 3]!] !== owner ||
+          coordinates[3 * indices[t + (j + 2) % 3]!] !== owner)
+        web[owner] = Math.max(web[owner]!, station);
+    }
+  }
+  const splits: number[] = [];
   for (let v: number = 0; v < coordinates.length / 3; ++v) {
-    const owner: number = coordinates[3 * v]!;
+    const id = physical?.vertices[v];
+    const row = typeof id === "number" ? (seams.get(id) ?? v) : v;
+    const owner = coordinates[3 * row]!;
     const from: number = source[owner]!;
     if (from < 0) continue;
-    const end: number = (v + 1) * stride;
-    for (let k: number = v * stride; k < end; ++k)
-      if (boneIndices[k] === from) boneIndices[k] = target[owner]!;
+    const start = web[owner]!;
+    const span = tip[owner]! - start;
+    // Keep the common carrier through the last attached section. The
+    // free pad takes the full rotation by the middle of the exposed ray.
+    let gain = 1;
+    if (Number.isFinite(start) && span > 0) {
+      const u = Math.min(1, Math.max(0, 2 * (coordinates[3 * row + 1]! - start) / span));
+      gain = u * u * (3 - 2 * u);
+    }
+    if (!gain) continue;
+    const end = (v + 1) * stride;
+    for (let k = v * stride; k < end; ++k) {
+      if (skin.boneIndices[k] !== from || !skin.weights[k]) continue;
+      const total = Math.round(skin.weights[k]! * 65535);
+      const share = Math.round(total * gain);
+      if (!share) continue;
+      if (share < total) {
+        let spare = v * stride;
+        while (spare < end && skin.weights[spare]) ++spare;
+        if (spare === end) throw new RangeError("No free influence for the toe web.");
+        boneIndices[spare] = from;
+        splits.push(k, spare, share);
+      }
+      boneIndices[k] = target[owner]!;
+    }
+  }
+  // Commit only after every row has capacity. Both slots reference the
+  // same carrier on the normalized drawing, preserving its packed share
+  // exactly. The anatomical palette alone separates the two pivots.
+  for (let i = 0; i < splits.length; i += 3) {
+    const slot = splits[i]!;
+    const spare = splits[i + 1]!;
+    const share = splits[i + 2]!;
+    const total = Math.round(skin.weights[slot]! * 65535);
+    skin.boneIndices[spare] = skin.boneIndices[slot]!;
+    skin.weights[slot] = Math.fround(share / 65535);
+    skin.weights[spare] = Math.fround((total - share) / 65535);
   }
   return { ...skin, joints, boneIndices };
 }

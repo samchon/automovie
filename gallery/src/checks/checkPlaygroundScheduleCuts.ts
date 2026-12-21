@@ -37,42 +37,36 @@ const CANONICAL: readonly IAutoMovieIntent.IUntil[] = [
 ];
 
 /**
- * Check that old links across all saved versions decode to tagged cuts and a
- * stand's saved `seconds` to its hold, encode writes the tagged form, invalid
- * combinations are refused, and displayed scene code calls the SDK with tagged
- * cuts. Check required action parameters before the decoded action reaches its
- * typed template.
+ * Check that tagged cuts round-trip on version 3, untagged or malformed cuts
+ * are refused, displayed scene code calls the SDK with tagged cuts, and
+ * required action parameters are checked before reaching typed templates.
  */
 export function checkPlaygroundScheduleCuts(): void {
-  for (const version of [1, 2, 3] as const)
-    for (const [index, cut] of LEGACY.entries()) {
-      const source = saved(version, cut);
-      const decoded = PlaygroundAddress.decode(hash(source))!;
-      const action = decoded.performers[0]!.actions[0]!;
-      assert.deepEqual(action.until, CANONICAL[index]);
-      assert.equal(decoded.seed, "cut-seed");
-      assert.equal(decoded.version, version);
-      // A saved stand's `seconds` is read as its hold.
-      assert.deepEqual(action.params, { marker: "preserved", hold: 2 });
-      assert.deepEqual(
-        PlaygroundAddress.decode(hash(saved(version, CANONICAL[index])))!
-          .performers[0]!.actions[0]!.until,
-        CANONICAL[index],
-      );
-      assert.deepEqual(
-        PlaygroundAddress.decode(
-          PlaygroundAddress.encode(source as IPlaygroundComposition),
-        )!.performers[0]!.actions[0]!.until,
-        CANONICAL[index],
-      );
-
-      if (index === 0) {
-        assert.deepEqual(action.over?.[0]?.until, CANONICAL[1]);
-        assert.deepEqual(action.over?.[0]?.params, { hold: 1 });
-      }
+  for (const [index, cut] of CANONICAL.entries()) {
+    const source = saved(3, cut);
+    const decoded = PlaygroundAddress.decode(hash(source))!;
+    const action = decoded.performers[0]!.actions[0]!;
+    assert.deepEqual(action.until, cut);
+    assert.equal(decoded.seed, "cut-seed");
+    assert.equal(decoded.version, 3);
+    assert.deepEqual(action.params, { marker: "preserved", hold: 2 });
+    assert.deepEqual(
+      PlaygroundAddress.decode(
+        PlaygroundAddress.encode(source as IPlaygroundComposition),
+      )!.performers[0]!.actions[0]!.until,
+      cut,
+    );
+    if (index === 0) {
+      assert.deepEqual(action.over?.[0]?.until, CANONICAL[1]);
+      assert.deepEqual(action.over?.[0]?.params, { hold: 1 });
     }
+  }
+
+  for (const version of [1, 2] as const)
+    assert.throws(() => PlaygroundAddress.decode(hash(saved(version, CANONICAL[0]))));
 
   for (const invalid of [
+    ...LEGACY,
     { share: 0.5, event: "impact" },
     { type: "share", share: 0.5, event: "impact" },
     { type: "unknown", value: 1 },
@@ -80,7 +74,7 @@ export function checkPlaygroundScheduleCuts(): void {
     assert.throws(() => PlaygroundAddress.decode(hash(saved(3, invalid))));
 
   const composition: IPlaygroundComposition =
-    PlaygroundAddress.decode(hash(saved(3, LEGACY[0])))!;
+    PlaygroundAddress.decode(hash(saved(3, CANONICAL[0])))!;
   const code = formatSceneChain(composition, {
     rows: {},
     mutuals: [],
@@ -89,49 +83,7 @@ export function checkPlaygroundScheduleCuts(): void {
   });
   assert.match(code, /\.until\(\{\s*type: "share",\s*ratio: 0\.5\s*\}\)/);
 
-  checkSavedFaceContacts();
   checkActionParameters();
-}
-
-/** Decode former face contacts before the canonical template sees them. */
-function checkSavedFaceContacts(): void {
-  const source = saved(2, undefined, {
-    name: "handToFace",
-    params: { contact: { type: "drink", prop: "mug" }, hand: "left", hold: 0.9 },
-    over: [
-      { name: "handToFace", params: { contact: { type: "phone" } } },
-      {
-        name: "handToFace",
-        params: { contact: { type: "cover", region: "cheekLeft" }, hand: "left" },
-      },
-    ],
-  });
-  const decoded = PlaygroundAddress.decode(hash(source))!;
-  const action = decoded.performers[0]!.actions[0]!;
-  assert.deepEqual(action.params, {
-    kind: "drink", prop: "mug", hand: "left", strokeSeconds: 0.9, hold: 0,
-  });
-  assert.deepEqual(action.over?.[0]?.params, {
-    kind: "phone", hand: "right", strokeSeconds: 0, hold: 3,
-  });
-  assert.deepEqual(action.over?.[1]?.params, {
-    hand: "left",
-    strokeSeconds: 0,
-    kind: {
-      type: "row",
-      row: {
-        region: "cheekRight",
-        effector: { surface: "palm", shape: "flat" },
-        kind: "hold",
-        count: 1,
-        hold: 1.2,
-        tangent: "across",
-        head: 0,
-        at: "atFace",
-      },
-    },
-  });
-  assert.deepEqual(PlaygroundAddress.decode(PlaygroundAddress.encode(decoded)), decoded);
 }
 
 /** Refuse malformed saved action parameters in the playback binder. */
@@ -196,13 +148,13 @@ function bindSaved(action: IPlaygroundComposition.IAction): ReturnType<typeof Pl
   );
 }
 
-/** A saved v1, v2 or v3 payload with a legacy cut and an overlaid cut. */
+/** A composition payload with a cut and an overlaid cut. */
 function saved(
-  version: 1 | 2 | 3,
+  version: number,
   until: unknown,
   action: IPlaygroundComposition.IAction = {
     name: "stand",
-    params: { seconds: 2, marker: "preserved" },
+    params: { hold: 2, marker: "preserved" },
   },
 ): unknown {
   return {
@@ -220,10 +172,10 @@ function saved(
           {
             ...action,
             until,
-            ...(typeof until === "object" && until !== null && "share" in until
+            ...(typeof until === "object" && until !== null && "ratio" in until
               ? {
                   over: [
-                    { name: "stand", params: { seconds: 1 }, until: LEGACY[1] },
+                    { name: "stand", params: { hold: 1 }, until: CANONICAL[1] },
                   ],
                 }
               : {}),

@@ -16,7 +16,7 @@ import { PlaygroundBodies } from "./PlaygroundBodies";
 import { playgroundEntityLaw } from "./playgroundEntityLaw";
 import { playMovement } from "./playMovement";
 import { playgroundVehicleTrajectory } from "./playgroundVehicleTrajectory";
-import type { playgroundWaterLaw } from "./playgroundWaterLaw";
+import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
  * The archetypes a composition places, as the props and seats its actions read,
@@ -102,6 +102,12 @@ export namespace PlaygroundObjects {
         continue;
       }
       if ("warnings" in built) warnings.push(...(built.warnings ?? []));
+      if (oceans?.has(object.subject) && !playgroundWaterLaw.hasSurface(built.value))
+        errors.push(PlaygroundConstraintRefusal.finding(
+          object.subject, "water.footprint", object.producer,
+          "The ocean has no visible water surface.",
+          "Supply a water surface with width and length.",
+        ));
       models.set(object.subject, built.value);
       staged.push({ object, fitting, rest: built.value });
     }
@@ -140,7 +146,7 @@ export namespace PlaygroundObjects {
     // An object worn at the start rides the wearer's bone until a hand
     // draws it, as `IAutoMovieMotionHumanProp.worn` says.
     const made: Prop[] = staged.map(
-      ({ object, fitting }): Prop => {
+      ({ object, fitting, rest }): Prop => {
         if (object.soft !== undefined) {
           const flat = (): Prop => human.prop(placement(object));
           if (
@@ -159,7 +165,11 @@ export namespace PlaygroundObjects {
           if (object.soft.staff !== undefined) {
             const staff = indexed.get(object.soft.staff);
             if (staff === undefined || staff.object.soft !== undefined ||
-                staff.object.producer !== object.producer || staff.object.kind !== object.kind) {
+                rest.dimensions.staffLength === undefined || rest.dimensions.staffDiameter === undefined ||
+                staff.rest.dimensions.staffLength !== rest.dimensions.staffLength ||
+                staff.rest.dimensions.staffDiameter !== rest.dimensions.staffDiameter ||
+                staff.rest.dimensions.width !== rest.dimensions.width ||
+                !staff.rest.affordances.some((site) => site.id === "grip")) {
               errors.push(PlaygroundConstraintRefusal.finding(
                 object.subject, "soft.staff", object.soft.staff,
                 `Textile ${object.subject} needs its placed rigid flag staff.`,

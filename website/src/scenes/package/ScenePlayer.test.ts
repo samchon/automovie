@@ -10,7 +10,7 @@ import { ScenePlayer } from "./ScenePlayer";
 for (const job of checkSceneTakes.list(["entity-trouser-bend"]))
   test(job.id + " plays the baked worn textile without a rigid proxy", () => {
     const result = checkSceneTakes.play(job, checkSceneTakes.compose(job));
-    assert.ok(result.success);
+    assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
     const { scene, baked } = result.value;
     const cloth = baked.textiles?.find((item) => item.subject === "trousers");
     assert.ok(cloth && !baked.cloth);

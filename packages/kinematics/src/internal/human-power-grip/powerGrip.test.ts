@@ -28,6 +28,22 @@ import { powerGrip } from "./powerGrip";
 
 type Side = Motion.IPowerGripRequest["side"];
 const origin = { x: 0, y: 0, z: 0 };
+test("a basal joint can open out of a neutral overlap before closing on the surface", () => {
+  const rig = hand("right");
+  const skeleton = { ...rig.skeleton!, bones: rig.skeleton!.bones.map((bone) =>
+    bone.bone === "rightThumbMetacarpal" ? { ...bone, constraint: null } : bone) };
+  const bound = bindPowerDigits(skeleton, rig.geometry!.segments, "right");
+  assert.ok(bound.success);
+  const centre = { x: -0.3, y: 0, z: 0.1 };
+  const fit = curlPowerDigit(skeleton.id, bound.value.get("Thumb")!,
+    { position: origin, rotation: Q.identity() }, (a, b) => {
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      const u = Math.min(1, Math.max(0, ((centre.x - a.x) * dx + (centre.y - a.y) * dy +
+        (centre.z - a.z) * dz) / (dx * dx + dy * dy + dz * dz)));
+      return Math.hypot(a.x + u * dx - centre.x, a.y + u * dy - centre.y, a.z + u * dz - centre.z) - 0.01;
+    }, 1);
+  assert.ok(fit && fit.gap >= 0 && fit.gap <= 0.24 * 0.01 * Q.DEG2RAD);
+});
 test("opposing thumbs retain their basal extension and measure even an embedded root", () => {
   for (const side of ["left", "right"] as const) {
     const rig = hand(side);

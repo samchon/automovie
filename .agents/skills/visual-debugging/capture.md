@@ -56,7 +56,7 @@ Use focused stills for diagnosis and separate continuous 1× playback for pace.
 
 Read contact sheets with labeled cells, and open full-size stills or crops for detail that decides a finding.
 
-Keep each sheet within the reading model's documented image limits, with enough pixels per cell to see the deciding detail, and split it otherwise. For GPT image inputs, see [Images and vision](https://developers.openai.com/api/docs/guides/images-vision#analyze-images).
+Keep each sheet within the reading model's documented image limits, with enough pixels per cell to see the deciding detail, and split it otherwise.
 
 Where a pixel's owner is in doubt, ask the capture what lies under it instead of guessing from color.
 

@@ -144,6 +144,18 @@ export interface IProfileTiming {
   preparationToFilm: number | null;
 }
 
+/** Observed action outcomes for one profiled case, never inferred from scene status. */
+export interface IProfileActionOutcomes {
+  /** @minimum 0 */
+  admitted: number;
+  /** @minimum 0 */
+  unresolved: number;
+  /** @minimum 0 */
+  infeasible: number;
+  /** @minimum 0 */
+  blocked: number;
+}
+
 /** The case clock starts after initialization and before computation. */
 export interface IProfileResult {
   status: "measured" | "slow" | "refused" | "error" | "timeout" | "missing";
@@ -163,6 +175,8 @@ export interface IProfileResult {
   workCoverage?: "compiler-observe";
   partialWork?: boolean;
   unobserved?: string[];
+  /** Observed action-level outcomes across the case's performances. */
+  actionOutcomes?: IProfileActionOutcomes;
   /** SHA-256 of the film take's baked bytes, equal with and without diagnostics. */
   digest?: string;
   check?: IProfileCheck;

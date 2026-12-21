@@ -8,6 +8,7 @@ import type {
 import type { IRegisteredHumanConstruction } from "../registered-construction/IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkin } from "./IRegisteredHumanSkin";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
+import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { prepareHumanSkin } from "./prepareHumanSkin";
 import { registeredBodyMesh } from "./registeredBodyMesh";
 import { registeredHumanSkinRig } from "./registeredHumanSkinRig";
@@ -33,7 +34,11 @@ export function bindRegisteredHumanSkin(
   // The drawing and its archive address normalized motion channels. The
   // anatomical binding additionally identifies which toe each row follows.
   // Share all base buffers and weights. Only the joint indices change.
-  const skin: IAutoMovieMeshSkin = registeredToePalette(prepared.bodyMesh.skin, prepared);
+  const skin: IAutoMovieMeshSkin = registeredToePalette(prepared.bodyMesh.skin, {
+    owners: prepared.owners,
+    coordinates: prepared.coordinates,
+    bodyMesh: viewPreparedMesh(prepared.bodyMesh),
+  });
   const bodyMesh: IAutoMovieMesh = registeredBodyMesh(prepared.bodyMesh, skin);
   const meshes: IAutoMovieModelProducts.IBindMesh[] = [
     registeredSkinMesh("body", bodyMesh, remap),

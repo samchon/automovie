@@ -47,12 +47,6 @@ const KITCHEN_STIR_CENTRE: IAutoMovieMotionFrameTarget = {
 };
 const KITCHEN_STIR_RADIUS: number = KITCHEN_PAN_INSIDE.width! / 4;
 
-/** Inclined downward +112.5° about X in the pan frame so the spoon clears the rim. */
-const KITCHEN_STIR_OFFSET: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(112.5),
-};
-
 /** The world frame the mop's stroke poses are authored in. */
 const MOP_FRAME: IAutoMovieMotionFrameTargetWorld = {
   type: "world",
@@ -144,7 +138,6 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
           use: { tip: "face", line: "square" },
         }),
         act("useTool", {
-          tool: "stir",
           prop: "spoon",
           side: "right",
           on: KITCHEN_STIR_CENTRE,
@@ -152,14 +145,22 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
           cycleSeconds: 0.7,
           approach: 0.45,
           recover: 0.45,
-          path: { type: "circle", radius: KITCHEN_STIR_RADIUS, turns: 1, start: "near" },
-          offset: KITCHEN_STIR_OFFSET,
+          stroke: {
+            type: "trace",
+            path: {
+              type: "circle",
+              radius: KITCHEN_STIR_RADIUS,
+              turns: 1,
+              start: "near",
+              opening: { type: "site", entity: "pan", site: "rim" },
+            },
+          },
         }),
         act("putDown", {
           type: "world",
           prop: "spoon",
           hand: "right",
-          to: { x: -0.32, y: TOP + 0.017, z: 0.345 },
+          to: { x: -0.43, y: TOP + 0.017, z: 0.345 },
           rotation: SPOON_TRANSVERSE,
           carry: 0.45,
           releaseSeconds: 0.2,
@@ -202,14 +203,7 @@ const KITCHEN_PREP_AND_CLEAR: IScene = scene(
   );
 
 export const SCENES_HOUSEHOLD: readonly IScene[] = [
-  {
-    ...KITCHEN_PREP_AND_CLEAR,
-    takes: KITCHEN_PREP_AND_CLEAR.takes.map((take: IScene.ITake): IScene.ITake =>
-      take.bodies?.cook === "m2"
-        ? { ...take, objects: { ...take.objects, pan: { z: 0.47 } } }
-        : take,
-    ),
-  },
+  KITCHEN_PREP_AND_CLEAR,
   scene(
     {
       id: "load-the-washer",

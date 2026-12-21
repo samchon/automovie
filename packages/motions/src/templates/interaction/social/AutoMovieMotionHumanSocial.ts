@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanGroup as Group } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanGroup";
 import { AutoMovieMotionHumanMeeting as Meeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrappling as Grappling } from "../grappling/AutoMovieMotionHumanGrappling";
 import { AutoMovieMotionHumanTouch as Touch } from "../touch/AutoMovieMotionHumanTouch";
 import { contactPlay } from "../../../internal/play/contactPlay";
@@ -87,6 +88,7 @@ export namespace AutoMovieMotionHumanSocial {
   export function comfort(props: IPress): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm",
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
       ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name: "comfort" };
   }
@@ -95,6 +97,7 @@ export namespace AutoMovieMotionHumanSocial {
   export function firmPress(props: IPress): Play {
     return { ...Touch.touch({ ...props, hands: [{
       side: props.side, target: props.target, surface: "palm", shape: "flat",
+      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
       ...(props.delay === undefined ? {} : { delay: props.delay }),
     }] }), name: "firmPress" };
   }
@@ -281,6 +284,7 @@ export namespace AutoMovieMotionHumanSocial {
     const participants = [{ ...props.first, role: "first" }, { ...props.second, role: "second" }];
     const meeting = Meeting.share({
       kind: "handshake", width: props.width, dwell: props.hold,
+      placement: { height: "waist", facing: "medial" },
       roles: participants.map((row) => ({ name: row.role, subject: row.performer, side: "right" })),
     });
     function pump(role: string, partner: string): Play {
@@ -374,7 +378,7 @@ export namespace AutoMovieMotionHumanSocial {
     ];
     const parts: Operand[] = [];
     if (role === "helped") {
-      parts.push({ type: "travel", props: { ...props.route, start: "walk", end: "release" } });
+      parts.push(AutoMovieMotionHumanBase.travel({ ...props.route, start: "walk", end: "release" }));
       for (const helper of ["helper", "second"] as const) {
         const partner = props[helper].performer;
         parts.push({ type: "meetingLink", props: {

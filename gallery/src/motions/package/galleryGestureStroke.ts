@@ -34,7 +34,7 @@ export function galleryGestureStroke(
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const sign: number = side === "left" ? 1 : -1;
   const hold: number = params.hold ?? 0.35;
-  const count: number = Math.max(1, Math.round(params.count ?? defaultCount(params.kind)));
+  const count: number = params.count ?? defaultCount(params.kind);
 
   if (params.kind === "palmsTogether") {
     const chestSite: IAutoMovieMotionFrameTarget = {
@@ -170,7 +170,7 @@ export function galleryGestureStroke(
         ],
       };
     case "bow": {
-      const depth = Math.min(80, Math.max(5, params.depth ?? 30));
+      const depth = params.depth ?? 30;
       return {
         clock: clock(0.4, 0.3, hold, 0.45),
         operations: [
@@ -377,52 +377,15 @@ export function galleryGestureStroke(
         operations: [oneHandStroke(side, a, b, count, "palm"), ...shapeOps],
       };
     }
-    case "fistPump": {
-      const top: IAutoMovieMotionFrameTarget = params.pump
-        ? {
-            type: "proportional",
-            of: { type: "root" },
-            axes: "heading",
-            x: {
-              ...params.pump.place.out,
-              ...(params.pump.place.out.metres === undefined
-                ? {}
-                : { metres: sign * params.pump.place.out.metres }),
-            },
-            y: params.pump.place.up,
-            z: params.pump.place.forward,
-          }
-        : {
-            type: "proportional",
-            of: { type: "link", link: "chest" },
-            axes: "heading",
-            x: { shares: { shoulderHalfWidth: sign * 1.1 } },
-            y: { metres: 0.15 },
-            z: { shares: { forearm: 0.85 } },
-          };
-      const bottom: IAutoMovieMotionFrameTarget = {
-        type: "proportional",
-        of: top,
-        axes: "heading",
-        y: { shares: { forearm: -(params.pump?.drop ?? 0.35) } },
-      };
-      return {
-        clock: clock(0.3, 0.35 * count, hold, 0.3),
-        operations: [
-          oneHandStroke(side, top, bottom, count, "fist"),
-          ...(params.shape === undefined
-            ? [
-                AutoMovieMotionHumanHand.shape<Instant>({
-                  side,
-                  shape: "fist",
-                  start: "strokeStart",
-                  end: "retract",
-                }),
-              ]
-            : shapeOps),
-        ],
-      };
-    }
+    case "fistPump":
+      return AutoMovieMotionHumanGesture.prepareStroke({
+        kind: "fistPump",
+        side,
+        count,
+        hold,
+        ...(params.pump === undefined ? {} : { pump: params.pump }),
+        ...(resolvedShape === undefined ? {} : { shape: resolvedShape }),
+      });
     case "beckon": {
       const outTarget: IAutoMovieMotionFrameTarget = {
         type: "proportional",

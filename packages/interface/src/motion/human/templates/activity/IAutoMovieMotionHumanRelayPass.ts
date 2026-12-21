@@ -8,8 +8,7 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
  * second both roles state alike (`time`).
  *
  * Each arm leaves the run's swing over its reach's transport time before `time`
- * and goes back to the swing over the same time after the hand-over hold (the
- * defaults key `handover.hold`).
+ * and goes back to the swing after the authored handover hold.
  *
  * The free distance is the composition's (where the two runs put the runners at
  * `time`). The runners do not adjust their speed to meet.

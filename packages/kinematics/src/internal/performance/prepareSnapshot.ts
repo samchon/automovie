@@ -19,6 +19,7 @@ import type { registerPhaseClock } from "./registerPhaseClock";
 import { coupledRelease } from "./coupledRelease";
 import { launchProps } from "./launchProps";
 import { readTiming } from "./readTiming";
+import { scheduleGazes } from "./scheduleGazes";
 
 export function prepareSnapshot(
   context: Context,
@@ -45,6 +46,13 @@ export function prepareSnapshot(
   }
   const ids: readonly string[] = demand.performers ?? timing.value.performers;
   const dependencies = new Set(ids);
+  const gazes = scheduleGazes(releaseOnly ? [] : root.field("gazes")?.value ?? [],
+    timing.value.interval, timing.value.humans ?? [], (id) => rows.named(id)?.child("seed")?.value);
+  if (!gazes.success) return gazes;
+  for (const { subject, dwells } of gazes.value) {
+    dependencies.add(subject);
+    for (const { target } of dwells) if (target.kind === "person") dependencies.add(target.subject);
+  }
   const round = new Set<string>();
   const targets = new Set<string>();
   // All source calls are already selected in a prefix. Walk their frames
@@ -72,13 +80,14 @@ export function prepareSnapshot(
   });
   const propIds = new Set(props.map((row) => row.id));
   let launches = false;
-  for (const { row, parts } of timing.value.humans ?? []) for (const part of parts) {
+  for (const { row, parts } of timing.value.humans ?? []) for (const [index, part] of parts.entries()) {
     const prop = part.type === "moveHeld" ? part.held.prop
       : part.type === "intercept" || part.type === "custodyShare" || part.type === "custodyMove" || part.type === "custodyPlace" ||
         part.type === "custodyCradle" || part.type === "custodyStrike" || part.type === "custodyCarry" ||
         part.type === "custodyLoose" || part.type === "custodyLaunch" ? part.props.prop : undefined;
     if (prop !== undefined && !propIds.has(prop)) return motionFailure("motion.custody", "reference", prop,
-      "a declared prop", "The action refers to a missing prop.", ["performers", row.performer, "actions", row.action]);
+      "a declared prop", "The action refers to a missing prop.",
+      ["performers", row.performer, "actions", row.action, "parts", index, part.type === "moveHeld" ? "held" : "props", "prop"]);
     if (part.type === "intercept") {
       dependencies.add(part.props.against.performer);
       dependencies.add(row.performer);
@@ -93,8 +102,9 @@ export function prepareSnapshot(
     if (part.type === "custodyLaunch" && part.props.swing && part.props.prop) round.add(part.props.prop);
     if (part.type === "custodyLaunch" && (part.props.prop || part.props.holding || part.props.aim.type === "inherit"))
       launches = true;
-    if (part.type === "drive" || part.type === "gripDrive" || part.type === "handDriveHeld" ||
-        part.type === "gripOn" || part.type.startsWith("custody") || part.type === "moveHeld")
+    if (part.type === "drive" || part.type === "gripDrive" || part.type === "gripDriveTool" ||
+        part.type === "handDriveHeld" || part.type === "gripOn" || part.type.startsWith("custody") ||
+        part.type === "moveHeld")
       dependencies.add(row.performer);
   }
   const domainActors = new Set<string>();
@@ -133,6 +143,12 @@ export function prepareSnapshot(
     if (mate && mate.type !== "socket") dependencies.add(mate.wearer);
   }
   const measures = prefix ?? frameDemands(timing.value.humans ?? [], dependencies, timing.value.performers, round);
+  for (const { subject, dwells } of gazes.value)
+    if (dwells.some(({ target }) => target.kind === "point" && target.frame === "stature")) {
+      const names = measures.get(subject) ?? new Set<keyof IAutoMovieBodyMeasure>();
+      names.add("stature");
+      measures.set(subject, names);
+    }
   for (const { subject, names } of demand.measures ?? [])
     measures.set(subject, new Set([...(measures.get(subject) ?? []), ...names]));
   const humans = timing.value.humans?.filter(({ row }) => dependencies.has(row.performer));
@@ -168,6 +184,7 @@ export function prepareSnapshot(
       "a selected performer", "The requested projection belongs to another performer.");
   return { success: true, value: {
     selection, releaseOnly, timing: { ...timing.value, humans }, performers,
+    ...(gazes.value.length && { gazes: gazes.value }),
     environment: (!releaseOnly && launches) || performers.some((row) => row.source.type === "placement") ? root.field("environment")?.value : undefined,
     simulations, domainActors: [...domainActors],
     props, groupContacts, round: [...round],

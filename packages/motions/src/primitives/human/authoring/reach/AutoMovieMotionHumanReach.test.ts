@@ -18,6 +18,7 @@ import type { IMotionFeaturePromise } from "../../../../executable/cases/feature
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 
+const session = motionSession.file();
 const location: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.test.ts",
   line: 21,
@@ -65,11 +66,41 @@ function admit<P extends string>(
     binding: { timing: { phases }, operands: { reach: operation } },
   }]).actions;
   assert.ok(action?.program.type === "program");
-  const compiled = motionSession().motion.program(action.program);
+  const compiled = session().motion.program(action.program);
   if (!compiled.success) assert.fail(JSON.stringify(compiled.errors));
 }
 
 describe("AutoMovieMotionHumanReach", () => {
+  test("two instantaneous goals cannot occupy the same cue even when their frames agree", () => {
+    const arm = palmArm("right", RIGHT_POINT);
+    const stage = { type: "goal", start: "hold", goal: arm.stages[0]!.goal } as const;
+    assert.deepEqual(playHumanOperand({
+      name: "coincident-arm-goals",
+      location,
+      phases: REACH_PHASES,
+      declare: () => [Reach.arm<string>({ ...arm, stages: [stage, stage] })],
+      promises: [{ type: "refuse", axis: "stages" }],
+    }, session), []);
+  });
+
+  test("a lean preserves the requested arm reserve at a reachable palm target", () => {
+    const arm = palmArm("right", RIGHT_POINT);
+    const stage = arm.stages[0]!;
+    const goal = { ...stage.goal, margin: { type: "share", share: 0.8 } as const };
+    assert.deepEqual(playHumanOperand({
+      name: "lean-with-reserve",
+      location,
+      phases: REACH_PHASES,
+      declare: () => [Reach.arm<string>({ ...arm, recourse: ["lean"], stages: [{ ...stage, goal }] })],
+      promises: [{
+        type: "meet",
+        a: { type: "socket", socket: "palmRight" },
+        b: { type: "world", point: RIGHT_POINT },
+        during: { type: "at", instants: [{ type: "event", subject: "a", event: "hold", action: "act" }] },
+      }],
+    }, session), []);
+  });
+
   test("arm lays the palm on its world target through the hold and returns to entry on both bodies", () => {
     const cases = BODIES.map((body) => ({
       name: `reach-arm-${body}`,
@@ -99,7 +130,7 @@ describe("AutoMovieMotionHumanReach", () => {
       ],
     }));
     assert.deepEqual(
-      Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props)])),
+      Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props, session)])),
       Object.fromEntries(cases.map(({ name }) => [name, []])),
     );
   });

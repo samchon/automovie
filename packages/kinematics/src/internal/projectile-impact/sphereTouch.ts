@@ -61,7 +61,9 @@ export function sphereTouch(
         "The contact exceeds the coordinate range.", ["contact"]);
     terms.push([a, a], [-2, a, b], [b, b]);
   }
-  const limit: number = tolerance ?? 0;
+  // Use the metre-scale allowance for two rigid products from
+  // prepareGoals.test.ts (bf34c2067b). An explicit zero stays exact.
+  const limit: number = tolerance ?? 32 * Number.EPSILON * Math.max(1, radius);
   terms.push([-radius, radius], [-limit, limit]);
   type Sign = ReturnType<typeof Binary.binary64SumProductsSign>;
   const outside: Sign = Binary.binary64SumProductsSign([...terms, [-2, radius, limit]]);

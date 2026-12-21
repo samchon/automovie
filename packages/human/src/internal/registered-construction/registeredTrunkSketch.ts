@@ -57,7 +57,31 @@ export function registeredTrunkSketch(
       return [x + (points[i]![0] - neutral[i][0]), y + (points[i]![1] - neutral[i][1]), 0];
     }
     const i: number = y < neutral[1][1] ? 0 : y < neutral[2][1] ? 1 : 2;
-    return frames[i]!([x, y, 0]).origin;
+    const a = neutral[i]!;
+    const b = neutral[i + 1]!;
+    const t = (y - a[1]) / (b[1] - a[1]);
+    const centre = frames[i]!([x, y, 0]).origin;
+    // The two frames agree at a pivot but turn an off-axis contact to
+    // different heights. Share the mean displacement at that pivot and
+    // fade its correction to zero at midshaft. The terminal joins have
+    // just one rigid neighbour, so match its entire displacement.
+    const offset = x - (a[0] + t * (b[0] - a[0]));
+    const distance = Math.abs(2 * t - 1);
+    if (offset === 0 || distance === 0) return centre;
+    const pivot = t < 0.5 ? i : i + 1;
+    const joint = neutral[pivot]!;
+    const at: AutoMovieVector3Tuple = [joint[0] + offset, joint[1], 0];
+    const own = frames[i]!(at).origin;
+    const terminal = pivot === 0 || pivot === frames.length;
+    const other: AutoMovieVector3Tuple = terminal
+      ? [points[pivot]![0] + offset, points[pivot]![1], 0]
+      : frames[t < 0.5 ? i - 1 : i + 1]!(at).origin;
+    const gain = distance * distance * (3 - 2 * distance) * (terminal ? 1 : 0.5);
+    return [
+      centre[0] + gain * (other[0] - own[0]),
+      centre[1] + gain * (other[1] - own[1]),
+      0,
+    ];
   }
 
   // ISO tapes stay horizontal. Transport the section centre in the bone

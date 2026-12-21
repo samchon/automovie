@@ -6,6 +6,7 @@ import type {
 import { prepareArticulatedRigBinding } from "../articulated-rig/prepareArticulatedRigBinding";
 import { admitBodies } from "../entity-admission/admitBodies";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import type { IModelRecord } from "./IModelRecord";
@@ -13,8 +14,10 @@ import { invertFrame } from "./invertFrame";
 
 export function suppliedModel(
   scene: IAutoMovieModel, runningGear: IModelRecord["runningGear"], digest: (value: unknown) => string,
+  rigOnly = false,
 ): IModelRecord {
-  const { id, parts, body, materials, entity } = scene;
+  const { id, parts, materials, entity } = scene;
+  let body = scene.body;
   const features: IAutoMovieModelProducts.IFeature[] = [];
   const used: Set<string> = new Set();
   const links: Map<string, string> = new Map();
@@ -36,6 +39,13 @@ export function suppliedModel(
     const frame: IAutoMovieTransform = parent ? compose(frames.get(parent)!, rest) : rest;
     frames.set(bone, frame);
     const link = bodies.get(bone);
+    // A single fixed link is the whole rigid body. Use the same rest
+    // placement as its solids. Never promote an articulated member.
+    if (rigOnly && entity?.rig.bones.length === 1 && joint.type === "fixed") {
+      const physical = link?.body;
+      if (physical) body = { ...physical, centerOfMass: physical.centerOfMass &&
+        preparePoint({ position: frame.translation, rotation: frame.rotation })(physical.centerOfMass) };
+    }
     const owner: string | null = parent ? links.get(parent) ?? null : null;
     const driver: string | null = joint.type === "fixed" ? owner : bone;
     if (driver) {
@@ -83,8 +93,8 @@ export function suppliedModel(
     fractures: [], spans: [], stems: scene.stems ?? {}, dimensions: body ? { mass: body.mass } : {},
     provenance: { bands: {}, models: {}, units: body ? { mass: "kg" } : {}, figures: {} },
   };
-  const { id: _id, ...content } = scene;
-  return { key: digest({ content, runningGear }), scene: { ...scene, affordances }, model, features,
+  const { id: _id, ...content } = { ...scene, body };
+  return { key: digest({ content, runningGear }), scene: { ...scene, body, affordances }, model, features,
     joints, sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
     links: Object.fromEntries(links), solids: Object.fromEntries(solids), contacts: [],
     moments: {}, ...(runningGear ? { runningGear } : {}) };

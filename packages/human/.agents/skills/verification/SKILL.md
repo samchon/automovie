@@ -27,7 +27,7 @@ Generate and edit an independent person with the reference presets unavailable. 
 
 ## Visual debugging and capture
 
-Use [inspection commands](../../../docs/inspection.md#commands) from the Human package. Open clay, curve overlays (`--marks "curve/*"`) and close views of the part, its neighbours and the assembled figure.
+Use [inspection commands](../../../docs/inspection.md#commands) from the Human package. Open clay, curve overlays (`--marks "curve/*"`) and close views of the part, its neighbours and the assembled figure for realistic skin (`pnpm capture` / `pnpm inspect`), and verify the rigid polygon figure separately with `pnpm capture:polygon` or `pnpm inspect:polygon` (`--marks "bone,bone/tip,joint,polygon/pivot-error" --xray 1`).
 
 Locate defects using anatomical readings and capture diagnostics. Record revision, subject, camera and the evidence for each [correction](../../../../../.agents/skills/visual-debugging/correction-rounds.md).
 
@@ -40,6 +40,8 @@ For intermediate iterations, capture only the affected regions and unaffected ne
 Set `$env:AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1"` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
 
 Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the [cache line](../../../docs/inspection.md#reusing-a-prepared-skin) reads `prepared: host`. A reused archive gives no measurement of preparation cost.
+
+Measure construction, realization, binding, posing, archive size and cold-versus-restored load costs separately under [measurement](../../../../../.agents/skills/optimization/measurement.md) with detail and accuracy held fixed, and pair structural optimizations with [work-count guards](../../../../../.agents/skills/development/testing/unit.md#work-count-guards).
 
 ## Choose a replacement
 

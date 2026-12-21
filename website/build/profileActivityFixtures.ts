@@ -83,7 +83,7 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
     })],
   ] as const)
     stage(action.name, [person("a", "m1", 0, 0, 0, [
-      act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15 }),
+      act("pickUp", { prop: "ball", handle: "grip", hand: "right", lift: 0.15, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
       action,
     ])], [object("ball", "createSphericalBall", kind, -0.2, 0.32, 0, 0.84)]);
 
@@ -105,14 +105,16 @@ export function profileActivityFixtures(): Map<string, IPlaygroundComposition> {
     }),
   ])], [object("cart", "createCart", "trolley", 0, 0)]);
 
-  const ladder = object("ladder", "createLadder", "fixed", 0, 0.35, 180, 0, { rungs: 8, spacing: 0.3 });
+  const ladder = object("ladder", "createLadder", "fixed", 0, 0.35, 180, 0, {
+    rungs: 8, spacing: 0.3, width: 0.41, rungDiameter: 0.03, mass: 1.5,
+  });
   stage("climbLadderAccess", [person("a", "m1", 0, 0, 0, [
     act("climbLadderAccess", {
       ladder: "ladder", rungs: 3, seconds: 20, landing: { prop: "deck", point: "top" },
     }),
   ])], [
     { ...ladder, fixed: true },
-    { ...object("deck", "createTable", "dining", 0, 0.75, 0, 0.45, { height: 0.75 }), fixed: true },
+    { ...object("deck", "createTable", "dining", 0, 0.75, 0, 0.45, { height: 0.75, mass: 34 }), fixed: true },
   ]);
   // climbTree ends standing on the branch; dropFromBranch is staged from hanging in profileSportPlans.
   const tree = object("tree", "createTree", "whiteOak", 0, 0.8, 180, 0, {

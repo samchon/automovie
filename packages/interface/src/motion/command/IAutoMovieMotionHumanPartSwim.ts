@@ -17,5 +17,16 @@ export interface IAutoMovieMotionHumanPartSwim<
      * @maximum 90
      */
     readonly turn?: number;
+    /** Upright oscillation at zero forward speed. Angles and phases are in radians. */
+    readonly rhythm?: {
+      /** Angular frequency of the common cycle at the reference stature, rad/s. */
+      readonly rate: number;
+      readonly stature: number;
+      /** Shoulder sweep and opposing arm oscillation. */
+      readonly sweep: { readonly beats: number; readonly phase: number; readonly bias: number; readonly amplitude: number };
+      readonly alternate: { readonly beats: number; readonly phase: number; readonly amplitude: number };
+      /** Opposed ankle excursion forward as a share of stature. */
+      readonly kick: { readonly beats: number; readonly phase: number; readonly excursion: number };
+    };
   };
 }

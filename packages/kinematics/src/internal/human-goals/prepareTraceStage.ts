@@ -16,6 +16,7 @@ import type {
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { motionFailure } from "../motion/motionFailure";
+import { shaftOpening } from "../human-held-reach/shaftOpening";
 import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
 import type { IHandStage } from "./IHandStage";
@@ -53,7 +54,8 @@ export function prepareTraceStage(
     if (!(start < end && Number.isSafeInteger(count) && count > 0 && Number.isFinite(trace.angle)))
       return motionFailure("motion.reach", "range", count, "positive cycles, duration and a finite angle",
         "The tool stroke has no finite traversal.", [row.action, side, stage.start]);
-    const bound = prepareHandStage(context, meetings, row, side, setup, start, end, departure, previous, pointing);
+    const bound = prepareHandStage(context, meetings, row, side, setup, start, end, departure, previous, pointing,
+      undefined, undefined, undefined, undefined, undefined, trace.type === "twist" ? trace.angle : undefined);
     if (!bound.success) return bound;
     const { fixed, material } = bound.value;
     if (!fixed || !material) return unsupported();
@@ -123,6 +125,74 @@ export function prepareTraceStage(
     };
     return { success: true, value: { ...a.value, fixed: undefined, wrist: at, independent: at } };
   }
+  if (trace.type === "trace" && trace.path.type === "rebound" && stage.type === "trace" && trace.effector) {
+    const { frame, effector, path } = trace;
+    const align = stage.align ?? "frame";
+    if (stage.contact || setup) return unsupported();
+    let source = frame;
+    while (source.type === "offset") source = source.of;
+    if (source.type !== "world" && source.type !== "link" && source.type !== "root" && !(source.type === "site" && source.entity &&
+        context.declarations.get(source.entity)?.fixed && !context.props.drives?.has(source.entity))) return unsupported();
+    const { size, rise, from, points } = path;
+    if (!(start < end && size > 0 && Number.isFinite(size) && rise >= 0 && Number.isFinite(rise) && points.length > 0))
+      return motionFailure("motion.reach", "range", size, "positive size, nonnegative rise and beat points",
+        "The rebound trace has no finite geometry.", [row.action, side, stage.start]);
+    const instantMap = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+    const names = stage.times;
+    if (!names || names.length !== points.length + 1)
+      return motionFailure("motion.reach", "timing", stage.start, "one instant per rebound waypoint",
+        "The rebound trace instants do not match its waypoints.", [row.action, side, stage.start]);
+    const knots: number[] = [];
+    for (const name of names) {
+      const time = instantMap.get(name);
+      if (time === undefined || (knots.length > 0 && !(time > knots[knots.length - 1]!)))
+        return motionFailure("motion.reach", "timing", name, "strictly increasing rebound instants",
+          "A rebound instant is missing or out of order.", [row.action, side, name]);
+      knots.push(time);
+    }
+    if (knots[0] !== start || knots.at(-1) !== end)
+      return motionFailure("motion.reach", "timing", stage.start, "rebound instants matching stage bounds",
+        "The rebound trace endpoints disagree with the stage span.", [row.action, side, stage.start]);
+    const center = goalFrame(context, frame, { filmSecond: row.entry }, owner);
+    if (!center.success) return center;
+    const toWorld = Rigid.preparePoint(center.value);
+    const waypoints = [from, ...points].map((pt) => toWorld({ x: pt.x * size, y: pt.y * size, z: pt.z * size }));
+    const up = Q.rotateVector(center.value.rotation, { x: 0, y: 1, z: 0 });
+    const bound = prepareHandStage(context, meetings, row, side, {
+      type: "goal", start: stage.start, end: stage.end,
+      goal: { effector, align, target: { type: "world", transform: { position: waypoints[0]!, rotation: center.value.rotation } } },
+    }, start, end, departure, previous, pointing);
+    if (!bound.success) return bound;
+    // ReachTraceStage inherits frame alignment for a standalone effector.
+    // Keep the bound attitude. The limb fit rejects unreachable frames.
+    const origin = bound.value.fixed;
+    if (!origin) return unsupported();
+    const { share } = Sampling.prepareMinimumJerk();
+    const at = ({ filmSecond: t }: Reader.IInstant): ReturnType<IHandStage["wrist"]> => {
+      if (t <= knots[0]!) return { success: true, value: origin };
+      const lastIdx = knots.length - 1;
+      if (t >= knots[lastIdx]!) {
+        return { success: true, value: {
+          position: V.add(origin.position, V.subtract(waypoints[lastIdx]!, waypoints[0]!)),
+          rotation: origin.rotation,
+        } };
+      }
+      let k = 0;
+      while (k + 1 < lastIdx && t > knots[k + 1]!) ++k;
+      const u = (t - knots[k]!) / (knots[k + 1]! - knots[k]!);
+      let point = V.prepareLerp(waypoints[k]!, waypoints[k + 1]!)(share(u));
+      if (k > 0 && rise > 0) {
+        // humanTracePathPoints at c86e551ac2^ places the crest halfway between beats.
+        const arch = share(2 * Math.min(u, 1 - u));
+        point = V.addScaled(point, up, rise * size * arch);
+      }
+      return { success: true, value: {
+        position: V.add(origin.position, V.subtract(point, waypoints[0]!)),
+        rotation: origin.rotation,
+      } };
+    };
+    return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at } };
+  }
   if (trace.type !== "trace" || trace.path.type !== "circle" || !trace.effector) return unsupported();
   const { frame, effector, path } = trace;
   const align = stage.type === "trace" ? stage.align ?? "frame" : setup?.goal.align ?? "frame";
@@ -156,19 +226,32 @@ export function prepareTraceStage(
     "a finite start angle or a unique nearest point", "The circle has no defined start.", [row.action, side]);
   // The offset describes the working point and orientation in the path
   // frame. Bind it once at the centre. Only the path frame turns the radii.
-  const offset = setup?.goal.offset;
+  let clearance: ReturnType<typeof shaftOpening>;
+  if (path.opening) {
+    const { entity } = path.opening;
+    if (effector.type !== "held" || setup?.goal.offset || !entity || !context.declarations.get(entity)?.fixed ||
+        context.props.drives?.has(entity)) return unsupported();
+    const rim = goalFrame(context, path.opening, instant, owner);
+    if (!rim.success) return rim;
+    clearance = shaftOpening(context.props, effector, path.opening, center.value, rim.value, radius);
+    if (!clearance) return motionFailure("motion.reach", "range", path.opening.site,
+      "a measured shaft and parallel opening with room for the entire circle",
+      "The shaft cannot be certified clear of the opening.", [row.action, side, stage.start]);
+  }
+  const offset = clearance?.offset ?? setup?.goal.offset;
   const normal = offset && effector.type === "held" && effector.axis && !effector.axis.edge &&
     Q.rotateVector(offset.rotation, { x: 0, y: 0, z: 1 }).y < 0
     ? Q.rotateVector(center.value.rotation, { x: 0, y: -1, z: 0 }) : undefined;
   const bound = prepareHandStage(context, meetings, row, side, {
     type: "goal", start: stage.start, end: stage.end, ...(contact ? { touch: true } : {}),
-    goal: { ...setup?.goal, effector, align, target: { type: "world", transform: center.value } },
+    goal: { ...setup?.goal, effector, align, offset, target: { type: "world", transform: center.value } },
   }, start, end, departure, previous, pointing, undefined, normal);
   if (!bound.success) return bound;
   const wrist = bound.value.fixed;
   if (!wrist) return unsupported();
   const x = Q.rotateVector(center.value.rotation, { x: radius, y: 0, z: 0 });
   const z = Q.rotateVector(center.value.rotation, { x: 0, y: 0, z: radius });
+
   const cycles = count * turns;
   // A rigid translation leaves the grasp and its orientation invariant.
   // Reduce modulo one turn before evaluating either trigonometric function.
@@ -180,5 +263,10 @@ export function prepareTraceStage(
       rotation: wrist.rotation,
     } };
   };
-  return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at } };
+  const edge = V.addScaled(V.addScaled(wrist.position, x, Math.cos(angle)), z, Math.sin(angle));
+  const passage = clearance && previous ? {
+    edge: { position: edge, rotation: wrist.rotation },
+    above: { position: V.add(edge, clearance.rise), rotation: wrist.rotation },
+  } : undefined;
+  return { success: true, value: { ...bound.value, fixed: undefined, wrist: at, independent: at, passage } };
 }

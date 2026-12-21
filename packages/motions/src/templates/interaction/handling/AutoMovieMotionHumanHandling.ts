@@ -491,7 +491,7 @@ export namespace AutoMovieMotionHumanHandling {
 
   /** Pluck open strings by their named pitches. */
   export function harp({ prop, ...props }: IHarp & { duration: number }): IPlay {
-    return play({ ...props, instrument: { type: "strings", prop } });
+    return play({ ...props, instrument: { type: "strings", prefix: "string", prop } });
   }
 
   export interface IBring {

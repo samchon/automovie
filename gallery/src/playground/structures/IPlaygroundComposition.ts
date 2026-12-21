@@ -1,3 +1,4 @@
+import type { AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -26,11 +27,8 @@ import type { IPlaygroundOcean, IPlaygroundWaterLaw } from "./IPlaygroundWaterLa
  * a skeleton.
  */
 export interface IPlaygroundComposition {
-  /**
-   * The format's version: 1 has people only, 2 adds `objects`, and 3 adds
-   * authored impulses and garments. `PlaygroundAddress` reads all three.
-   */
-  version: 1 | 2 | 3;
+  /** The composition format version. */
+  version: 3;
 
   /** The seed every draw of the performance starts from. */
   seed: string;
@@ -194,6 +192,9 @@ export namespace IPlaygroundComposition {
      * start.
      */
     trajectory?: Omit<IAutoMovieMotionTrajectory.ITrajectory, "start" | "time"> & IVehiclePlacement;
+
+    /** Authored gait evidence for an animal movement. */
+    gait?: Gait;
 
     /** Follow a moving prop's hitch using this vehicle's own tow sheet. */
     tow?: ITow;
@@ -422,8 +423,7 @@ export namespace IPlaygroundComposition {
 
     /**
      * Where the action is cut, as `AutoMovieMotionHumanChain.until` takes it;
-     * uncut when absent. Saved legacy shapes are normalized when the address is
-     * read.
+     * uncut when absent.
      */
     until?: IAutoMovieIntent.IUntil;
 
@@ -468,6 +468,20 @@ export namespace IPlaygroundComposition {
     finish: number;
     slip: IAutoMovieMotionRowing.ISlip;
     rhythm: IAutoMovieMotionRowing.IRhythm;
+  }
+
+  export type Gait = IWalk | IEquine;
+
+  export interface IWalk {
+    type: "walk";
+    rows: keyof typeof AutoMovieMotionQuadrupedGait.WALK;
+    reference: number;
+    lag: number;
+  }
+
+  export interface IEquine {
+    type: "equine";
+    reference: number;
   }
 
   interface IVehiclePlacement {

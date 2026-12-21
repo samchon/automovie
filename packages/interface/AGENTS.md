@@ -1,8 +1,12 @@
 # Interface
 
-`@automovie/interface` owns the authoring AST and shared TypeScript contracts, including the query registration and read signatures that compiler families use. Keep the executable SDK, database, sessions, tracking and cache internals in `@automovie/compiler`. Keep types private to a single package with that package. [Compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership)
+`@automovie/interface` is AutoMovie's pure-type contract language. It owns the authoring AST, shared domain contracts, typed findings and the query registration and read signatures that compiler families share. Keep the executable SDK, database, sessions, tracking and cache internals in `@automovie/compiler`. Keep types private to a single package with that package. [Compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership)
 
-Read the [domains](.agents/skills/domains/SKILL.md), [stages](.agents/skills/stages/SKILL.md) and [findings](.agents/skills/findings/SKILL.md) skills before designing or changing a contract.
+| Task | Skill |
+| --- | --- |
+| Specify units, reference frames, clocks, missing-value meanings or stable identities | [Domains](.agents/skills/domains/SKILL.md) |
+| Model operations as data, edit submissions, prepared readers or cheaper reads | [Stages](.agents/skills/stages/SKILL.md) |
+| Design actionable corrections, typed failure causes or verdict strengths | [Findings](.agents/skills/findings/SKILL.md) |
 
 ## Contracts
 

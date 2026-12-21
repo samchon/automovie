@@ -72,6 +72,33 @@ test("a guard closes the index with the other fingers and holds through the fina
       [0, 40, 50, 85, 95, 90, 85, 95, 90, 85, 95, 90, 85, 95, 90]);
 });
 
+test("multi-stage reachArm holds fist shape across all goal stages and relaxes by back", () => {
+  const goal = { effector: { type: "hand", side: "left", surface: "palm" }, target: { type: "world", transform: root } } as const;
+  const result = prepareHandKeys(row, { type: "reachArm", props: {
+    side: "left", shape: "fist", start: "start", back: "end",
+    stages: [
+      { type: "goal", start: "touch", end: "touch", goal },
+      { type: "goal", start: "open", end: "open", goal },
+    ],
+  } }, root, entry, bones);
+  assert.ok(result.success);
+  for (const t of [1, 2, 3])
+    assert.deepEqual(result.value.read(t, false).joints.map((joint) => joint.flexion),
+      [0, 40, 50, 85, 95, 90, 85, 95, 90, 85, 95, 90, 85, 95, 90]);
+  for (const t of [0, 4])
+    assert.equal(result.value.read(t, false).joints.find((j) => j.bone === "leftIndexProximal")?.flexion, 12);
+});
+
+test("a shape formed at entry uses the available hold and returns to the entered hand", () => {
+  const track = prepareHandKeys(row, { type: "handShape", props: {
+    side: "left", shape: "fist", start: "start", end: "open",
+  } }, root, entry, bones);
+  assert.ok(track.success);
+  const flexion = (second: number) => track.value.read(second, false).joints
+    .find((joint) => joint.bone === "leftIndexProximal")?.flexion;
+  assert.deepEqual([0, 1, 1.5, 2, 3].map(flexion), [12, 85, 85, 85, 12]);
+});
+
 test("named shapes reuse the finger presets and add curl only to the four fingers", () => {
   for (const [shape, thumb, index, rest] of [
     ["point", [0, 40, 50], [1, 1, 1], [86, 96, 91]],

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryConstruction } from "@automovie/geometry";
 import type { IAutoMovieHumanNativeFields, IAutoMovieMark } from "@automovie/interface";
 
+import { humanFlexedKneeFrame } from "../../internal/kinematics/segment-frame/humanFlexedKneeFrame";
 import { AutoMovieHumanF1 } from "../../internal/native-body/f1/AutoMovieHumanF1";
 import { nativeHumanRig } from "./nativeHumanRig";
 import type { IRegisteredHumanConstruction } from "../../internal/registered-construction/IRegisteredHumanConstruction";
@@ -25,6 +26,12 @@ export function nativeCapture(
   const rig = nativeHumanRig(placed, mouth);
   if (!rig.success) throw new Error(JSON.stringify(rig.errors));
   const { bind, skeleton } = rig.value;
+  // The native chain has a measured pre-bend. Its flexion plane is
+  // independent of the ankle line used to place the tibial section.
+  const frames = new Map(placed.frames);
+  frames.set("knee", humanFlexedKneeFrame(
+    placed.point("thigh"), placed.point("calf"), placed.point("foot"),
+  ));
   const members = placed.families.filter((family) => family !== placed.nostril)
     .map((family) => ({ family, mirrored: family !== placed.body.trunk && family !== placed.body.nose }));
   function marks(): IAutoMovieMark[] {
@@ -51,7 +58,7 @@ export function nativeCapture(
     for (const piece of [...eyePieces, ...mouthPieces])
       if (piece.diagnostics.length) throw new Error(JSON.stringify(piece.diagnostics));
     return {
-      mesh: real.mesh, skeleton, bind, frames: placed.frames,
+      mesh: real.mesh, skeleton, bind, frames,
       options: {
         revision: person, eyePieces, mouthPieces, mouth,
         faceLandmarks: AutoMovieHumanF1.faceLandmarks(declared, placed),

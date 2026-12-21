@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -789,7 +790,7 @@ function punchBlow(
     technique === "hook"
       ? { type: "forearmLevel" }
       : technique === "uppercut"
-        ? { type: "preset", preset: "tucked" }
+        ? AutoMovieMotionHumanBend.arm(hand === "lead" ? "left" : "right", "hips", 0, 0)
         : { type: "strain" };
   const through =
     technique === "hook"

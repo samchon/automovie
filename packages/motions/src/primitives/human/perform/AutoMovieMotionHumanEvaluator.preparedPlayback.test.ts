@@ -46,8 +46,8 @@ test("a prepared stomp keeps its impact and never rereads the occurrence", () =>
     binding: {
       timing: {
         phases: [
-          { name: "launch", length: { type: "operation", operation: { type: "input", name: "strike" }, end: "contact" } },
-          { name: "impact", length: { type: "operation", operation: { type: "input", name: "strike" }, start: "contact" } },
+          { name: "launch", length: 0.35 },
+          { name: "impact", length: 0.35 },
         ],
         names: { end: "recovered" },
       },
@@ -111,8 +111,8 @@ function verifyPlayback(play: IHumanPlay, decisive: string): void {
   const last = action.interval.end * 3 / 4;
   const read = (time: number) => {
     const sample = readPerformance(reader, time).performers[0]!;
-    assert.ok(sample.clinical);
-    return sample.clinical.pose;
+    assert.ok(sample.motion);
+    return sample.motion.pose;
   };
   const initial = read(first);
   const final = read(last);

@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieMotionHumanOperand,
@@ -29,9 +30,10 @@ const location: IAutoMovieCompilerLocation = {
  * empty list means the operations keep their promises.
  *
  * @param props The case, the phases and the operations.
+ * @param session Open a separate declaration entry for each play.
  * @returns The findings, empty when none.
  */
-export function playHumanOperand(props: playHumanOperand.IProps): string[] {
+export function playHumanOperand(props: playHumanOperand.IProps, session: () => AutoMovieCompiler = motionSession): string[] {
   return playHumanOperand.feature({
     name: props.name,
     location: props.location ?? location,
@@ -39,7 +41,7 @@ export function playHumanOperand(props: playHumanOperand.IProps): string[] {
     ...(props.props === undefined ? {} : { props: props.props }),
     composition: playHumanOperand.compose(props),
     promises: props.promises,
-  });
+  }, session);
 }
 export namespace playHumanOperand {
   /**
@@ -47,10 +49,11 @@ export namespace playHumanOperand {
    * and list every finding as {@link playHumanOperand} does.
    *
    * @param feature The case.
+   * @param session Open a separate declaration entry for each play.
    * @returns The findings, empty when none.
    */
-  export function feature(feature: IMotionFeatureCase): string[] {
-    const first: IMotionCaptureCase = checkMotionFeatureCase(motionSession(), feature);
+  export function feature(feature: IMotionFeatureCase, session: () => AutoMovieCompiler = motionSession): string[] {
+    const first: IMotionCaptureCase = checkMotionFeatureCase(session(), feature);
     const findings: string[] = [
       ...(first.diagnostics ?? [])
         .filter(({ severity }) => severity === "error")
@@ -59,7 +62,7 @@ export namespace playHumanOperand {
         .filter(({ passed }) => !passed)
         .map((verdict) => `${verdict.name}: ${verdict.detail}`),
     ];
-    const second: IMotionCaptureCase = checkMotionFeatureCase(motionSession(), feature);
+    const second: IMotionCaptureCase = checkMotionFeatureCase(session(), feature);
     assert.deepEqual(second.verdicts, first.verdicts);
     assert.deepEqual(second.diagnostics, first.diagnostics);
     assert.deepEqual(second.times, first.times);

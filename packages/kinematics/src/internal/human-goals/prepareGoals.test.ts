@@ -7,6 +7,7 @@ import type {
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieSkeleton,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -16,8 +17,10 @@ import { mergeGrips } from "../human-action/mergeGrips";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IRig, Rigs } from "../performance/retainedRigs";
+import { goalFrame } from "./goalFrame";
 import { goalLinks } from "./goalLinks";
 import { goalSites, type IGoalTrack, prepareGoals } from "./prepareGoals";
+import { segmentSocket } from "./segmentSocket";
 
 const zero = { x: 0, y: 0, z: 0 };
 const rotation = { ...zero, w: 1 };
@@ -197,6 +200,27 @@ test("a million socket strokes share one fitted pair and preserve the exact retu
   assert.equal(reads, prepared);
 });
 
+test("a rebound keeps the declared attitude and rises only between ordered beats", () => {
+  const trace = (times: string[], rise = 0.5) => action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [{
+      type: "trace", start: "meet", end: "next", times, effector: right,
+      frame: { type: "world", transform: origin },
+      path: { type: "rebound", size: 0.2, rise, from: normal, points: [zero, forward] },
+    }],
+  } });
+  const times = ["meet", "release", "next"];
+  const result = prepare(trace(times));
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  for (const [time, y, z] of [[2.5, 0.1, 0.1], [1.5, 0.1, 0], [2, 0, 0], [3, 0, 0.2]] as const) {
+    const goal = read(track, time);
+    assert.ok(goal.rotation && vclose(Q.rotateVector(goal.rotation, normal), normal, precision));
+    assert.ok(vclose(goal.point, { x: 0, y: y - palm.y, z }, precision));
+  }
+  assert.ok(!prepare(trace(["meet", "meet", "next"])).success);
+  assert.ok(!prepare(trace(times, -1)).success);
+});
+
 test("a repeated circle approaches its first point and never revisits the base during seeks", () => {
   const frame = { type: "world", transform: { position: forward, rotation } } as const;
   const stroke = action("a", { type: "reachArm", props: {
@@ -277,7 +301,8 @@ test("a point reach binds the posed distal contact once in wrist coordinates", (
 test("a bearing palm follows the posed thigh skin half a hand above the knee", () => {
   const hold = action("a", { type: "bearingBear", props: {
     effector: right, start: "meet", end: "release",
-    target: { type: "place", name: "aboveKnee", side: "right" },
+    target: { type: "place", name: "segmentSkin", bone: "rightUpperLeg", child: "rightLowerLeg",
+      inset: 0.5, outward: { x: 0, y: 0, z: 1 } },
   } });
   const rest = { translation: zero, rotation, scale: { x: 1, y: 1, z: 1 } };
   const rig: IRig = {
@@ -292,6 +317,13 @@ test("a bearing palm follows the posed thigh skin half a hand above the knee", (
       transform: { position: { ...zero, y: -0.3 }, rotation },
     }] }] },
   };
+  const station = { type: "place", name: "segmentSkin", bone: "rightUpperLeg", child: "rightLowerLeg",
+    inset: 0.5, outward: { ...zero, x: -2 } } as const;
+  const lateral = segmentSocket(rig, station, "hold");
+  assert.ok(lateral.success && vclose(lateral.value.frame.position, { ...zero, x: -0.08, y: -0.3 }, precision));
+  assert.ok(!segmentSocket(rig, { ...station, outward: zero }, "hold").success);
+  assert.ok(!segmentSocket(rig, { ...station, inset: 3 }, "hold").success);
+  assert.ok(!segmentSocket(rig, { ...station, child: "leftLowerLeg" }, "hold").success);
   const owner = actor("a");
   const bones = [...owner.bones!];
   bones[Index.rightUpperLeg] = { bone: "rightUpperLeg", worldPosition: normal,
@@ -353,6 +385,16 @@ test("clasped palms pump together in world up and stay opposed through release",
     assert.equal(track.freeArm?.release, 3);
     assert.equal(track.freeArm?.clasp, true);
     assert.equal(track.freeArm?.fixed, false);
+  }
+  // Keep the opposing axes aligned through separation, even when seeking
+  // backwards from withdrawal. At contact both material positions coincide.
+  for (const t of [3.25, 0.75, 3.5, 0.5, 0.75]) {
+    const a = read(result.value.arms[0]!, t);
+    const b = read(result.value.arms[1]!, t);
+    assert.ok(a.point.y + palm.y < b.point.y - palm.y);
+    assert.ok(nclose(a.point.y, -b.point.y, precision));
+    assert.ok(vclose(Q.rotateVector(a.rotation!, normal), normal, precision));
+    assert.ok(vclose(Q.rotateVector(b.rotation!, normal), { ...zero, y: -1 }, precision));
   }
   for (const t of [3, 1.75, 1.5, 1.25, 2.5, 1]) {
     const y = t === 1.25 || t === 1.75 ? 0.08 : 0;
@@ -489,6 +531,75 @@ test("a toast opposes the measured lips while both glasses stay upright", () => 
   }
   held.pop();
   assert.equal(preparePair().success, false);
+});
+
+test("a held round-rim toast keeps upright carry yaw without flipping when the wrist sits on the lip side", () => {
+  const roles = [{ name: "first", subject: "a", side: "right" }, { name: "second", subject: "b", side: "right" }] as const;
+  const meeting = { kind: "toast", roles, at: { type: "world", transform: origin } } as const;
+  const glasses: IRetainedProps = { declarations: [], sites: new Map() };
+  const held: Reader.ICustody[] = [];
+  const sites = new Map<string, Map<string, Frame>>();
+  const glassRig: IRig = { ...body, sites: new Map([["gripRight", { bone: "rightHand", frame: origin }]]) };
+  const cast: Rigs = new Map([["a", glassRig], ["b", glassRig]]);
+  // Simulate a vessel held with wrist on the +Z lip side (rotated 180 deg around Y from facing).
+  const flippedGrip: Frame = { position: { x: 0, y: 0, z: 0.02 }, rotation: { x: 0, y: 1, z: 0, w: 0 } };
+  const actions = roles.map(({ name, subject }) => {
+    const prop = "wine-" + subject;
+    sites.set(prop, new Map([["rim", { position: { x: 0, y: 0.1, z: 0.03 }, rotation }]]));
+    held.push({ carrier: subject, prop, interval: { start: 0, end: 4 }, moving: false,
+      site: "gripRight", bone: "rightHand", frame: flippedGrip });
+    return action(subject, { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: { type: "held", prop, site: "rim" }, align: "frame",
+          target: { type: "meeting", role: name, meeting } } }],
+    } });
+  });
+  const base = (id: string) => actor(id, { position: { ...zero, x: id === "a" ? -0.5 : 0.5 }, rotation });
+  const pair = prepareGoals(snapshot(...actions), { ...glasses, sites }, cast,
+    [base("a"), base("b")], base, held);
+  assert.ok(pair.success);
+  for (const arm of pair.value.arms) {
+    const goal = read(arm, 1);
+    const sign = arm.performer === "a" ? 1 : -1;
+    // Wrist stays on the holder's own side (no 180-deg flip) and the opposite rim meets the origin.
+    assert.ok(vclose(goal.point, { x: -sign * 0.05, y: -0.1, z: 0 }, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, normal), normal, precision));
+    assert.ok(vclose(Q.rotateVector(goal.rotation!, forward), { ...zero, x: sign }, precision));
+  }
+});
+
+test("mimed toast, toastOfFour local role, and fistBump oppose fist knuckles with natural palm axes", () => {
+  const fistRig: IRig = { ...body, sites: new Map([
+    ["fistRight", { bone: "rightHand", frame: { position: { x: 0, y: 0.04, z: 0 }, rotation } }],
+  ]) };
+  const cast: Rigs = new Map([["a", fistRig], ["b", fistRig]]);
+  const base = (id: string) => actor(id, { position: { ...zero, x: id === "a" ? -0.5 : 0.5 }, rotation });
+  for (const [kind, roleNames] of [["toast", ["first", "second"]], ["toast", ["outer", "local"]], ["fistBump", ["first", "second"]]] as const) {
+    const roles = [
+      { name: roleNames[0], subject: "a", side: "right" as const },
+      { name: roleNames[1], subject: "b", side: "right" as const },
+    ];
+    const meeting = {
+      kind, roles, at: { type: "world" as const, transform: origin },
+      placement: { roll: kind === "fistBump" ? ("down" as const) : ("medial" as const) },
+    };
+    const actions = roles.map(({ name, subject }) => action(subject, { type: "reachArm", props: {
+      side: "right", back: "end", stages: [{ type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: { type: "hand", side: "right", surface: "fist" }, align: "frame",
+          target: { type: "meeting", role: name, meeting } } }],
+    } }));
+    const res = prepareGoals(snapshot(...actions), props, cast, [base("a"), base("b")], base);
+    assert.ok(res.success, `${kind} (${roleNames.join("/")}) should succeed`);
+    for (const arm of res.value.arms) {
+      const goal = read(arm, 1);
+      const sign = arm.performer === "a" ? 1 : -1;
+      assert.ok(vclose(goal.point, { x: -sign * 0.04, y: 0, z: 0 }, precision));
+      assert.ok(vclose(Q.rotateVector(goal.rotation!, normal), { x: sign, y: 0, z: 0 }, precision));
+      const palmDir = Q.rotateVector(goal.rotation!, forward);
+      if (kind === "fistBump") assert.ok(vclose(palmDir, { x: 0, y: -1, z: 0 }, precision));
+      else assert.ok(Math.abs(palmDir.y) < precision && Math.abs(palmDir.z) > 1 - precision);
+    }
+  }
 });
 
 test("repeated high fives read the first role's root and selected measure at each meeting", () => {
@@ -714,6 +825,25 @@ test("a sourced touch distance and the requested ball constrain the same palm in
   assert.ok(!constrained(0.001, 1, "s").success);
 });
 
+test("a pole can project a driven shoulder origin without reading its unsettled axes or elbow", () => {
+  const bones = actor("a").bones!.slice();
+  bones[Index.rightUpperArm] = { bone: "rightUpperArm", worldPosition: forward,
+    worldRotation: rotation, localRotation: rotation };
+  const owner = { ...actor("a"), bones };
+  const window = [{ start: 0, end: 2 }];
+  const context = {
+    actors: new Set(["a"]), rigs, props, terminal: 2, base: () => owner, declarations: new Map(),
+    driven: new Map([["a", new Map([["rightUpperArm", window], ["rightLowerArm", window]])]]),
+  };
+  const read = (target: Target) => goalFrame(context, target, { filmSecond: 1 }, owner);
+  const shoulder = { type: "link", link: "rightUpperArm" } as const;
+  const pole = { type: "proportional", of: { type: "root" }, z: { from: shoulder } } as const;
+  const result = read(pole);
+  assert.ok(result.success && vclose(result.value.position, forward, precision));
+  assert.ok(!read(shoulder).success);
+  assert.ok(!read({ ...pole, z: { from: { type: "link", link: "rightLowerArm" } } }).success);
+});
+
 test("a nested partner link moves the wrist and requests a joint without a material site", () => {
   const a = action("a", { type: "limb", props: {
     limb: "rightArm", start: "start", end: "end", on: {
@@ -739,4 +869,325 @@ test("retain the contacted partner site and check the hand that must hold the to
   const missing = prepare(action("a", { type: "handSequence", props: { side: "left", prop: "tool",
     keys: [{ time: "meet", digits: [{ type: "pose", digit: "thumb", flexion: [0, 0, 0] }] }] } }));
   assert.equal(missing.success, false);
+});
+
+test("mutual palm gripOn meets at one moving clasp point with opposed palm normals", () => {
+  const skeleton = {
+    id: "clasp",
+    bones: [
+      { bone: "chest" as const, parent: null, rest: Transform.identity(), constraint: null },
+      { bone: "rightShoulder" as const, parent: "chest" as const, rest: Transform.identity(),
+        constraint: { flexion: { min: -10, max: 20 }, abduction: null, twist: null } },
+      { bone: "rightUpperArm" as const, parent: "rightShoulder" as const,
+        rest: Transform.of({ x: -0.2, y: 1.4, z: 0 }, rotation), constraint: null },
+      { bone: "rightLowerArm" as const, parent: "rightUpperArm" as const,
+        rest: Transform.of({ x: -0.2, y: 1.1, z: 0 }, rotation), constraint: null },
+      { bone: "rightHand" as const, parent: "rightLowerArm" as const,
+        rest: Transform.of({ x: -0.2, y: 0.85, z: 0 }, rotation), constraint: null },
+      { bone: "rightThumbMetacarpal" as const, parent: "rightHand" as const,
+        rest: Transform.of({ x: -0.02, y: 0.04, z: 0 }, rotation),
+        constraint: { flexion: { min: -25, max: 35 }, abduction: null, twist: null } },
+    ],
+  };
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (const item of skeleton.bones)
+    bones[Index[item.bone]] = { bone: item.bone, worldPosition: item.rest.translation,
+      localRotation: rotation, worldRotation: rotation };
+  const claspRig: IRig = {
+    human: true,
+    skeleton,
+    parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent] as const)),
+    sites: new Map([["palmRight", { bone: "rightHand", frame: { position: palm, rotation } }]]),
+    resolve: () => bones,
+  };
+  const claspRigs: Rigs = new Map([["a", claspRig], ["b", claspRig]]);
+  function subject(id: string, y: number, z: number): Reader.ISubject {
+    return { ...actor(id, { position: { x: 0, y, z }, rotation }), bones };
+  }
+  function grip(performer: string, partner: string): IHumanAction {
+    return action(performer, { type: "gripOn", props: {
+      side: "right", start: "start", time: "meet", release: "next", back: "end",
+      target: { type: "site", entity: partner, site: "palmRight" },
+    } });
+  }
+  const base = (id: string, instant: Reader.IInstant) =>
+    id === "a" ? subject(id, 0, 0) : subject(id, 0.2 * instant.filmSecond - 0.6, 0.7);
+  const result = prepareGoals(snapshot(grip("a", "b"), grip("b", "a")), props, claspRigs,
+    [subject("a", 0, 0), subject("b", -0.6, 0.7)], base);
+  assert.ok(result.success);
+  assert.equal(result.value.arms.length, 2);
+  assert.equal(result.value.contacts?.length, 2);
+  const [armA, armB] = result.value.arms;
+  for (const t of [3, 1, 2, 1.5, 2]) {
+    const a = read(armA!, t, base("a", { filmSecond: t }));
+    const b = read(armB!, t, base("b", { filmSecond: t }));
+    const palmA = {
+      position: {
+        x: a.point.x + Q.rotateVector(a.rotation!, palm).x,
+        y: a.point.y + Q.rotateVector(a.rotation!, palm).y,
+        z: a.point.z + Q.rotateVector(a.rotation!, palm).z,
+      },
+      normal: Q.rotateVector(a.rotation!, normal),
+    };
+    const palmB = {
+      position: {
+        x: b.point.x + Q.rotateVector(b.rotation!, palm).x,
+        y: b.point.y + Q.rotateVector(b.rotation!, palm).y,
+        z: b.point.z + Q.rotateVector(b.rotation!, palm).z,
+      },
+      normal: Q.rotateVector(b.rotation!, normal),
+    };
+    assert.ok(vclose(palmA.position, palmB.position, 1e-12));
+    assert.ok(vclose(palmA.normal, { x: -palmB.normal.x, y: -palmB.normal.y, z: -palmB.normal.z }, 1e-12));
+  }
+  const far = prepareGoals(snapshot(grip("a", "b"), grip("b", "a")), props, claspRigs,
+    [subject("a", 0, 0), subject("b", 0, 3)],
+    (id) => subject(id, 0, id === "a" ? 0 : 3));
+  assert.ok(far.success);
+  assert.equal(far.value.arms[0]!.at({ filmSecond: 1.5 }, subject("a", 0, 0)).success, false);
+});
+
+test("unplaced highFive, fistBump and handshake meetings resolve from measured arm spans and refuse coincident participants", () => {
+  const skeleton: IAutoMovieSkeleton = { id: "meet", bones: [
+    { bone: "hips", parent: null, constraint: null, rest: { ...Transform.identity(), translation: { x: 0, y: 0.9, z: 0 } } },
+    { bone: "head", parent: "hips", constraint: null, rest: { ...Transform.identity(), translation: { x: 0, y: 1.6, z: 0 } } },
+    { bone: "rightUpperArm", parent: "hips", constraint: null, rest: { ...Transform.identity(), translation: { x: -0.18, y: 1.4, z: 0 } } },
+    { bone: "rightLowerArm", parent: "rightUpperArm", constraint: null, rest: { ...Transform.identity(), translation: { x: -0.18, y: 1.1, z: 0 } } },
+    { bone: "rightHand", parent: "rightLowerArm", constraint: null, rest: { ...Transform.identity(), translation: { x: -0.18, y: 0.85, z: 0 } } },
+  ] };
+  const bones: IAutoMovieResolvedBone[] = [];
+  for (const item of skeleton.bones)
+    bones[Index[item.bone]] = { bone: item.bone, worldPosition: item.rest.translation,
+      localRotation: rotation, worldRotation: rotation };
+  const meetRig: IRig = {
+    skeleton,
+    parents: new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent] as const)),
+    sites: new Map([
+      ["palmRight", { bone: "rightHand", frame: { position: palm, rotation } }],
+      ["fistRight", { bone: "rightHand", frame: { position: palm, rotation } }],
+    ]),
+  };
+  const meetRigs: Rigs = new Map([["a", meetRig], ["b", meetRig]]);
+  const yaw180 = { x: 0, y: 1, z: 0, w: 0 };
+  const facing = (id: string) => ({
+    ...actor(id, id === "a" ? origin : { position: { x: 0, y: 0, z: 0.6 }, rotation: yaw180 }),
+    bones,
+  });
+  for (const [kind, surface, placement] of [
+    ["highFive", "palm", { height: "eye", facing: "partner" }],
+    ["fistBump", "fist", { height: "chest", facing: "up", roll: "down" }],
+    ["handshake", "palm", { height: "waist", facing: "medial" }],
+    ["lowFive", "palm", { height: "hip", facing: "up" }],
+  ] as const) {
+    const meeting = {
+      kind,
+      placement,
+      roles: [
+        { name: "initiator", subject: "a", side: "right" as const },
+        { name: "responder", subject: "b", side: "right" as const },
+      ],
+    };
+    const reach = (performer: string, role: string, share: typeof meeting | Omit<typeof meeting, "placement"> = meeting) => action(performer, {
+      type: "reachArm",
+      props: {
+        side: "right", back: "end",
+        stages: [{
+          type: "goal", start: "meet", end: "release", touch: true,
+          goal: {
+            effector: { type: "hand", side: "right", surface },
+            target: { type: "meeting", meeting: share, role },
+            align: "frame",
+          },
+        }],
+      },
+    });
+    const ok = prepareGoals(snapshot(reach("a", "initiator"), reach("b", "responder")),
+      props, meetRigs, [facing("a"), facing("b")], facing);
+    assert.ok(ok.success, ok.success ? undefined : JSON.stringify(ok.errors));
+    assert.equal(ok.value.arms.length, 2);
+    // Negative control: omitting both `at` and `placement` is refused without engine name hardcoding.
+    const unplaced = { kind, roles: meeting.roles };
+    assert.equal(prepareGoals(snapshot(reach("a", "initiator", unplaced), reach("b", "responder", unplaced)),
+      props, meetRigs, [facing("a"), facing("b")], facing).success, false);
+    // Negative control: coincident participants have no horizontal pair line.
+    const sameSpot = (id: string) => ({ ...actor(id, origin), bones });
+    assert.equal(prepareGoals(snapshot(reach("a", "initiator"), reach("b", "responder")),
+      props, meetRigs, [sameSpot("a"), sameSpot("b")], sameSpot).success, false);
+    // Negative control: disjoint vertical reach bounds (a raised 1.5 m above b) have empty intersection.
+    const disjoint = (id: string) => ({
+      ...actor(id, id === "a" ? { position: { x: 0, y: 1.5, z: 0 }, rotation } : { position: { x: 0, y: 0, z: 0.6 }, rotation: yaw180 }),
+      bones,
+    });
+    assert.equal(prepareGoals(snapshot(reach("a", "initiator"), reach("b", "responder")),
+      props, meetRigs, [disjoint("a"), disjoint("b")], disjoint).success, false);
+  }
+  // Asymmetric heights: clamp into the intersection of BOTH roles' reach bounds (lower and upper).
+  const elevated = (id: string) => ({
+    ...actor(id, id === "a" ? { position: { x: 0, y: 0.5, z: 0 }, rotation } : { position: { x: 0, y: 0, z: 0.6 }, rotation: yaw180 }),
+    bones,
+  });
+  const lowMeet = {
+    kind: "lowFive" as const,
+    placement: { height: "floor" as const, facing: "up" as const },
+    roles: [
+      { name: "initiator", subject: "a", side: "right" as const },
+      { name: "responder", subject: "b", side: "right" as const },
+    ],
+  };
+  const lowReach = (performer: string, role: string) => action(performer, {
+    type: "reachArm",
+    props: {
+      side: "right", back: "end",
+      stages: [{
+        type: "goal", start: "meet", end: "release", touch: true,
+        goal: { effector: right, target: { type: "meeting", meeting: lowMeet, role }, align: "frame" },
+      }],
+    },
+  });
+  const clamped = prepareGoals(snapshot(lowReach("a", "initiator"), lowReach("b", "responder")),
+    props, meetRigs, [elevated("a"), elevated("b")], elevated);
+  assert.ok(clamped.success);
+  // a's shoulder is at y=1.9 with armSpan=0.55, so contact cannot drop below a's lower reach bound.
+  const goalA = read(clamped.value.arms[0]!, 1, elevated("a"));
+  assert.ok(Math.hypot(goalA.point.x - (-0.18), goalA.point.y - 1.9, goalA.point.z) <= 0.55 + 1e-6);
+
+  // The second arm folds to 0.25 m exactly where the first extends to
+  // 0.5 m. The lower feasible component is a singleton at y = 0.75 m.
+  const tangentRig: IRig = { ...meetRig, sites: new Map([
+    ["palmRight", { bone: "rightHand", frame: { position: { ...zero, z: 0.125 }, rotation } }],
+  ]) };
+  const tangentRigs: Rigs = new Map([["a", tangentRig], ["b", tangentRig]]);
+  const tangent = (id: string): Reader.ISubject => {
+    const posed: IAutoMovieResolvedBone[] = bones.slice();
+    for (const [bone, y] of [["rightUpperArm", 1], ["rightLowerArm", 0.625], ["rightHand", 0.5]] as const)
+      posed[Index[bone]] = { ...bones[Index[bone]]!, worldPosition: { ...zero, y } };
+    return { ...actor(id, id === "a" ? { ...origin, position: { ...zero, y: 0.25 } } :
+      { position: { ...zero, z: 0.25 }, rotation: yaw180 }), bones: posed };
+  };
+  const folded = prepareGoals(snapshot(lowReach("a", "initiator"), lowReach("b", "responder")),
+    props, tangentRigs, [tangent("a"), tangent("b")], tangent);
+  assert.ok(folded.success);
+  for (const arm of folded.value.arms)
+    assert.ok(nclose(read(arm, 1, tangent(arm.performer)).point.y, 0.75, precision));
+});
+
+test("sphere and slab contact freedoms admit valid normals and reject invalid normals or bounds", () => {
+  const withFreedom = (freedom: NonNullable<Extract<IHumanAction.Part, { type: "reachArm" }>["props"]["stages"][number] & { type: "goal" }>["goal"]["freedom"]) =>
+    action("a", {
+      type: "reachArm",
+      props: {
+        side: "right", back: "end",
+        stages: [{
+          type: "goal", start: "meet", end: "release",
+          goal: {
+            effector: right,
+            target: { type: "world", transform: origin },
+            align: "frame",
+            freedom,
+          },
+        }],
+      },
+    });
+  assert.ok(prepare(withFreedom({ type: "sphere", normal })).success);
+  assert.ok(prepare(withFreedom({ type: "slab", normal, turn: { from: -45, to: 45 }, bias: 10 })).success);
+  assert.equal(prepare(withFreedom({ type: "sphere", normal: zero })).success, false);
+  assert.equal(prepare(withFreedom({ type: "slab", normal, turn: { from: 30, to: -30 } })).success, false);
+  assert.equal(prepare(withFreedom({ type: "slab", normal, turn: { from: -10, to: 10 }, bias: 20 })).success, false);
+});
+
+test("a standalone repeated of stroke between two hand targets builds a live arm track and refuses zero cycles", () => {
+  const fromGoal = { effector: right, target: { type: "world", transform: { position: { x: 0, y: 0.2, z: 0.5 }, rotation } }, align: "frame" } as const;
+  const toGoal = { effector: right, target: { type: "world", transform: { position: { x: 0, y: 0, z: 0.5 }, rotation } }, align: "contact" } as const;
+  const pat = action("a", {
+    type: "of",
+    props: { start: "start", end: "release", count: 2, stroke: { type: "between", from: fromGoal, to: toGoal } },
+  });
+  const ok = prepare(pat);
+  assert.ok(ok.success, ok.success ? undefined : JSON.stringify(ok.errors));
+  assert.equal(ok.value.consumed.size, 1);
+  assert.equal(ok.value.arms.length, 1);
+  const track = ok.value.arms[0]!;
+  // At t=0 (start) hand is at fromGoal (y = 0.2 + 0.04 = 0.24); at t=0.5 (half first cycle) it reaches toGoal (y = 0 - 0.04 = -0.04).
+  assert.ok(nclose(read(track, 0).point.y, 0.16, precision));
+  assert.ok(nclose(read(track, 0.5).point.y, 0.04, precision));
+  const invalid = action("a", {
+    type: "of",
+    props: { start: "start", end: "release", count: 0, stroke: { type: "between", from: fromGoal, to: toGoal } },
+  });
+  assert.equal(prepare(invalid).success, false);
+});
+
+test("round vessel rim toast keeps each holder's gripping wrist on their own side across arbitrary carry yaws", () => {
+  const gripRight: Frame = { position: { x: 0, y: 0, z: 0.08 }, rotation };
+  const toastRig: IRig = {
+    ...body,
+    sites: new Map([
+      ["palmRight", { bone: "rightHand", frame: { position: palm, rotation } }],
+      ["gripRight", { bone: "rightHand", frame: gripRight }],
+    ]),
+  };
+  const toastRigs: Rigs = new Map([["a", toastRig], ["b", toastRig]]);
+  const lip: Frame = { position: { x: 0, y: 0.2, z: 0.04 }, rotation };
+  const meetAt: Frame = { position: { x: 0, y: 1.3, z: 0.5 }, rotation };
+  const meeting = {
+    kind: "toast" as const,
+    at: { type: "world" as const, transform: meetAt },
+    roles: [
+      { name: "first", subject: "a", side: "right" as const },
+      { name: "second", subject: "b", side: "right" as const },
+    ],
+  };
+  const roundProps: IRetainedProps = {
+    declarations: [
+      { id: "g1", frame: origin, points: {} },
+      { id: "g2", frame: origin, points: {} },
+    ],
+    sites: new Map([
+      ["g1", new Map([["lip", lip]])],
+      ["g2", new Map([["lip", lip]])],
+    ]),
+    participants: new Map([
+      ["g1", { subject: "g1", frame: origin, points: {}, affordances: [{
+        id: "stem", kind: "handle", symmetry: "round", grip: "precision", extent: null, frame: Transform.identity(),
+      }] }],
+      ["g2", { subject: "g2", frame: origin, points: {}, affordances: [{
+        id: "stem", kind: "handle", symmetry: "round", grip: "precision", extent: null, frame: Transform.identity(),
+      }] }],
+    ]),
+  };
+  const base = (id: string) => actor(id, id === "a" ? origin : { position: { x: 0, y: 0, z: 1 }, rotation: { x: 0, y: 1, z: 0, w: 0 } });
+  const reachToast = (performer: string, role: string, prop: string) => action(performer, {
+    type: "reachArm",
+    props: {
+      side: "right", back: "end",
+      stages: [{
+        type: "goal", start: "meet", end: "release", touch: true,
+        goal: {
+          effector: { type: "held", prop, site: "lip" },
+          target: { type: "meeting", meeting, role },
+          align: "frame",
+        },
+      }],
+    },
+  });
+  for (const yaw of [0, 45, 90, 135, 180, -90]) {
+    const holdRot = Q.prepareAxisAngle(normal)(yaw);
+    const custody: Reader.ICustody[] = [
+      { prop: "g1", carrier: "a", site: "gripRight", bone: "rightHand", moving: false,
+        frame: { position: zero, rotation: holdRot }, interval: { start: 0, end: 4 } },
+      { prop: "g2", carrier: "b", site: "gripRight", bone: "rightHand", moving: false,
+        frame: { position: zero, rotation: holdRot }, interval: { start: 0, end: 4 } },
+    ];
+    const result = prepareGoals(
+      snapshot(reachToast("a", "first", "g1"), reachToast("b", "second", "g2")),
+      roundProps, toastRigs, [base("a"), base("b")], base, custody,
+    );
+    assert.ok(result.success, `yaw=${yaw} failed: ${result.success ? "" : JSON.stringify(result.errors)}`);
+    const goalA = read(result.value.arms[0]!, 1, base("a"));
+    const goalB = read(result.value.arms[1]!, 1, base("b"));
+    // Holder a sits at z=0 facing +Z toward meetAt (z=0.5): wrist stays on a's side (z < 0.5).
+    assert.ok(goalA.point.z < meetAt.position.z - 0.05, `yaw=${yaw} wristA.z=${goalA.point.z}`);
+    // Holder b sits at z=1 facing -Z toward meetAt (z=0.5): wrist stays on b's side (z > 0.5).
+    assert.ok(goalB.point.z > meetAt.position.z + 0.05, `yaw=${yaw} wristB.z=${goalB.point.z}`);
+  }
 });

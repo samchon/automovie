@@ -15,9 +15,10 @@ import type {
   IAutoMovieMotionHumanPartSupport as Support,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { thighSocket } from "../human-goals/thighSocket";
+import { segmentSocket } from "../human-goals/segmentSocket";
 import { digitChains } from "../human-hand/digitChains";
 import { handPreset } from "../human-hand/handPreset";
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
@@ -30,7 +31,7 @@ import { supportSwing } from "../human-support/supportSwing";
 import { supportWindows } from "../human-support/supportWindows";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
-import { rigSite } from "../performance/retainedRigs";
+import { type IRig, rigSite } from "../performance/retainedRigs";
 import type { IStanceKey } from "./IStanceKey";
 import type { IStanceTask } from "./IStanceTask";
 import { prepareCrossingSwing } from "./prepareCrossingSwing";
@@ -57,8 +58,9 @@ export function prepareStanceTrack(
   if (!plan.success) return plan;
   const { bearings, boundaries } = plan.value;
   const profile = rig.segments ?? rig.profile;
-  if (!profile?.segments.length || !(profile.mass > 0 && profile.mass <= Number.MAX_VALUE) ||
-      profile.segments.some((s) => !Object.hasOwn(Index, s.bone) || !bones[Index[s.bone as Bone]]))
+  const equilibrium = props.balance !== "free";
+  if (equilibrium && (!profile?.segments.length || !(profile.mass > 0 && profile.mass <= Number.MAX_VALUE) ||
+      profile.segments.some((s) => !Object.hasOwn(Index, s.bone) || !bones[Index[s.bone as Bone]])))
     return fail("reference", performer, "Missing segment mass or carrier for static balance.", "balance");
   // A seated root need not be at floor level. Recover the supporting floor
   // of the preceding approach from the performed foot windows.
@@ -97,11 +99,11 @@ export function prepareStanceTrack(
     if (a === undefined || b === undefined || !(start <= a && a <= b && b <= input.end) ||
         !site || "point" in effector && effector.point === "wrist" ||
         !("type" in on) || !(on.type === "site" && (on.entity ?? performer) === performer ||
-          on.type === "place" && on.name === "aboveKnee" && on.normal !== "up" &&
-          effector.type === "hand" && effector.side === on.side))
+          on.type === "place" && on.name === "segmentSkin" && (on.entity ?? performer) === performer &&
+          effector.type === "hand"))
       return motionFailure("motion.stanceSupport", "service", i, "a timed contact with a measured body site",
         "The relative limb goal cannot be resolved.", ["props", "selfContacts", i]);
-    const brace = on.type === "place" ? thighSocket(rig, on.side!, action) : undefined;
+    const brace = on.type === "place" ? segmentSocket(rig, on, action) : undefined;
     if (brace && !brace.success) return brace;
     const target = on.type === "site" ? rig.sites.get(on.site) : brace?.value;
     const source = rig.sites.get(site);
@@ -143,7 +145,7 @@ export function prepareStanceTrack(
   const task = (bearing: IBearing): IStanceTask =>
     floorKnees.get(bearing) ?? { bearing, target: bearing.frame, tangent: tangents.get(bearing) };
   const tucked = new Set<IBearing>();
-  const swings = new Map<number, (progress: number) => IStanceTask>();
+  const swings = new Map<number, (progress: number, end?: { root: ITravelPose["root"]; bones: ReturnType<NonNullable<IRig["resolve"]>> }) => IStanceTask>();
   const top = input.crossing && bearings.find((b) => b.part.endsWith("Hand") && b.frame)?.frame?.position.y;
   const lunges = new Map<number, Joints.Angles>();
   for (const knee of bearings) {
@@ -170,6 +172,8 @@ export function prepareStanceTrack(
     if (toe.end > knee.end) lunges.set(toe.end, step.step);
   }
   for (const [i, item] of bearings.entries()) {
+    if (item.grip && !item.round && item.frame)
+      tangents.set(item, Q.rotateVector(item.frame.rotation, { x: 0, y: 0, z: 1 }));
     const site = rig.sites.get(item.site);
     if (!site || !bones[Index[site.bone]] || (item.part.endsWith("LowerLeg") && site.bone !== item.part))
       return fail("reference", item.site, "The measured surface is not on its articulated carrier.", i);
@@ -187,8 +191,10 @@ export function prepareStanceTrack(
           return key.posture === "entered" && t !== undefined && item.start <= t && t <= item.end;
         });
         if (returns) {
-          const position = world(rigSite(rig, bones, item.site)!).position;
-          item.frame = { position: { ...position, y: floor }, rotation: Q.identity() };
+          const placed = world(rigSite(rig, bones, item.site)!);
+          if (tucked.size && item.site.startsWith("sole"))
+            tangents.set(item, Q.rotateVector(placed.rotation, { x: 0, y: 0, z: 1 }));
+          item.frame = { position: { ...placed.position, y: floor }, rotation: Q.identity() };
           item.support = { kind: "ground", height: floor };
         }
       }
@@ -239,12 +245,32 @@ export function prepareStanceTrack(
     }
     last.set(item.part, item);
   }
+  const constrained = new Map<number, NonNullable<typeof props.keys>[number]>();
   for (const key of props.keys ?? []) {
     const second = times.get(key.time);
-    const posture = supportPosture(key, entry, rig.parents, rig);
+    const { angles, centre, ...base } = key;
+    // A performance profile carries no body sex. A sex-indexed distance
+    // therefore leaves the centre free under IFitCentre.
+    if (centre && "novice" in centre.behind)
+      return fail("service", key.time, "The centre needs a resolved performer distance.", key.time);
+    const posture = supportPosture(base, entry, rig.parents, rig);
     if (second === undefined || !posture || keys.has(second))
       return fail("reference", key.time, "A posture or its placed instant cannot be resolved.", key.time);
     for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
+    for (const angle of angles ?? []) {
+      const degrees = angle.degrees;
+      const min = degrees.type === "exact" ? degrees.value : degrees.minimum;
+      const max = degrees.type === "exact" ? degrees.value : degrees.maximum;
+      if (!(0 < min && min <= max && max < 180))
+        return fail("range", key.time, "Included angles must lie strictly between zero and 180 degrees.", key.time);
+      for (const landmark of angle.points) for (const point of landmark) {
+        if (!bones[Index[point.bone]])
+          return fail("reference", point.bone, "Missing landmark carrier.", key.time);
+        for (let bone: Bone | null = point.bone; bone && bone !== "hips"; bone = rig.parents.get(bone) ?? null)
+          selected.add(bone);
+      }
+    }
+    if (angles?.length) constrained.set(second, key);
     keys.set(second, posture);
     events.add(second);
   }
@@ -292,17 +318,25 @@ export function prepareStanceTrack(
   }
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, floor);
-  const span = prepareStanceSpan(rig, root, model, fit, rest);
+  let discontinuity = "";
+  const span = prepareStanceSpan(rig, root, model, fit, rest, (reason) => {
+    discontinuity = " " + reason;
+  });
   const knots = [...events].sort((a, b) => a - b);
   const spans: ((second: number) => ITravelPose)[] = [];
   const footfalls: Reader.IFootfall[] = [];
   const neutral: Joints.Angles = {};
+  const seat = bearings.find((item) => item.part === "seat" && item.frame);
+  const seatedHeading = seat?.frame && V.heading(Rigid.prepareLocalDirection(root)(
+    Q.rotateVector(seat.frame.rotation, { x: 0, y: 0, z: 1 })));
   let previous: IStanceKey | undefined;
   let lastFit: { desired: number[]; tasks: IStanceTask[]; solved: ReturnType<typeof fit> } | undefined;
   for (const second of knots) {
     const held = bearings.filter((item) => item.start <= second && second <= item.end);
     const posture = keys.get(second);
-    const heading = posture?.yaw ?? previous?.yaw ?? 0;
+    // A seated turn finishes once the outgoing floor pivot releases.
+    const aligned = seat && held.includes(seat) && !held.some((item) => item.pivot);
+    const heading = posture?.yaw ?? (aligned ? seatedHeading : undefined) ?? previous?.yaw ?? 0;
     const standing = second === input.end && props.ends === "standing" && held.every((b) => b.part.endsWith("Foot"));
     const preferred = model.angles(posture?.pitch ?? 0, posture?.roll ?? 0,
       posture?.joints ?? lunges.get(second) ?? neutral, standing && !tucked.size);
@@ -348,17 +382,26 @@ export function prepareStanceTrack(
         const wait = (FOOT_BEARING + GeometryFilm.FILM_SLIP) / lift;
         if (!(wait < 1)) return fail("range", tip.site, "The foot cannot clear its bearing band.", second);
         const reverse = tip === from;
-        const path = (u: number): IStanceTask => {
+        const path = (u: number, landing?: Vector): IStanceTask => {
           const p = reverse ? 1 - u : u;
           const t = Math.max(0, Math.min(1, (p - wait / 2) / (1 - wait)));
-          const position = V.addScaled(entered.position, V.subtract(landed.position, entered.position), rest.share(t));
+          const origin = landing ?? entered.position;
+          const position = V.addScaled(origin, V.subtract(landed.position, origin), rest.share(t));
           position.y += 4 * lift * p * (1 - p);
           return { bearing: tip, target: { position, rotation: landed.rotation }, moving: true,
-            tangent: Q.rotateVector(entered.rotation, { x: 0, y: 0, z: 1 }) };
+            ...(p <= 0.5 && !landing ? { tangent: Q.rotateVector(entered.rotation, { x: 0, y: 0, z: 1 }) } : {}) };
         };
-        tasks.push(path(0.5));
+        const apexTask = path(0.5);
+        tasks.push(apexTask);
         swings.set(second, (u) => path(u / 2));
-        swings.set(to.start, (u) => path((u + 1) / 2));
+        swings.set(to.start, (u, settled) => {
+          if (!reverse || !settled) return path((u + 1) / 2);
+          const actualEnd = Rigid.preparePoint(settled.root)(rigSite(rig, settled.bones, tip.site)!.position);
+          const base = path((u + 1) / 2, actualEnd);
+          const baseMid = path(0.5, actualEnd).target!.position;
+          const drift = V.subtract(apexTask.target!.position, baseMid);
+          return { ...base, target: { ...base.target!, position: V.addScaled(base.target!.position, drift, 1 - u) } };
+        });
         continue;
       }
       const swing = supportSwing(launch, to.frame ?? launch, from.end, to.start, to.lift!, rest);
@@ -373,15 +416,17 @@ export function prepareStanceTrack(
       props.contacts?.every((c) => c.target && !c.start && !c.end);
     // A settled brace is a hold until release. Reuse only identical
     // material pins, postures and headings, never a moving apex.
-    const repeated = lastFit && previous?.yaw === heading &&
+    const angles = constrained.get(second)?.angles;
+    const repeated = !angles && lastFit && previous?.yaw === heading &&
       tasks.length === lastFit.tasks.length && tasks.every((t, i) => {
         const prior = lastFit!.tasks[i]!;
         return !t.moving && t.bearing === prior.bearing && t.target === prior.target && t.relative === prior.relative;
       }) && preferred.every((v, i) => v === lastFit!.desired[i]);
-    const pivot = !!input.crossing && !posture && !standing;
+    const swivelling = !!seat && held.includes(seat) && held.some((item) => item.pivot);
+    const pivot = (!!input.crossing || swivelling) && !posture && !standing;
     let solved: ReturnType<typeof fit> = repeated ? lastFit!.solved
-      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, true, undefined, pivot);
-    if (!solved.accepted && pivot && previous) {
+      : fit(tasks, heading, preferred, previous?.x ?? preferred, second === start && !staged, equilibrium, undefined, pivot, angles, true);
+    if (!solved.accepted && pivot && input.crossing && previous) {
       // A foot landing beyond the rim can require the pelvis to open
       // sideways. Bisect the entered stance and the new foot baseline
       // so neither hip must supply the entire turn.
@@ -390,17 +435,17 @@ export function prepareStanceTrack(
       if (left && right && left.y !== right.y) {
         const d = Rigid.prepareLocalDirection(root)(V.subtract(left, right));
         const angle = Math.atan2(-d.z, d.x) / Q.DEG2RAD;
-        const alternate = fit(tasks, angle / 2, preferred, previous.x, false, true, undefined, true);
+        const alternate = fit(tasks, angle / 2, preferred, previous.x, false, equilibrium, undefined, true, angles, true);
         if (alternate.accepted) solved = alternate;
       }
     }
     lastFit = { desired: preferred, tasks, solved };
     if (!solved.accepted) {
       const name = row.instants.find((a) => a.filmSecond === second)?.name ?? second;
-      if (solved.outside > 0 && solved.outside >= solved.miss)
+      if (solved.outside > 0 && (solved.miss <= GeometryFilm.FILM_REFINEMENT || solved.outside >= solved.miss))
         return fail("balance", solved.outside, "The fitted centre remains outside the support hull in metres.", name);
       return fail("reach", solved.miss, "The joint-limited fit misses " + solved.where +
-        " in metres of position or equivalent normal displacement.", name);
+        " by " + solved.miss + " m of position or equivalent normal displacement.", name);
     }
     for (const bearing of held) {
       // Track one material point through the swing. When a heel
@@ -438,10 +483,10 @@ export function prepareStanceTrack(
       const swing = swings.get(second);
       const before = previous.second;
       const approach = braces.filter(({ task }) => task.bearing.start === second || task.bearing.end === before);
-      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u)]
+      const curve = span(previous, current, through, swing ? (u, tasks) => [...tasks, swing(u, solved)]
         : approach.length ? (u, tasks) => u === 0.5 ? [...tasks, ...approach.map((b) => b.approach)] : tasks
           : undefined);
-      if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move.", second);
+      if (!curve) return fail("support", second, "Unable to retain all common contact surfaces through the move." + discontinuity, second);
       spans.push(curve);
     }
     previous = current;
@@ -451,20 +496,33 @@ export function prepareStanceTrack(
     const foot = part === "leftFoot" || part === "rightFoot";
     const inherited = on === start ? input.entry.find((c) => c.part === part && c.region === region) : undefined;
     contacts.push({ performer, action, part, region, start: on, end, support: item.support!, counterpart: null,
-      kind: foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
+      kind: item.grip ? "grip" : item.pivot ? "pivot" : foot ? "plant" : part === "seat" ? "seat" : part === "back" ? "lie" : "bear",
       socket: foot ? (item.site.startsWith("sole") && rig.sites.get(item.site)?.bone === part
         ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
         : item.site.startsWith("ball") ? "ball" : item.site.startsWith("heel") ? "heel"
         : item.site.startsWith("toe") ? "toe" : undefined)
         : item.site.startsWith("palmBearing") ? { type: "point", point: rig.sites.get(item.site)!.frame.position }
           : undefined,
-      material: materials.get(item), load: inherited?.load });
-    if (foot && on > start && on <= row.interval.end)
+      material: item.material ?? materials.get(item), load: inherited?.load });
+    const continuous = foot && bearings.some((prior) => prior !== item && prior.part === part &&
+      prior.end === on && (prior.pivot || item.pivot));
+    if (foot && !continuous && on > start && on <= row.interval.end)
       footfalls.push({ performer, foot: part, filmSecond: on, point: item.frame!.position,
         id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "support", part, on]),
         velocity: { x: 0, y: 0, z: 0 } });
   }
+  const single: ITravelPose | undefined = !spans.length && previous ? (() => {
+    const turn = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(previous.yaw);
+    const tilt = Q.multiply(turn, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(previous.x[0]!));
+    return {
+      root: { position: previous.position,
+        rotation: Q.multiply(root.rotation, Q.multiply(tilt, Q.prepareAxisAngle({ x: 0, y: 0, z: 1 })(previous.x[1]!))) },
+      velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 },
+      joints: model.unpack(previous.x), limbs: {},
+    };
+  })() : undefined;
   function at(second: number, left: boolean): ITravelPose {
+    if (single) return single;
     let lo = 0, hi = spans.length;
     while (hi - lo > 1) {
       const mid = Math.floor((lo + hi) / 2);

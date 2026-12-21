@@ -8,12 +8,12 @@ import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOpti
 import type { IHumanCage } from "./IHumanCage";
 import type { IHumanCagePort } from "./IHumanCagePort";
 import { branchHumanCage } from "./branchHumanCage";
-import { bridgeHumanCage } from "./bridgeHumanCage";
-import { capHumanCage } from "./capHumanCage";
-import { humanCageInterval } from "./humanCageInterval";
+import { bridgeHumanCagePelvis } from "./bridgeHumanCagePelvis";
 import { humanCageStations } from "./humanCageStations";
+import { humanCageTapeSupport } from "./humanCageTapeSupport";
 import { humanCageSurface } from "./humanCageSurface";
 import { loftHumanCage } from "./loftHumanCage";
+import { loftHumanCageChest } from "./loftHumanCageChest";
 import { loftHumanCageHead } from "./loftHumanCageHead";
 import { loftHumanCageLimb } from "./loftHumanCageLimb";
 import { orientHumanCage } from "./orientHumanCage";
@@ -43,53 +43,75 @@ export function buildHumanCage(
   // support dome. The first complete pelvis ring stands above the crotch.
   const heights: number[] = humanCageStations([
     (marks.crotch + marks.buttock) / 2, marks.buttock, marks.highHip,
-    marks.waist, marks.fold, marks.bust, marks.axilla, join,
+    marks.waist, marks.fold, marks.bust, marks.axilla,
   ], 8);
+  // The upper rim of the arm port lies at the acromion. Dividing the
+  // whole axilla-to-neck run uniformly leaves a strip of the deltoid
+  // on the torso above the port when the neck is close to the shoulder.
+  const shoulder = body.prepared.trunk!.sections.has("acromion")
+    ? trunk.site("acromion") : body.standing.trunk!.shoulder[1];
+  heights.push(...humanCageStations([marks.axilla, shoulder, join], 4).slice(1));
   heights.pop();
   const ports: IHumanCagePort[] = [];
   for (const side of ["left", "right"] as const) {
     const sign: number = side === "left" ? 1 : -1;
     ports.push({ name: `shoulder.${side}`, row: heights.indexOf(marks.axilla),
       column: sign * 8 - 2, width: 4, height: 4 });
-    if (body.lane.sourceParts.has(`breast.${side}`))
-      ports.push({ name: `breast.${side}`, row: heights.indexOf(marks.fold),
-        column: sign * 3 - 2, width: 4, height: 12 });
+    if (body.lane.sourceParts.has(`breast.${side}`)) {
+      // Retain the transverse pitch through the superior footprint.
+      // The last two rows reduce back to the host at the shoulder.
+      const row = heights.indexOf(marks.fold);
+      ports.push({ name: `breast.${side}`, row,
+        column: sign * 3 - 2, width: 4, height: heights.indexOf(shoulder) - row });
+    }
   }
   const ribs: number[][] = loftHumanCage(cage, heights, 32, trunk.at, ports);
-  for (const [site, y, target] of [
+  const seat = heights.indexOf(marks.buttock);
+  const highHip = heights.indexOf(marks.highHip);
+  const waist = heights.indexOf(marks.waist);
+  // Intervening pelvic rows are functions of the three fitted outlines.
+  // Only their independent controls participate in the tape solve.
+  const rows = [ribs[seat]!, ribs[highHip]!, ...ribs.slice(waist)];
+  const levels = [marks.buttock, marks.highHip, ...heights.slice(waist)];
+  const thighs: number[][] = [];
+  for (const side of ["left", "right"] as const) {
+    const name = `breast.${side}`;
+    const rim = cage.loops.get(name);
+    if (rim) {
+      const start = cage.vertices.length;
+      loftHumanCageChest(cage, trunk, humanCageSurface(body, name), rim, ribs);
+      for (let id = start; id < cage.vertices.length; ++id) {
+        rows.push([id]);
+        levels.push(cage.vertices[id]!.point[1]);
+      }
+    }
+    loftHumanCageLimb(cage, body, side, trunk);
+    thighs.push(loftHumanCageLimb(cage, body, side));
+  }
+  cage.hip = {
+    rows: ribs.slice(seat, waist + 1),
+    middle: highHip - seat,
+  };
+  const tapes = [
     ["hip", marks.buttock, anatomy.hipCircumference],
     ["highHip", marks.highHip, anatomy.highHipCircumference],
     ["waist", marks.waist, anatomy.waistCircumference],
     ["underbust", marks.fold, anatomy.underbustCircumference],
     ["chest", marks.bust, anatomy.chestCircumference],
-  ] as const) {
+  ] as const;
+  const landmarks = [...tapes.map(([, y]) => y), marks.axilla];
+  for (const [site, y, target] of tapes) {
     const ring: number[] = ribs[heights.indexOf(y)]!;
     if (target === undefined) continue;
     if (!ring.includes(-1)) cage.loops.set(site, ring);
     cage.tapes.set(site, {
-      target, frame: trunk.part.axis.at(y), controls: ring.filter((id) => id >= 0), horizontal: true,
+      target, frame: trunk.part.axis.at(y), horizontal: true,
+      ...humanCageTapeSupport(rows, levels, landmarks, y),
     });
-  }
-  const thighs: number[][] = [];
-  for (const side of ["left", "right"] as const) {
-    const name: string = `breast.${side}`;
-    if (cage.loops.has(name)) {
-      const surface = humanCageSurface(body, name);
-      const start: number = cage.vertices.length;
-      const sections: number[][] = loftHumanCage(cage,
-        humanCageInterval(surface.site("footprint"), surface.end, 8).slice(0, -1), 32, surface.at);
-      bridgeHumanCage(cage, cage.loops.get(name)!, sections[0]!);
-      capHumanCage(cage, sections.at(-1)!, surface.at(surface.end, 0), surface.at);
-      const chest = cage.tapes.get("chest");
-      if (chest)
-        for (let id = start; id < cage.vertices.length; ++id) chest.controls.push(id);
-    }
-    loftHumanCageLimb(cage, body, side, trunk);
-    thighs.push(loftHumanCageLimb(cage, body, side));
   }
   const pelvis: number[] = branchHumanCage(cage, thighs, true);
   cage.loops.set("pelvis", pelvis);
-  bridgeHumanCage(cage, ribs[0]!, pelvis);
+  bridgeHumanCagePelvis(cage, ribs.slice(0, seat + 1), pelvis);
   const lidMargins = loftHumanCageHead(cage, body, ribs.at(-1)!, lids, mouth);
   orientHumanCage(cage);
   return { ...cage, lidMargins };

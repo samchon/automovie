@@ -3,6 +3,7 @@ import type {
   IAutoMovieClip,
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerHarmonicRelease,
   IAutoMovieCompilerInspection,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
@@ -71,7 +72,7 @@ import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Kinematics independent of a scene, camera or edit. */
-export interface IAutoMovieCompilerMotion {
+export interface IAutoMovieCompilerMotion extends IAutoMovieCompilerHarmonicRelease {
   /** Measure independent world observations with the compiler's geometry queries. */
   readonly inspection: IAutoMovieCompilerInspection;
 
@@ -148,6 +149,26 @@ export interface IAutoMovieCompilerMotion {
     IAutoMovieCompilerFinding,
     null
   >;
+
+  /**
+   * Solve the earliest drag-free launch to a world mark at a given speed, or
+   * read a known launch after a positive elapsed time. Gravity acts along -Y.
+   * The result gives the initial velocity in m/s, seconds and final position
+   * in metres. Refuse an unreachable target or an unrepresentable flight.
+   */
+  ballistic(
+    input: { from: IAutoMovieVector3 } & (
+      | { to: IAutoMovieVector3; speed: number; constraint: "total" | "horizontal" }
+      | { velocity: IAutoMovieVector3; time: number }
+    ),
+  ): IAutoMovieResult<{
+    time: number;
+    velocity: IAutoMovieVector3;
+    position: IAutoMovieVector3;
+  }, IAutoMovieConstraintError, null>;
+
+  /** Seconds to fall a finite nonnegative distance in metres from rest under standard gravity. */
+  freeFallTime(drop: number): IAutoMovieResult<number, IAutoMovieConstraintError, null>;
 
   /** Pin each continuous stance run from parallel resolved frames and ground observations. */
   pinStance(
@@ -1111,6 +1132,10 @@ export declare namespace IAutoMovieCompilerMotion {
   export interface IOutcome {
     readonly performer: string;
     readonly action: string;
+    /** Zero-based index in the authored performer's actions, absent on an already bound reader. */
+    readonly ordinal?: number;
+    /** Admission here concerns the action clock alone. Only a proof warrants infeasibility. */
+    readonly status: "admitted" | "unresolved" | "infeasible" | "blocked";
     /** Native findings preserve the action, occurrence, axis, value and feasible range. */
     readonly findings: readonly IAutoMovieCompilerMotion.IPlacedError[];
     /** A failed row has no played span. Dependent skips identify firstDroppedAction. */

@@ -13,7 +13,7 @@ export function prepareSkin(database: IDatabase): ISession["prepareSkin"] {
     const preparation: IAutoMovieModelProducts.ISkinPreparation = structuredClone(request.preparation);
     const { storage, maximumBytes, replace, run }: IAutoMovieCompilerSkinRequest = request;
     return enqueue(entry, {
-      storage, maximumBytes, replace, identity: preparation.identity,
+      sdkIdentity: request.sdkIdentity, storage, maximumBytes, replace, identity: preparation.identity,
       verifyInput: (): boolean => AutoMovieHumanModel.verifyPreparation(preparation, digest),
       verifyOutput: (bytes: Uint8Array): boolean => AutoMovieHumanModel.verifyArchive(preparation, bytes),
       run: (signal: AbortSignal): ReturnType<typeof run> => run(structuredClone(preparation), signal),

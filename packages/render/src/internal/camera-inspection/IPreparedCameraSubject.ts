@@ -15,4 +15,6 @@ export interface IPreparedCameraSubject {
   three?: readonly ICameraThreeRuntime[];
   /** Shared visibility reads for the settled headless sample. */
   cameraScene?: ICameraRayScene;
+  /** Retain stock meshes and world bounds for subsequent surface checks. */
+  retainStock?: true;
 }

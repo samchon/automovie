@@ -1,6 +1,7 @@
-import * as THREE from "three";
+import type * as THREE from "three";
 
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
+import { prepareFrameInspectionRay } from "./prepareFrameInspectionRay";
 
 /**
  * The world ray a camera draws through one point of its frame, from the near
@@ -21,29 +22,5 @@ export function frameInspectionRay(
   x: number,
   y: number,
 ): IInspectionFrameRay | null {
-  const near: number = camera.reversedDepth
-    ? 1
-    : camera.coordinateSystem === THREE.WebGLCoordinateSystem
-      ? -1
-      : 0;
-  const far: number = near === 1 ? 0 : 1;
-  const origin: THREE.Vector3 = new THREE.Vector3(x, y, near).unproject(camera);
-  const end: THREE.Vector3 = new THREE.Vector3(x, y, far).unproject(camera);
-  const direction: THREE.Vector3 = new THREE.Vector3().subVectors(end, origin);
-  const travel: number = direction.length();
-  if (travel === 0) return null;
-  direction.divideScalar(travel);
-  const eye: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
-    camera.matrixWorld,
-  );
-  const forward: THREE.Vector3 = camera.getWorldDirection(new THREE.Vector3());
-  return {
-    origin: [origin.x, origin.y, origin.z],
-    direction: [direction.x, direction.y, direction.z],
-    travel,
-    depth: (point: THREE.Vector3): number =>
-      forward.dot(new THREE.Vector3().subVectors(point, eye)),
-    along: forward.dot(direction),
-    originDepth: forward.dot(new THREE.Vector3().subVectors(origin, eye)),
-  };
+  return prepareFrameInspectionRay(camera).ray(x, y);
 }

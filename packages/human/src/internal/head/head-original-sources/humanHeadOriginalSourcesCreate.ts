@@ -169,8 +169,7 @@ export function humanHeadOriginalSourcesCreate(
       ),
     );
 
-    // The nested parts take the mass and the nose as parents; both are the
-    // tape-invariant sources, so the nose is read from this same host.
+    // The fold takes its depth datum from the lip on this same host.
     const inner: IAutoMovieHumanHeadFeatures.IFeature[] = names.some(
       (name: string): boolean => HUMAN_HEAD_ORIGINAL_SOURCES_INNER.has(name),
     )
@@ -179,6 +178,7 @@ export function humanHeadOriginalSourcesCreate(
           new Map([
             [host.part.name, host.part],
             ["nose", factories.read(["nose"])[0]!.part],
+            ["lip.lower", factories.read(["lip.lower"])[0]!.part],
           ]),
           lowerAttempts,
         )).filter((feature: IAutoMovieHumanHeadFeatures.IFeature): boolean =>

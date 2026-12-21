@@ -13,7 +13,7 @@ const BOUND: string = "stand";
 /** A one-performer composition calling the named actions. */
 function composition(...names: string[]): IPlaygroundComposition {
   return {
-    version: 2,
+    version: 3,
     seed: "status",
     performers: [
       {

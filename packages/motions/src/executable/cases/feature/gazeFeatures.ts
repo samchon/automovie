@@ -281,6 +281,7 @@ function act(
             { name: "contact", length: 0.3 },
             { name: "release", length: 0.4 },
           ],
+          names: { contact: "settled" },
         },
       },
       base: { type: "entered", props: {} },
@@ -292,6 +293,7 @@ function act(
         look: AutoMovieMotionHumanLook.at<"approach" | "contact" | "end">({
           start: "approach",
           end: "end",
+          arrival: "gazeOn",
           ...look,
         }),
       },

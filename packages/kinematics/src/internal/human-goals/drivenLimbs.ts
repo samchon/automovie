@@ -23,17 +23,33 @@ export function drivenLimbs(actions: readonly IHumanAction[]): IGoalContext["dri
     }
     driven.set(id, bones);
   }
-  for (const { row, parts } of actions) for (const part of parts) {
-    if (part.type === "limb") {
-      if (part.props.on || part.props.alternatives)
-        mark(row, part.props.limb, part.props.start, part.props.end);
+  for (const { row, parts, score } of actions) {
+    if (score) {
+      const from = row.entry + score.start;
+      const to = Math.min(row.interval.end, score.returnEnd === undefined ? row.interval.end : row.entry + score.returnEnd);
+      if (from <= row.interval.end) for (const side of new Set(score.contacts.map(({ side }) => side))) {
+        const bones = driven.get(row.performer) ?? new Map<string, IAutoMovieMotionInterval[]>();
+        for (const suffix of ["UpperArm", "LowerArm", "Hand"]) {
+          const bone = side + suffix;
+          const windows = bones.get(bone) ?? [];
+          windows.push({ start: from, end: to });
+          bones.set(bone, windows);
+        }
+        driven.set(row.performer, bones);
+      }
     }
-    if (part.type === "reachArm") mark(row, `${part.props.side}Arm`, part.props.start, part.props.back);
-    if (part.type === "bearingBear" && part.props.effector.type === "hand")
-      mark(row, `${part.props.effector.side}Arm`);
-    if (part.type === "meetingLink")
-      for (const { effector } of part.props.holds)
-        if (effector.type === "hand" || effector.type === "forearm") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
+    for (const part of parts) {
+      if (part.type === "limb") {
+        if (part.props.on || part.props.alternatives)
+          mark(row, part.props.limb, part.props.start, part.props.end);
+      }
+      if (part.type === "reachArm") mark(row, `${part.props.side}Arm`, part.props.start, part.props.back);
+      if (part.type === "bearingBear" && part.props.effector.type === "hand")
+        mark(row, `${part.props.effector.side}Arm`);
+      if (part.type === "meetingLink")
+        for (const { effector } of part.props.holds)
+          if (effector.type === "hand" || effector.type === "forearm") mark(row, `${effector.side}Arm`, part.props.start, part.props.end);
+    }
   }
   return driven;
 }

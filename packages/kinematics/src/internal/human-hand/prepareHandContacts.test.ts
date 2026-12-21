@@ -19,6 +19,7 @@ import type { ApplyGoals } from "../human-action/ApplyGoals";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IRig } from "../performance/retainedRigs";
 import { contactHands, handSites, prepareHandContacts } from "./prepareHandContacts";
+import { prepareHeldKeys } from "./prepareHeldKeys";
 
 const zero = { x: 0, y: 0, z: 0 };
 const up = { ...zero, y: 1 };
@@ -77,6 +78,30 @@ function prepare(humans: IHumanAction[], base: IGoalContext["base"] = () => acto
   });
 }
 
+test("a fixed wrist presses only reachable stops and assigns each finger once", () => {
+  function chord(travel: number, duplicate = false): IHumanAction {
+    const key = {
+      digit: "thumbPad", target: { type: "world", transform: surface },
+      touch: "start", time: "touch", hold: "release", rest: "lift", travel,
+    } as const;
+    return { row, parts: [{ type: "pressSites", props: {
+      arms: "kept", side: "right", start: "start", contacts: duplicate ? [key, key] : [key],
+    } }] };
+  }
+  const held = chord(0);
+  const result = prepare([held]);
+  assert.ok(result.success && result.value.apply && result.value.consumed.has(held.parts[0]!));
+  for (const filmSecond of [3, 1, 2, 1]) {
+    const shown = result.value.apply({ filmSecond }, actor);
+    assert.ok(shown.success && shown.value.motion?.pose.joints.length === 3);
+  }
+  // The surface normal points down, so positive travel exceeds full extension.
+  const miss = prepare([chord(1)]);
+  assert.ok(!miss.success && miss.errors[0]?.kind === "reach");
+  const conflict = prepare([chord(0, true)]);
+  assert.ok(!conflict.success && conflict.errors[0]?.kind === "duplicate");
+});
+
 test("a held thumb follows its entered pad offset with two site reads for the entire action", () => {
   const action: IHumanAction = { row, parts: [{ type: "handDriveHeld", props: {
     side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },
@@ -110,6 +135,31 @@ test("a held thumb follows its entered pad offset with two site reads for the en
     if (i) assert.equal(shown.value.motion?.pose.joints.length, 3);
   }
   assert.deepEqual(reads, [0, 1]);
+});
+
+test("a measured pinch needs one material point at both stops", () => {
+  const sites = new Map(rig.sites);
+  sites.set("gripRight", { bone: "rightHand", frame: root });
+  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  function drive(displacement: number) {
+    return prepareHeldKeys({
+      actors: new Set([actor.id]), rigs: new Map([[actor.id, { ...rig, sites }]]), terminal: 4, base: () => actor,
+      declarations: new Map(), driven: new Map(), props: { declarations: [], sites: new Map(), drives: {
+        has: () => true, station: () => undefined, pose: () => undefined, bound: () => null, crankRadius: () => undefined,
+        at(_prop, _site, instant) {
+          return { position: { x: instant.filmSecond === 2 ? displacement : 0, y: 3, z: 0 }, rotation: Q.identity() };
+        },
+      } },
+      custody: [{ prop: "tool", carrier: actor.id, interval: row.interval, site: "gripRight",
+        bone: "rightHand", moving: false, frame: root }],
+    }, row, { side: "right", prop: "tool", by: { digit: "thumb", site: "lever" },
+      start: "touch", time: "release", holdEnd: "lift", end: "end",
+    }, times, actor, [], { length: 2, width: 2 });
+  }
+  assert.ok(drive(0).success);
+  // Both ends separately admit the fixed pad, but on different parts of the run.
+  const slip = drive(1);
+  assert.ok(!slip.success && slip.errors.some((error) => error.kind === "reach"));
 });
 
 test("the displayed pad checks its held frame, releases, and retains its exit through a gap", () => {

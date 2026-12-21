@@ -133,10 +133,22 @@ export function prepareHumanAudit(
     for (const c of bearing) {
       const support = readSupport(reader, sample, signature, c);
       if (support?.patch.length) supports.push(support);
-      if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot")) {
-        const placed = { contact: c, local: Rigid.prepareLocalPoint(support.frame) };
+      if (full && !solved && support && (c.part === "leftFoot" || c.part === "rightFoot" || c.support.kind === "ground")) {
+        // A rotated bar affordance (such as a ladder rung whose local +Y faces horizontally)
+        // does not align local +Y with vertical up; measure free-foot clearance and horizontal
+        // skate in a level frame at the bearing height while keeping ground/level frames exact.
+        const levelFrame = support.frame.rotation.x || support.frame.rotation.z
+          ? { position: support.point ?? support.frame.position, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+          : support.frame;
+        const placed = { contact: c, local: Rigid.prepareLocalPoint(levelFrame) };
         if (c === lastFloor?.contact) incoming = placed;
-        if (!floor || c.end > floor.contact.end) floor = placed;
+        const continues = c.end > time;
+        const floorContinues = floor ? floor.contact.end > time : false;
+        const isFoot = c.part === "leftFoot" || c.part === "rightFoot";
+        const floorIsFoot = floor && (floor.contact.part === "leftFoot" || floor.contact.part === "rightFoot");
+        if (!floor || (continues && !floorContinues) ||
+            (continues === floorContinues && ((isFoot && !floorIsFoot) || (isFoot === !!floorIsFoot && c.end > floor.contact.end))))
+          floor = placed;
       }
       if (!full || solved || (c.kind !== "plant" && c.kind !== "pivot")) continue;
       if (!support?.local) {
@@ -161,10 +173,13 @@ export function prepareHumanAudit(
       }
     }
     if (full && !solved && previousJoints && priorTime !== undefined && time > priorTime) {
+      const suspended = !bearing.some((c) => c.support.kind === "ground" && c.start < time) &&
+        bearing.some((c) => c.kind === "bear" && c.support.kind === "person" &&
+          (c.part === "chest" || c.part === "back" || c.part === "seat"));
       for (const side of ["Left", "Right"] as const) {
         const part = side === "Left" ? "leftFoot" : "rightFoot";
         const now = signature.point(part), was = previousJoints.get(part)?.position;
-        if (!now || !was || feet.some((c) => c.part === part && c.start < time) ||
+        if (!now || !was || suspended || feet.some((c) => c.part === part && c.start < time) ||
             airborne.some((span) => span.start < time && span.end > priorTime!)) continue;
         if (!incoming || !lastFloor || !previousSole) {
           if (!V.equals(now, was)) unresolved("skate", time, "Missing continuous support frame for the free foot.");
