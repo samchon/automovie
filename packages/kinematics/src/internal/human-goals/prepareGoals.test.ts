@@ -199,6 +199,27 @@ test("a million socket strokes share one fitted pair and preserve the exact retu
   assert.equal(reads, prepared);
 });
 
+test("a rebound keeps the declared attitude and rises only between ordered beats", () => {
+  const trace = (times: string[], rise = 0.5) => action("a", { type: "reachArm", props: {
+    side: "right", back: "end", stages: [{
+      type: "trace", start: "meet", end: "next", times, effector: right,
+      frame: { type: "world", transform: origin },
+      path: { type: "rebound", size: 0.2, rise, from: normal, points: [zero, forward] },
+    }],
+  } });
+  const times = ["meet", "release", "next"];
+  const result = prepare(trace(times));
+  assert.ok(result.success);
+  const track = result.value.arms[0]!;
+  for (const [time, y, z] of [[2.5, 0.1, 0.1], [1.5, 0.1, 0], [2, 0, 0], [3, 0, 0.2]] as const) {
+    const goal = read(track, time);
+    assert.ok(goal.rotation && vclose(Q.rotateVector(goal.rotation, normal), normal, precision));
+    assert.ok(vclose(goal.point, { x: 0, y: y - palm.y, z }, precision));
+  }
+  assert.ok(!prepare(trace(["meet", "meet", "next"])).success);
+  assert.ok(!prepare(trace(times, -1)).success);
+});
+
 test("a repeated circle approaches its first point and never revisits the base during seeks", () => {
   const frame = { type: "world", transform: { position: forward, rotation } } as const;
   const stroke = action("a", { type: "reachArm", props: {

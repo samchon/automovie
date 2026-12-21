@@ -41,7 +41,7 @@ export function goalFrame(
           : b.startsWith("left") && (b.endsWith("Leg") || b.endsWith("Foot") || b.endsWith("Toes")) ? "leftLeg"
           : b.startsWith("right") && (b.endsWith("Leg") || b.endsWith("Foot") || b.endsWith("Toes")) ? "rightLeg"
           : undefined;
-        const settled = (owner.id === id && owner.limbs.some((row) => row.limb === limbOf(bone))) ||
+        const settled = (actor?.limbs.some((row) => row.limb === limbOf(bone)) ?? false) ||
           (proximalPositionOnly !== undefined && name === proximalPositionOnly);
         const t = instant.filmSecond;
         const left = instant.side === "left" || (instant.side === undefined && t === context.terminal);
