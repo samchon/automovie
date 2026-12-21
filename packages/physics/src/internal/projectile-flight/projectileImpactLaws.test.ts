@@ -145,4 +145,49 @@ describe("consolidated projectile impact and swept-bound laws", () => {
     assert.ok(landing.time > 0 && landing.time < 2);
     assert.ok(Math.abs(landing.before.position.y - 0.1) < 1e-6);
   });
+
+  test("prepareProjectileDragFlight uses exact 1D closed form for vertical drop, upward toss, and super-terminal fall", () => {
+    const g = 9.80665;
+    const drag = { coefficient: 0.5, area: 0.04, mass: 0.5, density: 1.225 };
+    const k = (drag.density * drag.coefficient * drag.area) / (2 * drag.mass);
+    const vT = Math.sqrt(g / k);
+    const tau = vT / g;
+
+    // 1. Drop from rest: y(t) = y0 - (1/k) ln(cosh(t/tau)), vy(t) = -vT tanh(t/tau).
+    const drop = Air.prepareProjectileDragFlight(
+      { origin: { x: 1, y: 100, z: -2 }, velocity: { x: 0, y: 0, z: 0 }, gravity: { x: 0, y: -g, z: 0 }, drag },
+    );
+    for (const t of [0, 0.5, 2, 10]) {
+      const st = drop.at(t);
+      const expectedY = 100 - (1 / k) * Math.log(Math.cosh(t / tau));
+      const expectedVy = -vT * Math.tanh(t / tau);
+      assert.ok(nclose(st.position.x, 1, 1e-12) && nclose(st.position.z, -2, 1e-12));
+      assert.ok(nclose(st.position.y, expectedY, 1e-11), `drop y at ${t}`);
+      assert.ok(nclose(st.velocity.y, expectedVy, 1e-11), `drop vy at ${t}`);
+    }
+
+    // 2. Vertical upward toss through apex and into descent.
+    const v0 = 15;
+    const phi0 = Math.atan(v0 / vT);
+    const tApex = tau * phi0;
+    const toss = Air.prepareProjectileDragFlight(
+      { origin: { x: 0, y: 2, z: 0 }, velocity: { x: 0, y: v0, z: 0 }, gravity: { x: 0, y: -g, z: 0 }, drag },
+      5,
+    );
+    const atApex = toss.at(tApex);
+    assert.ok(Math.abs(atApex.velocity.y) < 1e-12);
+    assert.ok(nclose(atApex.position.y, 2 - (1 / k) * Math.log(Math.cos(phi0)), 1e-11));
+    const afterApex = toss.at(tApex + 1.5);
+    assert.ok(nclose(afterApex.velocity.y, -vT * Math.tanh(1.5 / tau), 1e-11));
+
+    // 3. Super-terminal downward launch follows exact vT / tanh(atanh(vT/v0) + t/tau).
+    const fast = Air.prepareProjectileDragFlight(
+      { origin: { x: 0, y: 500, z: 0 }, velocity: { x: 0, y: -2 * vT, z: 0 }, gravity: { x: 0, y: -g, z: 0 }, drag },
+      10,
+    );
+    const thetaSup = Math.atanh(0.5);
+    assert.ok(nclose(fast.at(0.5).velocity.y, -vT / Math.tanh(thetaSup + 0.5 / tau), 1e-11));
+    assert.ok(nclose(fast.at(10).velocity.y, -vT / Math.tanh(thetaSup + 10 / tau), 1e-11));
+    assert.ok(Math.abs(fast.at(10).velocity.y + vT) < 0.01);
+  });
 });

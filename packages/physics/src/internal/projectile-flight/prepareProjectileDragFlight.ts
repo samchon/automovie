@@ -172,6 +172,114 @@ export function prepareProjectileDragFlight(
     AutoMovieGeometryMath.overflowsBinary64(probeSpeed)
   )
     throw new RangeError("projectile speed and gravity norms overflow binary64");
+
+  // 1D collinear quadratic-drag closed form (still air, v0 parallel to g):
+  // dv/dt = g - k |v| v solves in O(1) via tan/ln(cos) on ascent and
+  // tanh/ln(cosh) or coth/ln(sinh) on descent, avoiding RK4 chunk integration.
+  if (wind === undefined && k > 0 && gravity > 0) {
+    const ux: number = g.x / gravity;
+    const uy: number = g.y / gravity;
+    const uz: number = g.z / gravity;
+    const vAlong: number =
+      projectile.velocity.x * ux +
+      projectile.velocity.y * uy +
+      projectile.velocity.z * uz;
+    const perpX: number = projectile.velocity.x - vAlong * ux;
+    const perpY: number = projectile.velocity.y - vAlong * uy;
+    const perpZ: number = projectile.velocity.z - vAlong * uz;
+    const vPerp: number = Math.hypot(perpX, perpY, perpZ);
+    if (vPerp <= 1e-12 * Math.max(1, v0)) {
+      const vT: number = terminal;
+      const tau: number = vT / gravity;
+      const invK: number = 1 / k;
+      const logCosh = (x: number): number => {
+        const ax: number = Math.abs(x);
+        return ax + Math.log1p(Math.exp(-2 * ax)) - Math.LN2;
+      };
+      const logSinh = (x: number): number =>
+        x < 1 ? Math.log(Math.sinh(x)) : x + Math.log1p(-Math.exp(-2 * x)) - Math.LN2;
+      const phi0: number = vAlong < 0 ? Math.atan(-vAlong / vT) : 0;
+      const tApex: number = vAlong < 0 ? tau * phi0 : 0;
+      const logCosPhi0: number = vAlong < 0 ? Math.log(Math.cos(phi0)) : 0;
+      const thetaSub: number = vAlong >= 0 && vAlong < vT ? Math.atanh(vAlong / vT) : 0;
+      const logCoshSub: number = vAlong >= 0 && vAlong < vT ? logCosh(thetaSub) : 0;
+      const thetaSup: number = vAlong > vT ? Math.atanh(vT / vAlong) : 0;
+      const logSinhSup: number = vAlong > vT ? logSinh(thetaSup) : 0;
+      const stateAt = (t: number): IAutoMovieProjectileState => {
+        let s: number;
+        let v: number;
+        if (vAlong < 0) {
+          if (t <= tApex) {
+            const angle: number = phi0 - t / tau;
+            v = -vT * Math.tan(angle);
+            s = invK * (logCosPhi0 - Math.log(Math.cos(angle)));
+          } else {
+            const dt: number = t - tApex;
+            const u: number = dt / tau;
+            v = vT * Math.tanh(u);
+            s = invK * (logCosPhi0 + logCosh(u));
+          }
+        } else if (vAlong < vT) {
+          const u: number = thetaSub + t / tau;
+          v = vT * Math.tanh(u);
+          s = invK * (logCosh(u) - logCoshSub);
+        } else if (vAlong > vT) {
+          const u: number = thetaSup + t / tau;
+          v = vT / Math.tanh(u);
+          s = invK * (logSinh(u) - logSinhSup);
+        } else {
+          v = vT;
+          s = vT * t;
+        }
+        return {
+          position: {
+            x: projectile.origin.x + s * ux,
+            y: projectile.origin.y + s * uy,
+            z: projectile.origin.z + s * uz,
+          },
+          velocity: { x: v * ux, y: v * uy, z: v * uz },
+        };
+      };
+      const step: number = Math.min(
+        integrateMotionTrajectoryStepImplementation(),
+        Math.max(1e-4, 0.25 * tau),
+      );
+      const makeAnalyticFlight = (horizon?: number): IAutoMovieProjectileFlight => {
+        const readTime = (t: number): number => {
+          const time: number = flightProjectileDragFlightTime(t);
+          if (horizon !== undefined && time > horizon)
+            throw new RangeError("projectile flight time exceeds prepared horizon");
+          return time;
+        };
+        const flight: IAutoMovieProjectileFlight = {
+          step,
+          fastest,
+          interval(t: number): IAutoMovieProjectileDragInterval {
+            const time: number = readTime(t);
+            const idx: number = Math.floor(time / step);
+            let a: number = idx * step;
+            let b: number = (idx + 1) * step;
+            if (time < a) { a -= step; b -= step; }
+            else if (time >= b) { a += step; b += step; }
+            return { start: a, end: b, startState: stateAt(a), endState: stateAt(b) };
+          },
+          at(t: number): IAutoMovieProjectileState {
+            return stateAt(readTime(t));
+          },
+        };
+        if (horizon === undefined) {
+          Object.defineProperty(flight, projectileDragSearchStart, {
+            value: (throughHorizon: number): IProjectileDragSearch => ({
+              flight: makeAnalyticFlight(flightProjectileDragFlightTime(throughHorizon)),
+              finish: (): IAutoMovieProjectileFlight => flight,
+            }),
+          });
+        }
+        return flight;
+      };
+      return makeAnalyticFlight(end);
+    }
+  }
   const along: IAutoMovieVector3 =
     v0 > 0
       ? scale(initial, probeSpeed / v0)
