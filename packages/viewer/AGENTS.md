@@ -12,10 +12,10 @@ Mount the same subject record and request in the inspector as in capture.
 
 Route `AutoMovieViewer.release` and a mount handle's `stop()` through the same release steps.
 
-Keep React and React DOM as peers.
+Declare `three` from the workspace catalog, as `render` does. Keep React and React DOM as peers.
 
 ## Verify
 
 Test the inspector's scene mount with the recording host, subject and report in `src/internal/test/viewer/`.
 
-Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing under [visual debugging](../../.agents/skills/visual-debugging/SKILL.md) in an inspector page that a production or a workspace package's `inspect` script serves, or report it as unverified.
+Unit suites run in Node with recording doubles and cover no React panel, WebGL drawing or audible sound. The website smoke test draws through the canvas mount, and no CI workflow opens the inspector. Inspect a changed panel or inspector drawing under [visual debugging](../../.agents/skills/visual-debugging/SKILL.md) in an inspector page that a production or a workspace package's `inspect` script serves. Report a change you did not inspect there as unverified.

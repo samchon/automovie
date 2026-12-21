@@ -15,4 +15,4 @@ Check every incompatibility before reading any timing, and report all of them. C
 
 ## Measure one stage
 
-Charge each trial to a single stage, such as construction, rigging, encoding, decoding, sampling or capture. Label its store state as cold, retained, evicted or restored. Run a trial for every stage a change touches, including a stage it moves work into.
+Charge each trial to a single stage, such as construction, rigging, encoding, decoding, sampling or capture. Label its store state as cold, retained, evicted or restored.

@@ -36,7 +36,7 @@ Import packages by their roots or by the `@automovie/gallery/compute`, `@automov
 
 ## Verify
 
-The root `pnpm test:unit` and the test ttsc watch exclude `website/`. Run affected unit tests under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). Check types locally with `pnpm --filter @automovie/website typecheck`.
+The root `pnpm test:unit` and the [test ttsc watch](../.agents/skills/development/testing/SKILL.md#type-checking) exclude `website/`. Run affected unit tests under the [local run rules](../.agents/skills/development/testing/running.md#local-runs). Check types locally with `pnpm --filter @automovie/website typecheck`.
 
 Verify the change in the pull request's [website workflow](../.github/workflows/website.yml) under [CI](../.agents/skills/development/testing/running.md#ci).
 

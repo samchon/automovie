@@ -10,7 +10,7 @@
 
 `createLintConfig` supplies the workspace correctness, formatting and boundary rules. Keep `format.severity` set to `"off"` so `pnpm format` rewrites files without failing lint checks.
 
-Pass `{ documented: true }` only in the test program's `lint.config.ts`. Pass `{ deterministicPow: true }` in the lint config of `compiler` and of each implementation package that computes, so their powers go through `AutoMovieGeometryMath.pow`.
+Pass `{ documented: true }` only in the test program's `lint.config.ts`. Pass `{ deterministicPow: true }` in the lint config of `compiler` and of each implementation layer except `interface`, so their powers go through `AutoMovieGeometryMath.pow`, or `powBinary64` inside `geometry`.
 
 ## Verify
 

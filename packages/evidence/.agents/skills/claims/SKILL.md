@@ -69,7 +69,7 @@ Productions supply their own data, and the configuration must keep reading it.
 
 ## Follow the checker
 
-[prepareReviewSelection](../../../src/internal/claims/narrative/prepareReviewSelection.ts) reproduces the checker's glob matching for the selectors this package generates. When a selector takes a new form, compare it with `EvidenceFileGlob`; an unrecognized token matches only its literal text.
+[prepareReviewSelection](../../../src/internal/claims/narrative/prepareReviewSelection.ts) reproduces the checker's glob matching for the selectors this package generates. When a selector takes a new form, compare it with `EvidenceFileGlob`. An unrecognized token matches only its literal text.
 
 ## Verify
 

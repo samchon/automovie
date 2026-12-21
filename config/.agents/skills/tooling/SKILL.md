@@ -17,8 +17,6 @@ Load one instance of each module for all bundled test files of a run.
 
 Give a source that reads its own location or calls `require` its original path, so it finds the files beside it.
 
-Call `vi.mock`, `vi.doMock`, `vi.importActual`, `vi.importMock` and `vi.resetModules` in the test file itself under the name `vi`. The runner selects Vite by finding these calls in the test file's text, and a call in an imported helper cannot replace a bundled module.
-
 ### Fresh inputs
 
 Build from the current sources on every run. Reuse no output whose key omits a source the test reaches. Vitest's `fsModuleCache` keys a test file by its own text, so keep it off.
@@ -53,10 +51,10 @@ Refuse relative imports that cross package folders, including dynamic imports an
 
 Write or change predicate statements only on the user's order.
 
-Write each statement in a `predicate/` document, never in a source file. Give each function its own statement, cite a contract clause rather than the function itself, and repeat no statement text across functions. [inspectPredicateStatements](../../../src/evidence/inspectPredicateStatements.ts) refuses each of these.
+Write each statement in a `predicate/` document, never in a source file. Give each function its own statement, cite a contract clause rather than the function itself, and repeat no statement text across functions.
 
 Satisfy the contract in code before writing its statement. Write each statement from the function's own implementation, copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
 
 ## Unused files
 
-After a change that removes callers, run the [unused-file sweep](../../../src/unused/README.md) with `--apply` and commit the deletions with that change.
+Change the roots and deletion rules of the [unused-file sweep](../../../src/unused/README.md) together with the tests of its classifier.

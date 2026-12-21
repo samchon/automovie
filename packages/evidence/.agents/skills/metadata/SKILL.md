@@ -7,11 +7,11 @@ description: Proves that a scoped rewrite of evidence metadata changed no author
 
 A metadata rewrite may change only the evidence declarations it owns. Prove that by comparing bytes, never by reading a diff.
 
-[verifyEvidenceMetadataRewrite](../../../src/internal/metadata/verifyEvidenceMetadataRewrite.ts) performs the comparison between an ancestor and a candidate directory. It is internal: no public export or command runs it.
+[verifyEvidenceMetadataRewrite](../../../src/internal/metadata/verifyEvidenceMetadataRewrite.ts) performs the comparison between an ancestor and a candidate directory.
 
 ## Declare ownership
 
-Give each operation exactly one ownership family, the narrowest that covers its change.
+Give each operation exactly one ownership family, the narrowest that covers its change. The owned family excludes its declarations' delimiters.
 
 Everything outside the owned family stays protected, including the BOM choice and line endings, because a reviewer reads the rendered body and cannot see a change there. Two limits follow:
 

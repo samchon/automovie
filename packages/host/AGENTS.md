@@ -19,4 +19,6 @@ Fix drawing in `render`, never by adapting a host.
 
 ## Verify
 
+After changing the executable entry or its `./executable` export, also run the launcher's [loadProductionHost.test.ts](../cli/src/internal/command/loadProductionHost.test.ts).
+
 When moving or renaming a skin preparation function, update [verifyHumanPreparation.ts](verifyHumanPreparation.ts), which the CI preparation check bundles.
