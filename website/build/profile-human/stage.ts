@@ -302,11 +302,11 @@ export function stock(
   frame: IAutoMovieRigidTransform,
   params: Record<string, unknown> = {},
 ): IAutoMovieMotionPerformance.IProp {
-  const built = ArchetypeRegistry.build(producer, params);
+  const declaration = ArchetypeRegistry.declare(producer, params);
   return AutoMovieMotionHumanObject.prop({
     id: subject,
     location: profileEntityLocation,
-    subject: built.declaration,
+    subject: declaration,
     frame,
   });
 }

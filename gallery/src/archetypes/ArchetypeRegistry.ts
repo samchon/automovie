@@ -625,6 +625,20 @@ export namespace ArchetypeRegistry {
     return requireValue(found === undefined ? missingProducer(id) : construct(found, params, seed, compiler));
   }
 
+  /**
+   * Build only the validated model declaration without running a compiler
+   * session, for callers that hand the declaration directly to another compiler
+   * service (such as `compiler.motion.prepare`).
+   */
+  export function declare(
+    id: string,
+    params: Record<string, unknown>,
+    seed?: number,
+  ): IAutoMovieModelDeclaration {
+    const found: IFactory | undefined = get(id);
+    return requireValue(found === undefined ? missingProducer(id) : declareFrom(found, params, seed));
+  }
+
   /** Preserve an unpublished producer and its placed subject for authored readers. */
   export function missingProducer(
     producer: string,
@@ -658,6 +672,17 @@ export namespace ArchetypeRegistry {
     seed?: number,
     compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<Model, IAutoMovieError, null> {
+    const declared = declareFrom(producer, params, seed);
+    if (!declared.success) return declared;
+    return prepareGalleryModel(declared.value, compiler);
+  }
+
+  /** Build the declaration for one installed producer without compiling it. */
+  function declareFrom(
+    producer: IFactory,
+    params: Record<string, unknown>,
+    seed?: number,
+  ): IAutoMovieResult<IAutoMovieModelDeclaration, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
     if (producer.validates && key !== "" && variant !== undefined) {
@@ -681,10 +706,13 @@ export namespace ArchetypeRegistry {
         ...params,
         location: { file: "gallery/src/archetypes/ArchetypeRegistry.ts", line: 674, column: 55 },
       }, seed);
-      return prepareGalleryModel({
-        ...declaration,
-        draw: { ...declaration.draw, unseeded: "midpoint" },
-      }, compiler);
+      return {
+        success: true,
+        value: {
+          ...declaration,
+          draw: { ...declaration.draw, unseeded: "midpoint" },
+        },
+      };
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
