@@ -21,6 +21,7 @@ export function seatStation(
   bones: IAutoMovieResolvedBones,
   station?: (id: string, site?: string) => Frame | undefined,
   retained?: IRetainedProps,
+  entry?: number,
 ): ReturnType<ISupportInput["station"]> {
   const { carrier, point, at, yaw } = seat;
   const affordances = carrier === undefined ? undefined :
@@ -37,6 +38,11 @@ export function seatStation(
       ? retained.sites.get(carrier)?.get(name) : undefined;
     if (prop && local) surface = Rigid.prepareCompose(prop.frame)(local);
   }
+  const live = !surface && carrier !== undefined && name !== undefined && retained?.carrier && entry !== undefined
+    ? (second: number, left: boolean) => retained.carrier!(carrier, name, {
+      filmSecond: second, side: left ? "left" : "right",
+    }) : undefined;
+  if (live) surface = live(entry!, false);
   if (carrier !== undefined ? !surface : point !== undefined) return undefined;
   const position = at ?? surface?.position;
   const rotation = yaw === undefined ? surface?.rotation : Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw);
@@ -57,6 +63,9 @@ export function seatStation(
   const bone = rig.sites.get("seat")?.bone;
   const material = surface && bone ? { bone, point: Rigid.prepareLocalPoint(surface)(frame.position),
     normal: { x: 0, y: 1, z: 0 }, clearance: 0 } : undefined;
-  return { frame, seat: selected, material, support: carrier === undefined ? { kind: "ground", frame } :
+  const offset = live && surface && Rigid.prepareRelative(surface)(frame);
+  const carried = live && offset ? (second: number, left: boolean) =>
+    Rigid.prepareCompose(live(second, left)!)(offset) : undefined;
+  return { frame, seat: selected, material, carried, support: carrier === undefined ? { kind: "ground", frame } :
     { kind: "prop", subject: carrier, point: name } };
 }

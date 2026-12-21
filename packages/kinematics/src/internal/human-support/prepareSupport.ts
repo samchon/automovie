@@ -147,7 +147,7 @@ export function prepareSupport(
             : world({ position, rotation: Q.identity() });
         } else return undefined;
       } else {
-        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained);
+        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained, interval.start);
         const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs, retained);
         if (!result.success) return undefined;
         frame = result.value;

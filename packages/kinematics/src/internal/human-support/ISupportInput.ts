@@ -22,6 +22,7 @@ export interface ISupportInput {
   readonly end: number;
   station(target: NonNullable<Base.ISupportContact<string>["target"]>): {
     seat?: IAutoMovieAffordance;
+    carried?: (second: number, left: boolean) => Frame;
     round?: boolean;
     material?: Reader.IContact["material"];
     frame: Frame;

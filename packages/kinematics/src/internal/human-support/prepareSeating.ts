@@ -48,6 +48,7 @@ export function prepareSeating(
   const contacts: Reader.IContact[] = [];
   const pitch = [{ second: start, value: 0 }];
   let requested: ReturnType<typeof supportPosture>;
+  let carried: ((second: number, left: boolean) => Frame) | undefined;
   let from: number, to: number, destination = origin;
   if (rising || shifting) {
     const prior = entry.find((c) => c.part === "seat" && c.kind === "seat");
@@ -81,7 +82,8 @@ export function prepareSeating(
       return fail("contact", "The feet must face the seat heading before sitting.");
     from = start;
     to = pelvis.start === undefined ? start : times.get(pelvis.start) ?? NaN;
-    destination = station.frame.position;
+    carried = station.carried;
+    destination = carried && Number.isFinite(to) ? carried(to, false).position : station.frame.position;
     contacts.push({ performer, action, start: to, end, part: "seat", kind: "seat",
       counterpart: null, support: station.support, material: station.material });
     for (const key of part.props.keys ?? []) {
@@ -304,6 +306,7 @@ export function prepareSeating(
   // timing profiles by taking their mean in the horizontal plane.
   const retreat = !rising && !shifting && pitch.length > 2 ? pitch[1]!.second : to;
   const across = { x: delta.x, y: 0, z: delta.z };
+  const relative = carried && Rigid.prepareRelative(carried(to, false));
   function at(second: number, left: boolean): ITravelPose {
     const u = Math.max(0, Math.min(1, (second - from) / (to - from)));
     const a = angle.at(second, left);
@@ -322,7 +325,10 @@ export function prepareSeating(
     speed.y += Film.FILM_SITE * rest.rate(lift) * (u < 0.5 ? 2 : -2) / (to - from);
     const velocity = V.subtract(speed, V.cross(angularVelocity, arm));
     const base = second >= to ? landed : joints;
-    return { root: { position, rotation }, velocity, angularVelocity, limbs, joints: a.value === 0 ? base :
+    const frame = { position, rotation };
+    const live = carried && relative && (second > to || (second === to && !left))
+      ? Rigid.prepareCompose(carried(second, left))(relative(frame)) : undefined;
+    return { root: live ?? frame, velocity: live ? null : velocity, angularVelocity, limbs, joints: a.value === 0 ? base :
       [...base.filter((j) => j.bone !== "spine" && j.bone !== "chest"), ...spine.map(({ joint, share }) =>
         ({ ...joint, flexion: (joint.flexion ?? 0) + share * a.value }))] };
   }

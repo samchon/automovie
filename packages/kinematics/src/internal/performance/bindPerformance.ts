@@ -205,13 +205,25 @@ export function bindPerformance(
       return Rigid.prepareCompose(root)(rigSite(rig, bones!, site)!);
     };
   }
+  // Seat bindings require the complete material frame. The dependency
+  // order above has already compiled the carrier's independent motion.
+  function carrier(id: string, site: string | undefined, instant: Reader.IInstant) {
+    const i = index.get(id);
+    const plan = i === undefined ? undefined : plans[i];
+    if (!plan || rigs.get(id)?.human) return undefined;
+    const sample = plan.sample(instant, undefined, undefined, "subject").subject;
+    if (site === undefined) return sample.root;
+    const frame = sample.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
+    return frame && { position: frame.world.translation, rotation: frame.world.rotation };
+  }
+  const supports = { ...retained, carrier };
   for (const i of order) {
     const row = performers[i]!;
     const tracks = prepareEntityTracks(request, row, timing);
     if (!tracks.success) return tracks;
     const rig = rigs.get(row.id);
     const animation = preparationSpan("humanTracks", row.id, () =>
-      prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, retained, observe, sources, publish));
+      prepareHumanTracks(row, rig, humans ?? [], pending, station, frozen, supports, observe, sources, publish));
     if (!animation.success) return animation;
     if (notes && animation.value.warnings.length) notes.push(...animation.value.warnings);
     if (rig && animation.value.airborne.length) rigs.set(row.id, { ...rig, airborne: animation.value.airborne });
