@@ -9,7 +9,12 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanWardrobe } from "../../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { dressCaseWearable } from "../internal/dressCaseWearable";
+import {
+  GLASSES_WEARABLE_SPEC,
+  HAT_WEARABLE_SPEC,
+  type IDressWearableSpec,
+  dressCaseWearable,
+} from "../internal/dressCaseWearable";
 import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
@@ -27,13 +32,43 @@ interface IStage {
   present?: Omit<Parameters<typeof AutoMovieMotionHumanWardrobe.presentHand>[0], "side" | "hold">;
 }
 
+interface IDressCaseSpec {
+  readonly item: IAutoMovieMotionHumanDress.Item;
+  readonly wearable: IDressWearableSpec;
+  readonly wornRegion: AutoMovieHumanoidRegion;
+  readonly round: boolean;
+  readonly steady: IMotionFeaturePoint;
+  readonly steadied: AutoMovieHumanoidRegion;
+  readonly play: (row: AutoMovieMotionHumanWardrobe.IDressRow) => AutoMovieMotionHumanWardrobe.IPlay;
+}
+
+const HAT_CASE: IDressCaseSpec = {
+  item: "hat",
+  wearable: HAT_WEARABLE_SPEC,
+  wornRegion: "crown",
+  round: true,
+  steady: { type: "socket", socket: "palmLeft" },
+  steadied: "templeLeft",
+  play: AutoMovieMotionHumanWardrobe.dressHat,
+};
+
+const GLASSES_CASE: IDressCaseSpec = {
+  item: "glasses",
+  wearable: GLASSES_WEARABLE_SPEC,
+  wornRegion: "noseBridge",
+  round: false,
+  steady: { type: "region", region: "indexTipLeft" },
+  steadied: "earLeft",
+  play: AutoMovieMotionHumanWardrobe.dressGlasses,
+};
+
 /**
  * An item taken up from before the body is carried onto the region it is worn
  * on: its wear socket meets that region at the stroke, while the free left hand
  * rests on its place on the head.
  */
 export function dressFeatures(stage: IStage = {}): readonly IMotionFeatureCase[] {
-  return [dress("hat", stage), dress("glasses", stage), tipHat(stage), presentHand(stage)];
+  return [dress(HAT_CASE, stage), dress(GLASSES_CASE, stage), tipHat(stage), presentHand(stage)];
 }
 
 /** A worn hat is lifted by its brim and set back where it sat. */
@@ -47,14 +82,14 @@ function tipHat(stage: IStage): IMotionFeatureCase {
   });
   return {
     name: "dress-tip-hat",
-    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 49, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 84, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    get props() { return [dressCaseWearable("hat", TAKEN, headwear(stage, "hat").body)]; },
+    get props() { return [dressCaseWearable(HAT_WEARABLE_SPEC, TAKEN, headwear(stage, "hat").body)]; },
     get composition() {
       const tip = need(stage.tip, "Hat tipping needs lifted and seated targets and approach, lift, lower and recovery seconds.");
-      return putOn("hat", stage).play({
+      return putOn(HAT_CASE, stage).play({
         id: "tipHat",
-        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 56, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 91, column: 9 },
         ...AutoMovieMotionHumanWardrobe.tipHat({ ...tip, prop: "item", hand: "right", brim: "hold" }),
       });
     },
@@ -88,13 +123,13 @@ function presentHand(stage: IStage): IMotionFeatureCase {
   const palm: IMotionFeaturePoint = { type: "socket", socket: "palmLeft" };
   return {
     name: "dress-present-hand",
-    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 90, column: 5 },
+    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 125, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       const visit = need(stage.present, "Presenting the left palm needs a target and approach and recovery seconds.");
       return AutoMovieMotionHumanChain.subject("a").play({
         id: "present",
-        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 96, column: 9 },
+        location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 131, column: 9 },
         ...AutoMovieMotionHumanWardrobe.presentHand({ ...visit, side: "left", hold: 2 }),
       });
     },
@@ -130,25 +165,25 @@ function presentHand(stage: IStage): IMotionFeatureCase {
 }
 
 /** One item taken up by its hold in the right hand and put on. */
-function dress(item: IAutoMovieMotionHumanDress.Item, stage: IStage): IMotionFeatureCase {
+function dress(spec: IDressCaseSpec, stage: IStage): IMotionFeatureCase {
   const stroke: IMotionFeatureCase.Span = { type: "at", instants: ["stroke"] };
   return {
-    name: `dress-${item}`,
-    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 136, column: 5 },
+    name: `dress-${spec.item}`,
+    location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 171, column: 5 },
     performers: [{ subject: "a", body: "m-average" }],
-    get props() { return [dressCaseWearable(item, TAKEN, headwear(stage, item).body)]; },
-    get composition() { return putOn(item, stage); },
+    get props() { return [dressCaseWearable(spec.wearable, TAKEN, headwear(stage, spec.item).body)]; },
+    get composition() { return putOn(spec, stage); },
     promises: [
       {
         type: "meet",
         a: { type: "site", prop: "item", site: "wear" },
-        b: { type: "region", region: WORN[item] },
+        b: { type: "region", region: spec.wornRegion },
         during: stroke,
       },
       {
         type: "meet",
-        a: STEADY[item],
-        b: { type: "region", region: STEADIED[item] },
+        a: spec.steady,
+        b: { type: "region", region: spec.steadied },
         during: stroke,
         within: AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
       },
@@ -160,47 +195,23 @@ function headwear(stage: IStage, item: IAutoMovieMotionHumanDress.Item): IHeadwe
   return need(stage[item], `Missing ${item} body, pickup lift, ready frame, approach, stroke, hold, recovery, setback and retreat.`);
 }
 
-function putOn(item: IAutoMovieMotionHumanDress.Item, stage: IStage) {
-  const { pickup, dress } = headwear(stage, item);
+function putOn(spec: IDressCaseSpec, stage: IStage) {
+  const { pickup, dress } = headwear(stage, spec.item);
   return AutoMovieMotionHumanChain.subject("a")
     .play({
       id: "pickUp",
-      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 167, column: 7 },
+      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 202, column: 7 },
       ...AutoMovieMotionHumanHandling.pickUp({
         prop: "item", handle: "hold", hand: "right", lift: pickup,
-        use: { tip: "wear", line: "worn", at: { region: WORN[item] }, round: item === "hat" },
+        use: { tip: "wear", line: "worn", at: { region: spec.wornRegion }, round: spec.round },
       }),
     })
     .play({
       id: "dress",
-      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 175, column: 7 },
-      ...AutoMovieMotionHumanWardrobe.dress({ ...dress, item, prop: "item", hand: "right" }),
+      location: { file: "packages/motions/src/executable/cases/feature/dressFeatures.ts", line: 210, column: 7 },
+      ...spec.play({ ...dress, prop: "item", hand: "right" }),
     });
 }
-
-/** The head region each item is worn on. */
-const WORN: Readonly<
-  Record<IAutoMovieMotionHumanDress.Item, AutoMovieHumanoidRegion>
-> = {
-  hat: "crown",
-  glasses: "noseBridge",
-};
-
-/** The part of the free left hand that steadies the head, by item. */
-const STEADY: Readonly<
-  Record<IAutoMovieMotionHumanDress.Item, IMotionFeaturePoint>
-> = {
-  hat: { type: "socket", socket: "palmLeft" },
-  glasses: { type: "region", region: "indexTipLeft" },
-};
-
-/** The head region the free left hand rests on, by item. */
-const STEADIED: Readonly<
-  Record<IAutoMovieMotionHumanDress.Item, AutoMovieHumanoidRegion>
-> = {
-  hat: "templeLeft",
-  glasses: "earLeft",
-};
 
 /** Where the item lies before the body, world metres. */
 const TAKEN: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.35 };

@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionHumanBase,
@@ -314,12 +315,12 @@ export namespace AutoMovieMotionHumanWardrobe {
 
   /** Seat a held hat at the crown with the opposite palm at the temple. */
   export function dressHat(p: IDressRow): IPlay {
-    return headwear("dressHat", { ...p, item: "hat" });
+    return headwear("dressHat", p, HAT_BINDING);
   }
 
   /** Seat held glasses on the bridge while the other index finger steadies the ear. */
   export function dressGlasses(p: IDressRow): IPlay {
-    return headwear("dressGlasses", { ...p, item: "glasses" });
+    return headwear("dressGlasses", p, GLASSES_BINDING);
   }
 
   /** Staged zipper timings in seconds. */
@@ -431,15 +432,31 @@ export namespace AutoMovieMotionHumanWardrobe {
     });
   }
 
-  /** Put on the selected headwear with a supporting contact at the stroke. */
-  export function dress(p: IDressRow & IAutoMovieMotionHumanDress.IParams): IPlay {
-    return headwear("dress", p);
+  interface IHeadwearBinding {
+    readonly site: AutoMovieHumanoidRegion;
+    readonly steadySurface: "palm" | "indexTip";
+    readonly steadyRegion: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>>;
   }
 
-  function headwear(name: string, p: IDressRow & IAutoMovieMotionHumanDress.IParams): IPlay {
+  const HAT_BINDING: IHeadwearBinding = {
+    site: "crown",
+    steadySurface: "palm",
+    steadyRegion: { left: "templeLeft", right: "templeRight" },
+  };
+
+  const GLASSES_BINDING: IHeadwearBinding = {
+    site: "noseBridge",
+    steadySurface: "indexTip",
+    steadyRegion: { left: "earLeft", right: "earRight" },
+  };
+
+  /** Put on the selected headwear with a supporting contact at the stroke. */
+  export function dress(p: IDressRow & IAutoMovieMotionHumanDress.IParams): IPlay {
+    return headwear("dress", p, p.item === "hat" ? HAT_BINDING : GLASSES_BINDING);
+  }
+
+  function headwear(name: string, p: IDressRow, binding: IHeadwearBinding): IPlay {
     const { prop, hand, manner, setback, retreat } = p;
-    const hat = p.item === "hat";
-    const site = hat ? "crown" : "noseBridge";
     return play(name, {
       phases: [
         { name: "approach", length: p.approach, event: false },
@@ -452,7 +469,7 @@ export namespace AutoMovieMotionHumanWardrobe {
     }, "stroke", [
       held(prop, hand, (side) => AutoMovieMotionHumanCustody.place<string>({
         prop, side, setback, retreat, via: "wear",
-        target: { type: "wear", on: { type: "site", site } },
+        target: { type: "wear", on: { type: "site", site: binding.site } },
         start: "start", time: "stroke", end: "end",
         stages: [{
           type: "goal", start: "ready",
@@ -461,16 +478,13 @@ export namespace AutoMovieMotionHumanWardrobe {
       })),
       held(prop, hand, (lead) => {
         const side = lead === "left" ? "right" : "left";
-        const region = hat
-          ? side === "left" ? "templeLeft" : "templeRight"
-          : side === "left" ? "earLeft" : "earRight";
         return AutoMovieMotionHumanReach.arm<string>({
           side, back: "end",
           stages: [{
             type: "goal", start: "stroke", end: "relax", touch: true,
             goal: {
-              effector: { type: "hand", side, surface: hat ? "palm" : "indexTip" },
-              target: { type: "site", site: region }, align: "contact",
+              effector: { type: "hand", side, surface: binding.steadySurface },
+              target: { type: "site", site: binding.steadyRegion[side] }, align: "contact",
             },
           }],
         });
