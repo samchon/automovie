@@ -1,15 +1,17 @@
 ---
 name: numerics
-description: Decides numerical results in binary64 at film tolerance and certifies them.
+description: Decides and certifies binary64 signs, enclosures and roots, solves linear systems and keeps draws reproducible.
 ---
 
 # Numerics
 
-The owning compiler service sets each tolerance and iteration budget under [Algorithms](../../../../../.agents/skills/development/convention.md#algorithms). State the units, applicable range and [evidence](../../../../../.agents/skills/project/SKILL.md#evidence). A missing bound cannot justify a clearance certificate.
-
 ## Keep values representable
 
 Rescale by a power of two before squaring or multiplying lengths whose product can leave the binary64 range. A power of two changes no significand bits. Refuse a ratio the scaled values can no longer represent instead of returning a rounded zero.
+
+## Solve a linear system
+
+Solve a symmetric positive-definite system by Cholesky factorization. Decide positive definiteness from scaled Schur pivots, and solve any other system by general elimination.
 
 ## Decide and certify
 

@@ -1,18 +1,18 @@
 # Geometry
 
-`@automovie/geometry` owns AutoMovie's deterministic math, certified binary64 numerics, curve and solid construction, spatial queries, chain and joint-range solvers, mass and centre-of-mass evaluators, dependency planning, and model and environment queries. Sessions, stores and database state belong to `@automovie/compiler`.
+`@automovie/geometry` owns AutoMovie's deterministic math, certified binary64 numerics, curve, solid and garment-cut construction, static spatial queries such as narrowphase separation and penetration, chain and joint-range solvers, mass and centre-of-mass evaluators, dependency planning, and model and environment queries. Continuous clearance, contact mechanics and physical integration belong to `@automovie/physics`. Sessions, stores and database state belong to `@automovie/compiler`.
 
-Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) and the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+Apply these rules to every change in the package.
+
+- Follow [compiler ownership](../../.agents/skills/project/SKILL.md#compiler-ownership) when declaring, computing or consuming a value.
+- In shipped source, import no workspace package other than `@automovie/interface`, under the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
+- Choose and stage each calculation under [optimization](../../.agents/skills/optimization/SKILL.md).
+- Cite the open-source implementation and tests behind each domain algorithm, solver and numerical coefficient under [evidence](../../.agents/skills/project/SKILL.md#evidence).
 
 | Task | Skill |
 | --- | --- |
-| Resolve a model, an environment layout or an incremental edit | [Model and environment queries](.agents/skills/compiler/SKILL.md) |
-| Build, join, trim or query curves, surfaces, solids or meshes, or solve joint chains | [Geometry](.agents/skills/geometry/SKILL.md) |
-| Certify binary64 signs, enclosures, roots or reproducible draws | [Numerics](.agents/skills/numerics/SKILL.md) |
+| Resolve a model or environment layout, place its parts or keep its results across edits | [Model and environment queries](.agents/skills/models/SKILL.md) |
+| Build, join, trim or query curves, surfaces, solids, meshes or garment cuts, or solve joint chains | [Geometry](.agents/skills/geometry/SKILL.md) |
+| Certify binary64 signs, enclosures or roots, solve a linear system or draw reproducible values | [Numerics](.agents/skills/numerics/SKILL.md) |
 | Order shared calculations by declared dependencies | [Dependency planning](.agents/skills/planning/SKILL.md) |
-| Select geometry, place a moving assembly or cut construction work | [Construction optimization](.agents/skills/optimization/SKILL.md) |
-| Verify geometric correctness, numerical bounds and measured query cost | [Verification](.agents/skills/verification/SKILL.md) |
-
-Follow [optimization](../../.agents/skills/optimization/SKILL.md), its [order rule](../../.agents/skills/optimization/work.md#order), [evidence](../../.agents/skills/project/SKILL.md#evidence) and [repair](../../.agents/skills/development/repair.md#before-editing) for every calculation.
-
-Run focused suites under the [local run rules](../../.agents/skills/development/testing/running.md#local-runs). Use the [test ttsc watch](../../.agents/skills/development/testing/SKILL.md#type-checking).
+| Verify geometric correctness, numerical bounds, edits and measured cost | [Verification](.agents/skills/verification/SKILL.md) |

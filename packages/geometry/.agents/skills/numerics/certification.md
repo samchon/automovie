@@ -4,34 +4,16 @@ A branch on a computed sign is only as reliable as that sign. Floating-point eva
 
 ## Exact signs
 
-Every finite binary64 value is a dyadic rational $x=m\cdot2^{e}$ with integer $m$. Decompose each factor, multiply significands and add exponents, then shift all products to their least common exponent. The integer sum then has the exact sign of
-
-```math
-\sum_k \prod_j x_{kj}.
-```
+Every finite binary64 value is a dyadic rational $x=m\cdot2^{e}$ with integer $m$. Decompose each factor, multiply significands and add exponents, then shift all products to their least common exponent. The integer sum then has the exact sign of the sum of products.
 
 Use this for orientation, side and coincidence tests whose operands are finite inputs.
 
 ## Enclosures
 
-Round each interval operation outward to the adjacent representable value, so the result contains the exact one. With $\nabla$ and $\Delta$ rounding down and up:
-
-```math
-[a,b]\cdot[c,d]\subseteq\left[\nabla\min(ac,ad,bc,bd),\ \Delta\max(ac,ad,bc,bd)\right].
-```
+Round each interval operation outward to the adjacent representable value, so the result contains the exact one.
 
 ## Roots on an interval
 
-Isolate distinct roots before refining them. Convert coefficients to exact integers, take the square-free part and count sign changes $V$ of its Sturm sequence. When neither endpoint is a root, the number of distinct roots in $(a,b)$ is
+Isolate distinct roots before refining them. Convert coefficients to exact integers, take the square-free part and count the distinct roots on the interval from the sign changes of its Sturm sequence, with neither endpoint a root.
 
-```math
-V(a)-V(b).
-```
-
-Seed narrow intervals from closed-form estimates and keep each only when the count certifies it. Split the widest undecided interval next. When the split budget runs out, return an undecided result.
-
-## Claims
-
-State which parts of a verdict are certified, which rest on a budget and which were skipped. Keep the witness, such as the violating point, time or interval, with every refusal.
-
-Compare predicates against exact arithmetic or exhaustive small cases.
+Seed narrow intervals from closed-form estimates and keep each only when the count certifies it. Split the widest undecided interval next.

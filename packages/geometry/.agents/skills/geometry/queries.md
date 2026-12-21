@@ -14,6 +14,6 @@ Reuse a candidate set only while its widened bounds contain every current collid
 
 ## Return a verdict
 
-Return signed separation with a witness point on each surface. The compiler uses the witnesses to place the contact frame. Distinguish collision with a witness, certified clearance and an undecided pair.
+Return signed separation with a witness point on each surface.
 
 Report clearance from GJK or EPA only when a support plane separates the pair. After a degenerate simplex or an exhausted search, retry from another direction, then report the pair undecided.
