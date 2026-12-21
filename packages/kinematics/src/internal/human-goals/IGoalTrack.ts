@@ -19,6 +19,8 @@ export interface IGoalTrack {
     readonly thumb?: boolean;
     /** Keep the paired wrists on their shared spatial approach near a clasp. */
     readonly clasp?: boolean;
+    /** Enter from and return to the preceding hold on the same arm. */
+    readonly guard?: boolean;
     /** Further contacts separated by unconstrained reaches, in film seconds. */
     readonly stages?: readonly { readonly start: number; readonly end: number }[];
     readonly arrival: number;

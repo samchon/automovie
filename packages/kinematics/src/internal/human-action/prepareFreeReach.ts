@@ -10,16 +10,17 @@ export function prepareFreeReach(
   track: IGoalTrack,
   rig: IRig,
   fit: NonNullable<ReturnType<typeof prepareLimbFit>>,
+  guard?: IGoalTrack,
 ) {
   const { freeArm, start, end, limb, action } = track;
   const { skeleton, resolve } = rig;
   if (!freeArm || !rig.human || !skeleton || !resolve || (limb !== "leftArm" && limb !== "rightArm")) return;
   const { arrival, release, base, clasp } = freeArm;
   const skeletonId = skeleton.id;
-  function boundary(instant: Reader.IInstant) {
-    const actor = base(instant);
+  function boundary(instant: Reader.IInstant, source = track) {
+    const actor = (source.freeArm?.base ?? base)(instant);
     if (!actor?.bones) return;
-    const target = track.at(instant, actor);
+    const target = source.at(instant, actor);
     if (!target.success || !target.value) return;
     const pose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
     const solved = target.value.fitted;
@@ -40,7 +41,8 @@ export function prepareFreeReach(
   if (!first) return;
   const side = limb === "leftArm" ? "left" : "right";
   const unwind = track.held !== undefined;
-  const enter = prepareArmPath(side, resolve, start, meet, entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb);
+  const held = guard && boundary({ filmSecond: start, side: "left" }, guard);
+  const enter = prepareArmPath(side, resolve, start, meet, held ?? entry.motion?.pose, first, undefined, unwind, freeArm.collar, freeArm.thumb);
   const spans = [enter];
   const stages = freeArm.stages ?? [{ start: meet, end: leave }];
   let pose = first;
@@ -49,7 +51,7 @@ export function prepareFreeReach(
     const until = next?.start ?? end;
     if (stage.end === until) continue;
     const last = stage.start === stage.end ? pose : boundary({ filmSecond: stage.end, side: "left" });
-    const to = next ? boundary({ filmSecond: until }) : exit.motion?.pose;
+    const to = next ? boundary({ filmSecond: until }) : held ?? exit.motion?.pose;
     // Preserve the requested path and its diagnostic for any inadmissible key.
     if (!last || (next && !to)) return;
     spans.push(prepareArmPath(side, resolve, stage.end, until, last, to, undefined, unwind, freeArm.collar, freeArm.thumb));

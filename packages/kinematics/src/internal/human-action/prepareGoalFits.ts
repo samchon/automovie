@@ -48,8 +48,14 @@ export function prepareGoalFits(
         "a complete articulated chain", "The goal has no upper, lower and terminal chain.");
       fits.set(limb, fit);
     }
+    const previous = new Map<AutoMovieHumanLimb, IGoalTrack>();
     const paths = tracks.some((track) => track.freeArm)
-      ? tracks.map((track) => track.freeArm && prepareFreeReach(track, rig, fits.get(track.limb)!)) : undefined;
+      ? tracks.map((track) => {
+        const prior = track.freeArm?.guard && previous.get(track.limb);
+        previous.set(track.limb, track);
+        const guard = prior && prior.end === track.start && prior.freeArm?.release === prior.end ? prior : undefined;
+        return track.freeArm && prepareFreeReach(track, rig, fits.get(track.limb)!, guard);
+      }) : undefined;
     const apply: ApplyGoals = (instant, owner) => {
       const { filmSecond } = instant;
       const left = instant.side === "left" || (instant.side === undefined && filmSecond === terminal);
